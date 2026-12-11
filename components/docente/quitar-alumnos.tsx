@@ -187,7 +187,7 @@ export function ListaQuitados({
                 </span>
                 <Boton
                   variante="secundario"
-                  aria-label={V.volverAria(q.nombre)}
+                  aria-label={volviendo === q.userId ? undefined : V.volverAria(q.nombre)}
                   disabled={volviendo !== null}
                   onClick={() => volver(q.userId)}
                 >

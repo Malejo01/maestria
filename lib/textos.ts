@@ -881,7 +881,7 @@ export const DIAGNOSTICO = {
     unidadesAyuda: 'Abrí cada unidad para destildar los temas que todavía no vieron.',
     temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${total} temas`),
     hastaEsteTema: 'Hasta este tema',
-    hastaEsteTemaAria: (tema: string) => `Hasta ${tema}: tildar lo anterior y destildar lo que sigue`,
+    hastaEsteTemaAria: (tema: string) => `Hasta este tema: ${tema}. Tildar lo anterior y destildar lo que sigue`,
     tituloPropio: 'Título (opcional)',
     tituloEjemplo: 'Por ejemplo: Práctica parcial',
     tituloAyuda: {
@@ -1597,7 +1597,7 @@ export const MIS_GRUPOS = {
     },
   },
   /** M3: abrir la página del grupo tocando la tarjeta. */
-  abrir: (grupo: string) => `Abrir el grupo ${grupo}`,
+  abrir: (grupo: string) => `${grupo}: abrir el grupo`,
   diagnosticoAgosto: {
     titulo: 'Diagnóstico del 10 de agosto',
     detalle: 'Qué nivelar antes de avanzar, por unidad y con los pisos de azar a la vista',
@@ -1939,7 +1939,7 @@ export const PAGINA_DEL_GRUPO = {
       debajo: (nota: number, n: number) => `Debajo de ${nota} (${n})`,
       flojos: (n: number) => `Con temas flojos (${n})`,
     },
-    ordenarPor: (columna: string) => `Ordenar por ${columna}`,
+    ordenarPor: (columna: string) => `${columna}: ordenar`,
     acciones: 'Acciones',
     ningunoCoincide: 'Nadie coincide con la búsqueda o el filtro.',
     mostrando: (n: number, total: number) => (n === total ? '' : `Mostrando ${n} de ${total}.`),
@@ -2242,6 +2242,8 @@ export const MIS_TAREAS_ALUMNO = {
     /** LS10 · La misma bajada en /aulas y en /practicar. */
     practicarDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     practicarTema: (tema: string) => `Practicar ${tema}`,
+    /** LS217b · Con el botón mostrando solo el tema, el nombre accesible empieza por ese texto. */
+    practicarTemaSolo: (tema: string) => `${tema}: practicar`,
     cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
@@ -2587,7 +2589,7 @@ export const PRECIOS = {
   nombreNivel: (nivel: number) => (nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`),
   alumnos: (cupo: number) => `Hasta ${cupo} alumnos`,
   pagar: (tipo: 'mensual' | 'pase', nivel: string, monto: string) =>
-    `Pagar ${tipo === 'mensual' ? 'un mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
+    `Pagar ${tipo === 'mensual' ? 'el mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
   /** Con sesión de docente: empieza con el texto visible del botón («Elegir este plan»). */
   elegirEstePlan: (nivel: string, monto: string) => `Elegir este plan: un mes de ${nivel}, ${monto}`,
   notas: (cupoGratis: number, cupoBloque: number) => [
@@ -3484,7 +3486,7 @@ export const AREA_DE_LA_MATERIA = {
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar de materia',
-  cambiarArea: 'Cambiar el tipo de materia',
+  cambiarArea: 'Cambiar de materia (elegí el tipo)',
   elegirArea: '¿De qué tipo es esta materia?',
   /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
   complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },
@@ -3494,7 +3496,7 @@ export const AREA_DE_LA_MATERIA = {
     conceptual: 'Se evalúa con conceptos y casos, sin cuentas',
     mixto: 'Conceptos y algo de cálculo',
   },
-  cambiarCaracter: (unidad: string, actual: string) => `${unidad}: ${actual}. Cambiar cómo se evalúa`,
+  cambiarCaracter: (unidad: string, actual: string) => `${actual}: ${unidad}. Cambiar cómo se evalúa`,
   elegirCaracter: 'Cómo se evalúa esta unidad',
   guardado: 'Listo, lo cambiamos.',
   noSeGuardo: 'No se pudo guardar. Probá de nuevo.',
@@ -5596,7 +5598,7 @@ export const EMBUDO_HITOS = {
       noEstaba: 'Ese gasto ya no estaba cargado.',
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
-      confirmarEtiqueta: (semana: string, canal: string) => `Confirmar: quitar el gasto de ${canal}, semana del ${semana}`,
+      confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',
