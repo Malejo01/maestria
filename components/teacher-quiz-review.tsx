@@ -691,6 +691,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Por ejemplo: el enunciado es ambiguo, o dos opciones son correctas."
+            aria-label={ETIQUETAS_ACCESIBLES.motivoDeRegeneracion}
             rows={3}
           />
 
