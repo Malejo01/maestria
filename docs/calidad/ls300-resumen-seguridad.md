@@ -1,99 +1,79 @@
-# LS300 · Resumen de la ronda de seguridad (LS263 a LS299)
+# LS300 · Resumen de la ronda de seguridad (LS263 a LS316)
 
-Fecha: 11/12/2026. Para Mauro. Se lee en 5 minutos: primero qué se arregló, después qué tenés que decidir, al final qué revisar antes de publicar.
+Fecha: 11/12/2026. Para Mauro. Tres partes: qué se arregló, qué tenés que decidir (por prioridad) y qué se revisó sin encontrar nada. El detalle de cada ítem está en su informe de `docs/calidad/`; acá solo va lo que hace falta para decidir.
 
-Cómo leer la columna «Dónde»: **loop4** = ya está en `loop4/integracion`. Una rama `ls/...` = todavía no entró (leé el commit en esa rama). Los detalles están en `docs/calidad/ls279-misconceptions.md` (en loop4) y en `ls289-abuso-y-costo.md`, `ls290-privacidad.md` y `ls293-links-compartidos.md` (en sus ramas `ls/ls289-abuso-y-costo`, `ls/ls290-privacidad`, `ls/ls293-links-compartidos`).
+**Dónde está cada cosa.** Todo lo de la parte 1 ya entró en `loop4/integracion`, salvo lo marcado con (rama): LS293, LS295, LS298/298b, LS299, LS305b/c, LS306, LS312, LS316 y las guardias de tests LS302 a LS310. Los informes de LS293, LS306, LS309 y LS312 también están todavía en sus ramas (`ls/ls293-links-compartidos`, `ls/ls306-exposicion`, `docs/ls309-rendimiento`, `ls/ls312-401-o-403`).
 
-Gravedad: **alta** = plata, sesiones o datos de otras personas. **Media** = costo, privacidad menor o un abuso que exige cuenta. **Baja** = error visible o defensa en profundidad.
+## 1. Arreglado en el loop
 
-## 1. Bugs arreglados
+Gravedad entre paréntesis: **alta** = plata, sesiones o datos de otras personas; **media** = costo, privacidad menor o abuso con cuenta; **baja** = error visible o defensa en profundidad.
 
-| Ítem | Qué pasaba | Quién lo podía aprovechar | Gravedad | Dónde |
-|---|---|---|---|---|
-| LS285 | Si faltaba `AUTH_SECRET`, la sesión se firmaba con una clave escrita en el repo público. | Cualquiera: con esa clave podía fabricar la sesión de otra persona. | **Alta** (solo si faltaba la variable) | `ls/ls285-sesion-seguridad` (32f674a3, 59c307e1) |
-| LS285 | El proxy no normalizaba la ruta: `//`, `%xx`, mayúsculas o `./` esquivaban el bloqueo de `/teacher` y `/api/teacher`. | Cualquiera sin cuenta o un alumno. | **Alta** (las rutas igual pedían sesión; era la primera barrera) | ídem |
-| LS274 | Si fallaba acreditar el plan o el pase después de cobrar, el pago quedaba cobrado sin plan. El reintento podía acreditar dos veces. | Mercado Pago (reintentos) y mala suerte; sin atacante. | **Alta** (plata) | loop4 (920ec937, e6c3fe63) |
-| LS278 | El filtro «sin respuestas» de la lista de alumnos del docente no se limitaba a sus propios alumnos. | Un docente con cuenta (a confirmar el alcance en el commit). | Media | loop4 (eccd21ad) |
-| LS279b | Los errores frecuentes y sus pistas se mezclaban entre docentes con la misma materia. | Un docente veía lo del otro. | Media (privacidad) | `ls/ls279b-errores-por-docente` (fb4d10ea) |
-| LS272 | Tope de intentos saltable con dos entregas a la vez; fechas inválidas que corrían de mes; nombre de grupo sin tope; el join anónimo devolvía detalles internos. | Alumno o invitado. | Media | loop4 (19e12ef1) |
-| LS282 | Dos entregas a la vez quedaban con el mismo número de intento. | Alumno. | Baja | loop4 (58505129) |
-| LS273 | Un docente podía guardar cuestionarios o materias gigantes (megabytes, cientos de unidades). | Docente con cuenta. | Media (costo y lentitud) | loop4 (289a1644, 37e08a75, 2d5530ae); e37b5f29 en `ls/ls273-docente-seguridad` |
-| LS270 | «Me preparo solo»: una fecha de examen en 2099 daba un pase de décadas; una fecha imposible daba 500. | Alumno con cuenta. | Media | loop4 (e156b0d1, 1b3dfe2c, 5f1b593d) |
-| LS280 | Las rutas de IA del alumno (explain-error, revancha, pista) no tenían tope de lo que manda el cliente. | Invitado o alumno. | Media (costo de IA) | `ls/ls280-alumno-ia-seguridad` (2a53d1b5) |
-| LS289 | `generate-quiz`, `/guide`, regenerar y corregir-tipos aceptaban entradas sin tope. | Docente o alumno con cuenta. | Media (costo de IA) | `ls/ls289-abuso-y-costo` (bea8e53e) |
-| LS286 | Un `.docx` «bomba» (se descomprime enorme); entidades numéricas fuera de rango rompían Word y Moodle; subidas vencidas sin borrar. | Docente o admin que sube un archivo. | Media | `ls/ls286-archivos-seguridad` (f4759290), `ls/ls286b-guide-recorta` (97f7ce33) |
-| LS287 | El código de ingreso salía por mail desde un preview o una base sin marca; la IP del tope se tomaba de un encabezado falsificable. | Cualquiera que pida códigos; molestia a gente real. | Media | `ls/ls287-mails-ingreso-seguridad` (12ea6861), `ls/ls292-ip-del-pedido` (0f6b433c) |
-| LS293 | El token del informe para la familia (vale como contraseña 30 días) llegaba a Sentry en la URL; `/aula/<código>` y la invitación se podían indexar. | Quien viera Sentry o buscara en Google. | Media | `ls/ls293-links-compartidos` (999395bc) |
-| LS290 | Sentry recibía el valor citado en errores de Postgres; el claim del invitado perdía las listas de «tarea para varios alumnos». | Quien viera Sentry; el alumno perdía una tarea. | Media / baja | `ls/ls290-privacidad` (b4d10ea) |
-| LS276 | Las respuestas 5xx mostraban el mensaje interno (`details`) en 56 rutas; cinco catches no registraban el error. | Cualquiera que provocara un error. | Media | `ls/ls276-sin-details` (c7639d3c, 935f75f4) |
-| LS275 | La página de códigos de `/admin` confiaba en el layout para chequear al admin; el CSV de opiniones no tenía prueba de inyección. | Nadie hoy (defensa en profundidad). | Baja | loop4 (0716688a) |
-| LS266 | Confirmar una corrección con nota `null`, vacía o `false` guardaba 0. | El propio docente, por error. | Baja | loop4 (cd2a0c67) |
-| LS283 | `guest/claim` llamaba a `auth()` directo; ahora hay una guardia que exige sesión en cada ruta (12 públicas, cada una con motivo). | Nadie hoy. | Baja | `ls/ls283-guardia-sesion` (d573248a) |
-| LS295 | 17 rutas daban 500 ante un cuerpo que no es JSON, a veces después de abrir uso de IA. | Cualquiera con sesión. | Baja | `ls/ls295-cuerpo-roto` (d5915545) |
-| LS291, LS296, LS288 | El tope de intentos tenía dos valores (formulario y servidor); el banco medía caracteres y no bytes; errores en inglés o técnicos llegaban a la pantalla. | Nadie; errores confusos. | Baja | `ls/ls291-tope-intentos`, `ls/ls296-banco-bytes`, `ls/ls288-errores-amables` |
-| LS263, LS193b | Revisiones sin bugs: LS263 (admin de programas, compartir, opinión); LS193b (las fallas de la regresión eran de las specs o de la infra, ninguna de la app). | — | — | loop4 (27264fdb) / `ls/ls193b-specs` |
+- **LS285** (alta): sin `AUTH_SECRET`, la sesión se firmaba con una clave escrita en el repo público; ahora no hay clave de respaldo en producción. Y el proxy normaliza la ruta (`//`, `%xx`, mayúsculas, `./`) antes de bloquear `/teacher`, `/api/teacher` y `/admin`.
+- **LS274** (alta): un pago cobrado cuya acreditación fallaba quedaba sin plan, y el reintento podía acreditar dos veces; ahora se reintenta sin duplicar (y `/admin/salud` lo muestra: LS277).
+- **LS294b** (media): el repaso mostraba la clave de un cuestionario que el alumno todavía podía rendir en otro grupo.
+- **LS305** (media): el cron de respaldo corría en un preview y podía pisar el respaldo de producción del día; ahora solo en producción, y que falle la limpieza de viejos ya no tira el respaldo subido.
+- **LS305b/c** (media, rama): el respaldo no incluía las bajas de mails, el registro de envíos ni los destinatarios de «tarea para varios» (restaurar reenviaba mails); y restaurar un respaldo viejo vaciaba esas tablas por CASCADE sin avisar.
+- **LS278, LS279b** (media): el filtro «sin respuestas» y los errores frecuentes se mezclaban entre docentes.
+- **LS272, LS282** (media/baja): tope de intentos saltable con dos entregas a la vez, fechas inválidas, nombres sin tope, intentos con el mismo número.
+- **LS273** (media): un docente podía guardar cuestionarios o materias gigantes.
+- **LS270** (media): «Me preparo solo» daba pases de décadas con una fecha en 2099.
+- **LS280, LS289** (media): las rutas de IA del alumno y del docente no tenían tope de entrada; ahora sí (costo).
+- **LS286, LS286b, LS296** (media): `.docx` «bomba», entidades numéricas fuera de rango, subidas vencidas sin borrar, el banco medía caracteres y no bytes.
+- **LS287, LS292** (media): el código de ingreso salía por mail desde un preview o una base sin marca; la IP del tope salía de un encabezado falsificable.
+- **LS293** (media, rama): el token del informe para la familia llegaba a Sentry en la URL; `/aula/<código>` y la invitación se podían indexar.
+- **LS290** (media/baja): Sentry recibía valores citados en errores de Postgres; el claim del invitado perdía las listas de «tarea para varios».
+- **LS276** (media): 56 rutas devolvían el mensaje interno de un 5xx.
+- **LS298/298b** (baja, rama): ids fuera del rango entero o con NUL daban 500; ahora 400 o 404.
+- **LS299** (media, rama): la vista previa del código de grupo (`/aula` y el GET de unirse) tiene su propio tope por IP.
+- **LS295** (baja, rama): 17 rutas daban 500 ante un cuerpo que no es JSON, a veces después de abrir uso de IA.
+- **LS297** (baja): HSTS declarado en el repo; la cookie del consentimiento lleva `Secure` con https.
+- **LS316** (media, rama): el aviso semanal recorría todos los docentes en serie y, si se cortaba, dejaba siempre a los mismos sin aviso; ahora de a 3, los pendientes primero y corte limpio a los 240 s.
+- **LS275, LS266, LS283, LS291, LS288** (baja): chequeo de admin en la página de códigos, confirmar una corrección con nota vacía guardaba 0, guardia de sesión en cada ruta, un solo tope de intentos, errores en castellano.
 
-LS262, LS264, LS265, LS267, LS260 y LS261 fueron lint, formato, el 404 en el marco e informes: no son de seguridad.
+## 2. Para Mauro, por prioridad
 
-## 2. Decisiones para Mauro (de mayor a menor riesgo)
+### Urgente, antes de publicar
 
-**1. El código del grupo se puede adivinar sin límite (LS293).**
-`/aula/<código>` y el GET de unirse no tienen tope por IP. Son 6 caracteres de 32 (cerca de mil millones). Quien pruebe muchos códigos ve el nombre de la docente y los nombres de los alumnos que todavía no entraron.
-- A) Tope por IP a los 404 de la vista previa. Barato; vale por instancia (en memoria).
-- B) Además, mostrar los nombres solo después de que la persona escriba el suyo.
-- C) Dejarlo como está.
-Recomendación: A y B juntas.
+1. **`AUTH_SECRET` en Production y en Preview** (LS285). Si falta o está vacío, cada pedido falla (es lo correcto). Tiene que ser distinto del de staging. Si alguna vez faltó, rotarlo cierra las sesiones falsificables. No lo pegues en ningún lado.
+2. **La fila `deployment_env` de producción** (LS287). Sin una fila que diga `production`, no sale ningún mail (es lo conservador). Consulta de solo lectura: `SELECT environment, origin_host FROM deployment_env;`.
+3. **La migración 057 en producción** (LS294). Sin ella, `/corregir` funciona pero no fija la primera respuesta: se pueden pedir las claves pregunta por pregunta. `tieneLa057` falla abierta a propósito (cerrarla cortaría correcciones); la recomendación es correr la 057 y después decidir si se cierra. La 060 depende de ella.
+4. **Los `.map` y el token de Sentry** (LS306). Abrí en producción la URL de un chunk `_next/static/chunks/<alguno>.js` con `.map` al final: tiene que dar 404. Confirmá que `SENTRY_AUTH_TOKEN` está en Production y Preview. Un `.map` publicado muestra el código de la app, no secretos.
+5. **Respaldo diario configurado de verdad** (LS305). `RESPALDO_SECRETO` tiene que valer lo mismo que `CRON_SECRET` (Vercel solo manda esa) y tiene que estar `BLOB_READ_WRITE_TOKEN`; si no, da 401 o 503 todos los días y solo `/admin/salud` lo cuenta. Mirá que muestre un respaldo de hoy.
+6. **Migraciones de producción**: según `docs/informes/tanda-br-2026-12-11.md`, de la 067 a la 073 están corridas solo en staging. Corrélas en orden y una por una; antes de la 073 revisá que ningún alumno tenga dos materias activas del mismo programa. Confirmá con el lead qué falta (no hay acceso a producción desde acá).
+7. **`ADMIN_EMAILS` en Production** con tu mail (sin eso `/admin` da 404) y `NEXT_PUBLIC_SITE_URL`.
 
-**2. Un invitado puede dejar sin IA a todos los invitados (LS289).**
-El tope de USD 3 por día para invitados es global. Con un código de grupo, alguien gasta ese tope y los invitados de todos los grupos quedan sin IA hasta el día siguiente.
-- A) Sub-tope por grupo dentro del de USD 3.
-- B) Tope por IP en la base (hoy son en memoria).
-- C) Dejarlo.
-Recomendación: A. Es un ítem de código, sin migración.
+### Importante
 
-**3. No hay procedimiento para borrar una cuenta (LS290).**
-Hoy sería un `DELETE FROM users` a mano. Toda clave a `users` es CASCADE o SET NULL, así que limpia casi todo, pero borra también `pagos` y `ai_usage_log`. Los textos libres de `feedback_reports` quedan.
-- A) Un script en `scripts/`, primero con `--env=staging`, que anonimice los pagos en vez de borrarlos.
-- B) Seguir a mano.
-Recomendación: A, antes de borrar a un docente que pagó. Si hay obligación legal de guardar comprobantes, consultarlo.
+- **Cifrar el respaldo JSON y fijar la retención** (LS305). Hoy es privado pero sin passphrase, con nombres, emails y respuestas de alumnos (incluidos menores), 14 días. Recomendación: cifrarlo con passphrase como el `pg_dump`.
+- **Sumar al respaldo** `banco_guardadas` y las tres tablas de instituciones (LS305b: sin datos personales; perderlas es perder trabajo). Quedan para tu decisión `hitos_docente` (consentimiento de Meta) y `opiniones_materia` (comentarios libres). Recomendación: sumar las cuatro primeras.
+- **El código del grupo se puede adivinar** (LS293, LS299): el tope por IP de la vista previa ya está (rama). Falta mostrar los nombres de los alumnos pendientes solo después de que la persona escriba el suyo. Recomendación: hacerlo.
+- **Un invitado puede dejar sin IA a todos los invitados** (LS289): el tope de USD 3 diarios es global. Recomendación: sub-tope por grupo (código, sin migración).
+- **Borrar una cuenta no tiene procedimiento** (LS290): hoy es un `DELETE FROM users` a mano, que borra también `pagos` y `ai_usage_log`. Recomendación: un script con `--env=staging` primero, que anonimice los pagos; si hay obligación legal de guardar comprobantes, consultarlo.
+- **Quitar a un alumno no revoca su informe para la familia** (LS290, LS293): sigue vivo hasta 30 días. Recomendación: revocarlo al quitarlo.
+- **Aviso semanal** (LS316): Vercel no reintenta crons. Si la respuesta trae `sinProcesar` mayor que 0, llamar la ruta a mano o sumar un segundo horario en `vercel.json`.
+- **Revisión de la corrección sin fuga de claves** (LS294): sin fuga directa, pero quedan seis observaciones (invitados con pins nuevos, quemar un intento revela la clave, el repaso muestra `is_correct`, la práctica se corrige en el cliente, `explain-error`/`revancha`/`grade-short-answer` como oráculo de IA). Ninguna urgente; están en el informe del lead.
+- **Dependencias** (LS303): sin avisos críticos. El único arreglo del aviso alto de `zod` es pasar de la línea 3 a la 4 (migración de código, tanda propia); lo de `@vercel/blob` espera a Vercel. Recomendación: planificar la tanda de zod, sin urgencia.
 
-**4. Quitar a un alumno no revoca su informe para la familia (LS290 y LS293).**
-El link sigue vivo hasta que vence (30 días) o se revoca a mano.
-- A) Revocarlo al quitar al alumno (cambio chico).
-- B) Dejarlo.
-Recomendación: A.
+### Cuando se pueda
 
-**5. El token del informe queda en los logs de Vercel (LS293).**
-Va en la ruta, no se evita. Revisá cuánto tiempo guarda Vercel los logs y acortalo si se puede.
+- **CSP en bloqueo, chequeo de `Origin` en el proxy y HSTS con `includeSubDomains`/`preload`** (LS297): defensa en profundidad; la CSP, después de mirar los reportes de Sentry. Recomendación: la CSP primero.
+- **Botón «Renovar código» del grupo** (LS293): el código no vence ni se renueva.
+- **Logs de Vercel** guardan el token del informe en la ruta (LS293): revisar y acortar la retención.
+- **`server-only`** en los módulos de servidor (LS306): defensa en profundidad; toca `vitest.config.ts`. Hoy lo cubre una guardia de tests.
+- **Migración 074** (errores frecuentes por grupo, LS279) y **un índice en `classroom_assignments (teacher_quiz_id)`** (LS309): recién cuando haya volumen real o alumnos con dos docentes de la misma materia. Las propuestas de rendimiento de LS309 (LS313 y LS314 ya hicieron las más baratas) siguen en ese informe.
+- **El claim del invitado deja 7 tablas con su id** (LS290) y **el reintento de `generate-quiz` cuesta el doble** (LS289): dejarlos; cambian comportamiento.
+- **Chicos**: `maxDuration` del respaldo en 60 s (subir a 300); `cleanup-temp` sin cron; ids con decimales dan 500 (`idPositivo`); tope sugerido de dos años a la fecha de examen (LS270c); textos de LS288 por aprobar; PDF sin tope de páginas y doble decodificación en tablas de Word (LS286); 401 y 403 mezclados en rutas del docente (LS312); `err.cause` en un log de `generate-quiz` (LS306).
 
-**6. El código del grupo no vence ni se renueva (LS293).**
-Si se filtra, la docente solo puede cerrar el grupo. Un alumno quitado puede volver a entrar con el código (por diseño).
-- A) Botón «Renovar código».
-- B) Dejarlo.
-Recomendación: A, cuando haya tiempo.
+## 3. Revisado sin hallazgos
 
-**7. Errores frecuentes entre docentes: la migración 074 (LS279).**
-LS279b ya acota casi todo el cruce, sin migración. La 074 lo cierra del todo (guarda el grupo en cada error), pero hace falta backfill por inferencia.
-Recomendación: no correrla hasta que haya alumnos con dos docentes de la misma materia. Aparte, decidí si «Ya lo superó» debe cerrar el error solo en el grupo propio.
-
-**8. El claim del invitado deja 7 tablas con su id (LS290).**
-`respuestas_reveladas`, `pistas_en_tareas`, `progreso_en_vivo`, `practicas_extra`, `avisos_lectura`, `avisos_guardados` y `diagnostico_resultados_impresos`. Tienen claves compuestas por intento: mover mal rompería la corrección.
-Recomendación: ítem aparte, no urgente.
-
-**9. El reintento de `generate-quiz` cuesta el doble (LS289).**
-Si falla el primer intento, llama otra vez al modelo y el cupo cuenta una sola. Recomendación: dejarlo, cambia el comportamiento.
-
-**10. Chicos, para cerrar.**
-- `teacher/programs/cleanup-temp` no lo llama ningún cron: borrarlo o programarlo.
-- Ids con decimales o exponente dan 500 en vez de 400 (helper `idPositivo`, postergado).
-- La fecha de examen tiene un tope sugerido de dos años (LS270c, texto sin cambiar).
-- Los textos nuevos de LS288 (tabla viejo → nuevo, en el informe) esperan tu aprobación.
-
-## 3. Chequeos antes de publicar
-
-1. **`AUTH_SECRET` en producción y en los previews.** Con LS285, si falta, cada pedido falla (Auth.js corta con `MissingSecret`) en vez de firmar con la clave pública. Un preview de Vercel también corre con `NODE_ENV=production`. En Vercel, Settings, Environment Variables: tiene que estar en **Production y Preview**, no vacía (una vacía cuenta como ausente), y distinta de la de staging. Si alguna vez faltó, las sesiones emitidas con la clave vieja son falsificables: rotarla las cierra a todas. No pegues el valor en ningún lado.
-2. **La fila de `deployment_env` en producción.** Con LS287, los mails de ingreso y avisos solo salen si la base dice `production` (o cualquier cosa que no sea `staging`) y el deploy es de producción. Si la fila falta o la base no contesta, **no sale ningún mail**: es lo conservador. Consulta de solo lectura: `SELECT environment, origin_host FROM deployment_env;` debe dar una fila con `production`.
-3. **La migración 057 en producción.** Sin ella, `/corregir` funciona pero no fija la primera selección: quien conozca la ruta puede pedir la clave pregunta por pregunta. La 060 depende de la 057 (índice sobre `respuestas_reveladas`).
-4. **Migraciones pendientes.** Según `docs/informes/tanda-br-2026-12-11.md`, están corridas **solo en staging de la 067 a la 073**. Para producción, en orden y una por una (`npx tsx scripts/run-migration-NNN.ts`, pide el id del proyecto Neon): **067 a 073** si todavía no están (confirmalo con el lead; no tengo acceso a producción). Todas son aditivas y con válvula. Antes de la **073**, revisá que ningún alumno tenga dos materias activas del mismo programa: si las hay, el índice no se crea. Antes, comprobá que **054 a 066** ya estén en producción. Nada de esta ronda agrega una migración nueva (la 074 es solo una propuesta).
-5. **`ADMIN_EMAILS` en Vercel (producción)** tiene tu mail; sin eso `/admin` da 404. Con `NEXT_PUBLIC_SITE_URL` cargada, los links usan el dominio propio.
-6. **Orden de entrada:** varias de las ramas de la sección 1 (LS276, LS280, LS283, LS285, LS286, LS287, LS288, LS289, LS290, LS291 a LS293, LS295, LS296) todavía no están en `loop4/integracion`. Los commits de esa tabla marcados «loop4» ya están.
+- **Proxy y roles** (LS263, LS285): admin de programas, compartir, opinión y rutas del docente, tras arreglar la normalización.
+- **Corrección sin claves al alumno** (LS294): la lista blanca de preguntas, el desorden firmado y el recálculo en el servidor se sostienen.
+- **XSS** (LS304): KaTeX con `trust:false`, guardias sobre los lugares que escriben HTML, los `javascript:`, el markdown de la IA y el contenido de ayuda; sin XSS explotable (rama).
+- **SQL dinámico** (LS301): sin inyección; hay una guardia contra `unsafe` y `sql(string)`.
+- **Exposición al compilar** (LS306): las `NEXT_PUBLIC_*` no son secretos, ningún componente de cliente alcanza módulos de servidor, `public/` limpio (guardia nueva).
+- **Cookies, CORS y CSRF** (LS297): sin CORS abierto, `SameSite=Lax` en todo, ningún GET escribe.
+- **El aviso falso de «sesión vencida»** (LS312): solo lo emite el proxy; un usuario con sesión no lo ve.
+- **Crons** (LS305): secreto en tiempo constante, idempotentes, horarios en hora argentina bien.
+- **Banco, reparto e institución** (LS298): sin otros bugs además de los ids fuera de rango.
+- **Regresión de e2e** (LS193b): las fallas eran de las specs o de la infra, ninguna de la app.
+- **Lint, formato, 404 e informes** (LS260 a LS267): no son de seguridad.
