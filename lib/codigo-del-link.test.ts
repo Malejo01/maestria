@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { bienvenidaDelAlumno, CLAVE_DEL_CODIGO, CLAVE_VIENE_DE_PREPARAR, VIGENCIA_DEL_CODIGO_MS, VIGENCIA_DE_LA_MARCA_MS, almacenLocal, guardarCodigoConVencimiento, leerCodigo, olvidarCodigo, olvidarVieneDePreparar, recordarCodigo, recordarVieneDePreparar, vieneDePreparar, codigoDelLink, codigoGuardado, destinoDelPrograma, guardarCodigo, linkDeEntrada } from './codigo-del-link'
+import { esVueltaDePreparar, bienvenidaDelAlumno, CLAVE_DEL_CODIGO, CLAVE_VIENE_DE_PREPARAR, VIGENCIA_DEL_CODIGO_MS, VIGENCIA_DE_LA_MARCA_MS, almacenLocal, guardarCodigoConVencimiento, leerCodigo, olvidarCodigo, olvidarVieneDePreparar, recordarCodigo, recordarVieneDePreparar, vieneDePreparar, codigoDelLink, codigoGuardado, destinoDelPrograma, guardarCodigo, linkDeEntrada } from './codigo-del-link'
 
 const almacenFalso = () => {
   const datos = new Map<string, string>()
@@ -116,5 +116,17 @@ describe('BI7c · almacenamiento que tira SecurityError', () => {
     })
     expect(almacenLocal()).toBeNull()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('LS168 · esVueltaDePreparar', () => {
+  it('la URL de vuelta de /preparar cuenta; cualquier otra no', () => {
+    expect(esVueltaDePreparar('/preparar')).toBe(true)
+    expect(esVueltaDePreparar('/preparar/')).toBe(true)
+    expect(esVueltaDePreparar('/aulas')).toBe(false)
+    expect(esVueltaDePreparar('/preparar-algo')).toBe(false)
+    expect(esVueltaDePreparar('/')).toBe(false)
+    expect(esVueltaDePreparar(null)).toBe(false)
+    expect(esVueltaDePreparar(undefined)).toBe(false)
   })
 })

@@ -147,6 +147,15 @@ export function bienvenidaDelAlumno(viene: boolean): 'preparar' | 'completa' {
   return viene ? 'preparar' : 'completa'
 }
 
+/**
+ * LS168 · ¿La pantalla en la que está es la vuelta de Google a /preparar? Es la señal que sobrevive cuando Google se abre en otro
+ * navegador (por ejemplo, desde el de WhatsApp) y las marcas de localStorage no están: el `callbackUrl` es /preparar?codigo=…
+ * Sólo decide qué bienvenida se ve; no toca el rol.
+ */
+export function esVueltaDePreparar(pathname: string | null | undefined): boolean {
+  return pathname === '/preparar' || pathname === '/preparar/'
+}
+
 /** A dónde va la persona después de entrar: el paso del programa, con el código si lo hay. */
 export function destinoDelPrograma(codigo: string | null): string {
   return codigo ? `/autodidacta?codigo=${encodeURIComponent(codigo)}` : '/autodidacta'
