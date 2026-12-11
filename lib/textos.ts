@@ -3649,9 +3649,8 @@ export const AYUDA = {
 export const BANCO = {
   titulo: 'Banco de preguntas',
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
-  paraUsarlas: 'Para usarlas en una tarea, andá a',
-  paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas&armar=1&banco=1',
+  /** LS164 · Con «Armar tarea con estas» ya no hace falta mandar a otra pantalla: el enlace sobraba. */
+  paraUsarlas: 'Para usarlas en una tarea, tildalas y tocá «Armar tarea con estas».',
   /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
   armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
