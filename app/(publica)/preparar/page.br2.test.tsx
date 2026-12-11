@@ -64,6 +64,13 @@ describe('/preparar?programa= · BR2 · el link no sirve', () => {
     expect(screen.getByRole('heading', { name: /ya no está activo/ })).toBeTruthy()
     expect(redirect).not.toHaveBeenCalled()
   })
+
+  it('LS213b · con sesión, la columna del programa inactivo también va centrada (mx-auto)', async () => {
+    getViewer.mockResolvedValue({ id: 'sofi', isGuest: false })
+    publicado.mockResolvedValue(null)
+    const { container } = await abrir({ programa: SLUG })
+    expect((container.querySelector('[data-preparar="programa-inactivo"]') as HTMLElement).className).toContain('mx-auto')
+  })
 })
 
 describe('/preparar?programa= · BR2 · sin cuenta', () => {
@@ -119,6 +126,12 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     materiaDe.mockResolvedValue(33)
     await expect(abrir({ programa: SLUG })).rejects.toThrow('REDIRECT:/autodidacta/33')
     expect(materiaDe).toHaveBeenCalledWith('sofi', 7)
+  })
+
+  it('LS213b · con sesión y con código, la rama «ya tiene la materia» también va centrada (mx-auto)', async () => {
+    materiaDe.mockResolvedValue(33)
+    const { container } = await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    expect((container.querySelector('[data-preparar="programa-ya-tiene-la-materia"]') as HTMLElement).className).toContain('mx-auto')
   })
 
   it('si ya la tiene y vuelve con un código, lo recuerda y va a su materia', async () => {
