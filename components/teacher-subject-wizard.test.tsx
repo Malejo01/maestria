@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { TeacherSubjectWizard } from './teacher-subject-wizard'
 import { SUBIR_PROGRAMA, WIZARD_TEMARIO } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
@@ -14,6 +14,11 @@ import type { TeacherProgram } from '@/lib/types'
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
+// LS136 · Las listas del plan oficial se piden con fetch: sin un servidor, contestaban con un error después de la última aserción
+// y movían el estado fuera de act (22 avisos). Por defecto la lectura queda colgada; el test que necesita una respuesta pone la suya.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(async () => {
   toast.mockClear()
   cleanup()
@@ -242,6 +247,7 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     irAlUltimoPaso()
     expect(toast).toHaveBeenCalled()
     expect(red.guardados()).toHaveLength(0)
+    await act(async () => {}) // LS136b · la lectura del plan oficial queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
   })
 
   it('un error del servidor muestra el aviso, no cierra y deja volver a intentar', async () => {
@@ -605,7 +611,7 @@ describe('BM2f · crear materia a 390 px', () => {
     expect(document.querySelector('[data-paso-corto]')).toBe(region)
   })
 
-  it('al elegir el nivel, el campo del año se acerca con scrollIntoView', () => {
+  it('al elegir el nivel, el campo del año se acerca con scrollIntoView', async () => {
     const scroll = vi.fn()
     const original = Element.prototype.scrollIntoView
     Element.prototype.scrollIntoView = scroll
@@ -616,6 +622,7 @@ describe('BM2f · crear materia a 390 px', () => {
       fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
       const llamadas = scroll.mock.instances as HTMLElement[]
       expect(llamadas.some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(true)
+      await act(async () => {}) // LS136b · la lectura de los años queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
     } finally {
       Element.prototype.scrollIntoView = original
     }

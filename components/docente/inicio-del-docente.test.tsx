@@ -93,7 +93,7 @@ describe('InicioDelDocente (AG3)', () => {
     expect(pedidos[pedidos.length - 1]).toBe(1)
     expect(fetchMock).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
-    abrirAvisos()
+    act(() => abrirAvisos()) // LS136b: avisa a quien escucha (el espía) dentro de act
   })
 
   it('cada botón dice a qué lleva y «Revisar» va directo a la tarea sin aprobar', () => {

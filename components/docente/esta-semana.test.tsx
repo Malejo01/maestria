@@ -159,7 +159,7 @@ describe('AT2 · Particulares y Cursos', () => {
     leer([particular, deCurso])
     render(<EstaSemana />)
     const [primera, segunda] = await screen.findAllByRole('tab')
-    primera.focus()
+    act(() => primera.focus()) // LS136b: Radix guarda qué pestaña tiene el foco; el foco manual va dentro de act
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(segunda)
     await userEvent.keyboard('{Enter}')

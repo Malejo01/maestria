@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
@@ -21,14 +21,18 @@ const tarea = (status: TeacherQuiz['status']) =>
   ({ id: 9, teacherProgramId: 3, title: 'T', subjectName: 'M', status, selectedTopics: [], questions: [], questionCount: 0 }) as unknown as TeacherQuiz
 
 describe('ShareQuizDialog · AC2: la compuerta', () => {
-  it('con una tarea sin aprobar no deja mandar: lleva a «Revisá y aprobá»', () => {
-    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('pending_share')} />)
+  it('con una tarea sin aprobar no deja mandar: lleva a «Revisá y aprobá»', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('pending_share')} />) // LS136b: el montaje lee por la red; que termine dentro de act
+    })
     expect(screen.getByText('Antes de mandarla, revisala')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
     expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
   })
-  it('con una tarea aprobada (guardada), el diálogo de mandar de siempre, sin pedir la revisión otra vez', () => {
-    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+  it('con una tarea aprobada (guardada), el diálogo de mandar de siempre, sin pedir la revisión otra vez', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />) // LS136b: el montaje lee por la red; que termine dentro de act
+    })
     expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Mandar la tarea' })).toBeTruthy()
   })

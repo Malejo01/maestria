@@ -41,7 +41,12 @@ function simularRed(extra?: (url: string) => Response | undefined) {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       llamadas.push({ url, init })
-      return extra?.(url) ?? new Response(JSON.stringify({ ok: true }), { status: 200 })
+      const propia = extra?.(url)
+      if (propia) return propia
+      // LS136 · Las tarjetas de tareas abiertas leen «en vivo»: sin una respuesta pedida por el test, esa lectura queda colgada.
+      // Si contestara después de la última aserción, React avisaría de un cambio de estado fuera de act (32 avisos).
+      if (url.endsWith('/en-vivo')) return new Promise<Response>(() => {})
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
     }),
   )
 }
