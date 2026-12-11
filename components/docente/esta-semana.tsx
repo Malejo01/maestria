@@ -103,6 +103,8 @@ export function EstaSemana({
     )
   }
   const { resumen } = datos
+  // LS153 · Los que todavía no entraron con su link: para ellos la acción es el link, no un recordatorio.
+  const sinEntrar = resumen.filas.filter((f) => f.todaviaNoEntro)
   // AT2 · Los cursos tienen su fila por curso; los particulares, uno por uno. Con una sola clase, sin pestañas.
   const cursos = datos.cursos ?? []
   const clases = repartirPorClase(resumen.filas)
@@ -168,17 +170,18 @@ export function EstaSemana({
         )}
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          {resumen.nadie && resumen.filas.every((f) => f.todaviaNoEntro) ? (
-            // AR0 · Nadie entró: lo que sirve es el link de la invitación, no ir a Tareas.
+          {resumen.nadie && sinEntrar.length > 0 ? (
+            // AR0 · Nadie entró (o, LS153, algunos no entraron): lo que sirve es el link de la invitación, no ir a Tareas.
             <Boton asChild variante="secundario">
-              <Link href={resumen.filas.length === 1 && resumen.filas[0].invitacionId ? `/teacher/alumnos/invitacion/${resumen.filas[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
-                {resumen.filas.length === 1 ? T.verSuLink : T.verSusLinks}
+              <Link href={sinEntrar.length === 1 && sinEntrar[0].invitacionId ? `/teacher/alumnos/invitacion/${sinEntrar[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
+                {sinEntrar.length === 1 ? T.verSuLink : T.verSusLinks}
               </Link>
             </Boton>
           ) : resumen.nadie && mensaje ? (
             <>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
-                <span aria-live="polite">{copiado === 'link' ? T.copiado : T.reenviar}</span>
+                {/* LS153 · Ya entraron y no practicaron: se lo recuerdan, no se les reenvía una invitación que ya usaron. */}
+                <span aria-live="polite">{copiado === 'link' ? T.copiado : T.recordar}</span>
               </Boton>
               <Boton asChild variante="secundario" className="gap-1.5">
                 <a href={linkDeWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer">

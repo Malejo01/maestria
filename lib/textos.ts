@@ -406,6 +406,22 @@ export const ESTA_SEMANA = {
   },
   /** AT2 · Hubo tareas entregadas, pero nadie hizo práctica propia. */
   nadiePracticoPorSuCuenta: 'Nadie practicó por su cuenta esta semana.',
+  /**
+   * LS153 · Nadie practicó todavía, y no es lo mismo que no hayan entrado a que hayan entrado y no practiquen.
+   * (Si ninguno entró, la frase es `REPORTE_DOS.todaviaNoEntro`.)
+   */
+  nadiePractico: {
+    /** Entraron todos, ninguno practicó: lo que sirve es recordárselo. */
+    entraron: {
+      uno: 'Tu alumno ya entró, pero todavía no practicó. ¿Se lo recordás?',
+      varios: (n: number) => `Tus ${n} alumnos ya entraron, pero nadie practicó todavía. ¿Se lo recordás?`,
+    },
+    /** Unos no entraron y los otros entraron y no practicaron: lo urgente son los links de los que no entraron. */
+    algunosSinEntrar: (sinEntrar: number, total: number) =>
+      `Nadie practicó todavía: ${sinEntrar === 1 ? '1 de tus' : `${sinEntrar} de tus`} ${total} alumnos todavía no ${sinEntrar === 1 ? 'entró' : 'entraron'}.`,
+  },
+  /** LS153 · El botón cuando ya entraron y no practicaron: el mismo mensaje con el link, dicho como recordatorio. */
+  recordar: 'Copiar el recordatorio para WhatsApp',
   cursos: {
     lista: 'Cursos esta semana',
     /** «3.º B · 12 entregaron · 18 no». */
@@ -447,7 +463,6 @@ export const ESTA_SEMANA = {
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
-  reenviar: 'Copiar el link para WhatsApp',
   abrirWhatsApp: 'Abrir WhatsApp',
   irATareas: 'Ir a Tareas',
 } as const
