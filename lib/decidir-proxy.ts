@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
-import { responderSiSePaso } from '@/lib/tope-de-escrituras'
+import { esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
  * Lo único que la decisión necesita del pedido (lo que `auth()` le da al
@@ -96,7 +96,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
   // (401, 403, 404) no gasta cupo.
   // LS285b: la ruta normalizada, como en los chequeos de arriba: `/api//classrooms/join` es «unirse», no «escrituras».
   const rutaDelTope = rutaNormalizada(nextUrl.pathname)
-  if (req.method && esRutaDeApi(rutaDelTope)) {
+  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope))) {
     const tope = responderSiSePaso({
       metodo: req.method,
       pathname: rutaDelTope,
