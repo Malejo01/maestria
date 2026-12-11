@@ -50,7 +50,7 @@ afterEach(() => {
 })
 
 async function pedirElCambio() {
-  const usuario = userEvent.setup()
+  const usuario = userEvent.setup({ delay: null })
   render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
   await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
   await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
@@ -98,7 +98,7 @@ describe('MenuUsuario — cambiar de rol', () => {
   })
 
   it('no cambia nada sin confirmación: abrir el menú y elegir la opción no alcanza', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
@@ -109,7 +109,7 @@ describe('MenuUsuario — cambiar de rol', () => {
   })
 
   it('al cerrar la confirmación el foco vuelve al avatar y la página no queda bloqueada', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
     const avatar = screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' })
     await usuario.click(avatar)
@@ -122,7 +122,7 @@ describe('MenuUsuario — cambiar de rol', () => {
 
 describe('MenuUsuario — link de admin (H4, P1)', () => {
   async function abrir(props: { esAdmin?: boolean; rol?: 'DOCENTE' | 'ALUMNO' }) {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Irina Álvarez" email="irina@x.com" rol={props.rol ?? 'DOCENTE'} vistaPrevia={false} esAdmin={props.esAdmin} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
@@ -151,7 +151,7 @@ describe('MenuUsuario — link de admin (H4, P1)', () => {
 describe('MenuUsuario — qué hay en el menú (AG2)', () => {
   async function abrir(props: { rol: 'DOCENTE' | 'ALUMNO'; vistaPrevia?: boolean; esAdmin?: boolean }) {
     fetchMock.mockResolvedValue(new Response('{}', { status: 404 }))
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Irina Ejemplo" email="irina@x.com" rol={props.rol} vistaPrevia={props.vistaPrevia ?? false} esAdmin={props.esAdmin} />)
     await usuario.click(screen.getByRole('button', { name: /Abrir el menú de tu cuenta/ }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
@@ -236,7 +236,7 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
       await abrir({ rol: 'DOCENTE' })
       const entrada = item(/^Tus primeros pasos/)
       expect(entrada?.getAttribute('href')).toBe('/teacher')
-      await userEvent.setup().click(entrada!)
+      await userEvent.setup({ delay: null }).click(entrada!)
       expect(leerMarcas(window.localStorage).cerrado).toBe(false)
       expect(avisos).toHaveBeenCalled()
       window.removeEventListener(EVENTO_PRIMEROS_PASOS, avisos)
@@ -259,7 +259,7 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
 
 describe('MenuUsuario — Mi inicio (AN1)', () => {
   async function abrir(inicio: 'alumnos' | 'cursos' | 'ambos' | null, modalidad: 'particular' | 'curso' | null = 'curso') {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Laura" email="l@x.com" rol="DOCENTE" vistaPrevia={false} modalidad={modalidad} inicio={inicio} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitemradio', { name: 'Las dos' })
@@ -286,7 +286,7 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
   })
 
   it('el alumno no ve «Mi inicio»', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Ana" email={null} rol="ALUMNO" vistaPrevia={false} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })

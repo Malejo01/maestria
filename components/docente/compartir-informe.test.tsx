@@ -21,7 +21,7 @@ function simular(borrado: { ok: boolean }) {
 }
 
 async function abrir() {
-  const usuario = userEvent.setup()
+  const usuario = userEvent.setup({ delay: null })
   render(<CompartirInforme userId="u1" nombre="Julieta Ejemplo" />)
   await usuario.click(await screen.findByRole('button', { name: new RegExp(INFORME_FAMILIA.compartir) }))
   return usuario
