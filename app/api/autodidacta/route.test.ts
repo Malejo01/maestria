@@ -26,9 +26,11 @@ import { POST as guardar } from './[id]/resultados/route'
 
 const json = (body: unknown) => new Request('http://localhost:3000/api/autodidacta', { method: 'POST', body: JSON.stringify(body) })
 const conId = (id: string) => ({ params: Promise.resolve({ id }) })
+/** Una fecha a `dias` días de hoy (la ruta no acepta fechas pasadas ni a más de dos años). */
+const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
 const MATERIA = {
   nombre: 'Antropología',
-  fechaExamen: '2026-12-10',
+  fechaExamen: enDias(30),
   unidades: [{ name: 'Unidad 1', topics: [{ name: 'Cultura' }] }],
 }
 
@@ -76,10 +78,19 @@ describe('crear la materia personal', () => {
     expect((await crear(json({ ...MATERIA, unidades: [] }))).status).toBe(400)
   })
 
+  it('LS270 · la fecha del examen tiene que ser real, de hoy en adelante y a menos de dos años (de eso depende hasta cuándo vale el pase)', async () => {
+    for (const fechaExamen of ['2099-12-31', enDias(800), enDias(-3), '2026-02-31', '2026-13-45', '0001-01-01', '9999-12-31']) {
+      const res = await crear(json({ ...MATERIA, fechaExamen }))
+      expect(res.status, fechaExamen).toBe(400)
+    }
+    expect(servidor.crearMateriaPersonal).not.toHaveBeenCalled()
+    expect((await crear(json({ ...MATERIA, fechaExamen: enDias(700) }))).status).toBe(200)
+  })
+
   it('con todo: la crea a nombre de quien pide', async () => {
     const res = await crear(json(MATERIA))
     expect(await res.json()).toEqual({ id: 51 })
-    expect(servidor.crearMateriaPersonal).toHaveBeenCalledWith('sofia', expect.objectContaining({ nombre: 'Antropología', fechaExamen: '2026-12-10' }))
+    expect(servidor.crearMateriaPersonal).toHaveBeenCalledWith('sofia', expect.objectContaining({ nombre: 'Antropología', fechaExamen: MATERIA.fechaExamen }))
   })
 })
 
@@ -94,6 +105,30 @@ describe('la materia de otro', () => {
     servidor.guardarResultado.mockResolvedValue(false)
     const res = await guardar(json({ tipo: 'diagnostico', porTema: [{ tema: 'Cultura', correctas: 1, total: 1 }], nota: 10 }), conId('99'))
     expect(res.status).toBe(404)
+  })
+
+  it('LS270 · un resultado mal formado no se guarda: tipo desconocido, nota fuera de 0 a 10, total 0, temas de más o de largo imposible, id raro', async () => {
+    const tema = { tema: 'Cultura', correctas: 1, total: 2 }
+    const cuerpos = [
+      { tipo: 'examen', porTema: [tema] },
+      { tipo: 'practica', porTema: [tema], nota: 11 },
+      { tipo: 'practica', porTema: [tema], nota: -1 },
+      { tipo: 'practica', porTema: [{ ...tema, total: 0 }] },
+      { tipo: 'practica', porTema: [{ ...tema, correctas: -1 }] },
+      { tipo: 'practica', porTema: [{ ...tema, tema: '' }] },
+      { tipo: 'practica', porTema: [{ ...tema, tema: 'a'.repeat(301) }] },
+      { tipo: 'practica', porTema: Array.from({ length: 61 }, () => tema) },
+      { porTema: [tema] },
+    ]
+    for (const cuerpo of cuerpos) expect((await guardar(json(cuerpo), conId('51'))).status, JSON.stringify(cuerpo).slice(0, 60)).toBe(400)
+    for (const id of ['abc', '0', '-2', '1.5']) expect((await guardar(json({ tipo: 'practica', porTema: [tema] }), conId(id))).status).toBe(400)
+    expect(servidor.guardarResultado).not.toHaveBeenCalled()
+  })
+
+  it('LS270 · el resultado se guarda con el id de la sesión: un userId en el cuerpo se ignora', async () => {
+    servidor.guardarResultado.mockResolvedValue(true)
+    await guardar(json({ tipo: 'practica', porTema: [{ tema: 'Cultura', correctas: 1, total: 2 }], userId: 'otra', programId: 7 }), conId('51'))
+    expect(servidor.guardarResultado).toHaveBeenCalledWith('sofia', 51, 'practica', expect.any(Array), null)
   })
 
   it('un resultado imposible (más correctas que preguntas) no se guarda', async () => {

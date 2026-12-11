@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -214,6 +214,22 @@ describe('fechaDeExamenValida (U2)', () => {
     expect(fechaDeExamenValida('23/12/2026', hoy)).toBe(false)
     expect(fechaDeExamenValida('2029-01-01', hoy)).toBe(false)
     expect(fechaDeExamenValida(null, hoy)).toBe(false)
+  })
+})
+
+describe('limitesDeLaFechaDeExamen (LS270b)', () => {
+  it('son exactamente los días que acepta fechaDeExamenValida: hoy y hoy + 730 sí; ayer y hoy + 731 no', () => {
+    for (const hoy of [new Date('2026-11-23T15:00:00Z'), new Date('2027-03-01T01:30:00Z'), new Date('2028-02-28T23:30:00-03:00')]) {
+      const { min, max } = limitesDeLaFechaDeExamen(hoy)
+      const mas = (f: string, d: number) => new Date(Date.parse(`${f}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
+      expect(fechaDeExamenValida(min, hoy)).toBe(true)
+      expect(fechaDeExamenValida(max, hoy)).toBe(true)
+      expect(fechaDeExamenValida(mas(min, -1), hoy)).toBe(false)
+      expect(fechaDeExamenValida(mas(max, 1), hoy)).toBe(false)
+    }
+  })
+  it('usa el día de Argentina: a las 01:30 UTC todavía es el día anterior', () => {
+    expect(limitesDeLaFechaDeExamen(new Date('2027-03-01T01:30:00Z')).min).toBe('2027-02-28')
   })
 })
 

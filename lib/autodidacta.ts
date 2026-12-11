@@ -237,6 +237,16 @@ export function fechaDeExamenValida(fecha: unknown, hoy: Date): fecha is string 
   return fecha >= hoyAr && ms - Date.parse(`${hoyAr}T00:00:00Z`) <= 730 * MS_POR_DIA
 }
 
+/**
+ * Los límites del campo de fecha del examen (`min` y `max` del `<input type="date">`): los mismos que acepta
+ * `fechaDeExamenValida`, en el mismo día de Argentina. LS270b.
+ */
+export function limitesDeLaFechaDeExamen(hoy: Date = new Date()): { min: string; max: string } {
+  const min = diaArgentino(hoy)
+  const max = new Date(Date.parse(`${min}T00:00:00Z`) + 730 * MS_POR_DIA).toISOString().slice(0, 10)
+  return { min, max }
+}
+
 /** El pase vale hasta ese día inclusive (en Argentina). */
 export function paseVigente(paseHasta: string | null | undefined, hoy: Date): boolean {
   return Boolean(paseHasta) && diaArgentino(hoy) <= String(paseHasta).slice(0, 10)
