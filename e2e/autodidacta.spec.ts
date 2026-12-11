@@ -52,6 +52,8 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
 
   // El plan, con lo que tiene que reforzar y la práctica de hoy.
   await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 30_000 })
+  // LS219: página recién abierta (viene de un link): un click antes de hidratar se pierde y el cuestionario nunca arranca.
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()
   for (let i = 0; i < 10; i++) await responderUna(page)
   await page.getByRole('link', { name: 'Volver a mi plan' }).click()
@@ -65,6 +67,7 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
 
   // El simulacro: cronometrado y con el aviso de que nunca usa exámenes reales.
   await expect(page.getByText('Nunca usamos preguntas de exámenes reales.')).toBeVisible({ timeout: 30_000 })
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: '10 preguntas en 15 minutos' }).click()
   await expect(page.getByRole('heading', { name: 'Simulacro de examen', level: 1 })).toBeVisible()
   // «Practicá lo que quieras» del plan tiene su propio «Empezar» (deshabilitado) hasta que sale de pantalla: se toma el habilitado.
