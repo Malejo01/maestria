@@ -98,16 +98,16 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         aria-pressed={isSelected}
         data-tipo-de-pregunta={type}
         className={cn(
-          'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
+          'flex items-start gap-2 rounded-lg border p-3 text-left transition-colors disabled:opacity-50 disabled:pointer-events-none',
           esDocente && 'min-h-11',
-          isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-texto-suave hover:border-primary/50',
+          isSelected ? 'border-accion bg-superficie-suave text-texto' : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-borde-fuerte',
         )}
       >
         <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold leading-tight">{label}</span>
-          <span className={cn('block text-xs leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
-          {sugeridos.includes(type) && <span className="mt-1 block text-xs font-semibold text-texto">{T.masTipos.sugerido}</span>}
+          <span className="block cuerpo-s font-semibold leading-tight">{label}</span>
+          <span className={cn('block nota leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
+          {sugeridos.includes(type) && <span className="mt-1 block nota font-semibold text-texto">{T.masTipos.sugerido}</span>}
         </span>
       </button>
     )
@@ -121,10 +121,10 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
       </p>
       <div className="grid grid-cols-2 gap-2">{deSiempre.map(chip)}</div>
       {deMoodle.length > 0 && (
-        <div className="rounded-xl border border-borde">
+        <div className="rounded-lg border border-borde">
           <button
             type="button"
-            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm font-semibold text-texto"
+            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left cuerpo-s font-semibold text-texto"
             aria-expanded={abierto}
             aria-controls={idDelGrupo}
             onClick={() => setAbierto((a) => !a)}
@@ -146,7 +146,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
                 className="overflow-hidden"
               >
                 <div className="space-y-2 px-3 pb-3">
-                  <p className="text-xs text-texto-suave">{T.masTipos.detalle}</p>
+                  <p className="nota text-texto-suave">{T.masTipos.detalle}</p>
                   {/* A 360-390 px, "Emparejamiento" no entra en media columna: una sola. */}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{deMoodle.map(chip)}</div>
                 </div>
