@@ -62,6 +62,21 @@ describe('lo que confirma el docente', () => {
     expect(correccionConfirmada({ nota: 11 }, RUBRICA)).toBeNull()
     expect(correccionConfirmada({ nota: 'x' }, RUBRICA)).toBeNull()
   })
+  it('LS266 · sin nota de verdad no hay corrección: null, vacío, falso o una lista no se vuelven un 0 que desaprueba', () => {
+    for (const nota of [null, '', '   ', false, true, [], [5], {}, undefined]) {
+      expect(correccionConfirmada({ nota, devolucion: 'ok' }, RUBRICA)).toBeNull()
+    }
+    expect(correccionConfirmada({ devolucion: 'ok' }, RUBRICA)).toBeNull()
+    expect(correccionConfirmada(null, RUBRICA)).toBeNull()
+  })
+  it('LS266 · un 0 de verdad (número o texto numérico) sí vale, y también los límites', () => {
+    expect(correccionConfirmada({ nota: 0 }, RUBRICA)?.nota).toBe(0)
+    expect(correccionConfirmada({ nota: '0' }, RUBRICA)?.nota).toBe(0)
+    expect(correccionConfirmada({ nota: '7,5x' }, RUBRICA)).toBeNull()
+    expect(correccionConfirmada({ nota: 10 }, RUBRICA)?.nota).toBe(10)
+    expect(correccionConfirmada({ nota: -0.1 }, RUBRICA)).toBeNull()
+    expect(correccionConfirmada({ nota: Infinity }, RUBRICA)).toBeNull()
+  })
 })
 
 describe('la pregunta y la respuesta', () => {
