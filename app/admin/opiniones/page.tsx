@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { Download } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
-import { nombreVisible, resumirOpiniones, type FilaDeOpinion } from '@/lib/opiniones'
+import { MINIMO_PARA_PROMEDIO, nombreVisible, resumirOpiniones, type FilaDeOpinion } from '@/lib/opiniones'
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
@@ -14,6 +14,8 @@ import { OPINIONES_ADMIN as T } from '@/lib/textos'
 export const dynamic = 'force-dynamic'
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
+/** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
+const promedioDe = (promedio: number | null, n: number) => (n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n))
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
 
 export default async function OpinionesAdminPage() {
@@ -39,13 +41,16 @@ export default async function OpinionesAdminPage() {
           <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
         </div>
         {Array.isArray(filas) && resumen.contestadas > 0 && (
-          <a
-            href="/api/admin/opiniones?formato=csv"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 py-2.5 cuerpo-s font-bold text-texto hover:border-texto"
-          >
-            <Download className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            {T.exportar}
-          </a>
+          <div className="max-w-xs space-y-1">
+            <a
+              href="/api/admin/opiniones?formato=csv"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 py-2.5 cuerpo-s font-bold text-texto hover:border-texto"
+            >
+              <Download className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {T.exportar}
+            </a>
+            <p className="nota text-texto-suave">{T.csvSinNombre}</p>
+          </div>
         )}
       </header>
 
@@ -61,17 +66,18 @@ export default async function OpinionesAdminPage() {
             <dl className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <dt className="nota text-texto-suave">{T.preguntaSirvio}</dt>
-                <dd className="titulo-l mt-1 tabular-nums text-texto">{num(resumen.porPregunta.sirvio)}</dd>
+                <dd className="titulo-l mt-1 tabular-nums text-texto">{promedioDe(resumen.porPregunta.sirvio, resumen.respuestasPorPregunta.sirvio)}</dd>
               </div>
               <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <dt className="nota text-texto-suave">{T.preguntaAyudo}</dt>
-                <dd className="titulo-l mt-1 tabular-nums text-texto">{num(resumen.porPregunta.ayudoAPrepararse)}</dd>
+                <dd className="titulo-l mt-1 tabular-nums text-texto">{promedioDe(resumen.porPregunta.ayudoAPrepararse, resumen.respuestasPorPregunta.ayudoAPrepararse)}</dd>
               </div>
               <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <dt className="nota text-texto-suave">{T.recomendaria}</dt>
                 <dd className="cuerpo mt-1 text-texto">
                   {(['si', 'tal_vez', 'no'] as const).map((r) => `${T.recomendariaOpciones[r]}: ${resumen.recomendaria[r]}`).join(' · ')}
                 </dd>
+                <dd className="nota mt-1 text-texto-suave">{T.totalRecomendaria(resumen.recomendaria.si + resumen.recomendaria.tal_vez + resumen.recomendaria.no)}</dd>
               </div>
             </dl>
             {resumen.cerradas > 0 && <p className="nota text-texto-suave">{T.cerradas(resumen.cerradas)}</p>}

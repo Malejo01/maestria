@@ -84,6 +84,8 @@ export interface ResumenDeOpiniones {
   /** Promedio (1 decimal) por pregunta; null si nadie contestó. */
   porPregunta: { sirvio: number | null; ayudoAPrepararse: number | null }
   recomendaria: Record<Recomendaria, number>
+  /** BR10: cuántas personas contestaron cada pregunta. */
+  respuestasPorPregunta: { sirvio: number; ayudoAPrepararse: number }
   contestadas: number
   cerradas: number
   porMateria: { materia: string; sirvio: number | null; ayudoAPrepararse: number | null; contestadas: number; pocas: boolean }[]
@@ -98,6 +100,10 @@ export function resumirOpiniones(filas: FilaDeOpinion[]): ResumenDeOpiniones {
   return {
     porPregunta: { sirvio: de('segunda_practica', contestadas), ayudoAPrepararse: de('post_examen', contestadas) },
     recomendaria,
+    respuestasPorPregunta: {
+      sirvio: contestadas.filter((f) => f.momento === 'segunda_practica').length,
+      ayudoAPrepararse: contestadas.filter((f) => f.momento === 'post_examen').length,
+    },
     contestadas: contestadas.length,
     cerradas: filas.length - contestadas.length,
     porMateria: materias.map((materia) => {
