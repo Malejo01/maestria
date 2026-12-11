@@ -1,5 +1,5 @@
 import { CARACTERES, type Caracter } from '@/lib/areas'
-import { codigoValido, normalizarCodigo } from '@/lib/codigos-descuento'
+import { codigoValido, normalizarCodigo, validarCodigo, type CodigoDeDescuento } from '@/lib/codigos-descuento'
 import type { Nivel } from '@/lib/types'
 import { PROGRAMAS_ADMIN } from '@/lib/textos'
 
@@ -168,4 +168,24 @@ export function linkDelPrograma(origen: string, slug: string, codigo: string): s
 
 export function mensajeParaWhatsApp({ nombre, link }: { nombre: string; link: string }): string {
   return PROGRAMAS_ADMIN.mensajeWhatsApp(nombre, link)
+}
+
+/**
+ * BR11 · Lo que Mauro ve mientras escribe el código del link: si existe y de cuánto es. Es la misma validación del pago
+ * (`validarCodigo`) para el pase de un alumno que lo usa por primera vez: no inventa reglas. Sin lista de códigos
+ * (no se pudo leer) o sin texto, no dice nada.
+ */
+export function estadoDelCodigoDelLink(
+  texto: string,
+  codigos: readonly CodigoDeDescuento[] | null,
+  ahora: Date,
+): { tipo: 'ok' | 'aviso'; texto: string } | null {
+  const limpio = normalizarCodigo(texto)
+  if (!limpio || codigos === null) return null
+  const E = PROGRAMAS_ADMIN.compartir.codigoEstado
+  if (!codigoValido(limpio)) return { tipo: 'aviso', texto: E.formato }
+  const codigo = codigos.find((c) => c.codigo === limpio) ?? null
+  const r = validarCodigo({ codigo, que: { plan: 'pase_alumno', forma: 'pase' }, primerUsoDeLaPersona: null, ahora })
+  if (!r.ok) return { tipo: 'aviso', texto: E[r.motivo] }
+  return { tipo: 'ok', texto: E.ok(r.codigo.porcentaje, r.codigo.meses, Math.max(0, r.codigo.usosMaximos - r.codigo.usosHechos)) }
 }

@@ -4,14 +4,26 @@ import { describe, expect, it } from 'vitest'
 import { Boton } from './boton'
 
 describe('Boton deshabilitado (LS171)', () => {
-  it.each(['principal', 'secundario'] as const)('%s: sigue viéndose como botón y no se apaga a media opacidad', (variante) => {
+  it.each(['principal', 'secundario', 'icono'] as const)('%s: sigue viéndose como botón y no se apaga a media opacidad', (variante) => {
     render(<Boton variante={variante} disabled>Guardar</Boton>)
     const clases = screen.getByRole('button', { name: 'Guardar' }).className
     expect(clases).toContain('disabled:opacity-100')
     expect(clases).toContain('disabled:border-borde')
-    expect(clases).toContain('disabled:bg-superficie-suave')
+    // LS204: `superficie-suave` es azulada (en oscuro, azul marino): deshabilitado parecía un botón azul tenue activo.
+    expect(clases).toContain('disabled:bg-superficie-base')
+    expect(clases).not.toContain('disabled:bg-superficie-suave')
+    expect(clases).not.toMatch(/disabled:bg-accion/)
     expect(clases).toContain('disabled:text-texto-suave')
     expect(clases).not.toContain('disabled:opacity-50')
+  })
+})
+
+describe('Boton icono deshabilitado (BR11d)', () => {
+  it('usa el mismo fondo que el resto de los deshabilitados (superficie-base: en oscuro superficie-suave es azul y parece activo)', () => {
+    render(<Boton variante="icono" disabled aria-label="Subir" />)
+    const clases = screen.getByRole('button', { name: 'Subir' }).className
+    expect(clases).toContain('disabled:bg-superficie-base')
+    expect(clases).not.toContain('disabled:bg-superficie-suave')
   })
 })
 

@@ -2733,6 +2733,8 @@ export const ADMIN = {
   titulo: 'Panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
+  /** BR11 · Indicio de la flecha de las pestañas del celular cuando hay más secciones a la derecha. */
+  hayMasSecciones: 'Hay más secciones a la derecha',
   volverALaApp: 'Volver a la app',
   secciones: {
     inicio: 'Inicio',
@@ -3292,7 +3294,7 @@ export const PAGAR = {
 /** BR1 · /admin/programas: cargar, revisar y publicar programas para compartir con un link. */
 export const PROGRAMAS_ADMIN = {
   titulo: 'Programas',
-  detalle: 'Subí el programa de una materia, revisalo y publicalo: te queda un link para pasar por WhatsApp. Cada alumno recibe su propia copia.',
+  detalle: 'Subí el programa de una materia, revisalo y publicalo: te queda un link para pasar por WhatsApp. Cada alumno recibe su propia copia del temario.',
   faltaMigracion: 'Falta correr la migración 071 en esta base.',
   noSePudo: 'No se pudieron leer los programas.',
   estados: { borrador: 'Borrador', publicado: 'Publicado', archivado: 'Archivado' },
@@ -3303,6 +3305,9 @@ export const PROGRAMAS_ADMIN = {
     boton: 'Leer programas',
     leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
     sinArchivos: 'Elegí al menos un archivo.',
+    /** BR11 · El selector del sistema (en vez del input nativo, que sale en el idioma del navegador). */
+    elegir: 'Elegir archivos',
+    ningunoElegido: 'Todavía no elegiste ningún archivo.',
     fallo: (archivo: string, motivo: string) => `${archivo}: ${motivo}`,
     resumen: (ok: number, mal: number) =>
       mal === 0
@@ -3315,6 +3320,9 @@ export const PROGRAMAS_ADMIN = {
     titulo: 'Programas cargados',
     vacia: 'Todavía no cargaste ningún programa.',
     abrir: 'Revisar',
+    /** BR11 · «5 alumnos entraron», solo para los publicados (y archivados con alumnos). */
+    alumnos: (n: number) => (n === 1 ? '1 alumno entró' : `${n} alumnos entraron`),
+    sinAlumnos: 'Todavía no entró nadie',
     temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
     sinCarrera: 'Sin carrera',
@@ -3322,7 +3330,7 @@ export const PROGRAMAS_ADMIN = {
   },
   editor: {
     volver: 'Volver a Programas',
-    alumnosYNumeros: 'Alumnos y números',
+    alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
     carrera: 'Carrera o profesorado',
@@ -3363,6 +3371,14 @@ export const PROGRAMAS_ADMIN = {
     publicar: 'Publicar',
     publicarDeNuevo: 'Publicar de nuevo',
     archivar: 'Archivar',
+    /** BR9 · El aviso bajo «Guardar cambios» con el programa publicado, y el diálogo de «Archivar». Salen de BR2: la materia del alumno es una copia. */
+    guardarPublicado: 'Los alumnos que ya entraron conservan su copia del temario. Los cambios valen para quienes entren desde ahora.',
+    archivarTitulo: '¿Archivar este programa?',
+    archivarDetalle:
+      'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
+    archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
+    archivarCancelar: 'Cancelar',
+    archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
     archivado: 'Archivado. El link muestra «Este link ya no está activo».',
   },
@@ -3370,7 +3386,20 @@ export const PROGRAMAS_ADMIN = {
     titulo: 'Link para compartir',
     detalle: 'Si le sumás un código, el alumno entra con su descuento ya aplicado.',
     codigo: 'Código de descuento (opcional)',
-    codigoAyuda: 'Letras, números y guiones. Si no es válido, no se suma al link.',
+    codigoAyuda: 'Letras, números y guiones. Si el formato no es válido, no se suma al link.',
+    /** BR11 · La línea de estado al escribir el código. */
+    codigoVer: 'Ver los códigos',
+    codigoEstado: {
+      formato: 'Ese código no tiene un formato válido: el link va sin descuento.',
+      ok: (porcentaje: number, meses: number | null, quedan: number) =>
+        `Código válido: ${porcentaje} % ${meses === null ? 'sin límite de tiempo' : `por ${meses} ${meses === 1 ? 'mes' : 'meses'}`}. ${quedan === 1 ? 'Queda 1 uso' : `Quedan ${quedan} usos`}.`,
+      no_existe: 'Ese código no está entre los códigos de descuento: el alumno no tendría descuento.',
+      inactivo: 'Ese código está desactivado: el alumno no tendría descuento.',
+      vencido: 'Ese código venció: el alumno no tendría descuento.',
+      agotado: 'Ese código ya se usó todas las veces que se podía: el alumno no tendría descuento.',
+      no_aplica: 'Ese código no vale para el pase del alumno: no tendría descuento.',
+      se_termino: 'Ese código ya no da descuento: el alumno no tendría descuento.',
+    },
     link: 'Link',
     copiarLink: 'Copiar link',
     copiarMensaje: 'Copiar mensaje para WhatsApp',
@@ -3399,7 +3428,7 @@ export const PROGRAMAS_ADMIN = {
   },
   /** El texto que Mauro pega en WhatsApp. */
   mensajeWhatsApp: (nombre: string, link: string) =>
-    `Hola. Para preparar ${nombre} armé esto en MaestrIA: practicás con el temario de la materia, sin nota y a tu ritmo. Entrá con tu cuenta de Google desde acá: ${link}`,
+    `Hola. Armé el temario de ${nombre} en MaestrIA para que practiques: sin nota y a tu ritmo. Empezás gratis. Entrá con tu cuenta de Google desde acá: ${link}`,
 } as const
 
 /** Ronda T · C1: /admin/codigos. */

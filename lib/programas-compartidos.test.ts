@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
 import {
   ALFABETO_DEL_SLUG,
+  estadoDelCodigoDelLink,
   generarSlug,
   idNumericoValido,
   linkDelPrograma,
@@ -137,5 +139,48 @@ describe('BR1b · id numérico de la URL', () => {
     expect(idNumericoValido('7')).toBe(7)
     expect(idNumericoValido('2147483647')).toBe(2147483647)
     for (const malo of ['0', '2147483648', '12345678901', 'abc', '-3', '1.5', '']) expect(idNumericoValido(malo), malo).toBeNull()
+  })
+})
+
+describe('BR11 · estado del código de descuento del link', () => {
+  const AHORA = new Date('2026-12-11T12:00:00Z')
+  const codigo = (extra: Partial<CodigoDeDescuento> = {}): CodigoDeDescuento => ({
+    id: 1, codigo: 'NOVALE-27', porcentaje: 27, aplica: 'todos', forma: 'ambos', meses: 3, usosMaximos: 10, usosHechos: 7,
+    venceEl: null, fundadora: false, activo: true, nota: null, ...extra,
+  })
+  const estado = (texto: string, codigos: CodigoDeDescuento[] | null) => estadoDelCodigoDelLink(texto, codigos, AHORA)
+
+  it('sin texto no dice nada, y sin lista de códigos tampoco inventa nada', () => {
+    expect(estado('', [codigo()])).toBeNull()
+    expect(estado('   ', [codigo()])).toBeNull()
+    expect(estado('NOVALE-27', null)).toBeNull()
+  })
+  it('un formato que no es de los nuestros: el link va sin descuento', () => {
+    const e = estado('a b', [codigo()])
+    expect(e?.tipo).toBe('aviso')
+    expect(e?.texto).toContain('el link va sin descuento')
+  })
+  it('válido: porcentaje, duración y usos que quedan (sin distinguir mayúsculas)', () => {
+    const e = estado('novale-27', [codigo()])
+    expect(e).toEqual({ tipo: 'ok', texto: 'Código válido: 27 % por 3 meses. Quedan 3 usos.' })
+  })
+  it('sin límite de meses y con un solo uso', () => {
+    expect(estado('NOVALE-27', [codigo({ meses: null, usosHechos: 9 })])?.texto).toBe('Código válido: 27 % sin límite de tiempo. Queda 1 uso.')
+    expect(estado('NOVALE-27', [codigo({ meses: 1 })])?.texto).toContain('por 1 mes.')
+  })
+  it('no existe, desactivado, vencido y agotado avisan, con la razón', () => {
+    expect(estado('OTRO-CODIGO', [codigo()])).toMatchObject({ tipo: 'aviso', texto: expect.stringContaining('no está entre los códigos') })
+    expect(estado('NOVALE-27', [codigo({ activo: false })])?.texto).toContain('desactivado')
+    expect(estado('NOVALE-27', [codigo({ venceEl: '2026-12-01T00:00:00Z' })])?.texto).toContain('venció')
+    expect(estado('NOVALE-27', [codigo({ usosHechos: 10 })])?.texto).toContain('ya se usó todas las veces')
+  })
+  it('un código que no vale para el pase del alumno lo dice', () => {
+    expect(estado('NOVALE-27', [codigo({ aplica: 'aula' })])).toMatchObject({ tipo: 'aviso', texto: expect.stringContaining('pase del alumno') })
+  })
+  it('el mensaje de WhatsApp no habla en primera persona de quien lo manda y dice que empezar es gratis', () => {
+    const m = mensajeParaWhatsApp({ nombre: 'Didáctica', link: 'https://x.test/p' })
+    expect(m).toContain('Armé el temario de Didáctica en MaestrIA')
+    expect(m).toContain('Empezás gratis')
+    expect(m.endsWith('https://x.test/p')).toBe(true)
   })
 })
