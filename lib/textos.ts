@@ -1355,7 +1355,15 @@ export const REVISA_Y_APROBA = {
   aprobada: 'Aprobada',
   aprobarTitulo: 'Aprobar esta pregunta: la leíste y está bien',
   desaprobar: 'Sacarle la aprobación',
-  aprobarEtiqueta: (n: number) => `Aprobar la pregunta ${n}`,
+  /** LS195 · El nombre accesible empieza con el texto visible del botón («Aprobar» / «Aprobada»). */
+  aprobarEtiqueta: (n: number, aprobada = false) => (aprobada ? `Aprobada: pregunta ${n}` : `Aprobar la pregunta ${n}`),
+  /** LS195 · Visible: «Quitar». */
+  quitarEtiqueta: (n: number) => `Quitar la pregunta ${n}`,
+  /** LS195 · Visible: «Listo». */
+  terminarEdicionEtiqueta: 'Listo: terminar edición',
+  /** LS201 · el texto visible («Editar», «Regenerar») va al principio del nombre accesible. */
+  editarEtiqueta: 'Editar pregunta',
+  regenerarEtiqueta: 'Regenerar pregunta',
   aprobarTodasYMandar: 'Aprobar todas y mandar',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */
   sinRevisar: {
@@ -1640,6 +1648,11 @@ export const BUZON = {
   avisoSinQuien: 'Sin aviso: la cuenta de quien lo reportó ya no existe',
   avisoSinLa030: 'Sin aviso: falta la migración 030',
   tuMensaje: 'Tu mensaje',
+} as const
+
+/** LS195 · Las tablas de /admin/ai-usage que scrollean de costado son una región con nombre y se llegan con el teclado. */
+export const COSTO_DE_IA_TABLAS = {
+  region: (titulo: string) => `Tabla: ${titulo}`,
 } as const
 
 /** O8: pulgar arriba / abajo del docente en cada pregunta. */
@@ -2715,7 +2728,8 @@ export const CUESTIONARIO_ACCESIBLE = {
 /** P1: el panel de administrador (sólo ADMIN_EMAILS). */
 export const ADMIN = {
   boton: 'Admin',
-  botonEtiqueta: 'Panel de administrador',
+  /** LS195 · Empieza con el texto visible del botón («Admin»). */
+  botonEtiqueta: 'Admin: panel de administrador',
   titulo: 'Panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
@@ -5953,11 +5967,11 @@ export const ETIQUETAS_ACCESIBLES = {
   legales: 'Legales',
   /** Pantalla de ingreso de desarrollo. */
   filtrarPorRol: 'Filtrar por rol',
-  /** Botones de cada pregunta en la revisión del docente: su texto visible va al principio. */
-  revision: {
-    editar: 'Editar pregunta',
-    terminarEdicion: 'Listo, terminar de editar la pregunta',
-    regenerar: 'Regenerar pregunta',
-    quitar: 'Quitar pregunta',
+  /** LS201b · medidor de aciertos de una pregunta en el informe del grupo. */
+  aciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  /** LS201b · opciones de una pregunta que el docente edita: la letra visible (A, B, C…) va en el nombre. */
+  opcion: {
+    marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
+    texto: (letra: string) => `Texto de la opción ${letra}`,
   },
 } as const

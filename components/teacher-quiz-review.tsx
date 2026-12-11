@@ -567,7 +567,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
                       title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
-                      aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1)}
+                      aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1, aprobada)}
                     >
                       <Check className="h-4 w-4" />
                       <span className="ml-1">{aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}</span>
@@ -578,7 +578,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? ETIQUETAS_ACCESIBLES.revision.terminarEdicion : ETIQUETAS_ACCESIBLES.revision.editar}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
@@ -593,7 +593,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                         setPidiendoMotivo(index)
                       }}
                       title="Pedir otra pregunta sobre el mismo tema"
-                      aria-label={ETIQUETAS_ACCESIBLES.revision.regenerar}
+                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta}
                     >
                       {regenerando === index ? (
                         <Cargando className="h-4 w-4" />
@@ -608,7 +608,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       className="h-11 text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
-                      aria-label={ETIQUETAS_ACCESIBLES.revision.quitar}
+                      aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
                     >
                       <Trash2 className="h-4 w-4" />
                       <span className="ml-1">Quitar</span>
@@ -1032,7 +1032,7 @@ export function EditorDePregunta({
                   name={`correcta-${question.id}`}
                   checked={question.correctAnswer === i}
                   onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                  aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
                   value={opcion}
@@ -1063,7 +1063,7 @@ export function EditorDePregunta({
                       : question.correctAnswers.filter((x) => x !== i)
                     onChange({ correctAnswers } as Partial<Question>)
                   }}
-                  aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
                   value={opcion}
@@ -1144,7 +1144,7 @@ export function EditorDePregunta({
                     name={`correcta-${question.id}`}
                     checked={question.correctAnswer === i}
                     onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                    aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                    aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                   />
                   <Input
                     value={opcion}

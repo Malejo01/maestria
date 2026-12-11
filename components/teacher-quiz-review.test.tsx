@@ -347,7 +347,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Listo, terminar de editar la pregunta' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
   })
 
   it('una afirmación bien escrita no muestra nada', () => {
@@ -381,7 +381,25 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 2 revisadas')
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 2 revisadas')
-    expect(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Aprobada: pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('LS195 · el nombre accesible de cada botón de la pregunta empieza con su texto visible', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const primera = () => screen.getByRole('button', { name: 'Quitar la pregunta 1' }).parentElement as HTMLElement
+    const revisar = () => {
+      for (const boton of Array.from(primera().querySelectorAll('button'))) {
+        const visible = (boton.textContent ?? '').trim()
+        const nombre = boton.getAttribute('aria-label') ?? ''
+        expect(nombre.startsWith(visible), `«${nombre}» no empieza con «${visible}»`).toBe(true)
+      }
+    }
+    revisar()
+    await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
+    revisar()
+    await user.click(screen.getAllByRole('button', { name: 'Editar pregunta' })[0])
+    revisar()
   })
 
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {
@@ -495,7 +513,7 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   it('«Quitar» abre la confirmación y no saca nada hasta confirmar', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     expect(screen.getByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeTruthy()
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
     expect(screen.getByText('Todo guardado')).toBeTruthy()
@@ -504,12 +522,12 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   it('«No quitar» la deja; «Sí, quitarla» la saca y marca cambios sin guardar', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.no }))
     await waitFor(() => expect(screen.queryByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeNull())
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
 
-    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.si }))
     await waitFor(() => expect(screen.queryByText('El grado de p(x) es:')).toBeNull())
     expect(screen.getByText('La raíz de x - 2 es:')).toBeTruthy()

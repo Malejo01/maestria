@@ -273,5 +273,9 @@ test('BR7 · Agus con su materia: «Compartir con tu profe» y la encuesta (390 
 })
 
 test('BR7 · el recorrido no generó ni escribió nada desde el navegador', () => {
-  expect(postsAbortados, `POST que el navegador intentó mandar: ${postsAbortados.join(', ')}`).toEqual([])
+  // `POST /api/student/contexto` lo manda solo la barra del alumno para recordar qué tiene (una cookie de contexto): no genera ni escribe
+  // nada de la persona. Se aborta igual y queda en `postsAbortados`; todo lo demás sí hace fallar el recorrido.
+  const inofensivos = new Set(['POST /api/student/contexto'])
+  const raros = postsAbortados.filter((p) => !inofensivos.has(p))
+  expect(raros, `POST que el navegador intentó mandar: ${raros.join(', ')}`).toEqual([])
 })

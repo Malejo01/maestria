@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, DOCENTE, entrarComo } from './ayudas'
 import { SECCIONES_ADMIN } from '../lib/admin/secciones'
+import { ADMIN } from '../lib/textos'
 
 /**
  * P1 · El panel de admin no existe para quien no está en ADMIN_EMAILS: un
@@ -24,6 +25,6 @@ for (const quien of [DOCENTE, ALUMNA]) {
     expect(api.status()).toBe(404)
     // Y el botón de la barra no está.
     await page.goto(quien === DOCENTE ? '/teacher' : '/aulas')
-    await expect(page.getByRole('link', { name: 'Panel de administrador' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: ADMIN.botonEtiqueta })).toHaveCount(0)
   })
 }

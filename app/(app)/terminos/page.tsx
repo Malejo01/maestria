@@ -118,7 +118,7 @@ export default function TerminosPage() {
           al domicilio del responsable de la Plataforma.
         </p>
         <p>
-          <strong>Contacto:</strong> Para cualquier consulta relacionada con estos Términos, comuníquese a <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-primary hover:underline">{LEGAL_CONTACT_EMAIL}</a>.
+          <strong>Contacto:</strong> Para cualquier consulta relacionada con estos Términos, comuníquese a <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-accion hover:underline">{LEGAL_CONTACT_EMAIL}</a>.
         </p>
       </section>
     </div>

@@ -40,22 +40,17 @@ const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = [
 
 /** Archivos que todavía las usan (medido sobre `loop4/integracion`). Solo se achica: al migrar un archivo, sacalo de acá. */
 const TODAVIA_CON_CLASES_SUELTAS: string[] = [
-  'app/(app)/terminos/page.tsx',
   'components/caparazon/caparazon.tsx',
   'components/caparazon/menu-usuario.tsx',
   'components/docente/ficha-alumno.tsx',
   'components/docente/ficha-invitacion.tsx',
   'components/docente/mis-alumnos.tsx',
-  'components/entrada/tarjeta-entrada.tsx',
-  'components/explicacion-markdown.tsx',
-  'components/loading-screen.tsx',
   'components/quiz-engine.tsx',
   'components/results-screen.tsx',
   'components/share-quiz-dialog.tsx',
   'components/sistema/campanita.tsx',
   'components/sistema/chip-tema.tsx',
   'components/sistema/logo.tsx',
-  'components/weak-points-section.tsx',
 ]
 
 function archivosDe(ruta: string): string[] {
