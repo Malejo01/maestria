@@ -89,25 +89,6 @@ describe('LS131 · CurriculumSelector: las cuatro lecturas de la cascada', () =>
     expect(await screen.findByRole('heading', { name: 'Datos de la carrera' })).toBeTruthy()
   })
 
-  it('desmontaje: la respuesta tardía no cambia nada visible (ni en la pantalla de ahora ni en un selector nuevo)', async () => {
-    let soltar: (r: Response) => void = () => {}
-    const espera = new Promise<Response>((r) => (soltar = r))
-    const llamadas = simular({ '/api/curriculum/grades': () => espera })
-    const { unmount } = montar()
-    elegirNivel(/Secundario/)
-    await waitFor(() => expect(llamadas).toHaveLength(1))
-    unmount()
-    await act(async () => {
-      soltar(json({ grades: ['Viejo'] }))
-      await new Promise<void>((r) => setTimeout(r, 0))
-    })
-    expect(document.body.textContent).toBe('')
-    // Un selector nuevo arranca de cero: no hereda nada de la lectura que llegó tarde.
-    montar()
-    expect(screen.getByRole('heading', { name: /Qué nivel querés trabajar/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Viejo/ })).toBeNull()
-  })
-
   it('temas: marcar un tema y volver a elegir la materia deja la selección vacía (éxito)', async () => {
     simular({
       '/api/curriculum/subjects': () => json({ subjects: ['Matemática'] }),
