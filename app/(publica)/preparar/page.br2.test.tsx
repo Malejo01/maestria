@@ -148,6 +148,12 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(screen.getByText('¿Cuándo rendís?')).toBeTruthy()
   })
 
+  it('LS213 · con sesión y con código, también dice «Tenés el código …» (se aplica en el pase), y la columna va centrada', async () => {
+    const { container } = await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    expect(screen.getByText('Tenés el código INST-2027. Lo vas a ver aplicado cuando saques el pase.')).toBeTruthy()
+    expect((container.querySelector('[data-preparar]') as HTMLElement).className).toContain('mx-auto')
+  })
+
   it('sin elegir fecha ni «Todavía no sé» no manda nada y avisa', async () => {
     await abrir({ programa: SLUG })
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))

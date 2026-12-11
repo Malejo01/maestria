@@ -108,12 +108,15 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
             <Boton variante={!estado.compartir ? 'principal' : 'secundario'} aria-pressed={!estado.compartir} disabled={guardando} onClick={() => void cambiar(false)}>
               {T.no}
             </Boton>
-            {estado.respondio && (
+          </div>
+          {/* LS213: acción aparte, debajo de Sí y No: no es una tercera opción. */}
+          {estado.respondio && (
+            <div>
               <Boton variante="secundario" disabled={guardando} onClick={dejarloAsi}>
                 {T.dejarloAsi}
               </Boton>
-            )}
-          </div>
+            </div>
+          )}
           {error && (
             <p role="alert" className="cuerpo-s text-flojo">
               {T.noSePudo}

@@ -26,7 +26,7 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
   const programa = slug ? await obtenerPublicadoPorSlug(slug) : null
   if (!slug || !programa) {
     return (
-      <div className="w-full max-w-md space-y-6 text-center" data-preparar="programa-inactivo">
+      <div className="mx-auto w-full max-w-md space-y-6 text-center" data-preparar="programa-inactivo">
         <Logo className="mx-auto" />
         <h1 className="titulo-l text-texto">{T.programa.linkInactivo}</h1>
         {/* BR12 · Una salida: quien no tiene a quién pedirle otro link puede preparar su materia por su cuenta. */}
@@ -45,7 +45,7 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
       const destino = `/autodidacta/${existente}`
       if (!codigo) redirect(destino)
       return (
-        <div className="w-full max-w-md" data-preparar="programa-ya-tiene-la-materia">
+        <div className="mx-auto w-full max-w-md" data-preparar="programa-ya-tiene-la-materia">
           <IrALaMateria destino={destino} codigo={codigo} />
         </div>
       )
@@ -53,7 +53,7 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
   }
 
   return (
-    <div className="w-full max-w-md space-y-6" data-preparar={conCuenta ? 'programa-con-cuenta' : 'programa-sin-cuenta'}>
+    <div className="mx-auto w-full max-w-md space-y-6" data-preparar={conCuenta ? 'programa-con-cuenta' : 'programa-sin-cuenta'}>
       <header className="space-y-3 text-center">
         <Logo className="mx-auto" />
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
@@ -61,15 +61,18 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
       </header>
       {/* BR8 · El folleto («qué es MaestrIA») es para quien llega sin sesión. Quien ya entró va directo a «¿Cuándo rendís?». */}
       {!conCuenta && (
-        <>
+        // LS213: la frase y las líneas van en un mismo bloque (el mismo aire entre todas), no una suelta con el espacio de la página.
+        <div className="space-y-2">
           <p className="cuerpo font-normal text-texto">{T.programa.paraEstaMateria}</p>
           <ul className="cuerpo space-y-2 font-normal text-texto">
             {T.programaLineas.map((linea) => (
               <li key={linea}>{linea}</li>
             ))}
           </ul>
-        </>
+        </div>
       )}
+      {/* LS213: el código se muestra también con sesión (se sigue aplicando en el pase, como siempre). */}
+      {conCuenta && codigo && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto">{T.programa.conCodigo(codigo)}</p>}
       {conCuenta ? (
         <EmpezarConElPrograma slug={slug} codigo={codigo} />
       ) : (
