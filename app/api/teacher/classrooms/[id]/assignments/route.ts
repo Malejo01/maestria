@@ -17,6 +17,7 @@ import {
   parseOptionalDate,
   parseOptionalPositiveInt,
 } from '@/lib/classrooms-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -86,7 +87,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       )
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const teacherQuizId = Number(body?.teacherQuizId)
 
     if (!Number.isFinite(teacherQuizId) || teacherQuizId <= 0) {

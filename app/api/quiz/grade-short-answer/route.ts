@@ -10,6 +10,7 @@ import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { LARGO_MAXIMO_RESPUESTA_CORTA, gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 const gradeSchema = z.object({
   isCorrect: z.boolean(),
@@ -85,7 +86,8 @@ function usageOfFailedAttempt(error: unknown): AiSdkUsage | undefined {
 }
 
 export async function POST(req: Request) {
-  const cuerpo = await req.json()
+  const cuerpo = await leerCuerpoJson(req)
+  if (!cuerpo) return pedidoIlegible()
   const { question, acceptedAnswers, studentAnswer, materia } = cuerpo
   // AL0: nivel y grado sólo valen si son valores conocidos; el resto se ignora.
   const nivel = nivelConocido(cuerpo.nivel)

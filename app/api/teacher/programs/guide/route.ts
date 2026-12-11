@@ -25,6 +25,7 @@ import {
 } from '@/lib/lectura-programa-server'
 import { REGLAS_DE_TEMAS, granularizarUnidades } from '@/lib/temas-granulares'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -401,7 +402,8 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const payload = guideRequestSchema.parse(body)
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []

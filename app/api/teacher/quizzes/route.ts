@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -107,7 +108,8 @@ export async function POST(req: Request) {
   const userId = teacher.id
 
   try {
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
 
     const teacherProgramId = Number(body?.teacherProgramId)
     const title = String(body?.title ?? '').trim()

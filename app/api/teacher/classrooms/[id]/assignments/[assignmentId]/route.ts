@@ -7,6 +7,7 @@ import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -147,7 +148,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const parsedOpensAt = parseOptionalDate(body?.opensAt)
     const parsedDueAt = parseOptionalDate(body?.dueAt)
     const parsedMaxAttempts = parseOptionalPositiveInt(body?.maxAttempts)

@@ -5,6 +5,7 @@ import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 import { BORRADOR } from '@/lib/textos'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -109,7 +110,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     const existing = existingRows[0]
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
 
     // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
     if (body?.title !== undefined && body?.title !== null) {

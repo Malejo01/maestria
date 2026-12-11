@@ -9,6 +9,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { correspondeLaBienvenida1 } from '@/lib/mails-bienvenida'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export async function GET() {
   const viewer = await getViewer()
@@ -72,7 +73,8 @@ export async function PATCH(req: Request) {
   }
 
   try {
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const parsed = patchSchema.safeParse(body)
 
     if (!parsed.success) {

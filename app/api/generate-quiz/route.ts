@@ -38,9 +38,11 @@ import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { TIPOS_PEDIDOS } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export async function POST(req: Request) {
-  const body = await req.json()
+  const body = await leerCuerpoJson(req)
+  if (!body) return pedidoIlegible({ questions: [] })
 
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.

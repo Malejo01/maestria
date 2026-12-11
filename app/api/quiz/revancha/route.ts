@@ -9,6 +9,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 const singleQuestionSchema = z.object({
   question: z.string(),
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   let markFailed: (() => Promise<void>) | null = null
 
   try {
+    const cuerpoLeido = await leerCuerpoJson(req)
+    if (!cuerpoLeido) return pedidoIlegible()
     const {
       question: originalQuestion,
       selectedAnswer,
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
       nivel,
       grado,
       misconceptionText,
-    } = await req.json()
+    } = cuerpoLeido
 
     const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'revancha' })
     if (!guard.ok) return guard.response

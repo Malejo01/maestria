@@ -8,6 +8,7 @@ import { upsertTeacherSubject } from '@/lib/subjects'
 import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 function isTeacherRole(role: unknown): boolean {
   return role === 'DOCENTE'
@@ -124,7 +125,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
 
     const subjectName = body?.subjectName ? String(body.subjectName).trim() : String(existingProgram.subject_name)
     const iconName = (body?.iconName ? String(body.iconName) : String(existingProgram.icon_name)) as SubjectIconName
