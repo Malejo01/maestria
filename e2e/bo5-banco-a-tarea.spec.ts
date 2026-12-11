@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO } from './ar1-ayudas'
 
@@ -143,7 +143,7 @@ test('BO5 · con la materia filtrada en el Banco, va directo a Armar', async ({ 
     })
     await page.goto('/teacher/banco')
     await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })
-    await (page as Page).getByLabel('Materia', { exact: true }).selectOption(String(programaId))
+    await page.getByRole('combobox', { name: /^Materia/ }).selectOption(String(programaId))
     await page.getByRole('checkbox', { name: /^Elegir: Pregunta 3 del banco/ }).check()
     await page.getByRole('button', { name: 'Armar tarea con estas (1)' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
