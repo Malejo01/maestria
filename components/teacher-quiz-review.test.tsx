@@ -86,6 +86,17 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     vi.restoreAllMocks()
   })
 
+  it('LS162 · la pantalla tiene un h1 con el título y los botones de la barra y de valorar llegan a 44 px', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('heading', { level: 1, name: quiz.title })).toBeTruthy()
+    for (const nombre of ['Volver', /^Guardar/]) {
+      expect(screen.getByRole('button', { name: nombre }).className).toContain('min-h-11')
+    }
+    for (const b of screen.getAllByRole('button', { name: /Está bien|Está mal/ })) {
+      expect(b.className).toContain('min-h-11')
+    }
+  })
+
   it('AU6c · el título puede ir en dos líneas y las acciones de cada pregunta llevan rótulo visible en el celular', () => {
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
     const titulo = screen.getByText(quiz.title)

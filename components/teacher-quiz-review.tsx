@@ -405,7 +405,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
       {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
           vista, no al final de una lista de 20 preguntas. */}
       <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-3">
-        <Button variant="ghost" size="sm" onClick={intentarSalir}>
+        <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           Volver
         </Button>
@@ -414,7 +414,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
           <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
-          <p className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</p>
+          <h1 className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</h1>
           <p className="text-xs text-texto-suave">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
@@ -433,13 +433,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           </Badge>
         )}
 
-        <Button size="sm" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+        <Button size="sm" className="min-h-11" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
           Guardar
         </Button>
 
         {esBorrador && (
-          <Button size="sm" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
+          <Button size="sm" className="min-h-11" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
             <Check className="mr-1 h-4 w-4" />
             {REVISAR_CUESTIONARIO.guardar}
           </Button>
@@ -448,6 +448,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
         {onAprobarYMandar && !esBorrador && (
           <Button
             size="sm"
+            className="min-h-11"
             disabled={guardando || questions.length === 0}
             // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
             onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
