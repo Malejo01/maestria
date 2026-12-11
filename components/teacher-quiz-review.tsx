@@ -99,6 +99,12 @@ interface TeacherQuizReviewProps {
    * el botón no aparece.
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
+  /**
+   * LS162: el título es el h1 solo cuando la revisión es la página entera
+   * (/teacher/tareas/[id]/revisar). En «Mis tareas» y en los diálogos ya hay un
+   * h1 o un DialogTitle: ahí queda como texto.
+   */
+  tituloComoPagina?: boolean
 }
 
 /** Etiqueta legible del tipo, para el badge de cada pregunta. */
@@ -108,7 +114,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, tituloComoPagina = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -414,7 +420,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
           <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
-          <h1 className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</h1>
+          {tituloComoPagina ? (
+            <h1 className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</h1>
+          ) : (
+            <p className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</p>
+          )}
           <p className="text-xs text-texto-suave">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}

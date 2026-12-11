@@ -86,9 +86,17 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     vi.restoreAllMocks()
   })
 
-  it('LS162 · la pantalla tiene un h1 con el título y los botones de la barra y de valorar llegan a 44 px', () => {
-    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+  it('LS162 · como página, el título es el h1; dentro de otra pantalla o de un diálogo no agrega otro h1', () => {
+    const { unmount } = render(<TeacherQuizReview tituloComoPagina quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.getByRole('heading', { level: 1, name: quiz.title })).toBeTruthy()
+    unmount()
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByText(quiz.title)).toBeTruthy()
+  })
+
+  it('LS162 · los botones de la barra y de valorar llegan a 44 px', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
     for (const nombre of ['Volver', /^Guardar/]) {
       expect(screen.getByRole('button', { name: nombre }).className).toContain('min-h-11')
     }
