@@ -40,7 +40,7 @@ export function ValorarPregunta({
 
   const arriba = valoracion?.valor === 1
   const abajo = valoracion?.valor === -1
-  const base = 'inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-50'
+  const base = 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-50'
 
   return (
     <div className="flex flex-col gap-2" title={deshabilitado ? titleDeshabilitado : undefined}>
@@ -84,7 +84,7 @@ export function ValorarPregunta({
                   return ok
                 })
               }
-              className="min-h-9 rounded-full border border-borde-fuerte bg-superficie-tarjeta px-3 text-xs font-semibold text-texto hover:border-flojo"
+              className="min-h-11 rounded-full border border-borde-fuerte bg-superficie-tarjeta px-3 text-xs font-semibold text-texto hover:border-flojo"
             >
               {T.motivos[m]}
             </button>

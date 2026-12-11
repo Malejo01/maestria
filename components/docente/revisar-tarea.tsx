@@ -53,6 +53,7 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   return (
     <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <TeacherQuizReview
+        tituloComoPagina
         quiz={tarea}
         onClose={() => router.push(volver)}
         onSaved={(guardado, info) => {
