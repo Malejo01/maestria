@@ -74,6 +74,9 @@ function argumentosDe(fuente: string, abre: number): string {
   return fuente.slice(abre)
 }
 
+const ABRE_NEON = /\bneon\s*\(/
+const SQL_CON_STRING = /\bsql\s*\(\s*['"`]/
+
 const interpolaciones = (texto: string) => [...texto.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1].trim())
 
 const FUENTES = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'lib'))].map((f) => ({
@@ -93,9 +96,21 @@ describe('LS301 · el SQL no se arma con texto', () => {
   it('no se llama a `sql(` con un string, ni se abre un `neon(` fuera de lib/db.ts', () => {
     const halladas = FUENTES.filter((f) => f.ruta !== 'lib/db.ts').flatMap((f) => {
       const t = sinComentarios(f.texto)
-      return [/\bsql\s*\(\s*['"`]/.test(t) ? `${f.ruta}: sql(string)` : '', /\bneon\s*\(/.test(t) ? `${f.ruta}: neon(` : ''].filter(Boolean)
+      return [SQL_CON_STRING.test(t) ? `${f.ruta}: sql(string)` : '', ABRE_NEON.test(sinComentarios(t)) ? `${f.ruta}: neon(` : ''].filter(Boolean)
     })
     expect(halladas).toEqual([])
+  })
+
+  it('autotest: los detectores de `neon(` y `sql(string)` ven lo que deben y no lo que no', () => {
+    const detecta = (re: RegExp, texto: string) => re.test(sinComentarios(texto))
+    expect(detecta(ABRE_NEON, "const q = neon(process.env.X!)")).toBe(true)
+    expect(detecta(ABRE_NEON, "const q = neon (url)")).toBe(true)
+    expect(detecta(ABRE_NEON, "// const q = neon(url)")).toBe(false)
+    expect(detecta(ABRE_NEON, "/* neon(url) */ const a = 1")).toBe(false)
+    expect(detecta(ABRE_NEON, "const neonColor = 1")).toBe(false)
+    expect(detecta(SQL_CON_STRING, "await sql('SELECT 1')")).toBe(true)
+    expect(detecta(SQL_CON_STRING, 'await sql(`SELECT ${x}`)')).toBe(true)
+    expect(detecta(SQL_CON_STRING, 'await sql`SELECT ${x}`')).toBe(false)
   })
 
   it('`.query(` con `${}` sólo en las excepciones, con las expresiones que declaran', () => {
