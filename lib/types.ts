@@ -335,6 +335,8 @@ export interface ShortAnswerAnswer extends BaseAnswer {
   type: 'short_answer'
   selectedText: string
   acceptedAnswers: string[]
+  /** BO3: lo que corrigió la IA (con su motivo, si quedó guardado). Ausente si la resolvió la corrección local. */
+  correccionIa?: { isCorrect: boolean; feedback: string | null }
 }
 
 export interface TrueFalseAnswer extends BaseAnswer {

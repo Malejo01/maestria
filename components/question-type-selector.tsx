@@ -4,7 +4,8 @@ import { useId, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { QUESTION_TYPE_OPTIONS, type QuestionTypeOption } from '@/lib/question-types'
+import { DEFAULT_QUESTION_TYPES, QUESTION_TYPE_OPTIONS, type QuestionTypeOption } from '@/lib/question-types'
+import { alternarTipo, esSoloLaDeDefecto } from '@/lib/seleccion-de-tipos'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
 import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 import type { QuestionType } from '@/lib/types'
@@ -27,6 +28,8 @@ interface QuestionTypeSelectorProps {
   sugeridos?: readonly QuestionType[]
   /** AZ7 · Con `alumno`, las descripciones le hablan a quien practica («Escribís la respuesta…»). */
   variante?: 'docente' | 'alumno'
+  /** BO4 · Solo el selector de la docente en Armar: mientras sea la de defecto, el primer toque la reemplaza. */
+  primerToqueReemplaza?: boolean
 }
 
 /**
@@ -38,7 +41,7 @@ interface QuestionTypeSelectorProps {
  * F8: los cuatro de siempre a la vista; los de Moodle, en "Más tipos (como en
  * Moodle)", que se abre solo si ya hay alguno elegido.
  */
-export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente' }: QuestionTypeSelectorProps) {
+export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente', primerToqueReemplaza = false }: QuestionTypeSelectorProps) {
   const sinMovimiento = useReducedMotion()
   const idDelGrupo = useId()
   // BM2d: «Respuesta larga» va a la vista, al lado de «Respuesta corta» (sólo el docente la corrige).
@@ -50,15 +53,22 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
   const elegidosDeMoodle = value.filter((t) => esTipoMoodle(t) && !aLaVista(t)).length
   const [abierto, setAbierto] = useState(elegidosDeMoodle > 0)
 
+  const [tocado, setTocado] = useState(false)
+  const [anuncio, setAnuncio] = useState('')
+
   const toggle = (type: QuestionType) => {
     if (disabled) return
-
-    if (value.includes(type)) {
-      if (value.length === 1) return
-      onChange(value.filter((t) => t !== type))
+    const intacto = primerToqueReemplaza && !tocado && esSoloLaDeDefecto(value, DEFAULT_QUESTION_TYPES)
+    const { siguiente, reemplazo } = alternarTipo(value, type, intacto)
+    if (siguiente.length === value.length && siguiente.every((t) => value.includes(t))) return
+    if (primerToqueReemplaza) setTocado(true)
+    if (reemplazo) {
+      const etiqueta = (t: QuestionType) => QUESTION_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t
+      setAnuncio(T.reemplazo(etiqueta(type), value.map(etiqueta).join(', ')))
     } else {
-      onChange([...value, type])
+      setAnuncio('')
     }
+    onChange(siguiente)
   }
 
   const chip = ({ value: type, label, description, descripcionAlumno, Icon }: QuestionTypeOption) => {
@@ -72,7 +82,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         aria-pressed={isSelected}
         data-tipo-de-pregunta={type}
         className={cn(
-          'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
+          'flex min-h-11 items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
           isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-texto-suave hover:border-primary/50',
         )}
       >
@@ -88,6 +98,10 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
 
   return (
     <div className={cn('space-y-3', className)}>
+      {/* BO4: región viva siempre montada; avisa cuando el primer toque reemplazó al de defecto. */}
+      <p role="status" aria-live="polite" className="sr-only" data-aviso-de-reemplazo>
+        {anuncio}
+      </p>
       <div className="grid grid-cols-2 gap-2">{deSiempre.map(chip)}</div>
       {deMoodle.length > 0 && (
         <div className="rounded-xl border border-borde">
