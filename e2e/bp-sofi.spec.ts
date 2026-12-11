@@ -74,7 +74,9 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
   await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
 
-  // 3c · Trabajo práctico de la Unidad 1.
+  // 3c · Trabajo práctico de la Unidad 1. Sofía arrastra usos del seed y la práctica de arriba ya contó: se dejan en cero las prácticas
+  // de ESTA materia («E2E · BP …») para no chocar con «pedí el pase» (el tope gratis se prueba en autodidacta-pase.spec.ts).
+  await sql`DELETE FROM autodidacta_usos WHERE user_id = ${SOFIA_ID} AND program_id = ${materia} AND tipo = 'practica'`
   const bloque = page.locator('[data-practicar-a-medida]')
   await bloque.scrollIntoViewIfNeeded()
   await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
