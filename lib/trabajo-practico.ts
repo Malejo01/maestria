@@ -123,11 +123,6 @@ export interface CorreccionDeConsigna {
   sugerencia: string
 }
 
-export interface ResultadoDelTP {
-  correcciones: CorreccionDeConsigna[]
-  porTema: ResultadoDeTema[]
-}
-
 const normal = (t: string) =>
   t
     .normalize('NFD')

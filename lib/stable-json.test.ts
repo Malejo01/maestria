@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { sameJsonValue, stableStringify } from './stable-json'
+import { stableStringify } from './stable-json'
+
+/** Mismo dato sin que importe el orden de las claves. */
+const sameJsonValue = (a: unknown, b: unknown) => stableStringify(a) === stableStringify(b)
 
 /**
  * El caso que motiva el módulo es el primero: el orden de claves que devuelve
