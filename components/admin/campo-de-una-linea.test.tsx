@@ -40,4 +40,18 @@ describe('CampoDeUnaLinea', () => {
     fireEvent.keyDown(screen.getByLabelText('z'), { key: 'a' })
     expect(alTeclear).toHaveBeenCalledTimes(1)
   })
+
+  it('BR1g · Enter fuera de una composición no agrega una línea nueva', () => {
+    render(<CampoDeUnaLinea aria-label="e" value="" onChange={() => {}} />)
+    expect(fireEvent.keyDown(screen.getByLabelText('e'), { key: 'Enter' })).toBe(false)
+  })
+
+  it('BR1g · Enter que confirma una composición (IME) no se bloquea', () => {
+    render(<CampoDeUnaLinea aria-label="i" value="" onChange={() => {}} />)
+    const campo = screen.getByLabelText('i')
+    // `isComposing` en el evento nativo
+    expect(fireEvent.keyDown(campo, { key: 'Enter', isComposing: true })).toBe(true)
+    // Safari: sin isComposing, el keydown de la confirmación trae keyCode 229
+    expect(fireEvent.keyDown(campo, { key: 'Enter', keyCode: 229 })).toBe(true)
+  })
 })
