@@ -15,7 +15,7 @@ export const PREFIJOS_DE_ID = [
   'stg-g1-',
   // LS173: lo que dejaron los e2e del 10-11/12 (BR, LS156, LS171 y las corridas AZ).
   'stg-br',
-  // LS224: cualquier `stg-lsNNN-` (los specs LS suman uno por ítem: 40, 56, 58, 65, 156, 170, 171, 187…). No choca con el seed (`stg-user-`, `stg-demo-`, `stg-v…`).
+  // LS224: cualquier `stg-ls…` (sin guion a propósito: los specs LS suman uno por ítem, `stg-ls40-`, `stg-ls187-`…; es solo staging). No choca con el seed (`stg-user-`, `stg-demo-`, `stg-v…`).
   'stg-ls',
   'stg-az-',
   // LS224: los recorridos de BP (`stg-bp-<persona>-…`), AR2 y BF2.
