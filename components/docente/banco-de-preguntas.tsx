@@ -360,8 +360,8 @@ export function ElegirDelBanco({
       </Boton>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-          <DialogTitle className="titulo-m text-texto">{T.elegirTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.elegirDetalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.elegirTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.elegirDetalle}</DialogDescription>
           <label className="cuerpo-s flex min-h-11 items-center gap-2 text-texto">
             <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={soloTemas} onChange={(e) => setSoloTemas(e.target.checked)} />
             {T.soloTemas}

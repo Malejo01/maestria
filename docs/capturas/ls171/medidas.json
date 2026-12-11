@@ -1,0 +1,42 @@
+{
+  "avisosVisibles": {
+    "apagados": 1,
+    "apagadosDetalle": 0,
+    "sinEmailVerificado": 1,
+    "sinEmailVerificadoCorto": 0
+  },
+  "pliegue390": {
+    "texto": "Ver el tema sin datos",
+    "distanciaAlTitulo": 66
+  },
+  "pliegue1280": {
+    "texto": "Ver el tema sin datos",
+    "distanciaAlTitulo": 30
+  },
+  "botonDeshabilitado": {
+    "texto": "Continuar (sin nivel elegido)",
+    "fondo": "rgb(238, 242, 255)",
+    "color": "rgb(102, 112, 133)",
+    "opacidad": "1",
+    "deshabilitado": true
+  },
+  "botonHabilitado": {
+    "fondo": "rgb(45, 91, 255)",
+    "color": "rgb(255, 255, 255)",
+    "opacidad": "1",
+    "deshabilitado": false
+  },
+  "entrarAntesDeCargar": {
+    "texto": "Entrar al grupo",
+    "fondo": "rgb(45, 91, 255)",
+    "color": "rgb(255, 255, 255)",
+    "opacidad": "1",
+    "deshabilitado": true
+  },
+  "entrarYaCargado": {
+    "fondo": "rgb(45, 91, 255)",
+    "color": "rgb(255, 255, 255)",
+    "opacidad": "1",
+    "deshabilitado": false
+  }
+}

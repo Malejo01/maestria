@@ -52,7 +52,7 @@ export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { 
             className="flex flex-col gap-2"
           >
             <h2 className="titulo-m text-texto">{paso.titulo}</h2>
-            <DialogDescription className="cuerpo text-texto-suave">{textoDelPaso}</DialogDescription>
+            <DialogDescription className="text-texto-suave">{textoDelPaso}</DialogDescription>
           </motion.div>
         </AnimatePresence>
         <div className="flex flex-wrap items-center justify-between gap-2">

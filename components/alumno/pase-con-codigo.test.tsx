@@ -23,6 +23,13 @@ describe('PaseConCodigo · BI4', () => {
     expect(pedirJson).not.toHaveBeenCalled()
   })
 
+  it('BR12 · con el examen vencido no promete «hasta tu examen»; el botón es el mismo', () => {
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase ($ 6.000)" examenVencido />)
+    expect(screen.getByText('El pase habilita todo: el plan completo y los simulacros.')).toBeTruthy()
+    expect(screen.queryByText(/hasta tu examen/)).toBeNull()
+    expect(screen.getByRole('link', { name: /Sacar el pase/ })).toBeTruthy()
+  })
+
   it('con el código del link cubierto al 100 %: «Tu instituto te regala el pase» y lo canjea', async () => {
     window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
     pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))

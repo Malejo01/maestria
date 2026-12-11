@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
+import { REPORTAR } from '@/lib/textos'
 import { CLAVE_ALGO_NO_ANDUVO, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
@@ -165,5 +166,31 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     })
     expect(fetchMock).toHaveBeenCalledWith('/api/feedback', expect.objectContaining({ method: 'POST' }))
     expect(screen.getByText('Gracias. Quedó registrado.')).toBeTruthy()
+  })
+})
+
+describe('LS184 · tokens del sistema', () => {
+  const SUELTAS = /\btext-xs\b|\brounded-(xl|2xl|3xl)\b|\bbg-card\b|\bbg-primary\b|\bbg-secondary\b|\bborder-border\b|\btext-primary\b|\bbg-background\b|text-\[\d+px\]/
+
+  it('el panel abierto y el botón no traen tamaños, radios ni colores sueltos', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { container } = render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    expect(container.innerHTML).not.toMatch(SUELTAS)
+  })
+
+  it('la «X» de cerrar mide al menos 44 px (min-h-11 y min-w-11) y la pantalla de «Gracias» también', async () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    const { container } = render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    expect(screen.getAllByRole('button', { name: REPORTAR.cerrar })[0].className).toMatch(/min-h-11/)
+    expect(screen.getAllByRole('button', { name: REPORTAR.cerrar })[0].className).toMatch(/min-w-11/)
+    fireEvent.change(screen.getByLabelText('Descripción del problema'), { target: { value: 'Se trabó' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }))
+    })
+    expect(screen.getByText('Cerrar', { selector: 'button' }).className).toMatch(/min-h-11/)
+    expect(container.innerHTML).not.toMatch(SUELTAS)
   })
 })

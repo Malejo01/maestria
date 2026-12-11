@@ -106,8 +106,8 @@ export function EditarGuardada({
   return (
     <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
       <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
-        <DialogTitle className="titulo-m text-texto">{T.editarTitulo}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{T.editarAviso}</DialogDescription>
+        <DialogTitle className="text-texto">{T.editarTitulo}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{T.editarAviso}</DialogDescription>
 
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.enunciado}</span>

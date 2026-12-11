@@ -80,8 +80,8 @@ export function DialogoCambiarDeVista({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle className="titulo-m text-texto">{textos.titulo}</AlertDialogTitle>
-          <AlertDialogDescription className="cuerpo-s text-texto-suave">{textos.detalle}</AlertDialogDescription>
+          <AlertDialogTitle className="text-texto">{textos.titulo}</AlertDialogTitle>
+          <AlertDialogDescription className="text-texto-suave">{textos.detalle}</AlertDialogDescription>
         </AlertDialogHeader>
         {fallo && (
           <p className="nota text-flojo" role="alert">

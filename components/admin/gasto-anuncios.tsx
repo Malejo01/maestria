@@ -1,5 +1,6 @@
 'use client'
 
+import { Desplazable } from '@/components/sistema/desplazable'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
@@ -139,7 +140,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       {cargados.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{L.vacio}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <Desplazable etiqueta={L.titulo}>
           <table className="w-full min-w-[40rem] text-left">
             <thead>
               <tr className="nota text-texto-suave">
@@ -185,7 +186,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
               })}
             </tbody>
           </table>
-        </div>
+        </Desplazable>
       )}
       {estado && (
         <p role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>

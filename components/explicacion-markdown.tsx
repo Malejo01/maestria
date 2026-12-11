@@ -2,6 +2,8 @@
 
 import { Fragment, useMemo } from 'react'
 import { LaTeXRenderer } from './latex-renderer'
+import { Desplazable } from '@/components/sistema/desplazable'
+import { REGIONES } from '@/lib/textos'
 import { comaDecimal } from '@/lib/numeros'
 import {
   parsearMarkdown,
@@ -38,7 +40,7 @@ export function ExplicacionMarkdown({ content, tamano = 'normal', className = ''
   return (
     <div
       className={`min-w-0 break-words font-[family-name:var(--font-texto)] text-texto ${
-        compacto ? 'space-y-2 text-[12.5px] leading-[18px]' : 'space-y-3 cuerpo-s leading-[21px]'
+        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[21px]'
       } ${className}`}
     >
       {bloques.map((bloque, i) => (
@@ -120,7 +122,7 @@ function BloqueMarkdown({ bloque, compacto, primero }: { bloque: Bloque; compact
         )
       }
       return (
-        <h4 className={`${titulo} ${aire} ${compacto ? 'text-[12.5px] leading-[18px]' : 'cuerpo-s leading-[19px]'}`}>
+        <h4 className={`${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[19px]'}`}>
           <EnLinea nodos={bloque.contenido} />
         </h4>
       )
@@ -135,15 +137,17 @@ function BloqueMarkdown({ bloque, compacto, primero }: { bloque: Bloque; compact
       return <Lista lista={bloque} />
     case 'codigo':
       return (
-        <pre className="overflow-x-auto rounded-[var(--radio-md)] border border-borde bg-superficie-base p-3 font-mono text-[0.92em] leading-[1.5]">
-          <code>{bloque.texto}</code>
-        </pre>
+        <Desplazable etiqueta={REGIONES.codigoDeLaExplicacion}>
+          <pre className="rounded-[var(--radio-md)] border border-borde bg-superficie-base p-3 font-mono text-[0.92em] leading-[1.5]">
+            <code>{bloque.texto}</code>
+          </pre>
+        </Desplazable>
       )
     case 'formula':
       return (
-        <div className="overflow-x-auto text-center">
+        <Desplazable etiqueta={REGIONES.formulaDeLaExplicacion} className="text-center">
           <LaTeXRenderer content={bloque.crudo} />
-        </div>
+        </Desplazable>
       )
     case 'cita':
       return (

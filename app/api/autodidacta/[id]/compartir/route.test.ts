@@ -17,7 +17,7 @@ const put = (body: unknown) => PUT(new Request('http://x', { method: 'PUT', body
 beforeEach(() => {
   vi.clearAllMocks()
   viewer.actual = { id: 'u1', isGuest: false }
-  leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: true })
+  leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: true, compartidoEn: '2026-12-01T10:00:00.000Z', retiradoEn: null })
   cambiarConsentimiento.mockResolvedValue({ vigente: false })
 })
 
@@ -30,8 +30,14 @@ describe('/api/autodidacta/[id]/compartir (BR3)', () => {
     expect(cambiarConsentimiento).not.toHaveBeenCalled()
   })
   it('GET dice qué se comparte hoy', async () => {
-    expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: true, compartir: true })
+    expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: true, compartir: true, respondio: true })
     expect(leerConsentimiento).toHaveBeenCalledWith('u1', 7)
+  })
+  it('BR8 · respondio es false si nunca marcó ni retiró, y true si retiró', async () => {
+    leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: false, compartidoEn: null, retiradoEn: null })
+    expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: true, compartir: false, respondio: false })
+    leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: false, compartidoEn: null, retiradoEn: '2026-12-02T10:00:00.000Z' })
+    expect((await (await GET(new Request('http://x'), params())).json()).respondio).toBe(true)
   })
   it('materia ajena: 404 en GET y en PUT; solo la dueña la cambia (el id sale de la sesión)', async () => {
     leerConsentimiento.mockResolvedValue(null)

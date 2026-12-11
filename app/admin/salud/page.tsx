@@ -1,3 +1,4 @@
+import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -65,7 +66,7 @@ export default async function SaludPage() {
           <Dato etiqueta={T.ia.mes} valor={usd(s.ia.mesUsd)} />
         </div>
         {s.ia.porEndpoint.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta">
+          <Desplazable etiqueta={T.ia.porEndpoint} className="rounded-lg border border-borde bg-superficie-tarjeta">
             <table className="w-full min-w-[28rem] text-left cuerpo-s">
               <caption className="sr-only">{T.ia.porEndpoint}</caption>
               <thead className="border-b border-borde text-texto-suave">
@@ -87,7 +88,7 @@ export default async function SaludPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Desplazable>
         )}
       </section>
 

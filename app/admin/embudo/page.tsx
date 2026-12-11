@@ -1,3 +1,4 @@
+import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { conteoPorPaso, PASOS, type DocenteEnElEmbudo } from '@/lib/embudo'
@@ -121,7 +122,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {porCanal.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{ORIGEN.vacio}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <Desplazable etiqueta={ORIGEN.porCanal}>
                 <table className="w-full min-w-[32rem] text-left">
                   <thead>
                     <tr className="nota text-texto-suave">
@@ -148,7 +149,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Desplazable>
             )}
           </section>
 
@@ -225,7 +226,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
           {resumen.total === 0 ? (
             <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <Desplazable etiqueta={M.titulo}>
               <table className="w-full min-w-[32rem] text-left">
                 <caption className="sr-only">{M.titulo}</caption>
                 <thead>
@@ -259,7 +260,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Desplazable>
           )}
           <p className="nota text-texto-suave">{M.acciones}</p>
           <p className="nota text-texto-suave" data-bajas>{M.bajas(resumen.bajas)}</p>
@@ -307,7 +308,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
     <section aria-labelledby="embudo-meta" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-meta>
       <h2 id="embudo-meta" className="cuerpo font-bold text-texto">{T.titulo}</h2>
       <p className="nota text-texto-suave">{T.detalle}</p>
-      <div className="overflow-x-auto">
+      <Desplazable etiqueta={T.titulo}>
         <table className="w-full min-w-[32rem] text-left">
           <thead>
             <tr className="nota text-texto-suave">
@@ -337,7 +338,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </Desplazable>
       {total.docentes === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
       <p className="nota text-texto-suave">{T.visitasSinDato}</p>
     </section>

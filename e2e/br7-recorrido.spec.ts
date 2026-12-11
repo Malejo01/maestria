@@ -247,8 +247,16 @@ test('BR7 · Agus con su materia: «Compartir con tu profe» y la encuesta (390 
     await sinEscrituras(page)
     await entrarConId(page, AGUS)
     await page.goto(`/autodidacta/${materiaAgus}`)
-    await expect(page.getByRole('heading', { name: 'Compartir con tu profe' })).toBeVisible({ timeout: 60_000 })
+    // BR8: quien ya contestó ve una línea con «Cambiar»; se mira así y, abierta, con el control completo.
+    const titulo = page.getByRole('heading', { name: 'Compartir con tu profe' })
+    const unaLinea = page.locator('[data-compartir-en-una-linea]')
+    await expect(titulo.or(unaLinea)).toBeVisible({ timeout: 60_000 })
     await ver(page, 'agus-su-materia-compartir', [390, 320])
+    if (await unaLinea.isVisible()) {
+      await unaLinea.getByRole('button', { name: 'Cambiar', exact: true }).click()
+      await expect(titulo).toBeVisible()
+      await ver(page, 'agus-su-materia-compartir-abierto', [390, 320])
+    }
     const encuesta = page.locator('[data-encuesta="segunda_practica"]')
     if (await encuesta.isVisible().catch(() => false)) {
       await encuesta.scrollIntoViewIfNeeded()
@@ -273,5 +281,9 @@ test('BR7 · Agus con su materia: «Compartir con tu profe» y la encuesta (390 
 })
 
 test('BR7 · el recorrido no generó ni escribió nada desde el navegador', () => {
-  expect(postsAbortados, `POST que el navegador intentó mandar: ${postsAbortados.join(', ')}`).toEqual([])
+  // `POST /api/student/contexto` lo manda solo la barra del alumno para recordar qué tiene (una cookie de contexto): no genera ni escribe
+  // nada de la persona. Se aborta igual y queda en `postsAbortados`; todo lo demás sí hace fallar el recorrido.
+  const inofensivos = new Set(['POST /api/student/contexto'])
+  const raros = postsAbortados.filter((p) => !inofensivos.has(p))
+  expect(raros, `POST que el navegador intentó mandar: ${raros.join(', ')}`).toEqual([])
 })

@@ -326,8 +326,8 @@ export function PlanillaDelGrupo({
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus onClick={() => setPorQuitar(null)}>
               {CONFIRMAR.quitarAlumno.no}
