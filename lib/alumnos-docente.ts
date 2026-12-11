@@ -92,16 +92,21 @@ export interface IntentoParaTemas {
   /** Del intento entero: sólo respaldo para datos viejos sin tema por respuesta. */
   correctas: number
   calificadas: number
-  /** `correcta` null: sin corregir (no cuenta). */
-  respuestas: { topicName: string | null; correcta: boolean | null }[]
+  /**
+   * `correcta` null: sin corregir (no cuenta). `veces` (LS320): cuántas respuestas iguales (mismo tema y mismo acierto)
+   * representa la entrada; sin él, una. La base las manda juntas para no mandar una fila por pregunta.
+   */
+  respuestas: { topicName: string | null; correcta: boolean | null; veces?: number }[]
 }
 
-/** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}`), ya tipado. */
+/** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}` o, juntas por tema y acierto, `{t, c, n}`), ya tipado. */
 export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTemas {
   const crudas = typeof fila.respuestas === 'string' ? JSON.parse(fila.respuestas) : fila.respuestas
-  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown }) => ({
+  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown; n?: unknown }) => ({
     topicName: typeof r?.t === 'string' ? r.t : null,
     correcta: typeof r?.c === 'boolean' ? r.c : null,
+    // COUNT(*) llega como número o como texto (bigint) según el cliente; sin `n` es una sola.
+    veces: Number.isFinite(Number(r?.n)) && Number(r?.n) >= 1 ? Math.floor(Number(r?.n)) : 1,
   }))
   return {
     userId: String(fila.user_id),
@@ -131,8 +136,9 @@ export function ubicacionDeIntento(intento: IntentoParaTemas): { corregidas: num
   let ubicadas = 0
   for (const r of intento.respuestas) {
     if (r.correcta === null) continue
-    corregidas += 1
-    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += 1
+    const veces = r.veces ?? 1
+    corregidas += veces
+    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += veces
   }
   return { corregidas, ubicadas }
 }
@@ -153,14 +159,15 @@ function repartirIntento(
   let ubicadas = 0
   for (const r of intento.respuestas) {
     if (r.correcta === null) continue
-    corregidas += 1
+    const veces = r.veces ?? 1
+    corregidas += veces
     const ubicado = ubicarRespuesta(r.topicName, nombres)
     if (!ubicado) continue
-    ubicadas += 1
+    ubicadas += veces
     const clave = normalizarTema(ubicado)
     const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0 }
-    actual.calificadas += 1
-    if (r.correcta) actual.correctas += 1
+    actual.calificadas += veces
+    if (r.correcta) actual.correctas += veces
     aportes.set(clave, actual)
   }
   if (ubicadas > 0 && ubicadas >= corregidas * FRACCION_MINIMA_UBICADA) return { reparto: aportes, respaldo: false }

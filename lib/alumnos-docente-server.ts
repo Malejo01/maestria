@@ -184,14 +184,18 @@ export async function leerInvitaciones(teacherId: string, grupoId: number | null
 }
 
 /** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
-async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+export async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
   // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
+  // LS320: las respuestas viajan juntas por tema y acierto (`n` = cuántas), no una fila por pregunta: lo que se trae
+  // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
-           (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-              FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+           (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+              FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n
+                      FROM quiz_answers q WHERE q.quiz_attempt_id = att.id
+                     GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     WHERE c.teacher_id = ${teacherId}

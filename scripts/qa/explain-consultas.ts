@@ -134,7 +134,8 @@ GROUP BY att.user_id`,
     params: ['docente'],
     sql: `SELECT att.id, att.user_id, att.assignment_id, att.topics, att.correct_answers, att.total_questions, att.ungraded_answers,
        to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
-       (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json) FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+       (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+          FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
 FROM quiz_attempts att
 JOIN classrooms c ON c.id = att.classroom_id
 WHERE c.teacher_id = $1 AND c.status = 'open'`,
@@ -421,7 +422,7 @@ function armarInforme(resultados: Resultado[], filasDe: Map<string, number>, con
     '',
     '- **Staging no alcanza para decidir índices por el plan**: con unos cientos de intentos el planificador elige seq scan porque es lo más barato. Ninguna consulta pasa de unas decenas de ms ahí (las primeras corridas son en frío). Lo que sí se ve es la *forma*: qué filtra, qué ordena y qué índices existen (`idx_quiz_attempts_user`, `idx_quiz_attempts_classroom`, `idx_quiz_attempts_assignment_user`, `idx_quiz_answers_attempt`, `idx_classrooms_teacher`, `idx_hitos_docente_utm_campana`).',
     '- **Índice agregado (069):** `quiz_attempts (user_id, completed_at DESC)`. `/history` y la ficha piden los últimos N intentos de un alumno; sin él se traen y ordenan todos.',
-    '- **No es cuestión de índice:** `alumnos-temas` (`leerTemas`) trae TODOS los intentos abiertos del docente con un `json_agg` de todas sus respuestas, sin límite ni ventana, y lo usan «Hoy», «Esta semana», «Mis alumnos» y la ficha. Es la que más crece con el uso (en la primera corrida, con la caché fría y 99 intentos del docente, tardó unos 35 ms; en caliente, menos de 1 ms: lo que crece es la lectura de `quiz_answers`, no el cómputo). Si en producción pesa, el arreglo es acotar por fecha o resumir en SQL, no indexar.',
+    '- **No es cuestión de índice:** `alumnos-temas` (`leerTemas`) trae TODOS los intentos abiertos del docente, sin ventana (el acierto de cada tema es de toda la historia). Desde LS320 sus respuestas viajan juntas por tema y acierto (`json_agg` de `{t, c, n}`, una fila por tema y no por pregunta); el recorrido de los intentos sigue siendo el mismo. Lo usan «Hoy», «Esta semana», «Mis alumnos» y la ficha. Es la que más crece con el uso (en la primera corrida, con la caché fría y 99 intentos del docente, tardó unos 35 ms; en caliente, menos de 1 ms: lo que crece es la lectura de `quiz_answers`, no el cómputo). Si en producción pesa, el arreglo es acotar por fecha o resumir en SQL, no indexar.',
     '- **Candidato sin agregar:** un índice que cubra `quiz_answers (quiz_attempt_id) INCLUDE (topic_name, is_correct)` evitaría ir al heap en ese subplan; cuesta escritura en una tabla que sólo crece. Conviene decidirlo con `--solo-explain` en producción antes de crearlo.',
     '- **`progreso_en_vivo` y el embudo:** sin problema de forma (usan `idx_progreso_en_vivo_tarea` y el índice parcial de campaña); el embudo es de uso interno.',
     '',
