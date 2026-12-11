@@ -147,7 +147,10 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         AND (a.opens_at IS NULL OR a.opens_at <= NOW())
         AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
       GROUP BY m.user_id
-    ` as unknown as Promise<Fila[]>).catch(() => [] as Fila[]),
+    ` as unknown as Promise<Fila[]>).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'asignadas_por_alumno' }) // LS318
+      return [] as Fila[]
+    }),
     // LS5: en paralelo con las demás; si falla, null (la función ya lo atrapa).
     leerRindiendoAhora(teacherId),
   ])
@@ -240,9 +243,15 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
   // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes.
-  const paraCorregir = await contarParaCorregir(teacherId).catch(() => 0)
+  const paraCorregir = await contarParaCorregir(teacherId).catch((error) => {
+    captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'contarParaCorregir' }) // LS318
+    return 0
+  })
   // BO3: lo mismo para las cortas que revisa la docente. Si falla, «Hoy» queda como antes.
-  const cortasParaRevisar = await contarCortasParaRevisar(teacherId).catch(() => 0)
+  const cortasParaRevisar = await contarCortasParaRevisar(teacherId).catch((error) => {
+    captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'contarCortasParaRevisar' }) // LS318
+    return 0
+  })
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 

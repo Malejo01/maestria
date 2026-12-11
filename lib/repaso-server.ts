@@ -3,6 +3,7 @@ import { diasHastaElExamen } from '@/lib/autodidacta'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { cuestionariosRindibles, elegirParaRepasar, practicoHace, VENTANA_DIAS_REPASO, type FilaGuardada, type TareaDelAlumno } from '@/lib/repaso'
 import type { Question } from '@/lib/types'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * Ronda X · X2 — Lo guardado del alumno para el repaso espaciado.
@@ -40,7 +41,9 @@ async function quizzesRindibles(userId: string, quizIds: number[], ahora: Date):
       classroomStatus: f.classroom_status === 'closed' ? 'closed' : 'open',
     }))
     return cuestionariosRindibles(tareas, userId, ahora)
-  } catch {
+  } catch (error) {
+    // null deja afuera todo lo que viene de una tarea (conservador): LS318, y se avisa para que no quede un repaso vacío sin causa.
+    captureRouteFailure(error, { endpoint: 'lib/repaso-server', operation: 'quizzesRindibles' })
     return null
   }
 }

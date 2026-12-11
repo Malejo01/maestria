@@ -7,6 +7,7 @@ import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * AW1 · Los hitos de activación del docente, parte que toca la base (064).
@@ -180,8 +181,9 @@ export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHi
     if (!(await marcarHito(userId, hito, datos)) || !alInsertar) return
     try {
       await alInsertar()
-    } catch {
-      // el aviso a Meta nunca rompe nada
+    } catch (error) {
+      // El aviso a Meta nunca rompe nada (LS318: pero si falla, el evento de conversión se pierde sin que nadie se entere).
+      captureRouteFailure(error, { endpoint: 'lib/hitos-server', operation: 'evento_del_hito' })
     }
   }
   try {

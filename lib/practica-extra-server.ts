@@ -12,6 +12,7 @@ import {
   type EstadoDePracticaExtra,
 } from '@/lib/practica-extra'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * P4 · Lo que toca la base de la práctica extra. TODO se resuelve con el id
@@ -79,7 +80,8 @@ async function hechasHoy(userId: string, asignacionId: number): Promise<number> 
 async function planVencido(teacherId: string, email: string | null): Promise<boolean> {
   try {
     return (await resumenDelPlan(teacherId, email)).estado === 'vencido'
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'planVencido' }) // LS318: si falla, se sigue como plan no vencido
     return false
   }
 }

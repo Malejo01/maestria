@@ -10,7 +10,14 @@ vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelo: stri
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => ({ id: 'd1', email: 'd@x.com', role: 'DOCENTE', isGuest: false }) }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: async () => null }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall,
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn(), captureAiSchemaFailure: vi.fn(), captureFileParsingFailure: vi.fn() }))
 
 import { POST } from './route'

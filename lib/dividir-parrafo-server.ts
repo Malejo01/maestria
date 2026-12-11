@@ -4,6 +4,7 @@ import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { divisionFiel } from '@/lib/temas-granulares'
 import { MINIMO_PARA_DIVIDIR_MS } from '@/lib/lectura-programa'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * D1 · La IA divide un párrafo que no se pudo partir con certeza en los
@@ -41,8 +42,9 @@ ${parrafo}`,
       usos.push(usage)
       const temas = object.temas.map((t) => t.trim()).filter(Boolean)
       if (divisionFiel(parrafo, temas)) divisiones.set(parrafo.replace(/\s+/g, ' ').trim(), temas)
-    } catch {
-      // Sin división: el tema queda como vino (el docente lo puede separar a mano, D2).
+    } catch (error) {
+      // Sin división: el tema queda como vino (el docente lo puede separar a mano, D2). LS318: la falla de la IA se avisa.
+      captureRouteFailure(error, { endpoint: 'lib/dividir-parrafo-server', operation: 'dividir_tema', uso: 'dividir_parrafo' })
     }
   }
   return { divisiones, usos }

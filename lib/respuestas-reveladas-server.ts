@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { LARGO_MOTIVO } from '@/lib/cortas-revisadas'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * AL0 · La primera selección de cada pregunta de una tarea queda fijada
@@ -113,8 +114,9 @@ export async function guardarFeedback(userId: string, assignmentId: number, ques
       WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND question_id = ${questionId} AND intento_clave = ${clave}
         AND feedback IS NULL
     `
-  } catch {
-    // Una falla acá no puede tirar la corrección del alumno.
+  } catch (error) {
+    // Una falla acá no puede tirar la corrección del alumno (LS318: pero el feedback queda sin guardar; se avisa).
+    captureRouteFailure(error, { endpoint: 'lib/respuestas-reveladas-server', operation: 'guardar_feedback' })
   }
 }
 
@@ -127,7 +129,8 @@ export async function feedbacksDelIntento(userId: string, assignmentId: number, 
       WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND intento_clave = ${clave} AND feedback IS NOT NULL
     `) as { question_id: string; feedback: string }[]
     return new Map(filas.map((f) => [f.question_id, f.feedback]))
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/respuestas-reveladas-server', operation: 'leer_feedbacks' }) // LS318
     return new Map()
   }
 }

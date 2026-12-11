@@ -168,8 +168,9 @@ export async function iniciarCheckout(params: {
     // BQ2b: sin preferencia no hay link ni webhook que esperar: la fila no queda huérfana en «pendiente» (igual que el canje).
     try {
       await sql`UPDATE pagos SET estado = 'cancelado', actualizado_el = NOW() WHERE id = ${pagoId} AND estado = 'pendiente'`
-    } catch {
-      /* lo importante es el error original */
+    } catch (errorAlCancelar) {
+      // Lo importante es el error original (se relanza abajo); LS318: la fila huérfana en «pendiente» se avisa aparte.
+      captureRouteFailure(errorAlCancelar, { endpoint: 'lib/pagos-server', operation: 'cancelar_pendiente' })
     }
     throw error
   }
@@ -227,15 +228,17 @@ async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuen
     if (pagoId !== null) {
       try {
         await sql`UPDATE pagos SET estado = 'cancelado', actualizado_el = NOW() WHERE id = ${pagoId}`
-      } catch {
-        /* lo importante es el error original */
+      } catch (errorAlCancelar) {
+        // Lo importante es el error original; LS318: la fila que no se pudo cancelar se avisa aparte.
+        captureRouteFailure(errorAlCancelar, { endpoint: 'lib/pagos-server', operation: 'cancelar_canje' })
       }
     }
     if (reserva === 'nuevo') {
       try {
         await liberarUso(codigo.id, userId)
-      } catch {
-        /* idem */
+      } catch (errorAlLiberar) {
+        // LS318: el uso del código que no se devolvió se avisa aparte (el error original se relanza igual).
+        captureRouteFailure(errorAlLiberar, { endpoint: 'lib/pagos-server', operation: 'liberar_uso_del_codigo' })
       }
     }
     throw error
@@ -334,8 +337,9 @@ async function dejarParaReintentar(pagoId: number): Promise<void> {
         detalle = COALESCE(detalle, '{}'::jsonb) || ${JSON.stringify({ revisar: 'falloAlAcreditar' })}::jsonb
       WHERE id = ${pagoId} AND estado = 'aprobado'
     `
-  } catch {
-    /* lo importante es el error original */
+  } catch (error) {
+    // Lo importante es el error original; LS318: un pago aprobado que no vuelve a «pendiente» no se reintenta solo: hay que revisarlo a mano.
+    captureRouteFailure(error, { endpoint: 'lib/pagos-server', operation: 'dejar_para_reintentar' })
   }
 }
 
