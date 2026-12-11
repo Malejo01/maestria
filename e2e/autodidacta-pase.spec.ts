@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
 /**
@@ -58,6 +59,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await expect(page.getByRole('button', { name: '10 preguntas en 15 minutos' })).toBeDisabled()
 
   // El diagnóstico, gratis.
+  // LS219b: página recién abierta (viene de crear la materia): un click antes de hidratar se pierde y el cuestionario nunca arranca.
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await responderAlFinal(page, 5)
@@ -95,6 +98,7 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await page.goto(`/autodidacta/${materia}`)
   await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeEnabled()
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: '10 preguntas en 15 minutos' }).click()
   await page.getByRole('button', { name: 'Empezar' }).and(page.locator(':enabled')).click()
   await expect(page.getByRole('timer')).toBeVisible()
@@ -115,6 +119,7 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
 
   await page.goto(`/autodidacta/${materia}`)
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible({ timeout: 30_000 })
+  await esperarHidratacion(page)
 
   const cambiar = async (fecha: string) => {
     await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
