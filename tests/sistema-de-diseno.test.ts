@@ -292,3 +292,36 @@ describe('sistema de diseño — las pantallas de la tanda AF', () => {
     expect(tarjetasConClic('<Card className="a"><button onClick={() => x()} /></Card>')).toEqual([])
   })
 })
+
+/**
+ * LS178 · Las pantallas de «programas compartidos» (tanda BR). La regla léxica de arriba ya mira todo `app/` y `components/`; esto
+ * fija QUÉ pantallas son, para que un movimiento de archivo no las saque de la mira, y comprueba que sus textos viven en `lib/textos.ts`.
+ *
+ * Las de BR2, BR3 y BR4 se suman a esta lista cuando entren a `loop4` (hoy están en sus ramas; se las revisó con las mismas reglas y pasan):
+ *  - `app/(publica)/preparar/pagina-del-programa.tsx`, `app/(publica)/preparar/empezar-con-el-programa.tsx` (BR2);
+ *  - `components/admin/alumnos-del-programa.tsx`, `components/autodidacta/compartir-con-profe.tsx` (BR3);
+ *  - `components/autodidacta/encuesta.tsx`, `app/admin/opiniones/page.tsx` (BR4).
+ */
+const PANTALLAS_BR = [
+  'app/admin/programas/page.tsx',
+  'app/admin/programas/[clave]/page.tsx',
+  'components/admin/subir-programas.tsx',
+  'components/admin/editor-de-programa.tsx',
+  'components/admin/compartir-programa.tsx',
+]
+
+describe('sistema de diseño — las pantallas de la tanda BR (LS178)', () => {
+  it.each(PANTALLAS_BR)('%s está dentro de lo que se revisa', (ruta) => {
+    expect(FUENTES).toContain(ruta)
+  })
+
+  it('ninguna está en TODAVIA_VIEJOS', () => {
+    for (const ruta of PANTALLAS_BR) expect(TODAVIA_VIEJOS).not.toContain(ruta)
+  })
+
+  it('sus textos van en lib/textos.ts: ni un rótulo ni un aria-label en español escrito en el archivo', () => {
+    // Texto de JSX entre una etiqueta que abre y una que cierra, con inicial mayúscula (los genéricos y las flechas no cuentan).
+    const conLiteral = PANTALLAS_BR.filter((ruta) => /(aria-label|placeholder|title)="[^"]*[a-záéíóú]{3,}|(?<![=\-])>\s*[A-ZÁÉÍÓÚ¿¡][^<>{}();=]*[a-záéíóú]{3,}[^<>{}]*<\//.test(leer(ruta)))
+    expect(conLiteral).toEqual([])
+  })
+})
