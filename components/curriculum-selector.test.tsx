@@ -318,3 +318,21 @@ describe('LS185 · «Datos de la carrera»: ninguna etiqueta sin control', () =>
     for (const l of labels) expect(document.getElementById(l.getAttribute('for') ?? '')).toBeTruthy()
   })
 })
+
+describe('LS198 · los botones de la cascada alinean el texto a la izquierda', () => {
+  it('nivel, año y materia: ningún botón queda centrado, ni aunque el nombre corte en dos líneas', async () => {
+    simular({
+      '/api/curriculum/grades': () => json({ grades: ['1er Año'] }),
+      '/api/curriculum/subjects': () => json({ subjects: ['Matemática', 'Espacio Institucional de Tutoría y Espacio de Apoyo'] }),
+    })
+    montar()
+    expect(screen.getByRole('button', { name: /Secundario/ }).className).toContain('text-left')
+    elegirNivel(/Secundario/)
+    const anio = await screen.findByRole('button', { name: /1er Año/ })
+    expect(anio.className).toContain('text-left')
+    fireEvent.click(anio)
+    const larga = await screen.findByRole('button', { name: /Espacio Institucional/ })
+    expect(larga.className).toContain('text-left')
+    expect(screen.getByRole('button', { name: /Matemática/ }).className).toContain('text-left')
+  })
+})
