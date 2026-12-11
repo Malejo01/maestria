@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { expect, test } from '@playwright/test'
+import { ALUMNA, entrarComo, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
@@ -17,10 +17,7 @@ const UNIDADES = [
 ]
 
 /** Sin devolución hasta el final (diagnóstico y simulacro): elegir y pasar. */
-async function responderAlFinal(page: Page, ultima: boolean) {
-  await page.getByRole('radio').first().click()
-  await page.getByRole('button', { name: ultima ? 'Terminar' : 'Siguiente', exact: true }).click()
-}
+const responderAlFinal = responderAlFinalUna
 
 test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async ({ page }) => {
   test.setTimeout(180_000)
