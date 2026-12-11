@@ -41,6 +41,21 @@ describe('programas compartidos (BR1)', () => {
     expect(consulta(0)).toMatch(/estado = 'publicado'/)
   })
 
+  it('LS343 · ninguna lectura pide todas las columnas, y la del alumno no pide creado_por (el correo de quien lo cargó)', async () => {
+    sqlMock.mockResolvedValue([fila({ estado: 'publicado', slug: 'abcdefg', creado_por: 'alguien@ejemplo.test' })])
+    const publicado = await obtenerPublicadoPorSlug('abcdefg')
+    expect(consulta(0)).not.toMatch(/SELECT\s+\*/i)
+    expect(consulta(0)).not.toMatch(/creado_por/)
+    await obtenerPrograma('abcdefg')
+    expect(consulta(1)).not.toMatch(/SELECT\s+\*/i)
+    expect(consulta(1)).toMatch(/creado_por/) // el admin sí lo ve
+    expect(publicado).not.toBeNull()
+    sqlMock.mockReset()
+    sqlMock.mockResolvedValueOnce([fila()]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    await cambiarEstado(3, 'publicado')
+    expect(consulta(1)).not.toMatch(/RETURNING\s+\*/i)
+  })
+
   it('publicar genera el slug una vez y exige estado de origen (no pisa una carrera entre dos clics)', async () => {
     sqlMock.mockResolvedValueOnce([fila()]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
     const r = await cambiarEstado(3, 'publicado')

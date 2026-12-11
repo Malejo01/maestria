@@ -19,7 +19,7 @@ import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -325,23 +325,27 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nombre"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nivel"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por carrera"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.tipoDePreguntas}
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
@@ -353,6 +357,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.creadasDesde}
                     value={teacherProgramFilters.createdAfter}
                     onChange={(event) => setTeacherProgramFilters({ createdAfter: event.target.value })}
                   />

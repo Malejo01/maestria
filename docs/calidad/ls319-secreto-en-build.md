@@ -1,4 +1,4 @@
-# LS319 · `MissingSecret` durante el build (PARCIAL)
+# LS319 · `MissingSecret` durante el build (CERRADO en LS319b)
 
 Desde LS285 (`lib/secreto-servidor.ts`, `secretoDeAuth()`), con `NODE_ENV=production` y sin `AUTH_SECRET` ni `NEXTAUTH_SECRET`, el secreto de Auth.js es `undefined`. El build local (sin variables) imprime 4 veces `[auth][error] MissingSecret` y sale con exit 0. Los logs de los lotes 62 a 65 lo muestran; los lotes 60 y 61 (anteriores a LS285) no.
 
@@ -20,3 +20,13 @@ Desde LS285 (`lib/secreto-servidor.ts`, `secretoDeAuth()`), con `NODE_ENV=produc
 2. Para saber de dónde salen los 4 errores, correr una vez con `AUTH_DEBUG=1` o con un `console.trace` temporal en `secretoDeAuth()` cuando devuelve `undefined`.
 
 Sin cambios de código en este ítem. Hasta que se confirme el punto 1, el riesgo que preguntaba el ítem (página horneada «como visitante» o con error) no aparece en lo que se pudo leer.
+
+## LS319b · Cierre (lead, 11/12 noche)
+
+Build de `loop4` (677fed89) en el worktree de los lotes, con `turbopack.root` y un `console.trace` temporal en `secretoDeAuth()` cuando devuelve `undefined` (revertido; nada commiteado). Log completo guardado fuera del repo.
+
+1. **El listado ○/●/ƒ no cambió.** Las rutas estáticas (○) son las mismas 11 del 10/12, anteriores a LS285: `/manifest.webmanifest`, `/opengraph-image`, `/precios/opengraph-image-…`, `/precios/twitter-image-…`, `/profes`, `/profes/opengraph-image-…`, `/profes/twitter-image-…`, `/robots.txt`, `/sin-conexion`, `/sitemap.xml` y `/twitter-image`; más `/icono-pwa/[variante]` (●). Ninguna página pasó de dinámica a estática ni al revés. `/_not-found` sigue `ƒ`.
+2. **De dónde salen los 4 errores.** `secretoDeAuth()` se evalúa al cargar el módulo de Auth.js (24 veces, una por worker y bundle: lo importan `lib/ingreso-email.ts` y el bundle de servidor de `lib/`). Eso no imprime nada. Los 4 `[auth][error] MissingSecret` salen **durante «Generating static pages»**, desde `auth()` en el bundle SSR de `lib/`: son los intentos de prerender de páginas que leen la sesión (el `getViewer()` de los layouts y de `app/not-found.tsx`, que lo atrapa en un `try/catch`). Esas páginas igual quedan `ƒ` por `headers()`, como antes; el error se imprime y se descarta.
+3. **En Vercel no pasa:** hay `AUTH_SECRET`, `secretoDeAuth()` devuelve el secreto y `auth()` no se queja.
+
+**Conclusión:** el aviso es ruido del build local sin variables; no hornea ninguna página «como visitante» ni con error. No se cambia código. Si molesta en los logs, una opción (para Mauro) es que el build local defina un `AUTH_SECRET` de prueba; no se hizo porque tocaría `.env*`.
