@@ -252,8 +252,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
     const createData = await createResponse.json()
     if (!createResponse.ok || !createData?.program?.id) {
-      const details = createData?.details ? ` (${createData.details})` : ''
-      throw new Error(`${createData?.error || 'No se pudo preparar la materia para guardar cuestionarios'}${details}`)
+      throw new Error(createData?.error || 'No se pudo preparar la materia para guardar cuestionarios')
     }
 
     return Number(createData.program.id)

@@ -421,7 +421,8 @@ export async function POST(req: Request) {
     if (uploads.length === 0) {
       return NextResponse.json(
         {
-          error: 'No se encontro el archivo temporal para guiado',
+          // LS276a: la persona lee `error` (antes leía `details`, que era este texto).
+          error: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
           details: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
         },
         { status: 404 }

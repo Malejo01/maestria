@@ -12,8 +12,8 @@ import { SESION_VENCIDA } from '@/lib/textos'
  * sea importar, no volver a escribir el chequeo (y para que un `fetch` nuevo
  * que lo esquive se note en code review).
  *
- * El `details` del body viaja en el error a propósito: es el mensaje real del
- * servidor, y perderlo es volver a no saber qué pasó.
+ * LS276a: el error es el `error` del body, el texto para la persona. El `details` (el mensaje crudo de la excepción) ya no viaja:
+ * se ve en el log del servidor y en Sentry, no en pantalla.
  */
 /**
  * BL4b · Lecturas en curso: si dos partes de la pantalla piden la misma URL (GET) mientras la primera
@@ -134,12 +134,7 @@ export async function pedirJson<T>(
         avisarSesionVencida()
         return { error: SESION_VENCIDA.titulo, codigo: CODIGO_SESION_VENCIDA }
       }
-      const detalle =
-        typeof body?.details === 'string' && body.details
-          ? body.details
-          : typeof body?.error === 'string' && body.error
-            ? body.error
-            : `HTTP ${res.status}`
+      const detalle = typeof body?.error === 'string' && body.error ? body.error : `HTTP ${res.status}`
       // AQ4: un `codigo` estable del servidor (si lo manda) para no reconocer el error por su redacción.
       return typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
     }
