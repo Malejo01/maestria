@@ -69,6 +69,8 @@ interface QuizModeDialogProps {
   onQuestionTypesChange?: (next: QuestionType[]) => void
   /** Ronda T · F8: los tipos como en Moodle (sólo el docente). */
   conMasTipos?: boolean
+  /** BO4b · Si la docente ya tocó los tipos (lo lleva el padre, que sobrevive al cierre del diálogo). */
+  tiposTocados?: boolean
   /** Ronda T · A4: con el área, los modos dicen lo que significan en ella. */
   area?: AreaId
 }
@@ -115,6 +117,7 @@ function QuizModeDialogConEstado({
   questionTypes = ['multiple_choice'],
   onQuestionTypesChange,
   conMasTipos = false,
+  tiposTocados,
   area,
 }: QuizModeDialogProps) {
   // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
@@ -157,6 +160,7 @@ function QuizModeDialogConEstado({
   const motivo = motivoDeshabilitado(modo, cantidadOk, minQuestionCount, maxQuestionCount)
   const puedeGenerar = !isLoading && motivo === null
   const mostrarError = cantidadTocada && !isQuestionCountValid && questionCountValue.trim() !== ''
+  const esDocente = rol === 'docente'
   const resumenDeFormatos = QUESTION_TYPE_OPTIONS.filter((o) => questionTypes.includes(o.value))
     .map((o) => o.label)
     .join(' · ')
@@ -395,6 +399,9 @@ function QuizModeDialogConEstado({
                 <div id={idDeFormatos} ref={formatosRef}>
                   <QuestionTypeSelector
                     conMasTipos={conMasTipos}
+                    primerToqueReemplaza={esDocente}
+                    esDocente={esDocente}
+                    tocado={tiposTocados}
                     value={questionTypes}
                     onChange={(next) => onQuestionTypesChange?.(next)}
                     disabled={isLoading}

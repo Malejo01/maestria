@@ -19,7 +19,7 @@ import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
-import { reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -210,6 +210,7 @@ export async function POST(req: Request) {
         (respuesta, texto) =>
           leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
         fijadas,
+        await feedbacksDelIntento(userId, assignmentId as number, attemptNumber ?? 1),
       )
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
@@ -356,6 +357,8 @@ export async function POST(req: Request) {
         answerPayload = JSON.stringify({
           selectedText: answer.selectedText,
           acceptedAnswers: answer.acceptedAnswers,
+          // BO3: lo que corrigió la IA y su motivo, para que la docente lo revise.
+          ...(answer.correccionIa ? { correccionIa: answer.correccionIa } : {}),
           // Sólo se escribe cuando NO se pudo corregir: la ausencia del campo
           // es "corregida", que es lo que son todas las filas anteriores.
           ...(answer.gradingStatus === 'ungraded'

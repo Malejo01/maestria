@@ -1,8 +1,9 @@
-import { REPORTE_DOS } from '@/lib/textos'
+import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
 import { describe, expect, it } from 'vitest'
 import {
   armarCursoDeLaSemana,
   claseInicial,
+  cuantosPracticaron,
   esDeCurso,
   esPertenenciaParticular,
   esSoloParticular,
@@ -41,10 +42,11 @@ describe('resumenDeLaSemana (AB5)', () => {
     expect(renglonDelAlumno(r.filas[0])).toBe('Juan practicó 12 ejercicios, 58 % de aciertos. Le falta: logaritmos.')
   })
 
-  it('un alumno que no practicó: nadie, y se ofrece reenviar el link', () => {
+  it('un alumno que entró y no practicó: nadie, y se ofrece recordárselo (no reenviar un link que ya usó)', () => {
     const r = resumenDeLaSemana([alumno('Ana', { temaMasFlojo: 'Funciones' })])
     expect(r.nadie).toBe(true)
-    expect(r.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')
+    expect(r.frase).toBe(ESTA_SEMANA.nadiePractico.entraron.uno)
+    expect(r.frase).not.toMatch(/link/)
     expect(renglonDelAlumno(r.filas[0])).toBe('Ana: no practicó.')
   })
 
@@ -54,9 +56,9 @@ describe('resumenDeLaSemana (AB5)', () => {
     expect(renglonDelAlumno(uno.filas[0])).toBe(REPORTE_DOS.todaviaNoEntro.renglon('Ana'))
     const varios = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true })])
     expect(varios.frase).toBe(REPORTE_DOS.todaviaNoEntro.varios(2))
-    // Uno entró y no practicó: sigue siendo «nadie practicó».
+    // Uno no entró y el otro entró y no practicó: se dice cuántos no entraron.
     const mezcla = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto')])
-    expect(mezcla.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')
+    expect(mezcla.frase).toBe('Nadie practicó todavía: 1 de tus 2 alumnos todavía no entró.')
   })
 
   it('AQ2 · «Tareas: 1 de 2 entregadas», con o sin nota; sin entregas no hay línea', () => {
@@ -176,10 +178,10 @@ describe('AT2 · «Nadie practicó todavía» no se dice cuando hay entregas', (
     expect(r.frase).toBe('1 entregó la tarea; nadie practicó por su cuenta.')
   })
 
-  it('sin entregas ni práctica sigue siendo «Nadie practicó todavía»', () => {
+  it('sin entregas ni práctica (y ya entraron) dice que nadie practicó y propone recordárselo', () => {
     const r = resumenDeLaSemana([alumno('Ana'), alumno('Beto')])
     expect(r.nadie).toBe(true)
-    expect(r.frase).toContain('Nadie practicó todavía')
+    expect(r.frase).toBe(ESTA_SEMANA.nadiePractico.entraron.varios(2))
   })
 
   it('con práctica, el titular cuenta a los que practicaron como siempre', () => {
@@ -287,5 +289,28 @@ describe('sinFrasesRepetidas (AY5)', () => {
     const { sinFrasesRepetidas } = await import('./esta-semana')
     const frase = 'A Ana le quedan 2 días para el examen de Lengua.'
     expect(sinFrasesRepetidas([{ alumnoClave: 'a1', frase }, { alumnoClave: 'a2', frase }])).toHaveLength(2)
+  })
+})
+
+describe('LS153 · «nadie practicó»: no es lo mismo que no hayan entrado a que no practiquen', () => {
+  it('cuantosPracticaron con 0: ninguno entró, entraron todos o hay de los dos', () => {
+    expect(cuantosPracticaron(0, 1, 1)).toBe(REPORTE_DOS.todaviaNoEntro.uno)
+    expect(cuantosPracticaron(0, 3, 3)).toBe(REPORTE_DOS.todaviaNoEntro.varios(3))
+    expect(cuantosPracticaron(0, 1, 0)).toBe('Tu alumno ya entró, pero todavía no practicó. ¿Se lo recordás?')
+    expect(cuantosPracticaron(0, 4, 0)).toBe('Tus 4 alumnos ya entraron, pero nadie practicó todavía. ¿Se lo recordás?')
+    expect(cuantosPracticaron(0, 4, 1)).toBe('Nadie practicó todavía: 1 de tus 4 alumnos todavía no entró.')
+    expect(cuantosPracticaron(0, 4, 3)).toBe('Nadie practicó todavía: 3 de tus 4 alumnos todavía no entraron.')
+  })
+  it('sin el tercer dato se comporta como «entraron todos» (los llamadores que no lo saben)', () => {
+    expect(cuantosPracticaron(0, 2)).toBe('Tus 2 alumnos ya entraron, pero nadie practicó todavía. ¿Se lo recordás?')
+  })
+  it('con alguien que practicó, el dato de los que no entraron no cambia la frase', () => {
+    expect(cuantosPracticaron(1, 3, 2)).toBe('1 de tus 3 alumnos practicó esta semana.')
+    expect(cuantosPracticaron(3, 3, 0)).toBe('Tus 3 alumnos practicaron esta semana.')
+  })
+  it('el resumen cuenta bien a los que no entraron, aunque las filas vengan mezcladas', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true }), alumno('Cami')])
+    expect(r.frase).toBe('Nadie practicó todavía: 2 de tus 3 alumnos todavía no entraron.')
+    expect(r.nadie).toBe(true)
   })
 })

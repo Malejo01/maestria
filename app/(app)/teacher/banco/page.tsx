@@ -11,18 +11,14 @@ export default function BancoPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 py-4 sm:py-6">
       <PestanasDeTareas activa="banco" />
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="titulo-m text-texto">{BANCO.titulo}</h1>
           <p className="nota text-texto-suave">
-            {BANCO.detalle} {BANCO.paraUsarlas}{' '}
-            <Link href={BANCO.paraUsarlasHref} className="font-semibold text-accion underline">
-              {BANCO.paraUsarlasEnlace}
-            </Link>
-            .
+            {BANCO.detalle} {BANCO.paraUsarlas}
           </p>
         </div>
-        <Boton asChild variante="secundario">
+        <Boton asChild variante="secundario" className="self-start">
           <Link href="/teacher/banco/traer">{EXAMEN_VIEJO.boton}</Link>
         </Boton>
       </header>

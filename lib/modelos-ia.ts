@@ -134,6 +134,8 @@ export type AlRespaldo = (info: InfoRespaldo) => void | AlTerminarRespaldo | Pro
 
 export interface OpcionesModelo {
   alRespaldo?: AlRespaldo
+  /** BO1d: sin modelo de respaldo (el chequeo de la pista: si falla el medido, no juzga otro). */
+  sinRespaldo?: boolean
 }
 
 type Env = Record<string, string | undefined>
@@ -422,7 +424,7 @@ export function modeloPara(uso: UsoIA, opciones: OpcionesModelo = {}, env: Env =
   const spec = especificacionDe(uso, env)
   const principal = armar(spec, env, uso)
   // El evaluador no tiene respaldo: caer a otro modelo cambiaría quién juzga sin que el informe lo diga.
-  const respaldo = uso === 'evaluar_calidad' ? null : respaldoDe(env)
+  const respaldo = uso === 'evaluar_calidad' || opciones.sinRespaldo ? null : respaldoDe(env)
   const hayRespaldo = respaldo != null && respaldo.modelo !== spec.modelo
 
   if (!hayRespaldo) return { modelo: principal, id: spec.modelo, proveedor: spec.proveedor }

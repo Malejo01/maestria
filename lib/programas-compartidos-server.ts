@@ -1,0 +1,216 @@
+import { sql } from '@/lib/db'
+import {
+  esEstadoDePrograma,
+  idNumericoValido,
+  generarSlug,
+  puedePasarA,
+  slugValido,
+  type DatosDelPrograma,
+  type EstadoDePrograma,
+  type UnidadDePrograma,
+} from '@/lib/programas-compartidos'
+import type { Nivel } from '@/lib/types'
+
+/**
+ * BR1 · La base de los programas compartidos (migración 071).
+ *
+ * La válvula: sin la 071 (42P01) todo devuelve 'sin_migracion' (o null al buscar para el alumno) y nada da 500.
+ * Los programas reales nunca pasan por el repo: acá solo hay SQL.
+ */
+const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
+const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
+
+export interface ProgramaEnLista {
+  id: number
+  slug: string | null
+  nombre: string
+  carrera: string
+  anio: number | null
+  nivel: Nivel
+  estado: EstadoDePrograma
+  unidades: number
+  temas: number
+  creadoEl: string
+  actualizadoEl: string
+  publicadoEl: string | null
+}
+
+export interface ProgramaCompartido extends DatosDelPrograma {
+  id: number
+  slug: string | null
+  estado: EstadoDePrograma
+  temario: UnidadDePrograma[]
+  perfil: Record<string, unknown> | null
+  archivoNombre: string | null
+  creadoPor: string
+  creadoEl: string
+  actualizadoEl: string
+  publicadoEl: string | null
+}
+
+const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
+
+function desdeFila(f: Record<string, unknown>): ProgramaCompartido {
+  return {
+    id: Number(f.id),
+    slug: typeof f.slug === 'string' ? f.slug : null,
+    nombre: String(f.nombre),
+    carrera: String(f.carrera ?? ''),
+    anio: f.anio === null || f.anio === undefined ? null : Number(f.anio),
+    nivel: f.nivel as Nivel,
+    estado: f.estado as EstadoDePrograma,
+    temario: (Array.isArray(f.temario) ? f.temario : []) as UnidadDePrograma[],
+    perfil: (f.perfil as Record<string, unknown> | null) ?? null,
+    archivoNombre: typeof f.archivo_nombre === 'string' ? f.archivo_nombre : null,
+    creadoPor: String(f.creado_por ?? ''),
+    creadoEl: iso(f.creado_el) as string,
+    actualizadoEl: iso(f.actualizado_el) as string,
+    publicadoEl: iso(f.publicado_el),
+  }
+}
+
+export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migracion'> {
+  try {
+    const filas = (await sql`
+      SELECT id, slug, nombre, carrera, anio, nivel, estado, creado_el, actualizado_el, publicado_el,
+             jsonb_array_length(temario) AS unidades,
+             COALESCE((SELECT SUM(jsonb_array_length(u -> 'topics')) FROM jsonb_array_elements(temario) u), 0)::int AS temas
+      FROM programas_compartidos
+      ORDER BY CASE estado WHEN 'borrador' THEN 0 WHEN 'publicado' THEN 1 ELSE 2 END, creado_el DESC
+    `) as Record<string, unknown>[]
+    return filas.map((f) => ({
+      id: Number(f.id),
+      slug: typeof f.slug === 'string' ? f.slug : null,
+      nombre: String(f.nombre),
+      carrera: String(f.carrera ?? ''),
+      anio: f.anio === null || f.anio === undefined ? null : Number(f.anio),
+      nivel: f.nivel as Nivel,
+      estado: f.estado as EstadoDePrograma,
+      unidades: Number(f.unidades ?? 0),
+      temas: Number(f.temas ?? 0),
+      creadoEl: iso(f.creado_el) as string,
+      actualizadoEl: iso(f.actualizado_el) as string,
+      publicadoEl: iso(f.publicado_el),
+    }))
+  } catch (error) {
+    if (faltaLaTabla(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/** Por id numérico o por slug (el que viene en la URL de /admin/programas/[slug]). */
+export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido | null | 'sin_migracion'> {
+  try {
+    let filas: Record<string, unknown>[] = []
+    const id = idNumericoValido(clave)
+    if (id !== null) {
+      filas = (await sql`SELECT * FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
+    } else if (/^\d+$/.test(clave)) {
+      return null // un número que no entra en un id: no existe
+    } else if (slugValido(clave)) {
+      filas = (await sql`SELECT * FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
+    }
+    return filas[0] ? desdeFila(filas[0]) : null
+  } catch (error) {
+    if (faltaLaTabla(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/** Para el alumno (BR2): solo un programa publicado. Cualquier otra cosa, o sin la 071, es null. */
+export async function obtenerPublicadoPorSlug(slug: string): Promise<ProgramaCompartido | null> {
+  if (!slugValido(slug)) return null
+  try {
+    const filas = (await sql`SELECT * FROM programas_compartidos WHERE slug = ${slug} AND estado = 'publicado'`) as Record<string, unknown>[]
+    return filas[0] ? desdeFila(filas[0]) : null
+  } catch (error) {
+    if (faltaLaTabla(error)) return null
+    throw error
+  }
+}
+
+export interface NuevoBorrador extends DatosDelPrograma {
+  unidades: UnidadDePrograma[]
+  perfil: Record<string, unknown> | null
+  archivoNombre: string | null
+  creadoPor: string
+}
+
+export async function crearBorrador(nuevo: NuevoBorrador): Promise<{ id: number } | 'sin_migracion'> {
+  try {
+    const filas = (await sql`
+      INSERT INTO programas_compartidos (nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por)
+      VALUES (${nuevo.nombre}, ${nuevo.carrera}, ${nuevo.anio}, ${nuevo.nivel}, ${JSON.stringify(nuevo.unidades)}::jsonb,
+              ${nuevo.perfil ? JSON.stringify(nuevo.perfil) : null}::jsonb, ${nuevo.archivoNombre}, 'borrador', ${nuevo.creadoPor})
+      RETURNING id
+    `) as { id: number }[]
+    return { id: Number(filas[0].id) }
+  } catch (error) {
+    if (faltaLaTabla(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/** Guarda los datos y el temario ya validados. Las materias que ya copiaron el programa no cambian. */
+export async function actualizarPrograma(
+  id: number,
+  datos: DatosDelPrograma,
+  unidades: UnidadDePrograma[],
+  /** El `actualizadoEl` que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no se pisa. */
+  esperado?: string,
+): Promise<'ok' | 'no_existe' | 'conflicto' | 'sin_migracion'> {
+  try {
+    const filas = (await sql`
+      UPDATE programas_compartidos
+      SET nombre = ${datos.nombre}, carrera = ${datos.carrera}, anio = ${datos.anio}, nivel = ${datos.nivel},
+          temario = ${JSON.stringify(unidades)}::jsonb, actualizado_el = NOW()
+      WHERE id = ${id} AND (${esperado ?? null}::timestamptz IS NULL OR date_trunc('milliseconds', actualizado_el) = ${esperado ?? null}::timestamptz)
+      RETURNING id
+    `) as unknown[]
+    if (filas.length > 0) return 'ok'
+    if (esperado === undefined) return 'no_existe'
+    // No actualizó nada: o no existe, o cambió en el medio.
+    const existe = (await sql`SELECT 1 FROM programas_compartidos WHERE id = ${id}`) as unknown[]
+    return existe.length > 0 ? 'conflicto' : 'no_existe'
+  } catch (error) {
+    if (faltaLaTabla(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/**
+ * Cambia el estado. Al publicar por primera vez se genera el slug; después se conserva (también si se
+ * archiva y se vuelve a publicar), así el link ya repartido sigue siendo el mismo.
+ */
+export async function cambiarEstado(
+  id: number,
+  hasta: EstadoDePrograma,
+  esperado?: string,
+): Promise<ProgramaCompartido | 'no_existe' | 'transicion' | 'conflicto' | 'sin_migracion'> {
+  if (!esEstadoDePrograma(hasta)) return 'transicion'
+  const actual = await obtenerPrograma(String(id))
+  if (actual === 'sin_migracion') return 'sin_migracion'
+  if (!actual) return 'no_existe'
+  if (esperado !== undefined && actual.actualizadoEl !== esperado) return 'conflicto'
+  if (!puedePasarA(actual.estado, hasta)) return 'transicion'
+
+  for (let intento = 0; intento < 5; intento++) {
+    try {
+      const filas = (await sql`
+        UPDATE programas_compartidos
+        SET estado = ${hasta},
+            slug = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(slug, ${generarSlug()}) ELSE slug END,
+            publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
+            actualizado_el = NOW()
+        WHERE id = ${id} AND estado = ${actual.estado}
+        RETURNING *
+      `) as Record<string, unknown>[]
+      return filas[0] ? desdeFila(filas[0]) : 'transicion'
+    } catch (error) {
+      if (esRepetido(error)) continue // el slug ya existía: se prueba con otro
+      if (faltaLaTabla(error)) return 'sin_migracion'
+      throw error
+    }
+  }
+  throw new Error('No se pudo generar un slug único para el programa')
+}

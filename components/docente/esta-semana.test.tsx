@@ -207,3 +207,28 @@ describe('EstaSemana — LS170, el botón flotante de reportar no tapa el borde 
     expect(container.querySelector('[data-esta-semana]')?.className).toContain(MARGEN_LATERAL_DEL_REPORTE)
   })
 })
+
+describe('LS153 · «nadie practicó»: la acción cambia según hayan entrado o no', () => {
+  const fila = (nombre: string, extra: object = {}) => ({ nombre, intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null, ...extra })
+  const leer = (filas: object[], frase: string) => {
+    const tarea = { codigo: 'ABC123', titulo: 'T', alumnos: ['Ana'], temas: ['Funciones'], materia: 'Matemática', hasta: null }
+    const datos = { resumen: { total: filas.length, practicaron: 0, nadie: true, frase, filas }, ultimaTarea: tarea, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+  }
+
+  it('entraron y no practicaron: la frase pide recordárselo y el botón copia el recordatorio (no «ver links»)', async () => {
+    leer([fila('Ana'), fila('Beto')], ESTA_SEMANA.nadiePractico.entraron.varios(2))
+    render(<EstaSemana />)
+    expect(await screen.findByText(ESTA_SEMANA.nadiePractico.entraron.varios(2))).toBeTruthy()
+    expect(screen.getByRole('button', { name: ESTA_SEMANA.recordar })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: ESTA_SEMANA.verSusLinks })).toBeNull()
+  })
+
+  it('algunos no entraron: la frase lo dice y la acción lleva a sus links (no al recordatorio)', async () => {
+    leer([fila('Ana', { todaviaNoEntro: true, invitacionId: 4 }), fila('Beto')], ESTA_SEMANA.nadiePractico.algunosSinEntrar(1, 2))
+    render(<EstaSemana />)
+    expect(await screen.findByText('Nadie practicó todavía: 1 de tus 2 alumnos todavía no entró.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: ESTA_SEMANA.verSuLink }).getAttribute('href')).toBe('/teacher/alumnos/invitacion/4')
+    expect(screen.queryByRole('button', { name: ESTA_SEMANA.recordar })).toBeNull()
+  })
+})

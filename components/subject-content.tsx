@@ -886,6 +886,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         maxQuestionCount={MAX_QUESTION_COUNT}
         showQuestionTypeSelector
         conMasTipos={esDocente}
+        tiposTocados={tocoLosTipos}
         questionTypes={selectedQuestionTypes}
         onQuestionTypesChange={(tipos) => {
           setTocoLosTipos(true)

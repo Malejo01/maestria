@@ -661,7 +661,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
   const cambio = valor.trim() !== guardadoComo
 
   return (
-    <form onSubmit={guardar} className="mt-4 max-w-md" noValidate>
+    <form onSubmit={guardar} className="mt-4 max-w-md scroll-mb-[calc(4.25rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px))] sm:scroll-mb-[calc(5.5rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px))]" data-contexto-form noValidate>
       <label htmlFor={id} className="nota mb-2 block font-semibold text-texto-suave">
         {T.contexto.etiqueta}
       </label>
