@@ -120,6 +120,11 @@ function instalarGeminiSimulado(marca: string) {
   }) as typeof fetch
 }
 
+/** BO1d: el chequeo simulado (sin red): regala si la pista dice «la respuesta es», como el juez simulado. */
+export async function chequeoSimulado(pista: string) {
+  return { regala: /la respuesta es/i.test(pista), motivo: 'simulado', usage: { inputTokens: 300, outputTokens: 20 }, modeloId: 'simulado' }
+}
+
 /** La palabra más larga del enunciado: el «foco» de las pistas simuladas y la señal de especificidad del juez simulado. */
 function palabraClave(q: Question): string {
   return [...q.question.matchAll(/\p{L}{5,}/gu)].map((m) => m[0]).sort((a, b) => b.length - a.length)[0] ?? 'el enunciado'
@@ -219,7 +224,9 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
       pista = await pensarPista({
         question: caso.q, materia: caso.materia, nivel: 'Secundario',
         // Como en producción (variable puesta): todo por el camino nuevo. En real ya la fijó arriba.
-        env: real ? process.env : { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'simulado' },
+        // BO1d: la variable tiene que ser un modelo de Claude válido (con clave) para que haya chequeo fuerte; en simulado la llamada se inyecta.
+        env: real ? process.env : { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5', ANTHROPIC_API_KEY: 'simulado-no-es-una-clave' },
+        chequeoSimulado: real ? undefined : chequeoSimulado,
         onUsage: (u) => { entrada += u?.inputTokens ?? 0; salida += u?.outputTokens ?? 0 },
         // `onUsage` ya sumó todo al precio del modelo de la pista: acá queda la diferencia de precio del chequeo.
         onUsageChequeo: (u, id) => {

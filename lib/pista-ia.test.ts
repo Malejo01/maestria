@@ -140,6 +140,15 @@ describe('pensarPista · solo las abiertas van a la IA (BO1)', () => {
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: false }))
   })
 
+  it('chequeoSimulado reemplaza la llamada del chequeo (sin llamar al modelo) y su rechazo da la general', async () => {
+    guion([BUENA, BUENA], [])
+    const simulado = vi.fn().mockResolvedValueOnce({ regala: false, motivo: 'x', modeloId: 'simulado' }).mockResolvedValueOnce({ regala: true, motivo: 'x', modeloId: 'simulado' })
+    expect(await pensarPista({ question: abierta, env: FUERTE, chequeoSimulado: simulado })).toBe(pistaOk)
+    expect(await pensarPista({ question: abierta, env: FUERTE, chequeoSimulado: simulado })).toBe(pistaDeEstrategia(abierta))
+    expect(chequeos()).toHaveLength(0)
+    expect(simulado).toHaveBeenCalledTimes(2)
+  })
+
   it('una abierta que el chequeo rechaza da la general y lo avisa', async () => {
     guion([BUENA], [chequeo(true, 'x')])
     const onMedida = vi.fn()
