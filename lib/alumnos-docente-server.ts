@@ -10,6 +10,7 @@ import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import type { AlumnoParaExamen } from '@/lib/avisos-ay'
 import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
@@ -769,15 +770,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       LIMIT 2000
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
-    sql`
-      SELECT id, topic_name, misconception_type, tip, created_at
-      FROM student_misconceptions
-      WHERE user_id = ${userId}
-        AND subject = ANY(${nombresDeMaterias})
-        AND resolved = FALSE
-      ORDER BY created_at DESC
-      LIMIT 8
-    ` as unknown as Promise<Fila[]>,
+    // LS279b: y sólo los que nacieron en un grupo de ESTE docente (otro con una materia del mismo nombre no se los ve).
+    leerErroresDelAlumno({ userId, docenteId: teacherId, materias: nombresDeMaterias, soloAbiertos: true, conPista: false, limite: 8 }) as unknown as Promise<Fila[]>,
     // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
     pistasDelAlumno(teacherId, userId).catch((error) => {
       captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
