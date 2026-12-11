@@ -38,3 +38,27 @@ describe('BR4b · el servidor comprueba el momento', () => {
     expect(await hayEncuestaPendiente('u1', 7, 'post_examen', AHORA)).toBe(true)
   })
 })
+
+describe('LS263 · la encuesta es solo de quien es dueña de la materia', () => {
+  const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
+  it('una materia ajena: guardar da ajena y leer da null, sin mirar nada más ni insertar', async () => {
+    sqlMock.mockResolvedValue([])
+    expect(await guardarOpinion('u1', 7, cerrar('post_examen'), AHORA)).toBe('ajena')
+    expect(await hayEncuestaPendiente('u1', 7, 'post_examen', AHORA)).toBeNull()
+    expect(sqlMock).toHaveBeenCalledTimes(2)
+    expect(insertos()).toHaveLength(0)
+  })
+  it('la comprobación de dueña va por el usuario de la sesión y la materia personal', async () => {
+    sqlMock.mockResolvedValue([])
+    await guardarOpinion('u1', 7, cerrar('post_examen'), AHORA)
+    expect(consulta(0)).toContain('user_id =')
+    expect(consulta(0)).toContain('personal = TRUE')
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual([7, 'u1'])
+  })
+  it('el resto de las lecturas también filtra por quien responde', async () => {
+    sqlMock.mockResolvedValueOnce([{ x: 1 }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ fecha_examen: '2026-12-01' }])
+    await hayEncuestaPendiente('u1', 7, 'post_examen', AHORA)
+    expect(consulta(1)).toContain('user_id =')
+    expect(consulta(2)).toContain('user_id =')
+  })
+})

@@ -46,6 +46,24 @@ describe('/api/autodidacta/[id]/compartir (BR3)', () => {
     expect((await put({ compartir: false })).status).toBe(404)
     expect(cambiarConsentimiento).toHaveBeenCalledWith('u1', 7, false)
   })
+  it('LS263 · un id que no es un entero positivo es 400 y no consulta nada; el userId del cuerpo se ignora', async () => {
+    for (const id of ['abc', '0', '-3', '7.5', '', 'NaN']) {
+      expect((await GET(new Request('http://x'), params(id))).status).toBe(400)
+      expect((await PUT(new Request('http://x', { method: 'PUT', body: JSON.stringify({ compartir: true }) }), params(id))).status).toBe(400)
+    }
+    expect(leerConsentimiento).not.toHaveBeenCalled()
+    expect(cambiarConsentimiento).not.toHaveBeenCalled()
+    await put({ compartir: true, userId: 'otra-persona', materiaId: 99 })
+    expect(cambiarConsentimiento).toHaveBeenCalledWith('u1', 7, true)
+  })
+  it('LS263 · una materia ajena y una que no existe dan la misma respuesta (404, mismo cuerpo)', async () => {
+    leerConsentimiento.mockResolvedValue(null)
+    const ajena = await GET(new Request('http://x'), params('7'))
+    const inexistente = await GET(new Request('http://x'), params('99999'))
+    expect(ajena.status).toBe(404)
+    expect(inexistente.status).toBe(404)
+    expect(await ajena.json()).toEqual(await inexistente.json())
+  })
   it('retirar devuelve compartir=false', async () => {
     expect(await (await put({ compartir: false })).json()).toEqual({ deProgramaCompartido: true, compartir: false })
   })
