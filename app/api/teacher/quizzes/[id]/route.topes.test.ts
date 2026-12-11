@@ -53,6 +53,11 @@ describe('PATCH /api/teacher/quizzes/[id] · LS273b', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).codigo).toBe('tope')
   })
+  it('un título viejo de 150 reenviado igual: 200; cambiado por otro de 150: 400', async () => {
+    estado.existente = { ...base, title: 'a'.repeat(150) }
+    expect((await patch({ title: 'a'.repeat(150), questions: [pregunta] })).status).toBe(200)
+    expect((await patch({ title: 'b'.repeat(150), questions: [pregunta] })).status).toBe(400)
+  })
   it('un título nuevo de más de 120: 400', async () => {
     expect((await patch({ title: 'a'.repeat(121) })).status).toBe(400)
   })

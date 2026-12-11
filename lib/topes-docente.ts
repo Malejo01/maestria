@@ -44,7 +44,10 @@ export function errorDeTopesDeCuestionario(
   datos: { title?: string; selectedTopics?: unknown[]; questions?: unknown[] },
   previo?: Previo,
 ): string | null {
-  if (datos.title !== undefined && excede(datos.title.length, TOPES_DOCENTE.titulo, previo?.title?.length)) return T.titulo(TOPES_DOCENTE.titulo)
+  // El título pasado de largo sólo entra si es el mismo que ya estaba guardado (reenviado sin tocar); otro de igual largo, no.
+  if (datos.title !== undefined && datos.title.length > TOPES_DOCENTE.titulo && datos.title.trim() !== previo?.title?.trim()) {
+    return T.titulo(TOPES_DOCENTE.titulo)
+  }
   if (datos.questions !== undefined) {
     if (excede(datos.questions.length, TOPES_DOCENTE.preguntas, previo?.preguntas)) return T.preguntas(TOPES_DOCENTE.preguntas)
     if (excede(caracteres(datos.questions), TOPES_DOCENTE.caracteresDelJson, previo?.caracteresDePreguntas)) return T.peso

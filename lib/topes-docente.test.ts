@@ -55,9 +55,10 @@ describe('LS273b · edición: cada campo sólo si viene, y lo viejo no se bloque
   it('un pedido que sólo trae preguntas no mide el título', () => {
     expect(errorDeTopesDeCuestionario({ questions: [pregunta] }, { title: 'a'.repeat(200) })).toBeNull()
   })
-  it('un título viejo largo que no crece entra; si crece, no', () => {
+  it('un título viejo largo entra sólo si es el mismo reenviado; otro, aunque no sea más largo, no', () => {
     const previo = { title: 'a'.repeat(150) }
     expect(errorDeTopesDeCuestionario({ title: 'a'.repeat(150) }, previo)).toBeNull()
+    expect(errorDeTopesDeCuestionario({ title: 'b'.repeat(150) }, previo)).toMatch(/título/)
     expect(errorDeTopesDeCuestionario({ title: 'a'.repeat(151) }, previo)).toMatch(/título/)
   })
   it('un cuestionario viejo con más de 100 preguntas entra si no crece, y no si crece', () => {

@@ -114,7 +114,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
     if (body?.title !== undefined && body?.title !== null) {
-      if (typeof body.title !== 'string' || body.title.trim().length > 120) {
+      // LS273c: un título viejo de más de 120 que el cliente reenvía sin tocar (igual al guardado) no es un error.
+      const igualAlGuardado = typeof body.title === 'string' && body.title.trim() === String(existing.title ?? '').trim()
+      if (typeof body.title !== 'string' || (body.title.trim().length > 120 && !igualAlGuardado)) {
         return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
       }
       if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
