@@ -99,3 +99,18 @@ describe('Encuesta (BR4b)', () => {
     expect(screen.getByRole('heading', { name: '¿MaestrIA te ayudó a prepararte?' })).toBeTruthy()
   })
 })
+
+describe('Encuesta · BR14 · accesibilidad del puntaje', () => {
+  it('el grupo de 1 a 5 se llama con la pregunta y la escala, y cada botón se lee «N de 5»', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" />)
+    const grupo = await screen.findByRole('group', { name: /¿Te sirvieron estas prácticas\? 1 = poco · 5 = mucho/ })
+    for (const n of [1, 2, 3, 4, 5]) {
+      const boton = screen.getByRole('button', { name: `${n} de 5` })
+      expect(grupo.contains(boton)).toBe(true)
+    }
+  })
+  it('después del examen el grupo se llama con la pregunta del examen', async () => {
+    render(<Encuesta materiaId={7} momento="post_examen" />)
+    expect(await screen.findByRole('group', { name: /¿MaestrIA te ayudó a prepararte\? 1 = poco · 5 = mucho/ })).toBeTruthy()
+  })
+})

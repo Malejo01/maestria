@@ -82,8 +82,11 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
           <h2 id={`${id}-titulo`} className="titulo-m text-texto">
             {textos.titulo}
           </h2>
-          <fieldset className="space-y-2">
-            <legend className="nota text-texto-suave">{T.puntajeAyuda}</legend>
+          {/* BR14 · El grupo se llama con la pregunta y la escala («¿Te sirvieron estas prácticas? 1 = poco · 5 = mucho»); cada botón dice «N de 5». */}
+          <fieldset className="space-y-2" aria-labelledby={`${id}-titulo ${id}-escala`}>
+            <legend id={`${id}-escala`} className="nota text-texto-suave">
+              {T.puntajeAyuda}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Boton key={n} variante={puntaje === n ? 'principal' : 'secundario'} aria-pressed={puntaje === n} aria-label={T.puntaje(n)} className="min-h-11 min-w-11" onClick={() => setPuntaje(n)}>
