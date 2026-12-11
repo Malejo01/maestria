@@ -254,3 +254,14 @@ describe('fetchCompartido · el envoltorio de la sesión vencida (LS44)', () => 
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('pedirJson · LS267b · 404', () => {
+  it('un 404 trae `noEncontrado: true` junto con el mensaje', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Cuestionario no encontrado' }), { status: 404 })))
+    expect(await pedirJson('/x-404')).toEqual({ error: 'Cuestionario no encontrado', noEncontrado: true })
+  })
+  it('los demás errores no lo traen', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 })))
+    expect(await pedirJson('/x-500')).toEqual({ error: 'Se cayó' })
+  })
+})

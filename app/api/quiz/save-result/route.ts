@@ -405,9 +405,31 @@ export async function POST(req: Request) {
       `)
     }
 
+    // LS272: el tope de intentos también lo hace cumplir la base. Entre el conteo de arriba y el INSERT, otra entrega del mismo
+    // alumno (con otro `clientAttemptId`) podía pasar por el mismo conteo y guardar un intento de más. Un candado por
+    // (tarea, alumno) al empezar la transacción hace esperar a la segunda hasta que la primera termine, y la comprobación del final
+    // (dividir por cero si ya hay más intentos que el tope) deshace todo si igual se pasó. Un intento legítimo nunca la dispara:
+    // `attemptNumber` ya salió de contar con el tope delante.
+    if (assignmentId !== null) {
+      consultas.unshift(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`tope-de-intentos:${assignmentId}:${userId}`}::text, 0))`)
+      consultas.push(sql`
+        SELECT CASE
+                 WHEN a.max_attempts IS NOT NULL
+                  AND (SELECT COUNT(*) FROM quiz_attempts q WHERE q.assignment_id = a.id AND q.user_id = ${userId}) > a.max_attempts
+                 THEN 1 / (a.max_attempts - a.max_attempts)
+               END AS excedido
+        FROM classroom_assignments a
+        WHERE a.id = ${assignmentId}
+      `)
+    }
+
     try {
       await sql.transaction(consultas)
     } catch (error) {
+      // 22012 = división por cero: la comprobación de arriba. Se pasó del tope por una entrega simultánea.
+      if (assignmentId !== null && (error as { code?: string })?.code === '22012') {
+        return NextResponse.json({ error: ASSIGNMENT_STATE_LABEL.sin_intentos }, { status: 403 })
+      }
       // Dos envíos del mismo resultado al mismo tiempo: el índice único de la
       // 029 frena al segundo, que devuelve el que ganó.
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
@@ -23,17 +24,22 @@ const T = DIAGNOSTICO.impreso
 function useCuestionario(quizId: number, consulta: string) {
   const [datos, setDatos] = useState<CuestionarioParaImprimir | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // LS267b: el cuestionario no existe o no es de esta docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
+  const [noEncontrado, setNoEncontrado] = useState(false)
   const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<CuestionarioParaImprimir>(`/api/teacher/diagnosticos/impreso/${quizId}?${consulta}`)
     if (!sigueVigente(v)) return
-    if ('error' in res) setError(errorParaMostrar(res))
-    else {
+    if ('error' in res) {
+      if (res.noEncontrado) setNoEncontrado(true)
+      else setError(errorParaMostrar(res))
+    } else {
+      setNoEncontrado(false)
       setError(null)
       setDatos(res.data)
     }
   }, [quizId, consulta])
   useCargaInicial(leer)
-  return { datos, error, leer }
+  return { datos, error, noEncontrado, leer }
 }
 
 function urlDeLaFicha(consulta: string): string {
@@ -52,8 +58,9 @@ function urlDeLaFicha(consulta: string): string {
  * no es la hoja.
  */
 export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; consulta: string }) {
-  const { datos, error, leer } = useCuestionario(quizId, consulta)
+  const { datos, error, noEncontrado, leer } = useCuestionario(quizId, consulta)
 
+  if (noEncontrado && !datos) return <PaginaNoEncontrada inicio="/teacher" />
   if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!datos) return null
 
@@ -145,7 +152,7 @@ const MARCAS: MarcaDePregunta[] = ['bien', 'mal', 'sin_responder']
  * si hubiera rendido en la app.
  */
 export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: string }) {
-  const { datos, error, leer } = useCuestionario(quizId, consulta)
+  const { datos, error, noEncontrado, leer } = useCuestionario(quizId, consulta)
   const [marcas, setMarcas] = useState<Record<number, MarcaDePregunta>>({})
   const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo'>('quieto')
   const [inicializado, setInicializado] = useState(false)
@@ -155,6 +162,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
     if (datos.cargaPrevia) setMarcas(Object.fromEntries(datos.cargaPrevia.map((m, i) => [i, m])))
   }
 
+  if (noEncontrado && !datos) return <PaginaNoEncontrada inicio="/teacher" />
   if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!datos) return null
 
