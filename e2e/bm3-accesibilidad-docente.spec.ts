@@ -33,7 +33,7 @@ const GRAVES = new Set(['critical', 'serious'])
 type Hallazgo = { pantalla: string; ancho: number; impacto: string; regla: string; nodos: string[] }
 const hallazgos: Hallazgo[] = []
 
-async function auditar(page: Page, pantalla: string) {
+async function auditar(page: Page, pantalla: string): Promise<number> {
   const ancho = page.viewportSize()?.width ?? 0
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
@@ -48,18 +48,40 @@ async function auditar(page: Page, pantalla: string) {
   const leves = violations.filter((v) => !GRAVES.has(String(v.impact))).map(detalle)
   if (leves.length) test.info().annotations.push({ type: `axe leve (${ancho} ${pantalla})`, description: leves.join(' || ') })
   expect.soft(violations.filter((v) => GRAVES.has(String(v.impact))).map(detalle), `${pantalla} a ${ancho} px: violaciones serias o críticas`).toEqual([])
+  return violations.length
+}
+
+/** LS121b: una línea por pantalla y ancho, para saber qué se midió y qué no. */
+type LineaDelResumen = { pantalla: string; ancho: number; estado: string; noMedida: boolean }
+const resumen: LineaDelResumen[] = []
+
+// Con el servidor de desarrollo cargado (otra corrida, compilación en frío) un goto tarda más de los 60 s de
+// `navigationTimeout`: cada navegación tiene su plazo propio, más largo, y una pantalla que igual no carga se anota
+// como «no medida» en vez de tirar abajo el recorrido entero.
+const PLAZO_DE_NAVEGACION = 120_000
+
+function textoDelResumen() {
+  return resumen.map((l) => `${l.ancho} px · ${l.pantalla}: ${l.estado}`).join('\n')
 }
 
 /** Abre `ruta` y la audita a 390 y a 1280. `preparar` deja la pantalla en el estado a auditar. */
 async function enAmbosAnchos(page: Page, ruta: string, pantalla: string, preparar?: (page: Page) => Promise<void>) {
   for (const ancho of ANCHOS) {
-    await page.setViewportSize({ width: ancho, height: 844 })
-    await page.goto(ruta)
-    await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {})
-    if (preparar) await preparar(page)
-    // Un fundido de entrada a mitad de camino da contraste falso.
-    await page.waitForTimeout(600)
-    await auditar(page, pantalla)
+    try {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await page.goto(ruta, { timeout: PLAZO_DE_NAVEGACION })
+      await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {})
+      if (preparar) await preparar(page)
+      // Un fundido de entrada a mitad de camino da contraste falso.
+      await page.waitForTimeout(600)
+    } catch (error) {
+      const motivo = String(error instanceof Error ? error.message : error).split('\n')[0].slice(0, 160)
+      resumen.push({ pantalla, ancho, estado: `no medida (${motivo})`, noMedida: true })
+      console.log(`[BM3-AXE] ${ancho}px ${pantalla} · no medida (${motivo})`)
+      continue
+    }
+    const cantidad = await auditar(page, pantalla)
+    resumen.push({ pantalla, ancho, estado: cantidad === 0 ? 'medida, 0 violaciones' : `medida, ${cantidad} violaciones`, noMedida: false })
   }
 }
 
@@ -67,6 +89,7 @@ test.afterAll(() => {
   const graves = hallazgos.filter((h) => GRAVES.has(h.impacto))
   console.log(`[BM3-AXE] RESUMEN: ${hallazgos.length} violaciones (${graves.length} serias o críticas)`)
   console.log(`[BM3-AXE] JSON ${JSON.stringify(hallazgos)}`)
+  console.log(`[BM3-AXE] POR PANTALLA (${resumen.length} medidas o intentadas)\n${textoDelResumen()}`)
 })
 
 test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page, browser }) => {
@@ -261,4 +284,9 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     for (const g of invitados) await sql`DELETE FROM users WHERE id = ${g}`.catch(() => {})
     await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`.catch(() => {})
   }
+
+  // LS121b: el resumen queda en el --output (adjunto) y se imprime en afterAll; con una pantalla sin medir, el spec falla.
+  await test.info().attach('resumen-bm3.txt', { body: textoDelResumen(), contentType: 'text/plain' })
+  const sinMedir = resumen.filter((l) => l.noMedida)
+  expect(sinMedir.map((l) => `${l.ancho} px · ${l.pantalla}: ${l.estado}`), 'pantallas que no se pudieron medir').toEqual([])
 })

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AG8 · La opción secundaria del grupo y su válvula (sin la 055 no se dibuja). Fetch simulado. */
 const T = PRACTICA_SIN_CUENTA.docente
@@ -36,9 +37,10 @@ describe('PracticaDeInvitados (AG8)', () => {
   it('si la lectura falla tampoco dibuja nada (la práctica sigue prendida en el servidor)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     const { container } = render(<PracticaDeInvitados grupoId={4} />)
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 20))
+      await vaciarPromesas()
     }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })

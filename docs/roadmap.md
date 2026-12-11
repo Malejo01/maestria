@@ -52,13 +52,8 @@ Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.c
      - `/aulas`: el tope de 8 s ya no muestra «sin grupo» con el traspaso del invitado en vuelo, con corte a 20 s y sin doble reemplazo (LS110, #565);
      - guardia de botones: `<button>` sin `type` dentro de un `<form>`, con su tabla en el README (LS111, #564);
      - capturas: 16 capturas de los cambios visuales para Mauro, con `LEEME.md`, en `docs/capturas/ls102/` (LS102, LS119).
-3. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general:
-   - pista (BJ2 y BN2);
-   - modo examen para menores;
-   - sumar desde el banco;
-   - revisión de cortas corregidas por IA;
-   - orden de «Práctica de hoy» (LS30);
-   - CSP a bloqueo;
+3. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general. Las del 10/12 a la noche (pista, menores, cortas, selector de tipos, banco → tarea, LS14 y LS30) ya están tomadas: [tanda BO](tandas/tanda-bo-2026-12-10.md).
+   - CSP a bloqueo (BL6), después de una semana de reportes;
    - `refetchOnWindowFocus` del `SessionProvider` (LS52): apagarlo ahorra una lectura al volver a la pestaña, pero se pierde la que detecta sesión vencida o cambio de rol;
    - `/api/student/classrooms` sin sesión (LS61): hoy responde 200 con lista vacía; la propuesta es 401 con «Tu sesión venció»;
    - los textos nuevos de LS47 («Se cerró el …», «la hiciste N veces») y de LS58 («Ver intentos anteriores»);

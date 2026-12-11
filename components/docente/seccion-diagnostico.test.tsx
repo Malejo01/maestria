@@ -5,6 +5,7 @@ import { olvidarLecturas } from '@/lib/pedir-json'
 import { SeccionDiagnostico } from './seccion-diagnostico'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { esperarQueSeAsiente, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 
@@ -115,9 +116,10 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
   it('un 200 con «disponible: false» (sin la migración) sigue sin mostrar nada', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ disponible: false }), { status: 200 })))
     const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 20))
+      await vaciarPromesas()
     }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.textContent).toBe('')
   })
@@ -131,13 +133,16 @@ describe('SeccionDiagnostico · LS122 · «marcados» se anuncia en una región 
         String(url).includes('marcar-temas') ? new Response(JSON.stringify({ ok: true }), { status: 200 }) : new Response(JSON.stringify(estado), { status: 200 }),
       ),
     )
-    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcar(1) }))
-    const region = document.querySelector('[role="status"]') as HTMLElement
+    const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcarConfirmar }))
     await waitFor(() => expect(region.textContent).toBe(DIAGNOSTICO.resultado.marcados))
-    expect(document.querySelector('[role="status"]')).toBe(region)
+    expect(container.querySelector('[role="status"]')).toBe(region)
   })
 })

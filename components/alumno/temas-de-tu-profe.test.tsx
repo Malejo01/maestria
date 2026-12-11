@@ -7,6 +7,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { TemasDeTuProfe } from './temas-de-tu-profe'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const T = MIS_TAREAS_ALUMNO.secciones
 const unidades = [{ id: 'u1', name: 'N', topics: [{ id: 't1', name: 'Suma' }, { id: 't2', name: 'Resta' }] }]
@@ -24,8 +25,10 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('sin grupo no dibuja nada (/practicar queda como hoy)', async () => {
     conGrupos([])
     const { container } = render(<TemasDeTuProfe />)
-    // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 
@@ -40,8 +43,10 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('un grupo cerrado no se ofrece', async () => {
     conGrupos([grupo({ status: 'closed' })])
     const { container } = render(<TemasDeTuProfe />)
-    // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+    // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 

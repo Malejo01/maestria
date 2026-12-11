@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
  * LS99c · Si la bajada del diálogo falla (sin red, un chunk perdido): el pedido fallido no se guarda, el botón deja de
@@ -33,11 +34,14 @@ describe('subir-programa-diferido · LS99c · la bajada que falla', () => {
   it('la precarga con la red caída no deja una promesa rechazada sin atender', async () => {
     const sinManejar = vi.fn()
     process.on('unhandledRejection', sinManejar)
+    let pedida = false
     const { precargarSubirPrograma } = await armar(() => {
+      pedida = true
       throw new Error('sin red')
     })
     precargarSubirPrograma()
-    await new Promise((r) => setTimeout(r, 20))
+    await vi.waitFor(() => expect(pedida).toBe(true)) // la bajada ya se pidió y falló
+    await vaciarPromesas() // se deja que el rechazo, si quedara sin atender, llegue a `unhandledRejection`
     process.off('unhandledRejection', sinManejar)
     expect(sinManejar).not.toHaveBeenCalled()
   })
@@ -50,8 +54,7 @@ describe('subir-programa-diferido · LS99c · la bajada que falla', () => {
       return { SubirPrograma: () => null }
     })
     precargarSubirPrograma()
-    await new Promise((r) => setTimeout(r, 20))
-    expect(intentos).toBe(1)
+    await vi.waitFor(() => expect(intentos).toBe(1))
     const { result } = renderHook(() => useSubirProgramaCargando(true))
     await waitFor(() => expect(result.current).toBe(false))
     expect(intentos).toBe(2)

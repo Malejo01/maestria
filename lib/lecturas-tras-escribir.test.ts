@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchCompartido, olvidarLectura, olvidarLecturas } from './pedir-json'
 import { instalarAvisoDeSesionVencida, olvidarLaInstalacion, registrarAlEscribir } from './sesion-vencida'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
  * LS64 · Una escritura (POST, PATCH, PUT o DELETE a /api/… del mismo origen, con `fetch` directo) vacía las lecturas
@@ -133,7 +134,7 @@ describe('LS64 · el fetch directo que escribe vacía las lecturas en vuelo', ()
     olvidarLectura('/api/z') // otra escritura invalida también al reintento
     lecturas[1].soltar({ v: 'reintento' })
     expect(await (await llamador).json()).toEqual({ v: 'reintento' })
-    await new Promise((r) => setTimeout(r, 20))
+    await vaciarPromesas()
     expect(lecturas, 'no se encadenó un tercer pedido').toHaveLength(2)
   })
 
@@ -146,7 +147,7 @@ describe('LS64 · el fetch directo que escribe vacía las lecturas en vuelo', ()
     await fetch('/api/w', { method: 'POST' }) // otra escritura durante la relectura
     lecturas[1].soltar({ v: 'segunda' })
     expect(await (await llamador).json()).toEqual({ v: 'segunda' })
-    await new Promise((r) => setTimeout(r, 20))
+    await vaciarPromesas()
     expect(lecturas.filter((l) => l.url === '/api/w'), 'ni un pedido más').toHaveLength(2)
   })
 
