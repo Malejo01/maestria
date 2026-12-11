@@ -16,7 +16,11 @@ const base = vi.hoisted(() => ({
 
 vi.mock('@/lib/db', () => {
   const texto = (partes: TemplateStringsArray | string) => (typeof partes === 'string' ? partes : partes.join('?')).replace(/\s+/g, ' ').trim()
-  const marca = (p: Record<string, unknown>) => 'corregidaPorDocente' in p
+  /** BO3e: como `MARCA_VALIDA` en SQL: un objeto con valoración conocida. */
+  const marca = (p: Record<string, unknown>) => {
+    const m = p.corregidaPorDocente
+    return typeof m === 'object' && m !== null && !Array.isArray(m) && ['bien', 'parcial', 'mal'].includes((m as { valoracion?: string }).valoracion ?? '')
+  }
   /** La condición de «espera» tal como la dice el SQL: is_correct IS NOT TRUE y sin marca. */
   const espera = (r: { is_correct: boolean | null; payload: Record<string, unknown> }) => r.is_correct !== true && !marca(r.payload)
   const fila = (r: { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }) => ({
@@ -133,6 +137,11 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     { is_correct: true, payload: { selectedText: 'a' } },
     { is_correct: false, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
     { is_correct: true, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
+    // BO3e: la clave está pero la marca no vale: sigue esperando, en SQL y en TS.
+    { is_correct: false, payload: { corregidaPorDocente: { valoracion: 'excelente', nota: null, el: 'x' } } },
+    { is_correct: false, payload: { corregidaPorDocente: 'bien' } },
+    { is_correct: null, payload: { corregidaPorDocente: {} } },
+    { is_correct: true, payload: { corregidaPorDocente: { valoracion: 'excelente' } } }, // la IA la dio por buena: no espera
   ]
 
   it('el contador de «Hoy», las que la lista pone primero y el predicado puro dicen lo mismo, caso por caso', async () => {
@@ -142,7 +151,13 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     const primeras = lista.filter((c) => c.estado !== 'revisada' && c.correcta !== true).map((c) => c.respuestaId)
     expect(primeras.sort()).toEqual(esperadas.sort())
     expect(await contarCortasParaRevisar(base.dueña)).toBe(esperadas.length)
-    expect(esperadas).toHaveLength(4)
+    expect(esperadas).toHaveLength(7)
+  })
+
+  it('BO3e · el SQL valida la marca como leerMarcaDelDocente: objeto con valoración conocida', () => {
+    expect(CONDICION_ESPERA).toContain("jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object'")
+    expect(CONDICION_ESPERA).toContain("a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal')")
+    expect(CONDICION_ESPERA).not.toContain("? 'corregidaPorDocente'")
   })
 
   it('el contador y la lista usan el mismo texto de condición y el mismo origen (sin tareas no hay corta, sin ensayos)', async () => {
