@@ -411,10 +411,39 @@ function shuffleAndRenumber(question: GeneratedQuestion, newId: string): Generat
 }
 
 /**
+ * LS255 · El modelo gastó todo `maxOutputTokens` y no devolvió texto (`finishReason: 'length'` con la respuesta vacía),
+ * típicamente porque el pensamiento adaptivo consumió el tope. Es un error propio y reconocible: reintentar el mismo
+ * pedido con el mismo tope da lo mismo (`esErrorDeParseo` lo deja afuera). Lleva solo números, nunca contenido.
+ */
+export class ErrorTopeDeSalida extends Error {
+  readonly tokensDeSalida?: number
+  readonly tokensDeRazonamiento?: number
+  constructor(datos: { tokensDeSalida?: number; tokensDeRazonamiento?: number } = {}) {
+    super('La respuesta del modelo se cortó por el tope de salida y llegó vacía.')
+    this.name = 'ErrorTopeDeSalida'
+    this.tokensDeSalida = datos.tokensDeSalida
+    this.tokensDeRazonamiento = datos.tokensDeRazonamiento
+  }
+}
+
+/** LS255 · De una respuesta o un error del SDK, solo los números que explican un corte (sin texto ni prompt). */
+export function datosDeCorte(fuente: unknown): { finishReason?: string; tokensDeSalida?: number; tokensDeRazonamiento?: number } {
+  const f = (fuente ?? {}) as { finishReason?: unknown; usage?: { outputTokens?: unknown; reasoningTokens?: unknown; outputTokenDetails?: { reasoningTokens?: unknown } } }
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined)
+  return {
+    finishReason: typeof f.finishReason === 'string' ? f.finishReason : undefined,
+    tokensDeSalida: num(f.usage?.outputTokens),
+    tokensDeRazonamiento: num(f.usage?.outputTokenDetails?.reasoningTokens) ?? num(f.usage?.reasoningTokens),
+  }
+}
+
+/**
  * AU6b: ¿el error es de lectura de lo que devolvió la IA (JSON/esquema)? Sólo ésos
  * se reintentan solos; un 429, un 402, un corte o una caída de red, no.
  */
 export function esErrorDeParseo(error: unknown): boolean {
+  // LS255 · El mismo pedido con el mismo tope de salida vuelve a quedar vacío: no se reintenta.
+  if (error instanceof ErrorTopeDeSalida) return false
   const mensaje = error instanceof Error ? `${error.name} ${error.message}` : String(error)
   if (/abort|timeout|timed out|(?<!\d)429(?!\d)|(?<!\d)402(?!\d)|rate.?limit|quota|fetch failed|econn|enotfound|network/i.test(mensaje)) return false
   return /no object generated|json|could not parse|type validation|schema/i.test(mensaje)
@@ -714,8 +743,13 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     // sale el mismo error y la ruta lo traduce en «La IA no responde ahora».
     if (esIaNoDisponibleTipado(primaryError) || esFalloDelProveedor(primaryError)) throw primaryError
     console.warn('[generateObject] Primary parse failed, retrying with generateText:', primaryError instanceof Error ? primaryError.message : primaryError)
+    {
+      const corte = datosDeCorte(primaryError)
+      if (corte.finishReason || corte.tokensDeSalida !== undefined) console.warn(`[generateObject] finishReason=${corte.finishReason ?? '?'} tokensDeSalida=${corte.tokensDeSalida ?? '?'} tokensDeRazonamiento=${corte.tokensDeRazonamiento ?? '?'}`)
+    }
 
     let rawText = ''
+    let corteDelTexto: ReturnType<typeof datosDeCorte> = {}
     for (let retryAttempt = 0; retryAttempt < 2; retryAttempt++) {
       try {
         const response = await generateText({
@@ -727,12 +761,18 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
           ...(abortSignal ? { abortSignal } : {}),
         })
         rawText = response.text
+        corteDelTexto = datosDeCorte(response)
         onUsage?.(response.usage)
         break
       } catch (textGenErr) {
         console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
         if (retryAttempt === 1) throw textGenErr
       }
+    }
+
+    if (!rawText.trim()) {
+      console.warn(`[generateText] salida vacía: finishReason=${corteDelTexto.finishReason ?? '?'} tokensDeSalida=${corteDelTexto.tokensDeSalida ?? '?'} tokensDeRazonamiento=${corteDelTexto.tokensDeRazonamiento ?? '?'}`)
+      if (corteDelTexto.finishReason === 'length') throw new ErrorTopeDeSalida({ tokensDeSalida: corteDelTexto.tokensDeSalida, tokensDeRazonamiento: corteDelTexto.tokensDeRazonamiento })
     }
 
     const text = cleanGeminiResponse(rawText)
