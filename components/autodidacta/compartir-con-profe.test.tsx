@@ -138,6 +138,16 @@ describe('CompartirConProfe (BR3)', () => {
       const cambiar = await screen.findByRole('button', { name: 'Cambiar' })
       expect(cambiar.hasAttribute('aria-controls')).toBe(false)
     })
+    it('LS213 · «Dejarlo así» va en su propia fila, debajo de Sí y No (no es una tercera opción)', async () => {
+      yaContesto(true)
+      render(<CompartirConProfe materiaId={7} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+      const dejar = screen.getByRole('button', { name: 'Dejarlo así' })
+      expect(dejar.closest('[role="group"]')).toBeNull()
+      const grupo = screen.getByRole('group', { name: /sí o no/i })
+      expect(Boolean(grupo.compareDocumentPosition(dejar) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    })
+
     it('quien nunca contestó no ve «Dejarlo así» (no hay línea a la que volver)', async () => {
       pedirJson.mockImplementation(async () => ({ data: { deProgramaCompartido: true, compartir: false, respondio: false } }))
       render(<CompartirConProfe materiaId={7} />)

@@ -58,3 +58,17 @@ describe('BR11 · las pestañas del panel de admin en el celular', () => {
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollIntoView
   })
 })
+
+describe('LS215 · el enlace del logo', () => {
+  it('su nombre accesible empieza con el texto que se ve (WCAG 2.5.3), en el celular y en la barra lateral', () => {
+    const { container } = render(<NavAdmin />)
+    const enlaces = [...container.querySelectorAll('a[href="/admin"]')].filter((a) => a.getAttribute('aria-label') === ADMIN.logoEtiqueta)
+    expect(enlaces).toHaveLength(2)
+    for (const enlace of enlaces) {
+      const visible = (enlace.textContent ?? '').trim()
+      expect(visible).toBe('MaestrIA')
+      expect(enlace.getAttribute('aria-label')).toBe(ADMIN.logoEtiqueta)
+      expect((enlace.getAttribute('aria-label') ?? '').startsWith(visible)).toBe(true)
+    }
+  })
+})

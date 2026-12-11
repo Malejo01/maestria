@@ -215,9 +215,10 @@ export default function MateriaAutodidactaPage() {
     <>
       {/* BR8: lo que pide algo al alumno va DESPUÉS de la práctica. «Compartir con tu profe» (BR3) queda en una línea si ya contestó,
           o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). Después,
-          la encuesta de la 2.ª práctica o TP (BR4); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
+          la encuesta de la 2.ª práctica o TP (BR4; no con el examen vencido: ahí va la del examen); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
       <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
-      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
+      {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
+      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
     </>
   )
 

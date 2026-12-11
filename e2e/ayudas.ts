@@ -134,6 +134,20 @@ export async function responderUna(page: Page) {
 }
 
 /**
+ * Diagnóstico o simulacro (devolución al final, sin «Verificar»): elige la primera opción y toca «Siguiente»
+ * («Terminar» en la última). LS207b · El motor remonta toda la pregunta al cambiar de número (`key` en
+ * components/quiz-engine.tsx), así que después de «Siguiente» se espera a que la pregunta vieja se desmonte: sin eso, el
+ * radio de la vuelta siguiente podía caer sobre la pregunta que se iba y el botón de avanzar quedaba esperando 20 s.
+ */
+export async function responderAlFinalUna(page: Page, ultima: boolean) {
+  const primero = page.getByRole('radio').first()
+  await primero.click()
+  const viejo = await primero.elementHandle()
+  await page.getByRole('button', { name: ultima ? 'Terminar' : 'Siguiente', exact: true }).click()
+  if (!ultima && viejo) await page.waitForFunction((el) => !el.isConnected, viejo, { timeout: 20_000 })
+}
+
+/**
  * Entra por el ingreso de desarrollo con el id del usuario, sin pasar por la
  * lista de /sign-in/dev (que muestra sólo doce): para un usuario recién
  * creado en staging (O13).

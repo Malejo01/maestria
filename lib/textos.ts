@@ -2731,6 +2731,8 @@ export const ADMIN = {
   /** LS195 · Empieza con el texto visible del botón («Admin»). */
   botonEtiqueta: 'Admin: panel de administrador',
   titulo: 'Panel de administrador',
+  /** LS215 · Nombre del enlace del logo: empieza con lo que se ve («MaestrIA»), WCAG 2.5.3. */
+  logoEtiqueta: 'MaestrIA: panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
   /** BR11 · Indicio de la flecha de las pestañas del celular cuando hay más secciones a la derecha. */
