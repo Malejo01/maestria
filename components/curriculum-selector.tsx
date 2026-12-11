@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { tiposSugeridosDelArea } from '@/lib/areas'
 import { inferirArea } from '@/lib/inferir-area'
@@ -180,48 +180,72 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
 
   // ─── Data fetching ──────────────────────────────────────────────────────────
 
+  // LS131b · La lectura más nueva manda (mismo patrón que `mis-aulas`: un número por lectura y un `montado`).
+  // Una respuesta vieja del mismo tipo (carreras, años, materias o temas) no pisa su lista; y la carga y el error,
+  // que comparten los cuatro pasos, sólo los toca la última lectura que salió, sea del tipo que sea.
+  const ultimaLectura = useRef(0)
+  const ultimaPorTipo = useRef({ carreras: 0, anios: 0, materias: 0, temas: 0 })
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
+
   /**
    * LS131 · El ciclo que comparten las cuatro lecturas de la cascada (carreras, años, materias y temas):
    * se prende la carga, se limpia el error, se lee con `pedirJson` (que ya resuelve la sesión vencida) y se
    * apaga la carga pase lo que pase. Qué hacer con los datos, o con el fallo, lo decide cada paso.
-   * Ninguna de las cuatro cancela una lectura en vuelo: la última que llega gana, igual que antes.
+   * Devuelve `false` si la respuesta ya no vale (hay una lectura más nueva del mismo tipo, o el selector se desmontó).
    */
-  const leer = useCallback(async <T,>(ruta: string, alTraer: (datos: T) => void, alFallar: () => void = () => {}) => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<T>(ruta)
-      if ('error' in res) {
-        alFallar()
-        setLoadError(res.error)
-        return
+  const leer = useCallback(
+    async <T,>(tipo: keyof typeof ultimaPorTipo.current, ruta: string, alTraer: (datos: T) => void, alFallar: () => void = () => {}) => {
+      const lectura = ++ultimaLectura.current
+      const delTipo = ++ultimaPorTipo.current[tipo]
+      const sigueVigente = () => montado.current && delTipo === ultimaPorTipo.current[tipo]
+      setLoadingData(true)
+      setLoadError(null)
+      try {
+        const res = await pedirJson<T>(ruta)
+        if (!montado.current) return false
+        if ('error' in res) {
+          if (sigueVigente()) alFallar()
+          if (lectura === ultimaLectura.current) setLoadError(res.error)
+          return sigueVigente()
+        }
+        if (!sigueVigente()) return false
+        alTraer(res.data)
+        return true
+      } finally {
+        if (montado.current && lectura === ultimaLectura.current) setLoadingData(false)
       }
-      alTraer(res.data)
-    } finally {
-      setLoadingData(false)
-    }
-  }, [])
+    },
+    [],
+  )
 
   const fetchCareers = useCallback(async (n: Nivel) => {
     // Es el único de los cuatro que degrada en vez de cortar: sin lista de carreras el alumno todavía puede
     // subir su programa propio, y dejarlo sin ese camino sería peor que el error. Pero el error queda registrado
     // (`loadError`), así que la pantalla puede decirlo en vez de fingir que no hay ninguna.
+    // `null` = esta lectura ya no vale (hay una más nueva o el selector se desmontó): quien la pidió no sigue.
     let lista: string[] = []
-    await leer<{ careers?: string[] }>(`/api/curriculum/careers?nivel=${encodeURIComponent(n)}`, (d) => {
+    const vale = await leer<{ careers?: string[] }>('carreras', `/api/curriculum/careers?nivel=${encodeURIComponent(n)}`, (d) => {
       lista = d.careers ?? []
     })
-    return lista
+    return vale ? lista : null
   }, [leer])
 
   const fetchGrades = useCallback(
     (n: Nivel, c = '') =>
-      leer<{ grades?: string[] }>(`/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`, (d) => setGrades(d.grades ?? []), () => setGrades([])),
+      leer<{ grades?: string[] }>('anios', `/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`, (d) => setGrades(d.grades ?? []), () => setGrades([])),
     [leer],
   )
 
   const fetchSubjects = useCallback(
     (n: Nivel, g: string, c = '') =>
       leer<{ subjects?: string[] }>(
+        'materias',
         `/api/curriculum/subjects?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}${carreraParam(c)}`,
         (d) => setSubjects(d.subjects ?? []),
         () => setSubjects([]),
@@ -242,6 +266,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
   const fetchTopics = useCallback(
     (n: Nivel, g: string, m: string, c = '') =>
       leer<{ axes?: Eje[] }>(
+        'temas',
         `/api/curriculum/topics?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}&materia=${encodeURIComponent(m)}${carreraParam(c)}`,
         (d) => {
           setSelected({})
@@ -271,6 +296,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
     }
     if (isSuperiorPreseed) {
       fetchCareers('Superior').then((list) => {
+        if (!list) return
         setCareers(list)
         setSuperiorPath(list.length > 0 ? null : 'propio')
         if (list.length === 0) setStep('superior-form')
@@ -281,7 +307,11 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
 
   // ─── Step handlers ──────────────────────────────────────────────────────────
 
+  // LS131b · `handleNivel` espera la lista de carreras antes de cambiar de paso: si en el medio se eligió otro nivel,
+  // la respuesta tardía de Superior no puede llevar a la persona a un paso que ya dejó.
+  const ultimoNivelElegido = useRef(0)
   const handleNivel = async (n: Nivel) => {
+    const turno = ++ultimoNivelElegido.current
     setNivel(n)
     setGrado('')
     setMateria('')
@@ -291,6 +321,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
     setLoadError(null)
     if (n === 'Superior') {
       const list = await fetchCareers(n)
+      if (!list || turno !== ultimoNivelElegido.current) return
       setCareers(list)
       setSuperiorPath(list.length > 0 ? null : 'propio')
       // Sin ninguna carrera cargada, el paso intermedio no ofrecería más que un
@@ -584,7 +615,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 que="las carreras"
                 detalle={loadError}
                 onReintentar={() => {
-                  fetchCareers('Superior').then(setCareers)
+                  fetchCareers('Superior').then((list) => list && setCareers(list))
                 }}
               />
             ) : (
