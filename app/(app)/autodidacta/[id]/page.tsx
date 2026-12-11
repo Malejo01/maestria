@@ -211,6 +211,16 @@ export default function MateriaAutodidactaPage() {
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
+  const pedidos = (
+    <>
+      {/* BR8: lo que pide algo al alumno va DESPUÉS de la práctica. «Compartir con tu profe» (BR3) queda en una línea si ya contestó,
+          o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). Después,
+          la encuesta de la 2.ª práctica o TP (BR4); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
+      <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
+      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
+    </>
+  )
+
   return (
     <div
       className="mx-auto max-w-xl space-y-6 py-6"
@@ -249,14 +259,16 @@ export default function MateriaAutodidactaPage() {
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
 
-      {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final. */}
-      {examenYaPaso(dias) && <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => setVersion((v) => v + 1)} />}
-      {/* BR3: «Compartir con tu profe: sí / no», solo si la materia vino de un programa compartido (el componente lo averigua). */}
-      <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
-      {/* BR4: la encuesta, no bloqueante y una sola vez por momento. La 2.ª práctica o TP; después del examen, junto a «¿Cómo te fue?».
-          La clave la vuelve a preguntar cuando hay una práctica nueva. */}
-      {examenYaPaso(dias) && <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />}
-      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
+      {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final.
+          BR8: después del examen, «¿Cómo te fue?» y la encuesta del examen van juntas, en un solo bloque (no tres tarjetas
+          apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
+      {examenYaPaso(dias) && (
+        <div className="space-y-3" data-post-examen="">
+          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => setVersion((v) => v + 1)} />
+          {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
+          <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
+        </div>
+      )}
       <SemanaDelFinal
         dias={dias}
         puedeSimulacro={puedeGenerar(acceso, 'simulacro')}
@@ -292,6 +304,8 @@ export default function MateriaAutodidactaPage() {
         </section>
       )}
 
+      {materia.hizoDiagnostico && pedidos}
+
       {/* E2: el pase por materia, o lo gratis que queda. */}
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
         {acceso.pase ? (
@@ -299,7 +313,7 @@ export default function MateriaAutodidactaPage() {
         ) : (
           <>
             <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>
-            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
           </>
         )}
       </section>
@@ -353,7 +367,7 @@ export default function MateriaAutodidactaPage() {
               !puedeGenerar(acceso, 'practica') && (
                 <div className="space-y-2">
                   <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
                 </div>
               )
             }
@@ -369,6 +383,9 @@ export default function MateriaAutodidactaPage() {
           />
         </>
       )}
+
+      {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
+      {!materia.hizoDiagnostico && pedidos}
 
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="simulacro">
         <h2 id="simulacro" className="titulo-m text-texto">

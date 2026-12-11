@@ -2932,6 +2932,8 @@ export const AUTODIDACTA = {
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
+  /** BR12 · Con el examen ya vencido no se promete «hasta tu examen»: redacción neutra. */
+  paseExplicadoExamenVencido: 'El pase habilita todo: el plan completo y los simulacros.',
   /** BI4 · El código del instituto en el pase de la materia. */
   codigoDelInstituto: {
     regalado: 'Tu instituto te regala el pase de esta materia.',
@@ -3042,11 +3044,17 @@ export const PREPARAR = {
   /** BR2 · /preparar?programa=<slug>: el link de un programa que armó MaestrIA para una materia. */
   programa: {
     /** Programa archivado, borrador, slug que no existe o sin la migración 071. */
-    linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a tu profe.',
+    linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.',
+    /** BR12 · La salida de un link inactivo: la página de siempre, sin programa. */
+    prepararPorMiCuenta: 'Preparar mi materia por mi cuenta',
     carreraDe: (carrera: string, anio: number | null) => (anio ? `${carrera} · ${anio}.º año` : carrera),
     entrar: 'Entrá con Google',
     /** Antes de entrar, qué es MaestrIA para esta materia. */
-    paraEstaMateria: (nombre: string) => `Armamos el temario de ${nombre}: practicás con preguntas de esos temas, sin nota y a tu ritmo.`,
+    paraEstaMateria: 'El temario ya está cargado: vos solo elegís cuándo rendís.',
+    /** BR12 · Con el link de un programa el código no se usa al subir nada: se ve aplicado al sacar el pase, dentro de la materia. */
+    conCodigo: (codigo: string) => `Tenés el código ${codigo}. Lo vas a ver aplicado cuando saques el pase.`,
+    /** BR12 · Debajo de «Entrá con Google»: para qué hace falta la cuenta. */
+    paraGuardar: 'Para guardar tu avance.',
     cuando: {
       titulo: '¿Cuándo rendís?',
       fecha: 'Fecha del examen',
@@ -5873,6 +5881,13 @@ export const SESION_VENCIDA = {
 } as const
 
 /** BR4 · La encuesta de «Me preparo solo»: tarjeta no bloqueante, una sola vez por materia y momento. */
+/** BR12 · Las preguntas de la encuesta, en un solo lugar: las usan la tarjeta del alumno y el panel /admin/opiniones, y tienen que decir lo mismo. */
+export const PREGUNTAS_DE_LA_ENCUESTA = {
+  sirvio: '¿Te sirvieron estas prácticas?',
+  recomendaria: '¿Recomendarías MaestrIA a un compañero?',
+  ayudo: '¿MaestrIA te ayudó a prepararte?',
+} as const
+
 export const ENCUESTA = {
   cerrar: 'Ahora no',
   enviar: 'Enviar',
@@ -5880,17 +5895,17 @@ export const ENCUESTA = {
   gracias: 'Gracias por contarnos.',
   cerrada: 'Listo, no te lo volvemos a preguntar.',
   noSePudo: 'No se pudo guardar tu respuesta. Probá de nuevo.',
-  puntajeAyuda: '1 es poco y 5 es mucho',
+  puntajeAyuda: '1 = poco · 5 = mucho',
   puntaje: (n: number) => (n === 1 ? '1 de 5' : `${n} de 5`),
   comentarioEtiqueta: 'Si querés, contanos más (opcional)',
   segundaPractica: {
-    titulo: '¿Te sirvió?',
+    titulo: PREGUNTAS_DE_LA_ENCUESTA.sirvio,
     cambiarias: '¿Qué cambiarías? (opcional)',
-    recomendarias: '¿La recomendarías a un compañero?',
+    recomendarias: PREGUNTAS_DE_LA_ENCUESTA.recomendaria,
     opciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
   },
   postExamen: {
-    titulo: '¿MaestrIA te ayudó a prepararte?',
+    titulo: PREGUNTAS_DE_LA_ENCUESTA.ayudo,
   },
 } as const
 
@@ -5905,10 +5920,10 @@ export const OPINIONES_ADMIN = {
   /** BR10 · punto 22: el CSV tampoco lleva el nombre de quien no aceptó (`opinionesACsv` usa `nombreVisible`). */
   csvSinNombre: 'El archivo tampoco lleva nombre si la persona no aceptó compartir.',
   porPregunta: 'Promedio por pregunta',
-  preguntaSirvio: '¿Te sirvió? (después de la 2.ª práctica)',
-  preguntaAyudo: '¿MaestrIA te ayudó a prepararte? (después del examen)',
+  preguntaSirvio: `${PREGUNTAS_DE_LA_ENCUESTA.sirvio} (después de la 2.ª práctica)`,
+  preguntaAyudo: `${PREGUNTAS_DE_LA_ENCUESTA.ayudo} (después del examen)`,
   sinDato: '—',
-  recomendaria: '¿La recomendarías a un compañero?',
+  recomendaria: PREGUNTAS_DE_LA_ENCUESTA.recomendaria,
   recomendariaOpciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
   porMateria: 'Promedio por materia',
   columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas (en total)' },
@@ -5936,8 +5951,14 @@ export const COMPARTIR_PROGRESO = {
   grupo: 'Compartir con tu profe: sí o no',
   guardando: 'Guardando…',
   avisoSi: 'Listo: tu profe ve tu progreso.',
-  avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu detalle.',
+  avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu progreso.',
   programaYaNoEsta: 'El programa ya no está; podés dejar de compartir.',
+  /** BR8 · Quien ya contestó ve una línea con su estado y «Cambiar», que abre el control completo. */
+  lineaSi: 'Compartís tu progreso con tu profe.',
+  lineaNo: 'No compartís tu progreso con tu profe.',
+  cambiar: 'Cambiar',
+  /** BR12 · Cierra el control abierto con «Cambiar» sin cambiar nada. */
+  dejarloAsi: 'Dejarlo así',
   noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
 } as const
 

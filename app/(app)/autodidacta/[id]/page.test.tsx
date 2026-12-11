@@ -14,7 +14,7 @@ vi.mock('@/components/alumno/repasar-hoy', () => ({
   },
 }))
 vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDelExamen: () => null }))
-vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <div data-testid="pase" /> }))
+vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: ({ examenVencido }: { examenVencido?: boolean }) => <div data-testid="pase" data-examen-vencido={String(Boolean(examenVencido))} /> }))
 // BR3/BR4: «Compartir con tu profe» y la encuesta hacen sus propios GET al montar (con `pedirJson`); acá se prueba la página, no ellos
 // (tienen sus tests). Se reemplazan por marcas para que no consuman las respuestas que cada test prepara para la materia.
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir" data-materia={materiaId} /> }))
@@ -183,6 +183,67 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     fireEvent.click(await screen.findByRole('button', { name: /Práctica de hoy/ }))
     await screen.findByRole('alert')
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Práctica de hoy/ })))
+  })
+})
+
+describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica', () => {
+  const despues = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const base = () => ({ ...materia('Superior'), hizoDiagnostico: true, practicas: 2, plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }] })
+
+  it('«Para hoy» y la práctica de hoy van antes de «Compartir con tu profe» y de la encuesta; el pase queda después', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: /Práctica de hoy/ })
+    const paraHoy = container.querySelector('[data-para-hoy]') as Element
+    const compartir = screen.getByTestId('compartir')
+    const encuesta = screen.getByTestId('encuesta-segunda_practica')
+    const pase = container.querySelector('[data-pase]') as Element
+    expect(despues(paraHoy, compartir)).toBe(true)
+    expect(despues(compartir, encuesta)).toBe(true)
+    expect(despues(encuesta, pase)).toBe(true)
+  })
+
+  it('sin diagnóstico, «Compartir con tu profe» sigue montado, debajo del encabezado y de lo que hay para hacer', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const compartir = await screen.findByTestId('compartir')
+    expect(despues(container.querySelector('header') as Element, compartir)).toBe(true)
+    expect(despues(compartir, screen.getByRole('button', { name: 'Hacer el diagnóstico' }))).toBe(false)
+  })
+
+  it('después del examen: «¿Cómo te fue?» y la encuesta van juntas en un solo bloque, y «Compartir» queda afuera, más abajo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const encuesta = await screen.findByTestId('encuesta-post_examen')
+    const bloque = container.querySelector('[data-post-examen]') as HTMLElement
+    expect(bloque.contains(encuesta)).toBe(true)
+    expect(bloque.querySelector('[data-como-te-fue]') ?? bloque.querySelector('h2')).toBeTruthy()
+    const compartir = screen.getByTestId('compartir')
+    expect(bloque.contains(compartir)).toBe(false)
+    expect(despues(bloque, compartir)).toBe(true)
+  })
+
+  it('BR12 · la tarjeta del pase no se esconde con el examen vencido, y le avisa al pase para que no diga «hasta tu examen»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('encuesta-post_examen')
+    expect(container.querySelector('[data-pase]')).toBeTruthy()
+    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('true')
+  })
+
+  it('BR12 · antes del examen el pase conserva su texto de siempre', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2099-03-04' } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(container.querySelector('[data-pase]')).toBeTruthy()
+    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
+  })
+
+  it('antes del examen no hay bloque post-examen', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(container.querySelector('[data-post-examen]')).toBeNull()
   })
 })
 

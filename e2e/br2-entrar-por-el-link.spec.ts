@@ -173,7 +173,7 @@ for (const ancho of ANCHOS) {
     await page.setViewportSize({ width: ancho, height: 800 })
     for (const [nombre, slug] of [['inventado', SLUG.inventado], ['archivado', SLUG.archivado], ['borrador', SLUG.borrador], ['con-basura', '<script>alert(1)</script>']] as const) {
       await page.goto(`/preparar?programa=${encodeURIComponent(slug)}`)
-      await expect(page.getByRole('heading', { name: 'Este link ya no está activo. Pedile uno nuevo a tu profe.', level: 1 }), nombre).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByRole('heading', { name: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.', level: 1 }), nombre).toBeVisible({ timeout: 60_000 })
       await expect(page.getByRole('link', { name: 'Entrá con Google' })).toHaveCount(0)
       if (nombre === 'archivado') await foto(page, '07-link-inactivo', ancho)
     }

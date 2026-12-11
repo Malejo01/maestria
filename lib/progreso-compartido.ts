@@ -23,6 +23,14 @@ export function consentimientoVigente(c: Consentimiento): boolean {
   return c.compartidoEn !== null && Date.parse(c.compartidoEn) > Date.parse(c.retiradoEn)
 }
 
+/**
+ * BR8 · ¿Ya contestó «compartir con tu profe»? Sí si alguna vez lo marcó o lo retiró. Quien entró por el link con la
+ * casilla sin marcar no dejó nada escrito: para el sistema nunca contestó, y la pantalla se lo pregunta completo.
+ */
+export function yaRespondio(c: Pick<Consentimiento, 'compartidoEn' | 'retiradoEn'>): boolean {
+  return c.compartidoEn !== null || c.retiradoEn !== null
+}
+
 export const claveDeConsentimiento = (alumnoId: string, materiaId: number) => `${alumnoId}:${materiaId}`
 
 /** Lo que BR4 esperaba: el nombre aparece solo si ESA materia tiene el consentimiento vigente. */
