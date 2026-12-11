@@ -153,3 +153,29 @@ describe('LS33 · áreas táctiles', () => {
     }
   })
 })
+
+describe('LS205 · lo elegido no depende solo del color', () => {
+  const tildes = (g: HTMLElement) => g.querySelectorAll('[data-opcion-elegida]').length
+  it('la cantidad elegida lleva tilde y aria-pressed, y se mueve al elegir otra', () => {
+    montar()
+    const diez = screen.getByRole('button', { name: T.cuantas(10) })
+    expect(diez.getAttribute('aria-pressed')).toBe('true')
+    expect(tildes(diez)).toBe(1)
+    const veinte = screen.getByRole('button', { name: T.cuantas(20) })
+    expect(tildes(veinte)).toBe(0)
+    fireEvent.click(veinte)
+    expect(veinte.getAttribute('aria-pressed')).toBe('true')
+    expect(tildes(veinte)).toBe(1)
+    expect(tildes(diez)).toBe(0)
+  })
+  it('cuestionario / trabajo práctico: el elegido lleva tilde', () => {
+    montar({ alTrabajoPractico: vi.fn() })
+    const cuestionario = screen.getByRole('button', { name: T.cuestionario })
+    const trabajo = screen.getByRole('button', { name: T.trabajoPractico })
+    expect(tildes(cuestionario)).toBe(1)
+    expect(tildes(trabajo)).toBe(0)
+    fireEvent.click(trabajo)
+    expect(tildes(trabajo)).toBe(1)
+    expect(tildes(cuestionario)).toBe(0)
+  })
+})
