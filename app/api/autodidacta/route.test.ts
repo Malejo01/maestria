@@ -87,6 +87,17 @@ describe('crear la materia personal', () => {
     expect((await crear(json({ ...MATERIA, fechaExamen: enDias(700) }))).status).toBe(200)
   })
 
+  it('LS270 · el borde del día: a la 1:00 UTC (22:00 del día anterior en Argentina) «hoy» es el día argentino: hoy da 200 y ayer da 400', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-12T01:00:00Z'))
+      expect((await crear(json({ ...MATERIA, fechaExamen: '2026-12-11' }))).status).toBe(200)
+      expect((await crear(json({ ...MATERIA, fechaExamen: '2026-12-10' }))).status).toBe(400)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('con todo: la crea a nombre de quien pide', async () => {
     const res = await crear(json(MATERIA))
     expect(await res.json()).toEqual({ id: 51 })
