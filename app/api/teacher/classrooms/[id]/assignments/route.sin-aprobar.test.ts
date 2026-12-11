@@ -74,3 +74,38 @@ describe('POST assignments · LS229c: una tarea sin aprobar no se asigna (AC2 en
     expect((await res.json()).error).toBe(BORRADOR.noSePuede)
   })
 })
+
+describe('POST assignments · LS229d: el cuestionario de otro docente no revela si está sin aprobar', () => {
+  /** La consulta del cuestionario filtra por dueño (`AND user_id = ...`): sólo devuelve la fila si el que pregunta es el dueño. */
+  const cuestionarioDeOtro = (status: string) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('information_schema.columns')) return [{ marca: true }]
+      if (q.includes("->> 'borrador'")) return [{ borrador: 'false' }]
+      if (q.includes('FROM teacher_programs')) return [{ subject_name: 'Física', units: [{ id: 'u1' }] }]
+      if (q.includes('FROM teacher_quizzes')) return valores.includes('otro-docente') ? [{ id: 4, teacher_program_id: 31, status }] : []
+      if (q.includes('INSERT INTO classroom_assignments')) return [{ id: 50 }]
+      return []
+    })
+
+  it('pending_share de otro: el 403 de siempre, sin «sin_aprobar» ni el texto de «Revisá y aprobá»', async () => {
+    cuestionarioDeOtro('pending_share')
+    const res = await pedir()
+    expect(res.status).toBe(403)
+    const cuerpo = await res.json()
+    expect(cuerpo).toEqual({ error: 'El cuestionario no pertenece a este docente' })
+    expect(JSON.stringify(cuerpo)).not.toContain(CODIGO_SIN_APROBAR)
+    expect(JSON.stringify(cuerpo)).not.toContain(REVISA_Y_APROBA.noSeManda)
+    expect(textos().some((q) => q.includes('INSERT INTO classroom_assignments'))).toBe(false)
+  })
+
+  it('el 403 es idéntico con el cuestionario de otro aprobado o sin aprobar: no se distingue uno del otro', async () => {
+    cuestionarioDeOtro('pending_share')
+    const sin = await pedir()
+    cuestionarioDeOtro('saved')
+    const con = await pedir()
+    expect(sin.status).toBe(403)
+    expect(con.status).toBe(403)
+    expect(await sin.json()).toEqual(await con.json())
+  })
+})

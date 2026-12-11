@@ -11,9 +11,9 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import Link from 'next/link'
-import { CODIGO_SIN_APROBAR, necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
+import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
+import { FaltaAprobar } from '@/components/docente/falta-aprobar'
+import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -232,13 +232,7 @@ function ShareQuizDialogConEstado({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]" data-falta-aprobar>
-          <DialogTitle className="text-texto">{REVISA_Y_APROBA.faltaAprobar.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{REVISA_Y_APROBA.faltaAprobar.detalle}</DialogDescription>
-          <Boton asChild ancho>
-            <Link href={rutaDeRevisarYAprobar(quiz!.id)} onClick={() => onOpenChange(false)}>
-              {REVISA_Y_APROBA.titulo}
-            </Link>
-          </Boton>
+          <FaltaAprobar tareaId={quiz!.id} alIr={() => onOpenChange(false)} />
         </DialogContent>
       </Dialog>
     )

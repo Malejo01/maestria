@@ -111,9 +111,11 @@ describe('ShareQuizDialog · LS229c: el servidor dice «sin aprobar»', () => {
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
-        if (init?.method === 'POST') return json({ error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }, 409)
+        // Sólo el POST de asignar da 409: «onboarding/grupo» (que también es POST) tiene que dar 200 para que el diálogo prepare el grupo.
+        if (init?.method === 'POST' && url.includes('/assignments')) return json({ error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }, 409)
         if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
         if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
         return json({ ok: true })
       }),
     )
