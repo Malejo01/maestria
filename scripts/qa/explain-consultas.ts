@@ -169,6 +169,8 @@ WHERE c.teacher_id = $1 AND c.status = 'open' AND att.user_id = $2
 ORDER BY att.completed_at DESC
 LIMIT 2000`,
   },
+  // LS279c: esta consulta COPIA el SQL de lib/errores-del-alumno-server.ts (leerErroresDelAlumno, con la vista de docente: sin classroomId,
+  // límite 8); la subconsulta de materias reemplaza al `ANY($materias)` del código. Si cambia allá, se actualiza acá.
   {
     id: 'ficha-errores',
     pantalla: 'Ficha del alumno',

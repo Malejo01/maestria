@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -16,12 +16,20 @@ const DOCENTE_B = `${P}-doc-b`
 const ALUMNO = `${P}-alumno`
 const MATERIA = 'Materia LS279b'
 
-function urlDeStaging(): string {
-  const archivo = ['.env.staging.local', '../../../.env.staging.local'].map((a) => join(process.cwd(), a)).find((a) => existsSync(a))
-  if (!archivo) throw new Error('Falta .env.staging.local')
-  const linea = readFileSync(archivo, 'utf8').split(/\r?\n/).find((l) => l.startsWith('DATABASE_URL='))
-  if (!linea) throw new Error('.env.staging.local no tiene DATABASE_URL')
-  return linea.slice('DATABASE_URL='.length).replace(/^["']|["']$/g, '')
+/**
+ * La base de STAGING por la vía de siempre de los scripts (`resolveDbTarget`, scripts/lib/db-target.ts): elige el archivo con
+ * `DB_TARGET=staging` y la marca `deployment_env` de la base manda. En un worktree no hay `.env.staging.local`: se carga el de la
+ * carpeta principal (sin imprimirlo ni copiarlo). Si la marca no dice «staging», el test se niega antes de escribir nada.
+ */
+async function baseDeStaging(): Promise<Sql> {
+  const local = join(process.cwd(), '.env.staging.local')
+  const principal = join(process.cwd(), '../../../.env.staging.local')
+  if (!existsSync(local) && existsSync(principal)) (await import('dotenv')).config({ path: principal })
+  process.env.DB_TARGET = 'staging'
+  const { resolveDbTarget } = await import('../scripts/lib/db-target')
+  const destino = await resolveDbTarget({ action: 'test LS279b (datos ficticios stg-ls279b-*)', destructive: false })
+  if (destino.environment !== 'staging' || destino.isRealProduction) throw new Error(`La base marca "${destino.environment}", no staging: el test no corre.`)
+  return destino.sql as unknown as Sql
 }
 
 type Sql = (strings: TemplateStringsArray, ...valores: unknown[]) => Promise<Record<string, unknown>[]>
@@ -41,11 +49,7 @@ describe.skipIf(!PEDIDO)('LS279b · errores frecuentes por docente (staging)', (
   }
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = urlDeStaging()
-    const { neon } = await import('@neondatabase/serverless')
-    sql = neon(process.env.DATABASE_URL) as unknown as Sql
-    const [env] = await sql`SELECT environment FROM deployment_env LIMIT 1`
-    expect(env?.environment).toBe('staging')
+    sql = await baseDeStaging()
     listo = true
     await limpiar()
     for (const id of [DOCENTE_A, DOCENTE_B, ALUMNO]) await sql`INSERT INTO users (id) VALUES (${id})`
