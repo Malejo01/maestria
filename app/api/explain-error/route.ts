@@ -6,18 +6,10 @@ import {
   resolverNivelYGrado,
 } from '@/lib/education-context'
 import { getSession } from '@/lib/auth-session'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
-
-/** LS259: marca la fila como fallida sin que un problema de la base tape la respuesta. */
-async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
-  try {
-    await guard.fail()
-  } catch {}
-}
-
 export async function POST(req: Request) {
   const {
     question,
@@ -92,7 +84,8 @@ export async function POST(req: Request) {
       ...pedido,
       // El uso se anota al terminar el stream; si falla, la fila queda como fallida.
       onFinish: async ({ usage }) => {
-        // LS259: si el cierre lanza, la fila igual se marca (fail no pisa un cierre ya hecho).
+        // LS259: si el cierre lanza, la fila igual se marca (fail no pisa un cierre ya hecho). El error se
+        // traga A PROPÓSITO: el stream ya se le mandó al cliente y que el SDK reciba un error acá no ayuda a nadie.
         try {
           await guard.finish(usage)
         } catch {
@@ -107,6 +100,8 @@ export async function POST(req: Request) {
       abortSignal: req.signal,
       onAbort: async ({ steps }) => {
         const usado = sumUsage(...(steps ?? []).map((s) => s.usage as AiSdkUsage | undefined))
+        // LS259: igual que en onFinish, el error de cierre se traga A PROPÓSITO después de marcar la fila:
+        // el alumno ya cortó y no hay a quién avisarle.
         try {
           if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
           else await guard.fail()

@@ -13,7 +13,14 @@ import { POST } from './route'
 
 vi.mock('ai', () => ({ generateText: vi.fn() }))
 vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelId: string) => ({ modelId }) }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: vi.fn(),
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/auth-session', () => ({ getSession: vi.fn() }))
 
 const generateTextMock = vi.mocked(generateText)

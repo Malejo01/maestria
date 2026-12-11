@@ -119,6 +119,16 @@ async function dailySpendCached(): Promise<DailySpend> {
   return value
 }
 
+/**
+ * LS259: marca la fila como fallida sin que un problema de la base tape la respuesta.
+ * Para los catch y los callbacks donde ya no se puede (o no conviene) propagar el error de `fail`.
+ */
+export async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
+  try {
+    await guard.fail()
+  } catch {}
+}
+
 /** Para tests y para forzar una relectura después de un cambio de presupuesto. */
 export function resetDailySpendCache(): void {
   spendCache = null

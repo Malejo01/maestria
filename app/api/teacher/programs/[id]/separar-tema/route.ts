@@ -1,21 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { sumUsage } from '@/lib/ai-usage'
 import { separarTemaLargo } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { aplicarSeparacion, validarPedazos, type UnidadGuardada } from '@/lib/separar-guardado'
 import { captureRouteFailure } from '@/lib/observability'
 import { SEPARAR_EN_TEMAS as T } from '@/lib/textos'
-
-/** LS259: marca la fila como fallida sin que un problema de la base tape la respuesta. */
-async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
-  try {
-    await guard.fail()
-  } catch {}
-}
-
 export const dynamic = 'force-dynamic'
 
 /**
