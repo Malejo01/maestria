@@ -87,8 +87,8 @@ export function AprobarPractica({
 
       <Dialog open={tarea !== null} onOpenChange={(abierto) => !abierto && setTarea(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto rounded-lg border-borde sm:max-w-3xl">
-          <DialogTitle className="titulo-m text-texto">{T.dialogoTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.dialogoDetalle(unidad)}</DialogDescription>
+          <DialogTitle className="text-texto">{T.dialogoTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.dialogoDetalle(unidad)}</DialogDescription>
           {error && tarea && (
             <p className="nota text-flojo" role="alert">
               {error}

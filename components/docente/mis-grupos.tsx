@@ -295,8 +295,8 @@ export function MisGrupos({
 
       <Dialog open={Boolean(borrando)} onOpenChange={(abierto) => !abierto && setBorrando(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[460px]">
-          <DialogTitle className="titulo-m text-texto">{T.borrarDialogo.titulo(borrando?.name ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">
+          <DialogTitle className="text-texto">{T.borrarDialogo.titulo(borrando?.name ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">
             {borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
           </DialogDescription>
           <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>

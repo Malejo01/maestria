@@ -136,8 +136,8 @@ export function RetomarCuestionario({
 
       <Dialog open={confirmando} onOpenChange={setConfirmando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
-          <DialogTitle className="titulo-m text-texto">{T.confirmar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.confirmar.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.confirmar.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.confirmar.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setConfirmando(false)}>
               {T.confirmar.no}

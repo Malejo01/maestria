@@ -35,42 +35,7 @@ const CLASES_SUELTAS = new RegExp(
 )
 
 /** Archivos que escriben un token tipográfico en un primitivo de shadcn (no aplica). Solo se achica. */
-const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = [
-  'components/alumno/primera-vez.tsx',
-  'components/caparazon/buscador-de-la-barra.tsx',
-  'components/docente/agregar-alumno.tsx',
-  'components/docente/armar-diagnostico.tsx',
-  'components/docente/aviso-de-prueba.tsx',
-  'components/docente/banco-con-armado.tsx',
-  'components/docente/banco-de-preguntas.tsx',
-  'components/docente/como-das-clases.tsx',
-  'components/docente/compartir-informe.tsx',
-  'components/docente/contar-como-le-fue.tsx',
-  'components/docente/editar-guardada.tsx',
-  'components/docente/estado-del-plan.tsx',
-  'components/docente/grupo/aprobar-diagnostico.tsx',
-  'components/docente/grupo/confirmar-cerrar-grupo.tsx',
-  'components/docente/grupo/crear-grupo.tsx',
-  'components/docente/grupo/diagnosticos-del-grupo.tsx',
-  'components/docente/grupo/mandar-tarea-al-grupo.tsx',
-  'components/docente/grupo/pagina-del-grupo.tsx',
-  'components/docente/grupo/planilla-del-grupo.tsx',
-  'components/docente/grupo/tareas-del-grupo.tsx',
-  'components/docente/mandar-a-un-alumno.tsx',
-  'components/docente/materia-de-ejemplo.tsx',
-  'components/docente/mis-alumnos.tsx',
-  'components/docente/mis-grupos.tsx',
-  'components/docente/muro-del-tercer-alumno.tsx',
-  'components/docente/pantalla-de-limite.tsx',
-  'components/docente/quitar-alumnos.tsx',
-  'components/docente/reparto/aprobar-practica.tsx',
-  'components/docente/seccion-diagnostico.tsx',
-  'components/quiz-borrador.tsx',
-  'components/quiz-engine.tsx',
-  'components/share-quiz-dialog.tsx',
-  'components/teacher-onboarding-modal.tsx',
-  'components/teacher-subject-wizard.tsx',
-]
+const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = []
 
 /** Archivos que todavía las usan (medido sobre `loop4/integracion`). Solo se achica: al migrar un archivo, sacalo de acá. */
 const TODAVIA_CON_CLASES_SUELTAS: string[] = [

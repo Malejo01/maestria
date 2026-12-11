@@ -95,8 +95,8 @@ export function CrearGrupo({
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           <fieldset className="flex flex-col gap-2">
             <legend className="nota mb-2 font-semibold text-texto-suave">{T.materia}</legend>

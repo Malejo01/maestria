@@ -135,8 +135,8 @@ export function ComoDasClases({ actual, alGuardar }: { actual: Modalidad | null;
   return (
     <Dialog open={abierto} onOpenChange={(a) => !a && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]" data-como-das-clases>
-        <DialogTitle className="titulo-m text-texto">{T.dialogo.titulo}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{T.dialogo.detalle}</DialogDescription>
+        <DialogTitle className="text-texto">{T.dialogo.titulo}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{T.dialogo.detalle}</DialogDescription>
         <TarjetasDeModalidad
           elegida={elegida}
           lasDos={lasDos}

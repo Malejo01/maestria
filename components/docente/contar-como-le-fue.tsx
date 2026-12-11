@@ -48,8 +48,8 @@ export function ContarComoLeFue({ mensaje, telefono = null, etiqueta, para }: { 
       </Boton>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-w-lg" data-contar-como-le-fue>
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
           <div>
             <label htmlFor={`${id}-mensaje`} className="nota mb-2 block font-semibold text-texto-suave">
               {T.mensaje}
