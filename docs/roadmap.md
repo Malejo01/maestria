@@ -1,8 +1,63 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **10 de diciembre de 2026** (loop del 10/12, BJ → BN y «Lo que sigue»: arriba; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **11 de diciembre de 2026** (loop del 10 y 11/12, con BO, BR y LS170–LS194: arriba; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 10/12 (BJ → BN y «Lo que sigue») — leer primero
+## 👉 Lo que deja el loop del 10 y 11/12 (BJ → BN, «Lo que sigue», BO, BR y LS170–LS194) — leer primero
+
+Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.com/Malejo01/maestria/pull/480), sin mergear**. Sale de `loop3/integracion`, así que **incluye el loop del 8/12 (#376)**: mergear la #480 deja la #376 sin efecto. El informe general tiene las migraciones **067 → 073**, el gasto (Claude ≈ US$ 3,4 de 20 hasta el 10/12 al mediodía, más ≈ US$ 0,91 desde la noche del 10/12; Gemini 0), las decisiones, los textos para aprobar y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-10.md](informes/loop-2026-12-10.md). Informes por tanda: [BJ](informes/tanda-bj-2026-12-10.md) · [BK](informes/tanda-bk-2026-12-10.md) · [BL](informes/tanda-bl-2026-12-10.md) · [BM](informes/tanda-bm-2026-12-10.md) · [tanda BN](tandas/tanda-bn-2026-12-10.md) · [tanda LS](tandas/tanda-ls-2026-12-10.md) · [tanda BO](tandas/tanda-bo-2026-12-10.md) · [tanda BR](tandas/tanda-br-2026-12-11.md).
+
+1. **Mauro, en orden:**
+   - correr las migraciones **067 → 073** en producción, una por una (`npx tsx scripts/run-migration-0NN.ts`; piden el id del proyecto de Neon). La 070 a la 073 son de BO y BR y están en staging;
+   - confirmar en Vercel `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=anthropic/claude-sonnet-5-5` (la usa el chequeo de pistas de BO1);
+   - mergear la #480 (un solo deploy);
+   - en producción: entrar con Google, ver que Sentry (`/monitoring`) reciba los reportes de CSP, el video de la portada y el píxel de Meta;
+   - **BR, programas compartidos:** cargar los programas reales en `/admin/programas` (los reales nunca van al repo), revisar el temario, publicar, crear el código de descuento y sumarlo al link, y mandar el link con el mensaje para WhatsApp;
+   - aprobar los borradores legales, sin publicar: `docs/legal/menores-me-preparo-solo-borrador.md` (BO2) y `docs/legal/br3-compartir-progreso-borrador.md` (BR3);
+   - aprobar los textos de la página del link, la casilla de compartir, la encuesta y la vista del admin (BR2 a BR4);
+   - con una semana de reportes de CSP, decidir el paso a bloqueo (BL6);
+   - opcional, para cerrar BQ1: cargar las credenciales `TEST-` de Mercado Pago en staging, con el [paso a paso](tandas/bq1-mercado-pago-paso-a-paso.md).
+2. **Hecho del 10/12 (BJ → BN y LS1–LS140):** el detalle ítem por ítem está en la sección de abajo («Lo que deja el loop del 10/12») y en el informe general. En una línea: alta con «¿Cómo das clases?», sesión vencida en toda la app, «Me preparo solo» a fondo, seguridad y rendimiento, recorrido docente, e2e de las siete personas, y la deuda de UX por tema (cargas sin carreras, regiones vivas que se anuncian, foco, 44 px, contraste, guardias de fuente).
+3. **Hecho de la noche del 10/12 y del 11/12 ([tanda BO](tandas/tanda-bo-2026-12-10.md) y [tanda BR](tandas/tanda-br-2026-12-11.md)):**
+   - **BO1** · pistas: las preguntas cerradas reciben siempre la pista general; solo las abiertas piden pista a la IA, con un chequeo fuerte que, si falla, devuelve la general. Medición con juez: 0 de 40 regalan, p90 3,6 s, USD 0,19 la última medición (USD 0,86 en total);
+   - **BO2** · menores en «Me preparo solo»: sin declaración de 18 al entrar; al pagar el pase, «Soy mayor de 18 o un adulto responsable paga» (409 sin ella); borrador legal;
+   - **BO3** · cortas revisadas por la docente (migración **070**): «N respuestas cortas para revisar» en Hoy y en «Corregir respuestas», con lo que dijo la IA y su motivo, Bien/Parcial/Mal y nota; recalcula el intento y el alumno ve «Revisada por tu profe»; BO3e valida la marca también en el SQL;
+   - **BO4** · selector de tipos en Armar: con la selección por defecto, el primer toque la reemplaza (anuncio en región viva, 44 px), solo para la docente; el tocado lo guarda el padre (BO4b);
+   - **BO5** · del Banco a una tarea: casillas, «Armar tarea con estas (N)» y Armar con las preguntas cargadas (tope de 50);
+   - **BO6** · «Pendientes de Mauro» queda solo con el paso de CSP a bloqueo;
+   - **BQ2** · fallas de pago con tests (rechazado, pendiente, webhook repetido, firma, monto); **BQ1 [BLOQUEADO]**: faltan las credenciales `TEST-` de Mercado Pago en staging;
+   - **BR1** · `/admin/programas` (migración **071**): subir varios programas, leer cada uno una vez, corregir el temario, publicar con slug y link con código, copiar para WhatsApp, archivar; el link usa el origen del pedido;
+   - **BR2** · entrar por `/preparar?programa=<slug>` (migración **073**): materia y carrera, Google conservando programa y código, «¿Cuándo rendís?», materia copiada del programa sin IA y sin duplicar, link inactivo con su aviso;
+   - **BR3** · compartir el progreso con el profe: casilla sin marcar de antemano, retiro en cualquier momento y vista del admin solo de quienes aceptaron (con 1 o 2 que no aceptaron, los números cuentan solo a quienes aceptaron);
+   - **BR4** · la encuesta después de la 2.ª práctica o TP y después del examen (migración **072**), y `/admin/opiniones` con promedios, comentarios y CSV;
+   - **BR1b–g, BR2b–d, BR3b–f** · las rondas de revisor de BR, todas hechas: versión del programa como `actualizado_el::text` sin falso conflicto (BR1e); nombres largos en un textarea de una línea que crece (BR1f); Enter no se bloquea mientras se compone con IME (BR1g); índice único parcial 073 contra dos materias por doble pestaña (BR2b); casilla de compartir que dice todo lo que ve el profe (BR2c); tests de la materia con Compartir y Encuesta simulados (BR3d); **BR3e y BR3f: la anonimización de staging cubre BR y BO3** (email del admin en `programas_compartidos`, nombres de archivo, comentarios de opiniones, feedback revelado; los programas compartidos quedan como «Programa N» y «Carrera N», con el temario);
+   - **e2e de BR contra staging:** BR1 2/2, BR2 7/7, BR3/BR4 5/5 (con capturas en `docs/capturas/`);
+   - **BR5** · recorrido completo con IA real: escrito en `e2e/bp-br.spec.ts`, **en curso** (prog-a, rama `bp/bp2-br5`, tope USD 2); **BR7** · recorrido de BR sin IA (admin a 1280/390, Agus a 390/320, axe, desborde, claro y oscuro): escrito, **en curso** (`br/br7-correr`);
+   - **LS152–LS173b** · UX y herramientas:
+     - aviso de fecha pasada visible y foco al primer error (LS152, LS154); «Esta semana» distingue «nadie entró» de «entraron y no practicaron» (LS153);
+     - «Sumarme a otro grupo» sin empujar la lista, foco a la pregunta al abrir un cuestionario (LS157); la ficha dice qué prepara el alumno y a 390 pliega los temas (LS158, LS159);
+     - revisar la tarea con h1 y 44 px (LS162); Mis alumnos: fila de quien no entró a 44 px y «Todavía no practicó» (LS163), con «Nunca» en la columna angosta (LS163b); Banco a 390 (LS164);
+     - barra del alumno en `/precios`, `/ayuda` y `/novedades` (LS166, LS169); una sola bienvenida al volver de Google sin marcas del navegador (LS168);
+     - «Última actividad» en la ficha y la planilla, miga de pan, «N temas» a 390 (LS170); un solo aviso sin email verificado y botones apagados que parecen botones (LS171); bloque «Tipos de pregunta» de `/practicar` (LS172);
+     - `limpiar-staging` cubre los prefijos nuevos y viejos de prueba y nunca toca al seed ni al admin ficticio (LS173, LS173b); recorridos con capturas: Sofi (LS151), Mónica (LS149), pantallas no miradas (LS156);
+     - **LS170–LS175 y LS178–LS191**, ya en `loop4`: ficha, planilla y «Esta semana» (LS170); `/practicar` con tokens (LS175) y «Tipos de pregunta» (LS172); los tests de componentes más rápidos sin subir timeouts (LS174, LS174b); las pantallas de BR1 y el selector de tipos en el test del sistema de diseño (LS178, LS179); y el pase de tokens por pantalla: cuestionario y resultados (LS180), Mis materias y revisión de tarea (LS181), modal de explicación y ficha (LS182), materia del alumno (LS183), `/admin/ai-usage` y diálogo de modo (LS184), rótulo de subir programa (LS185), campos de respuesta (LS186), el resto de la tanda (LS188); README de programas compartidos (LS189); teclado estricto de lo público (LS92b); los 14 fallos del e2e completo, 0 bugs de la app (LS142b);
+     - **hallazgo de `layer(base)`** (de la revisión de LS180): `app/tokens.css` se importa en `layer(base)`, así que las clases `.cuerpo`, `.cuerpo-s`, `.nota`, `.titulo-*` y `.etiqueta` **pierden contra las utilidades de Tailwind y no hacen nada sobre los primitivos de shadcn** (`Button`, `DialogTitle`, `DialogDescription`, `Badge`, `Textarea`, que traen su `text-*` y su `font-*`). Se corrigió en LS180b–LS184b (los componentes recuperan tamaño y peso; antes los botones habían quedado más chicos y flacos), LS191 sacó 82 etiquetas muertas en 35 archivos, y LS190, LS190b y LS191b dejaron los trinquetes y la guardia de fuente (`tests/clases-sueltas.test.ts`). La causa de fondo y qué hacer con ella es **LS192**, abajo en «Decisiones abiertas».
+     - **LS194** · este roadmap al día;
+     - en curso: LS187 (capturas antes/después), LS171 (capturas) y LS191c (ajuste de listas).
+4. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general, más las nuevas:
+   - CSP a bloqueo (BL6), después de una semana de reportes;
+   - **BO1:** el 93 % de las pistas es general; si querés pistas específicas también en opción múltiple, hay que volver a medir con otro chequeo;
+   - **BR:** los borradores legales de BO2 y BR3 y los textos de BR2 a BR4 (ver el paso de arriba);
+   - **LS192 · tokens tipográficos y capas** ([propuesta](decisiones/tokens-y-capas.md), en la rama `ls/ls192-propuesta-capas`, sin mergear): hoy los tokens no aplican sobre los primitivos de shadcn y se vive con guardias. **A** dejarlo con guardias (sin cambio visual, pero dos convenciones); **B** mover los tokens a `@layer utilities` (rompe los 412 casos de token + `font-bold`, en 160 archivos: no se recomienda); **C** `extendTailwindMerge` en `lib/utils.ts` para que `twMerge` entienda los tokens y el token reemplace al `text-*` del primitivo (poco código, recomendada). Hay que elegir A o C antes de que alguien vuelva a escribir un token sobre un `Button` o un `DialogTitle`;
+   - **BQ1:** conseguir las credenciales `TEST-` de Mercado Pago para el e2e del pago;
+   - las de la sección de abajo del loop del 10/12 (`refetchOnWindowFocus`, `/api/student/classrooms` sin sesión, textos de LS47 y LS58, cambios visuales de LS89, LS93 y LS96, hallazgos de ux-ui, LS118d, LS124a y LS124b).
+5. **Equipo · Lo que sigue:**
+   - **En curso:** BR5 con IA real (prog-a), BP con IA real (las siete personas contra staging; empieza cuando termine BR5; tope Claude USD 2,00 y Gemini 0, gasto por persona en `docs/capturas/bp/gasto.json`), BR7 y LS187;
+   - después: BR6 final (el informe de la tanda BR ya está en borrador), el informe general y la limpieza de staging al cierre, y la decisión de LS192 si Mauro elige C;
+   - el resto, en la [tanda LS](tandas/tanda-ls-2026-12-10.md).
+
+---
+
+## Lo que deja el loop del 10/12 (BJ → BN y «Lo que sigue»)
 
 Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.com/Malejo01/maestria/pull/480), sin mergear**. Sale de `loop3/integracion`, así que **incluye el loop del 8/12 (#376)**: mergear la #480 deja la #376 sin efecto. El informe general tiene las migraciones **068** y **069**, el gasto (Claude ≈ US$ 3,4 de 20; Gemini 0), las decisiones, los textos para aprobar y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-10.md](informes/loop-2026-12-10.md). Informes por tanda: [BJ](informes/tanda-bj-2026-12-10.md) · [BK](informes/tanda-bk-2026-12-10.md) · [BL](informes/tanda-bl-2026-12-10.md) · [BM](informes/tanda-bm-2026-12-10.md) · [tanda BN](tandas/tanda-bn-2026-12-10.md) · [tanda LS](tandas/tanda-ls-2026-12-10.md).
 
