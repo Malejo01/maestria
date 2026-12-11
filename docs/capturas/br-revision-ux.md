@@ -124,7 +124,7 @@ Propuesta: en cada promedio, «3,5 · 2 respuestas» (o «Pocas respuestas» si 
 Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, **(14)** el link arriba tras publicar y **(15)** decir qué pasa con quien ya entró al editar o archivar. Las demás son textos.
 
 **Para confirmar con quien conoce el código** (no lo verifiqué):
-- Qué pasa con los alumnos que ya copiaron al editar o archivar un programa (ítem 15).
+- ~~Qué pasa con los alumnos que ya copiaron al editar o archivar un programa (ítem 15).~~ **Confirmado en el código (BR9).** La materia del alumno es una copia (`crearMateriaDelPrograma` en `lib/materia-del-programa-server.ts`): guarda el temario en `teacher_programs` y solo el id del programa para saber de dónde salió, no para seguirlo. Editar un programa publicado no cambia las materias ya creadas; archivarlo apaga el link (`obtenerPublicadoPorSlug` solo devuelve programas publicados) pero quienes ya entraron conservan su materia. Si se publica de nuevo, el slug es el mismo. Los textos del editor (`PROGRAMAS_ADMIN.estado`) dicen exactamente eso.
 - Si el CSV de opiniones lleva nombres de quien no aceptó (22).
 - En qué momento se aplica el código de descuento (4).
 - Si «Todavía no rendí» vuelve a mostrar el cartel del pase (6).

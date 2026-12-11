@@ -6,6 +6,16 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { CampoDeUnaLinea } from '@/components/admin/campo-de-una-linea'
 import { CompartirPrograma } from '@/components/admin/compartir-programa'
 import { Boton } from '@/components/sistema/boton'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { moverElemento, NIVELES_DE_PROGRAMA, TOPE_NOMBRE, TOPE_NOMBRE_MATERIA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -71,7 +81,8 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   const [anuncio, setAnuncio] = useState('')
   const [conflicto, setConflicto] = useState(false)
   const [trabajando, setTrabajando] = useState(false)
-  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string; donde: 'guardar' | 'estado' } | null>(null)
+  const [pidiendoArchivar, setPidiendoArchivar] = useState(false)
 
   const cambiarUnidad = (i: number, cambio: Partial<UnidadEditable>) => setUnidades((us) => us.map((u, j) => (j === i ? { ...u, ...cambio } : u)))
   const cambiarTema = (i: number, k: number, name: string) =>
@@ -112,7 +123,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     if ('error' in res) {
       const texto = errorParaMostrar(res)
       setConflicto(res.codigo === 'conflicto')
-      setAviso(texto === null ? null : { tipo: 'error', texto: res.error })
+      setAviso(texto === null ? null : { tipo: 'error', texto: res.error, donde: extra.estado ? 'estado' : 'guardar' })
       return
     }
     const nuevo = res.data.programa
@@ -122,15 +133,24 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
       setVersion(nuevo.version)
       setNombreGuardado(nuevo.nombre)
     }
-    setAviso({ tipo: 'ok', texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado })
+    setAviso({
+      tipo: 'ok',
+      texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado,
+      donde: extra.estado ? 'estado' : 'guardar',
+    })
     router.refresh()
   }
 
   // El mensaje de WhatsApp lleva el nombre GUARDADO (el que publica el link), no lo que se está tecleando.
   const nombreDeLaMateria = nombreGuardado
 
+  const publicadoConLink = estado === 'publicado' && !!slug // sin link no hay qué compartir
+
   return (
     <div className="space-y-6">
+      {/* BR9 · Con el programa publicado, el link es lo que se viene a buscar: va arriba de todo. */}
+      {estado === 'publicado' && slug && <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} />}
+
       <section aria-labelledby={`${prefijo}-datos`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${prefijo}-datos`} className="titulo-m text-texto">
           {E.datos}
@@ -308,44 +328,68 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
         </Boton>
       </section>
 
-      <section aria-labelledby={`${prefijo}-estado`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id={`${prefijo}-estado`} className="titulo-m text-texto">
-          {T.estado.titulo}: {T.estados[estado]}
+      <section aria-labelledby={`${prefijo}-guardar`} className="space-y-3">
+        <h2 id={`${prefijo}-guardar`} className="sr-only">
+          {E.guardar}
         </h2>
-        <div className="flex flex-wrap gap-3">
-          <Boton variante={estado === 'publicado' ? 'secundario' : 'principal'} disabled={trabajando} onClick={() => enviar({})}>
-            {trabajando ? E.guardando : E.guardar}
-          </Boton>
-          {estado !== 'publicado' && (
-            <Boton disabled={trabajando} onClick={() => enviar({ estado: 'publicado' })}>
-              {estado === 'archivado' ? T.estado.publicarDeNuevo : T.estado.publicar}
-            </Boton>
-          )}
-          {estado !== 'archivado' && (
-            <Boton variante="secundario" disabled={trabajando} onClick={() => enviar({ estado: 'archivado' }, true)}>
-              {T.estado.archivar}
-            </Boton>
-          )}
-        </div>
+        <Boton variante={estado === 'publicado' ? 'secundario' : 'principal'} disabled={trabajando} onClick={() => enviar({})}>
+          {trabajando ? E.guardando : E.guardar}
+        </Boton>
+        {estado === 'publicado' && <p className="nota text-texto-suave">{T.estado.guardarPublicado}</p>}
         {/* Siempre montada: anuncia subir, bajar, borrar y sumar. */}
         <div role="status" aria-live="polite" className="sr-only" data-anuncio-del-editor>
           {anuncio}
         </div>
-        <div role="status" aria-live="polite" className={`cuerpo-s ${aviso?.tipo === 'error' ? 'text-flojo' : 'text-texto-suave'}`}>
-          {aviso?.texto ?? ''}
+        <div role="status" aria-live="polite" className={`cuerpo-s ${aviso?.tipo === 'error' ? 'text-flojo' : 'text-texto-suave'}`} data-aviso-de-guardar>
+          {aviso?.donde === 'guardar' ? aviso.texto : ''}
         </div>
-        {conflicto && (
+        {conflicto && aviso?.donde === 'guardar' && (
           <Boton variante="secundario" onClick={() => window.location.reload()}>
             {E.recargar}
           </Boton>
         )}
       </section>
 
-      {estado === 'publicado' && slug ? (
-        <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} />
-      ) : (
-        <p className="cuerpo-s text-texto-suave">{T.compartir.sinPublicar}</p>
-      )}
+      <section aria-labelledby={`${prefijo}-estado`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`${prefijo}-estado`} className="titulo-m text-texto">
+          {T.estado.titulo}: {T.estados[estado]}
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          {estado !== 'publicado' && (
+            <Boton disabled={trabajando} onClick={() => enviar({ estado: 'publicado' })}>
+              {estado === 'archivado' ? T.estado.publicarDeNuevo : T.estado.publicar}
+            </Boton>
+          )}
+          {estado !== 'archivado' && (
+            <Boton variante="secundario" disabled={trabajando} onClick={() => setPidiendoArchivar(true)}>
+              {T.estado.archivar}
+            </Boton>
+          )}
+        </div>
+        <div role="status" aria-live="polite" className={`cuerpo-s ${aviso?.tipo === 'error' ? 'text-flojo' : 'text-texto-suave'}`} data-aviso-de-estado>
+          {aviso?.donde === 'estado' ? aviso.texto : ''}
+        </div>
+        {conflicto && aviso?.donde === 'estado' && (
+          <Boton variante="secundario" onClick={() => window.location.reload()}>
+            {E.recargar}
+          </Boton>
+        )}
+      </section>
+
+      <AlertDialog open={pidiendoArchivar} onOpenChange={setPidiendoArchivar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{T.estado.archivarTitulo}</AlertDialogTitle>
+            <AlertDialogDescription>{T.estado.archivarDetalle}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{T.estado.archivarCancelar}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => enviar({ estado: 'archivado' }, true)}>{T.estado.archivarConfirmar}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {!publicadoConLink && <p className="cuerpo-s text-texto-suave">{T.compartir.sinPublicar}</p>}
     </div>
   )
 }
