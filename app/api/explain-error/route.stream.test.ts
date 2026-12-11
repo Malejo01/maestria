@@ -66,6 +66,13 @@ describe('POST /api/explain-error · en streaming', () => {
     expect(fail).not.toHaveBeenCalled()
   })
 
+  it('LS259: si finish lanza en onFinish, la fila se marca como fallida y el stream termina igual', async () => {
+    finish.mockRejectedValueOnce(new Error('usage roto'))
+    const res = await POST(pedido())
+    await res.text()
+    expect(fail).toHaveBeenCalledTimes(1)
+  })
+
   it('un error del modelo marca la fila como fallida', async () => {
     streamTextMock.mockImplementation(((args: { onError?: (e: unknown) => Promise<void> }) => ({
       textStream: (async function* () {

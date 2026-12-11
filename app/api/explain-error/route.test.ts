@@ -132,3 +132,13 @@ describe('POST /api/explain-error — emojis en la salida', () => {
     expect(data.explanation).toBe(CON_EMOJIS)
   })
 })
+
+describe('POST /api/explain-error — LS259: el cierre de la fila', () => {
+  it('si finish lanza, la fila se marca como fallida una vez y el error sigue su curso', async () => {
+    const finish = vi.fn().mockRejectedValue(new Error('usage roto'))
+    const fail = vi.fn()
+    guardAiCallMock.mockResolvedValue({ ok: true, viewer: { id: 'u1', isGuest: false } as never, actor: 'alumno', finish, fail } as never)
+    await expect(POST(pedido())).rejects.toThrow('usage roto')
+    expect(fail).toHaveBeenCalledTimes(1)
+  })
+})

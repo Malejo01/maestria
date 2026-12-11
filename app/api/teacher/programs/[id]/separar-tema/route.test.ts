@@ -47,6 +47,20 @@ describe('POST /api/teacher/programs/[id]/separar-tema', () => {
     expect(guard.finish).toHaveBeenCalled()
   })
 
+  it('LS259: si la IA lanza, la fila se cierra como fallida una vez y la respuesta sigue siendo 500', async () => {
+    dividir.mockRejectedValueOnce(new Error('IA caída'))
+    const res = await pedir({ unidadId: 'u1', temaId: 't2', accion: 'proponer' })
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS259: si finish lanza, la fila se cierra como fallida una vez', async () => {
+    guard.finish.mockRejectedValueOnce(new Error('usage roto'))
+    const res = await pedir({ unidadId: 'u1', temaId: 't2', accion: 'proponer' })
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+  })
+
   it('aplicar: guarda lo revisado y el primero conserva el id', async () => {
     const res = await pedir({ unidadId: 'u1', temaId: 't1', accion: 'aplicar', pedazos: ['La antropología como disciplina', 'El trabajo de campo'] })
     expect(res.status).toBe(200)

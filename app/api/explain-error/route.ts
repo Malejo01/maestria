@@ -11,6 +11,13 @@ import { modeloPara } from '@/lib/modelos-ia'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 
+/** LS259: marca la fila como fallida sin que un problema de la base tape la respuesta. */
+async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
+  try {
+    await guard.fail()
+  } catch {}
+}
+
 export async function POST(req: Request) {
   const {
     question,
@@ -85,7 +92,12 @@ export async function POST(req: Request) {
       ...pedido,
       // El uso se anota al terminar el stream; si falla, la fila queda como fallida.
       onFinish: async ({ usage }) => {
-        await guard.finish(usage)
+        // LS259: si el cierre lanza, la fila igual se marca (fail no pisa un cierre ya hecho).
+        try {
+          await guard.finish(usage)
+        } catch {
+          await cerrarComoFallida(guard)
+        }
       },
       onError: async () => {
         await guard.fail()
@@ -95,8 +107,12 @@ export async function POST(req: Request) {
       abortSignal: req.signal,
       onAbort: async ({ steps }) => {
         const usado = sumUsage(...(steps ?? []).map((s) => s.usage as AiSdkUsage | undefined))
-        if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
-        else await guard.fail()
+        try {
+          if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
+          else await guard.fail()
+        } catch {
+          await cerrarComoFallida(guard)
+        }
       },
     })
 
@@ -157,7 +173,13 @@ export async function POST(req: Request) {
   // El prompt ya pide que no haya emojis fuera de Primario; esto lo garantiza
   // aunque el modelo no obedezca.
   const text = eduCtx.permiteEmojis ? generation.text : quitarEmojis(generation.text)
-  await guard.finish(generation.usage)
+  try {
+    await guard.finish(generation.usage)
+  } catch (error) {
+    // LS259: la respuesta de hoy no cambia (el error sigue su curso), pero la fila no queda «pending».
+    await cerrarComoFallida(guard)
+    throw error
+  }
 
   // Extraer sección 1 y sección 4 para guardar apunte / diagnóstico
   const { misconceptionType, tipText } = datosDeLaDevolucion(text)

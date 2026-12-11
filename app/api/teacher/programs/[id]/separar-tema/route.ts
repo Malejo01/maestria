@@ -9,6 +9,13 @@ import { aplicarSeparacion, validarPedazos, type UnidadGuardada } from '@/lib/se
 import { captureRouteFailure } from '@/lib/observability'
 import { SEPARAR_EN_TEMAS as T } from '@/lib/textos'
 
+/** LS259: marca la fila como fallida sin que un problema de la base tape la respuesta. */
+async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
+  try {
+    await guard.fail()
+  } catch {}
+}
+
 export const dynamic = 'force-dynamic'
 
 /**
@@ -52,8 +59,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'dividir_parrafo', errorBody: () => ({ pedazos: [tema.name], viaIA: false }) })
     if (!guard.ok) return guard.response
-    const { divisiones, usos } = await dividirParrafosConIA([tema.name], guard.alRespaldo)
-    await guard.finish(sumUsage(...usos))
+    // LS259: si la IA o el cierre lanzan, la fila no puede quedar «pending» (fail no pisa un cierre ya hecho).
+    let divisiones: Awaited<ReturnType<typeof dividirParrafosConIA>>['divisiones']
+    try {
+      const dividida = await dividirParrafosConIA([tema.name], guard.alRespaldo)
+      divisiones = dividida.divisiones
+      await guard.finish(sumUsage(...dividida.usos))
+    } catch (error) {
+      await cerrarComoFallida(guard)
+      throw error
+    }
     const dividido = divisiones.get(tema.name.replace(/\s+/g, ' ').trim())
     return NextResponse.json({ pedazos: dividido ?? [tema.name], viaIA: Boolean(dividido) })
   } catch (error) {
