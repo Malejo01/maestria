@@ -47,6 +47,8 @@ describe('ResumenDePago · LS118b · la región viva existe antes del resultado 
     // LS118b2 · Tailwind 4 pone el margen del `space-y` en todo hijo que no es el último: una región vacía y última se lo sumaría al hermano anterior. El contenedor usa flex + gap (la región absoluta no cuenta).
     expect(region.parentElement?.className).not.toMatch(/space-y/)
     expect(region.parentElement?.className).toMatch(/flex-col/)
+    // LS130b · El `label` (inline) no se estira a todo el ancho en el flex-col: mide lo que su texto, como antes.
+    expect(container.querySelector('label[for="codigo"]')?.className).toContain('self-start')
     pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: false, motivo: 'no_existe' } } } as never)
     fireEvent.change(container.querySelector('#codigo') as HTMLInputElement, { target: { value: 'NOEXISTE' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
