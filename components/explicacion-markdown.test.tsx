@@ -44,3 +44,22 @@ describe('ExplicacionMarkdown', () => {
     expect(container.textContent).toContain('esto no es una formula')
   })
 })
+
+/** LS339 · Los encabezados de la guía y de las novedades cuelgan del h1 de la página: salen como h2 y h3, no como h3 y h4. */
+describe('ExplicacionMarkdown · nivelBase', () => {
+  const texto = ['## Primero', '', '### Detalle'].join('\n')
+
+  it('por defecto el encabezado más alto es un h3 (vive bajo un título de la pantalla)', () => {
+    const { container } = render(<ExplicacionMarkdown content={texto} />)
+    expect(container.querySelector('h3')?.textContent).toBe('Primero')
+    expect(container.querySelector('h4')?.textContent).toBe('Detalle')
+    expect(container.querySelector('h2')).toBeNull()
+  })
+
+  it('con nivelBase 2 sale un h2 y, debajo, un h3', () => {
+    const { container } = render(<ExplicacionMarkdown content={texto} nivelBase={2} />)
+    expect(container.querySelector('h2')?.textContent).toBe('Primero')
+    expect(container.querySelector('h3')?.textContent).toBe('Detalle')
+    expect(container.querySelector('h4')).toBeNull()
+  })
+})

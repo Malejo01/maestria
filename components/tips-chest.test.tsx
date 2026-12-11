@@ -55,6 +55,15 @@ describe('LS93 · «Mis tips» dentro del sistema de diseño', () => {
   })
 })
 
+describe('LS339 · el nombre del tema en la tarjeta no es un título', () => {
+  it('la tarjeta es un botón (sus hijos no son títulos para el lector) y no abre un h4 que salte de nivel', () => {
+    const tip: StudentTip = { id: 9, subject: 'Matemática', topicId: 'p', topicName: 'Fracciones', misconceptionType: 'x', tip: 'Sumá numeradores.' } as StudentTip
+    const { container } = render(<TipsChest tips={[tip]} />)
+    expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull()
+    expect(container.textContent).toContain('Fracciones')
+  })
+})
+
 describe('LS89 · «Todavía no tenés tips»', () => {
   it('es un h2: en /history va bajo el h1 de la página, sin saltear un nivel (heading-order)', () => {
     const { container } = render(<TipsChest tips={[]} />)
