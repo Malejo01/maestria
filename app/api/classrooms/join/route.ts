@@ -10,6 +10,7 @@ import {
   GUEST_CAP_REACHED_MESSAGE,
   classroomDailyNewGuestLimit,
   countNewGuestsInClassroom,
+  crearInvitadoEnGrupo,
 } from '@/lib/classroom-guest-cap'
 import {
   GUEST_COOKIE_NAME,
@@ -192,17 +193,14 @@ export async function POST(req: Request) {
 
     const guestId = newGuestId()
 
-    await sql`
-      INSERT INTO users (id, email, name, role, is_onboarded, is_guest, created_at, updated_at)
-      VALUES (${guestId}, NULL, ${nombreDelInvitado}, 'ALUMNO', true, true, NOW(), NOW())
-    `
+    // LS327b: el conteo y el alta van juntos, bajo un candado por grupo: dos entradas a la vez no pasan de `limit`.
+    const creado = await crearInvitadoEnGrupo({ classroomId: Number(classroom.id), guestId, nombre: nombreDelInvitado, limite: limit })
+    if (!creado) {
+      captureGuestJoinCapReached({ classroomId: classroom.id, newGuests: limit, limit })
+      return NextResponse.json({ error: GUEST_CAP_REACHED_MESSAGE, guestCapReached: true }, { status: 429 })
+    }
     // V1: el canal del link de su primera visita, si vino de uno.
     await registrarOrigen(guestId)
-
-    await sql`
-      INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
-      VALUES (${classroom.id}, ${guestId}, ${nombreDelInvitado}, false, 'active', NOW(), NOW())
-    `
     marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) }) // AW1
 
     if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, guestId)

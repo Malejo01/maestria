@@ -198,6 +198,32 @@ export function captureAiBudgetCutoff(context: {
 }
 
 /**
+ * LS327b · El gasto de invitados de las últimas 24 h pasó la mitad de su tope. Solo avisa (no frena nada): es para
+ * enterarse antes de que el tope corte a todos los invitados. A lo sumo uno por día e instancia.
+ * Devuelve si avisó (para los tests).
+ */
+let ultimoAvisoMitad: string | null = null
+
+export function olvidarAvisoDeInvitados(): void {
+  ultimoAvisoMitad = null
+}
+
+export function avisarMitadDelTopeDeInvitados(context: { spentUsd: number; budgetUsd: number }, ahora: number = Date.now()): boolean {
+  if (!(context.budgetUsd > 0) || context.spentUsd < context.budgetUsd / 2) return false
+  const dia = new Date(ahora).toISOString().slice(0, 10)
+  if (ultimoAvisoMitad === dia) return false
+  ultimoAvisoMitad = dia
+  safeCapture(new Error('Los invitados gastaron la mitad de su tope de IA'), (scope) => {
+    scope.setLevel('warning')
+    scope.setTag('error_kind', 'ai_budget_half')
+    scope.setTag('ai_budget_pool', 'guest')
+    scope.setFingerprint(['ai-budget-half', 'guest'])
+    scope.setContext('presupuesto', { gastadoUsd: context.spentUsd, topeUsd: context.budgetUsd })
+  })
+  return true
+}
+
+/**
  * Un aula llegó al tope de invitados nuevos del día y se rechazó un ingreso.
  *
  * El docente lo ve en su panel; esto es para nosotros: un aula que llega al

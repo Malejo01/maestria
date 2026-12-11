@@ -44,7 +44,7 @@ import {
   type AiSdkUsage,
   type DailySpend,
 } from '@/lib/ai-usage'
-import { captureAiBudgetCutoff } from '@/lib/observability'
+import { avisarMitadDelTopeDeInvitados, captureAiBudgetCutoff } from '@/lib/observability'
 import { AI_MODEL } from '@/lib/ai-model'
 import { idModeloPara, type AlRespaldo, type UsoIA } from '@/lib/modelos-ia'
 
@@ -199,6 +199,8 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
   // corta a quien lo gastó.
   if (cuenta.isGuest) {
     const guestBudget = guestDailyBudgetUsd()
+    // LS327b: solo avisa (Sentry, uno por día); no cambia el tope.
+    avisarMitadDelTopeDeInvitados({ spentUsd: spent.guestUsd, budgetUsd: guestBudget })
     if (spent.guestUsd >= guestBudget) {
       captureAiBudgetCutoff({ pool: 'guest', bucket, spentUsd: spent.guestUsd, budgetUsd: guestBudget })
       const message =
