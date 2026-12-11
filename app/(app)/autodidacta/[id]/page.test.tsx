@@ -238,6 +238,13 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
   })
 
+  it('LS213b · sin fecha de examen (`dias` null) sale la encuesta de la 2.ª práctica y no la del examen', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: null } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByTestId('encuesta-segunda_practica')).toBeTruthy()
+    expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
+  })
+
   it('BR12 · la tarjeta del pase no se esconde con el examen vencido, y le avisa al pase para que no diga «hasta tu examen»', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
     const { container } = render(<MateriaAutodidactaPage />)
