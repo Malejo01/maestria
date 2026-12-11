@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const BOTONES = new Set(['button', 'Button', 'Boton', 'a', 'Link'])
@@ -91,7 +92,7 @@ describe('LS236 · íconos, imágenes y botones de solo ícono', () => {
     expect(icon).toMatch(/!children && !hasA11yProp\(rest\) && \{ "aria-hidden": "true" \}/)
   })
 
-  const todos = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))].map((f) => auditar(relative(RAIZ, f).replace(/\\/g, '/'), readFileSync(f, 'utf8')))
+  const todos = [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))].map((f) => auditar(relative(RAIZ, f).replace(/\\/g, '/'), leerFuente(f)))
 
   it('ninguna imagen queda sin alt', () => expect(todos.flatMap((t) => t.sinAlt)).toEqual([]))
   it('ningún alt repite la leyenda o el texto de al lado', () => expect(todos.flatMap((t) => t.altRepetido)).toEqual([]))
