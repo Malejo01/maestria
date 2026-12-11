@@ -110,3 +110,48 @@ Notas: `pasoActual` y `ID_DE_ACCIONES` también los toca un spec de e2e/ o scrip
 - tsc --noEmit limpio; eslint lib sin avisos.
 - npx vitest run lib --maxWorkers=2: 382 archivos, 4.884 tests verdes.
 - Una segunda pasada tras borrar solo dejó normalizeLegacyQuestions y VOCABULARIO (los (c) de arriba).
+
+## Componentes y hooks (LS323b)
+
+Método: los 293 archivos .ts/.tsx de components/ y hooks/ (sin tests, sin .d.ts) se buscaron por ruta exacta (alias @/, relativa, import() dinámico y dynamic(() => import(...)), también el import de una carpeta con index) en app/, components/, hooks/, lib/, scripts/, e2e/, tests/ y proxy.ts. Después se calculó la alcanzabilidad: un archivo que solo importan archivos que a su vez no se usan cuenta como muerto.
+
+**Resultado: ningún archivo se borró.** Todos los archivos de components/ y hooks/ tienen al menos un importador de código de producción y son alcanzables. No quedan textos de lib/textos.ts para listar: no hay componente sin uso que los tuviera.
+
+### Los dos que tocaba mirar
+- `components/ui/use-toast.ts`: nadie lo importa (la app usa `@/hooks/use-toast`). Está en components/ui/ (shadcn vendorizado): **no se tocó**. Es el único archivo sin uso de los dos directorios.
+- `hooks/use-tema.ts`: solo lo usa `components/sistema/boton-modo.tsx`; vive porque esa pieza del sistema lo usa.
+
+### components/sistema/ y components/ui/: exports sin uso fuera del propio archivo (no se tocó nada)
+
+| Archivo | Export | Estado |
+|---|---|---|
+| `components/sistema/aviso-item.tsx` | `AvisoItem` | solo dentro de sistema |
+| `components/ui/alert-dialog.tsx` | `AlertDialogOverlay` | sin uso |
+| `components/ui/alert-dialog.tsx` | `AlertDialogPortal` | sin uso |
+| `components/ui/alert-dialog.tsx` | `AlertDialogTrigger` | sin uso |
+| `components/ui/badge.tsx` | `badgeVariants` | sin uso |
+| `components/ui/card.tsx` | `CardAction` | sin uso |
+| `components/ui/card.tsx` | `CardContent` | sin uso |
+| `components/ui/card.tsx` | `CardDescription` | solo tests |
+| `components/ui/card.tsx` | `CardFooter` | sin uso |
+| `components/ui/card.tsx` | `CardHeader` | sin uso |
+| `components/ui/card.tsx` | `CardTitle` | solo tests |
+| `components/ui/dialog.tsx` | `DialogClose` | sin uso |
+| `components/ui/dialog.tsx` | `DialogOverlay` | sin uso |
+| `components/ui/dialog.tsx` | `DialogPortal` | sin uso |
+| `components/ui/dialog.tsx` | `DialogTrigger` | solo tests |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuCheckboxItem` | solo tests |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuGroup` | sin uso |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuPortal` | sin uso |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuShortcut` | solo tests |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuSub` | sin uso |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuSubContent` | sin uso |
+| `components/ui/dropdown-menu.tsx` | `DropdownMenuSubTrigger` | solo tests |
+| `components/ui/popover.tsx` | `PopoverAnchor` | sin uso |
+| `components/ui/toast.tsx` | `ToastAction` | solo tests |
+
+Los de components/ui/ son piezas completas de shadcn (Overlay, Portal, Sub*, Card*...) que se dejan por ser código vendorizado. En components/sistema/ solo hay una pieza sin uso fuera del sistema: AvisoItem (la usa otra pieza del sistema, no una pantalla).
+
+## Verificación (LS323b)
+
+Sin cambios de código: solo esta sección. No hace falta correr de nuevo tsc, eslint ni vitest.
