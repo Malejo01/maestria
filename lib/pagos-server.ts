@@ -267,7 +267,8 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   }
 
   const filas = (await sql`
-    UPDATE pagos SET estado = 'aprobado', mp_payment_id = ${pago.id}, acreditado_el = NOW(), actualizado_el = NOW()
+    UPDATE pagos SET estado = 'aprobado', mp_payment_id = ${pago.id}, acreditado_el = NOW(), actualizado_el = NOW(),
+      detalle = COALESCE(detalle, '{}'::jsonb) - 'revisar'
     WHERE id = ${pagoId} AND estado <> 'aprobado'
     RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
   `) as Record<string, unknown>[]
@@ -291,7 +292,12 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
     return 'pendiente'
   }
 
-  await acreditarDesdePago(fila)
+  try {
+    await acreditarDesdePago(fila)
+  } catch (error) {
+    await dejarParaReintentar(pagoId)
+    throw error
+  }
   // AW1: el primer pago aprobado del docente (idempotente; nunca lanza).
   // AW3b: y a Meta, una vez, con el monto del pago.
   const pagador = String(fila.user_id)
@@ -314,34 +320,75 @@ export function motivoParaRevisar(pago: { monto: number | null; moneda: string |
   return null
 }
 
+/**
+ * LS274 · Si acreditar lo que se pagó falla, la fila NO puede quedar «aprobada»: el paso a «aprobado» es lo que hace
+ * idempotente al webhook, así que con la fila aprobada el reintento de Mercado Pago daba `ya_estaba` y la persona
+ * pagaba sin que se le acreditara nada. Vuelve a «pendiente» marcada para revisar (la salud del sistema la muestra) y
+ * el próximo aviso del mismo pago la procesa de nuevo (al aprobarse otra vez se le saca `revisar`). Un canje (fila `pendiente`) no se toca: no cambia nada.
+ * Si este UPDATE de reversión también falla, la fila queda «aprobada» sin acreditar: es inevitable (la base no responde) y se ve en Sentry por el error original.
+ */
+async function dejarParaReintentar(pagoId: number): Promise<void> {
+  try {
+    await sql`
+      UPDATE pagos SET estado = 'pendiente', acreditado_el = NULL,
+        detalle = COALESCE(detalle, '{}'::jsonb) || ${JSON.stringify({ revisar: 'falloAlAcreditar' })}::jsonb
+      WHERE id = ${pagoId} AND estado = 'aprobado'
+    `
+  } catch {
+    /* lo importante es el error original */
+  }
+}
+
+/**
+ * LS274 · Lo que va DESPUÉS de acreditar el plan o el pase: si falla, queda en Sentry y no se revierte (reintentar sumaría el plan dos veces).
+ * Cambio a propósito en el canje al 100 %: antes, un fallo de `registrarUso` cancelaba la fila y devolvía el uso; ahora va a Sentry y el pase
+ * ya acreditado se queda (el uso ya estaba reservado por `reservarUso`, así que `registrarUso` solo repetía ese registro).
+ */
+async function sinTumbarElPago(paso: () => Promise<unknown>, operation: string): Promise<void> {
+  try {
+    await paso()
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/pagos/mercadopago', operation })
+  }
+}
+
 async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> {
   const userId = String(fila.user_id)
   const detalle = (fila.detalle ?? {}) as { dias?: number; fundadora?: boolean; descripcion?: string; materia?: number }
   const plan = String(fila.plan)
-  if (plan === 'particular' || plan === 'aula') {
-    const [usuario] = (await sql`SELECT plan_vence_el FROM users WHERE id = ${userId}`) as { plan_vence_el: string | null }[]
-    const venceEl = nuevoVencimiento(usuario?.plan_vence_el, Number(detalle.dias ?? 30), new Date())
-    await acreditarPlan({
-      docenteId: userId,
-      nivel: (plan === 'aula' ? 1 : Number(fila.cantidad)) as NivelPlan,
-      venceEl,
-      nota: `Mercado Pago, pago ${fila.id}${fila.codigo_id ? ` con código` : ''}`,
-      acreditadoPor: 'Mercado Pago',
-      tipo: plan === 'aula' ? 'aula' : 'particular',
-      cursos: plan === 'aula' ? Number(fila.cantidad) : undefined,
-    })
-    // V3: el premio del que lo trajo (y los que tenía pendientes quien pagó).
-    await premiarReferidos(userId, Number(fila.id))
-  }
-  // E2: el pase de alumno, a su materia personal (examen + 7).
-  if (plan === 'pase_alumno') {
-    const ok = detalle.materia ? await acreditarPase(userId, Number(detalle.materia)) : false
-    if (!ok) {
-      captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
+  // Primera etapa: lo que la persona pagó (el plan o el pase). Si falla, lanza (el webhook deja el pago para reintentar; el canje cancela su fila).
+  {
+    if (plan === 'particular' || plan === 'aula') {
+      const [usuario] = (await sql`SELECT plan_vence_el, plan_notas FROM users WHERE id = ${userId}`) as { plan_vence_el: string | null; plan_notas?: string | null }[]
+      // Idempotente: si la respuesta del UPDATE de acreditarPlan se perdió pero la base lo confirmó, la línea de este pago ya está en
+      // `plan_notas`; reintentar sumaría los días dos veces y duplicaría la línea. Solo se aprueba. (acreditarPase ya es idempotente: GREATEST de fechas.)
+      const yaAcreditado = new RegExp(`Mercado Pago, pago ${Number(fila.id)}(?!\\d)`).test(String(usuario?.plan_notas ?? ''))
+      const venceEl = nuevoVencimiento(usuario?.plan_vence_el, Number(detalle.dias ?? 30), new Date())
+      if (!yaAcreditado) {
+        await acreditarPlan({
+          docenteId: userId,
+          nivel: (plan === 'aula' ? 1 : Number(fila.cantidad)) as NivelPlan,
+          venceEl,
+          nota: `Mercado Pago, pago ${fila.id}${fila.codigo_id ? ` con código` : ''}`,
+          acreditadoPor: 'Mercado Pago',
+          tipo: plan === 'aula' ? 'aula' : 'particular',
+          cursos: plan === 'aula' ? Number(fila.cantidad) : undefined,
+        })
+      }
+    }
+    // E2: el pase de alumno, a su materia personal (examen + 7).
+    if (plan === 'pase_alumno') {
+      const ok = detalle.materia ? await acreditarPase(userId, Number(detalle.materia)) : false
+      if (!ok) {
+        captureRouteFailure(new Error(`Pago ${fila.id}: pase sin materia personal de esa persona`), { endpoint: '/api/pagos/mercadopago', operation: 'paseSinMateria' })
+      }
     }
   }
-  if (fila.codigo_id) await registrarUso(Number(fila.codigo_id), userId)
-  if (detalle.fundadora) await marcarFundadora({ docenteId: userId, fundadora: true, marcadoPor: 'Mercado Pago (código fundadora)' })
+  // Segunda etapa: lo que sigue ya no se revierte (el plan está acreditado); si falla, queda en Sentry.
+  // V3: el premio del que lo trajo (y los que tenía pendientes quien pagó).
+  if (plan === 'particular' || plan === 'aula') await sinTumbarElPago(() => premiarReferidos(userId, Number(fila.id)), 'premiarReferidos')
+  if (fila.codigo_id) await sinTumbarElPago(() => registrarUso(Number(fila.codigo_id), userId), 'registrarUsoDelCodigo')
+  if (detalle.fundadora) await sinTumbarElPago(() => marcarFundadora({ docenteId: userId, fundadora: true, marcadoPor: 'Mercado Pago (código fundadora)' }), 'marcarFundadora')
 }
 
 export interface PagoLeido {

@@ -4383,6 +4383,7 @@ export const SALUD = {
       montoDistinto: 'Mercado Pago cobró otro monto',
       monedaDistinta: 'Mercado Pago cobró en otra moneda',
       montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
+      falloAlAcreditar: 'Mercado Pago cobró pero no se pudo acreditar; el próximo aviso lo reintenta',
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
     },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
