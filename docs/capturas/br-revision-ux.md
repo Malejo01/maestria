@@ -163,6 +163,7 @@ Todos viven en `PROGRAMAS_ADMIN` (`lib/textos.ts`). «Viejo» es lo que había; 
 | 23 | Detalle de Programas (`detalle`) | …Cada alumno recibe su propia copia. | …Cada alumno recibe su propia copia del temario. |
 | 24 | Mensaje de WhatsApp (`mensajeWhatsApp`) **(para aprobar)** | Hola. Para preparar <materia> armé esto en MaestrIA: practicás con el temario de la materia, sin nota y a tu ritmo. Entrá con tu cuenta de Google desde acá: <link> | Hola. Armé el temario de <materia> en MaestrIA para que practiques: sin nota y a tu ritmo. Empezás gratis. Entrá con tu cuenta de Google desde acá: <link> |
 | 25 | Selector de archivos de «Subir programas» (`subir.elegir`, `subir.ningunoElegido`) | (selector nativo del navegador, en el idioma del navegador) | Elegir archivos · Todavía no elegiste ningún archivo. (después, los nombres elegidos separados por coma) |
+| 28 | Pestañas del panel en el celular, indicio de la flecha (`ADMIN.hayMasSecciones`, es el `title` de la flecha, no se ve escrito) | (sin indicio de que se desplazan) | Hay más secciones a la derecha |
 
 ### Cómo funciona el ítem 18 (para revisar)
 
@@ -173,4 +174,4 @@ Todos viven en `PROGRAMAS_ADMIN` (`lib/textos.ts`). «Viejo» es lo que había; 
 
 ### Lo que no se hizo de este grupo
 
-P3 26 a 29 quedan como estaban.
+P3 26 y 27 (prog-c, BR10) y 29 (opiniones, prog-c) no son de esta rama. El 28 se hizo en BR11b con la flecha del sistema (`Desplazable`), sin degradé.

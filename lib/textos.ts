@@ -2730,6 +2730,8 @@ export const ADMIN = {
   titulo: 'Panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
+  /** BR11 · Indicio de la flecha de las pestañas del celular cuando hay más secciones a la derecha. */
+  hayMasSecciones: 'Hay más secciones a la derecha',
   volverALaApp: 'Volver a la app',
   secciones: {
     inicio: 'Inicio',

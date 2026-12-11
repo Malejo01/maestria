@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Activity, ArrowLeft, BookOpenCheck, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, MessageSquareText, TicketPercent, Users, type LucideIcon } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { Desplazable } from '@/components/sistema/desplazable'
 import { Logo } from '@/components/sistema/logo'
 import { SECCIONES_ADMIN, seccionActiva, type SeccionAdmin } from '@/lib/admin/secciones'
 import { ADMIN } from '@/lib/textos'
@@ -42,21 +43,23 @@ export function NavAdmin() {
             {ADMIN.volverALaApp}
           </Link>
         </div>
-        <nav aria-label={ADMIN.navEtiqueta} className="-mb-px flex gap-1 overflow-x-auto px-2">
-          {SECCIONES_ADMIN.map((s) => (
-            <Link
-              key={s.id}
-              href={s.href}
-              aria-current={s.id === activa ? 'page' : undefined}
-              className={cn(
-                'cuerpo-s inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-semibold',
-                s.id === activa ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
-              )}
-            >
-              {s.texto}
-            </Link>
-          ))}
-        </nav>
+        <Desplazable indicio={ADMIN.hayMasSecciones}>
+          <nav aria-label={ADMIN.navEtiqueta} className="-mb-px flex w-max min-w-full gap-1 px-2">
+            {SECCIONES_ADMIN.map((s) => (
+              <Link
+                key={s.id}
+                href={s.href}
+                aria-current={s.id === activa ? 'page' : undefined}
+                className={cn(
+                  'cuerpo-s inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-semibold',
+                  s.id === activa ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
+                )}
+              >
+                {s.texto}
+              </Link>
+            ))}
+          </nav>
+        </Desplazable>
       </header>
 
       {/* Escritorio: barra lateral fija. */}
