@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
+import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -45,6 +46,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const name = body?.name === undefined ? classroom.name : String(body.name).trim()
     if (!name) {
       return NextResponse.json({ error: 'El nombre del aula no puede quedar vacío' }, { status: 400 })
+    }
+    if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
+      return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
     }
 
     const status =

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
+import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -100,6 +101,9 @@ export async function POST(req: Request) {
 
     if (!name) {
       return NextResponse.json({ error: 'Poné un nombre al aula (por ejemplo "3° A turno mañana")' }, { status: 400 })
+    }
+    if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
+      return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
     }
 
     const programRows = await sql`
