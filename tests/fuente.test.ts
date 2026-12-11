@@ -61,12 +61,17 @@ describe('veredictos', () => {
     return f
   }
 
+  const anotarAhora = (nombre: string, regla: string, f: string) => {
+    const v = veredictos(nombre, regla)
+    v.anotar(f, v.medir(f))
+  }
+
   it('anotar → pasoYa true → cambiar el archivo → false', () => {
     const regla = archivoDe('regla-1.test.ts', 'const REGLA = /a/')
     const f = archivoDe('b.ts', 'uno')
     const v = veredictos('prueba-archivo', regla)
     expect(v.pasoYa(f)).toBe(false)
-    v.anotar(f)
+    v.anotar(f, v.medir(f))
     expect(v.pasoYa(f)).toBe(true)
     writeFileSync(f, 'dos!')
     expect(v.pasoYa(f)).toBe(false)
@@ -75,21 +80,31 @@ describe('veredictos', () => {
   it('cambiar la regla invalida los veredictos viejos', () => {
     const regla = archivoDe('regla-2.test.ts', 'const REGLA = /a/')
     const f = archivoDe('c.ts', 'uno')
-    veredictos('prueba-regla', regla).anotar(f)
+    anotarAhora('prueba-regla', regla, f)
     expect(veredictos('prueba-regla', regla).pasoYa(f)).toBe(true)
     writeFileSync(regla, 'const REGLA = /b/')
     expect(veredictos('prueba-regla', regla).pasoYa(f)).toBe(false)
-    veredictos('prueba-regla', regla).anotar(f)
+    anotarAhora('prueba-regla', regla, f)
     expect(veredictos('prueba-regla', regla).pasoYa(f)).toBe(true)
   })
 
   it('los veredictos también persisten en disco', async () => {
     const regla = archivoDe('regla-3.test.ts', 'const REGLA = /a/')
     const f = archivoDe('d.ts', 'uno')
-    veredictos('prueba-disco', regla).anotar(f)
+    anotarAhora('prueba-disco', regla, f)
     guardarCaches()
     vi.resetModules()
     const otra = await import('./lib/fuente')
     expect(otra.veredictos('prueba-disco', regla).pasoYa(f)).toBe(true)
+  })
+
+  it('si el archivo cambia entre medir y anotar, el veredicto queda atado a la versión que no se miró', () => {
+    const regla = archivoDe('regla-4.test.ts', 'const REGLA = /a/')
+    const f = archivoDe('e.ts', 'bien')
+    const v = veredictos('prueba-carrera', regla)
+    const firma = v.medir(f) // se mide antes de leer
+    writeFileSync(f, 'cambiado por otro proceso después de leer') // cambia mientras se revisaba
+    v.anotar(f, firma)
+    expect(v.pasoYa(f)).toBe(false)
   })
 })

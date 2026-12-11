@@ -96,9 +96,10 @@ describe('el repo no tiene caracteres de control', () => {
   it('ningún .ts, .tsx, .sql, .md, .css o .json tiene un byte de control', async () => {
     const sospechosos: string[] = []
     // LS242: abrir miles de archivos es lo lento. Uno que ya pasó, con el mismo tamaño y la misma fecha, no se vuelve a abrir.
-    const limpiosAhora: string[] = []
+    const limpiosAhora: [string, ReturnType<typeof yaLimpios.medir>][] = []
     for (const archivo of archivos()) {
-      if (yaLimpios.pasoYa(archivo)) continue
+      const firma = yaLimpios.medir(archivo) // antes de leer: si el archivo cambia mientras tanto, no queda anotado como limpio
+      if (yaLimpios.pasoYa(archivo, firma)) continue
       let bytes: Buffer
       try {
         bytes = readFileSync(archivo)
@@ -108,9 +109,9 @@ describe('el repo no tiene caracteres de control', () => {
       // LS42: casi ningún archivo tiene uno; una regex sobre el texto descarta rápido (latin1: un carácter por byte),
       // y solo el que sí lo tiene pasa por el recorrido byte a byte que da la línea.
       if (CON_CONTROL.test(bytes.toString('latin1'))) sospechosos.push(archivo)
-      else limpiosAhora.push(archivo)
+      else limpiosAhora.push([archivo, firma])
     }
-    for (const archivo of limpiosAhora) yaLimpios.anotar(archivo)
+    for (const [archivo, firma] of limpiosAhora) yaLimpios.anotar(archivo, firma)
     // LS77: los sospechosos se leen de nuevo; solo cuenta el que sigue igual.
     const leer = (archivo: string) => {
       try {
