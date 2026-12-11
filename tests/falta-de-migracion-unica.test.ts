@@ -18,7 +18,6 @@ const HELPER = 'lib/valvula-de-migracion.ts'
 const EXCEPCIONES: Record<string, string> = {
   'app/admin/planes/page.tsx': 'solo 42703: columna de la 037 (la tabla existe)',
   'app/api/quiz/history/route.ts': 'solo 42703: columna opcional de la consulta',
-  'app/api/student/assignments/[id]/route.ts': 'solo 42703: columna opcional de la consulta',
   'app/api/teacher/quizzes/[id]/route.ts': 'solo 42703: la columna `variante` (062) al copiar el cuestionario',
   'lib/a-reforzar-server.ts': 'solo 42703: resolved_at/resolved_by (031)',
   'lib/ai-usage.ts': 'solo 42703: columnas de la 049',
