@@ -73,3 +73,32 @@ describe('BL3 · decidirProxy y el tope de escrituras', () => {
     for (let i = 0; i < 400; i++) expect(decidirProxy(pedido('/api/user/profile', { user: { id: 'sin-metodo' } })).status).toBe(200)
   })
 })
+
+describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
+  const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
+  it.each([
+    '//api/teacher/quizzes',
+    '/api//teacher/quizzes',
+    '/API/teacher/quizzes',
+    '/api/%74eacher/quizzes',
+    '/api/teacher%2Fquizzes',
+    '/api/teacher/',
+    '/api/./teacher/quizzes',
+  ])('API %s: 403', (ruta) => {
+    expect(decidirProxy(pedido(ruta, alumno)).status).toBe(403)
+  })
+  it.each(['//teacher', '/Teacher/', '/%74eacher/materias', '/teacher/', '/./teacher'])('página %s: redirige a la portada', (ruta) => {
+    const r = decidirProxy(pedido(ruta, alumno))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/`)
+  })
+  it.each(['//admin', '/ADMIN/x', '/%61dmin', '/api//admin/x', '/api/%61dmin/x'])('admin %s con un no admin: no pasa', (ruta) => {
+    const r = decidirProxy(pedido(ruta, { user: { role: 'DOCENTE', email: 'nadie@x.com' } }))
+    const bloqueada = r.status === 404 || Boolean(r.headers.get('x-middleware-rewrite')?.endsWith('/_no-existe'))
+    expect(bloqueada).toBe(true)
+  })
+  it('una ruta común no se confunde', () => {
+    expect(decidirProxy(pedido('/api/teachers-guide', alumno)).status).toBe(200)
+    expect(decidirProxy(pedido('/teachershop', alumno)).status).toBe(200)
+  })
+})
