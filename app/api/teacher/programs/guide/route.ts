@@ -9,6 +9,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { guideRequestSchema } from '@/lib/guia-pedido'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
   NO_SE_PUDO_LEER,
@@ -37,17 +38,6 @@ const continuationSchema = z.object({
       topics: z.array(z.object({ name: z.string().min(1) })).min(1),
     })
   ).min(1),
-})
-
-const guideRequestSchema = z.object({
-  sourceFileName: z.string().min(1),
-  seedUnitName: z.string().min(1),
-  seedTopics: z.array(z.string().min(1)).min(2),
-  anchorUnitName: z.string().optional(),
-  rejectedUnitNames: z.array(z.string().min(1)).optional(),
-  rejectedTopicNames: z.array(z.string().min(1)).optional(),
-  guidanceNote: z.string().max(1000).optional(),
-  retryCount: z.number().int().min(0).max(12).optional(),
 })
 
 type ParsedProgram = z.infer<typeof continuationSchema>
@@ -402,7 +392,9 @@ export async function POST(req: Request) {
     if (bloqueo) return bloqueo
 
     const body = await req.json()
-    const payload = guideRequestSchema.parse(body)
+    const pedidoValido = guideRequestSchema.safeParse(body)
+    if (!pedidoValido.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+    const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
     const guidanceNote = payload.guidanceNote?.trim() || ''
