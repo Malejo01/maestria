@@ -1647,12 +1647,12 @@ export const BUZON = {
   tuMensaje: 'Tu mensaje',
 } as const
 
-/** O8: pulgar arriba / abajo del docente en cada pregunta. */
 /** LS195 · Las tablas de /admin/ai-usage que scrollean de costado son una región con nombre y se llegan con el teclado. */
 export const COSTO_DE_IA_TABLAS = {
   region: (titulo: string) => `Tabla: ${titulo}`,
 } as const
 
+/** O8: pulgar arriba / abajo del docente en cada pregunta. */
 export const VALORACIONES = {
   arriba: 'Está bien',
   abajo: 'Está mal',
