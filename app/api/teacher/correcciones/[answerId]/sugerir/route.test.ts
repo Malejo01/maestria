@@ -66,7 +66,7 @@ describe('POST /api/teacher/correcciones/[answerId]/sugerir', () => {
     m.ensayo = null
     const res = await sugerir('4')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('No encontrada')
+    expect((await res.json()).error).toBe('No encontramos esa respuesta.')
     expect(m.guard).not.toHaveBeenCalled()
     expect(m.guardar).not.toHaveBeenCalled()
   })

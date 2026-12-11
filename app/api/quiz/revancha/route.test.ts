@@ -62,9 +62,9 @@ describe('POST /api/quiz/revancha', () => {
     expect(m.generateText).not.toHaveBeenCalled()
   })
 
-  it('abre el uso en el cupo de feedback, con el nivel del pedido', async () => {
+  it('abre el uso en el cupo de feedback, con el nivel del pedido normalizado (LS280)', async () => {
     await pedir()
-    expect(m.guard).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'feedback', uso: 'revancha', nivel: 'primario' }))
+    expect(m.guard).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'feedback', uso: 'revancha', nivel: 'Primario' }))
   })
 
   it('camino feliz: una pregunta de opción múltiple y el uso se cierra con los tokens', async () => {
