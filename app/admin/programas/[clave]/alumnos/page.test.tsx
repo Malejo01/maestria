@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 
 import Pagina from './page'
 
-const params = Promise.resolve({ slug: 'abcdefg' })
+const params = Promise.resolve({ clave: 'abcdefg' })
 beforeEach(() => {
   admin.actual = { email: 'a@x' }
   obtenerPrograma.mockReset()

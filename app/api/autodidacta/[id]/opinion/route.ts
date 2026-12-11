@@ -43,6 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const r = await guardarOpinion(viewer.id, id, opinion)
     if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    if (r === 'no_corresponde') return NextResponse.json({ error: 'Todavía no corresponde esta encuesta' }, { status: 409 })
     if (r === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 072.' }, { status: 409 })
     return NextResponse.json({ ok: true, repetida: r === 'repetida' })
   } catch (error) {

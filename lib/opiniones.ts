@@ -117,6 +117,7 @@ export function opinionesACsv(filas: FilaDeOpinion[], decide: DecideNombre = NUN
   const cab = ['fecha', 'materia', 'momento', 'puntaje', 'recomendaria', 'comentario', 'alumno']
   const lineas = filas
     .filter((f) => !f.cerrada)
-    .map((f) => [f.fecha.slice(0, 10), f.materia, f.momento, f.puntaje, f.recomendaria, f.comentario, nombreVisible(f, decide)].map(celdaCsv).join(','))
-  return [cab.join(','), ...lineas].join('\r\n') + '\r\n'
+    .map((f) => [f.fecha.slice(0, 10), f.materia, f.momento, f.puntaje, f.recomendaria, f.comentario, nombreVisible(f, decide)].map(celdaCsv).join(';'))
+  // BOM y «;» para que Excel en es-AR lo abra con tildes y en columnas.
+  return '\uFEFF' + [cab.join(';'), ...lineas].join('\r\n') + '\r\n'
 }

@@ -76,3 +76,26 @@ describe('Encuesta (BR4)', () => {
     expect(screen.getByRole('heading', { name: '¿Te sirvió?' })).toBeTruthy()
   })
 })
+
+describe('Encuesta (BR4b)', () => {
+  it('al enviar, el foco pasa al «Gracias»', async () => {
+    render(<Encuesta materiaId={7} momento="post_examen" />)
+    await userEvent.click(await screen.findByRole('button', { name: '5 de 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    const gracias = await screen.findByText('Gracias por contarnos.')
+    await waitFor(() => expect(document.activeElement).toBe(gracias))
+  })
+  it('al cerrar, el foco pasa al aviso', async () => {
+    render(<Encuesta materiaId={7} momento="post_examen" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
+    const listo = await screen.findByText(/no te lo volvemos a preguntar/)
+    await waitFor(() => expect(document.activeElement).toBe(listo))
+  })
+  it('si el cierre no se pudo anotar, la tarjeta sigue con el error', async () => {
+    pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'POST' ? { error: 'x' } : { data: { pendiente: true } }))
+    render(<Encuesta materiaId={7} momento="post_examen" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
+    expect(screen.getByRole('heading', { name: '¿MaestrIA te ayudó a prepararte?' })).toBeTruthy()
+  })
+})

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { pedirJson } from '@/lib/pedir-json'
@@ -23,6 +23,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
   const [comentario, setComentario] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(false)
+  const aviso = useRef<HTMLParagraphElement>(null)
   const url = `/api/autodidacta/${materiaId}/opinion`
 
   useEffect(() => {
@@ -54,16 +55,25 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
   }
 
   async function cerrar() {
-    // Se cierra enseguida: si el aviso de cierre no llega, a lo sumo vuelve a aparecer otro día.
-    setEstado('cerrado')
-    await guardar({ cerrada: true })
+    const ok = await guardar({ cerrada: true })
+    // Si no se pudo anotar el cierre, la tarjeta sigue ahí con el error: no desaparece en silencio.
+    if (ok) setEstado('cerrado')
   }
+
+  // Al enviar o cerrar, la tarjeta desaparece: el foco pasa al aviso, que queda en su lugar.
+  useEffect(() => {
+    if (estado !== 'preguntando') aviso.current?.focus()
+  }, [estado])
 
   const textos = momento === 'segunda_practica' ? T.segundaPractica : T.postExamen
 
   return (
     <div role="status" className={className} data-encuesta={momento}>
-      {pendiente && estado === 'enviado' && <p className="cuerpo-s text-texto">{T.gracias}</p>}
+      {pendiente && estado !== 'preguntando' && (
+        <p ref={aviso} tabIndex={-1} className="cuerpo-s text-texto">
+          {estado === 'enviado' ? T.gracias : T.cerrada}
+        </p>
+      )}
       {pendiente && estado === 'preguntando' && (
         <section aria-labelledby={`${id}-titulo`} className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 id={`${id}-titulo`} className="titulo-m text-texto">
@@ -73,7 +83,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
             <legend className="nota text-texto-suave">{T.puntajeAyuda}</legend>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
-                <Boton key={n} variante={puntaje === n ? 'principal' : 'secundario'} aria-pressed={puntaje === n} aria-label={T.puntaje(n)} className="min-w-11" onClick={() => setPuntaje(n)}>
+                <Boton key={n} variante={puntaje === n ? 'principal' : 'secundario'} aria-pressed={puntaje === n} aria-label={T.puntaje(n)} className="min-h-11 min-w-11" onClick={() => setPuntaje(n)}>
                   {n}
                 </Boton>
               ))}
@@ -84,7 +94,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
               <legend className="cuerpo-s font-semibold text-texto">{T.segundaPractica.recomendarias}</legend>
               <div className="flex flex-wrap gap-2">
                 {RECOMENDARIA.map((r) => (
-                  <Boton key={r} variante={recomendaria === r ? 'principal' : 'secundario'} aria-pressed={recomendaria === r} onClick={() => setRecomendaria(r)}>
+                  <Boton key={r} className="min-h-11" variante={recomendaria === r ? 'principal' : 'secundario'} aria-pressed={recomendaria === r} onClick={() => setRecomendaria(r)}>
                     {T.segundaPractica.opciones[r]}
                   </Boton>
                 ))}

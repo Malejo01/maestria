@@ -59,3 +59,10 @@ describe('/api/autodidacta/[id]/opinion (BR4)', () => {
     expect((await post({ momento: 'post_examen', puntaje: 3 })).status).toBe(409)
   })
 })
+
+describe('/api/autodidacta/[id]/opinion: momento que no corresponde (BR4b)', () => {
+  it('un POST de un momento que todavía no llegó: 409', async () => {
+    guardarOpinion.mockResolvedValue('no_corresponde')
+    expect((await post({ momento: 'post_examen', cerrada: true })).status).toBe(409)
+  })
+})

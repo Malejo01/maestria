@@ -5738,6 +5738,7 @@ export const ENCUESTA = {
   enviar: 'Enviar',
   enviando: 'Enviando…',
   gracias: 'Gracias por contarnos.',
+  cerrada: 'Listo, no te lo volvemos a preguntar.',
   noSePudo: 'No se pudo guardar tu respuesta. Probá de nuevo.',
   puntajeAyuda: '1 es poco y 5 es mucho',
   puntaje: (n: number) => (n === 1 ? '1 de 5' : `${n} de 5`),
