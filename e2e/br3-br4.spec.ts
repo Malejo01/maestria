@@ -71,8 +71,9 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (!sql) return
-  await sql`DELETE FROM teacher_programs WHERE user_id IN (${ALUMNA1}, ${ALUMNA2})`.catch(() => {})
-  await sql`DELETE FROM users WHERE id IN (${ALUMNA1}, ${ALUMNA2})`.catch(() => {})
+  const patron = `${PREF}-%`
+  await sql`DELETE FROM teacher_programs WHERE user_id LIKE ${patron}`.catch(() => {})
+  await sql`DELETE FROM users WHERE id LIKE ${patron}`.catch(() => {})
   await sql`DELETE FROM programas_compartidos WHERE creado_por = ${PREF}`.catch(() => {})
 })
 
@@ -177,6 +178,25 @@ test('BR3/BR4 · el admin (1280 px) ve el detalle solo de quien comparte, el nom
   await expect(page.getByText(NOMBRE1)).toHaveCount(0)
   await page.goto('/admin/opiniones')
   await expect(page.getByText(NOMBRE1)).toHaveCount(0)
+})
+
+test('BR3b · con 3 o más que no aceptaron, los números vuelven a contar a todos', async ({ page }) => {
+  test.skip(!ADMIN_ID, 'Falta BR1_ADMIN_ID')
+  test.setTimeout(120_000)
+  // La alumna 1 vuelve a compartir; se suman 3 alumnas que no (con la 2, son 4 que no aceptaron: ya no se deduce nada).
+  await sql`UPDATE teacher_programs SET compartir_con_profe = TRUE, compartido_en = NOW(), retirado_en = NULL WHERE id = ${materia1}`
+  for (const i of [3, 4, 5]) await sembrarAlumna(`${PREF}-a${i}`, `Alumna ${i} BR3`, false, 0)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await entrarConId(page, ADMIN_ID)
+  await page.goto(`/admin/programas/${SLUG}/alumnos`)
+  await expect(page.getByRole('heading', { name: 'Cómo les va a los alumnos' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Entraron').locator('xpath=following-sibling::dd')).toHaveText('5')
+  await expect(page.getByText('Hicieron el diagnóstico', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText('5')
+  await expect(page.getByText('Practicaron 2 o más veces', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText('1')
+  await expect(page.getByText(/1 de 5 aceptaron compartir/)).toBeVisible()
+  await expect(page.getByText('Aceptaron compartir')).toHaveCount(0)
+  await expect(page.getByText(NOMBRE1)).toBeVisible()
+  await page.screenshot({ path: `${DIR}/06-admin-alumnos-n-grande-1280.png`, fullPage: true })
 })
 
 test('BR3/BR4 · quien no es admin recibe 404 en la vista de alumnos y en las opiniones', async ({ page }) => {
