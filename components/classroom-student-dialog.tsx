@@ -121,7 +121,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             {student?.isVerified ? (
               <BadgeCheck className="w-4 h-4 text-logrado" aria-label="Cuenta verificada" />
             ) : (
-              <Badge variant="outline" className="h-5 nota px-1.5">
+              <Badge variant="outline" className="h-5 text-[10px] px-1.5">
                 Entró con su nombre
               </Badge>
             )}
@@ -241,7 +241,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                       {typeof tip.id === 'number' && (
                         <Boton
                           variante="secundario"
-                          className="mt-1 min-h-11 px-2 nota"
+                          className="mt-1 min-h-11 px-2 text-xs"
                           disabled={marcando === tip.id}
                           onClick={() => void marcar(tip, !tip.resolved)}
                         >

@@ -236,10 +236,10 @@ export function ExplanationModal({
           a 390 px el diálogo medía el ancho entero corrido 16 px, con el borde
           derecho y la X fuera de la pantalla. El primitivo ya limita a
           `sm:max-w-lg`. */}
-      <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-3xl p-5 sm:p-6 border-2 border-accion-tenue-borde">
+      <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-lg p-5 sm:p-6 border-2 border-accion-tenue-borde">
         <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="flex items-center gap-2.5 titulo-m font-bold text-texto">
-            <div className="w-9 h-9 rounded-xl bg-accion-tenue flex items-center justify-center text-accion shrink-0">
+          <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-texto">
+            <div className="w-9 h-9 rounded-lg bg-accion-tenue flex items-center justify-center text-accion shrink-0">
               {revanchaState === 'active' || revanchaState === 'success' ? (
                 <Zap className="w-5 h-5 text-flojo fill-flojo" />
               ) : (
@@ -250,7 +250,7 @@ export function ExplanationModal({
               ? 'Modo revancha inmediata'
               : 'Tutoría Pedagógica IA'}
           </DialogTitle>
-          <DialogDescription className="nota text-texto-suave">
+          <DialogDescription className="text-xs text-texto-suave">
             {revanchaState === 'active'
               ? 'Demostrá que superaste esta duda con una pregunta nueva'
               : revanchaState === 'success'
@@ -263,7 +263,7 @@ export function ExplanationModal({
         {revanchaState === 'idle' && (
           <div className="min-w-0 space-y-5 mt-3">
             {/* Question Recap */}
-            <div className="p-4 bg-superficie-base rounded-2xl border border-borde">
+            <div className="p-4 bg-superficie-base rounded-lg border border-borde">
               <p className="etiqueta text-texto-suave uppercase mb-1.5">Pregunta:</p>
               <div className="cuerpo-s font-semibold text-texto">
                 <LaTeXRenderer content={question} />
@@ -273,7 +273,7 @@ export function ExplanationModal({
             {/* Answers Comparison */}
             <div className="grid gap-3 sm:grid-cols-2">
               {/* User Answer */}
-              <div className="p-3.5 bg-flojo-fondo rounded-2xl border border-flojo space-y-1">
+              <div className="p-3.5 bg-flojo-fondo rounded-lg border border-flojo space-y-1">
                 <div className="flex items-center gap-1.5 etiqueta text-texto uppercase">
                   <XCircle className="w-4 h-4 shrink-0 text-flojo" />
                   <span>Tu respuesta</span>
@@ -284,7 +284,7 @@ export function ExplanationModal({
               </div>
 
               {/* Correct Answer */}
-              <div className="p-3.5 bg-logrado-fondo rounded-2xl border border-logrado space-y-1">
+              <div className="p-3.5 bg-logrado-fondo rounded-lg border border-logrado space-y-1">
                 <div className="flex items-center gap-1.5 etiqueta text-texto uppercase">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-logrado" />
                   <span>Respuesta correcta</span>
@@ -297,8 +297,8 @@ export function ExplanationModal({
 
             {/* Step by Step Explanation */}
             {isLoadingExplanation ? (
-              <div className="p-6 rounded-2xl bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-accion-tenue flex items-center justify-center text-accion">
+              <div className="p-6 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde flex flex-col items-center justify-center text-center space-y-3">
+                <div className="w-12 h-12 rounded-lg bg-accion-tenue flex items-center justify-center text-accion">
                   <Cargando className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -311,7 +311,7 @@ export function ExplanationModal({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-superficie-tarjeta border-2 border-accion-tenue-borde space-y-3">
+              <div className="p-4 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde space-y-3">
                 <div className="flex items-center gap-2 cuerpo-s font-bold text-accion">
                   <Sparkles className="w-4 h-4" />
                   <span>Explicación de MaestrIA:</span>
@@ -326,7 +326,7 @@ export function ExplanationModal({
               {allowRevancha && (
                 <Button
                   onClick={handleStartRevancha}
-                  className="w-full h-auto min-h-11 whitespace-normal py-3 rounded-2xl bg-flojo text-texto-sobre-accion font-bold cuerpo transition-all gap-2"
+                  className="w-full h-auto min-h-11 whitespace-normal py-3 rounded-lg bg-flojo text-texto-sobre-accion font-bold text-base transition-all gap-2"
                 >
                   <Zap className="w-5 h-5 fill-texto-sobre-accion" />
                   Tomarme la revancha (1 pregunta nueva)
@@ -336,7 +336,7 @@ export function ExplanationModal({
               <Button
                 variant="ghost"
                 onClick={handleCloseAll}
-                className="w-full h-11 rounded-xl nota font-semibold text-texto-suave hover:text-texto"
+                className="w-full h-11 rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
               >
                 Entendido, seguir
               </Button>
@@ -358,7 +358,7 @@ export function ExplanationModal({
         {/* ── MODE: ACTIVE REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'active' && revanchaQuestion && (
           <div className="space-y-5 mt-3 fade-in-50">
-            <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-2xl">
+            <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-lg">
               <p className="nota font-bold text-flojo uppercase tracking-wider mb-1">
                 Desafío de Revancha · {revanchaQuestion.topicName}
               </p>
@@ -372,14 +372,14 @@ export function ExplanationModal({
                 <button
                   key={idx}
                   onClick={() => setSelectedOpt(idx)}
-                  className={`w-full p-4 rounded-2xl border-2 text-left transition-all font-medium cuerpo-s flex items-center justify-between ${
+                  className={`w-full p-4 rounded-lg border-2 text-left transition-all font-medium cuerpo-s flex items-center justify-between ${
                     selectedOpt === idx
                       ? 'border-flojo bg-flojo-fondo text-texto font-bold '
                       : 'border-borde bg-superficie-tarjeta hover:border-flojo text-texto'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className={`w-7 h-7 rounded-xl flex items-center justify-center nota font-bold ${
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center nota font-bold ${
                       selectedOpt === idx ? 'bg-flojo text-texto-sobre-accion' : 'bg-superficie-base text-texto-suave'
                     }`}>
                       {String.fromCharCode(65 + idx)}
@@ -393,7 +393,7 @@ export function ExplanationModal({
             <Button
               onClick={handleVerifyRevancha}
               disabled={selectedOpt === null}
-              className="w-full min-h-11 rounded-2xl bg-flojo text-texto-sobre-accion font-bold cuerpo transition-all disabled:opacity-40"
+              className="w-full min-h-11 rounded-lg bg-flojo text-texto-sobre-accion font-bold text-base transition-all disabled:opacity-40"
             >
               Verificar Revancha
             </Button>
@@ -403,12 +403,12 @@ export function ExplanationModal({
         {/* ── MODE: SUCCESS ────────────────────────────────────────────────────── */}
         {revanchaState === 'success' && (
           <div className="py-8 text-center space-y-5 zoom-in-95">
-            <div className="w-16 h-16 rounded-3xl bg-logrado-fondo text-logrado flex items-center justify-center mx-auto border-2 border-logrado">
+            <div className="w-16 h-16 rounded-lg bg-logrado-fondo text-logrado flex items-center justify-center mx-auto border-2 border-logrado">
               <Award className="w-9 h-9" />
             </div>
 
             <div className="space-y-2">
-              <h3 className="titulo-l font-black text-logrado">
+              <h3 className="titulo-l text-logrado">
                 Lo superaste
               </h3>
               <p className="cuerpo-s font-semibold text-texto max-w-sm mx-auto">
@@ -417,14 +417,14 @@ export function ExplanationModal({
             </div>
 
             {revanchaQuestion?.explanation && (
-              <div className="p-4 bg-logrado-fondo border border-logrado rounded-2xl nota text-texto text-left">
+              <div className="p-4 bg-logrado-fondo border border-logrado rounded-lg nota text-texto text-left">
                 <ExplicacionMarkdown content={revanchaQuestion.explanation} tamano="compacto" />
               </div>
             )}
 
             <Button
               onClick={handleCloseAll}
-              className="w-full min-h-11 rounded-2xl bg-logrado text-texto-sobre-accion font-bold cuerpo transition-all"
+              className="w-full min-h-11 rounded-lg bg-logrado text-texto-sobre-accion font-bold text-base transition-all"
             >
               Volver al cuestionario
             </Button>
@@ -434,18 +434,18 @@ export function ExplanationModal({
         {/* ── MODE: FAILED REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'failed' && (
           <div className="py-6 text-center space-y-4 fade-in-50">
-            <div className="w-12 h-12 rounded-2xl bg-flojo-fondo flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-lg bg-flojo-fondo flex items-center justify-center mx-auto">
               <XCircle className="w-7 h-7 text-flojo" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-texto">Estuviste muy cerca</h3>
+              <h3 className="titulo-m text-texto">Estuviste muy cerca</h3>
               <p className="nota text-texto-suave max-w-xs mx-auto">
                 Guardamos este tema en tus tips, dentro de Mi progreso, para que lo repases cuando quieras.
               </p>
             </div>
             <Button
               onClick={handleCloseAll}
-              className="w-full h-12 rounded-xl bg-accion text-texto-sobre-accion font-bold cuerpo-s hover:bg-accion-hover transition-all"
+              className="w-full h-12 rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
             >
               Entendido, seguir
             </Button>
