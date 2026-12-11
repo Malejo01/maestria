@@ -55,6 +55,8 @@ export interface FiltrosDelBanco {
   valoracion?: Valoracion | null
   /** AP3: sólo las que se guardaron en el banco. */
   soloGuardadas?: boolean
+  /** BO5: sólo estas (las que el Banco manda a Armar). Una lista vacía no deja pasar ninguna. */
+  claves?: readonly string[]
 }
 
 /** Las unidades de cada materia: id o nombre del tema → nombre de la unidad. */
@@ -142,6 +144,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       pregunta: p,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
     }
+    if (filtros.claves && !filtros.claves.includes(item.clave)) continue
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
     if (filtros.unidad && item.unidad !== filtros.unidad) continue
     if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue

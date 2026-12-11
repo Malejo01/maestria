@@ -40,7 +40,9 @@ vi.mock('@/components/docente/revision-en-vivo', () => ({
     return <p>revisión abierta</p>
   },
 }))
-vi.mock('@/components/docente/banco-de-preguntas', () => ({ ElegirDelBanco: () => <button data-sumar-del-banco>Sumar del banco</button> }))
+vi.mock('@/components/docente/banco-de-preguntas', () => ({
+  ElegirDelBanco: ({ elegidas }: { elegidas: Map<string, unknown> }) => <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>,
+}))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(tienda.query) }))
 vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
 vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () => null }))
@@ -213,5 +215,59 @@ describe('SubjectContent · LS76 · buscar la materia antes de crearla', () => {
     fetchMock.mockResolvedValue(respuesta(true, { programs: [{ id: 9, subjectName: 'física' }] }))
     await expect(resolverMateria()).resolves.toBe(9)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
+  const delBanco = (clave: string, texto: string) => ({ clave, quizId: 1, indice: 0, materiaId: 5, materia: 'Física', tema: 'Tema 1', tipo: 'multiple_choice', pregunta: { type: 'multiple_choice', question: texto, options: ['a', 'b'], correctAnswer: 0 } })
+  afterEach(() => {
+    tienda.query = ''
+  })
+  it('con banco=1 y preguntas=, las pide al servidor (de esa materia, con esas claves) y quedan elegidas', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    await waitFor(() => expect(screen.getByText('Del banco: 2')).toBeTruthy())
+    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/teacher/banco?materia=5&claves=1%3A0%2Cg%3A5')
+    expect(screen.getByText('Cargamos 2 preguntas de tu banco. Podés generar más o mandarlas así.')).toBeTruthy()
+  })
+  it('al generar, las elegidas van tal cual en la tarea', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 2')
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: Record<string, unknown> } }
+    expect((fuente.cuerpo as { questionCount?: number }).questionCount).toBe(3)
+    expect(String((fuente.cuerpo.previousQuestions as { question: string }[])?.[0]?.question)).toBe('Una')
+  })
+  it('si llegan menos de las pedidas, lo dice', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=2:2'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText('Cargamos 1 de las 2 preguntas que elegiste: las otras ya no están en tu banco.')
+  })
+  it('si el pedido falla, avisa con un alerta y no deja nada elegido', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0'
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) })
+    render(<SubjectContent subject={subject} />)
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain('No pudimos traer las preguntas de tu banco')
+    expect(screen.queryByText(/^Del banco: \d/)).toBeNull()
+  })
+  it('sin banco=1, con claves inválidas o un alumno: no pide nada', async () => {
+    tienda.query = 'armar=1&preguntas=1:0'
+    render(<SubjectContent subject={subject} />)
+    cleanup()
+    tienda.query = 'armar=1&banco=1&preguntas=%27%3BDROP&preguntas=x'
+    render(<SubjectContent subject={subject} />)
+    cleanup()
+    tienda.rol = 'ALUMNO'
+    tienda.query = 'armar=1&banco=1&preguntas=1:0'
+    render(<SubjectContent subject={subject} />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -89,12 +89,18 @@ export function ListaDelBanco({
   fijos = {},
   elegidas,
   onElegir,
+  conAcciones = !onElegir,
+  onFiltros,
 }: {
   inicial?: Partial<FiltrosEnPantalla>
   /** Filtros que no se muestran (por ejemplo, la materia de la tarea). */
   fijos?: Partial<FiltrosEnPantalla> & { temas?: string[] }
   elegidas?: Map<string, PreguntaDelBanco>
   onElegir?: (p: PreguntaDelBanco, elegida: boolean) => void
+  /** BO5 · En el Banco las casillas conviven con «Editar» y «Sacar del banco» de las guardadas; en el diálogo de Armar no. */
+  conAcciones?: boolean
+  /** BO5 · Avisa los filtros que quedan puestos (el Banco necesita saber si hay una materia elegida). */
+  onFiltros?: (f: FiltrosEnPantalla) => void
 }) {
   const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
   // AP3: editar o sacar una guardada vuelve a leer el banco.
@@ -140,7 +146,9 @@ export function ListaDelBanco({
   const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
     setAviso('')
     // Al cambiar la materia o la unidad, lo que dependía de ellas se limpia.
-    setF((x) => ({ ...x, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }))
+    const siguiente = { ...f, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }
+    setF(siguiente)
+    onFiltros?.(siguiente)
   }
   const facetas = datos?.facetas
   // BM2c: una unidad o un tema que llegó por la URL y no está entre las opciones se limpia.
@@ -206,7 +214,7 @@ export function ListaDelBanco({
           titulo={T.sinPreguntas.titulo}
           detalle={T.sinPreguntas.detalle}
           accion={
-            !onElegir && (
+            conAcciones && (
               <Boton asChild>
                 <Link href="/teacher?seccion=tareas">{T.sinPreguntas.armar}</Link>
               </Boton>
@@ -218,7 +226,11 @@ export function ListaDelBanco({
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
           accion={
-            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' })}>
+            <Boton variante="secundario" onClick={() => {
+              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' }
+              setF(limpios)
+              onFiltros?.(limpios)
+            }}>
               {T.vacio.limpiar}
             </Boton>
           }
@@ -256,7 +268,7 @@ export function ListaDelBanco({
               ) : (
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
-              {!onElegir && p.guardadaId !== undefined && (
+              {conAcciones && p.guardadaId !== undefined && (
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   {sacando === p.guardadaId ? (
                     <>

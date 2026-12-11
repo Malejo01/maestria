@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerBanco } from '@/lib/banco-server'
+import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
 import { QUESTION_TYPE_VALUES } from '@/lib/quiz-generation'
 import type { QuestionType } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic'
 /**
  * Ronda W · W1 — GET /api/teacher/banco?texto=&materia=&unidad=&tema=&tipo=&valoracion=
  * Las preguntas del banco del docente, filtradas, y lo que se puede elegir en cada filtro.
+ * BO5: `&claves=12:3,g:5` devuelve sólo esas (Armar las vuelve a pedir al llegar del Banco). Siempre se lee el banco de
+ * quien pide: una clave de otro docente no existe en el suyo y no vuelve.
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
@@ -18,6 +21,7 @@ export async function GET(req: Request) {
   const tipo = q.get('tipo')
   const valoracion = q.get('valoracion')
   const materia = Number(q.get('materia'))
+  const claves = q.get('claves')
   try {
     return NextResponse.json(
       await leerBanco(teacher.id, {
@@ -27,6 +31,7 @@ export async function GET(req: Request) {
         tema: q.get('tema') || null,
         tipo: tipo && (QUESTION_TYPE_VALUES as readonly string[]).includes(tipo) ? (tipo as QuestionType) : null,
         soloGuardadas: q.get('guardadas') === '1',
+        ...(claves !== null ? { claves: clavesDeLaUrl(claves.split(',')) } : {}),
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
       }),
     )

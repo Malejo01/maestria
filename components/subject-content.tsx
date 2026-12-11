@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,7 @@ import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
+import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -152,7 +153,30 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   )
   const esDocente = userProfile?.role === 'DOCENTE'
   // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
-  const sumarDesdeElBanco = useSearchParams()?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
+  const parametrosDeLaUrl = useSearchParams()
+  const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
+  // BO5: `&preguntas=` (una por parámetro) llega del Banco: se vuelven a pedir al servidor (sólo devuelve las del banco de la docente) y quedan elegidas.
+  const clavesDelBanco = clavesDeLaUrl(parametrosDeLaUrl?.getAll('preguntas') ?? []).join(',')
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
+  const clavesYaCargadas = useRef('')
+  useEffect(() => {
+    if (!sumarDesdeElBanco || !clavesDelBanco) return
+    const huella = `${subject.programId}|${clavesDelBanco}`
+    if (clavesYaCargadas.current === huella) return
+    clavesYaCargadas.current = huella
+    const pedidas = clavesDelBanco.split(',').length
+    void pedirJson<{ preguntas?: PreguntaDelBanco[] }>(`/api/teacher/banco?materia=${encodeURIComponent(String(subject.programId))}&claves=${encodeURIComponent(clavesDelBanco)}`).then((res) => {
+      const llegaron = 'error' in res ? [] : (res.data.preguntas ?? [])
+      if (llegaron.length === 0) {
+        setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
+        return
+      }
+      setBancoElegidas(new Map(llegaron.map((p) => [p.clave, p])))
+      // La cantidad de la tarea alcanza al menos para las elegidas: «mandar así» es llevarla a esa cantidad; para generar más se sube.
+      setQuestionCountValue(String(Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))))
+      setAvisoDelBanco({ texto: llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : BANCO_T.llegaron(llegaron.length), falla: false })
+    })
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -595,6 +619,11 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
           <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
+          {avisoDelBanco && (
+            <p className={cn('cuerpo-s basis-full', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
+              {avisoDelBanco.texto}
+            </p>
+          )}
         </div>
       )}
 
