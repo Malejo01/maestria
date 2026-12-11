@@ -5902,6 +5902,8 @@ export const OPINIONES_ADMIN = {
   noSePudo: 'No se pudieron leer las opiniones.',
   ninguna: 'Todavía no hay opiniones.',
   exportar: 'Exportar CSV',
+  /** BR10 · punto 22: el CSV tampoco lleva el nombre de quien no aceptó (`opinionesACsv` usa `nombreVisible`). */
+  csvSinNombre: 'El archivo tampoco lleva nombre si la persona no aceptó compartir.',
   porPregunta: 'Promedio por pregunta',
   preguntaSirvio: '¿Te sirvió? (después de la 2.ª práctica)',
   preguntaAyudo: '¿MaestrIA te ayudó a prepararte? (después del examen)',
@@ -5909,8 +5911,12 @@ export const OPINIONES_ADMIN = {
   recomendaria: '¿La recomendarías a un compañero?',
   recomendariaOpciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
   porMateria: 'Promedio por materia',
-  columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas' },
+  columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas (en total)' },
   pocasRespuestas: 'Con menos de 3 respuestas no mostramos el promedio.',
+  /** BR10 · punto 21: cada promedio dice cuántas personas lo contestaron. */
+  conRespuestas: (promedio: string, n: number) => `${promedio} · ${n === 1 ? '1 respuesta' : `${n} respuestas`}`,
+  pocasPorPregunta: (n: number) => `Pocas respuestas (${n})`,
+  totalRecomendaria: (n: number) => (n === 1 ? 'En total: 1 respuesta' : `En total: ${n} respuestas`),
   comentarios: 'Comentarios',
   sinComentarios: 'Nadie dejó comentarios todavía.',
   anonimo: 'Sin nombre',
@@ -5951,10 +5957,12 @@ export const ALUMNOS_DEL_PROGRAMA = {
   ninguno: 'Todavía nadie aceptó compartir su progreso.',
   faltaMigracion: 'Falta correr la migración 071 para ver a los alumnos.',
   sinNombre: 'Sin nombre',
-  columnas: { examen: 'Examen', practicas: 'Prácticas y TP', progreso: 'Progreso', ultimoUso: 'Último uso', comoTeFue: '¿Cómo te fue?' },
+  columnas: { examen: 'Examen', practicas: 'Prácticas y trabajos prácticos', progreso: 'Progreso', ultimoUso: 'Último uso', resultado: 'Resultado del examen' },
   sinFecha: 'Sin fecha',
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
-  comoTeFueValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta' },
+  resultadoValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
+  /** BR10 · punto 20: «Rindieron» cuenta a todos, el detalle solo a quienes aceptaron. */
+  rindieronAclaracion: '«Rindieron» cuenta a todos; el detalle de abajo solo muestra a quienes aceptaron compartir.',
   sinDato: '—',
 } as const
 

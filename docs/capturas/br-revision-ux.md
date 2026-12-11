@@ -129,3 +129,25 @@ Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, 
 - En qué momento se aplica el código de descuento (4).
 - Si «Todavía no rendí» vuelve a mostrar el cartel del pase (6).
 - Los estados oscuros de `br7` no los miré.
+
+---
+
+## Textos nuevos para aprobar (BR10)
+
+Puntos 19, 20, 21, 22, 26 y 27. Los textos están en `lib/textos.ts` (`ALUMNOS_DEL_PROGRAMA` y `OPINIONES_ADMIN`).
+
+| Punto | Dónde | Antes | Ahora |
+|---|---|---|---|
+| 19 | Detalle de cada alumno | `¿Cómo te fue?: —` | `Resultado del examen: Todavía no rindió` (los otros valores siguen: `Aprobó`, `Sin respuesta`) |
+| 20 | Bajo las tarjetas de números, cuando se cuenta a todos y alguien rindió | (nada) | `«Rindieron» cuenta a todos; el detalle de abajo solo muestra a quienes aceptaron compartir.` |
+| 21 | Promedio de «¿Te sirvió?» y de «¿Te ayudó?» | `3,0` | `3,3 · 3 respuestas`; con menos de 3: `Pocas respuestas (1)` y no se muestra el promedio |
+| 21 | Debajo de «Sí · Tal vez · No» | (nada) | `En total: 3 respuestas` |
+| 21 | Columna de la tabla por materia | `Respuestas` | `Respuestas (en total)` |
+| 22 | Debajo de «Exportar CSV» | (nada) | `El archivo tampoco lleva nombre si la persona no aceptó compartir.` |
+| 26 | Detalle de cada alumno | `Prácticas y TP: 3` | `Prácticas y trabajos prácticos: 3` |
+| 27 | Progreso de cada alumno | Una línea: `Unidad 1: Bien · El aula (Bien), …` | Una lista por unidad con el nivel como etiqueta y los temas debajo; primero las unidades flojas (Flojo, Regular, Bien, Sin datos). Los textos de los niveles no cambian. |
+
+Notas:
+- El punto 19 pedía también «No aprobó», pero el dato no existe: hoy el sistema solo distingue «Aprobó» (materia archivada), «Sin respuesta» (la fecha pasó) y «Todavía no rindió». No lo inventé.
+- El punto 19 pedía el mismo criterio para el CSV; el CSV de `/admin/opiniones` no tiene esa columna, así que no hay nada que cambiar.
+- Punto 21: la regla de mínimo 3 ya existía por materia (`MINIMO_PARA_PROMEDIO`). Se aplicó la misma cifra al promedio por pregunta, que antes se mostraba con cualquier cantidad.
