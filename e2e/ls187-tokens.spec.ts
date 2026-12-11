@@ -32,7 +32,9 @@ const MODOS = ['claro', 'oscuro'] as const
 const ANCHOS = [390, 1280] as const
 interface Hallazgo { pantalla: string; ancho: number; modo: string; prioridad: 'P1' | 'P2' | 'P3'; tipo: string; detalle: string }
 const hallazgos: Hallazgo[] = []
-const notas: string[] = []
+const notas: string[] = [
+  'LS175 (selector de temario de /practicar) ya estaba en loop4 cuando se sacó «antes»: en esa fase esa pantalla ya muestra el «después».',
+]
 const pedidosDeIa: string[] = []
 const PRIORIDAD: Record<string, 'P1' | 'P2' | 'P3'> = { critical: 'P1', serious: 'P1', moderate: 'P2', minor: 'P3' }
 
