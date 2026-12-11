@@ -107,7 +107,7 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
     cuerpoDelCheckout = JSON.parse(ruta.request().postData() ?? '{}')
     return ruta.fulfill({ status: 409, json: { error: 'simulado: no se paga' } })
   })
-  await page.goto(`/precios/pagar?plan=pase_alumno&materia=${materia}`)
+  await page.goto(`/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materia}`)
   const declaracion = page.getByRole('checkbox', { name: 'Soy mayor de 18 o un adulto responsable paga.' })
   await expect(declaracion).toBeVisible({ timeout: 60_000 })
   const pagar = page.getByRole('button', { name: 'Pagar con Mercado Pago' })

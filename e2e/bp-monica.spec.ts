@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser } from '@playwright/test'
 import { IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
-import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream } from './ar1-ayudas'
+import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream, sinPrimeraVez } from './ar1-ayudas'
 import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
 
 /**
@@ -11,7 +11,8 @@ import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
  *   BP_IA_REAL=1 npx playwright test e2e/bp-monica.spec.ts --workers=1 --reporter=line
  *
  * DEPENDE de BO5 (casillas del Banco, «Armar tarea con estas (N)», URL a Armar): hasta que esté mergeada en la rama que sirve :3000,
- * el segundo test falla. El tramo de BO3 está como `test.fixme` hasta que BO3 esté mergeada.
+ * el primer test falla. El segundo (BO3) depende de las pantallas de `bo/bo3-cortas-revisadas` y de la migración 070 (sin ella la
+ * corrección de la IA se ve «sin motivo», pero el recorrido anda). La corrección de la IA se siembra por SQL: no gasta IA.
  *
  * Datos: una docente `stg-bp-monica-<sufijo>` (plan pago, particular), su materia, un alumno y una tarea con 6 preguntas escritas
  * a mano para el Banco; todo se borra al final. Medidas: `docs/capturas/bp/monica/medidas.json`.
@@ -22,6 +23,7 @@ const DOCENTE_ID = `stg-bp-monica-${SUFIJO}`
 const MATERIA = `${PREFIJO} BP Geografía ${SUFIJO}`
 const ALUMNO = `Julieta Prueba BP ${SUFIJO}`
 const CANTIDAD = 5
+const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const TEMAS = [{ id: 't1', name: 'Relieve de América' }, { id: 't2', name: 'Clima de América' }]
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
@@ -99,6 +101,20 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
     await page.getByRole('radio', { name: MODO_PRACTICO }).click()
+    // BO4 · El primer toque sobre otro tipo reemplaza al de defecto (Opción múltiple); el segundo suma; el tercero quita. Termina como empezó.
+    await page.getByRole('button', { name: 'Cambiar', exact: true }).click()
+    const tipo = (nombre: RegExp) => page.getByRole('button', { name: nombre })
+    await tipo(/Verdadero o falso/).click()
+    await expect(tipo(/Verdadero o falso/)).toHaveAttribute('aria-pressed', 'true')
+    await expect(tipo(/Opción múltiple/)).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('[data-aviso-de-reemplazo]')).toContainText(/Elegiste Verdadero o falso\. Sacamos Opción múltiple/)
+    await foto('02a-tipos-primer-toque')
+    await tipo(/Opción múltiple/).click()
+    await expect(tipo(/Opción múltiple/)).toHaveAttribute('aria-pressed', 'true')
+    await expect(tipo(/Verdadero o falso/)).toHaveAttribute('aria-pressed', 'true')
+    await tipo(/Verdadero o falso/).click()
+    await expect(tipo(/Verdadero o falso/)).toHaveAttribute('aria-pressed', 'false')
+    await page.getByRole('button', { name: 'Listo', exact: true }).click()
     await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(CANTIDAD))
     t = Date.now()
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
@@ -164,11 +180,131 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
 })
 
 /**
- * BO3 · Corregir una respuesta corta que corrigió la IA. Falta que BO3 esté mergeada. Cuando lo esté:
- *   1. el alumno responde una respuesta corta de la tarea y la IA la corrige (real);
- *   2. «Hoy» avisa que hay respuestas para revisar (BM2a) y lleva a la tarea → «Respuestas para revisar»;
- *   3. en la respuesta se ve la corrección de la IA con su motivo, y Bien / Mal / Parcial con una nota opcional;
- *   4. al cambiarla, el intento, el informe y «Cómo le va en cada tema» se recalculan, y el alumno ve «Revisada por tu profe».
- * Los selectores se escriben contra el componente real de BO3 cuando esté.
+ * BO3 · Corregir una respuesta corta que la IA dio por mala (390 px). Datos: una docente `stg-bp-monica-bo3-<sufijo>`, su materia, su
+ * grupo, una tarea con una respuesta corta y un alumno invitado con su intento sembrado por SQL (con lo que «dijo la IA» en el
+ * payload: lo que se prueba es la pantalla de la docente y lo que ve el alumno, no la corrección de la IA).
+ *   1. «Hoy» avisa «1 respuesta corta para revisar.» y lleva a Corregir respuestas;
+ *   2. la tarjeta muestra lo que escribió el alumno, lo que dijo la IA y su motivo; la docente elige Parcial y deja una nota;
+ *   3. «Listo: el intento de … quedó en 10 sobre 10.» y el intento queda recalculado (base);
+ *   4. el alumno ve «Revisada por tu profe: Parcial» y la nota en su historial.
  */
-test.fixme('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async () => {})
+const DOCENTE_BO3 = `stg-bp-monica-bo3-${SUFIJO}`
+const MATERIA_BO3 = `${PREFIJO} BP Historia ${SUFIJO}`
+const CURSO_BO3 = `${PREFIJO} BP 2.º A ${SUFIJO}`
+const NOMBRE_BO3 = 'Julieta Prueba BP'
+const NOTA_BO3 = 'Casi: te faltó nombrar el año.'
+
+async function alumnoConSesion(browser: Browser, codigo: string) {
+  const contexto = await browser.newContext({ viewport: VIEWPORT, baseURL: BASE })
+  await sinPrimeraVez(contexto)
+  const unido = await contexto.request.post('/api/classrooms/join', { data: { code: codigo, displayName: NOMBRE_BO3 } })
+  expect(unido.ok(), await unido.text()).toBe(true)
+  const id = ((await (await contexto.request.get('/api/student/viewer')).json()) as { id: string }).id
+  return { contexto, id }
+}
+
+test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async ({ page, browser }) => {
+  test.setTimeout(300_000)
+  const sql = await sqlDeStaging()
+  const { consola, cincoXX } = vigilar(page)
+  const medidas: Record<string, unknown> = { persona: 'Mónica', tramo: 'BO3', ancho: VIEWPORT.width }
+  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/monica/${nombre}-390.png` })
+  let alumno: Awaited<ReturnType<typeof alumnoConSesion>> | null = null
+
+  try {
+    await crearDocente(sql, { id: DOCENTE_BO3, nombre: 'Docente Prueba BP Mónica', modalidad: 'particular', planPago: true, nivelPlan: 3 })
+    await entrarDocente(page, DOCENTE_BO3)
+
+    const materia = await page.request.post('/api/teacher/programs', {
+      data: {
+        subjectName: MATERIA_BO3,
+        units: [{ id: 'u1', name: 'Unidad 1: Independencia', topics: [{ id: 't1', name: 'Revolución de Mayo' }] }],
+        pedagogyProfile: { level: 'Secundario', degree: 'Secundaria', academicYear: '2do Año', complexity: 'media', assessmentStyle: 'Ejercicios y problemas.', methodology: 'Clases con fuentes y casos.' },
+        nivel: 'Secundario',
+        grado: '2do Año',
+        createdFrom: 'manual',
+      },
+    })
+    expect(materia.ok(), await materia.text()).toBe(true)
+    const programaId = ((await materia.json()) as { program: { id: number } }).program.id
+    const consigna = `${PREFIJO} BP: ¿En qué año fue la Revolución de Mayo?`
+    const tarea = await page.request.post('/api/teacher/quizzes', {
+      data: {
+        teacherProgramId: programaId,
+        title: `${PREFIJO} BP Tarea corta ${SUFIJO}`,
+        subjectName: MATERIA_BO3,
+        mode: 'teorico',
+        status: 'saved',
+        selectedTopics: [{ id: 't1', name: 'Revolución de Mayo' }],
+        questionCount: 1,
+        questions: [{ id: 'bp-corta-1', type: 'short_answer', topic: 't1', topicName: 'Revolución de Mayo', question: consigna, acceptedAnswers: ['1810'], explanation: 'Fue en 1810.' }],
+      },
+    })
+    expect(tarea.ok(), await tarea.text()).toBe(true)
+    const aula = await page.request.post('/api/teacher/classrooms', { data: { teacherProgramId: programaId, name: CURSO_BO3 } })
+    expect(aula.ok(), await aula.text()).toBe(true)
+    const { id: grupoId, join_code: codigo } = ((await aula.json()) as { classroom: { id: number; join_code: string } }).classroom
+    alumno = await alumnoConSesion(browser, codigo)
+    const [quiz] = (await sql`SELECT id FROM teacher_quizzes WHERE user_id = ${DOCENTE_BO3} ORDER BY id DESC LIMIT 1`) as { id: number }[]
+    const asignada = await page.request.post(`/api/teacher/classrooms/${grupoId}/assignments`, { data: { teacherQuizId: quiz.id } })
+    expect(asignada.ok(), await asignada.text()).toBe(true)
+    const asignacionId = ((await asignada.json()) as { assignment: { id: number } }).assignment.id
+
+    // El intento del alumno: respondió «En 1816», la IA la dio por mala con su motivo.
+    const [intento] = (await sql`
+      INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at, classroom_id, assignment_id)
+      VALUES (${alumno.id}, ${MATERIA_BO3}, 'teorico', ARRAY['Revolución de Mayo'], 1, 0, 1, 0, false, NOW() - INTERVAL '1 hour', ${grupoId}, ${asignacionId})
+      RETURNING id
+    `) as { id: number }[]
+    const payload = { selectedText: 'En 1816', acceptedAnswers: ['1810'], correccionIa: { isCorrect: false, feedback: 'Dijiste 1816, que es la Independencia; la Revolución de Mayo fue en 1810.' } }
+    await sql`
+      INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, answer_payload, is_correct, explanation, topic_name, created_at)
+      VALUES (${intento.id}, 0, 'bp-corta-1', ${consigna}, 'short_answer', ${[]}, NULL, NULL, ${JSON.stringify(payload)}::jsonb, false, 'Fue en 1810.', 'Revolución de Mayo', NOW() - INTERVAL '1 hour')
+    `
+
+    // ── 1 · Hoy avisa y lleva a Corregir respuestas ─────────────────────────
+    await page.goto('/teacher')
+    await expect(page.getByText('1 respuesta corta para revisar.')).toBeVisible({ timeout: 60_000 })
+    await foto('07-hoy-avisa-cortas')
+    await page.getByRole('link', { name: 'Revisar la respuesta corta que corrigió la IA' }).or(page.getByRole('button', { name: 'Revisar la respuesta corta que corrigió la IA' })).first().click()
+    await page.waitForURL(/\/teacher\/correcciones/, { timeout: 60_000 })
+
+    // ── 2 · La tarjeta: lo que escribió, lo que dijo la IA y su motivo ──────
+    await expect(page.getByRole('heading', { name: 'Respuestas cortas para revisar' })).toBeVisible({ timeout: 60_000 })
+    const tarjeta = page.locator('[data-corta]').first()
+    await expect(tarjeta).toContainText(NOMBRE_BO3)
+    await expect(tarjeta).toContainText('En 1816')
+    await expect(tarjeta).toContainText('La dio por mala')
+    await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
+    await expect(page.getByText('1 espera tu revisión')).toBeVisible()
+    await foto('08-corregir-cortas')
+    await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
+    await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
+    await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
+    await expect(tarjeta.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
+    await foto('09-cortas-revisada')
+
+    // ── 3 · El intento quedó recalculado ────────────────────────────────────
+    const [despues] = (await sql`SELECT correct_answers, incorrect_answers, score FROM quiz_attempts WHERE id = ${intento.id}`) as { correct_answers: number; incorrect_answers: number; score: string }[]
+    expect(Number(despues.correct_answers)).toBe(1)
+    expect(Number(despues.incorrect_answers)).toBe(0)
+    expect(Number(despues.score)).toBe(10)
+
+    // ── 4 · El alumno ve «Revisada por tu profe» ────────────────────────────
+    const suya = await alumno.contexto.newPage()
+    await suya.goto('/history')
+    await suya.locator(`[data-intento="${intento.id}"]`).click({ timeout: 60_000 })
+    const marca = suya.locator('[data-revisada-por-tu-profe]')
+    await expect(marca).toContainText('Revisada por tu profe: Parcial', { timeout: 30_000 })
+    await expect(marca).toContainText(NOTA_BO3)
+    await suya.screenshot({ path: 'docs/capturas/bp/monica/10-alumno-revisada-390.png' })
+
+    medidas.erroresDeConsola = consola
+    medidas.respuestas5xx = cincoXX
+    guardarMedidas('monica-bo3', medidas)
+    expect(cincoXX, 'respuestas 5xx').toEqual([])
+  } finally {
+    await alumno?.contexto.close().catch(() => {})
+    await borrarTodo(sql, DOCENTE_BO3, alumno ? [alumno.id] : [])
+  }
+})
