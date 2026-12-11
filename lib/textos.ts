@@ -5935,3 +5935,29 @@ export const ALUMNOS_DEL_PROGRAMA = {
   comoTeFueValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta' },
   sinDato: '—',
 } as const
+
+/**
+ * LS201 · nombres accesibles que antes eran `aria-label` literales en el JSX.
+ * Regla WCAG 2.5.3: si el control muestra un texto, ese texto va al principio del nombre.
+ */
+export const ETIQUETAS_ACCESIBLES = {
+  /** El logo es un enlace con el nombre de la marca y su destino. */
+  irAlInicio: 'MaestrIA, ir al inicio',
+  /** Logo suelto de la ayuda pública: el texto visible del logo es «MaestrIA». */
+  logo: 'MaestrIA',
+  /** Ícono de la ficha del alumno. */
+  cuentaVerificada: 'Cuenta verificada',
+  /** Cuadro de texto del formulario de reporte (no tiene rótulo visible aparte del título). */
+  descripcionDelProblema: 'Descripción del problema',
+  /** Barra de enlaces legales del pie. */
+  legales: 'Legales',
+  /** Pantalla de ingreso de desarrollo. */
+  filtrarPorRol: 'Filtrar por rol',
+  /** Botones de cada pregunta en la revisión del docente: su texto visible va al principio. */
+  revision: {
+    editar: 'Editar pregunta',
+    terminarEdicion: 'Listo, terminar de editar la pregunta',
+    regenerar: 'Regenerar pregunta',
+    quitar: 'Quitar pregunta',
+  },
+} as const

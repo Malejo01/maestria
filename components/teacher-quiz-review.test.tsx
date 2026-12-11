@@ -347,7 +347,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Terminar edición' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Listo, terminar de editar la pregunta' })).toBeTruthy()
   })
 
   it('una afirmación bien escrita no muestra nada', () => {
@@ -495,7 +495,7 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   it('«Quitar» abre la confirmación y no saca nada hasta confirmar', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
     expect(screen.getByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeTruthy()
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
     expect(screen.getByText('Todo guardado')).toBeTruthy()
@@ -504,12 +504,12 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   it('«No quitar» la deja; «Sí, quitarla» la saca y marca cambios sin guardar', async () => {
     const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.no }))
     await waitFor(() => expect(screen.queryByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeNull())
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
 
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Quitar pregunta' })[0])
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.si }))
     await waitFor(() => expect(screen.queryByText('El grado de p(x) es:')).toBeNull())
     expect(screen.getByText('La raíz de x - 2 es:')).toBeTruthy()
