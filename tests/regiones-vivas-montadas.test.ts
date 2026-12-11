@@ -203,7 +203,11 @@ export function contrastar(halladas: RegionSuelta[], anclas: string[]): { nuevas
   const libres = [...anclas]
   const nuevas: RegionSuelta[] = []
   for (const h of halladas) {
-    const i = libres.findIndex((ancla) => h.etiqueta.includes(ancla))
+    // LS133b · Entre las anclas libres que calzan, la más larga (la más específica): una corta no le roba el sitio a una larga que lo contiene.
+    let i = -1
+    libres.forEach((ancla, k) => {
+      if (h.etiqueta.includes(ancla) && (i < 0 || ancla.length > libres[i].length)) i = k
+    })
     if (i >= 0) libres.splice(i, 1)
     else nuevas.push(h)
   }
@@ -216,6 +220,10 @@ describe('el contraste con la lista de excepciones', () => {
     const r = contrastar([sitio('<p role="status" data-b>')], ['data-a'])
     expect(r.nuevas.map((n) => n.etiqueta)).toEqual(['<p role="status" data-b>'])
     expect(r.sobrantes).toEqual(['data-a'])
+  })
+  it('LS133b · empareja primero la ancla más específica: una corta no le roba el sitio a una larga', () => {
+    const r = contrastar([sitio('<p role="status" data-a data-b>'), sitio('<p role="status" data-a>')], ['data-a', 'data-a data-b'])
+    expect(r).toEqual({ nuevas: [], sobrantes: [] })
   })
   it('lo que sigue igual no salta, y cada excepción cubre un solo sitio', () => {
     expect(contrastar([sitio('<p role="status" data-a>')], ['data-a'])).toEqual({ nuevas: [], sobrantes: [] })

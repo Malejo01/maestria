@@ -9,6 +9,9 @@
  * cuenta `{X}`.
  *
  * Límites: no sigue valores a través de variables (`const t = mensaje` y `{t}`), ni textos armados con otra expresión.
+ * Tampoco descompone `??`, `||` ni `?.` (solo `?:` y `&&`), ni un spread de props, ni un `Anuncio` importado con otro nombre; y los
+ * componentes anidados dentro de otro se cuentan como uno solo (el de la función más externa). Un `aria-hidden` dinámico
+ * (`aria-hidden={!visible}`) cuenta como NO oculto: salta y se decide a mano (se arregla o se justifica en la lista).
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -20,17 +23,22 @@ export type DobleLectura = { linea: number; expresion: string }
 const normal = (n: ts.Node) => n.getText().replace(/\s+/g, '')
 const sinParentesis = (n: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(n) ? sinParentesis(n.expression) : n)
 
+/** Una rama que no es texto a repetir: `null`, `undefined` o un literal. */
+const esDescartable = (r: ts.Expression) =>
+  r.kind === ts.SyntaxKind.NullKeyword || ts.isStringLiteralLike(r) || (ts.isIdentifier(r) && r.text === 'undefined')
+
 /** La expresión y sus ramas (`cond ? X : null`, `cond && X`) que se buscan en el aviso visible. */
 function candidatas(e: ts.Expression): string[] {
   const e1 = sinParentesis(e)
   const salida = [normal(e1)]
-  if (ts.isConditionalExpression(e1)) {
-    for (const rama of [e1.whenTrue, e1.whenFalse]) {
-      const r = sinParentesis(rama)
-      if (r.kind !== ts.SyntaxKind.NullKeyword && !ts.isStringLiteral(r) && !(ts.isIdentifier(r) && r.text === 'undefined')) salida.push(...candidatas(r))
-    }
-  } else if (ts.isBinaryExpression(e1) && e1.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
-    salida.push(...candidatas(e1.right))
+  const ramas: ts.Expression[] = ts.isConditionalExpression(e1)
+    ? [e1.whenTrue, e1.whenFalse]
+    : ts.isBinaryExpression(e1) && e1.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+      ? [e1.right]
+      : []
+  for (const rama of ramas) {
+    const r = sinParentesis(rama)
+    if (!esDescartable(r)) salida.push(...candidatas(r))
   }
   return salida
 }
@@ -45,17 +53,22 @@ function textoDe(n: ts.JsxSelfClosingElement | ts.JsxOpeningElement): ts.Express
   return null
 }
 
-/** ¿Algún ancestro (hasta el componente) tiene `aria-hidden` que no sea «false»? */
+/** ¿Este `aria-hidden` oculta de verdad? Solo `aria-hidden`, `aria-hidden="true"` y `aria-hidden={true}`; lo dinámico no cuenta. */
+function ocultaDeVerdad(v: ts.JsxAttributeValue | undefined): boolean {
+  if (!v) return true
+  if (ts.isStringLiteral(v)) return v.text === 'true'
+  return ts.isJsxExpression(v) && v.expression !== undefined && v.expression.kind === ts.SyntaxKind.TrueKeyword
+}
+
+/** ¿Algún ancestro (hasta el componente) tiene un `aria-hidden` que oculta de verdad? Uno que no oculta no corta: se sigue con el resto. */
 function ocultoAlLector(n: ts.Node, tope: ts.Node): boolean {
   for (let p: ts.Node | undefined = n.parent; p && p !== tope; p = p.parent) {
     const apertura = ts.isJsxElement(p) ? p.openingElement : ts.isJsxSelfClosingElement(p) ? p : null
     if (!apertura) continue
     for (const a of apertura.attributes.properties) {
       if (!ts.isJsxAttribute(a) || a.name.getText() !== 'aria-hidden') continue
-      const v = a.initializer
-      if (!v) return true
-      if (ts.isStringLiteral(v)) return v.text !== 'false'
-      return !/^\{\s*false\s*\}$/.test(v.getText())
+      if (ocultaDeVerdad(a.initializer)) return true
+      break
     }
   }
   return false
@@ -118,6 +131,18 @@ describe('el detector de avisos que se leen dos veces', () => {
 
   it('`aria-hidden="false"` no oculta nada', () => {
     expect(a('return <div><Anuncio texto={mensaje} /><p aria-hidden="false">{mensaje}</p></div>')).toHaveLength(1)
+    expect(a('return <div><Anuncio texto={mensaje} /><p aria-hidden={false}>{mensaje}</p></div>')).toHaveLength(1)
+  })
+
+  it('LS133b · un `aria-hidden="false"` cerca no tapa a un ancestro que sí oculta', () => {
+    expect(a('return <div><Anuncio texto={mensaje} /><div aria-hidden="true"><p aria-hidden="false">{mensaje}</p></div></div>')).toEqual([])
+    expect(a('return <div><Anuncio texto={mensaje} /><div aria-hidden><p aria-hidden={false}>{mensaje}</p></div></div>')).toEqual([])
+  })
+
+  it('LS133b · un `aria-hidden` dinámico cuenta como no oculto (salta y se decide a mano)', () => {
+    expect(a('return <div><Anuncio texto={mensaje} /><p aria-hidden={!visible}>{mensaje}</p></div>')).toHaveLength(1)
+    expect(a('return <div><Anuncio texto={mensaje} /><p aria-hidden="yes">{mensaje}</p></div>')).toHaveLength(1)
+    expect(a('return <div><Anuncio texto={mensaje} /><div aria-hidden={cond}><p>{mensaje}</p></div></div>')).toHaveLength(1)
   })
 
   it('deja pasar lo que no repite el texto: otra expresión, otro componente, un atributo', () => {
@@ -133,6 +158,8 @@ describe('el detector de avisos que se leen dos veces', () => {
 
   it('una rama nula o un literal no cuentan como texto repetido', () => {
     expect(a('return <div><Anuncio texto={cond ? T.a : null} /><p>{null}</p></div>')).toEqual([])
+    expect(a('return <div><Anuncio texto={cond && "Listo"} /><p>{"Listo"}</p></div>')).toEqual([])
+    expect(a('return <div><Anuncio texto={cond && `Listo`} /><p>{`Listo`}</p></div>')).toEqual([])
   })
 })
 
