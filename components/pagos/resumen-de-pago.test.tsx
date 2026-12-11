@@ -96,4 +96,23 @@ describe('ResumenDePago · BO2 · la declaración al pagar el pase', () => {
     await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(2))
     expect(JSON.parse((pedirMock.mock.calls[1][1] as { body: string }).body)).toMatchObject({ declaracionAdulto: true })
   })
+
+  it('sin checkout (pago a mano): la casilla también aparece y el enlace queda deshabilitado hasta tildarla', async () => {
+    pedirMock.mockResolvedValue({ data: { conCheckout: false, cobro: { descripcion: 'Pase', montoLista: 6000, monto: 6000, dias: 0, pedido: pase }, codigo: null, manual: { link: null, whatsapp: 'https://wa.me/549110000?text=hola' } } } as never)
+    const { container, findByText } = render(<ResumenDePago pedido={pase} />)
+    await findByText('Escribile a Mauro')
+    expect(container.querySelector('[data-pago-manual] a')).toBeNull()
+    expect((container.querySelector('[data-pago-manual] button') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    const enlace = container.querySelector('[data-pago-manual] a') as HTMLAnchorElement
+    expect(enlace.getAttribute('href')).toBe('https://wa.me/549110000?text=hola')
+  })
+
+  it('sin checkout, el plan docente no pide la casilla y el enlace está activo', async () => {
+    pedirMock.mockResolvedValue({ data: { conCheckout: false, cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30, pedido: pedido(1) }, codigo: null, manual: { link: null, whatsapp: 'https://wa.me/549110000?text=hola' } } } as never)
+    const { container, findByText } = render(<ResumenDePago pedido={pedido(1)} />)
+    await findByText('Escribile a Mauro')
+    expect(container.querySelector('[data-declaracion-adulto]')).toBeNull()
+    expect(container.querySelector('[data-pago-manual] a')).not.toBeNull()
+  })
 })

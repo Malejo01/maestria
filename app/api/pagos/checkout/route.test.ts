@@ -101,9 +101,12 @@ describe('POST /api/pagos/checkout', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('BO2 · el plan docente no pide la declaración', async () => {
-    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1 })
-    expect(res.status).toBe(200)
+  it('BO2 · el plan docente (Particular y Aula) no pide la declaración', async () => {
+    expect((await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1 })).status).toBe(200)
+    vi.stubEnv('MAESTRIA_PRECIO_AULA_CURSO', '15000')
+    const aula = await pedir(POST, { plan: 'aula', forma: 'mensual', cantidad: 2 })
+    expect(aula.status).not.toBe(400)
+    expect((await aula.json()).error ?? '').not.toMatch(/declaración/)
   })
 
   it('E2 · sin cuenta o invitado: 401; la materia de otro (o sin materia): 404 / 400', async () => {
