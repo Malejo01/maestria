@@ -358,7 +358,7 @@ export function TareasDelGrupo({
             {individuales.map((tarea) => (
               <li
                 key={tarea.id}
-                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde p-3 text-sm last:border-b-0"
+                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde p-3 cuerpo-s last:border-b-0"
               >
                 <span className="min-w-0 break-words text-texto">
                   {tarea.title}

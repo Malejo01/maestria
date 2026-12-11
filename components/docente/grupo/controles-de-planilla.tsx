@@ -144,7 +144,7 @@ export function BarraDePlanilla({
  */
 export const CLASES_DE_TABLA = {
   contenedor: 'max-h-[70vh] overflow-auto rounded-md border border-borde',
-  tabla: 'w-full min-w-[640px] border-separate border-spacing-0 text-sm',
+  tabla: 'w-full min-w-[640px] border-separate border-spacing-0 cuerpo-s',
   encabezado: 'sticky top-0 z-10 border-b border-borde bg-superficie-tarjeta',
   primeraCelda: 'sticky left-0 z-[1] bg-superficie-tarjeta',
   esquina: 'sticky left-0 top-0 z-20 border-b border-borde bg-superficie-tarjeta',

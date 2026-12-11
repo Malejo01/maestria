@@ -29,15 +29,15 @@ function formatValue(answer: Answer, which: 'selected' | 'correct'): string {
 export function AnswerRecap({ answer }: { answer: Answer }) {
   return (
     <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 w-full min-w-0 max-w-full">
-      <div className="p-3.5 rounded-2xl bg-flojo/10 border border-flojo/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
-        <span className="text-xs font-bold text-texto uppercase tracking-wider block">Tu respuesta</span>
-        <div className="text-sm font-medium text-texto break-words min-w-0 overflow-hidden">
+      <div className="p-3.5 rounded-lg bg-flojo/10 border border-flojo/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
+        <span className="nota font-bold text-texto uppercase tracking-wider block">Tu respuesta</span>
+        <div className="cuerpo-s font-medium text-texto break-words min-w-0 overflow-hidden">
           <LaTeXRenderer content={formatValue(answer, 'selected')} />
         </div>
       </div>
-      <div className="p-3.5 rounded-2xl bg-logrado/10 border border-logrado/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
-        <span className="text-xs font-bold text-texto uppercase tracking-wider block">Respuesta correcta</span>
-        <div className="text-sm font-medium text-texto break-words min-w-0 overflow-hidden">
+      <div className="p-3.5 rounded-lg bg-logrado/10 border border-logrado/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
+        <span className="nota font-bold text-texto uppercase tracking-wider block">Respuesta correcta</span>
+        <div className="cuerpo-s font-medium text-texto break-words min-w-0 overflow-hidden">
           <LaTeXRenderer content={formatValue(answer, 'correct')} />
         </div>
       </div>

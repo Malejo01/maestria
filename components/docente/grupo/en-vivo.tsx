@@ -102,7 +102,7 @@ function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa:
       aria-pressed={activa}
       aria-label={etiquetaDeCasilla(casilla)}
       className={cn(
-        'relative flex size-11 shrink-0 items-center justify-center rounded-md border text-sm font-semibold tabular-nums',
+        'relative flex size-11 shrink-0 items-center justify-center rounded-md border cuerpo-s font-semibold tabular-nums',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
         estado === 'sin_responder' && 'border-dashed border-borde-fuerte text-texto-suave',
         estado === 'abierta' && 'border-2 border-accion bg-accion-tenue text-accion',
