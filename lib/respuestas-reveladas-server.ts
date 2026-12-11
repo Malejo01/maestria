@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { LARGO_MOTIVO } from '@/lib/cortas-revisadas'
 import { captureRouteFailure } from '@/lib/observability'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AL0 · La primera selección de cada pregunta de una tarea queda fijada
@@ -31,7 +32,8 @@ export async function tieneLa057(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa057', error)
     return false
   }
 }
@@ -94,7 +96,8 @@ export async function tieneLa070(ahora: number = Date.now()): Promise<boolean> {
     confirmada070 = filas.length > 0
     sinColumnaDesde = confirmada070 ? 0 : ahora
     return confirmada070
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa070', error)
     return false
   }
 }

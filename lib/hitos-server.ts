@@ -8,6 +8,7 @@ import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
 import { captureRouteFailure } from '@/lib/observability'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AW1 · Los hitos de activación del docente, parte que toca la base (064).
@@ -39,7 +40,8 @@ export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
     sinTablaDesde = confirmada ? 0 : ahora
     falloDesde = 0
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa064', error)
     falloDesde = ahora // si la base falla, no se la insiste en cada pedido
     return false
   }
@@ -62,8 +64,9 @@ export async function tieneLa067(ahora: number = Date.now()): Promise<boolean> {
     confirmada067 = filas[0]?.columna === true
     sinColumnaDesde = confirmada067 ? 0 : ahora
     return confirmada067
-  } catch {
-    sinColumnaDesde = ahora
+  } catch (error) {
+    // LS318b: un error de la base no es «falta la columna»: no se recuerda (antes se tomaba por un «no» de 5 minutos).
+    avisarFalloDeValvula('tieneLa067', error)
     return false
   }
 }

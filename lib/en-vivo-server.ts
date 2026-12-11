@@ -6,6 +6,7 @@ import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { pistasDeLaTarea } from '@/lib/pistas-en-tareas-server'
 import { numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
 import { armarFilas } from '@/lib/en-vivo-filas'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AO1 · Seguimiento en vivo, parte que toca la base.
@@ -29,7 +30,8 @@ export async function tieneLa060(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa060', error)
     return false
   }
 }

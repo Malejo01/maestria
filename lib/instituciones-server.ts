@@ -17,6 +17,7 @@ import {
   type TemaPorCursoCrudo,
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * BC2 · Escuelas e institutos, la parte que toca la base (migración 066).
@@ -50,7 +51,8 @@ export async function tieneLa066(ahora: number = Date.now()): Promise<boolean> {
     sinTablaDesde = confirmada ? 0 : ahora
     fallo = 0
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa066', error)
     fallo = ahora
     return false
   }

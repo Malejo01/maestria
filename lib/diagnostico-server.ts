@@ -11,6 +11,7 @@ import { pedagogyProfileToContext, normalizeUnits } from '@/lib/teacher-programs
 import type { CuestionarioPlaneado, ModoDiagnostico } from '@/lib/diagnostico'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import type { PedagogyProfile, ProgramUnit, QuestionType } from '@/lib/types'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * El diagnóstico inicial en el servidor (J4): de qué grupo, crearlo, y armar
@@ -239,7 +240,8 @@ export async function tieneLa062(): Promise<boolean> {
   try {
     await sql`SELECT variante FROM teacher_quizzes LIMIT 0`
     con062 = true
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa062', error)
     return false
   }
   return true
