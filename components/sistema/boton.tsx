@@ -14,31 +14,48 @@ import { cn } from '@/lib/utils'
  * components/entrada/elegir-rol.tsx.)
  *
  * Todos miden al menos 44 px de alto: el área táctil no se negocia.
+ *
+ * LS171 · Deshabilitado: sigue viéndose como botón (superficie suave con borde, sin la mitad de opacidad que lo dejaba
+ * como texto plano en oscuro) y el texto queda en `texto-suave`: se lee, pero no invita.
  */
 type Variante = 'principal' | 'secundario' | 'icono'
 
 const CLASES: Record<Variante, string> = {
-  principal: 'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold bg-accion text-texto-sobre-accion hover:bg-accion-hover',
+  principal: 'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold bg-accion text-texto-sobre-accion hover:bg-accion-hover disabled:border disabled:border-borde disabled:bg-superficie-suave disabled:text-texto-suave disabled:opacity-100',
   secundario:
-    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-fuerte bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-fuerte dark:hover:bg-superficie-tarjeta',
+    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-fuerte bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-fuerte dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-suave disabled:text-texto-suave disabled:opacity-100',
   icono:
     'size-11 rounded-md border border-borde bg-superficie-tarjeta text-texto-suave hover:bg-superficie-tarjeta hover:border-borde-fuerte hover:text-texto dark:bg-superficie-tarjeta dark:border-borde dark:hover:bg-superficie-tarjeta [&_svg]:size-[18px]',
 }
 
+/**
+ * LS171c · Con `pareceHabilitado`, el botón deshabilitado se dibuja IGUAL que habilitado (sin el estilo apagado). Es para
+ * lo que está deshabilitado «por dentro» antes de hidratar (AZ7, `link-de-grupo.tsx`): un botón que a la vista nadie apagó.
+ * La marca es el atributo `data-parece-habilitado`, no una clase: los tests y el CSS miran la intención.
+ */
+const COMO_HABILITADO: Record<Variante, string> = {
+  principal: 'disabled:border-0 disabled:bg-accion disabled:text-texto-sobre-accion',
+  secundario: 'disabled:border-borde-fuerte disabled:bg-superficie-tarjeta disabled:text-texto',
+  icono: '',
+}
+
 type BotonProps = Omit<React.ComponentProps<typeof Button>, 'variant' | 'size'> & {
   variante?: Variante
+  /** LS171c · Deshabilitado, pero dibujado como habilitado (solo para el tramo previo a la hidratación). */
+  pareceHabilitado?: boolean
   /** Ocupa todo el ancho disponible. */
   ancho?: boolean
 }
 
-export function Boton({ variante = 'principal', ancho = false, className, type, asChild, ...props }: BotonProps) {
+export function Boton({ variante = 'principal', ancho = false, pareceHabilitado = false, className, type, asChild, ...props }: BotonProps) {
   return (
     <Button
       // Con asChild el hijo es un <a>: no lleva `type`.
       {...(asChild ? {} : { type: type ?? 'button' })}
       asChild={asChild}
       variant={variante === 'principal' ? 'default' : 'outline'}
-      className={cn(CLASES[variante], ancho && 'w-full', className)}
+      className={cn(CLASES[variante], pareceHabilitado && COMO_HABILITADO[variante], ancho && 'w-full', className)}
+      {...(pareceHabilitado ? { 'data-parece-habilitado': '' } : {})}
       {...props}
     />
   )

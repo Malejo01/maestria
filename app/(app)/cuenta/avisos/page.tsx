@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { InterruptoresDeAvisos } from '@/components/cuenta/interruptores-de-avisos'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { avisoDeLaCuenta } from '@/lib/email/avisos-de-la-cuenta'
 import { leerPreferencias, tieneEmailVerificado, tieneLa054 } from '@/lib/email/preferencias-server'
 import { PREFERENCIAS_POR_DEFECTO, type Preferencias } from '@/lib/email/tipos'
 import { emailDisponible } from '@/lib/ingreso-email'
@@ -39,6 +40,7 @@ export default async function AvisosDeLaCuentaPage() {
     conMigracion = false
   }
   const enviando = process.env.MAESTRIA_MAILS_ACTIVOS === '1' && emailDisponible()
+  const aviso = avisoDeLaCuenta({ conMigracion, enviando, verificado })
 
   return (
     // El padding de abajo deja pasar la barra inferior del celular por encima del último interruptor.
@@ -50,19 +52,19 @@ export default async function AvisosDeLaCuentaPage() {
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle(viewer.email)}</p>
       </header>
-      {!conMigracion && (
+      {aviso === 'no-disponible' && (
         <section role="status" className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-avisos-no-disponible>
           <h2 className="titulo-s text-texto">{T.noDisponible}</h2>
           <p className="cuerpo-s text-texto-suave">{T.noDisponibleDetalle}</p>
         </section>
       )}
-      {conMigracion && !enviando && (
+      {(aviso === 'apagados' || aviso === 'apagados-y-sin-verificar') && (
         <section role="status" className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-avisos-apagados>
           <h2 className="titulo-s text-texto">{T.apagados}</h2>
-          <p className="cuerpo-s text-texto-suave">{T.apagadosDetalle}</p>
+          <p className="cuerpo-s text-texto-suave">{aviso === 'apagados' ? T.apagadosDetalle : T.sinEmailVerificado}</p>
         </section>
       )}
-      {conMigracion && !verificado && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{enviando ? T.sinEmailVerificado : T.sinEmailVerificadoCorto}</p>}
+      {aviso === 'sin-verificar' && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{T.sinEmailVerificadoCorto}</p>}
       <InterruptoresDeAvisos inicial={preferencias} deshabilitado={!conMigracion} />
     </div>
   )

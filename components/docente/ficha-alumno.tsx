@@ -564,13 +564,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         </button>
       </div>
     )}
-    {conDatos.length > 0 && (
-      <ul id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
-        {conDatos.map((tema) => (
-          <FilaDeTema key={tema.tema} tema={tema} />
-        ))}
-      </ul>
-    )}
+    {/* LS171 · El pliegue de los temas sin datos va arriba, pegado al título: abajo de todo quedaba lejos. */}
     {sinDatos.length > 0 && (
       <>
         <button
@@ -578,7 +572,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
           aria-expanded={verSinDatos}
           aria-controls={sinDatosId}
           onClick={() => setVerSinDatos((v) => !v)}
-          className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+          className="cuerpo-s -mb-1 mt-2 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
         >
           {verSinDatos ? T.temas.ocultarSinDatos(sinDatos.length) : T.temas.verSinDatos(sinDatos.length)}
         </button>
@@ -590,6 +584,13 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
           </ul>
         )}
       </>
+    )}
+    {conDatos.length > 0 && (
+      <ul id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
+        {conDatos.map((tema) => (
+          <FilaDeTema key={tema.tema} tema={tema} />
+        ))}
+      </ul>
     )}
     </>
   )

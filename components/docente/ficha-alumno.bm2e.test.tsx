@@ -44,6 +44,13 @@ describe('BM2e · la ficha sin muro', () => {
     expect(screen.getByRole('button', { name: 'Ocultar los 3 temas sin datos' })).toBeTruthy()
   })
 
+  it('LS171 · «Ver los 3 temas sin datos» va antes de la lista de temas con datos, pegado al título', () => {
+    render(<FichaAlumno userId="alu-1" inicial={inicial} />)
+    const boton = screen.getByRole('button', { name: 'Ver los 3 temas sin datos' })
+    const lista = document.querySelector('[data-temas-de-la-ficha]') as HTMLElement
+    expect(boton.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('con menos respuestas que el mínimo se lee «Sin datos» y ningún porcentaje', () => {
     render(<FichaAlumno userId="alu-1" inicial={inicial} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ver los 3 temas sin datos' }))

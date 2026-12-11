@@ -17,7 +17,6 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
-import { cn } from '@/lib/utils'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
@@ -280,7 +279,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   </p>
                 )}
                 {/* Antes de hidratar va apagado (por dentro), pero se dibuja igual que habilitado: el apagado del primitivo (opacity-50) bajaba el contraste del texto de AA. */}
-                <Boton type="submit" ancho disabled={isJoining || !listo} className={cn(!listo && !isJoining && 'disabled:opacity-100')}>
+                <Boton type="submit" ancho disabled={isJoining || !listo} pareceHabilitado={!listo && !isJoining}>
                   {isJoining && <Cargando />}
                   {isJoining ? GRUPO.entrando : GRUPO.entrar}
                 </Boton>

@@ -64,10 +64,10 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
     expect((screen.getByRole('button', { name: GRUPO.entrar }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('el botón del HTML del servidor se dibuja igual que habilitado (sin la opacidad del apagado, que no llega a AA)', () => {
+  it('el botón del HTML del servidor se dibuja igual que habilitado (sin el estilo apagado, que no llega a AA)', () => {
     const html = renderToString(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
     const boton = html.match(/<button[^>]*disabled[^>]*>(?=[^<]*(?:<!-- -->)?Entrar al grupo)/)?.[0] ?? ''
-    expect(boton).toContain('disabled:opacity-100')
+    expect(boton).toContain('data-parece-habilitado')
   })
 
   it('al entrar (ya hidratado) el botón sí se apaga mientras se entra, con el estilo de siempre', async () => {
@@ -78,7 +78,7 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
     await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
     const boton = await screen.findByRole('button', { name: /Entrando/ })
     expect((boton as HTMLButtonElement).disabled).toBe(true)
-    expect(boton.className).not.toContain('disabled:opacity-100')
+    expect(boton.hasAttribute('data-parece-habilitado')).toBe(false)
   })
 
   it('con el nombre vacío el foco va al campo', async () => {
