@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { IA_REAL, marca, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves } from './az-ayudas'
 import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
-import { INVITADO } from '../lib/textos'
+import { INVITADO, PISTA } from '../lib/textos'
 
 /**
  * BP2 · Valen (13, invitado), en el celular (390 × 844), con la PISTA REAL (BO1: el modelo la piensa y Sonnet la chequea; si regala
- * la respuesta cae a la pista general). Cuesta unos USD 0,05. Solo corre con `BP_IA_REAL=1`.
+ * la respuesta cae a la pista general). Cuesta unos USD 0,05 (las pistas de las dos preguntas abiertas de la segunda tarea llaman a la IA). Solo corre con `BP_IA_REAL=1`.
  *
  *   BP_IA_REAL=1 npx playwright test e2e/bp-valen.spec.ts --workers=1 --reporter=line
  *
@@ -68,6 +68,9 @@ test('BP · Valen (13, invitado): entra con el link, pide una pista real y llega
         const cuerpo = (await r.json().catch(() => ({}))) as { pista?: string; general?: boolean }
         const caja = page.getByRole('status').filter({ hasText: 'Pista:' })
         await expect(caja).toBeVisible({ timeout: 30_000 })
+        // BO1c: la tarea es de opción múltiple (cerrada): recibe siempre la pista general, sin llamar a la IA, y lo dice.
+        expect(cuerpo.general, `la pregunta ${i} es cerrada: la pista tiene que ser la general`).toBe(true)
+        await expect(caja).toContainText(PISTA.general)
         pistas.push({ pregunta: i, segundos: segundos(t), general: cuerpo.general ?? null, estado: r.status(), texto: (await caja.innerText()).slice(0, 300) })
         // Una por pregunta: el botón ya no está.
         await expect(pedir).toHaveCount(0)
@@ -88,6 +91,42 @@ test('BP · Valen (13, invitado): entra con el link, pide una pista real y llega
     await page.goto('/aulas')
     await saltearPrimeraVez(page)
     await expect(page.getByRole('region', { name: INVITADO.regionAria })).toContainText(INVITADO.aviso)
+
+    // 5 · BO1 · En las preguntas abiertas (numérica y respuesta corta) la pista la piensa la IA y la chequea Sonnet: otra tarea, de dos preguntas.
+    const [fila] = (await sql`SELECT teacher_program_id FROM classrooms WHERE id = ${grupo.grupoId}`) as { teacher_program_id: number }[]
+    const abiertas = [
+      { id: 'bp-ab-num', type: 'numeric', topic: 't1', topicName: 'Fracciones equivalentes', question: '¿Cuánto es 3/4 de 20?', correctAnswer: 15, tolerance: 0, explanation: '20 ÷ 4 × 3 = 15.' },
+      { id: 'bp-ab-cor', type: 'short_answer', topic: 't1', topicName: 'Fracciones equivalentes', question: '¿Cómo se llama la parte de arriba de una fracción?', acceptedAnswers: ['numerador'], explanation: 'Es el numerador.' },
+    ]
+    const quizAbiertas = await grupo.docente.request.post('/api/teacher/quizzes', {
+      data: { teacherProgramId: fila.teacher_program_id, title: `E2E AZ Tarea de abiertas ${SUFIJO}`, subjectName: grupo.materia, mode: 'practico', status: 'saved', selectedTopics: [{ id: 't1', name: 'Fracciones equivalentes' }], questionCount: 2, questions: abiertas },
+    })
+    expect(quizAbiertas.ok(), await quizAbiertas.text()).toBe(true)
+    const idAbiertas = ((await quizAbiertas.json()) as { quiz: { id: number } }).quiz.id
+    const asignadaAbiertas = await grupo.docente.request.post(`/api/teacher/classrooms/${grupo.grupoId}/assignments`, { data: { teacherQuizId: idAbiertas } })
+    expect(asignadaAbiertas.ok(), await asignadaAbiertas.text()).toBe(true)
+    await page.goto('/aulas')
+    await saltearPrimeraVez(page)
+    await page.getByRole('listitem').filter({ hasText: /Tarea de abiertas/ }).first().getByRole('button', { name: 'Empezar tarea' }).click()
+    const pistasAbiertas: { tipo: string; segundos: number; general: boolean | null; estado: number }[] = []
+    for (let i = 1; i <= abiertas.length; i++) {
+      await expect(page.getByText(new RegExp(`^${i}/${abiertas.length}$`))).toBeVisible({ timeout: 60_000 })
+      const t = Date.now()
+      const respuesta = page.waitForResponse((r) => r.url().includes('/api/quiz/pista') && r.request().method() === 'POST', { timeout: 60_000 })
+      await page.getByRole('button', { name: 'Pedir una pista' }).click()
+      const r = await respuesta
+      const cuerpo = (await r.json().catch(() => ({}))) as { general?: boolean }
+      await expect(page.getByRole('status').filter({ hasText: 'Pista:' })).toBeVisible({ timeout: 30_000 })
+      pistasAbiertas.push({ tipo: abiertas[i - 1].type, segundos: segundos(t), general: cuerpo.general ?? null, estado: r.status() })
+      if (i === 1) await foto('04-pista-de-la-ia-numerica')
+      await responderUna(page)
+    }
+    medidas.pistasDeLasAbiertas = pistasAbiertas
+    for (const p of pistasAbiertas) {
+      expect(p.estado, `pista ${p.tipo}`).toBe(200)
+      // BO1: la de la IA (con chequeo) tarda hasta 10 s; si regalaba la respuesta, cae a la general y queda anotado.
+      expect(p.segundos, `la pista ${p.tipo} tardó más de 10 s`).toBeLessThanOrEqual(10)
+    }
 
     medidas.segundosTotales = segundos(t0)
     medidas.erroresDeConsola = consola
