@@ -20,7 +20,8 @@ export const VERSION_DEL_RESPALDO = 1
  * de Google y de ingreso: nunca en un archivo), `ai_usage_log` (el registro del
  * tope de IA), `teacher_program_uploads` (bytes de archivos que vencen solos),
  * `curriculum*` y `deployment_env`/`schema_migrations` (contenido de referencia
- * y marcas de cada base, que se cargan con sus scripts).
+ * y marcas de cada base, que se cargan con sus scripts). Cada tabla con una clave a `users` está o acá o en
+ * `FUERA_DEL_RESPALDO` de tests/respaldo-tablas.test.ts, con su motivo: lo exige ese test.
  */
 export const TABLAS_CRITICAS = [
   'users',
@@ -33,6 +34,11 @@ export const TABLAS_CRITICAS = [
   'teacher_quizzes',
   'classroom_assignments',
   'classroom_members',
+  // LS305b: solo ids y banderas (nada personal nuevo). Sin ellas, restaurar reenvía mails a quien se dio de baja
+  // (`mails_preferencias`, `mails_enviados`) y deja las tareas «para varios» sin destinatarios.
+  'classroom_assignment_alumnos',
+  'mails_preferencias',
+  'mails_enviados',
   'practicas_extra',
   'quiz_attempts',
   'quiz_answers',

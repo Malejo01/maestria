@@ -34,7 +34,7 @@ Alcance: `app/api/cron/respaldo`, `aviso-semanal`, `mails-docente` y lo que llam
 
 1. **¿Cifrar el respaldo JSON con la passphrase** (como el `pg_dump`)? Costo: restaurar pide la passphrase; si se pierde, no hay recuperación. Beneficio: un token de Blob filtrado ya no entrega nombres, emails y respuestas de menores.
 2. **¿14 días son los correctos?** Con datos personales de menores, menos días es menos exposición; más días, más margen para un error que se descubre tarde. Hoy no hay una política escrita.
-3. **`TABLAS_CRITICAS` quedó vieja** (26 tablas; `docs/backups.md` dice 27). Faltan tablas que existen: `mails_preferencias` (las bajas: restaurar sin ella puede volver a mandar mails a quien se dio de baja), `mails_enviados` (sin ella, un restore reenvía la bienvenida y el semanal), `classroom_assignment_alumnos` (tareas «para varios» quedarían sin destinatarios), `respuestas_reveladas`, `pistas_en_tareas`, `topic_mastery`, `banco_guardadas`, `programas_compartidos`, `instituciones`, `miembros_institucion`, `invitaciones_institucion`, `hitos_docente`, `opiniones_materia`, `repartos_de_practica`, `reparto_practicas`, `progreso_en_vivo`. Agregarlas es cambiar `lib/respaldo.ts` y `scripts/restaurar-respaldo.ts` (orden de restauración) y sumar datos personales al archivo: no lo hice sin tu OK, sobre todo si se decide cifrar.
+3. **Tablas que faltaban en el respaldo (LS305b).** Ver la sección de abajo: se sumaron tres; el resto queda para decidir.
 4. **`maxDuration` del respaldo en 60 s** (ver arriba): subirlo a 300 es de una línea.
 5. **El respaldo y la `CRON_SECRET`.** El respaldo compara contra `RESPALDO_SECRETO`, pero Vercel solo manda `CRON_SECRET`: tienen que valer lo mismo. Si alguna vez difieren, el cron contesta 401 todos los días sin hacer ruido más que en `/admin/salud`. Se podría aceptar cualquiera de los dos o avisar en Sentry; no lo cambié.
 
@@ -43,3 +43,35 @@ Alcance: `app/api/cron/respaldo`, `aviso-semanal`, `mails-docente` y lo que llam
 - Sin autenticación, `respaldo` contesta 503 con los nombres de las variables que faltan y los otros dos devuelven `configurado: true/false`. Nada secreto, pero es información de configuración para quien no tiene el secreto.
 - `mails-docente`: el contador del tope suma también los mails omitidos (preferencia apagada, sin verificar). Con muchos docentes en ese estado el tope de 200 podría cortar antes de llegar a los que sí reciben. Se ve en `cortadoPorElTope`.
 - La alerta de gasto corre en paralelo dentro de `mails-docente`; si el cron se corta, solo se pierde esa alerta del día (la clave es el día evaluado, así que vuelve a salir si se llama de nuevo).
+
+## LS305b · Las tablas del respaldo, una por una
+
+Regla aplicada: se suma solo lo que no agrega un tipo nuevo de dato personal y cuya falta rompe algo al restaurar. `docs/backups.md` decía 27 tablas y la lista tenía 26; ahora son 29. `tests/respaldo-tablas.test.ts` exige que toda tabla con clave a `users(id)` esté en `TABLAS_CRITICAS` o en su lista de «afuera, con motivo».
+
+**Sumadas** (van al final de los grupos que corresponden, madres antes que hijas):
+
+| Tabla | Qué guarda | Datos personales | Por qué entra |
+|---|---|---|---|
+| `mails_preferencias` | por docente: qué mails acepta y `baja_total_el` | solo `user_id` y banderas | sin ella, un restore vuelve a mandar mails a quien se dio de baja (riesgo legal) |
+| `mails_enviados` | por docente: tipo, clave, estado, id de Resend | `user_id` e id de Resend; sin emails | sin ella, un restore reenvía la bienvenida, el semanal y los «tu alumno practicó» |
+| `classroom_assignment_alumnos` | destinatarios de una tarea «para varios» | solo ids (`user_id` o `invitation_id`) | sin ella, esas tareas quedan marcadas «para varios» y sin destinatarios: nadie las ve |
+
+**Quedan afuera, con motivo** (las que dicen PENDIENTE son para Mauro):
+
+| Tabla | Qué guarda | Datos personales | ¿Conviene sumarla? |
+|---|---|---|---|
+| `respuestas_reveladas` | la primera opción elegida por intento de una tarea | ids y respuestas (el mismo tipo que `quiz_answers`) | No: estado de un intento en curso; sin ella se regenera al rendir. |
+| `pistas_en_tareas` | qué pistas pidió el alumno por intento | solo ids y hora | No: estado de un intento en curso. |
+| `progreso_en_vivo` | por qué pregunta va el alumno, en vivo | ids y su respuesta del momento | No: efímera. |
+| `avisos_guardados`, `avisos_lectura` | la campanita y cuándo se vio | ids y textos armados | No: se vuelven a generar. |
+| `topic_mastery`, `ai_generation_log` | sin uso hoy | ids | No. |
+| `ai_usage_log`, `accounts`, `teacher_program_uploads` | ya estaban afuera a propósito | tokens, registro de IA, archivos | No. |
+| `banco_guardadas` | preguntas que el docente guardó en su banco | ninguno (contenido del docente) | **Sí, sugiero sumarla**: perderla es perder trabajo del docente. Falta tu OK por la regla de no sumar sin decidir. |
+| `instituciones`, `miembros_institucion`, `invitaciones_institucion` | instituciones, quién es de cuál y hashes de invitaciones | ids y rol | **Sí, sugiero sumarlas juntas**: sin ellas se pierde la coordinación. Las invitaciones (hash, vencen) podrían quedar afuera. |
+| `hitos_docente` | hitos del docente con canal, UTM y si aceptó las cookies de Meta | dato de marketing y consentimiento | **Decisión tuya**: sin ella no se recupera el consentimiento (queda en «no», el lado seguro). |
+| `opiniones_materia` | puntaje, recomendaría y comentario libre del alumno | texto libre: tipo nuevo | No sin tu OK. |
+| `repartos_de_practica`, `reparto_practicas` | el reparto de práctica del docente y los ids de alumnos por práctica | ids | Poco valor: las tareas ya creadas viven en `classroom_assignments`. |
+| `programas_compartidos` | programas curados por admin (sin clave a `users`) | ninguno | Contenido de referencia; se carga con sus scripts como `curriculum`. |
+| `gasto_anuncios` | gasto de publicidad cargado a mano (sin clave a `users`) | ninguno | Se puede volver a cargar. |
+
+Nota: los tres sumados se restauran con `scripts/restaurar-respaldo.ts` sin cambios (usa `TABLAS_CRITICAS`, reintenta choques y ajusta secuencias por `id`; `mails_preferencias` no tiene `id`). El respaldo anonimizado para staging no necesita tocar nada: no llevan emails ni nombres.
