@@ -247,8 +247,16 @@ test('BR7 · Agus con su materia: «Compartir con tu profe» y la encuesta (390 
     await sinEscrituras(page)
     await entrarConId(page, AGUS)
     await page.goto(`/autodidacta/${materiaAgus}`)
-    await expect(page.getByRole('heading', { name: 'Compartir con tu profe' })).toBeVisible({ timeout: 60_000 })
+    // BR8: quien ya contestó ve una línea con «Cambiar»; se mira así y, abierta, con el control completo.
+    const titulo = page.getByRole('heading', { name: 'Compartir con tu profe' })
+    const unaLinea = page.locator('[data-compartir-en-una-linea]')
+    await expect(titulo.or(unaLinea)).toBeVisible({ timeout: 60_000 })
     await ver(page, 'agus-su-materia-compartir', [390, 320])
+    if (await unaLinea.isVisible()) {
+      await unaLinea.getByRole('button', { name: 'Cambiar', exact: true }).click()
+      await expect(titulo).toBeVisible()
+      await ver(page, 'agus-su-materia-compartir-abierto', [390, 320])
+    }
     const encuesta = page.locator('[data-encuesta="segunda_practica"]')
     if (await encuesta.isVisible().catch(() => false)) {
       await encuesta.scrollIntoViewIfNeeded()

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
+import { yaRespondio } from '@/lib/progreso-compartido'
 import { cambiarConsentimiento, leerConsentimiento } from '@/lib/progreso-compartido-server'
 import { captureRouteFailure } from '@/lib/observability'
 
@@ -7,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * BR3 · «Compartir con tu profe» de una materia que vino de un programa compartido.
- * GET → { deProgramaCompartido, compartir } (compartir = lo que se comparte HOY: marcado y no retirado).
+ * GET → { deProgramaCompartido, compartir, respondio } (compartir = lo que se comparte HOY: marcado y no retirado;
+ * respondio = alguna vez dijo sí o no, BR8).
  * PUT { compartir: boolean } → lo cambia; retirar apaga el detalle en el momento. Solo la dueña; ajena: 404.
  */
 async function leerId(params: Promise<{ id: string }>) {
@@ -23,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
-    return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente })
+    return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente, respondio: yaRespondio(c) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'GET' })
     return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
