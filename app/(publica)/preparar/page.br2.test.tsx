@@ -137,6 +137,18 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(pedido).not.toHaveBeenCalled()
   })
 
+  it('BR2c · la casilla dice todo lo que ve el profe, como COMPARTIR_PROGRESO.queVe, y lo describe con aria-describedby', async () => {
+    await abrir({ programa: SLUG })
+    const casilla = screen.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ })
+    const descripcion = casilla.getAttribute('aria-describedby') ?? ''
+    const texto = descripcion.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+    for (const dato of ['tu nombre', 'la fecha de tu examen', 'cuántas prácticas hiciste', 'cuándo la usaste por última vez', 'en qué temas vas bien', 'cuáles te cuesta', 'cómo te fue', 'No ve tus respuestas']) {
+      expect(texto, dato).toContain(dato)
+    }
+    expect(texto).toContain('Si no la marcás, entrás igual')
+    expect(texto).not.toMatch(/\d+ de 10|nota de/i)
+  })
+
   it('«Todavía no sé»: crea sin fecha, sin compartir, y va a su materia', async () => {
     await abrir({ programa: SLUG })
     const noSe = screen.getByRole('button', { name: 'Todavía no sé' })

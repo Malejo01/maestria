@@ -3026,7 +3026,10 @@ export const PREPARAR = {
       noSe: 'Todavía no sé',
     },
     /** BR3 · El texto del consentimiento; la casilla nunca viene marcada de antemano. */
-    compartir: 'Compartir mi progreso con el profe que me pasó este link (MaestrIA le muestra tu nombre, en qué temas vas bien y en cuáles te cuesta)',
+    compartir: 'Compartir mi progreso con el profe que me pasó este link',
+    /** BR2c · Todo lo que el profe ve, dicho en la casilla (coherente con `COMPARTIR_PROGRESO.queVe` de BR3). Sin notas ni respuestas. */
+    compartirDetalle:
+      'MaestrIA le muestra tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo la usaste por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y cómo te fue. No ve tus respuestas ni tus preguntas.',
     compartirAyuda: 'Si no la marcás, entrás igual. Lo podés cambiar después desde tu materia.',
     empezar: 'Empezar con el diagnóstico',
     empezando: 'Armando tu materia…',

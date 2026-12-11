@@ -44,6 +44,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
   const idFecha = useId()
   const idCompartir = useId()
   const idAyuda = useId()
+  const idDetalle = useId()
   const campoFecha = useRef<HTMLInputElement>(null)
   const [fecha, setFecha] = useState('')
   const [noSe, setNoSe] = useState(false)
@@ -122,13 +123,16 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           checked={compartir}
           disabled={enviando}
           onChange={(e) => setCompartir(e.target.checked)}
-          aria-describedby={idAyuda}
+          aria-describedby={`${idDetalle} ${idAyuda}`}
           className="mt-3 size-5 shrink-0 accent-[var(--accion)]"
         />
         <div className="space-y-1">
           <label htmlFor={idCompartir} className="cuerpo-s flex min-h-11 cursor-pointer items-center text-texto">
             {T.compartir}
           </label>
+          <p id={idDetalle} className="nota text-texto-suave">
+            {T.compartirDetalle}
+          </p>
           <p id={idAyuda} className="nota text-texto-suave">
             {T.compartirAyuda}
           </p>
