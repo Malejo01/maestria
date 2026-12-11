@@ -56,3 +56,63 @@ describe('ResumenDePago · LS118b · la región viva existe antes del resultado 
     expect(container.querySelector('form [role="status"]')).toBe(region)
   })
 })
+
+describe('ResumenDePago · BO2 · la declaración al pagar el pase', () => {
+  const pase = { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 } as PedidoDePago
+  const conCobro = (extra: object) => ({ data: { conCheckout: true, cobro: { descripcion: 'Pase', montoLista: 6000, monto: 6000, dias: 0, pedido: pase }, codigo: null, ...extra } }) as never
+
+  it('con un pago real: pide «Soy mayor de 18 o un adulto responsable paga» y el botón espera la tilde', async () => {
+    pedirMock.mockResolvedValue(conCobro({}))
+    const { container, findByText } = render(<ResumenDePago pedido={pase} />)
+    const boton = (await findByText('Pagar con Mercado Pago')).closest('button') as HTMLButtonElement
+    expect(container.textContent).toContain('Soy mayor de 18 o un adulto responsable paga.')
+    expect(boton.disabled).toBe(true)
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    expect(boton.disabled).toBe(false)
+  })
+
+  it('el código al 100 % (canje) no es un pago: no pide la declaración', async () => {
+    pedirMock.mockResolvedValue(conCobro({ canje: true, cobro: { descripcion: 'Pase', montoLista: 6000, monto: 0, dias: 0, pedido: pase } }))
+    const { container, findByText } = render(<ResumenDePago pedido={pase} />)
+    await findByText('Activar mi pase')
+    expect(container.querySelector('[data-declaracion-adulto]')).toBeNull()
+  })
+
+  it('el plan docente no la pide', async () => {
+    pedirMock.mockResolvedValue(conCobro({ cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30, pedido: pedido(1) } }))
+    const { container, findByText } = render(<ResumenDePago pedido={pedido(1)} />)
+    const boton = (await findByText('Pagar con Mercado Pago')).closest('button') as HTMLButtonElement
+    expect(container.querySelector('[data-declaracion-adulto]')).toBeNull()
+    expect(boton.disabled).toBe(false)
+  })
+
+  it('al pagar manda declaracionAdulto: true al checkout', async () => {
+    pedirMock.mockResolvedValueOnce(conCobro({}))
+    const { container, findByText } = render(<ResumenDePago pedido={pase} />)
+    await findByText('Pagar con Mercado Pago')
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    pedirMock.mockResolvedValueOnce({ error: 'x' } as never)
+    fireEvent.click((await findByText('Pagar con Mercado Pago')).closest('button') as HTMLButtonElement)
+    await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse((pedirMock.mock.calls[1][1] as { body: string }).body)).toMatchObject({ declaracionAdulto: true })
+  })
+
+  it('sin checkout (pago a mano): la casilla también aparece y el enlace queda deshabilitado hasta tildarla', async () => {
+    pedirMock.mockResolvedValue({ data: { conCheckout: false, cobro: { descripcion: 'Pase', montoLista: 6000, monto: 6000, dias: 0, pedido: pase }, codigo: null, manual: { link: null, whatsapp: 'https://wa.me/549110000?text=hola' } } } as never)
+    const { container, findByText } = render(<ResumenDePago pedido={pase} />)
+    await findByText('Escribile a Mauro')
+    expect(container.querySelector('[data-pago-manual] a')).toBeNull()
+    expect((container.querySelector('[data-pago-manual] button') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(container.querySelector('[data-declaracion-adulto] input') as HTMLInputElement)
+    const enlace = container.querySelector('[data-pago-manual] a') as HTMLAnchorElement
+    expect(enlace.getAttribute('href')).toBe('https://wa.me/549110000?text=hola')
+  })
+
+  it('sin checkout, el plan docente no pide la casilla y el enlace está activo', async () => {
+    pedirMock.mockResolvedValue({ data: { conCheckout: false, cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30, pedido: pedido(1) }, codigo: null, manual: { link: null, whatsapp: 'https://wa.me/549110000?text=hola' } } } as never)
+    const { container, findByText } = render(<ResumenDePago pedido={pedido(1)} />)
+    await findByText('Escribile a Mauro')
+    expect(container.querySelector('[data-declaracion-adulto]')).toBeNull()
+    expect(container.querySelector('[data-pago-manual] a')).not.toBeNull()
+  })
+})

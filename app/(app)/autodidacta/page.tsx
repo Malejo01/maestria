@@ -20,9 +20,9 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 /**
- * Ronda T · E1 — "Me preparo solo para un examen". Primero, la declaración de
- * que es mayor de 18 (obligatoria); después sus materias personales y una
- * nueva: sube el programa (se lee con la misma lectura del alumno, y el área
+ * Ronda T · E1 — "Me preparo solo para un examen". BO2: se entra sin declarar la edad
+ * (la declaración de mayor de 18 se pide al pagar el pase). Muestra sus
+ * materias personales y una nueva: sube el programa (se lee con la misma lectura del alumno, y el área
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {
@@ -83,8 +83,6 @@ export default function AutodidactaPage() {
       )}
       {!estado.disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
-      ) : !estado.mayorDeEdad ? (
-        <DeclaracionDeMayor onListo={() => setVuelta((n) => n + 1)} />
       ) : (
         <>
           <section className="space-y-3" aria-labelledby="mis-materias">
@@ -193,32 +191,6 @@ function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: s
         </p>
       )}
     </section>
-  )
-}
-
-function DeclaracionDeMayor({ onListo }: { onListo: () => void }) {
-  const [marcada, setMarcada] = useState(false)
-  const [enviando, setEnviando] = useState(false)
-  async function seguir(e: FormEvent) {
-    e.preventDefault()
-    if (!marcada) return
-    setEnviando(true)
-    await pedirJson('/api/autodidacta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mayorDeEdad: true }) })
-    setEnviando(false)
-    onListo()
-  }
-  return (
-    <form onSubmit={seguir} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-      <h2 className="titulo-m text-texto">{T.mayor.titulo}</h2>
-      <p className="cuerpo-s text-texto-suave">{T.mayor.detalle}</p>
-      <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-        <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={marcada} onChange={(e) => setMarcada(e.target.checked)} required />
-        {T.mayor.declaracion}
-      </label>
-      <Boton type="submit" disabled={!marcada || enviando}>
-        {T.mayor.seguir}
-      </Boton>
-    </form>
   )
 }
 

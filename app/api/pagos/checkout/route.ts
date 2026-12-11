@@ -28,6 +28,7 @@ export async function POST(req: Request) {
       textoDelCodigo: codigo,
       urlBase: new URL(req.url).origin,
       materia: pagador.materia,
+      declaroAdulto: (cuerpo as { declaracionAdulto?: unknown })?.declaracionAdulto === true,
     })
     if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: 409 })
     return NextResponse.json({ url: resultado.url, pago: resultado.pagoId, ...(resultado.canje ? { canje: true } : {}) })

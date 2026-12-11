@@ -14,8 +14,8 @@ export const metadata = { title: T.titulo, robots: { index: false, follow: false
 /**
  * BI4 · /preparar y /preparar?codigo=XXXX: el link que un instituto le pasa a
  * su alumno. Sin cuenta, una página corta y «Entrá con Google» (que vuelve acá
- * con el código). Con cuenta, directo al paso que le toca: la declaración de
- * mayor de 18 y subir el programa, en /autodidacta. El código no se valida
+ * con el código). Con cuenta, directo al paso que le toca: subir el programa, en /autodidacta
+ * (BO2: sin declarar la edad; se pide al pagar el pase). El código no se valida
  * acá: se aplica en el pase de la materia, donde el servidor decide.
  */
 export default async function PrepararPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

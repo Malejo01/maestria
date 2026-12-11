@@ -122,9 +122,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     const sim = await simular(page)
     await entrarConId(page, SOFI_ID)
 
-    // Sofi: sin grupos, con una materia propia (la declaración y la materia, por la misma API que usa la pantalla).
-    const declaro = await page.request.post('/api/autodidacta', { data: { mayorDeEdad: true } })
-    expect(declaro.ok(), await declaro.text()).toBe(true)
+    // Sofi: sin grupos, con una materia propia (por la misma API que usa la pantalla; BO2: sin declarar la edad).
     const fecha = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
     const creada = await page.request.post('/api/autodidacta/materias', { data: { nombre: MATERIA, fechaExamen: fecha, unidades: UNIDADES, area: 'ciencias_naturales' } })
     expect(creada.ok(), await creada.text()).toBe(true)

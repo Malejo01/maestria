@@ -2792,12 +2792,6 @@ export const AUTODIDACTA = {
   tengoCodigo: 'Tengo un código de mi profe',
   entradaDetalle: 'Subí el programa de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
   titulo: 'Me preparo solo para un examen',
-  mayor: {
-    titulo: 'Antes de empezar',
-    declaracion: 'Declaro que soy mayor de 18 años.',
-    detalle: 'Por ahora, este modo es para mayores de 18.',
-    seguir: 'Seguir',
-  },
   misMaterias: 'Mis materias',
   ninguna: 'Todavía no subiste ninguna materia.',
   /** AG4 · Para qué sirve y el primer paso, que está en el formulario de más abajo. */
@@ -2969,7 +2963,7 @@ export const PREPARAR = {
     'Practicás con preguntas armadas sólo con esos temas: una unidad, varias o todo el programa.',
     'Ves en qué temas estás bien y cuáles te falta reforzar, hasta el día del examen.',
   ],
-  mayores: 'Es para mayores de 18 años.',
+  mayores: 'Para estudiantes de secundaria, terciario o universidad.',
   entrar: 'Entrá con Google',
   conCodigo: (codigo: string) => `Tenés el código ${codigo}: se aplica solo cuando subas tu materia.`,
   /** BI7c: la única pantalla de bienvenida de quien entra desde acá (sin profe ni grupo). */
@@ -3155,6 +3149,9 @@ export const PAGAR = {
   sinPrecio: 'Ese plan todavía no tiene precio cargado.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
   pedidoInvalido: 'Ese plan no existe.',
+  /** BO2 · El pase se paga con esta declaración, en el momento de pagar (no al entrar a «Me preparo solo»). Texto para que Mauro apruebe. */
+  declaracionAdulto: 'Soy mayor de 18 o un adulto responsable paga.',
+  declaracionFalta: 'Tildá la declaración para poder pagar.',
   linkFijo: 'Pagar con el link de Mercado Pago',
   linkFijoDetalle: 'Después de pagar, Mauro te acredita el plan a mano (suele ser en el día).',
   escribileAMauro: 'Escribile a Mauro para pagar con tu código',

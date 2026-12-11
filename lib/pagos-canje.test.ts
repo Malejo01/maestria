@@ -105,7 +105,7 @@ describe('iniciarCheckout · canje', () => {
   it('con menos del 100 % sigue yendo a Mercado Pago por la diferencia', async () => {
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('INSERT INTO pagos') ? [{ id: 78 }] : []))
-    const r = await pedir('INSTITUTO-27')
+    const r = await pedir('INSTITUTO-27', { declaroAdulto: true })
     expect(r).toMatchObject({ ok: true, pagoId: 78 })
     expect((r as { canje?: boolean }).canje).toBeUndefined()
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -244,5 +244,24 @@ describe('resumenDelPago · canje', () => {
   it('con menos del 100 % no hay canje', async () => {
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
     expect((await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')).canje).toBe(false)
+  })
+})
+
+describe('iniciarCheckout · BO2 · la declaración del pase', () => {
+  it('el canje al 100 % no es un pago: acredita sin la declaración', async () => {
+    const r = await pedir('instituto-27', { declaroAdulto: false })
+    expect(r).toMatchObject({ ok: true, canje: true })
+  })
+
+  it('un código parcial (50 %) sin la declaración: se rechaza y no se crea el pago ni se llama a Mercado Pago', async () => {
+    buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
+    const r = await pedir('instituto-27')
+    expect(r).toMatchObject({ ok: false })
+    expect(inserciones).toHaveLength(0)
+    expect(fetch).not.toHaveBeenCalled()
+    // Con la declaración, sigue.
+    const con = await pedir('instituto-27', { declaroAdulto: true })
+    expect(con).toMatchObject({ ok: true })
+    expect(JSON.parse(String(inserciones[0].v[8]))).toMatchObject({ declaracionAdulto: true })
   })
 })

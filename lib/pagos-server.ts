@@ -123,6 +123,8 @@ export async function iniciarCheckout(params: {
   pedir?: Pedir
   /** E2: el nombre de la materia del pase. */
   materia?: string | null
+  /** BO2: la declaración «soy mayor de 18 o un adulto responsable paga», que el pase pide al pagar. */
+  declaroAdulto?: boolean
 }): Promise<{ ok: true; url: string; pagoId: number; canje?: boolean } | { ok: false; error: string }> {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
   // BI4: el canje (monto 0) no pasa por Mercado Pago, así que no necesita el token; el resto sí.
@@ -137,6 +139,8 @@ export async function iniciarCheckout(params: {
     return { ok: false, error: T.montoCero }
   }
   if (!token) return { ok: false, error: T.sinCheckout }
+  // BO2: el pase de alumno se paga con la declaración hecha (el canje al 100 % ya salió arriba: no es un pago).
+  if (cobro.pedido.plan === 'pase_alumno' && !params.declaroAdulto) return { ok: false, error: T.declaracionFalta }
 
   const [fila] = (await sql`
     INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, detalle)
@@ -148,6 +152,7 @@ export async function iniciarCheckout(params: {
               fundadora: resultado?.ok ? resultado.codigo.fundadora : false,
               ...(resultado?.ok && resultado.codigo.id === 0 ? { referido: true } : {}),
               ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}),
+              ...(cobro.pedido.plan === 'pase_alumno' ? { declaracionAdulto: true } : {}),
             })})
     RETURNING id
   `) as { id: number }[]

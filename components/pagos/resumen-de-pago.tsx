@@ -27,6 +27,9 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   const [resumen, setResumen] = useState<ResumenDelPago | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pagando, setPagando] = useState(false)
+  // BO2: el pase de alumno pide la declaración al pagar (no al entrar a «Me preparo solo»).
+  const [declaro, setDeclaro] = useState(false)
+  const pideDeclaracion = pedido.plan === 'pase_alumno'
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
@@ -62,7 +65,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     const res = await pedirJson<{ url: string }>('/api/pagos/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '' }),
+      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
     })
     if ('error' in res) {
       setError(errorParaMostrar(res))
@@ -72,6 +75,14 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     window.location.assign(res.data.url)
   }
 
+  const casillaDeDeclaracion = (
+    <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto" data-declaracion-adulto="">
+      <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} />
+      {T.declaracionAdulto}
+    </label>
+  )
+  /** BO2 · En el camino manual del pase, el enlace queda deshabilitado hasta tildar (el servidor no lo puede exigir: se paga afuera). */
+  const sinTildar = pideDeclaracion && !declaro
   const cobro = resumen?.cobro
   const descuento = resumen?.codigo?.ok ? resumen.codigo.porcentaje : null
 
@@ -138,7 +149,8 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
       {resumen?.conCheckout && !resumen.canje && cobro && (
         <div className="space-y-2">
-          <Boton className="w-full" disabled={pagando || cobro.monto <= 0} onClick={pagar}>
+          {pideDeclaracion && casillaDeDeclaracion}
+          <Boton className="w-full" disabled={pagando || cobro.monto <= 0 || (pideDeclaracion && !declaro)} onClick={pagar}>
             {pagando && <Cargando />}
             {pagando ? T.yendo : T.pagarConMercadoPago}
           </Boton>
@@ -149,30 +161,22 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {resumen?.manual && (
         <div className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pago-manual="">
           <p className="cuerpo-s text-texto">{T.sinCheckout}</p>
+          {pideDeclaracion && casillaDeDeclaracion}
           {resumen.codigo?.ok && resumen.manual.whatsapp ? (
-            <Boton asChild className="w-full gap-1.5">
-              <a href={resumen.manual.whatsapp} target="_blank" rel="noopener noreferrer">
-                {T.escribileAMauro}
-                <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-              </a>
-            </Boton>
+            <EnlaceDePago href={resumen.manual.whatsapp} bloqueado={sinTildar}>
+              {T.escribileAMauro}
+            </EnlaceDePago>
           ) : resumen.manual.link ? (
             <>
-              <Boton asChild className="w-full gap-1.5">
-                <a href={resumen.manual.link} target="_blank" rel="noopener noreferrer">
-                  {T.linkFijo}
-                  <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                </a>
-              </Boton>
+              <EnlaceDePago href={resumen.manual.link} bloqueado={sinTildar}>
+                {T.linkFijo}
+              </EnlaceDePago>
               <p className="nota text-texto">{T.linkFijoDetalle}</p>
             </>
           ) : resumen.manual.whatsapp ? (
-            <Boton asChild variante="secundario" className="w-full gap-1.5">
-              <a href={resumen.manual.whatsapp} target="_blank" rel="noopener noreferrer">
-                {T.escribile}
-                <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-              </a>
-            </Boton>
+            <EnlaceDePago href={resumen.manual.whatsapp} bloqueado={sinTildar} variante="secundario">
+              {T.escribile}
+            </EnlaceDePago>
           ) : null}
         </div>
       )}
@@ -183,5 +187,24 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         </p>
       )}
     </div>
+  )
+}
+
+/** Un enlace de pago a mano: con `bloqueado` es un botón deshabilitado (sin enlace) hasta que se tilde la declaración. */
+function EnlaceDePago({ href, bloqueado, variante, children }: { href: string; bloqueado: boolean; variante?: 'secundario'; children: React.ReactNode }) {
+  if (bloqueado) {
+    return (
+      <Boton variante={variante} className="w-full gap-1.5" disabled>
+        {children}
+      </Boton>
+    )
+  }
+  return (
+    <Boton asChild variante={variante} className="w-full gap-1.5">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+        <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+      </a>
+    </Boton>
   )
 }
