@@ -19,14 +19,25 @@ describe('scripts/anonymize-staging.ts', () => {
   it('sigue cerrando con markEnvironment (la regla de «sin emails reales» no se toca)', () => {
     expect(fuente).toContain("markEnvironment(target, 'staging'")
   })
-  it('BL2 · cubre las columnas con datos personales de las migraciones 063–068', () => {
+  it('BL2 · cubre las columnas con datos personales de las migraciones 063 en adelante', () => {
     expect(fuente).toContain('UPDATE gasto_anuncios SET cargado_por = NULL')
     expect(fuente).toContain('UPDATE hitos_docente SET ref = NULL')
     expect(fuente).toMatch(/UPDATE instituciones SET nombre/)
     expect(fuente).toContain('DELETE FROM invitaciones_institucion')
   })
 
-  it('BL2 · toda columna de texto nueva de 063–068 está clasificada (anonimizada o sin datos personales)', () => {
+  it('BR · programas compartidos (071) y opiniones (072): sin el email del admin, el nombre del archivo, el nombre y la carrera del programa ni los comentarios', () => {
+    expect(fuente).toMatch(/UPDATE programas_compartidos SET creado_por = [^,]+, archivo_nombre = NULL, nombre = 'Programa ' \|\| id, carrera = 'Carrera ' \|\| id/)
+    expect(fuente).toContain('UPDATE opiniones_materia SET comentario = NULL')
+    expect(fuente).toContain('UPDATE respuestas_reveladas SET feedback = NULL')
+  })
+
+  it('BR · cada anonimización de 063 en adelante está en el bloque que omite solo «no existe» (una branch sin la 071 o la 072 no corta)', () => {
+    const bloque = fuente.slice(fuente.indexOf('const deLa06x'), fuente.indexOf('for (const [que, correr] of deLa06x)'))
+    for (const tabla of ['programas_compartidos', 'opiniones_materia', 'respuestas_reveladas']) expect(bloque, tabla).toContain(`UPDATE ${tabla}`)
+  })
+
+  it('BL2 · toda columna de texto nueva de 063 en adelante está clasificada (anonimizada o sin datos personales)', () => {
     const sinDatosPersonales = new Set([
       // 063
       'pistas_en_tareas.question_id',
@@ -37,12 +48,20 @@ describe('scripts/anonymize-staging.ts', () => {
       'mails_enviados.tipo',
       // 066
       'miembros_institucion.rol',
+      // 071: el slug, el nivel y el estado no identifican a nadie (nombre y carrera sí: se anonimizan, abajo)
+      'programas_compartidos.slug', 'programas_compartidos.nivel', 'programas_compartidos.estado',
+      // 072: el momento y el «recomendaría» (sí, tal vez, no) no identifican a nadie
+      'opiniones_materia.momento', 'opiniones_materia.recomendaria',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash',
+      // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin, el nombre del archivo y el nombre y la carrera (identifican al instituto). 072: texto libre.
+      'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
+      'opiniones_materia.comentario',
     ])
     const columnas = new Set<string>()
-    for (const archivo of readdirSync('scripts').filter((n) => /^06[3-8]-.*\.sql$/.test(n))) {
+    // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.
+    for (const archivo of readdirSync('scripts').filter((n) => /^\d{3}-.*\.sql$/.test(n) && Number(n.slice(0, 3)) >= 63)) {
       const sql = readFileSync(`scripts/${archivo}`, 'utf8').replace(/--.*$/gm, '')
       for (const bloque of sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\n\);/g)) {
         for (const linea of bloque[2].split('\n')) {
@@ -58,7 +77,7 @@ describe('scripts/anonymize-staging.ts', () => {
   })
 })
 
-describe('BL2 · el bloque 063–068 solo se omite si la tabla o la columna no existe', () => {
+describe('BL2 · el bloque 063 en adelante solo se omite si la tabla o la columna no existe', () => {
   it('42P01 y 42703 se omiten; cualquier otro error corta', () => {
     expect(faltaTablaOColumna({ code: '42P01' })).toBe(true)
     expect(faltaTablaOColumna({ code: '42703' })).toBe(true)

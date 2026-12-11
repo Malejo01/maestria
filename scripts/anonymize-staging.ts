@@ -181,7 +181,7 @@ async function run() {
     }
     console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones, como_evalua, temas_dificiles · contexto de invitaciones y miembros')
 
-    // BL2 · Tablas de las migraciones 063–068. Cada bloque va solo: si la branch no tiene la
+    // BL2 · Tablas de las migraciones 063–073 (BR: 071 y 072). Cada bloque va solo: si la branch no tiene la
     // migración, la tabla no existe y se omite sin cortar la anonimización.
     //  - gasto_anuncios.cargado_por guarda el EMAIL del admin que cargó el gasto (064): dato real
     //    que assertAnonymized (solo mira users) no vería.
@@ -193,6 +193,17 @@ async function run() {
       ['hitos_docente.ref (064)', () => sql`UPDATE hitos_docente SET ref = NULL`],
       ['instituciones.nombre (066)', () => sql`UPDATE instituciones SET nombre = 'Institución ' || id`],
       ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
+      // BR (071): creado_por es el EMAIL del admin que cargó el programa; archivo_nombre es el nombre del archivo original
+      // (puede traer el nombre de la institución o de un docente). El temario y el perfil son contenido del
+      // programa, no datos de una persona.
+      // BR3f: nombre y carrera identifican al instituto (el nombre de la carrera o de la materia), así que también se reemplazan.
+      // El temario y el perfil quedan: son contenido del programa y staging los necesita para probar.
+      ['programas_compartidos: creado_por, archivo_nombre, nombre y carrera (071)', () => sql`UPDATE programas_compartidos SET creado_por = 'Admin ' || id, archivo_nombre = NULL, nombre = 'Programa ' || id, carrera = 'Carrera ' || id`],
+      // BR4 (072): el comentario es texto libre de alumnos reales (puede traer su nombre o el de su profe). El puntaje y
+      // «recomendaría» no identifican a nadie y se conservan.
+      // BO3 (070): lo que la IA le dijo al alumno al corregir una respuesta corta; puede citar lo que el alumno escribió.
+      ['respuestas_reveladas.feedback (070)', () => sql`UPDATE respuestas_reveladas SET feedback = NULL`],
+      ['opiniones_materia.comentario (072)', () => sql`UPDATE opiniones_materia SET comentario = NULL`],
     ]
     for (const [que, correr] of deLa06x) {
       try {
