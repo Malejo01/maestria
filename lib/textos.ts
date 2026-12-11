@@ -5983,7 +5983,7 @@ export const OPINIONES_ADMIN = {
 export const COMPARTIR_PROGRESO = {
   titulo: 'Compartir con tu profe',
   estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.',
-  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre.',
+  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo contás en los números, sin tu nombre.',
   queVe: 'Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.',
   noVe: 'No ve tus respuestas ni tus preguntas.',
   si: 'Sí',
