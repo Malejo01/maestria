@@ -881,7 +881,7 @@ export const DIAGNOSTICO = {
     unidadesAyuda: 'Abrí cada unidad para destildar los temas que todavía no vieron.',
     temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${total} temas`),
     hastaEsteTema: 'Hasta este tema',
-    hastaEsteTemaAria: (tema: string) => `Hasta ${tema}: tildar lo anterior y destildar lo que sigue`,
+    hastaEsteTemaAria: (tema: string) => `Hasta este tema: ${tema}. Tildar lo anterior y destildar lo que sigue`,
     tituloPropio: 'Título (opcional)',
     tituloEjemplo: 'Por ejemplo: Práctica parcial',
     tituloAyuda: {
@@ -2587,7 +2587,7 @@ export const PRECIOS = {
   nombreNivel: (nivel: number) => (nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`),
   alumnos: (cupo: number) => `Hasta ${cupo} alumnos`,
   pagar: (tipo: 'mensual' | 'pase', nivel: string, monto: string) =>
-    `Pagar ${tipo === 'mensual' ? 'un mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
+    `Pagar ${tipo === 'mensual' ? 'el mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
   /** Con sesión de docente: empieza con el texto visible del botón («Elegir este plan»). */
   elegirEstePlan: (nivel: string, monto: string) => `Elegir este plan: un mes de ${nivel}, ${monto}`,
   notas: (cupoGratis: number, cupoBloque: number) => [
@@ -3482,7 +3482,7 @@ export const AREA_DE_LA_MATERIA = {
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar de materia',
-  cambiarArea: 'Cambiar el tipo de materia',
+  cambiarArea: 'Cambiar de materia: elegí el tipo de materia',
   elegirArea: '¿De qué tipo es esta materia?',
   /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
   complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },
@@ -5594,7 +5594,7 @@ export const EMBUDO_HITOS = {
       noEstaba: 'Ese gasto ya no estaba cargado.',
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
-      confirmarEtiqueta: (semana: string, canal: string) => `Confirmar: quitar el gasto de ${canal}, semana del ${semana}`,
+      confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',

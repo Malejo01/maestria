@@ -147,7 +147,9 @@ describe('RevisarCuestionario', () => {
 
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
-    expect((screen.getByRole('button', { name: 'Rehacer la pregunta 2' }) as HTMLButtonElement).disabled).toBe(true)
+    // Mientras rehace, su nombre es el texto visible («Rehaciendo…», WCAG 2.5.3), no el aria-label de siempre.
+    expect((screen.getByRole('button', { name: 'Rehaciendo…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Rehacer la pregunta 2' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Rehacer la pregunta 1' }) as HTMLButtonElement).disabled).toBe(false)
   })
 

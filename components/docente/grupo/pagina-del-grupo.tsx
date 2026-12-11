@@ -208,7 +208,7 @@ export function PaginaDelGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={MIS_GRUPOS.copiarLink(grupo.nombre)}
+        aria-label={copiado ? undefined : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(link)
