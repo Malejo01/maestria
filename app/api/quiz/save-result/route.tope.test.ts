@@ -16,6 +16,8 @@ interface Consulta {
 const m = vi.hoisted(() => ({
   transacciones: [] as Consulta[][],
   fallar: null as unknown,
+  /** Lo que devuelve la transacción, una entrada por consulta (como el driver). Vacío = el doble de siempre. */
+  resultados: [] as unknown[],
 }))
 
 vi.mock('@/lib/db', () => {
@@ -35,7 +37,7 @@ vi.mock('@/lib/db', () => {
       transaction: vi.fn(async (consultas: { consulta: Consulta }[]) => {
         if (m.fallar) throw m.fallar
         m.transacciones.push(consultas.map((c) => c.consulta))
-        return []
+        return m.resultados
       }),
     },
   )
@@ -89,6 +91,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.transacciones = []
   m.fallar = null
+  m.resultados = []
 })
 
 describe('save-result · el tope de intentos lo hace cumplir la transacción', () => {
@@ -125,5 +128,46 @@ describe('save-result · el tope de intentos lo hace cumplir la transacción', (
     m.fallar = Object.assign(new Error('se cortó'), { code: '57P01' })
     const res = await entregar()
     expect(res.status).toBe(500)
+  })
+})
+
+/**
+ * LS282 · Con un tope de más de un intento, el número del intento también se calcula dentro de la transacción, después del candado.
+ * Antes salía del conteo de antes del candado: dos entregas simultáneas leían el mismo conteo y quedaban dos intentos con el mismo número.
+ */
+describe('save-result · el número del intento se calcula después del candado', () => {
+  it('un intento de una tarea: [candado, INSERT, UPDATE del número, respuestas…, comprobación del tope]', async () => {
+    const res = await entregar()
+    expect(res.status).toBe(200)
+    const [consultas] = m.transacciones
+    expect(consultas[0].texto).toContain('pg_advisory_xact_lock')
+    expect(consultas[1].texto).toContain('INSERT INTO quiz_attempts')
+    const numero = consultas[2]
+    expect(numero.texto).toContain('UPDATE quiz_attempts')
+    expect(numero.texto).toContain('MAX(attempt_number)')
+    expect(numero.texto).toContain('COUNT(*)')
+    expect(numero.texto).toMatch(/id <>/) // no se cuenta a sí mismo
+    expect(numero.texto).toContain('RETURNING attempt_number')
+    expect(numero.valores).toEqual(expect.arrayContaining([12, 'alumno-1', 777]))
+  })
+
+  it('devuelve el número que dio la base (RETURNING), no el del conteo de antes del candado', async () => {
+    // El conteo previo dice 0 usados (attemptNumber 1), pero la otra entrega ya había guardado el 1: la base dice 2.
+    m.resultados = [[], [], [{ attempt_number: 2 }]]
+    const res = await entregar()
+    expect(res.status).toBe(200)
+    expect((await res.json()).attemptNumber).toBe(2)
+  })
+
+  it('si la base no devuelve el número (doble sin resultados), queda el del conteo', async () => {
+    const res = await entregar()
+    expect((await res.json()).attemptNumber).toBe(1)
+  })
+
+  it('la práctica libre no calcula ningún número', async () => {
+    const res = await entregar({ assignmentId: undefined, answers: [{ type: 'true_false', questionId: 'q1', questionText: 'x', isCorrect: true, selectedAnswer: true, correctAnswer: true, topicName: 'Fuerza', explanation: '' }] })
+    expect(res.status).toBe(200)
+    expect(m.transacciones[0].some((c) => c.texto.includes('UPDATE quiz_attempts'))).toBe(false)
+    expect((await res.json()).attemptNumber).toBeNull()
   })
 })
