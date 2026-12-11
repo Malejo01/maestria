@@ -22,7 +22,7 @@ import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
@@ -133,7 +133,7 @@ function Marco({
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
         <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8">
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label="MaestrIA, ir al inicio">
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ETIQUETAS_ACCESIBLES.irAlInicio}>
             <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente'} />
           </Link>
 

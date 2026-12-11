@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { LEGALES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, LEGALES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -41,7 +41,7 @@ export function LegalNotice({
 export function EnlacesLegales({ className }: { className?: string }) {
   const enlace = 'inline-flex min-h-11 items-center hover:text-texto'
   return (
-    <nav aria-label="Legales" className={cn('nota flex flex-wrap items-center gap-x-5 text-texto-suave', className)}>
+    <nav aria-label={ETIQUETAS_ACCESIBLES.legales} className={cn('nota flex flex-wrap items-center gap-x-5 text-texto-suave', className)}>
       <Link href="/terminos" prefetch={false} className={enlace}>
         {LEGALES.terminos}
       </Link>

@@ -1,6 +1,7 @@
 'use client'
 
 import { notaConEscala, notaSola } from '@/lib/nota'
+import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
 /**
  * Small shared pieces of the seguimiento panel, kept in one place so the aula
@@ -46,7 +47,7 @@ export function AccuracyBar({ accuracy }: { accuracy: number }) {
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`${percent}% de aciertos`}
+        aria-label={ETIQUETAS_ACCESIBLES.aciertos(percent)}
       >
         <div className={`h-full ${accuracyColorClass(accuracy)}`} style={{ width: `${percent}%` }} />
       </div>

@@ -1,6 +1,7 @@
+import { Desplazable } from '@/components/sistema/desplazable'
 import { EyeOff } from 'lucide-react'
 import { resumenDeOcultos, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
-import { INSTITUCION as T } from '@/lib/textos'
+import { INSTITUCION as T, REGIONES } from '@/lib/textos'
 
 const c = T.coordinacion
 
@@ -44,7 +45,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
           </details>
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta">
+      <Desplazable etiqueta={REGIONES.cursosDeLaInstitucion} className="rounded-lg border border-borde bg-superficie-tarjeta">
         <table className="cuerpo-s w-full text-left">
           <thead>
             <tr className="border-b border-borde text-texto-suave">
@@ -94,7 +95,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
             </tfoot>
           )}
         </table>
-      </div>
+      </Desplazable>
     </>
   )
 }
