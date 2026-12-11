@@ -53,8 +53,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
-export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
+/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL; `userId` (LS315) a un solo alumno, con la misma comprobación de dueño. */
+export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null, userId: string | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -70,6 +70,7 @@ export const leerMiembros = cache(async function leerMiembros(teacherId: string,
       AND m.status = 'active'
       AND m.user_id <> ${teacherId}
       AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
+      AND (${userId}::text IS NULL OR m.user_id = ${userId})
     ORDER BY m.joined_at ASC, m.id ASC
   `) as Fila[]
 
@@ -724,7 +725,8 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
 export async function leerFichaAlumno(teacherId: string, userId: string): Promise<FichaAlumno | null> {
-  const membresias = (await leerMiembros(teacherId)).filter((miembro) => miembro.userId === userId)
+  // LS315 (P7): sólo las membresías de ese alumno, filtradas en SQL (antes se leían las de todos los alumnos del docente).
+  const membresias = await leerMiembros(teacherId, null, userId)
   if (membresias.length === 0) return null
 
   const materias = [...new Map(membresias.map((m) => [m.materiaId, { id: m.materiaId, nombre: m.materia }])).values()]
