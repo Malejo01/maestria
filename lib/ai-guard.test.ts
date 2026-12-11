@@ -85,7 +85,8 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: getViewerMock }))
-vi.mock('@/lib/observability', () => ({ captureAiBudgetCutoff }))
+const avisarMitadDelTopeDeInvitados = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/observability', () => ({ captureAiBudgetCutoff, avisarMitadDelTopeDeInvitados }))
 
 import { guardAiCall, resetDailySpendCache } from '@/lib/ai-guard'
 import { DEFAULT_GUEST_DAILY_BUDGET_USD, guestDailyBudgetUsd } from '@/lib/ai-usage'
@@ -172,6 +173,14 @@ describe('presupuesto de invitados', () => {
     expect(captureAiBudgetCutoff).toHaveBeenCalledWith(
       expect.objectContaining({ pool: 'guest', bucket: 'quiz_generation', budgetUsd: 0.02 })
     )
+  })
+
+  it('LS327b · cada llamada de un invitado le pasa el gasto al aviso de la mitad del tope; el tope no cambia', async () => {
+    process.env.AI_GUEST_DAILY_BUDGET_USD = '0.02'
+    avisarMitadDelTopeDeInvitados.mockClear()
+    const r = await generateAs(guest(1))
+    expect(r.ok).toBe(true)
+    expect(avisarMitadDelTopeDeInvitados).toHaveBeenCalledWith(expect.objectContaining({ budgetUsd: 0.02 }))
   })
 
   it('el gasto de invitados sigue sumando al global: es un sub-tope, no una bolsa aparte', async () => {

@@ -48,7 +48,9 @@ export async function abrirTareaParaCorregir(userId: string, assignmentId: numbe
            q.questions,
            to_jsonb(q) ->> 'tipo'               AS tipo,
            to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
-           to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+           to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+           -- LS313b: los intentos del alumno en esta tarea, en la misma consulta (antes eran una aparte).
+           (SELECT COUNT(*)::int FROM quiz_attempts qa WHERE qa.assignment_id = a.id AND qa.user_id = ${userId}) AS intentos_usados
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -64,12 +66,7 @@ export async function abrirTareaParaCorregir(userId: string, assignmentId: numbe
     return { ok: false, status: 403, error: 'Este cuestionario es para otro alumno.' }
   }
 
-  const usados = (await sql`
-    SELECT COUNT(*)::int AS attempts_used
-    FROM quiz_attempts
-    WHERE assignment_id = ${assignmentId} AND user_id = ${userId}
-  `) as { attempts_used: number }[]
-  const intentosUsados = Number(usados[0]?.attempts_used ?? 0)
+  const intentosUsados = Number(fila.intentos_usados ?? 0)
   const state = assignmentState(
     {
       opensAt: fila.opens_at ? new Date(fila.opens_at).toISOString() : null,

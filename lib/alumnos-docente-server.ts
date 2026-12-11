@@ -4,6 +4,7 @@ import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
+import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
 import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
 import type { MateriaDelDocente } from '@/lib/agregar-alumno'
@@ -53,8 +54,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
-export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
+/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL; `userId` (LS315) a un solo alumno, con la misma comprobación de dueño. */
+export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null, userId: string | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -70,6 +71,7 @@ export const leerMiembros = cache(async function leerMiembros(teacherId: string,
       AND m.status = 'active'
       AND m.user_id <> ${teacherId}
       AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
+      AND (${userId}::text IS NULL OR m.user_id = ${userId})
     ORDER BY m.joined_at ASC, m.id ASC
   `) as Fila[]
 
@@ -184,14 +186,18 @@ export async function leerInvitaciones(teacherId: string, grupoId: number | null
 }
 
 /** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
-async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+export async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
   // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
+  // LS320: las respuestas viajan juntas por tema y acierto (`n` = cuántas), no una fila por pregunta: lo que se trae
+  // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
-           (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-              FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+           (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+              FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n
+                      FROM quiz_answers q WHERE q.quiz_attempt_id = att.id
+                     GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     WHERE c.teacher_id = ${teacherId}
@@ -731,7 +737,8 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
 export async function leerFichaAlumno(teacherId: string, userId: string): Promise<FichaAlumno | null> {
-  const membresias = (await leerMiembros(teacherId)).filter((miembro) => miembro.userId === userId)
+  // LS315 (P7): sólo las membresías de ese alumno, filtradas en SQL (antes se leían las de todos los alumnos del docente).
+  const membresias = await leerMiembros(teacherId, null, userId)
   if (membresias.length === 0) return null
 
   const materias = [...new Map(membresias.map((m) => [m.materiaId, { id: m.materiaId, nombre: m.materia }])).values()]
@@ -909,7 +916,7 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   } catch (error) {
     if (!esColumnaInexistente(error)) throw error
     const filas = (await sql`
@@ -920,8 +927,14 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   }
+}
+
+/** LS328b · Si se quitó a alguien, sus links del informe para la familia se revocan. Nunca tumba el quitar. */
+async function conInformesRevocados(teacherId: string, userId: string, quitadas: number): Promise<number> {
+  if (quitadas > 0) await revocarInformesDelQuitado(teacherId, userId)
+  return quitadas
 }
 
 /**

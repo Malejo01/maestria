@@ -21,5 +21,5 @@ Revisión de lectura del código. Repo público: sin datos reales. LS263 (compar
 
 1. **El código del grupo se puede adivinar sin tope.** La página `/aula/<código>` y el GET de unirse no tienen límite por IP (el POST sí, 300 por hora). Con ≈1.000 millones de códigos y miles de grupos, alguien que pruebe millones de códigos encontraría grupos y vería el nombre de la docente y los nombres «¿Sos alguno de estos?». Opciones: límite por IP a los 404 de la vista previa, o mostrar los nombres solo después de escribir el nombre.
 2. El código del grupo no vence ni se renueva: si se filtra, la docente solo puede cerrar el grupo.
-3. El informe de un alumno quitado del grupo sigue vigente hasta que vence o se revoca (ya anotado en LS290).
+3. ~~El informe de un alumno quitado del grupo sigue vigente.~~ Resuelto en LS328b: al quitar al alumno de todos sus grupos con esa docente, sus links se revocan (antes dejaban de mostrar datos pero revivían al volver a sumarlo). Ver `ls328-informe-familia.md`.
 4. El token viaja en la ruta: los registros de acceso de Vercel lo guardan (no se puede evitar con una ruta). Revisar el plazo de retención de logs.

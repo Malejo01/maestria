@@ -97,7 +97,7 @@ async function resolver(teacherId: string, destino: Destino): Promise<Resuelto |
     }
   }
 
-  const membresias = (await leerMiembros(teacherId)).filter((m) => m.userId === destino.userId)
+  const membresias = await leerMiembros(teacherId, null, destino.userId)
   if (membresias.length === 0) return null
   const suya = invitacionDe(membresias, invitaciones)
   return {

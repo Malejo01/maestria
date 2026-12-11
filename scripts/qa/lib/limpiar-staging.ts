@@ -28,6 +28,16 @@ export const PREFIJOS_DE_ID = [
   'o13-docente-',
   'stg-docente-onboarding-',
   'stg-e2e-bk5-',
+  // LS222: e2e y scripts que crean su docente o alumno y lo borran al final; si se cortan a la mitad, queda el resto.
+  'stg-as2-',
+  'stg-as4-',
+  'stg-au1-',
+  'stg-aw4-',
+  'stg-bb4-',
+  'stg-bi6-',
+  'stg-bm3-',
+  'stg-bn1-',
+  'stg-bo5-',
 ] as const
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */

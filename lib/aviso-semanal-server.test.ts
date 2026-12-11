@@ -53,6 +53,7 @@ beforeEach(() => {
   fallaElOrden = false
   for (const k of Object.keys(resumenes)) delete resumenes[k]
   delete process.env.MAESTRIA_MAILS_TOPE_CORRIDA
+  delete process.env.MAESTRIA_MAILS_ACTIVOS
 })
 
 describe('el mail de los lunes (AI4)', () => {
@@ -160,15 +161,27 @@ describe('LS316 · el orden y la concurrencia no mandan dos veces ni se pasan de
     docentes.push({ id: 'd1', name: 'Ana', ejemplo: false }, { id: 'd2', name: 'Beto', ejemplo: false }, { id: 'e2e-3', name: 'E2E · Prueba', ejemplo: false }, { id: 'd4', name: 'Dora', ejemplo: false })
   })
 
-  it('la lista pide primero a los que todavía no tienen el aviso ni el mail de esta semana, y rota el orden cada semana', async () => {
+  it('LS316b · con los mails prendidos «hecho» mira sólo el mail enviado: tener la campanita no manda al fondo a quien le falta el mail', async () => {
+    process.env.MAESTRIA_MAILS_ACTIVOS = '1'
+    await correrAvisoSemanal(lunes)
+    const t = consultas[0]
+    expect(t).toContain('mails_enviados')
+    expect(t).toContain("m.estado = 'enviado'")
+    expect(t).not.toContain('avisos_guardados')
+    expect(t).toMatch(/ORDER BY[\s\S]*hecho[\s\S]*md5/)
+  })
+
+  it('LS316b · con los mails apagados «hecho» mira la campanita, y la lista rota el orden cada semana', async () => {
+    delete process.env.MAESTRIA_MAILS_ACTIVOS
     await correrAvisoSemanal(lunes)
     const t = consultas[0]
     expect(t).toContain('avisos_guardados')
-    expect(t).toContain('mails_enviados')
+    expect(t).not.toContain('mails_enviados')
     expect(t).toMatch(/ORDER BY[\s\S]*hecho[\s\S]*md5/)
   })
 
   it('sin las tablas (válvula 050/054) cae al orden de siempre y corre igual', async () => {
+    delete process.env.MAESTRIA_MAILS_ACTIVOS
     fallaElOrden = true
     resumenes.d1 = { total: 1, practicaron: 1 }
     const r = await correrAvisoSemanal(lunes)

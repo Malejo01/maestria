@@ -158,8 +158,8 @@ export async function GET(req: Request) {
     const intentosDeTemas = (await sql`
       SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
              att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
-             (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-                FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+             (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
