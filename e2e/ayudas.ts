@@ -118,6 +118,12 @@ export function preguntasSimuladas(cantidad = 3) {
  * la primera opción o escribe "1", toca Verificar y después Siguiente.
  */
 export async function responderUna(page: Page) {
+  // LS193b · Si la pregunta ya está verificada (la llamada anterior no llegó a tocar «Siguiente» / «Ver resultados» con el servidor lento), se sigue desde ahí.
+  const yaVerificada = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
+  if (await yaVerificada.isVisible().catch(() => false)) {
+    await yaVerificada.click()
+    return
+  }
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
   // Se espera a que la pregunta dibuje sus opciones o su campo (un isVisible instantáneo perdía la carrera al cambiar de pregunta).
@@ -130,7 +136,7 @@ export async function responderUna(page: Page) {
   await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
   // Se espera el botón que sigue (un isVisible instantáneo perdía la carrera, sobre todo en la última pregunta).
   const siguiente = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
-  if (await siguiente.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) await siguiente.click()
+  if (await siguiente.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)) await siguiente.click()
 }
 
 /**
