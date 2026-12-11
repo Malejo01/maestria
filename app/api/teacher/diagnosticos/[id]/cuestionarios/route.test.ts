@@ -17,7 +17,7 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: m.guardAiCall }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: m.bloqueoParaGenerar }))
-vi.mock('@/lib/quiz-generation', () => ({ generateQuiz: m.generateQuiz }))
+vi.mock('@/lib/quiz-generation', async (importar) => ({ ...(await importar<typeof import('@/lib/quiz-generation')>()), generateQuiz: m.generateQuiz }))
 vi.mock('@/lib/diagnostico', () => ({ validarCuestionario: m.validarCuestionario }))
 vi.mock('@/lib/diagnostico-resultados', () => ({ separarPorTemasPedidos: m.separarPorTemasPedidos }))
 vi.mock('@/lib/diagnostico-server', () => ({
@@ -28,7 +28,8 @@ vi.mock('@/lib/diagnostico-server', () => ({
   parametrosDeGeneracion: vi.fn(async () => ({})),
 }))
 
-import { PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { ErrorTopeDeSalida } from '@/lib/quiz-generation'
 import { POST } from './route'
 
 const pedido = { unidadId: null, temas: [{ id: 't1', preguntas: 3 }] }
@@ -91,5 +92,36 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios (AE3)', () => {
     const res = await pedir()
     expect(res.status).toBe(409)
     expect(m.guardarParaAprobar).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/teacher/diagnosticos/[id]/cuestionarios · LS255 · el texto de la falla', () => {
+  beforeEach(() => {
+    m.grupoDelDiagnostico.mockResolvedValue({ materia: 'Física', etiqueta: 'Física', unidades: [{ id: 'u1' }], nivel: 'Secundario' })
+    m.validarCuestionario.mockReturnValue({ unidadId: null, temas: [{ id: 't1', nombre: 'T', preguntas: 1 }] })
+    m.guardAiCall.mockResolvedValue({ ok: true, fail: vi.fn(), finish: vi.fn() })
+  })
+
+  it('salida vacía por el tope: un solo intento, la fila de uso como fallida y el mismo texto que un error de lectura', async () => {
+    m.generateQuiz.mockRejectedValue(new ErrorTopeDeSalida({ tokensDeSalida: 8000 }))
+    const res = await pedir()
+    expect(res.status).toBe(502)
+    expect((await res.json()).error).toBe(GENERACION_FALLO.noSePudoArmar)
+    expect(m.generateQuiz).toHaveBeenCalledTimes(1)
+  })
+
+  it('un error de lectura (JSON/esquema) se reintenta una vez y dice el mismo texto', async () => {
+    m.generateQuiz.mockRejectedValue(new Error('No object generated: could not parse the response.'))
+    const res = await pedir()
+    expect(res.status).toBe(502)
+    expect((await res.json()).error).toBe(GENERACION_FALLO.noSePudoArmar)
+    expect(m.generateQuiz).toHaveBeenCalledTimes(2)
+  })
+
+  it('cualquier otro error sigue con su texto de siempre', async () => {
+    m.generateQuiz.mockRejectedValue(new Error('boom'))
+    const res = await pedir()
+    expect((await res.json()).error).toBe('No se pudo generar este cuestionario')
+    expect(m.generateQuiz).toHaveBeenCalledTimes(1)
   })
 })
