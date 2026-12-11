@@ -21,6 +21,8 @@ describe('encabezados de seguridad (BL6)', () => {
     expect(valor({}, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin')
     expect(valor({}, 'X-Frame-Options')).toBe('DENY')
     expect(valor({}, 'X-Content-Type-Options')).toBe('nosniff')
+    // LS297: HSTS explícito, con el mismo plazo que pone Vercel (2 años); sin includeSubDomains ni preload (eso lo decide Mauro).
+    expect(valor({}, 'Strict-Transport-Security')).toBe('max-age=63072000')
     const permisos = valor({}, 'Permissions-Policy')
     for (const p of ['camera=()', 'microphone=()', 'geolocation=()']) expect(permisos).toContain(p)
   })
