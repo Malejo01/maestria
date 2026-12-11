@@ -236,14 +236,14 @@ function QuizModeDialogConEstado({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="min-h-11 px-2 nota font-bold text-texto-suave hover:text-texto gap-1 -ml-2 self-start"
+              className="min-h-11 px-2 text-xs font-bold text-texto-suave hover:text-texto gap-1 -ml-2 self-start"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>{MODO_Y_CANTIDAD.volver}</span>
             </Button>
           )}
-          <DialogTitle className="titulo-m text-texto">{title}</DialogTitle>
-          <DialogDescription className="cuerpo-s">
+          <DialogTitle className="text-xl font-black text-texto">{title}</DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed">
             {description}
           </DialogDescription>
         </DialogHeader>

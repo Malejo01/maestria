@@ -370,7 +370,7 @@ export function FeedbackButton() {
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
                   aria-label="Descripción del problema"
-                  className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta cuerpo-s"
+                  className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta text-sm"
                 />
 
                 {/* Transparencia: lo que se adjunta se muestra antes de enviar. */}

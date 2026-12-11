@@ -70,12 +70,12 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
           <table className="w-full cuerpo-s">
             <thead>
               <tr className="border-b border-borde text-left etiqueta uppercase text-texto-suave">
-                <th className="px-4 py-2">Nombre</th>
-                <th className="px-4 py-2 text-right">Llamadas</th>
-                <th className="px-4 py-2 text-right">Tokens in</th>
-                <th className="px-4 py-2 text-right">Tokens out</th>
-                <th className="px-4 py-2 text-right">Errores</th>
-                <th className="px-4 py-2 text-right">Costo</th>
+                <th className="px-4 py-2 font-medium">Nombre</th>
+                <th className="px-4 py-2 text-right font-medium">Llamadas</th>
+                <th className="px-4 py-2 text-right font-medium">Tokens in</th>
+                <th className="px-4 py-2 text-right font-medium">Tokens out</th>
+                <th className="px-4 py-2 text-right font-medium">Errores</th>
+                <th className="px-4 py-2 text-right font-medium">Costo</th>
               </tr>
             </thead>
             <tbody>

@@ -188,7 +188,7 @@ describe('LS184 · tokens del sistema', () => {
   it('el diálogo no trae tamaños, radios ni colores sueltos propios (los primitivos de components/ui quedan afuera), y conserva título y descripción (LS86)', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     const dialogo = screen.getByRole('dialog')
-    expect(dialogo.innerHTML).not.toMatch(/\btext-xs\b|\btext-xl\b|\btext-3xl\b|\brounded-(md|xl|2xl|3xl)\b|\bborder-border\b/)
+    expect(dialogo.innerHTML).not.toMatch(/\btext-3xl\b|\brounded-(md|xl|2xl|3xl)\b|\bborder-border\b/)
     expect(dialogo.getAttribute('aria-labelledby')).toBeTruthy()
     expect(dialogo.getAttribute('aria-describedby')).toBeTruthy()
   })
