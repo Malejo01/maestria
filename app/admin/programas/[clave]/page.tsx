@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EditorDePrograma } from '@/components/admin/editor-de-programa'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
-import { urlDelSitio } from '@/lib/sitio'
+import { headers } from 'next/headers'
+import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -12,6 +13,9 @@ export const dynamic = 'force-dynamic'
  * Los números de los alumnos que entraron por el link (BR3) se suman acá más adelante.
  */
 export default async function ProgramaAdminPage({ params }: { params: Promise<{ clave: string }> }) {
+  // El link se arma con el origen de esta misma página (en staging abre en staging, no en producción);
+  // con NEXT_PUBLIC_SITE_URL cargada manda el dominio propio. Un host no confiable cae al del sitio.
+  const base = urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
   const programa = await obtenerPrograma((await params).clave)
   if (programa === 'sin_migracion') {
     return (
@@ -31,7 +35,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
       </header>
       <EditorDePrograma
-        base={urlDelSitio()}
+        base={base}
         programa={{
           id: programa.id,
           slug: programa.slug,
