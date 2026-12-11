@@ -60,7 +60,11 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
+    // LS272: lo llama cualquiera, sin sesión: un cuerpo ilegible es un pedido mal hecho, no una falla nuestra.
+    const body = await req.json().catch(() => null)
+    if (body === null || typeof body !== 'object') {
+      return NextResponse.json({ error: 'No pudimos leer el pedido.' }, { status: 400 })
+    }
     const code = normalizeJoinCode(body?.code ?? '')
     const requestedName = String(body?.displayName ?? '').trim().slice(0, 80)
     const invitacionPedida = Number.isInteger(body?.invitacionId) && body.invitacionId > 0 ? Number(body.invitacionId) : null
@@ -214,10 +218,8 @@ export async function POST(req: Request) {
     return response
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
-    return NextResponse.json(
-      { error: 'No se pudo entrar al aula', details: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
-    )
+    // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
+    return NextResponse.json({ error: 'No se pudo entrar al aula' }, { status: 500 })
   }
 }
 

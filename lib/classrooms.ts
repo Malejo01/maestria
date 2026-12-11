@@ -8,6 +8,9 @@ import type { AssignmentState, ClassroomAssignmentWindow } from '@/lib/types'
 export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const JOIN_CODE_LENGTH = 6
 
+/** LS272: el nombre de un grupo no pasa de esto (al crearlo y al renombrarlo). */
+export const LARGO_MAXIMO_NOMBRE_DE_GRUPO = 120
+
 export function generateJoinCode(length: number = JOIN_CODE_LENGTH): string {
   const bytes = new Uint8Array(length)
   crypto.getRandomValues(bytes)
