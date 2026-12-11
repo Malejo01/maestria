@@ -5,6 +5,7 @@ import { leerEvidencia } from '@/lib/evidencia-del-muro-server'
 import { cupoGratis } from '@/lib/planes'
 import { captureRouteFailure } from '@/lib/observability'
 import { AVISOS_GUARDADOS as T } from '@/lib/textos'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AC1 / AC5 · Los avisos de la campanita que no se deducen de otros datos
@@ -16,7 +17,7 @@ import { AVISOS_GUARDADOS as T } from '@/lib/textos'
  * de esto puede romper el ingreso de un alumno ni la campanita.
  */
 
-const faltaLaTabla = (e: unknown) => ['42P01', '42703'].includes((e as { code?: string })?.code ?? '')
+const faltaLaTabla = (e: unknown) => esFaltaDeMigracion(e)
 const DIAS_A_LA_VISTA = 14
 
 export interface AvisoParaGuardar {

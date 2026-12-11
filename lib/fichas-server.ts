@@ -10,6 +10,7 @@ import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import { combinarFichas, type PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { FICHA_VACIA, fichaDesdeContexto, fichaDesdeFila, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Lectura y escritura de la ficha del alumno (J2).
@@ -48,8 +49,7 @@ export interface FichaLeida {
 
 /** 42P01: la tabla no existe. 42703: la columna no existe. La 027 no corrió. */
 export function faltaLa027(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42P01' || code === '42703'
+  return esFaltaDeMigracion(error)
 }
 
 async function leerMaterias(teacherId: string): Promise<MateriaConTemas[]> {
