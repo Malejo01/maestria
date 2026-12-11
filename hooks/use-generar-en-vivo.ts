@@ -93,7 +93,8 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
         signal: control.signal,
       })
       const tipo = respuesta.headers.get('content-type') ?? ''
-      if (!tipo.includes(TIPO_NDJSON)) {
+      // LS148: lo que no es 2xx no es un stream de preguntas aunque venga con ese tipo: va por el camino del error (un error antes de empezar es JSON).
+      if (!respuesta.ok || !tipo.includes(TIPO_NDJSON)) {
         // Un status de error antes de empezar (400/402/403/409) o una respuesta de siempre: es JSON.
         const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; codigo?: unknown; avisosDeTipos?: unknown } | null
         if (!vigente()) return
