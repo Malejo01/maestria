@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     if (faltaLa027(error)) return NextResponse.json({ error: 'La ficha todavía no está disponible.' }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/marcar-temas', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo marcar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos marcar los temas. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

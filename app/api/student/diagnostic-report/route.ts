@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -31,7 +31,6 @@ export async function GET() {
     return NextResponse.json(
       {
         error: 'No se pudo armar el reporte del diagnóstico',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )

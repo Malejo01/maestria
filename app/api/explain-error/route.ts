@@ -24,11 +24,11 @@ export async function POST(req: Request) {
   } = await req.json()
 
   if (questionType === 'short_answer') {
-    return Response.json({ error: 'explain-error no soporta preguntas de tipo short_answer todavia.' }, { status: 400 })
+    return Response.json({ error: 'Para este tipo de pregunta todavía no hay explicación del error.' }, { status: 400 })
   }
 
   if (typeof selectedText !== 'string' || typeof correctText !== 'string') {
-    return Response.json({ error: 'Faltan selectedText/correctText.' }, { status: 400 })
+    return Response.json({ error: 'Faltan la respuesta elegida y la correcta para explicar el error.' }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),

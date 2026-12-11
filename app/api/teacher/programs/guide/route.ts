@@ -388,7 +388,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -421,8 +421,7 @@ export async function POST(req: Request) {
     if (uploads.length === 0) {
       return NextResponse.json(
         {
-          error: 'No se encontro el archivo temporal para guiado',
-          details: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
+          error: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
         },
         { status: 404 }
       )
@@ -577,7 +576,7 @@ ${section.slice(0, 12000)}`,
   } catch (error) {
     if (error instanceof z.ZodError) {
       // Body mal formado: es culpa del cliente, no un incidente. No se reporta.
-      return NextResponse.json({ error: 'Parametros de guiado invalidos', details: error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: 'Revisá los datos del autocompletado y probá de nuevo.', details: error.flatten() }, { status: 400 })
     }
 
     captureRouteFailure(error, {
@@ -595,7 +594,6 @@ ${section.slice(0, 12000)}`,
     return NextResponse.json(
       {
         error: 'No se pudo generar la guia de autocompletado',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

@@ -15,7 +15,7 @@ export async function GET() {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -28,7 +28,7 @@ export async function GET() {
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
     }
 
     return NextResponse.json({
@@ -45,7 +45,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el perfil' },
       { status: 500 }
     )
   }
@@ -68,7 +68,7 @@ export async function PATCH(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -77,7 +77,7 @@ export async function PATCH(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Datos de perfil invalidos', details: parsed.error.flatten() },
+        { error: 'Revisá los datos de tu perfil y probá de nuevo.', details: parsed.error.flatten() },
         { status: 400 }
       )
     }
@@ -119,7 +119,7 @@ export async function PATCH(req: Request) {
         `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
     }
 
     // AI2: el primer mail de bienvenida, sólo si el rol CAMBIA a DOCENTE (o la cuenta
@@ -160,7 +160,7 @@ export async function PATCH(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el perfil' },
       { status: 500 }
     )
   }

@@ -39,7 +39,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron leer tus alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron leer tus alumnos' },
       { status: 500 },
     )
   }
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo agregar al alumno', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo agregar al alumno' },
       { status: 500 },
     )
   }

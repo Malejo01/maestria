@@ -260,7 +260,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       {
         question: null,
         error: 'No pudimos regenerar la pregunta. Volvé a intentarlo en unos instantes.',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 502 },
     )

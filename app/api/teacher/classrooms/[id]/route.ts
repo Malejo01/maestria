@@ -67,7 +67,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el aula', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el aula' },
       { status: 500 }
     )
   }
@@ -103,7 +103,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el aula', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo eliminar el aula' },
       { status: 500 }
     )
   }

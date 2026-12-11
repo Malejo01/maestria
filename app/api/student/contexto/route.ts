@@ -13,8 +13,8 @@ export async function POST() {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   // Sólo el alumno tiene este dato (el docente y quien no eligió rol no): sin tope propio, la pide una vez por pestaña desde el cliente y son dos EXISTS.
-  if (viewer.role !== 'ALUMNO') return NextResponse.json({ error: 'No corresponde' }, { status: 403 })
+  if (viewer.role !== 'ALUMNO') return NextResponse.json({ error: 'Esta pantalla es para alumnos.' }, { status: 403 })
   const contexto = await escribirContextoDelAlumno(viewer.id)
-  if (!contexto) return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+  if (!contexto) return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   return NextResponse.json({ contexto })
 }

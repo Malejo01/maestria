@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const resultado = await vistaDelGrupo(searchParams.get('code') ?? '')
   if (!resultado.ok) {
     return NextResponse.json(
-      { error: resultado.error, ...(resultado.details ? { details: resultado.details } : {}) },
+      { error: resultado.error },
       { status: resultado.status },
     )
   }

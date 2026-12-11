@@ -111,7 +111,7 @@ export async function POST() {
     // limbo y el alumno no tiene forma de contarlo: este evento es la única señal.
     captureRouteFailure(error, { endpoint: '/api/student/guest/claim', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo transferir tu progreso', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo transferir tu progreso' },
       { status: 500 }
     )
   }

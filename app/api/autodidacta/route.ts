@@ -22,6 +22,6 @@ export async function GET() {
     return NextResponse.json(await leerAutodidacta(viewer.id))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
