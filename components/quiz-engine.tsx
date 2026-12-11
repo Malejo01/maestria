@@ -856,7 +856,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             variant="outline"
             size="sm"
             onClick={handleExit}
-            className="min-h-11 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto nota font-bold shrink-0"
+            className="min-h-11 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
           >
             Volver al Editor
           </Button>
@@ -1123,7 +1123,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                             setModalInitialMode('revancha')
                             setShowExplanationModal(true)
                           }}
-                          className="w-full sm:flex-1 h-12 rounded-lg bg-flojo text-texto-sobre-accion font-bold nota gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
+                          className="w-full sm:flex-1 h-12 rounded-lg bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
                         >
                           <Zap className="w-4 h-4 fill-texto-sobre-accion shrink-0" />
                           <span>Tomarme la revancha ahora</span>
@@ -1134,7 +1134,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                         variant="outline"
                         onClick={handleExplainError}
                         disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 h-12 rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold nota gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
+                        className="w-full sm:flex-1 h-12 rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold text-xs gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
                       >
                         <Sparkles className="w-4 h-4 text-accion shrink-0" />
                         <span>Explicar mi error con la IA</span>
@@ -1174,7 +1174,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   onClick={handleSubmit}
                   disabled={!isAnswerReady || isGradingShortAnswer || isEditingQuestion}
                   className={cn(
-                    'h-14 w-full cuerpo rounded-lg transition-all',
+                    'h-14 w-full text-base font-bold rounded-lg transition-all',
                     ' bg-[var(--algebra)]',
                     ' hover:scale-[1.02] active:scale-[0.98]',
                     'disabled:opacity-50 disabled:shadow-none disabled:scale-100'
@@ -1200,7 +1200,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 {isLastQuestion ? (
                   <Button
                     onClick={handleExit}
-                    className="flex-1 h-14 cuerpo gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
+                    className="flex-1 h-14 text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
                     <Pencil className="w-5 h-5 shrink-0" />
                     <span className="truncate">Volver al editor</span>
@@ -1227,7 +1227,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     setModalInitialMode('revancha')
                     setShowExplanationModal(true)
                   }}
-                  className="min-w-0 flex-1 h-14 rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold nota sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
                   <span className="truncate">Revancha</span>
@@ -1239,7 +1239,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={handleExplainError}
                   disabled={isLoadingExplanation}
-                  className="min-w-0 flex-1 h-14 rounded-lg border-2 border-accion/30 font-bold text-texto nota sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1262,7 +1262,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               onClick={handleSubmit}
               disabled={!isAnswerReady || isGradingShortAnswer}
               className={cn(
-                'flex-1 h-14 cuerpo rounded-lg transition-all',
+                'flex-1 h-14 text-base font-bold rounded-lg transition-all',
                 // P8: el hover de shadcn baja el fondo al 90 % y el texto blanco
                 // queda debajo de 4,5:1 (axe, color-contrast). El hover es la escala.
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
@@ -1282,7 +1282,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Button
               onClick={handleNext}
               className={cn(
-                'min-w-0 flex-1 h-14 nota sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
+                'min-w-0 flex-1 h-14 text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
                 answerState.isCorrect
@@ -1325,8 +1325,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             objetivo.focus()
           }}
         >
-          <DialogTitle className="titulo-m text-texto">{ATAJOS.salir.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{ATAJOS.salir.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
             <Boton
@@ -1413,7 +1413,7 @@ function AvisoDeDiagnostico({
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
       <h1 className="titulo-l text-texto">{titulo}</h1>
       <p className="cuerpo text-texto-suave">{aviso}</p>
-      <Button onClick={onEmpezar} className="h-14 rounded-lg cuerpo">
+      <Button onClick={onEmpezar} className="h-14 rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
     </div>

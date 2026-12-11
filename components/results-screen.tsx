@@ -774,7 +774,7 @@ export function ResultsScreen() {
               // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
               variant={config?.autodidacta ? 'outline' : undefined}
               className={cn(
-                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold cuerpo-s gap-2 active:scale-95 transition-all',
+                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
                 config?.autodidacta ? 'border-2 text-texto' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
               )}
             >
@@ -799,7 +799,7 @@ export function ResultsScreen() {
                 variant="outline"
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold nota sm:text-sm"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-xs sm:text-sm"
               >
                 {isRetrying ? (
                   <>
@@ -822,7 +822,7 @@ export function ResultsScreen() {
                 onClick={handleGoToHistory}
                 // P8: sin hover:text-accion ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-texto border-accion/30 nota sm:text-sm hover:bg-accion-tenue hover:text-texto dark:bg-transparent dark:hover:bg-accion-tenue"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-texto border-accion/30 text-xs sm:text-sm hover:bg-accion-tenue hover:text-texto dark:bg-transparent dark:hover:bg-accion-tenue"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>
@@ -833,7 +833,7 @@ export function ResultsScreen() {
             <Button
               onClick={handleGoHome}
               className={cn(
-                'min-w-36 flex-1 h-13 gap-2 rounded-lg font-bold cuerpo-s text-texto-sobre-accion',
+                'min-w-36 flex-1 h-13 gap-2 rounded-lg font-bold text-sm text-texto-sobre-accion',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1).
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98] transition-all'
