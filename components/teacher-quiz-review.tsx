@@ -1368,6 +1368,7 @@ function EditorDeCalculada({
             {(['min', 'max'] as const).map((lado) => (
               <CampoNumerico
                 key={lado}
+                nombre={ETIQUETAS_ACCESIBLES.rangoDeVariable[lado === 'min' ? 'minimo' : 'maximo'](v.name)}
                 valor={v[lado]}
                 onValor={(valor) => {
                   if (valor === null) return
@@ -1398,10 +1399,13 @@ function EditorDeCalculada({
  * Lee igual que el campo del alumno (coma, punto, fracción, miles con punto).
  */
 function CampoNumerico({
+  nombre,
   valor,
   fraccion,
   onValor,
 }: {
+  /** Nombre accesible propio, cuando el <Campo> que lo envuelve rotula a más de un campo. */
+  nombre?: string
   valor: number | null
   fraccion?: Fraccion
   onValor: (valor: number | null, vacio: boolean, fraccion: Fraccion | null) => void
@@ -1413,6 +1417,7 @@ function CampoNumerico({
     <Input
       type="text"
       inputMode="decimal"
+      aria-label={nombre}
       value={texto}
       aria-invalid={texto.trim() !== '' && leerRespuesta(texto) === null}
       onChange={(e) => {

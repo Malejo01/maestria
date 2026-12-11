@@ -6059,6 +6059,11 @@ export const ETIQUETAS_ACCESIBLES = {
     tipoDePreguntas: 'Tipo de preguntas',
     creadasDesde: 'Materias creadas desde',
   },
+  /** LS337b · pregunta calculada: los dos extremos del rango de una variable se anuncian distinto (la etiqueta visible es de los dos). */
+  rangoDeVariable: {
+    minimo: (nombre: string) => `Mínimo de ${nombre}`,
+    maximo: (nombre: string) => `Máximo de ${nombre}`,
+  },
   /** LS337 · cuadro opcional del aviso «pedir otra pregunta» en la revisión del cuestionario. */
   motivoDeRegeneracion: 'Qué no te convenció (opcional)',
 } as const

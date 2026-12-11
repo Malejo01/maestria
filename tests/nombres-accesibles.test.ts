@@ -24,7 +24,6 @@ const EXCEPCIONES: Excepcion[] = [
   { ruta: 'components/sistema/campo.tsx', tag: 'input', motivo: 'campo-con-spread', cuantas: 1, razon: 'Campo del sistema: siempre dibuja su <label htmlFor={id}> (visible o `sr-only`); el id va en `asociados`.' },
   { ruta: 'components/sistema/campo.tsx', tag: 'textarea', motivo: 'campo-con-spread', cuantas: 1, razon: 'Igual que el input de este mismo archivo: el <label htmlFor={id}> se dibuja siempre.' },
   { ruta: 'components/sistema/interruptor.tsx', tag: 'input', motivo: 'campo-con-spread', cuantas: 1, razon: 'Envoltorio: el nombre llega por props; a cada `<Interruptor>` esta guardia le exige nombre.' },
-  { ruta: 'components/teacher-quiz-review.tsx', tag: 'Input', motivo: 'campo-sin-etiqueta', cuantas: 1, razon: 'CampoNumerico: todos sus usos están dentro de un <Campo label> (un <label> que lo envuelve).' },
   { ruta: 'components/ui/input.tsx', tag: 'input', motivo: 'campo-con-spread', cuantas: 1, razon: 'Primitivo de shadcn: el nombre lo pone quien lo usa, y a cada `<Input>` esta guardia le exige nombre.' },
   { ruta: 'components/ui/textarea.tsx', tag: 'textarea', motivo: 'campo-con-spread', cuantas: 1, razon: 'Primitivo de shadcn: el nombre lo pone quien lo usa, y a cada `<Textarea>` esta guardia le exige nombre.' },
 ]

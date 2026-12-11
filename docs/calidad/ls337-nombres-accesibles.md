@@ -19,9 +19,9 @@ La primera pasada marcó 35 casos y se revisaron uno por uno. 18 eran falsos pos
 
 Botones de solo ícono sin nombre: no hay. Los íconos del repo ya van con `aria-hidden` o dentro de botones con texto o `aria-label`.
 
-## Excepciones justificadas (10), en la guardia
+## Excepciones justificadas (9), en la guardia
 
-Son envoltorios que reciben el nombre de quien los usa (y a quien los usa sí se le exige), un input `hidden` con `display: none` (fuera del árbol de accesibilidad), el botón de `elegir-rol.tsx` cuyo texto lo dibuja un componente hijo, y `CampoNumerico` de la revisión, que siempre va dentro de un `<Campo label>`. Cada una está en `tests/nombres-accesibles.test.ts` con su razón; si una deja de coincidir, el test falla (no quedan excepciones viejas).
+Son envoltorios que reciben el nombre de quien los usa (y a quien los usa sí se le exige), un input `hidden` con `display: none` (fuera del árbol de accesibilidad), el botón de `elegir-rol.tsx` cuyo texto lo dibuja un componente hijo. Cada una está en `tests/nombres-accesibles.test.ts` con su razón; si una deja de coincidir, el test falla (no quedan excepciones viejas).
 
 ## Guardia
 
@@ -30,5 +30,5 @@ Son envoltorios que reciben el nombre de quien los usa (y a quien los usa sí se
 ## Para Mauro
 
 - Textos nuevos en `lib/textos.ts` (`ETIQUETAS_ACCESIBLES.filtrosDeMaterias` y `motivoDeRegeneracion`): revisar la redacción.
-- Detalle que no se tocó: en la revisión de un cuestionario con respuesta calculada, el rango de cada variable (mínimo y máximo) son dos `Input` dentro de un solo `<Campo>`: los dos se anuncian con el mismo nombre. Si querés distinguirlos, hace falta un nombre por lado («mínimo», «máximo»).
+- LS337b: el mínimo y el máximo de cada variable de la respuesta calculada ahora se anuncian «Mínimo de x» y «Máximo de x» (`ETIQUETAS_ACCESIBLES.rangoDeVariable`); `CampoNumerico` acepta `nombre` y salió de las excepciones.
 - Lo que la guardia no puede ver: un `aria-label` o un texto que existe pero no dice nada útil. Esto es nombre presente, no nombre bueno.
