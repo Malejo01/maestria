@@ -167,6 +167,8 @@ Todos están en `lib/textos.ts`. Cada uno con el texto de antes y el de ahora; n
 | 8 | `PREPARAR.programa.prepararPorMiCuenta` (nuevo, botón a `/preparar`) | — | Preparar mi materia por mi cuenta |
 | 10 | `PREPARAR.programa.paraGuardar` (nuevo, debajo de «Entrá con Google») | — | Para guardar tu avance. |
 | 12 | `COMPARTIR_PROGRESO.avisoNo` | Listo: dejaste de compartir. Tu profe ya no ve tu detalle. | Listo: dejaste de compartir. Tu profe ya no ve tu progreso. |
+| 29 | `OPINIONES_ADMIN.detalle` | Lo que contestan los alumnos de «Me preparo solo». El nombre solo aparece si el alumno aceptó compartir. | Lo que contestan los alumnos que se preparan por su cuenta. El nombre solo aparece si el alumno aceptó compartir. |
+| 29 | `ADMIN.tarjetas.opiniones` (tarjeta del inicio del panel) | Lo que opinan los alumnos de «Me preparo solo» | Lo que opinan los alumnos que se preparan por su cuenta |
 
 Sin texto nuevo, solo estilo: el ítem 9 (las tres líneas del folleto pasan de negrita a peso normal con `font-normal`).
 
