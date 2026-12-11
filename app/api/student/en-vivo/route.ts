@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 
-  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Demasiados avisos seguidos' }, { status: 429 })
+  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Esperá un momento antes de volver a avisar.' }, { status: 429 })
 
   try {
     if (!(await tieneLa060())) return new Response(null, { status: 204 })
@@ -65,6 +65,6 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/en-vivo', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo avisar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos avisar. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

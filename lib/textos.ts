@@ -3543,6 +3543,8 @@ export const DISTINTIVO_DEL_PLAN = {
 export const TOPES = {
   vasMuyRapido: 'Vas muy rápido: probá de nuevo en un rato.',
   codigos: 'Se probaron muchos códigos desde esta conexión. Probá de nuevo en un rato.',
+  /** LS289: lo que va a la IA (temas, contexto, preguntas previas) pasó el tope de entrada. */
+  pedidoGrande: 'El pedido es demasiado grande. Elegí menos temas o acortá el texto y probá de nuevo.',
 } as const
 
 export const TIPOS_PEDIDOS = {

@@ -29,7 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ pendiente })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/opinion', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
@@ -44,10 +44,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const r = await guardarOpinion(viewer.id, id, opinion)
     if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
     if (r === 'no_corresponde') return NextResponse.json({ error: 'Todavía no corresponde esta encuesta' }, { status: 409 })
-    if (r === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 072.' }, { status: 409 })
+    if (r === 'sin_migracion') return NextResponse.json({ error: 'Esta función todavía no está disponible.' }, { status: 409 })
     return NextResponse.json({ ok: true, repetida: r === 'repetida' })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/opinion', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -72,6 +72,12 @@ describe('LS273b · edición: cada campo sólo si viene, y lo viejo no se bloque
     expect(errorDeTopesDeCuestionario({ questions: grande }, { caracteresDePreguntas: largo })).toBeNull()
     expect(errorDeTopesDeCuestionario({ questions: grande }, { caracteresDePreguntas: largo - 10 })).toMatch(/pesa/)
   })
+  it('los temas: el peso viejo pasado entra si no crece', () => {
+    const temas = [{ id: 't', name: 'a'.repeat(TOPES_DOCENTE.caracteresDelJson) }]
+    const largo = JSON.stringify(temas).length
+    expect(errorDeTopesDeCuestionario({ selectedTopics: temas }, { caracteresDeTemas: largo })).toBeNull()
+    expect(errorDeTopesDeCuestionario({ selectedTopics: temas }, { caracteresDeTemas: largo - 10 })).toMatch(/pesa/)
+  })
   it('materia: nombre viejo largo que no crece entra', () => {
     expect(errorDeTopesDePrograma({ units: [] }, { nombreDeMateria: 'a'.repeat(200) })).toBeNull()
     expect(errorDeTopesDePrograma({ subjectName: 'a'.repeat(200) }, { nombreDeMateria: 'a'.repeat(200) })).toBeNull()

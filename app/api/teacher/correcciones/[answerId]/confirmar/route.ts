@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
   try {
     const ensayo = await ensayoDelDocente(teacher.id, id)
-    if (!ensayo) return NextResponse.json({ error: 'No encontrada' }, { status: 404 })
+    if (!ensayo) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })
     const correccion = correccionConfirmada(await req.json().catch(() => null), ensayo.rubrica)
     if (!correccion) return NextResponse.json({ error: 'Corrección inválida' }, { status: 400 })
     await confirmarCorreccion(teacher.id, ensayo, correccion)

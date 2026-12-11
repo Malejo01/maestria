@@ -52,6 +52,15 @@ export function escaparHtml(valor: string): string {
   return valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
+/**
+ * LS287 · El asunto es una sola línea y tiene tope: lleva texto de otra persona (el tema, el nombre de un alumno) y un
+ * salto de línea ahí es un encabezado colado en el mail.
+ */
+export function asuntoDeUnaLinea(asunto: string): string {
+  const limpio = asunto.replace(/\s+/g, ' ').trim()
+  return limpio.length > 150 ? `${limpio.slice(0, 149).trimEnd()}…` : limpio
+}
+
 function primerNombre(nombre: string | null | undefined): string | null {
   const n = nombre?.trim().split(/\s+/)[0]
   return n ? n : null
@@ -199,7 +208,7 @@ ${destacado}
 </div>
 </body></html>`
 
-  return { asunto: c.asunto, preheader: c.preheader, texto, html, boton }
+  return { asunto: asuntoDeUnaLinea(c.asunto), preheader: c.preheader, texto, html, boton }
 }
 
 export type { TipoDeMail }

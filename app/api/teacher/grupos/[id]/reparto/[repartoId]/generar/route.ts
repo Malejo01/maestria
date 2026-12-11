@@ -100,7 +100,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo generar esta práctica', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo generar esta práctica' },
       { status: 502 },
     )
   }

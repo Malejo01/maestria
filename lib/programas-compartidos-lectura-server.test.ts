@@ -4,6 +4,8 @@ vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
 vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: {}, id: 'x', proveedor: 'x' }) }))
 
 import { leerArchivoDePrograma, type DependenciasDeLectura } from './programas-compartidos-lectura-server'
+import { extraerTextoDePrograma } from './lectura-programa-server'
+import { docxConBomba } from '@/tests/docx-bomba'
 
 const TEXTO = 'Unidad 1: Fundamentos. Concepto de número, operaciones y propiedades. '.repeat(8)
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200)])
@@ -76,5 +78,12 @@ describe('BR1 · lectura de un archivo (simulada, sin IA real)', () => {
       guard: vi.fn(async () => ({ ok: false, response: new Response(JSON.stringify({ error: 'Tope diario' }), { status: 429 }) })) as never,
     })
     expect(await leerArchivoDePrograma(archivo(), d)).toEqual({ ok: false, status: 429, error: 'Tope diario' })
+  })
+
+  it('LS286b · un .docx con bomba de compresión (lectura REAL del texto): 422 y no gasta IA', async () => {
+    const { d } = deps({ extraerTexto: extraerTextoDePrograma })
+    const r = await leerArchivoDePrograma(archivo({ nombre: 'bomba.docx', tipo: '', buffer: docxConBomba() }), d)
+    expect(r).toMatchObject({ ok: false, status: 422 })
+    expect(d.guard).not.toHaveBeenCalled()
   })
 })

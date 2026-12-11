@@ -15,6 +15,31 @@ export interface PedidoDelProxy {
   headers?: { get(nombre: string): string | null }
 }
 
+/**
+ * LS285: la ruta como la ve el router, para los chequeos que BLOQUEAN (rol y admin): sin `//`, `.`, `..`, `%xx` ni
+ * mayúsculas. Un chequeo que sólo mira el texto crudo se salta con `//api/teacher`; bloquear de más es el lado seguro
+ * (la decisión de «pública» sigue usando la ruta cruda: ahí ser estricto es lo seguro).
+ */
+export function rutaNormalizada(pathname: string): string {
+  let ruta = pathname
+  for (let i = 0; i < 3; i++) {
+    try {
+      const decodificada = decodeURIComponent(ruta)
+      if (decodificada === ruta) break
+      ruta = decodificada
+    } catch {
+      break
+    }
+  }
+  const partes: string[] = []
+  for (const parte of ruta.toLowerCase().split('/')) {
+    if (parte === '' || parte === '.') continue
+    if (parte === '..') partes.pop()
+    else partes.push(parte)
+  }
+  return `/${partes.join('/')}`
+}
+
 export function decidirProxy(req: PedidoDelProxy): NextResponse {
   const { nextUrl, auth: session } = req
   const isAuthenticated = !!session
@@ -35,7 +60,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
   // la ruta ya chequean con getAdminViewer() — y evita además que un no-admin
   // llegue siquiera a ejecutar el handler.
   if (isAuthenticated) {
-    const { pathname } = nextUrl
+    const pathname = rutaNormalizada(nextUrl.pathname)
     const isAdminPath =
       pathname === '/admin' ||
       pathname.startsWith('/admin/') ||
@@ -55,7 +80,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
 
   // Authorize roles: block ALUMNO from teacher API and page endpoints
   if (isAuthenticated && session?.user?.role === 'ALUMNO') {
-    const { pathname } = nextUrl
+    const pathname = rutaNormalizada(nextUrl.pathname)
     if (pathname === '/api/teacher' || pathname.startsWith('/api/teacher/')) {
       return NextResponse.json(
         { error: 'Acceso denegado: Los alumnos no tienen permitido el acceso a endpoints de docente.' },
@@ -69,10 +94,12 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
 
   // BL3: el tope de escrituras de toda `/api`, por cuenta o, sin cuenta, por IP. Va al final: lo que ya se rebotó
   // (401, 403, 404) no gasta cupo.
-  if (req.method && (esRutaDeApi(nextUrl.pathname) || esVistaPreviaDeGrupo(req.method, nextUrl.pathname))) {
+  // LS285b: la ruta normalizada, como en los chequeos de arriba: `/api//classrooms/join` es «unirse», no «escrituras».
+  const rutaDelTope = rutaNormalizada(nextUrl.pathname)
+  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope))) {
     const tope = responderSiSePaso({
       metodo: req.method,
-      pathname: nextUrl.pathname,
+      pathname: rutaDelTope,
       quien: session?.user ?? null,
       forwardedFor: req.headers?.get('x-forwarded-for'),
       realIp: req.headers?.get('x-real-ip'),

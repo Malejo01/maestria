@@ -48,19 +48,22 @@ WHERE m.user_id = ${userId}
     JOIN classrooms c ON c.id = att.classroom_id
     JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
     WHERE att.user_id = m.user_id
-      AND c.teacher_id = ${teacherId} AND c.status = 'open'
+      AND c.teacher_id = ${teacherId}
       AND ans.topic_name = m.topic_name
   )
 ORDER BY m.created_at DESC
 LIMIT 8
 ```
 
+El cruce NO filtra por grupo abierto (`classrooms.status`): un grupo cerrado de la misma docente sigue contando, porque ocultar sus errores no protege nada (es de ella). Así quedó implementado en LS279b (`lib/errores-del-alumno-server.ts`).
+
 Cobertura: `quiz_attempts(user_id, completed_at)` ya tiene índice (069) y `idx_quiz_attempts_classroom`. `quiz_answers` tiene índice por intento. El costo es chico: la subconsulta corre solo para las pocas filas abiertas de un alumno.
 
 Falsos negativos (errores que dejarían de verse):
 1. Un error registrado en una explicación pedida durante un intento que el alumno nunca terminó: no hay `quiz_attempts` ni `quiz_answers`. Se ve cuando termine uno con ese tema.
 2. Filas que vienen del navegador (P7): no traen `tip`, ya están excluidas de la ficha de la docente en la otra ruta, y no tendrían respuesta que las respalde.
-3. Si el tema de la respuesta cambió de nombre entre el error y hoy (la docente renombró el tema del programa): no coincide.
+3. Un error de la práctica libre sin grupo (`quiz_attempts.classroom_id` NULL) no cuenta para ninguna docente: ya no aparece en la ficha (antes, con el mismo nombre de materia, sí aparecía).
+4. Si el tema de la respuesta cambió de nombre entre el error y hoy (la docente renombró el tema del programa): no coincide.
 
 Falsos positivos que quedan (no se pueden resolver sin migración): si el alumno resolvió el mismo tema en los dos grupos y el error nació en el de la otra docente, la ficha lo sigue mostrando (hay una respuesta suya en ese tema con esta docente). Es el límite de inferir por contenido.
 

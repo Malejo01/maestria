@@ -86,7 +86,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const body = await req.json().catch(() => ({}))
     const questionIndex = Number(body?.questionIndex)
-    const notaDelDocente = typeof body?.rejectionNote === 'string' ? body.rejectionNote.trim() : ''
+    // LS289: la nota va al prompt: tope de 1000 caracteres.
+    const notaDelDocente = typeof body?.rejectionNote === 'string' ? body.rejectionNote.trim().slice(0, 1000) : ''
     // M2: "Pasar a opción múltiple" desde el aviso de una consigna que no
     // encaja con su tipo. Es la MISMA consigna con opciones, no otra pregunta.
     const convertirA = body?.convertirA === 'multiple_choice' ? ('multiple_choice' as const) : null
@@ -260,7 +261,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       {
         question: null,
         error: 'No pudimos regenerar la pregunta. Volvé a intentarlo en unos instantes.',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 502 },
     )

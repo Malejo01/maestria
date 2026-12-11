@@ -93,3 +93,50 @@ describe('LS299 · decidirProxy y la vista previa del grupo', () => {
     for (let i = 0; i < 400; i++) expect(decidirProxy(ver('/aulas', '3.3.3.3')).status).toBe(200)
   })
 })
+
+describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
+  const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
+  it.each([
+    '//api/teacher/quizzes',
+    '/api//teacher/quizzes',
+    '/API/teacher/quizzes',
+    '/api/%74eacher/quizzes',
+    '/api/teacher%2Fquizzes',
+    '/api/teacher/',
+    '/api/./teacher/quizzes',
+  ])('API %s: 403', (ruta) => {
+    expect(decidirProxy(pedido(ruta, alumno)).status).toBe(403)
+  })
+  it.each(['//teacher', '/Teacher/', '/%74eacher/materias', '/teacher/', '/./teacher'])('página %s: redirige a la portada', (ruta) => {
+    const r = decidirProxy(pedido(ruta, alumno))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/`)
+  })
+  it.each(['//admin', '/ADMIN/x', '/%61dmin', '/api//admin/x', '/api/%61dmin/x'])('admin %s con un no admin: no pasa', (ruta) => {
+    const r = decidirProxy(pedido(ruta, { user: { role: 'DOCENTE', email: 'nadie@x.com' } }))
+    const bloqueada = r.status === 404 || Boolean(r.headers.get('x-middleware-rewrite')?.endsWith('/_no-existe'))
+    expect(bloqueada).toBe(true)
+  })
+  it('una ruta común no se confunde', () => {
+    expect(decidirProxy(pedido('/api/teachers-guide', alumno)).status).toBe(200)
+    expect(decidirProxy(pedido('/teachershop', alumno)).status).toBe(200)
+  })
+})
+
+describe('LS285b · el tope de escrituras clasifica la ruta normalizada', () => {
+  it('«/api//classrooms/join» cuenta como «unirse» (300 por hora por IP) y no se escapa del tope', () => {
+    const ip = '9.9.9.9'
+    const intento = (): PedidoDelProxy => ({
+      nextUrl: { pathname: '/api//classrooms/join', origin: origen },
+      auth: null,
+      method: 'POST',
+      headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+    })
+    // Sin sesión y fuera de las rutas públicas la ruta cruda se rebota (401); con sesión pasa al tope.
+    const conSesion = (): PedidoDelProxy => ({ ...intento(), auth: { user: { id: 'u-ls285b', role: 'ALUMNO' } } })
+    // Con la ruta cruda cae en «escrituras» (120 por minuto) y corta antes; con la normalizada es «unirse» (300 por hora).
+    for (let i = 0; i < 150; i++) expect(decidirProxy(conSesion()).status).toBe(200)
+    for (let i = 150; i < 300; i++) decidirProxy(conSesion())
+    expect(decidirProxy(conSesion()).status).toBe(429)
+  })
+})

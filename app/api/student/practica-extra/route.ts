@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     return NextResponse.json(await leerEstadoDePracticaExtra(viewer.id, asignacion))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/practica-extra', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
