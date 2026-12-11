@@ -9,6 +9,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimite, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 const singleQuestionSchema = z.object({
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
   let markFailed: (() => Promise<void>) | null = null
 
   try {
+    const cuerpoLeido = await leerCuerpoJson(req)
+    if (!cuerpoLeido) return pedidoIlegible()
     const {
       question: originalQuestion,
       selectedAnswer,
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
       nivel: nivelCrudo,
       grado: gradoCrudo,
       misconceptionText,
-    } = await req.json()
+    } = cuerpoLeido
 
     // LS280: la ruta es abierta y todo lo que trae lo manda el cliente. Lo que no cabe no viaja al modelo, y se
     // corta ANTES del guard (no se abre una fila de uso por un pedido que no es de verdad). Nivel y grado, sólo si son de verdad.

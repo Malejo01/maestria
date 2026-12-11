@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { borrarGuardada, editarGuardada, tieneLa061 } from '@/lib/banco-guardadas-server'
@@ -23,7 +24,7 @@ const cambios = z
 
 function idDe(texto: string): number | null {
   const n = Number(texto)
-  return Number.isInteger(n) && n > 0 ? n : null
+  return esIdDeLaBase(n) ? n : null
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -1,4 +1,5 @@
 import { getViewer } from '@/lib/auth-session'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { liberarPista, registrarPista, tieneLa063, type PistaPedida } from '@/lib/pistas-en-tareas-server'
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
   let quien: { id: string; isGuest: boolean } | null = null
 
   if (enTarea) {
-    if (!Number.isInteger(assignmentId) || assignmentId <= 0) return Response.json({ error: 'Pedido inválido' }, { status: 400 })
+    if (!esIdDeLaBase(assignmentId)) return Response.json({ error: 'Pedido inválido' }, { status: 400 })
     const viewer = await getViewer()
     if (!viewer) return Response.json({ error: 'Entrá al aula con tu código para pedir una pista.' }, { status: 401 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }

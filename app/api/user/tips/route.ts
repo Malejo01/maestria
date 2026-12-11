@@ -3,6 +3,7 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 export async function GET() {
@@ -43,7 +44,8 @@ export async function POST(req: Request) {
     const viewer = await getViewer()
     const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const { subject, topicId, topicName, misconceptionType, tip } = body
 
     if (!subject || !topicName || !tip) {

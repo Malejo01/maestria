@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -52,12 +53,12 @@ const altaSchema = z.object({
   /** { tipo: 'existente', id } o { tipo: 'nueva', nombre }. */
   materia: z
     .union([
-      z.object({ tipo: z.literal('existente'), id: z.number().int().positive() }),
+      z.object({ tipo: z.literal('existente'), id: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) }),
       z.object({ tipo: z.literal('nueva'), nombre: z.string() }),
     ])
     .nullish(),
   /** Pedidos de antes de AE2: sólo la materia existente. */
-  teacherProgramId: z.number().int().positive().optional(),
+  teacherProgramId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   preparacion: z
     .object({ tipo: z.string().nullish(), otro: z.string().nullish(), fecha: z.string().nullish() })
     .nullish(),

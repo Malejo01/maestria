@@ -8,10 +8,13 @@ import {
 import { getSession } from '@/lib/auth-session'
 import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 export async function POST(req: Request) {
+  const cuerpoLeido = await leerCuerpoJson(req)
+  if (!cuerpoLeido) return pedidoIlegible()
   const {
     question,
     questionType,
@@ -22,7 +25,7 @@ export async function POST(req: Request) {
     pedagogyContext,
     nivel: rawNivel,
     grado: rawGrado,
-  } = await req.json()
+  } = cuerpoLeido
 
   if (questionType === 'short_answer') {
     return Response.json({ error: 'Para este tipo de pregunta todavía no hay explicación del error.' }, { status: 400 })

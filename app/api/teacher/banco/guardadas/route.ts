@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { validarPregunta } from '@/lib/banco-guardadas'
@@ -20,8 +21,8 @@ export async function GET() {
 
 const cuerpo = z.object({
   pregunta: z.unknown(),
-  quizId: z.number().int().positive().optional().nullable(),
-  materiaId: z.number().int().positive().optional().nullable(),
+  quizId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional().nullable(),
+  materiaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional().nullable(),
 })
 
 export async function POST(req: Request) {

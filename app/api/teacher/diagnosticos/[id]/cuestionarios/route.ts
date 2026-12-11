@@ -1,4 +1,5 @@
 import { errorParaLog } from '@/lib/log-seguro'
+import { esIdDeLaBase, idDeTextoSchema } from '@/lib/id-valido'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -20,7 +21,7 @@ const pedidoSchema = z.object({
   unidadId: z.string().nullable(),
   // L4: el docente puede cambiar el título antes de generar ("Práctica parcial").
   titulo: z.string().trim().max(80).optional(),
-  temas: z.array(z.object({ id: z.string().min(1), preguntas: z.number().int().min(1) })).min(1).max(60),
+  temas: z.array(z.object({ id: idDeTextoSchema, preguntas: z.number().int().min(1) })).min(1).max(60),
 })
 
 /**
@@ -39,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(diagnosticoId) || !pedido.success) {
+  if (!esIdDeLaBase(diagnosticoId) || !pedido.success) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 
