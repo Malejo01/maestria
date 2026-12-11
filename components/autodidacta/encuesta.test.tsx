@@ -33,7 +33,7 @@ describe('Encuesta (BR4)', () => {
 
   it('2.ª práctica: 1 a 5, comentario y recomendaría; «Enviar» espera el puntaje', async () => {
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
-    expect(await screen.findByRole('heading', { name: '¿Te sirvió?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
     expect(pedirJson.mock.calls[0][0]).toBe('/api/autodidacta/7/opinion?momento=segunda_practica')
     expect((screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement).disabled).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: '4 de 5' }))
@@ -53,7 +53,7 @@ describe('Encuesta (BR4)', () => {
   it('post examen: pregunta de ayuda, sin «recomendaría»', async () => {
     render(<Encuesta materiaId={7} momento="post_examen" />)
     expect(await screen.findByRole('heading', { name: '¿MaestrIA te ayudó a prepararte?' })).toBeTruthy()
-    expect(screen.queryByText('¿La recomendarías a un compañero?')).toBeNull()
+    expect(screen.queryByText('¿Recomendarías MaestrIA a un compañero?')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: '5 de 5' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     await screen.findByText('Gracias por contarnos.')
@@ -73,7 +73,7 @@ describe('Encuesta (BR4)', () => {
     await userEvent.click(await screen.findByRole('button', { name: '3 de 5' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
-    expect(screen.getByRole('heading', { name: '¿Te sirvió?' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
   })
 })
 

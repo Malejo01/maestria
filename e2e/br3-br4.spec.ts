@@ -127,7 +127,7 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
 
   // La encuesta (2 prácticas hechas): se contesta una vez y no vuelve.
   const encuesta = page.locator('[data-encuesta="segunda_practica"]')
-  await expect(encuesta.getByRole('heading', { name: '¿Te sirvió?' })).toBeVisible()
+  await expect(encuesta.getByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeVisible()
   await page.screenshot({ path: `${DIR}/03-encuesta-390.png` })
   await encuesta.getByRole('button', { name: '4 de 5' }).click()
   await encuesta.getByRole('button', { name: 'Sí', exact: true }).click()
@@ -137,7 +137,7 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
   await expect(encuesta.getByText('Gracias por contarnos.')).toBeFocused()
   await page.reload()
   await expect(titulo.or(unaLinea)).toBeVisible()
-  await expect(page.getByRole('heading', { name: '¿Te sirvió?' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toHaveCount(0)
   // El post-examen no corresponde (el examen es dentro de 20 días): no hay tarjeta ni se puede forzar por la API.
   await expect(page.locator('[data-encuesta="post_examen"] h2')).toHaveCount(0)
   const forzada = await page.request.post(`/api/autodidacta/${materia1}/opinion`, { data: { momento: 'post_examen', cerrada: true } })

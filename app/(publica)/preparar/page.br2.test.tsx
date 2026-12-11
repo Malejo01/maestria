@@ -45,8 +45,10 @@ describe('/preparar?programa= · BR2 · el link no sirve', () => {
   it('slug inexistente, archivado, borrador o sin la 071: «Este link ya no está activo»', async () => {
     publicado.mockResolvedValue(null)
     await abrir({ programa: SLUG })
-    expect(screen.getByRole('heading', { name: 'Este link ya no está activo. Pedile uno nuevo a tu profe.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Entrá con Google' })).toBeNull()
+    // BR12 · Tiene una salida: preparar la materia por su cuenta.
+    expect(screen.getByRole('link', { name: 'Preparar mi materia por mi cuenta' }).getAttribute('href')).toBe('/preparar')
   })
 
   it('un slug con basura no consulta la base y dice lo mismo', async () => {
@@ -70,7 +72,13 @@ describe('/preparar?programa= · BR2 · sin cuenta', () => {
     expect(screen.getByRole('heading', { name: 'Didáctica General' })).toBeTruthy()
     expect(screen.getByText('Profesorado de Primaria · 2.º año')).toBeTruthy()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByText(/INST-2027/)).toBeTruthy()
+    // BR12 · El código se ve aplicado al sacar el pase, no «al subir tu materia» (acá no se sube nada).
+    expect(screen.getByText('Tenés el código INST-2027. Lo vas a ver aplicado cuando saques el pase.')).toBeTruthy()
+    expect(screen.queryByText(/cuando subas tu materia/)).toBeNull()
+    // BR12 · Una línea dice para qué hace falta la cuenta, y el folleto no repite «sin nota y a tu ritmo» dos veces.
+    expect(screen.getByText('Para guardar tu avance.')).toBeTruthy()
+    expect(screen.getByText('El temario ya está cargado: vos solo elegís cuándo rendís.')).toBeTruthy()
+    expect((document.body.textContent ?? '').match(/sin nota y a tu ritmo/g)).toHaveLength(1)
     const entrar = screen.getByRole('link', { name: 'Entrá con Google' })
     expect(entrar.getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=' + encodeURIComponent('/preparar?programa=abcdefg&codigo=INST-2027'))
     // Todavía no pregunta nada ni ofrece compartir: eso es después de entrar.

@@ -1,4 +1,6 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
 import { Logo } from '@/components/sistema/logo'
 import { LegalNotice } from '@/components/legal-notice'
 import { EntrarConGoogle } from './entrar-con-google'
@@ -27,6 +29,10 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
       <div className="w-full max-w-md space-y-6 text-center" data-preparar="programa-inactivo">
         <Logo className="mx-auto" />
         <h1 className="titulo-l text-texto">{T.programa.linkInactivo}</h1>
+        {/* BR12 · Una salida: quien no tiene a quién pedirle otro link puede preparar su materia por su cuenta. */}
+        <Boton asChild variante="secundario">
+          <Link href="/preparar">{T.programa.prepararPorMiCuenta}</Link>
+        </Boton>
       </div>
     )
   }
@@ -56,8 +62,8 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
       {/* BR8 · El folleto («qué es MaestrIA») es para quien llega sin sesión. Quien ya entró va directo a «¿Cuándo rendís?». */}
       {!conCuenta && (
         <>
-          <p className="cuerpo text-texto">{T.programa.paraEstaMateria(programa.nombre)}</p>
-          <ul className="cuerpo space-y-2 text-texto">
+          <p className="cuerpo font-normal text-texto">{T.programa.paraEstaMateria}</p>
+          <ul className="cuerpo space-y-2 font-normal text-texto">
             {T.programaLineas.map((linea) => (
               <li key={linea}>{linea}</li>
             ))}
@@ -71,10 +77,11 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
           <p className="nota text-texto-suave">{T.mayores}</p>
           {codigo && (
             <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto">
-              {T.conCodigo(codigo)}
+              {T.programa.conCodigo(codigo)}
             </p>
           )}
           <EntrarConGoogle codigo={codigo} programa={slug} hrefDeRespaldo={linkDeEntradaAlPrograma(slug, codigo)} vuelta={vueltaDelPrograma(slug, codigo)} />
+          <p className="nota -mt-3 text-center text-texto-suave">{T.programa.paraGuardar}</p>
           <LegalNotice action="ingresar" />
         </>
       )}

@@ -127,6 +127,8 @@ Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, 
 
 **Qué pasa con «Todavía no rendí» y el cartel del pase (ítem 6).** El cartel nunca se va: la tarjeta del pase (`data-pase` en `app/(app)/autodidacta/[id]/page.tsx`) se dibuja siempre que la materia no tenga pase vigente, antes y después del examen. No depende de la fecha. «Todavía no rendí» (y «No aprobé») solo abre el formulario de la fecha nueva; al guardarla se relee el plan y el examen vuelve a quedar en el futuro, con la misma tarjeta de antes. Entonces el problema del ítem 6 es más amplio que «Todavía no rendí»: con el examen ya pasado y sin responder «¿Cómo te fue?», la tarjeta sigue diciendo que el pase sirve «hasta tu examen». La propuesta no cambia: con el examen vencido, esa tarjeta se esconde o cambia de texto hasta que la alumna conteste. No se tocó en BR8.
 
+**Si el CSV de opiniones lleva nombres (ítem 22).** No lleva el nombre de quien no aceptó compartir: `opinionesACsv` (`lib/opiniones.ts`) pasa cada fila por `nombreVisible(f, decide)`, y la ruta (`app/api/admin/opiniones/route.ts`) le da el `decide` del consentimiento de BR3 (dato confirmado por el lead). El ítem 22 queda resuelto en cuanto al comportamiento; solo sigue pendiente, si se quiere, la línea de aviso debajo de «Exportar CSV» («El archivo tampoco lleva nombre si la persona no aceptó compartir»).
+
 **Cuándo se aplica el código de descuento (ítem 4).** No se aplica «cuando subas tu materia». El código se guarda en el navegador de quien entra por el link (almacenamiento de la sesión y local, `lib/codigo-del-link.ts`) y se valida recién cuando la alumna abre su materia: la tarjeta del pase (`components/alumno/pase-con-codigo.tsx`) le pregunta al servidor (`/api/pagos/resumen`) si el código cubre el pase. Recién ahí ve «Tu código te cubre el N % del pase» con «Ver el pago con mi código», o, si es un código de instituto del 100 %, «Tu instituto te regala el pase» con «Activar mi pase». Un código inválido o vencido muestra el motivo y no frena nada. Consecuencias:
 - El texto de la entrada («se aplica solo cuando subas tu materia») es incorrecto. Propuesta: «Tenés el código NOVALE-27. Lo vas a ver aplicado cuando saques el pase.»
 - Si la alumna abre el link en otro navegador o dispositivo, el código no la sigue: solo viaja dentro de la dirección. Para que el código se conserve, el link que pasa Mauro tiene que traerlo siempre.
@@ -142,5 +144,41 @@ Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, 
 
 **Para confirmar con quien conoce el código** (lo que queda abierto):
 - Qué pasa con los alumnos que ya copiaron cuando se edita o archiva un programa (ítem 15).
-- Si el CSV de opiniones lleva nombres de quien no aceptó (ítem 22).
 - Los estados oscuros de `br7` no los miré.
+
+---
+
+## Textos nuevos para aprobar (BR8 y BR12)
+
+Todos están en `lib/textos.ts`. Cada uno con el texto de antes y el de ahora; nada de lo legal de la casilla cambió.
+
+| Ítem | Dónde | Antes | Ahora |
+|---|---|---|---|
+| BR8 | `COMPARTIR_PROGRESO.lineaSi` (nuevo) | — | Compartís tu progreso con tu profe. |
+| BR8 | `COMPARTIR_PROGRESO.lineaNo` (nuevo) | — | No compartís tu progreso con tu profe. |
+| BR8 | `COMPARTIR_PROGRESO.cambiar` (nuevo) | — | Cambiar |
+| 3 | `PREPARAR.programa.paraEstaMateria` | Armamos el temario de {materia}: practicás con preguntas de esos temas, sin nota y a tu ritmo. | El temario ya está cargado: vos solo elegís cuándo rendís. (ya no lleva el nombre de la materia, que está en el título) |
+| 4 | `PREPARAR.programa.conCodigo` (nuevo, solo para el link de un programa) | Tenés el código {código}: se aplica solo cuando subas tu materia. | Tenés el código {código}. Lo vas a ver aplicado cuando saques el pase. (sin porcentaje: la página no valida el código, solo la tarjeta del pase) |
+| 5 | `PREGUNTAS_DE_LA_ENCUESTA.sirvio` (nuevo; la usan la tarjeta y `/admin/opiniones`) | ¿Te sirvió? | ¿Te sirvieron estas prácticas? |
+| 5 | `PREGUNTAS_DE_LA_ENCUESTA.recomendaria` (nuevo; ídem) | ¿La recomendarías a un compañero? | ¿Recomendarías MaestrIA a un compañero? |
+| 5 | `ENCUESTA.puntajeAyuda` | 1 es poco y 5 es mucho | 1 = poco · 5 = mucho |
+| 6 | `AUTODIDACTA.paseExplicadoExamenVencido` (nuevo; solo con el examen vencido) | El pase habilita todo hasta tu examen: el plan completo y los simulacros. | El pase habilita todo: el plan completo y los simulacros. |
+| 8 | `PREPARAR.programa.linkInactivo` | Este link ya no está activo. Pedile uno nuevo a tu profe. | Este link ya no está activo. Pedile uno nuevo a quien te lo pasó. |
+| 8 | `PREPARAR.programa.prepararPorMiCuenta` (nuevo, botón a `/preparar`) | — | Preparar mi materia por mi cuenta |
+| 10 | `PREPARAR.programa.paraGuardar` (nuevo, debajo de «Entrá con Google») | — | Para guardar tu avance. |
+| 12 | `COMPARTIR_PROGRESO.avisoNo` | Listo: dejaste de compartir. Tu profe ya no ve tu detalle. | Listo: dejaste de compartir. Tu profe ya no ve tu progreso. |
+
+Sin texto nuevo, solo estilo: el ítem 9 (las tres líneas del folleto pasan de negrita a peso normal con `font-normal`).
+
+El título de la tarjeta del admin «Promedio por pregunta» y los títulos de columna («¿Te sirvió?», «¿Te ayudó?») no se tocaron: son de `OPINIONES_ADMIN` (BR10). Si prog-c quiere que digan lo mismo que la pregunta, puede usar `PREGUNTAS_DE_LA_ENCUESTA`.
+
+### Propuesta para Mauro: unificar el texto de la casilla (ítem 7)
+
+No se cambió: es texto legal. La casilla (`PREPARAR.programa.compartirDetalle`) y la pantalla de la materia (`COMPARTIR_PROGRESO.queVe`) dicen lo mismo con distinto orden y sujeto, y las dos terminan en «y cómo te fue», que no se entiende como «si aprobaste el examen».
+
+- Casilla hoy: «MaestrIA le muestra tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo la usaste por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y cómo te fue. No ve tus respuestas ni tus preguntas.»
+- Materia hoy: «Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.»
+- Propuesta, para las dos: «MaestrIA le muestra a tu profe: tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo usaste MaestrIA por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y si aprobaste el examen cuando lo cuentes. No ve tus respuestas ni tus preguntas.»
+
+Cambios de la propuesta: el mismo orden y sujeto en los dos lugares, «cuándo la usaste» pasa a «cuándo usaste MaestrIA» (el «la» no tenía antecedente), y «cómo te fue» pasa a «si aprobaste el examen cuando lo cuentes». Hay que revisar que el panel del admin siga mostrando exactamente eso (la columna «¿Cómo te fue?» → «Resultado del examen», ítem 19).
+

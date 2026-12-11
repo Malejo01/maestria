@@ -313,7 +313,7 @@ export default function MateriaAutodidactaPage() {
         ) : (
           <>
             <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>
-            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
           </>
         )}
       </section>
@@ -367,7 +367,7 @@ export default function MateriaAutodidactaPage() {
               !puedeGenerar(acceso, 'practica') && (
                 <div className="space-y-2">
                   <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
                 </div>
               )
             }

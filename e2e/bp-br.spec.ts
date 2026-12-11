@@ -22,14 +22,14 @@ import { AUTODIDACTA, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
  * `ALUMNOS_DEL_PROGRAMA` de `../lib/textos` y borrar este bloque.
  */
 const PREPARAR_PROGRAMA = {
-  linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a tu profe.',
+  linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.',
   entrar: 'Entrá con Google',
   cuando: { titulo: '¿Cuándo rendís?', fecha: 'Fecha del examen', noSe: 'Todavía no sé' },
   compartir: 'Compartir mi progreso con el profe que me pasó este link',
   empezar: 'Empezar con el diagnóstico',
 } as const
 const COMPARTIR_PROGRESO = { titulo: 'Compartir con tu profe', estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.' } as const
-const ENCUESTA = { enviar: 'Enviar', gracias: 'Gracias por contarnos.', segundaPractica: { titulo: '¿Te sirvió?', cambiarias: '¿Qué cambiarías? (opcional)', si: 'Sí' } } as const
+const ENCUESTA = { enviar: 'Enviar', gracias: 'Gracias por contarnos.', segundaPractica: { titulo: '¿Te sirvieron estas prácticas?', cambiarias: '¿Qué cambiarías? (opcional)', si: 'Sí' } } as const
 const ALUMNOS_DEL_PROGRAMA = {
   titulo: 'Cómo les va a los alumnos',
   entraron: 'Entraron',
