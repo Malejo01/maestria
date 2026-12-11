@@ -532,18 +532,18 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="secondary" className="nota">
+                      <Badge variant="secondary" className="text-[10px]">
                         {TIPO_LABEL[q.type]}
                       </Badge>
                       <span className="nota text-texto-suave">{q.topicName}</span>
                       {origen === 'editada' && (
-                        <Badge variant="outline" className="nota">
+                        <Badge variant="outline" className="text-[10px]">
                           <Pencil className="mr-1 h-2.5 w-2.5" />
                           editada
                         </Badge>
                       )}
                       {origen === 'ai_regenerada' && (
-                        <Badge variant="outline" className="nota">
+                        <Badge variant="outline" className="text-[10px]">
                           <Sparkles className="mr-1 h-2.5 w-2.5" />
                           regenerada
                         </Badge>

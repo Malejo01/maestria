@@ -364,10 +364,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="etiqueta uppercase text-texto-suave">Mis materias</h1>
+                  <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="nota h-11 text-texto hover:text-texto hover:bg-accion-tenue">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>
@@ -554,7 +554,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                       <div className="flex flex-wrap gap-1.5">
                         {unit.topics.map((topic) => (
                           <span key={topic.id} className="inline-flex max-w-full flex-col gap-0.5">
-                            <Badge variant={topic.origin === 'curriculum' ? 'secondary' : 'outline'} className="max-w-full whitespace-normal break-words text-left nota">
+                            <Badge variant={topic.origin === 'curriculum' ? 'secondary' : 'outline'} className="max-w-full whitespace-normal break-words text-left text-xs">
                               {topic.name}
                             </Badge>
                             {/* D2: un tema largo se puede separar, revisando la propuesta antes de guardar. */}
