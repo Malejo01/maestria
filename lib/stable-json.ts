@@ -47,8 +47,3 @@ export function stableStringify(value: unknown): string {
     )
   })
 }
-
-/** ¿Son el mismo dato, sin que importe el orden de las claves? */
-export function sameJsonValue(a: unknown, b: unknown): boolean {
-  return stableStringify(a) === stableStringify(b)
-}

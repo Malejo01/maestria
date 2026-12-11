@@ -43,8 +43,6 @@ const TYPE_PRIORITY: QuestionType[] = [
   ...RECOGNITION_QUESTION_TYPES,
 ]
 
-const PRODUCTION_SET = new Set<QuestionType>(PRODUCTION_QUESTION_TYPES)
-
 /**
  * Pesos relativos por tipo. No tienen que sumar 100 ni nada: lo que importa es
  * la proporción entre ellos, y `distributeQuestionCounts` normaliza. Un tipo
@@ -52,10 +50,6 @@ const PRODUCTION_SET = new Set<QuestionType>(PRODUCTION_QUESTION_TYPES)
  * mano, `restrictQuestionTypeMix` lo deja entrar.
  */
 export type QuestionTypeMix = Partial<Record<QuestionType, number>>
-
-export function isProductionType(type: QuestionType): boolean {
-  return PRODUCTION_SET.has(type)
-}
 
 function totalWeight(mix: QuestionTypeMix): number {
   return Object.values(mix).reduce((sum, weight) => sum + (weight ?? 0), 0)
