@@ -86,11 +86,6 @@ async function tabHasta(page: Page, nombre: RegExp, donde: string): Promise<stri
   throw new Error(`Con Tab no se llegó a «${nombre}» (${donde}) en ${MAX_TABS} pasos; recorrido: ${recorrido.join(' > ')}`)
 }
 
-/** Espera (un instante: Radix devuelve el foco en el cuadro siguiente) a que el foco esté en el elemento. */
-async function focoVuelveA(page: Page, nombre: RegExp, mensaje: string) {
-  await expect.poll(async () => (await foco(page)).nombre, { timeout: 3_000, message: mensaje }).toMatch(nombre)
-}
-
 test.describe('LS73 teclado docente', () => {
   test('LS73 · de «Hoy» al grupo, el menú, mandar una tarea, el buscador y la campana, solo con teclado (1280 px)', async () => {
     test.setTimeout(240_000)
