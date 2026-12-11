@@ -212,8 +212,9 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     const campo = screen.getByLabelText('Fecha del examen') as HTMLInputElement
     fireEvent.change(campo, { target: { value: enDias(30) } })
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
-    await waitFor(() => expect(screen.getByText(PREPARAR.programa.fechaInvalida)).toBeTruthy())
-    await waitFor(() => expect(document.activeElement).toBe(campo))
+    // LS333: con la suite completa en paralelo, el segundo de espera por defecto no siempre alcanza.
+    await waitFor(() => expect(screen.getByText(PREPARAR.programa.fechaInvalida)).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement).toBe(campo), { timeout: 5000 })
     expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe(PREPARAR.programa.fechaInvalida)
     expect(push).not.toHaveBeenCalled()
   })
