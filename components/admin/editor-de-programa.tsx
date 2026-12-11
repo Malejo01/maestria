@@ -23,8 +23,8 @@ export interface ProgramaParaEditar {
   anio: number | null
   nivel: string
   archivoNombre: string | null
-  /** Para detectar que otra persona guardó mientras tanto. */
-  actualizadoEl: string
+  /** Para detectar que otra persona guardó mientras tanto (texto de Postgres, no una fecha). */
+  version: string
   temario: UnidadDePrograma[]
 }
 
@@ -65,7 +65,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   const [unidades, setUnidades] = useState<UnidadEditable[]>(() => aEditable(programa.temario))
   const [estado, setEstado] = useState(programa.estado)
   const [slug, setSlug] = useState(programa.slug)
-  const [actualizadoEl, setActualizadoEl] = useState(programa.actualizadoEl)
+  const [version, setVersion] = useState(programa.version)
   const [nombreGuardado, setNombreGuardado] = useState(programa.nombre)
   const [anuncio, setAnuncio] = useState('')
   const [conflicto, setConflicto] = useState(false)
@@ -87,21 +87,21 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     setTrabajando(true)
     setAviso(null)
     setConflicto(false)
-    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma; nombre: string; actualizadoEl: string } | null }>(
+    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma; nombre: string; version: string } | null }>(
       `/api/admin/programas/${programa.id}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           soloEstado
-            ? { ...extra, actualizadoEl }
+            ? { ...extra, version }
             : {
                 nombre,
                 carrera,
                 anio: anio === '' ? null : Number(anio),
                 nivel,
                 temario: aTemario(unidades),
-                actualizadoEl,
+                version,
                 ...extra,
               },
         ),
@@ -118,7 +118,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     if (nuevo) {
       setEstado(nuevo.estado)
       setSlug(nuevo.slug)
-      setActualizadoEl(nuevo.actualizadoEl)
+      setVersion(nuevo.version)
       setNombreGuardado(nuevo.nombre)
     }
     setAviso({ tipo: 'ok', texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado })
@@ -182,7 +182,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                 <input
                   id={`${prefijo}-u-${u.clave}`}
                   aria-label={E.nombreDeUnidad(i + 1)}
-                  className={`${CAMPO} min-w-0 flex-1 font-bold`}
+                  className={`${CAMPO} min-w-0 flex-[1_1_100%] font-bold sm:flex-[1_1_0%]`}
                   value={u.name}
                   onChange={(e) => cambiarUnidad(i, { name: e.target.value })}
                   maxLength={TOPE_NOMBRE}
@@ -231,7 +231,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                     <input
                       id={`${prefijo}-t-${t.clave}`}
                       aria-label={E.nombreDeTema(i + 1, k + 1)}
-                      className={`${CAMPO} min-w-0 flex-1`}
+                      className={`${CAMPO} min-w-0 flex-[1_1_100%] sm:flex-[1_1_0%]`}
                       value={t.name}
                       onChange={(e) => cambiarTema(i, k, e.target.value)}
                       maxLength={TOPE_NOMBRE}

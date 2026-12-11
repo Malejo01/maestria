@@ -45,6 +45,11 @@ export interface ProgramaCompartido extends DatosDelPrograma {
   creadoPor: string
   creadoEl: string
   actualizadoEl: string
+  /**
+   * `actualizado_el::text` tal cual lo da Postgres, con microsegundos. Es lo que la pantalla devuelve para detectar
+   * un cambio ajeno: se compara texto contra texto, sin pasar por Date (que pierde los microsegundos).
+   */
+  version: string
   publicadoEl: string | null
 }
 
@@ -65,6 +70,7 @@ function desdeFila(f: Record<string, unknown>): ProgramaCompartido {
     creadoPor: String(f.creado_por ?? ''),
     creadoEl: iso(f.creado_el) as string,
     actualizadoEl: iso(f.actualizado_el) as string,
+    version: typeof f.version === 'string' ? f.version : '',
     publicadoEl: iso(f.publicado_el),
   }
 }
@@ -104,11 +110,11 @@ export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido
     let filas: Record<string, unknown>[] = []
     const id = idNumericoValido(clave)
     if (id !== null) {
-      filas = (await sql`SELECT * FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
+      filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
     } else if (/^\d+$/.test(clave)) {
       return null // un número que no entra en un id: no existe
     } else if (slugValido(clave)) {
-      filas = (await sql`SELECT * FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
+      filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
     }
     return filas[0] ? desdeFila(filas[0]) : null
   } catch (error) {
@@ -121,7 +127,7 @@ export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido
 export async function obtenerPublicadoPorSlug(slug: string): Promise<ProgramaCompartido | null> {
   if (!slugValido(slug)) return null
   try {
-    const filas = (await sql`SELECT * FROM programas_compartidos WHERE slug = ${slug} AND estado = 'publicado'`) as Record<string, unknown>[]
+    const filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${slug} AND estado = 'publicado'`) as Record<string, unknown>[]
     return filas[0] ? desdeFila(filas[0]) : null
   } catch (error) {
     if (faltaLaTabla(error)) return null
@@ -156,7 +162,10 @@ export async function actualizarPrograma(
   id: number,
   datos: DatosDelPrograma,
   unidades: UnidadDePrograma[],
-  /** El `actualizadoEl` que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no se pisa. */
+  /**
+   * La `version` (actualizado_el::text) que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no
+   * se pisa. Es texto contra texto: pasar por Date (milisegundos) daba un conflicto falso en una página recién abierta.
+   */
   esperado?: string,
 ): Promise<'ok' | 'no_existe' | 'conflicto' | 'sin_migracion'> {
   try {
@@ -164,7 +173,7 @@ export async function actualizarPrograma(
       UPDATE programas_compartidos
       SET nombre = ${datos.nombre}, carrera = ${datos.carrera}, anio = ${datos.anio}, nivel = ${datos.nivel},
           temario = ${JSON.stringify(unidades)}::jsonb, actualizado_el = NOW()
-      WHERE id = ${id} AND (${esperado ?? null}::timestamptz IS NULL OR date_trunc('milliseconds', actualizado_el) = ${esperado ?? null}::timestamptz)
+      WHERE id = ${id} AND (${esperado ?? null}::text IS NULL OR actualizado_el::text = ${esperado ?? null}::text)
       RETURNING id
     `) as unknown[]
     if (filas.length > 0) return 'ok'
@@ -191,7 +200,7 @@ export async function cambiarEstado(
   const actual = await obtenerPrograma(String(id))
   if (actual === 'sin_migracion') return 'sin_migracion'
   if (!actual) return 'no_existe'
-  if (esperado !== undefined && actual.actualizadoEl !== esperado) return 'conflicto'
+  if (esperado !== undefined && actual.version !== esperado) return 'conflicto'
   if (!puedePasarA(actual.estado, hasta)) return 'transicion'
 
   for (let intento = 0; intento < 5; intento++) {
@@ -203,7 +212,7 @@ export async function cambiarEstado(
             publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
             actualizado_el = NOW()
         WHERE id = ${id} AND estado = ${actual.estado}
-        RETURNING *
+        RETURNING *, actualizado_el::text AS version
       `) as Record<string, unknown>[]
       return filas[0] ? desdeFila(filas[0]) : 'transicion'
     } catch (error) {

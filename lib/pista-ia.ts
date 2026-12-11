@@ -226,6 +226,8 @@ export async function pensarPista(params: {
   topeAlumnoMs?: number
   /** Para los tests: el entorno que decide si hay chequeo fuerte (por defecto `process.env`). */
   env?: Record<string, string | undefined>
+  /** Para scripts/qa en modo simulado: reemplaza la llamada del chequeo (sin red). El gate (`env`) y el chequeo local siguen igual. */
+  chequeoSimulado?: (pista: string, q: Question) => Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage; modeloId: string } | null>
   /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
   onMedida?: (m: MedidaDePista) => void
 }): Promise<string | null> {
@@ -300,7 +302,9 @@ Escribí la pista.`,
       if (pista.length === 0) return 'la pista salió vacía'
       if (pistaRevelaLaRespuesta(pista, q)) return 'dice la respuesta o señala una opción'
       if (mandaAMaterialQueNoExiste(pista)) return 'manda a material de clase que no conocés'
-      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs, env })
+      const c = params.chequeoSimulado
+        ? await params.chequeoSimulado(pista, q).then((r) => (r ? { ...r, uso: 'verificar_pregunta' as UsoDelChequeo } : null), () => null)
+        : await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs, env })
       if (!c) return undefined
       usage = sumUsage(usage, c.usage)
       params.onUsageChequeo?.(c.usage, c.modeloId, c.uso)
