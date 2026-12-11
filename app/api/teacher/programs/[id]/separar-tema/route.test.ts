@@ -9,7 +9,14 @@ const { sqlMock, docente, guard, dividir } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => docente.actual }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => guard }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: async () => guard,
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/dividir-parrafo-server', () => ({ dividirParrafosConIA: dividir }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 

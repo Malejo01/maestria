@@ -7,7 +7,14 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ generateText: vi.fn(), streamText: vi.fn() }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: vi.fn(),
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/auth-session', () => ({ getSession: vi.fn(async () => null) }))
 vi.mock('@/lib/modelos-ia', () => ({
   modeloPara: vi.fn(() => {

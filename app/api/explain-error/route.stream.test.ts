@@ -11,7 +11,14 @@ import { datosDeLaDevolucion, leerTextoEnVivo, pideStreaming } from './devolucio
 
 vi.mock('ai', () => ({ generateText: vi.fn(), streamText: vi.fn() }))
 vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelId: string) => ({ modelId }) }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: vi.fn(),
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/auth-session', () => ({ getSession: vi.fn() }))
 
 const streamTextMock = vi.mocked(streamText)
@@ -71,6 +78,32 @@ describe('POST /api/explain-error · en streaming', () => {
     const res = await POST(pedido())
     await res.text()
     expect(fail).toHaveBeenCalledTimes(1)
+  })
+
+  const conAbort = (steps: unknown[]) =>
+    streamTextMock.mockImplementation(((args: { onAbort?: (e: unknown) => Promise<void> }) => ({
+      textStream: (async function* () {
+        await args.onAbort?.({ steps })
+      })(),
+      toTextStreamResponse: () => new Response(''),
+    })) as never)
+
+  it('LS260: onAbort con tokens: si finish lanza, fail una vez y no se propaga nada', async () => {
+    conAbort([{ usage: { inputTokens: 3, outputTokens: 4 } }])
+    finish.mockRejectedValueOnce(new Error('usage roto'))
+    const res = await POST(pedido())
+    await expect(res.text()).resolves.toBeDefined()
+    expect(finish).toHaveBeenCalledTimes(1)
+    expect(fail).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS260: onAbort sin tokens: si fail lanza, se reintenta el cierre y no se propaga nada', async () => {
+    conAbort([])
+    fail.mockRejectedValueOnce(new Error('base caída'))
+    const res = await POST(pedido())
+    await expect(res.text()).resolves.toBeDefined()
+    expect(finish).not.toHaveBeenCalled()
+    expect(fail).toHaveBeenCalledTimes(2)
   })
 
   it('un error del modelo marca la fila como fallida', async () => {
