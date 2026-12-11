@@ -81,12 +81,12 @@ describe('/api/admin/programas/[clave] (BR1): editar y publicar', () => {
 
   it('si otra persona guardó en el medio: 409 con codigo conflicto, y no se pisa', async () => {
     actualizarPrograma.mockResolvedValueOnce('conflicto')
-    const res = await parchar({ nombre: 'Otra', actualizadoEl: '2026-12-11T10:00:00.000Z' })
+    const res = await parchar({ nombre: 'Otra', version: '2026-12-11 10:00:00.123456+00' })
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ codigo: 'conflicto' })
-    expect(actualizarPrograma).toHaveBeenCalledWith(7, expect.anything(), expect.anything(), '2026-12-11T10:00:00.000Z')
+    expect(actualizarPrograma).toHaveBeenCalledWith(7, expect.anything(), expect.anything(), '2026-12-11 10:00:00.123456+00')
     cambiarEstado.mockResolvedValueOnce('conflicto')
-    expect((await parchar({ estado: 'archivado', actualizadoEl: 'viejo' })).status).toBe(409)
+    expect((await parchar({ estado: 'archivado', version: 'viejo' })).status).toBe(409)
     expect(cambiarEstado).toHaveBeenLastCalledWith(7, 'archivado', 'viejo')
   })
 

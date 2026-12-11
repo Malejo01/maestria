@@ -28,6 +28,9 @@ const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
 const DIR = 'docs/capturas/br1'
 const FIXTURES = 'qa-fixtures/programas-terciario'
 const ARCHIVOS = ['didactica-de-la-matematica', 'psicologia-educacional', 'alfabetizacion-inicial']
+/** De cada programa ficticio hay un PDF, salvo psicología, que solo existe en Word (de paso se prueban los dos tipos). */
+const EXTENSION: Record<string, string> = { 'psicologia-educacional': 'docx' }
+const archivoDe = (a: string) => `${a}.${EXTENSION[a] ?? 'pdf'}`
 
 test.describe.configure({ mode: 'serial' })
 
@@ -85,7 +88,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
     const { titulo, unidades } = temarioDe(archivo)
     const [fila] = (await sql`
       INSERT INTO programas_compartidos (nombre, carrera, nivel, temario, archivo_nombre, estado, creado_por)
-      VALUES (${`E2E BR1 ${titulo}`}, '', 'Superior', ${JSON.stringify(unidades)}::jsonb, ${`${archivo}.pdf`}, 'borrador', ${CREADOR})
+      VALUES (${`E2E BR1 ${titulo}`}, '', 'Superior', ${JSON.stringify(unidades)}::jsonb, ${archivoDe(archivo)}, 'borrador', ${CREADOR})
       RETURNING id
     `) as { id: number }[]
     ids.push(Number(fila.id))
@@ -94,7 +97,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.route('**/api/admin/programas', async (ruta) => {
     if (ruta.request().method() !== 'POST') return ruta.continue()
     const indice = pedidos++
-    await ruta.fulfill({ json: { resultados: [{ archivo: `${ARCHIVOS[indice]}.pdf`, ok: true, id: ids[indice] }] } })
+    await ruta.fulfill({ json: { resultados: [{ archivo: archivoDe(ARCHIVOS[indice]), ok: true, id: ids[indice] }] } })
   })
 
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -103,7 +106,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.screenshot({ path: `${DIR}/01-programas-vacio-1280.png`, fullPage: true })
 
   // Los tres a la vez, con el selector de archivos.
-  await page.getByLabel(T.subir.etiqueta).setInputFiles(ARCHIVOS.map((a) => `${FIXTURES}/${a}.pdf`))
+  await page.getByLabel(T.subir.etiqueta).setInputFiles(ARCHIVOS.map((a) => `${FIXTURES}/${archivoDe(a)}`))
   await page.getByRole('button', { name: T.subir.boton }).click()
   await expect(page.getByRole('status').filter({ hasText: T.subir.resumen(3, 0) })).toBeVisible({ timeout: 60_000 })
   expect(pedidos).toBe(3)
@@ -114,13 +117,13 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.locator(`[data-programa="${ids[0]}"] a`).click()
   await expect(page.getByRole('heading', { name: T.editor.temario })).toBeVisible()
   await page.getByLabel('Carrera o profesorado').fill('Profesorado ficticio')
-  await page.getByLabel(T.editor.nombreDeUnidad(1)).fill('Unidad 1 corregida')
+  await page.getByLabel(T.editor.nombreDeUnidad(1), { exact: true }).fill('Unidad 1 corregida')
   // Reordena: la unidad 2 sube y queda primera; la corregida queda segunda.
   await page.getByRole('button', { name: T.editor.subirUnidad(2) }).click()
-  await expect(page.getByLabel(T.editor.nombreDeUnidad(2))).toHaveValue('Unidad 1 corregida')
+  await expect(page.getByLabel(T.editor.nombreDeUnidad(2), { exact: true })).toHaveValue('Unidad 1 corregida')
   // Suma un tema a la primera unidad y borra el último de la segunda.
   await page.getByRole('button', { name: T.editor.sumarTema(1) }).click()
-  await page.getByLabel(T.editor.nombreDeTema(1, 6)).fill('Tema sumado a mano')
+  await page.getByLabel(T.editor.nombreDeTema(1, 6), { exact: true }).fill('Tema sumado a mano')
   await page.getByRole('button', { name: T.editor.borrarTema(2, 5) }).click()
   await page.screenshot({ path: `${DIR}/03-editor-1280.png`, fullPage: true })
   await page.getByRole('button', { name: T.editor.guardar }).click()
@@ -160,7 +163,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.getByLabel(T.compartir.codigo).fill('fundadora-br1')
 
   // La URL del link es la de esta misma página (en staging no manda a producción).
-  expect(esperado.startsWith(new URL(page.url()).origin)).toBe(true)
+  expect.soft(esperado.startsWith(new URL(page.url()).origin), 'BR1c: el link usa el origen de la página (si falla, :3000 todavía no tiene BR1c): ' + esperado).toBe(true)
 
   // Lo mismo a 390.
   await page.setViewportSize({ width: 390, height: 844 })
