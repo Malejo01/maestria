@@ -410,7 +410,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
     <div className="space-y-4">
       {/* Barra fija: el estado de "sin guardar" tiene que estar siempre a la
           vista, no al final de una lista de 20 preguntas. */}
-      <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-background/95 px-2 py-3">
+      <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
           Volver
@@ -421,11 +421,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
-            <h1 className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</h1>
+            <h1 className="line-clamp-2 break-words cuerpo-s font-semibold">{quiz.title}</h1>
           ) : (
-            <p className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</p>
+            <p className="line-clamp-2 break-words cuerpo-s font-semibold">{quiz.title}</p>
           )}
-          <p className="text-xs text-texto-suave">
+          <p className="nota text-texto-suave">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
           </p>
@@ -472,7 +472,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
       {confirmandoSinRevisar && onAprobarYMandar && (
         <div role="alert" data-confirmar-sin-revisar className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 text-sm">{REVISA_Y_APROBA.sinRevisar.pregunta(questions.length)}</p>
+          <p className="flex-1 cuerpo-s">{REVISA_Y_APROBA.sinRevisar.pregunta(questions.length)}</p>
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
@@ -488,7 +488,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
       {marcadas > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
           <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
-          <p className="flex-1 text-sm">{CORREGIR_TIPOS.resumen(marcadas)}</p>
+          <p className="flex-1 cuerpo-s">{CORREGIR_TIPOS.resumen(marcadas)}</p>
           <Button size="sm" variant="outline" onClick={() => setCorrigiendo(true)}>
             {CORREGIR_TIPOS.boton(marcadas)}
           </Button>
@@ -507,7 +507,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
       />
 
       {questions.length === 0 && (
-        <p className="py-12 text-center text-sm text-texto-suave">
+        <p className="py-12 text-center cuerpo-s text-texto-suave">
           Borraste todas las preguntas. Volvé atrás para descartar, o guardá si es lo que querías.
         </p>
       )}
@@ -524,9 +524,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
 
           return (
             <li key={`${q.id}-${index}`}>
-              <Card className={cn('space-y-3 p-4', enEdicion && 'border-primary', aprobada && !enEdicion && 'border-logrado')}>
+              <Card className={cn('space-y-3 p-4', enEdicion && 'border-accion', aprobada && !enEdicion && 'border-logrado')}>
                 <div className="flex flex-wrap items-start gap-2">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-superficie-base text-xs font-bold">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-superficie-base nota font-bold">
                     {index + 1}
                   </span>
 
@@ -535,7 +535,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       <Badge variant="secondary" className="text-[10px]">
                         {TIPO_LABEL[q.type]}
                       </Badge>
-                      <span className="text-xs text-texto-suave">{q.topicName}</span>
+                      <span className="nota text-texto-suave">{q.topicName}</span>
                       {origen === 'editada' && (
                         <Badge variant="outline" className="text-[10px]">
                           <Pencil className="mr-1 h-2.5 w-2.5" />
@@ -562,7 +562,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="h-11 sm:h-9"
+                      className="h-11"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
@@ -574,7 +574,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11 sm:h-9"
+                      className="h-11"
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -585,7 +585,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11 sm:h-9"
+                      className="h-11"
                       variant="outline"
                       disabled={regenerando !== null}
                       onClick={() => {
@@ -605,7 +605,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-11 text-flojo hover:text-flojo sm:h-9"
+                      className="h-11 text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label="Eliminar pregunta"
@@ -622,11 +622,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     className="flex flex-col gap-2 rounded-md border border-flojo/40 bg-flojo-fondo p-3 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+                      <p className="flex items-center gap-1.5 cuerpo-s font-semibold text-texto">
                         <AlertTriangle className="h-4 w-4 shrink-0 text-flojo" aria-hidden="true" />
                         {TIPO_INCOHERENTE.aviso}
                       </p>
-                      <p className="text-xs text-texto">{TIPO_INCOHERENTE.detalle[problema]}</p>
+                      <p className="nota text-texto">{TIPO_INCOHERENTE.detalle[problema]}</p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-1">
                       {q.type !== 'multiple_choice' && (
@@ -721,14 +721,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           {propuesta && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Actual</p>
+                <p className="etiqueta uppercase text-texto-suave">Actual</p>
                 <Card className="p-3 opacity-70">
                   <VistaDePregunta question={questions[propuesta.index]} />
                 </Card>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-primary">Propuesta</p>
-                <Card className="border-primary p-3">
+                <p className="etiqueta uppercase text-accion">Propuesta</p>
+                <Card className="border-accion p-3">
                   <VistaDePregunta question={propuesta.question} />
                 </Card>
               </div>
@@ -779,7 +779,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           </DialogHeader>
 
           {conflicto && conflicto.assignments.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 text-sm">
+            <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
                   <span className="truncate">{a.classroomName}</span>
@@ -792,7 +792,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             </ul>
           )}
 
-          <p className="text-sm text-texto-suave">
+          <p className="cuerpo-s text-texto-suave">
             Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los
             grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se
             mueven.
@@ -868,7 +868,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
 
 export function VistaDePregunta({ question }: { question: Question }) {
   return (
-    <div className="space-y-2 text-sm">
+    <div className="space-y-2 cuerpo-s">
       <LaTeXRenderer content={question.question} className="font-medium" />
       {question.grafico && <GraficoFuncion grafico={question.grafico} alto={180} />}
 
@@ -882,7 +882,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
                 i === question.correctAnswer && 'bg-logrado/10 font-semibold',
               )}
             >
-              <span className="shrink-0 text-xs text-texto">
+              <span className="shrink-0 nota text-texto">
                 {String.fromCharCode(65 + i)}.
               </span>
               <LaTeXRenderer content={opcion} />
@@ -899,7 +899,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
               key={i}
               className={cn('flex items-start gap-2 rounded-md px-2 py-1', question.correctAnswers.includes(i) && 'bg-logrado/10 font-semibold')}
             >
-              <span className="shrink-0 text-xs text-texto">{String.fromCharCode(65 + i)}.</span>
+              <span className="shrink-0 nota text-texto">{String.fromCharCode(65 + i)}.</span>
               <LaTeXRenderer content={opcion} />
               {question.correctAnswers.includes(i) && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
@@ -917,7 +917,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
             </li>
           ))}
           {(question.distractors ?? []).length > 0 && (
-            <li className="px-2 text-xs text-texto-suave">
+            <li className="px-2 nota text-texto-suave">
               {TIPOS_MOODLE_TEXTOS.emparejamiento.distractores}: {(question.distractors ?? []).join(' · ')}
             </li>
           )}
@@ -935,11 +935,11 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'calculated' && (
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1 cuerpo-s">
           <p>
             {TIPOS_MOODLE_TEXTOS.calculada.correcta}: <strong>{correctaEnTexto(question)}</strong> ({TIPOS_MOODLE_TEXTOS.calculada.tolerancia(question.tolerance)})
           </p>
-          <p className="px-2 text-xs text-texto-suave">
+          <p className="px-2 nota text-texto-suave">
             {TIPOS_MOODLE_TEXTOS.calculada.plantilla}: {question.plantilla} · {TIPOS_MOODLE_TEXTOS.calculada.formula}: <code>{question.formula}</code> ·{' '}
             {question.variables.map((v) => `{${v.name}} ${v.min}–${v.max}`).join(' · ')}
           </p>
@@ -949,7 +949,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       {question.type === 'missing_word' && (
         <div className="space-y-1">
           <p className="rounded-md bg-logrado/10 px-2 py-1">{correctaEnTexto(question)}</p>
-          <p className="px-2 text-xs text-texto-suave">{question.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join(' · ')}</p>
+          <p className="px-2 nota text-texto-suave">{question.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join(' · ')}</p>
         </div>
       )}
 
@@ -957,7 +957,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
         <div className="space-y-1">
           <p className="rounded-md bg-logrado/10 px-2 py-1">{correctaEnTexto(question)}</p>
           {question.choices.length > cantidadDeHuecos(question.text) && (
-            <p className="px-2 text-xs text-texto-suave">
+            <p className="px-2 nota text-texto-suave">
               {TIPOS_MOODLE_TEXTOS.emparejamiento.distractores}: {question.choices.slice(cantidadDeHuecos(question.text)).join(' · ')}
             </p>
           )}
@@ -965,20 +965,20 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'true_false' && (
-        <p className="text-sm">
+        <p className="cuerpo-s">
           Correcta: <strong>{question.correctAnswer ? 'Verdadero' : 'Falso'}</strong>
         </p>
       )}
 
       {question.type === 'numeric' && (
-        <p className="text-sm">
+        <p className="cuerpo-s">
           Correcta: <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
           {question.exigeIrreducible ? ' (sólo la fracción irreducible)' : ''}
         </p>
       )}
 
       {question.type === 'essay' && (
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1 cuerpo-s">
           <p className="font-semibold">{ENSAYO.rubrica.titulo}</p>
           <ul className="list-disc space-y-0.5 pl-6">
             {question.rubrica.map((c, i) => (
@@ -989,13 +989,13 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'short_answer' && (
-        <p className="text-sm">
+        <p className="cuerpo-s">
           Acepta: <strong>{comaDecimal(question.acceptedAnswers.join(' · '))}</strong>
         </p>
       )}
 
       {question.explanation && (
-        <div className="rounded-md bg-superficie-base/40 p-2 text-xs text-texto-suave">
+        <div className="rounded-md bg-superficie-base/40 p-2 nota text-texto-suave">
           <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
         </div>
       )}
@@ -1216,7 +1216,7 @@ export function EditorDePregunta({
             />
           </Campo>
           {question.fraccion && (
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm sm:col-span-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 cuerpo-s sm:col-span-2">
               <input
                 type="checkbox"
                 checked={question.exigeIrreducible === true}
@@ -1228,7 +1228,7 @@ export function EditorDePregunta({
           )}
           {/* L3: la respuesta es el producto de primos; la correcta sigue siendo el número. */}
           {!question.fraccion && Number.isInteger(question.correctAnswer) && question.correctAnswer > 1 && (
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm sm:col-span-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 cuerpo-s sm:col-span-2">
               <input
                 type="checkbox"
                 checked={question.forma === 'factorizacion'}
@@ -1311,13 +1311,13 @@ function EditorDeRubrica({
       <Campo label={ENSAYO.rubrica.titulo}>
         <Textarea rows={5} value={texto} onChange={(e) => aplicar(e.target.value)} aria-describedby={`rubrica-ayuda-${question.id}`} />
       </Campo>
-      <p id={`rubrica-ayuda-${question.id}`} className="text-xs text-texto-suave">
+      <p id={`rubrica-ayuda-${question.id}`} className="nota text-texto-suave">
         {fueraDeRango ? ENSAYO.rubrica.faltan : ENSAYO.rubrica.ayuda}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={proponer} disabled={estado === 'proponiendo'}>
         {estado === 'proponiendo' ? ENSAYO.rubrica.proponiendo : ENSAYO.rubrica.proponer}
       </Button>
-      {estado === 'error' && <p role="alert" className="text-xs">{ENSAYO.rubrica.noSePudo}</p>}
+      {estado === 'error' && <p role="alert" className="nota">{ENSAYO.rubrica.noSePudo}</p>}
     </div>
   )
 }
@@ -1377,7 +1377,7 @@ function EditorDeCalculada({
         {TIPOS_MOODLE_TEXTOS.calculada.otrosValores}
       </Button>
       {noCierra && (
-        <p role="alert" className="text-sm text-flojo">
+        <p role="alert" className="cuerpo-s text-flojo">
           {TIPOS_MOODLE_TEXTOS.calculada.noCierra}
         </p>
       )}
@@ -1422,7 +1422,7 @@ function CampoNumerico({
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs font-semibold text-texto-suave">{label}</span>
+      <span className="nota font-semibold text-texto-suave">{label}</span>
       {children}
     </label>
   )
