@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { CampoDeUnaLinea } from '@/components/admin/campo-de-una-linea'
 import { CompartirPrograma } from '@/components/admin/compartir-programa'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -138,11 +139,11 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1 sm:col-span-2">
             <span className="nota font-semibold text-texto">{E.nombre}</span>
-            <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={TOPE_NOMBRE_MATERIA} />
+            <CampoDeUnaLinea className={CAMPO} value={nombre} onChange={setNombre} maxLength={TOPE_NOMBRE_MATERIA} />
           </label>
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{E.carrera}</span>
-            <input className={CAMPO} value={carrera} onChange={(e) => setCarrera(e.target.value)} maxLength={TOPE_NOMBRE_MATERIA} />
+            <CampoDeUnaLinea className={CAMPO} value={carrera} onChange={setCarrera} maxLength={TOPE_NOMBRE_MATERIA} />
           </label>
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{E.anio}</span>
@@ -179,12 +180,12 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
           {unidades.map((u, i) => (
             <li key={u.clave} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-unidad={i + 1}>
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <CampoDeUnaLinea
                   id={`${prefijo}-u-${u.clave}`}
                   aria-label={E.nombreDeUnidad(i + 1)}
                   className={`${CAMPO} min-w-0 flex-[1_1_100%] font-bold sm:flex-[1_1_0%]`}
                   value={u.name}
-                  onChange={(e) => cambiarUnidad(i, { name: e.target.value })}
+                  onChange={(valor) => cambiarUnidad(i, { name: valor })}
                   maxLength={TOPE_NOMBRE}
                 />
                 <Boton
@@ -228,12 +229,12 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
               <ul className="space-y-2">
                 {u.topics.map((t, k) => (
                   <li key={t.clave} className="flex flex-wrap items-center gap-2">
-                    <input
+                    <CampoDeUnaLinea
                       id={`${prefijo}-t-${t.clave}`}
                       aria-label={E.nombreDeTema(i + 1, k + 1)}
                       className={`${CAMPO} min-w-0 flex-[1_1_100%] sm:flex-[1_1_0%]`}
                       value={t.name}
-                      onChange={(e) => cambiarTema(i, k, e.target.value)}
+                      onChange={(valor) => cambiarTema(i, k, valor)}
                       maxLength={TOPE_NOMBRE}
                     />
                     <Boton
