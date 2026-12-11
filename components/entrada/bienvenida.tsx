@@ -22,6 +22,8 @@ import {
   destinoDelPrograma,
   olvidarVieneDePreparar,
   vieneDePreparar,
+  esVueltaDePreparar,
+  codigoDelLink,
 } from '@/lib/codigo-del-link'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
@@ -33,6 +35,11 @@ import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'alumno-preparar' | 'guardando'
 
 const PASOS_ALUMNO = 3
+
+/** LS168 · «Viene de /preparar»: la marca del navegador, o (sin ella) estar en la URL de vuelta de /preparar. */
+function vieneDePrepararAhora(): boolean {
+  return vieneDePreparar(almacenLocal()) || (typeof window !== 'undefined' && esVueltaDePreparar(window.location.pathname))
+}
 
 /**
  * Lo que falta antes de dejar entrar a una cuenta recién creada.
@@ -93,7 +100,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         onComplete?.()
       } catch {
         setError(BIENVENIDA.noSeGuardo)
-        setPaso(rol === 'alumno' ? (vieneDePreparar(almacenLocal()) ? 'alumno-preparar' : 'alumno-3') : 'rol')
+        setPaso(rol === 'alumno' ? (vieneDePrepararAhora() ? 'alumno-preparar' : 'alumno-3') : 'rol')
       }
     },
     [actualizarSesion, onComplete, router],
@@ -108,7 +115,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         else setPaso('modalidad')
       } else {
         // BI7c: quien viene de /preparar no tiene profe ni grupo: una sola pantalla.
-        const viene = bienvenidaDelAlumno(vieneDePreparar(almacenLocal())) === 'preparar'
+        const viene = bienvenidaDelAlumno(vieneDePrepararAhora()) === 'preparar'
         setPaso(viene ? 'alumno-preparar' : 'alumno-1')
       }
     },
@@ -123,6 +130,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     const elegido = leerRolElegido()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el rol elegido vive en localStorage, que el servidor no ve; se lee una vez al montar
     if (elegido) elegirRol(elegido)
+    else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
     else setPaso('rol')
   }, [elegirRol])
 
@@ -227,7 +235,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="alumno-preparar">
           <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(almacenSesion(), almacenLocal())))}>
+          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo'))))}>
             {PREPARAR.bienvenida.boton}
           </Boton>
           {error && (

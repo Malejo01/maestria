@@ -406,6 +406,22 @@ export const ESTA_SEMANA = {
   },
   /** AT2 · Hubo tareas entregadas, pero nadie hizo práctica propia. */
   nadiePracticoPorSuCuenta: 'Nadie practicó por su cuenta esta semana.',
+  /**
+   * LS153 · Nadie practicó todavía, y no es lo mismo que no hayan entrado a que hayan entrado y no practiquen.
+   * (Si ninguno entró, la frase es `REPORTE_DOS.todaviaNoEntro`.)
+   */
+  nadiePractico: {
+    /** Entraron todos, ninguno practicó: lo que sirve es recordárselo. */
+    entraron: {
+      uno: 'Tu alumno ya entró, pero todavía no practicó. ¿Se lo recordás?',
+      varios: (n: number) => `Tus ${n} alumnos ya entraron, pero nadie practicó todavía. ¿Se lo recordás?`,
+    },
+    /** Unos no entraron y los otros entraron y no practicaron: lo urgente son los links de los que no entraron. */
+    algunosSinEntrar: (sinEntrar: number, total: number) =>
+      `Nadie practicó todavía: ${sinEntrar === 1 ? '1 de tus' : `${sinEntrar} de tus`} ${total} alumnos todavía no ${sinEntrar === 1 ? 'entró' : 'entraron'}.`,
+  },
+  /** LS153 · El botón cuando ya entraron y no practicaron: el mismo mensaje con el link, dicho como recordatorio. */
+  recordar: 'Copiar el recordatorio para WhatsApp',
   cursos: {
     lista: 'Cursos esta semana',
     /** «3.º B · 12 entregaron · 18 no». */
@@ -447,7 +463,6 @@ export const ESTA_SEMANA = {
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
-  reenviar: 'Copiar el link para WhatsApp',
   abrirWhatsApp: 'Abrir WhatsApp',
   irATareas: 'Ir a Tareas',
 } as const
@@ -701,6 +716,8 @@ export const FICHA_ALUMNO = {
   sinCuenta: 'Entra con su nombre, sin cuenta',
   ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
   nuncaPractico: 'Todavía no practicó',
+  /** LS163b: para la columna de 72 px de la lista de escritorio. */
+  nuncaPracticoCorto: 'Nunca',
   contexto: {
     etiqueta: 'Qué prepara y para cuándo',
     ejemplo: 'Análisis I · rinde el 12/12',
@@ -717,6 +734,9 @@ export const FICHA_ALUMNO = {
   /** AO7 · «Qué prepara» sin nada cargado va plegado. */
   cargarPreparacion: 'Cargar qué prepara y para cuándo',
   cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
+  /** LS158 · Junto al nombre: qué prepara y para cuándo (con varios grupos, en cuál). */
+  prepara: (que: string) => `Prepara: ${que}`,
+  preparaEn: (materia: string, que: string) => `Prepara en ${materia}: ${que}`,
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
@@ -735,6 +755,15 @@ export const FICHA_ALUMNO = {
     /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
     verTodos: (n: number) => `Ver los ${n} temas`,
     verMenos: 'Ver menos temas',
+    /** LS159 · A 390 los temas van plegados detrás de un resumen que se lee sin abrirlos. */
+    resumen: (total: number, flojos: number, dominados: number) => {
+      const partes = [`${total} ${total === 1 ? 'tema' : 'temas'}`]
+      if (flojos > 0) partes.push(flojos === 1 ? '1 flojo' : `${flojos} flojos`)
+      if (dominados > 0) partes.push(dominados === 1 ? '1 dominado' : `${dominados} dominados`)
+      return partes.join(' · ')
+    },
+    mostrarTemas: 'Ver cómo le va en cada tema',
+    ocultarTemas: 'Ocultar los temas',
     /** BM2e · Los temas sin datos van plegados, no en la lista. */
     verSinDatos: (n: number) => (n === 1 ? 'Ver el tema sin datos' : `Ver los ${n} temas sin datos`),
     ocultarSinDatos: (n: number) => (n === 1 ? 'Ocultar el tema sin datos' : `Ocultar los ${n} temas sin datos`),
@@ -2271,6 +2300,9 @@ export const RESULTADOS = {
 
 export const MI_PROGRESO = {
   titulo: 'Mi progreso',
+  /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
+  revisadaPorTuProfe: 'Revisada por tu profe',
+  revisadaValoracion: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
   detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
   pestanas: {
     historial: 'Lo que hice',
@@ -3099,6 +3131,8 @@ export const TIPOS_MOODLE_TEXTOS = {
     detalle: 'Se exportan a Moodle tal cual (Moodle XML). En GIFT, los que no existen ahí van adaptados.',
     elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),
   },
+  /** BO4: el primer toque reemplaza al tipo que venía por defecto. */
+  reemplazo: (nuevo: string, anterior: string) => `Elegiste ${nuevo}. Sacamos ${anterior}, que venía marcado. Podés sumar más tipos.`,
 } as const
 
 /** Ronda T · F1: exportar a Moodle, en XML o en GIFT. */
@@ -3203,7 +3237,6 @@ export const PROGRAMAS_ADMIN = {
     boton: 'Leer programas',
     leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
     sinArchivos: 'Elegí al menos un archivo.',
-    leido: (nombre: string) => `Listo: ${nombre}`,
     fallo: (archivo: string, motivo: string) => `${archivo}: ${motivo}`,
     resumen: (ok: number, mal: number) =>
       mal === 0
@@ -3223,6 +3256,7 @@ export const PROGRAMAS_ADMIN = {
   },
   editor: {
     volver: 'Volver a Programas',
+    alumnosYNumeros: 'Alumnos y números',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
     carrera: 'Carrera o profesorado',
@@ -3231,7 +3265,6 @@ export const PROGRAMAS_ADMIN = {
     nivel: 'Nivel',
     temario: 'Unidades y temas',
     temarioDetalle: 'Corregí lo que la lectura entendió mal. Lo que publiques es lo que copia cada alumno.',
-    unidad: (n: number) => `Unidad ${n}`,
     nombreDeUnidad: (n: number) => `Nombre de la unidad ${n}`,
     nombreDeTema: (u: number, t: number) => `Tema ${t} de la unidad ${u}`,
     sumarUnidad: 'Sumar unidad',
@@ -3247,8 +3280,17 @@ export const PROGRAMAS_ADMIN = {
     guardar: 'Guardar cambios',
     guardando: 'Guardando…',
     guardado: 'Guardado.',
-    sinCambios: 'No hay cambios para guardar.',
     archivoDeOrigen: (nombre: string) => `Leído de: ${nombre}`,
+    /** Anuncios de la región viva al reordenar y borrar. */
+    unidadSubio: (u: number, pos: number) => `La unidad ${u} subió a la posición ${pos}.`,
+    unidadBajo: (u: number, pos: number) => `La unidad ${u} bajó a la posición ${pos}.`,
+    temaSubio: (t: number, pos: number) => `El tema ${t} subió a la posición ${pos}.`,
+    temaBajo: (t: number, pos: number) => `El tema ${t} bajó a la posición ${pos}.`,
+    unidadBorrada: (nombre: string) => `Unidad borrada: ${nombre}.`,
+    temaBorrado: 'Tema borrado.',
+    unidadSumada: 'Unidad sumada.',
+    temaSumado: 'Tema sumado.',
+    recargar: 'Recargar',
   },
   estado: {
     titulo: 'Estado',
@@ -3257,7 +3299,6 @@ export const PROGRAMAS_ADMIN = {
     archivar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
     archivado: 'Archivado. El link muestra «Este link ya no está activo».',
-    guardaPrimero: 'Tenés cambios sin guardar: se guardan al publicar.',
   },
   compartir: {
     titulo: 'Link para compartir',
@@ -3287,6 +3328,8 @@ export const PROGRAMAS_ADMIN = {
     demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
+    cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
+    cuerpoGrande: 'Los cambios son demasiado grandes.',
   },
   /** El texto que Mauro pega en WhatsApp. */
   mensajeWhatsApp: (nombre: string, link: string) =>
@@ -3481,6 +3524,12 @@ export const INICIO_DOCENTE = {
     texto: (n: number) => (n === 1 ? '1 respuesta larga para corregir.' : `${n} respuestas largas para corregir.`),
     boton: 'Corregir',
     etiqueta: (n: number) => (n === 1 ? 'Corregir la respuesta larga que espera' : `Corregir las ${n} respuestas largas que esperan`),
+  },
+  /** BO3 · Respuestas cortas que la IA dio por malas (o no pudo corregir): la docente las revisa y el intento se recalcula. */
+  revisarCortas: {
+    texto: (n: number) => (n === 1 ? '1 respuesta corta para revisar.' : `${n} respuestas cortas para revisar.`),
+    boton: 'Revisar',
+    etiqueta: (n: number) => (n === 1 ? 'Revisar la respuesta corta que corrigió la IA' : `Revisar las ${n} respuestas cortas que corrigió la IA`),
   },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {
@@ -3742,9 +3791,8 @@ export const AYUDA = {
 export const BANCO = {
   titulo: 'Banco de preguntas',
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
-  paraUsarlas: 'Para usarlas en una tarea, andá a',
-  paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas&armar=1&banco=1',
+  /** LS164 · Con «Armar tarea con estas» ya no hace falta mandar a otra pantalla: el enlace sobraba. */
+  paraUsarlas: 'Para usarlas en una tarea, tildalas y tocá «Armar tarea con estas».',
   /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
   armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
@@ -4084,6 +4132,40 @@ export const ENSAYO = {
     noSePudoConfirmar: 'No se pudo guardar la corrección.',
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
+} as const
+
+/** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
+export const CORTAS_REVISADAS = {
+  titulo: 'Respuestas cortas para revisar',
+  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y el intento se recalcula: cuenta para el informe, el diagnóstico y «Cómo le va en cada tema».',
+  cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
+  vacio: {
+    titulo: 'No hay respuestas cortas para revisar',
+    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o no pudo corregir, en las tareas que mandaste.',
+  },
+  noDisponible: 'No se pudieron leer las respuestas cortas. Probá de nuevo en un rato.',
+  tarea: (t: string) => `En «${t}»`,
+  consigna: 'Pregunta',
+  respuestaDelAlumno: 'Lo que escribió',
+  aceptadas: 'Lo que se aceptaba',
+  laIa: 'Lo que dijo la IA',
+  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala' },
+  /** Es de antes de que se guardara lo que dice la IA: no se le atribuye ningún veredicto. */
+  sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
+  /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
+  sinMotivo: 'El motivo no quedó guardado.',
+  sinCorreccionDeLaIa: 'La IA no llegó a corregirla: hoy no suma ni resta en la nota.',
+  tuCorreccion: 'Tu corrección',
+  valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
+  parcialAclara: 'Parcial cuenta como acierto en la nota.',
+  nota: 'Nota para el alumno (opcional)',
+  notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
+  guardar: 'Guardar revisión',
+  guardando: 'Guardando…',
+  yaRevisada: (v: string) => `Revisada por vos: ${v}`,
+  guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,
+  noSePudo: 'No se pudo guardar la revisión. Probá de nuevo.',
+  elegiUna: 'Elegí Bien, Mal o Parcial.',
 } as const
 
 /** Ronda X · X1: la pista antes de responder (sólo en la práctica). */

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AgregarAlumno } from './agregar-alumno'
+import { FICHA_PREPARACION } from '@/lib/textos'
 
 Element.prototype.scrollIntoView = vi.fn()
 
@@ -152,5 +153,45 @@ describe('Agregar alumno (LS2)', () => {
     const alertas = await screen.findAllByRole('alert')
     expect(alertas.length).toBeGreaterThanOrEqual(2)
     expect(f).not.toHaveBeenCalled()
+  })
+
+  it('LS152 · una fecha pasada se avisa en un recuadro con peso (región viva, sin rojo) y queda enlazada al campo', () => {
+    pinta()
+    fireEvent.click(botonMas())
+    const campo = screen.getByLabelText('Para cuándo')
+    const region = document.querySelector('[data-aviso-fecha-pasada]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    fireEvent.change(campo, { target: { value: EN_UN_MES } })
+    expect(region.textContent).toBe('')
+    expect(campo.getAttribute('aria-describedby')).not.toContain('fecha-aviso')
+    fireEvent.change(campo, { target: { value: '2020-01-10' } })
+    const aviso = screen.getByText(FICHA_PREPARACION.avisos.fechaPasada)
+    expect(aviso.parentElement).toBe(region)
+    expect(aviso.className).toContain('border-flojo')
+    expect(aviso.className).toContain('font-semibold')
+    expect(aviso.className).not.toMatch(/red|rojo/)
+    expect(campo.getAttribute('aria-describedby')).toContain(aviso.id)
+    // Avisa, no bloquea.
+    expect(campo.getAttribute('aria-invalid')).toBe('false')
+  })
+
+  it('LS154 · con varios campos vacíos, el foco va al primero en orden visual: nombre de la materia, nivel, año', async () => {
+    pinta({ materias: [] })
+    escribirNombre()
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Nombre de la materia')))
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Primario' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Secundario' }))
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Año')))
+  })
+
+  it('LS154 · sin nombre del alumno, el nombre va antes que cualquier otro error', async () => {
+    pinta({ materias: [] })
+    enviar()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Nombre y apellido')))
   })
 })

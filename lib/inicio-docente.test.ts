@@ -141,3 +141,20 @@ describe('BM2a · armarInicio: respuestas largas para corregir', () => {
     expect(tipos({ paraCorregir: 2, arranque: 'lista' })).toEqual(['corregir'])
   })
 })
+
+describe('BO3 · armarInicio: respuestas cortas para revisar', () => {
+  it('con cortas esperando, la fila lleva a la sección de cortas, justo después de las largas', () => {
+    const r = armarInicio({ ...base, paraCorregir: 1, cortasParaRevisar: 4, rindiendoAhora: { alumnos: 2, href: '/x' } })
+    expect(r.urgentes.map((u) => u.tipo)).toEqual(['corregir', 'revisarCortas', 'rindiendo'])
+    expect(r.urgentes[1]).toMatchObject({ texto: '4 respuestas cortas para revisar.', boton: 'Revisar', href: '/teacher/correcciones#cortas' })
+    expect(r.urgentes[1].etiqueta).toBe('Revisar las 4 respuestas cortas que corrigió la IA')
+  })
+  it('una sola, en singular; con 0 o sin dato, no hay fila', () => {
+    expect(armarInicio({ ...base, cortasParaRevisar: 1 }).urgentes[0].texto).toBe('1 respuesta corta para revisar.')
+    expect(tipos({ cortasParaRevisar: 0 })).toEqual([])
+    expect(tipos({})).toEqual([])
+  })
+  it('también con el arranque guiado a la vista (cambia la nota de un alumno)', () => {
+    expect(tipos({ cortasParaRevisar: 2, arranque: 'lista' })).toEqual(['revisarCortas'])
+  })
+})

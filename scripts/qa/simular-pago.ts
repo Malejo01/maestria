@@ -65,6 +65,8 @@ async function main() {
       ? { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: Number(arg('materia')) }
       : { plan: 'particular', forma: 'mensual', cantidad: Number(arg('cantidad') ?? 1) },
     textoDelCodigo: arg('codigo') ?? '',
+    // BO2: el pase pide la declaración «mayor de 18 o adulto responsable»; el script la da como la casilla.
+    declaroAdulto: true,
     urlBase: 'http://localhost:3000',
     pedir: falso,
   })

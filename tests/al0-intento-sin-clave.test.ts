@@ -45,6 +45,22 @@ describe('/api/quiz/attempt/[id] (AL0)', () => {
     expect(JSON.stringify(answers)).not.toContain('LA CLAVE')
   })
 
+  it('BO3 · una corta revisada por la docente deja pasar la marca, pero no lo que dijo la IA (su motivo puede nombrar la clave)', async () => {
+    const original = { ...RESPUESTA }
+    RESPUESTA.answer_payload = {
+      selectedText: 'x', acceptedAnswers: ['LA RESPUESTA'],
+      correccionIa: { isCorrect: false, feedback: 'La respuesta era LA RESPUESTA' },
+      corregidaPorDocente: { valoracion: 'parcial', nota: 'Casi.', el: '2026-12-10T22:00:00.000Z' },
+    } as never
+    try {
+      const { answers } = await ver()
+      expect(answers[0].answer_payload).toEqual({ selectedText: 'x', corregidaPorDocente: { valoracion: 'parcial', nota: 'Casi.' } })
+      expect(JSON.stringify(answers)).not.toContain('LA RESPUESTA')
+    } finally {
+      Object.assign(RESPUESTA, original)
+    }
+  })
+
   it('sin intentos que queden: completo, como antes', async () => {
     m.tarea = { ...abierta, usados: 2 }
     expect((await ver()).answers[0]).toMatchObject({ correct_answer: 1, explanation: 'LA CLAVE' })
