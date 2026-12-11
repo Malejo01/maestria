@@ -51,7 +51,7 @@ afterEach(async () => {
 const campo = () => screen.getByRole('combobox', { name: T.etiqueta })
 
 async function escribir(texto: string) {
-  const usuario = userEvent.setup()
+  const usuario = userEvent.setup({ delay: null })
   render(<BuscadorEnLaBarra />)
   await usuario.click(campo())
   await usuario.type(campo(), texto)
@@ -153,7 +153,7 @@ describe('«¿Qué querés hacer?» en la barra (AT1)', () => {
 
 describe('la lupa del celular y el atajo «/» (AT1)', () => {
   it('la lupa mide 44 px y abre el buscador a pantalla completa con el campo enfocado', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<LupaDelBuscador />)
     const lupa = screen.getByRole('button', { name: T.abrir })
     expect(lupa.className).toMatch(/size-11/)
@@ -166,7 +166,7 @@ describe('la lupa del celular y el atajo «/» (AT1)', () => {
   })
 
   it('«/» abre el buscador (aquí, sin campo a la vista, el de pantalla completa) salvo que se escriba en otro campo', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(
       <>
         <input aria-label="otro campo" />
@@ -266,7 +266,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('vacío: «Probá con:» y cuatro atajos tocables que arman el recorrido', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<BuscadorEnLaBarra />)
     expect(screen.queryByText('Probá con:')).toBeNull()
     await usuario.click(campo())
@@ -279,7 +279,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('Escape en el campo no manda el foco a «body»: queda en el campo', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<BuscadorEnLaBarra />)
     await usuario.click(campo())
     await usuario.keyboard('{Escape}')
@@ -288,7 +288,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('Escape en la pantalla completa devuelve el foco a la lupa', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<LupaDelBuscador />)
     const lupa = screen.getByRole('button', { name: T.abrir })
     await usuario.click(lupa)

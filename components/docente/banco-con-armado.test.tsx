@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { BancoConArmado } from './banco-con-armado'
 import { BANCO as T } from '@/lib/textos'
 
+// LS174: este archivo prueba la selección, no cómo se dibuja una fórmula: con KaTeX real cada clic volvía a dibujar las 51 tarjetas (14 s).
+vi.mock('@/components/latex-renderer', () => ({ LaTeXRenderer: ({ content }: { content: string }) => content }))
+
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }), useSearchParams: () => new URLSearchParams() }))
 
@@ -35,6 +38,17 @@ afterEach(() => {
 })
 
 const casilla = (texto: string) => screen.getByRole('checkbox', { name: new RegExp(`^${T.elegir(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })
+
+/**
+ * LS174: `getByRole` recorre todo el DOM calculando nombres accesibles; con 51 tarjetas y 50 clics tardaba 14 s. Esta busca la casilla por su
+ * `aria-label` (el mismo nombre que verifica `casilla`, que sigue usándose en el resto de los tests) y es instantánea.
+ */
+const casillaRapida = (texto: string) => {
+  const nombre = T.elegir(texto)
+  const c = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find((x) => (x.getAttribute('aria-label') ?? '').startsWith(nombre))
+  if (!c) throw new Error(`No hay casilla «${nombre}»`)
+  return c
+}
 
 describe('BO5 · el Banco con casillas', () => {
   it('cada tarjeta tiene su casilla con nombre; sin elegir nada no hay barra ni botón', async () => {
@@ -138,20 +152,20 @@ describe('BO5 · el Banco con casillas', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ preguntas: muchas, total: 51, facetas }))))
     render(<BancoConArmado />)
     await screen.findByText('Pregunta número 51 del banco')
-    for (let i = 1; i <= 50; i++) fireEvent.click(casilla(`Pregunta número ${i} del banco`))
+    for (let i = 1; i <= 50; i++) fireEvent.click(casillaRapida(`Pregunta número ${i} del banco`))
     expect(screen.getByText(T.elegidas(50))).toBeTruthy()
     expect(screen.getByText(T.tope(50))).toBeTruthy()
-    const ultima = casilla('Pregunta número 51 del banco') as HTMLInputElement
+    const ultima = casillaRapida('Pregunta número 51 del banco') as HTMLInputElement
     expect(ultima.disabled).toBe(true)
     // Aunque se fuerce el cambio, no pasa de 50.
     fireEvent.click(ultima)
     expect(screen.getByText(T.elegidas(50))).toBeTruthy()
     // Las elegidas siguen pudiéndose destildar, y eso libera lugar.
-    const primera = casilla('Pregunta número 1 del banco') as HTMLInputElement
+    const primera = casillaRapida('Pregunta número 1 del banco') as HTMLInputElement
     expect(primera.disabled).toBe(false)
     fireEvent.click(primera)
     expect(screen.queryByText(T.tope(50))).toBeNull()
-    expect((casilla('Pregunta número 51 del banco') as HTMLInputElement).disabled).toBe(false)
+    expect((casillaRapida('Pregunta número 51 del banco') as HTMLInputElement).disabled).toBe(false)
   })
 
   it('BO5b · si se saca del banco una pregunta elegida, deja de estar elegida', async () => {

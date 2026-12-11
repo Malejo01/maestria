@@ -119,7 +119,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('arranca limpio y se ensucia al editar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
     expect(screen.getByText('Todo guardado')).toBeTruthy()
@@ -134,7 +134,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('queda limpio después de guardar, aunque el servidor devuelva las claves en otro orden', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
@@ -166,7 +166,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('después de guardar, salir NO pide confirmación', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
 
     vi.mocked(fetch).mockResolvedValue({
@@ -192,7 +192,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('con cambios pendientes, salir SÍ pide confirmación', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
@@ -241,7 +241,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
   }
 
   it('acepta la propuesta: manda el índice y la nota, muestra la comparación y ensucia el estado', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
       status: 200,
@@ -272,7 +272,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
   })
 
   it('el 502 real ({question: null, error}) no abre la comparación ni toca la pregunta', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     vi.mocked(fetch).mockResolvedValue({
       ok: false,
       status: 502,
@@ -375,7 +375,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('el paso se llama «Revisá y aprobá» y el contador sube al aprobar una', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.getByText('Revisá y aprobá')).toBeTruthy()
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 2 revisadas')
@@ -390,7 +390,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('«Aprobar todas y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
@@ -405,7 +405,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('«Aprobar todas y mandar» con cambios: primero guarda y manda lo guardado', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     // Una respuesta nueva por llamada (el cuerpo se lee una sola vez); el PATCH devuelve lo guardado.
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
@@ -426,7 +426,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('AG: con alguna revisada, «Aprobar todas y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
@@ -440,7 +440,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('si el servidor pide decidir (ya hay intentos), no manda', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
       (init as RequestInit | undefined)?.method === 'PATCH'
@@ -468,7 +468,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
   })
 
   it('«Aprobar todas y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
       (init as RequestInit | undefined)?.method === 'PATCH'
@@ -493,7 +493,7 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   })
 
   it('«Quitar» abre la confirmación y no saca nada hasta confirmar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
     expect(screen.getByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeTruthy()
@@ -502,7 +502,7 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   })
 
   it('«No quitar» la deja; «Sí, quitarla» la saca y marca cambios sin guardar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.no }))
