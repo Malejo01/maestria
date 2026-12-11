@@ -498,7 +498,7 @@ export const MIS_ALUMNOS = {
   queCargamos: 'tus alumnos',
   vacio: {
     titulo: 'Todavía no agregaste alumnos',
-    detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo practicó por última vez.',
+    detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo tuvo su última actividad.',
   },
   /** AE4 · El orden del listado. «Examen más cercano» sólo aparece con fechas por venir. */
   orden: {
@@ -506,7 +506,7 @@ export const MIS_ALUMNOS = {
     reciente: 'Reciente',
     examen: 'Examen',
     /** El nombre completo, para el lector de pantalla (empieza por lo que se ve). */
-    completo: { reciente: 'Reciente, por última práctica', examen: 'Examen más cercano' },
+    completo: { reciente: 'Reciente, por última actividad', examen: 'Examen más cercano' },
   },
   /** AE4 · La fila sin «qué prepara» (con la 051) invita a cargarlo en la ficha. */
   cargarPreparacion: 'Cargar qué prepara y para cuándo',
@@ -558,7 +558,7 @@ export const MIS_ALUMNOS = {
     titulo: 'Planilla de alumnos',
     alumno: 'Alumno',
     prepara: 'Qué prepara',
-    ultima: 'Última práctica',
+    ultima: 'Última actividad',
     practicas: 'Prácticas',
     tareas: 'Tareas entregadas',
     aciertos: 'Aciertos en práctica',
@@ -714,8 +714,9 @@ export const FICHA_ALUMNO = {
   completarLaFicha: 'Completar la ficha',
   noEsTuAlumno: 'Ese alumno no está en tus grupos.',
   sinCuenta: 'Entra con su nombre, sin cuenta',
-  ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
-  nuncaPractico: 'Todavía no practicó',
+  /** LS170 · La fecha cuenta cualquier intento (tarea o práctica): se llama «actividad», para no contradecir «Sin práctica todavía». */
+  ultimaPractica: (cuando: string) => `Última actividad: ${cuando}`,
+  nuncaPractico: 'Todavía sin actividad',
   /** LS163b: para la columna de 72 px de la lista de escritorio. */
   nuncaPracticoCorto: 'Nunca',
   contexto: {
@@ -801,6 +802,8 @@ export const FICHA_ALUMNO = {
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
+    /** LS170 · En el celular la columna Temas no entra: va como «N temas» bajo la tarea. */
+    cuantosTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
   },
 } as const
 

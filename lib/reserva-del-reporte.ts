@@ -27,3 +27,10 @@ export const RESERVA_DEL_REPORTE = {
   escritorio: 'sm:pb-[calc(5.5rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px)+var(--alto-barra-de-accion,0px))]',
 } as const
 
+/**
+ * LS170: el margen del lado derecho para un bloque con botones pegados al borde (una tarjeta ancha con acciones a la derecha): el botón
+ * flotante (separación 1.5rem + 3rem de ancho en escritorio) tapaba el borde del último botón. El contenido ya tiene su propio margen
+ * (`sm:px-6` = 1.5rem), así que el bloque agrega lo que falta hasta pasar el botón con medio rem de aire:
+ *   1.5 + 3 + 0.5 − 1.5 = 3.5rem → `sm:pr-14`.
+ */
+export const MARGEN_LATERAL_DEL_REPORTE = 'sm:pr-14'

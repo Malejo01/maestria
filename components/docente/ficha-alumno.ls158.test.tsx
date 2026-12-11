@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FichaAlumno } from './ficha-alumno'
+import { MIS_ALUMNOS } from '@/lib/textos'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 
 vi.mock('next/navigation', () => ({
@@ -85,5 +86,22 @@ describe('LS159 · los temas van plegados con su resumen', () => {
     render(<FichaAlumno userId="alu-1" inicial={armar(doce.slice(0, 3))} />)
     expect(screen.queryByRole('button', { name: 'Ver cómo le va en cada tema' })).toBeNull()
     expect((document.querySelector('[data-temas-de-la-ficha]') as HTMLElement).className).not.toContain('max-sm:hidden')
+  })
+})
+
+describe('LS170 · el encabezado y la tarjeta dicen lo mismo', () => {
+  it('con la última vez de una tarea y «Sin práctica todavía» en la tarjeta, el encabezado dice «actividad», no «práctica»', () => {
+    render(<FichaAlumno userId="alu-1" inicial={armar([tema('Fuerza', 1, 6, 'flojo')])} />)
+    const encabezado = document.querySelector('header')?.textContent ?? ''
+    expect(encabezado).toContain('Última actividad:')
+    expect(encabezado).not.toContain('Última práctica')
+  })
+})
+
+describe('LS170b · ningún lugar del docente llama «práctica» a la última actividad', () => {
+  it('la planilla de alumnos dice «Última actividad» y el orden por reciente, «última actividad»', () => {
+    expect(MIS_ALUMNOS.planilla.ultima).toBe('Última actividad')
+    expect(MIS_ALUMNOS.orden.completo.reciente).toContain('última actividad')
+    expect(JSON.stringify(MIS_ALUMNOS)).not.toMatch(/última práctica|practicó por última vez/i)
   })
 })

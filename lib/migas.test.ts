@@ -32,3 +32,20 @@ describe('migasDeLaFicha', () => {
     expect(migasDeLaFicha({ nombre: 'Ana', volver: 'https://x.com' })[0].etiqueta).toBe('Alumnos')
   })
 })
+
+describe('LS170 · la miga se llama como la barra', () => {
+  it('con modalidad curso la primera miga es «Cursos» y vuelve a la lista de cursos', () => {
+    const migas = migasDeLaFicha({ nombre: 'Ana', modalidad: 'curso' })
+    expect(migas[0]).toEqual({ etiqueta: 'Cursos', href: '/teacher?seccion=alumnos&vista=grupos' })
+  })
+  it('particular o sin dato: «Alumnos»', () => {
+    expect(migasDeLaFicha({ nombre: 'Ana', modalidad: 'particular' })[0].etiqueta).toBe('Alumnos')
+    expect(migasDeLaFicha({ nombre: 'Ana' })[0].etiqueta).toBe('Alumnos')
+  })
+  it('con perfil «ambos», la ficha sin grupo de origen cuelga de «Alumnos»', () => {
+    expect(migasDeLaFicha({ nombre: 'Ana', modalidad: 'curso', inicio: 'ambos' })[0].etiqueta).toBe('Alumnos')
+  })
+  it('la miga del grupo usa el mismo nombre que la barra', () => {
+    expect(migasDeLaFicha({ nombre: 'Ana', volver: '/teacher/grupos/4', modalidad: 'curso' })[0].etiqueta).toBe('Cursos')
+  })
+})
