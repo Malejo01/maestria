@@ -36,8 +36,8 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     conGrupos([grupo({ unidadesDePractica: [{ ...unidades[0], topics: [unidades[0].topics[1]] }] })])
     render(<TemasDeTuProfe />)
     expect(await screen.findByRole('heading', { name: T.temasDeTuProfe })).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.practicarTema('Resta') })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: T.practicarTema('Suma') })).toBeNull()
+    expect(screen.getByRole('button', { name: T.practicarTemaSolo('Resta') })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.practicarTemaSolo('Suma') })).toBeNull()
   })
 
   it('un grupo cerrado no se ofrece', async () => {
@@ -104,7 +104,7 @@ describe('BE6 · aviso mientras se arma y atajo', () => {
     // La región de estado está siempre montada, pero vacía mientras no se arma nada.
     expect(document.querySelector('[data-armando-aviso]')?.textContent).toBe('')
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
-    fireEvent.click(screen.getByRole('button', { name: T.practicarTema('Suma') }))
+    fireEvent.click(screen.getByRole('button', { name: T.practicarTemaSolo('Suma') }))
     const aviso = document.querySelector('[data-armando-aviso]')!
     await waitFor(() => expect(aviso.textContent).toBe(T.armandoAviso(5)))
     expect(aviso.getAttribute('role')).toBe('status')

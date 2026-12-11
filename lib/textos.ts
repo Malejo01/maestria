@@ -1597,7 +1597,7 @@ export const MIS_GRUPOS = {
     },
   },
   /** M3: abrir la página del grupo tocando la tarjeta. */
-  abrir: (grupo: string) => `Abrir el grupo ${grupo}`,
+  abrir: (grupo: string) => `${grupo}: abrir el grupo`,
   diagnosticoAgosto: {
     titulo: 'Diagnóstico del 10 de agosto',
     detalle: 'Qué nivelar antes de avanzar, por unidad y con los pisos de azar a la vista',
@@ -1939,7 +1939,7 @@ export const PAGINA_DEL_GRUPO = {
       debajo: (nota: number, n: number) => `Debajo de ${nota} (${n})`,
       flojos: (n: number) => `Con temas flojos (${n})`,
     },
-    ordenarPor: (columna: string) => `Ordenar por ${columna}`,
+    ordenarPor: (columna: string) => `${columna}: ordenar`,
     acciones: 'Acciones',
     ningunoCoincide: 'Nadie coincide con la búsqueda o el filtro.',
     mostrando: (n: number, total: number) => (n === total ? '' : `Mostrando ${n} de ${total}.`),
@@ -2242,6 +2242,8 @@ export const MIS_TAREAS_ALUMNO = {
     /** LS10 · La misma bajada en /aulas y en /practicar. */
     practicarDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     practicarTema: (tema: string) => `Practicar ${tema}`,
+    /** LS217b · Con el botón mostrando solo el tema, el nombre accesible empieza por ese texto. */
+    practicarTemaSolo: (tema: string) => `${tema}: practicar`,
     cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
@@ -3492,7 +3494,7 @@ export const AREA_DE_LA_MATERIA = {
     conceptual: 'Se evalúa con conceptos y casos, sin cuentas',
     mixto: 'Conceptos y algo de cálculo',
   },
-  cambiarCaracter: (unidad: string, actual: string) => `${unidad}: ${actual}. Cambiar cómo se evalúa`,
+  cambiarCaracter: (unidad: string, actual: string) => `${actual}: ${unidad}. Cambiar cómo se evalúa`,
   elegirCaracter: 'Cómo se evalúa esta unidad',
   guardado: 'Listo, lo cambiamos.',
   noSeGuardo: 'No se pudo guardar. Probá de nuevo.',

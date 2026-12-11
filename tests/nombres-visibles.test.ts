@@ -21,6 +21,20 @@ const RAIZ = join(__dirname, '..')
 const ETIQUETAS = new Set(['Link', 'a', 'button', 'Button', 'Boton'])
 const MUESTRA = 'Ejemplo'
 const EXCLUIDOS = new Set(['components/admin/nav-admin.tsx'])
+/**
+ * LS217b · Nombres que CONTIENEN el texto visible pero no empiezan por él, a propósito: lo visible es un número, una letra o una
+ * inicial, y ahí un nombre largo es más útil que el número solo («Pregunta 3: sin responder», «Hueco 2: palabra. Tocalo para sacarla.»,
+ * «Marcar la opción A como correcta», «Avisos: 3 sin leer», «Abrir el menú de tu cuenta»). Su texto visible no se resuelve desde
+ * `lib/textos` (variables locales), así que la guardia no los juzga: esta lista deja constancia de que se revisaron y por qué.
+ */
+const EXCEPCIONES: { archivo: string; motivo: string }[] = [
+  { archivo: 'components/quiz-answer-inputs/gaps-input.tsx', motivo: 'el hueco muestra la palabra elegida; el nombre dice qué hueco es y cómo sacarla' },
+  { archivo: 'components/quiz-answer-inputs/multiple-choice-input.tsx', motivo: 'la insignia es la letra de la opción; el nombre dice qué hace marcarla' },
+  { archivo: 'components/docente/grupo/en-vivo.tsx', motivo: 'la casilla muestra el número; el nombre dice de qué pregunta y en qué estado está' },
+  { archivo: 'components/sistema/campanita.tsx', motivo: 'la cifra es la cantidad de avisos; el nombre dice cuántos sin leer' },
+  { archivo: 'components/caparazon/menu-usuario.tsx', motivo: 'la inicial del avatar es decorativa (aria-hidden); el nombre dice qué abre' },
+]
+
 /** Casos que todavía no cumplen. Solo se achica: si uno se arregla, el test falla hasta sacarlo de acá. */
 const CONOCIDOS: string[] = []
 
@@ -133,6 +147,10 @@ describe('WCAG 2.5.3 · el aria-label empieza por el texto visible', () => {
   it('la lista de conocidos no tiene entradas viejas', () => {
     const malos = todos.filter((c) => !normalizar(c.etiqueta).startsWith(normalizar(c.visible))).map((c) => `${c.archivo}:${c.linea}`)
     expect(CONOCIDOS.filter((k) => !malos.some((m) => m.startsWith(k)))).toEqual([])
+  })
+
+  it('las excepciones revisadas existen y siguen usando aria-label', () => {
+    for (const e of EXCEPCIONES) expect(readFileSync(join(RAIZ, e.archivo), 'utf8'), e.archivo).toContain('aria-label')
   })
 
   it('reconoce el caso del logo del admin: «Panel de administrador» sobre un texto «MaestrIA»', () => {
