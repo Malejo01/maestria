@@ -14,13 +14,16 @@ import { cn } from '@/lib/utils'
  * components/entrada/elegir-rol.tsx.)
  *
  * Todos miden al menos 44 px de alto: el área táctil no se negocia.
+ *
+ * LS171 · Deshabilitado: sigue viéndose como botón (superficie suave con borde, sin la mitad de opacidad que lo dejaba
+ * como texto plano en oscuro) y el texto queda en `texto-suave`: se lee, pero no invita.
  */
 type Variante = 'principal' | 'secundario' | 'icono'
 
 const CLASES: Record<Variante, string> = {
-  principal: 'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold bg-accion text-texto-sobre-accion hover:bg-accion-hover',
+  principal: 'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold bg-accion text-texto-sobre-accion hover:bg-accion-hover disabled:border disabled:border-borde disabled:bg-superficie-suave disabled:text-texto-suave disabled:opacity-100',
   secundario:
-    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-fuerte bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-fuerte dark:hover:bg-superficie-tarjeta',
+    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-fuerte bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-fuerte dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-suave disabled:text-texto-suave disabled:opacity-100',
   icono:
     'size-11 rounded-md border border-borde bg-superficie-tarjeta text-texto-suave hover:bg-superficie-tarjeta hover:border-borde-fuerte hover:text-texto dark:bg-superficie-tarjeta dark:border-borde dark:hover:bg-superficie-tarjeta [&_svg]:size-[18px]',
 }
