@@ -9,9 +9,10 @@ describe('Boton deshabilitado (LS171)', () => {
     const clases = screen.getByRole('button', { name: 'Guardar' }).className
     expect(clases).toContain('disabled:opacity-100')
     expect(clases).toContain('disabled:border-borde')
-    // En oscuro `superficie-suave` es azul marino y un deshabilitado parece activo (LS204, BR11e).
+    // LS204: `superficie-suave` es azulada (en oscuro, azul marino): deshabilitado parecía un botón azul tenue activo.
     expect(clases).toContain('disabled:bg-superficie-base')
     expect(clases).not.toContain('disabled:bg-superficie-suave')
+    expect(clases).not.toMatch(/disabled:bg-accion/)
     expect(clases).toContain('disabled:text-texto-suave')
     expect(clases).not.toContain('disabled:opacity-50')
   })

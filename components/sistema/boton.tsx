@@ -15,8 +15,10 @@ import { cn } from '@/lib/utils'
  *
  * Todos miden al menos 44 px de alto: el área táctil no se negocia.
  *
- * LS171 · Deshabilitado: sigue viéndose como botón (superficie suave con borde, sin la mitad de opacidad que lo dejaba
+ * LS171 · Deshabilitado: sigue viéndose como botón (superficie base con borde, sin la mitad de opacidad que lo dejaba
  * como texto plano en oscuro) y el texto queda en `texto-suave`: se lee, pero no invita.
+ * LS204 · La superficie es la base y no la suave: `superficie-suave` lleva tinte azul (en oscuro, azul marino) y un
+ * deshabilitado se leía como un botón azul tenue activo. Sobre la base el texto suave da 7,4:1 en oscuro y 4,6:1 en claro.
  */
 type Variante = 'principal' | 'secundario' | 'icono'
 
