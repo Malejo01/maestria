@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 
@@ -48,7 +48,7 @@ async function ver(page: Page, nombre: string, opciones: { anchos?: readonly num
     if (opciones.preparar) await opciones.preparar(page)
     for (const modo of MODOS) {
       await ponerModo(page, modo)
-      await page.screenshot({ path: `${CARPETA}/${nombre}-${ancho}-${modo}.png`, fullPage: true })
+      await capturaCompleta(page, `${CARPETA}/${nombre}-${ancho}-${modo}.png`)
       const desborde = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
       if (desborde.sw > desborde.cw + 1) hallazgos.push({ pantalla: nombre, ancho, modo, tipo: 'desborde', detalle: `scrollWidth ${desborde.sw} > ${desborde.cw}` })
       if (opciones.sinAxe) continue

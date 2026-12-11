@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { entrarConId, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, sqlDeStaging, elegirYGenerar, guardarYSeguir, capturaCompleta } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, simularGeneracionConStream } from './ar1-ayudas'
 import { lunesDe } from '../lib/aviso-semanal'
 import { formatearPesos, semanaCorta } from '../lib/embudo-hitos'
@@ -194,7 +194,7 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
     const n = Number(((await filaCampana.locator(`[data-hito="${h}"]`).innerText()).match(/^\d+/) ?? ['0'])[0])
     expect(n, h).toBeGreaterThanOrEqual(1)
   }
-  await page.screenshot({ path: `${DIR}/03-embudo-antes.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-embudo-antes.png`)
 
   // Cargar un gasto ficticio de la semana, en la campaña.
   const monto = 12345
@@ -216,5 +216,5 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
     await expect(celdas.nth(total - 4)).toContainText(`$ ${monto.toLocaleString('es-AR')}`)
     await expect(celdas.nth(total - 3)).toHaveText(esperado)
   }).toPass({ timeout: 30_000 })
-  await page.screenshot({ path: `${DIR}/03-embudo-con-gasto.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-embudo-con-gasto.png`)
 })

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, invitadoEnElGrupo, saltearPrimeraVez } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 
@@ -60,7 +60,7 @@ async function ver(page: Page, nombre: string, preparar?: () => Promise<void>, a
     if (preparar) await preparar()
     for (const modo of MODOS) {
       await ponerModo(page, modo)
-      await page.screenshot({ path: `${DIR}/${nombre}-${ancho}-${modo}.png`, fullPage: true })
+      await capturaCompleta(page, `${DIR}/${nombre}-${ancho}-${modo}.png`)
       const d = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
       if (d.sw > d.cw + 1) hallazgos.push({ pantalla: nombre, ancho, modo, prioridad: 'P2', tipo: 'desborde horizontal', detalle: `scrollWidth ${d.sw} > ${d.cw}` })
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()

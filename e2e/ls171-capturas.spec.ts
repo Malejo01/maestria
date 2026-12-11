@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 import { MAILS_DOCENTE } from '../lib/textos'
@@ -45,7 +45,7 @@ async function ver(page: Page, nombre: string, anchos: readonly number[] = ANCHO
     if (preparar) await preparar(page, ancho)
     for (const modo of MODOS) {
       await ponerModo(page, modo)
-      await page.screenshot({ path: `${CARPETA}/${nombre}-${ancho}-${modo}.png`, fullPage: true })
+      await capturaCompleta(page, `${CARPETA}/${nombre}-${ancho}-${modo}.png`)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()
       for (const v of violations) {
         const linea = `${nombre} ${ancho} ${modo} · ${v.impact} · ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { desplegarPrimerosPasos, entrarConId, sqlDeStaging } from './ayudas'
+import { desplegarPrimerosPasos, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 
 /**
  * Ronda V · V2 — Un docente nuevo prueba con una materia de ejemplo: en un
@@ -48,10 +48,10 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await page.waitForURL(/\/teacher\/grupos\/\d+/, { timeout: 60_000 })
   await expect(page.getByText('Camila Ríos').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('link', { name: 'Diagnósticos (1)' })).toBeVisible({ timeout: 30_000 })
-  await page.screenshot({ path: `docs/capturas/ronda-v/v2/grupo-${info.project.name}.png`, fullPage: true })
+  await capturaCompleta(page, `docs/capturas/ronda-v/v2/grupo-${info.project.name}.png`)
   await page.getByRole('link', { name: 'Diagnósticos (1)' }).click()
   await expect(page.getByText(/Diagnóstico integral/).first()).toBeVisible()
-  await page.screenshot({ path: `docs/capturas/ronda-v/v2/diagnostico-${info.project.name}.png`, fullPage: true })
+  await capturaCompleta(page, `docs/capturas/ronda-v/v2/diagnostico-${info.project.name}.png`)
   // La ficha de un alumno ficticio.
   await page.getByRole('link', { name: /^Alumnos \(/ }).click()
   // AG2: la ficha ya no es un diálogo sino una página (/teacher/alumnos/<id>), con el link «Ver ficha» de la fila.
