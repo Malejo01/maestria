@@ -203,7 +203,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     const temporizador = window.setTimeout(() => corte.abort(), TOPE_DEL_TRASPASO_MS)
     claimEnCurso.current = true
     fetch('/api/student/guest/claim', { method: 'POST', signal: corte.signal })
-      .then((res) => res.json())
+      .then((res) => {
+        // LS144: un 4xx o 5xx no es un traspaso: cae al mismo camino que un claim que no vuelve (sigue lo que haya).
+        if (!res.ok) throw new Error(`claim ${res.status}`)
+        return res.json()
+      })
       .then((data) => {
         if (!montado.current) return
         if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()

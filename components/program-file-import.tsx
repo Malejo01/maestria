@@ -193,6 +193,24 @@ export function ProgramFileImport({
 
   /** El vigía de los 45 s: se rearma con cada novedad del servidor. */
   const vigia = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /**
+   * LS82 · Si el docente se va (Atrás, cierra el asistente) con la lectura en curso, el pedido se corta: no sigue gastando IA ni
+   * escribe estado de un componente que ya no está. `montado` evita además tocar el estado cuando el corte llega tarde.
+   */
+  const montado = useRef(true)
+  const corteDeLaLectura = useRef<AbortController | null>(null)
+  const corteDeLaGuia = useRef<AbortController | null>(null)
+  const lectorEnCurso = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+      if (vigia.current) clearTimeout(vigia.current)
+      corteDeLaLectura.current?.abort()
+      corteDeLaGuia.current?.abort()
+      void lectorEnCurso.current?.cancel().catch(() => {})
+    }
+  }, [])
 
   const toggleRejectedUnit = (name: string) => {
     const normalized = name.trim().toLowerCase()
@@ -232,6 +250,7 @@ export function ProgramFileImport({
     // Sin novedades del servidor en 45 s, no se espera más: el docente ve qué
     // hacer en vez de mirar un spinner hasta que el servidor corte (I4).
     const controlador = new AbortController()
+    corteDeLaLectura.current = controlador
     let lector: ReadableStreamDefaultReader<Uint8Array> | null = null
     let agotado = false
     const rearmar = () => {
@@ -266,6 +285,7 @@ export function ProgramFileImport({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el resultado de lectura se lee campo por campo; tiparlo obliga a reescribir su consumo
       let data: Record<string, any> | null = null
       lector = response.body.getReader()
+      lectorEnCurso.current = lector
       const decodificador = new TextDecoder()
       let pendiente = ''
       for (;;) {
@@ -328,13 +348,17 @@ export function ProgramFileImport({
         T.listo(Number(data?.summary?.unitCount || 0), Number(data?.summary?.topicCount || 0)),
       ])
     } catch (error) {
+      // LS82: si el componente ya no está, el corte es el nuestro y no hay a quién mostrarle el motivo.
+      if (!montado.current) return
       // El motivo queda escrito al lado del archivo, no en un aviso que se va.
       setFalloDeLectura(
         agotado ? NO_SE_PUDO_LEER : textoDelError(error, NO_SE_PUDO_LEER),
       )
     } finally {
       if (vigia.current) clearTimeout(vigia.current)
-      setIsExtracting(false)
+      if (corteDeLaLectura.current === controlador) corteDeLaLectura.current = null
+      lectorEnCurso.current = null
+      if (montado.current) setIsExtracting(false)
     }
   }
 
@@ -352,10 +376,13 @@ export function ProgramFileImport({
     }
 
     setIsGuiding(true)
+    const corte = new AbortController()
+    corteDeLaGuia.current = corte
 
     try {
       const response = await fetch('/api/teacher/programs/guide', {
         method: 'POST',
+        signal: corte.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sourceFileName: sourceMeta.sourceFileName,
@@ -390,12 +417,15 @@ export function ProgramFileImport({
         description: T.avisos.vistaPrevia(data?.summary?.unitCount || 0, data?.summary?.topicCount || 0),
       })
     } catch (error) {
+      // LS82: sin componente no hay a quién avisar.
+      if (!montado.current) return
       toast({
         title: T.avisos.noGuioTitulo,
         description: textoDelError(error, T.avisos.errorDesconocido),
       })
     } finally {
-      setIsGuiding(false)
+      if (corteDeLaGuia.current === corte) corteDeLaGuia.current = null
+      if (montado.current) setIsGuiding(false)
     }
   }
 

@@ -355,9 +355,10 @@ export function ResultsScreen() {
       })
       
       const cutoff = await aiCutoffMessage(response)
-      const data = await response.json()
+      // LS144: un 4xx/5xx (con o sin JSON) es un cuestionario que no se armó, no datos: cae al aviso de abajo.
+      const data = response.ok ? await response.json().catch(() => null) : null
       
-      if (data.questions && data.questions.length === config.questionCount) {
+      if (data?.questions && data.questions.length === config.questionCount) {
         startQuiz({ ...config, mode }, data.questions)
       } else {
         // Antes volvía a resultados sin decir nada: el botón parecía no andar.

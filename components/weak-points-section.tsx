@@ -72,9 +72,10 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
         })
       })
 
-      const data = await response.json()
+      // LS144: un 4xx/5xx (con o sin JSON) no trae preguntas: el componente no tiene aviso propio, vuelve al panel como siempre.
+      const data = response.ok ? await response.json().catch(() => null) : null
 
-      if (data.questions && data.questions.length > 0) {
+      if (data?.questions && data.questions.length > 0) {
         startQuiz(
           {
             subject: subjectId,
