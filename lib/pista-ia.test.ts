@@ -4,14 +4,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
-import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo, nombraUnDatoDistintivoDeLaCorrecta, DEFINICION_DE_REGALAR, esCerrada } from './pista-ia'
+import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, usoDelChequeo, DEFINICION_DE_REGALAR, esCerrada } from './pista-ia'
+import { modeloPara } from '@/lib/modelos-ia'
 import { pistaDeEstrategia } from './pista'
 import type { Question } from './types'
 
 vi.mock('ai', () => ({ generateObject: vi.fn() }))
 vi.mock('@/lib/modelos-ia', async (original) => ({
   ...(await original<typeof import('@/lib/modelos-ia')>()),
-  modeloPara: () => ({ modelo: { modelId: 'simulado' }, id: 'simulado', proveedor: 'anthropic' }),
+  modeloPara: vi.fn(() => ({ modelo: { modelId: 'simulado' }, id: 'simulado', proveedor: 'anthropic' })),
 }))
 
 const generar = vi.mocked(generateObject)
@@ -27,7 +28,7 @@ const calculo = { ...base, type: 'numeric', question: '¿Cuánto es 6 × 7?', co
 const pistaOk = 'Pensá en qué ciudad aparece en los mapas de Europa occidental y cómo la descartarías.'
 const BUENA = { object: { pista: pistaOk }, usage }
 /** Con la variable del verificador puesta (producción y staging): todo va por el camino nuevo. */
-const FUERTE = { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' }
+const FUERTE = { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5', ANTHROPIC_API_KEY: 'clave-de-prueba' }
 
 type Llamada = { schema: { shape: Record<string, unknown> }; system: string; prompt: string }
 const llamadas = () => generar.mock.calls.map((c) => c[0] as unknown as Llamada)
@@ -122,9 +123,10 @@ describe('pensarPista · solo las abiertas van a la IA (BO1)', () => {
     expect(generar).not.toHaveBeenCalled()
   })
 
-  it('esCerrada: solo numéricas, calculadas, cortas y ensayo son abiertas', () => {
-    for (const q of [mc, recuerdo, vf]) expect(esCerrada(q)).toBe(true)
-    for (const q of [abierta, calculo]) expect(esCerrada(q)).toBe(false)
+  it('esCerrada: solo numéricas, calculadas, cortas y ensayo son abiertas; todo con opciones o respuesta cerrada es cerrada', () => {
+    for (const q of [abierta, calculo, { ...base, type: 'calculated' }, { ...base, type: 'essay' }] as Question[]) expect(esCerrada(q), q.type).toBe(false)
+    const tipos = ['multiple_choice', 'true_false', 'multiple_response', 'matching', 'gapselect', 'ddwtos', 'missing_word', 'ordering']
+    for (const type of tipos) expect(esCerrada({ ...base, type } as unknown as Question), type).toBe(true)
   })
 
   it('una abierta pide pista a la IA con el tipo en el prompt y chequeo', async () => {
@@ -205,34 +207,36 @@ describe('pensarPista · el alumno no espera más de 10 s (BO1)', () => {
   })
 })
 
-describe('senalaLaPalabraQueDecide (BJ2)', () => {
-  it('corta los rodeos reales de la corrida 1', () => {
-    expect(senalaLaPalabraQueDecide("fijate en la palabra 'todos' y pensá qué grupos ponen huevos")).toBe(true)
-    expect(senalaLaPalabraQueDecide('Preguntate si la palabra "siempre" se sostiene frente a todas las agudas.')).toBe(true)
-    expect(senalaLaPalabraQueDecide('Pensá si hay alguna excepción.')).toBe(true)
-  })
-  it('deja pasar una pista de concepto', () => {
-    expect(senalaLaPalabraQueDecide('Repasá la definición de número primo y cuántos divisores tiene.')).toBe(false)
-  })
-})
-
-describe('usoDelChequeo (BJ2)', () => {
-  it('usa el verificador de claves sólo si tiene variable y no está apagado', () => {
+describe('usoDelChequeo (BJ2, BO1d)', () => {
+  it('usa el verificador de claves sólo con un modelo de Claude válido y no apagado', () => {
     expect(usoDelChequeo({})).toBe('pista')
-    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' })).toBe('verificar_pregunta')
-    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe('pista')
+    expect(usoDelChequeo(FUERTE)).toBe('verificar_pregunta')
+    expect(usoDelChequeo({ ...FUERTE, MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe('pista')
+  })
+
+  it('una variable mal escrita, fuera del catálogo, de Gemini o sin clave de Claude no es chequeo fuerte', () => {
+    for (const valor of ['anthropic/claude-sonet-5-5', 'basura', 'anthropic/', 'openai/gpt-5', 'google/gemini-3.1-flash-lite']) {
+      expect(usoDelChequeo({ ...FUERTE, MAESTRIA_MODELO_VERIFICAR_PREGUNTA: valor }), valor).toBe('pista')
+    }
+    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' })).toBe('pista')
+  })
+
+  it('con la variable inválida, ninguna pregunta va a la IA: pista general', async () => {
+    guion([BUENA], [chequeo(false)])
+    const env = { ...FUERTE, MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonet-5-5' }
+    expect(await pensarPista({ question: abierta, env })).toBe(pistaDeEstrategia(abierta))
+    expect(generar).not.toHaveBeenCalled()
   })
 })
 
 describe('BO1 · segunda ronda del chequeo', () => {
   const presidente = { ...base, type: 'multiple_choice', question: '¿Quién fue el primer presidente constitucional?', options: ['Justo José de Urquiza', 'Bernardino Rivadavia', 'Bartolomé Mitre'], correctAnswer: 0 } as Question
-  const anio = { ...base, type: 'multiple_choice', question: '¿En qué año se declaró la independencia?', options: ['1810', '1816', '1853'], correctAnswer: 1 } as Question
 
-  it('el prompt del chequeo trae las reglas nuevas y los ejemplos negativos sin la respuesta', () => {
-    expect(DEFINICION_DE_REGALAR).toMatch(/UNA sola viable/)
+  it('el prompt del chequeo trae las reglas que quedan y no habla de opciones ni de V/F', () => {
     expect(DEFINICION_DE_REGALAR).toMatch(/dato de contexto que identifica/)
     expect(DEFINICION_DE_REGALAR).toMatch(/verbo, la persona/)
     expect(DEFINICION_DE_REGALAR).toMatch(/Ante la duda, regala es true/)
+    expect(DEFINICION_DE_REGALAR).not.toMatch(/UNA sola viable|verdadero\/falso|opción múltiple/)
     expect(DEFINICION_DE_REGALAR).not.toMatch(/Urquiza|fuimos|íbamos/)
   })
 
@@ -243,18 +247,14 @@ describe('BO1 · segunda ronda del chequeo', () => {
     expect(chequeos()[0].prompt).toContain('RESPUESTA CORRECTA: París')
   })
 
-  it('local: un dato distintivo de la correcta en la pista regala (nombre, año)', () => {
-    expect(nombraUnDatoDistintivoDeLaCorrecta('Pensá en la figura de Urquiza.', presidente)).toBe(true)
-    expect(nombraUnDatoDistintivoDeLaCorrecta('Repasá lo que pasó en 1816.', anio)).toBe(true)
-  })
-
-  it('local: lo que ya está en el enunciado o en otra opción no cuenta, ni un tema general', () => {
-    expect(nombraUnDatoDistintivoDeLaCorrecta('Repasá la organización nacional y el primer presidente.', presidente)).toBe(false)
-    expect(nombraUnDatoDistintivoDeLaCorrecta('Pensá en 1810 y en 1853.', anio)).toBe(false)
-  })
-
-  it('local: sin opciones (V/F, numérica) no mira nada', () => {
-    expect(nombraUnDatoDistintivoDeLaCorrecta('Los murciélagos', vf)).toBe(false)
+  it('BO1d: el chequeo usa el env del gate y va SIN respaldo (si falla Sonnet, pista general)', async () => {
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: abierta, env: FUERTE })
+    const llamadasAlModelo = vi.mocked(modeloPara).mock.calls
+    const delChequeo = llamadasAlModelo.find((c) => c[0] === 'verificar_pregunta')
+    expect(delChequeo).toBeDefined()
+    expect(delChequeo?.[1]).toEqual(expect.objectContaining({ sinRespaldo: true }))
+    expect(delChequeo?.[2]).toBe(FUERTE)
   })
 
   it('una opción múltiple nunca llega a la IA, aunque la pista nombre un dato', async () => {

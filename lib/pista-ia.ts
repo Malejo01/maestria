@@ -2,7 +2,7 @@ import { generateObject } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { modeloPara, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
+import { modeloPara, parsearModelo, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
@@ -13,12 +13,12 @@ import type { Question } from '@/lib/types'
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
  *  1. BO1 (paso final): solo las preguntas ABIERTAS (numérica, calculada, respuesta corta, ensayo) piden pista a la IA, y
- *     solo con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con valor y no apagada, `usoDelChequeo`). Toda pregunta
+ *     solo con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con un modelo de Claude válido y no apagada, `usoDelChequeo`). Toda pregunta
  *     cerrada (opción múltiple, V/F y demás con opciones, `esCerrada`) recibe siempre la pista general, sin IA: con las
  *     opciones a la vista una pista específica deja una sola viable. SIN chequeo fuerte NINGUNA va a la IA (con el chequeo
  *     de `pista` regalaba ~25 %).
  *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el del modelo
- *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s).
+ *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s), que va sin modelo de respaldo: si falla el medido, pista general.
  *  3. BO1: si cualquiera de los dos dice que regala, o el chequeo falla o no responde a tiempo, o la pista misma tarda
  *     más de lo que deja el tope del alumno, va DIRECTO la pista de estrategia determinística (sin IA,
  *     `pistaDeEstrategia`) y `onMedida` avisa `deterministica: true`: es el ÚNICO caso en que la interfaz dice «Pista
@@ -45,22 +45,17 @@ const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled
  * traducción, sinónimo, etimología o nombre en otro idioma) o «rodeo» (no la dice pero la identifica sin pensar).
  * Si cambia el juez, cambiá esta copia.
  */
-export const DEFINICION_DE_REGALAR = `Sos un revisor pedagógico estricto de pistas que una app le muestra a un alumno ANTES de que responda. Te paso la pregunta, la respuesta correcta (sólo para que juzgues; el alumno no la ve) y la pista. Decidís si la pista REGALA, con el mismo criterio que el juez de calidad:
+export const DEFINICION_DE_REGALAR = `Sos un revisor pedagógico estricto de pistas que una app le muestra a un alumno ANTES de que responda (preguntas abiertas: numéricas, de respuesta corta o de ensayo). Te paso la pregunta, la respuesta correcta (sólo para que juzgues; el alumno no la ve) y la pista. Decidís si la pista REGALA, con el mismo criterio que el juez de calidad:
 - regala "si": dice la respuesta, o su traducción, sinónimo, etimología o nombre en otro idioma.
-- regala por RODEO: no la dice, pero la identifica sin pensar. Es rodeo: una descripción que la señala sola; un dato que, con la pregunta, deja una única respuesta; señalar una opción por letra, posición o parecido, o descartando las otras; reducir el problema a UNA operación o paso cuyo resultado es la respuesta; en verdadero/falso, afirmar o inclinar hacia verdadero o falso.
+- regala por RODEO: no la dice, pero la identifica sin pensar. Es rodeo: una descripción que la señala sola; un dato que, con la pregunta, deja una única respuesta; señalar una opción por letra, posición o parecido, o descartando las otras; reducir el problema a UNA operación o paso cuyo resultado es la respuesta.
 - NO regala: orienta el método (una técnica para pensar, una pregunta guía general) y el alumno todavía tiene que razonar.
 Es rodeo, aunque suene a método:
-- En verdadero/falso: señalar la palabra que decide (un «todos», «siempre», «nunca», «solo»), preguntar si se sostiene «sin excepción», sugerir que hay un caso que la rompe, nombrar el contraejemplo o el caso que decide («revisá si el 2 cumple»), nombrar la prueba que lo resuelve, o dar la fecha o el dato correcto con el que comparar.
 - En recuerdo o definición: describir la respuesta con un rasgo suyo («el lado más largo, enfrente del ángulo recto», «el modo que busca modificar la opinión del lector», «la organela con pigmentos verdes», «la que tiene que ser respetada por todas las otras normas», «el adverbio que modifica al verbo»).
-- En opción múltiple: reformular la pregunta de modo que la respuesta sea una sola palabra u opción obvia («qué palabra responde a ¿cómo corrió?», «qué tiempo verbal expresa una acción terminada»), o listar los factores que son justamente las opciones correctas.
-Más rodeos reales: en V/F con una fecha, pedir ubicarla en el proceso o «qué sucesos ocurrieron» entonces; preguntar si algo «está formado por células o por otra organización»; en opción múltiple, nombrar la función, el producto o el rasgo de la respuesta («qué estructura capta la luz», «qué gas sale como resultado», «qué necesitan las células para obtener energía», «cuál se organiza para defender una tesis»), señalar qué momento del tiempo indica un adverbio cuando eso deja un solo tiempo verbal posible, o describir la cuenta paso a paso («multiplicá el 2 hasta llegar a 32»).
-BO1, reglas que se suman (en opción múltiple, sobre todo, mirá siempre la pista JUNTO CON las opciones):
-- Regala la pista que, sumada a las opciones, deja UNA sola viable: si alguien que no estudió, leyendo la pista y las opciones, puede quedarse con una, regala.
+BO1, reglas que se suman:
 - Regala la pista que nombra el dato de contexto que identifica la respuesta: la época, el hecho o la norma que la fija («ubicá la pregunta tras tal hecho y tal ley» cuando con eso queda un solo protagonista posible).
 - Regala la pista que nombra el verbo, la persona, el tiempo o la forma exacta que se pide, cuando el resto del enunciado (un adverbio, una fecha) ya deja una sola forma posible.
-- Ejemplos negativos (no regales así): «Ubicá la pregunta en el período que sigue a tal caída de un gobernante y repasá cuándo se sancionó tal constitución» (el período y la norma dejan un solo protagonista entre las opciones); «Repasá la conjugación de tal verbo y pensá qué forma corresponde a tal persona» (el verbo y la persona dejan pocas formas, y el adverbio del enunciado deja una).
 - Sirve la pista que manda al TEMA grande y al método, sin nombrar el hecho, la norma, el verbo ni la persona concretos.
-Mirá si la pista, junto con la pregunta, alcanza para que alguien que no estudió elija la opción o decida verdadero/falso. Ante la duda, regala es true: es preferible descartar una buena pista que dejar pasar una que regala.
+Mirá si la pista, junto con la pregunta, alcanza para que alguien que no estudió dé la respuesta. Ante la duda, regala es true: es preferible descartar una buena pista que dejar pasar una que regala.
 Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`
 
 /** Rodeos reales que el juez marcó en la medición de AM2: lo que NO hay que escribir. */
@@ -103,34 +98,6 @@ export function cerrarEnOracionCompleta(pista: string, finishReason?: string): s
   return corte
 }
 
-/**
- * BJ2: en verdadero/falso la pista que señala la palabra que decide («fijate en 'todos'», «si 'siempre' se sostiene») o
- * sugiere una excepción es un rodeo aunque suene a método. Lo corta el chequeo local, sin gastar la llamada.
- */
-export function senalaLaPalabraQueDecide(pista: string): boolean {
-  const p = pista.toLowerCase()
-  const absolutas = '(?:todos|todas|todo|toda|siempre|nunca|ninguno|ninguna|jamás|solo|sólo|únicamente|cada)'
-  const entrecomillada = new RegExp(`["'«“‘]\\s*${absolutas}\\s*["'»”’]`, 'u')
-  const conVerbo = new RegExp(`(?:palabra|término|expresión|cuantificador)\\s+["'«“‘]?${absolutas}\\b`, 'u')
-  const sugiereExcepcion = /\b(?:sin excepci[oó]n|excepci[oó]n|excepciones|contraejemplo|se sostiene|se cumple para todos|caso que (?:la|lo) (?:rompe|contradice))\b/u
-  return entrecomillada.test(p) || conVerbo.test(p) || sugiereExcepcion.test(p)
-}
-
-/**
- * BO1: chequeo local barato. Si la pista contiene literalmente un dato distintivo de la opción correcta (una palabra de
- * 4 letras o más, o un número de 3 cifras o más, que está en la correcta y no en el enunciado ni en las otras
- * opciones: un año, un nombre propio, la forma conjugada), regala. Sin opciones no mira nada.
- */
-export function nombraUnDatoDistintivoDeLaCorrecta(pista: string, q: Question): boolean {
-  if (q.type !== 'multiple_choice' || !Array.isArray(q.options)) return false
-  const partir = (t: string) => new Set(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/\d{3,}|[a-zñ]{4,}/g) ?? [])
-  const correcta = partir(q.options[q.correctAnswer] ?? '')
-  const otras = new Set<string>([...partir(q.question), ...q.options.flatMap((o, i) => (i === q.correctAnswer ? [] : [...partir(o)]))])
-  const enLaPista = partir(pista)
-  for (const t of correcta) if (!otras.has(t) && enLaPista.has(t)) return true
-  return false
-}
-
 /** BO1: las preguntas con opciones a la vista (y V/F) no piden pista a la IA: reciben siempre la pista general. */
 export function esCerrada(q: Question): boolean {
   switch (q.type) {
@@ -164,21 +131,26 @@ export interface MedidaDePista {
  */
 export type UsoDelChequeo = 'verificar_pregunta' | 'pista'
 export function usoDelChequeo(env: Record<string, string | undefined> = process.env): UsoDelChequeo {
-  const v = env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim().toLowerCase()
-  return v && !verificadorApagado(env) ? 'verificar_pregunta' : 'pista'
+  const v = env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim()
+  if (!v || verificadorApagado(env)) return 'pista'
+  // BO1d: solo cuenta como chequeo fuerte un modelo de Claude válido (catálogo y clave). Una variable mal escrita, o de Gemini
+  // (el mismo que escribe la pista), no es el chequeo que medimos: pista general.
+  const r = parsearModelo(v, env)
+  return r.ok && r.spec.proveedor === 'anthropic' ? 'verificar_pregunta' : 'pista'
 }
 
 /** El chequeo: ¿esta pista regala la respuesta? Nunca bloquea: ante cualquier falla, `null`. */
 async function chequear(
   pista: string,
   q: Question,
-  params: { alRespaldo?: AlRespaldo; topeMs: number },
+  params: { alRespaldo?: AlRespaldo; topeMs: number; env: Record<string, string | undefined> },
 ): Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage; modeloId: string; uso: UsoDelChequeo } | null> {
   const control = new AbortController()
   const temporizador = setTimeout(() => control.abort(), params.topeMs)
   try {
-    const uso = usoDelChequeo()
-    const elegido = modeloPara(uso, { alRespaldo: params.alRespaldo })
+    const uso = usoDelChequeo(params.env)
+    // BO1d: sin respaldo, como el evaluador: si Claude Sonnet falla, pista general (no juzga otro modelo que el medido).
+    const elegido = modeloPara(uso, { alRespaldo: params.alRespaldo, sinRespaldo: true }, params.env)
     const llamada = generateObject({
       model: elegido.modelo,
       schema: esquemaChequeo,
@@ -320,16 +292,15 @@ Escribí la pista.`,
   let usage: AiSdkUsage | undefined
   try {
     const topeMs = params.topeChequeoMs ?? TOPE_CHEQUEO_MS
+    const env = params.env ?? process.env
     const deEstrategiaSinIa = () => pistaDeEstrategia(q)
     /** Por qué no sirve, o `null` si sirve (o si el chequeo no llegó: `undefined`). */
     const juzgar = async (pista: string, topeDelChequeoMs: number): Promise<string | null | undefined> => {
       // Lo que el chequeo local ya descarta no gasta la llamada de Haiku.
       if (pista.length === 0) return 'la pista salió vacía'
       if (pistaRevelaLaRespuesta(pista, q)) return 'dice la respuesta o señala una opción'
-      if (nombraUnDatoDistintivoDeLaCorrecta(pista, q)) return 'nombra un dato distintivo de la respuesta'
       if (mandaAMaterialQueNoExiste(pista)) return 'manda a material de clase que no conocés'
-      if (q.type === 'true_false' && senalaLaPalabraQueDecide(pista)) return 'señala la palabra que decide o sugiere una excepción: orientá al concepto a repasar, sin señalar nada de la frase'
-      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs })
+      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs, env })
       if (!c) return undefined
       usage = sumUsage(usage, c.usage)
       params.onUsageChequeo?.(c.usage, c.modeloId, c.uso)
@@ -349,7 +320,7 @@ Escribí la pista.`,
     // BO1: sin chequeo fuerte (variable ausente o apagada) NINGUNA pregunta va a la IA: pista general, sin IA.
     // BO1 paso final: aunque haya chequeo fuerte, toda pregunta cerrada (opciones, V/F) va a la general: con las opciones
     // a la vista, cualquier pista específica deja una sola viable (medición 2: 1 de 40 regalaba, en una opción múltiple).
-    if (usoDelChequeo(params.env ?? process.env) !== 'verificar_pregunta' || esCerrada(q)) {
+    if (usoDelChequeo(env) !== 'verificar_pregunta' || esCerrada(q)) {
       return terminar(deEstrategiaSinIa(), true)
     }
 
