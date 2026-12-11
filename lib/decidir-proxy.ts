@@ -94,10 +94,12 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
 
   // BL3: el tope de escrituras de toda `/api`, por cuenta o, sin cuenta, por IP. Va al final: lo que ya se rebotó
   // (401, 403, 404) no gasta cupo.
-  if (req.method && esRutaDeApi(nextUrl.pathname)) {
+  // LS285b: la ruta normalizada, como en los chequeos de arriba: `/api//classrooms/join` es «unirse», no «escrituras».
+  const rutaDelTope = rutaNormalizada(nextUrl.pathname)
+  if (req.method && esRutaDeApi(rutaDelTope)) {
     const tope = responderSiSePaso({
       metodo: req.method,
-      pathname: nextUrl.pathname,
+      pathname: rutaDelTope,
       quien: session?.user ?? null,
       forwardedFor: req.headers?.get('x-forwarded-for'),
       realIp: req.headers?.get('x-real-ip'),

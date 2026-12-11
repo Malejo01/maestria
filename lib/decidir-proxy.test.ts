@@ -102,3 +102,21 @@ describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una varia
     expect(decidirProxy(pedido('/teachershop', alumno)).status).toBe(200)
   })
 })
+
+describe('LS285b · el tope de escrituras clasifica la ruta normalizada', () => {
+  it('«/api//classrooms/join» cuenta como «unirse» (300 por hora por IP) y no se escapa del tope', () => {
+    const ip = '9.9.9.9'
+    const intento = (): PedidoDelProxy => ({
+      nextUrl: { pathname: '/api//classrooms/join', origin: origen },
+      auth: null,
+      method: 'POST',
+      headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+    })
+    // Sin sesión y fuera de las rutas públicas la ruta cruda se rebota (401); con sesión pasa al tope.
+    const conSesion = (): PedidoDelProxy => ({ ...intento(), auth: { user: { id: 'u-ls285b', role: 'ALUMNO' } } })
+    // Con la ruta cruda cae en «escrituras» (120 por minuto) y corta antes; con la normalizada es «unirse» (300 por hora).
+    for (let i = 0; i < 150; i++) expect(decidirProxy(conSesion()).status).toBe(200)
+    for (let i = 150; i < 300; i++) decidirProxy(conSesion())
+    expect(decidirProxy(conSesion()).status).toBe(429)
+  })
+})

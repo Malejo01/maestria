@@ -5,6 +5,7 @@
  * con JWT sin adapter. El código es propio y entra por un proveedor
  * `Credentials`. La parte con base de datos está en lib/ingreso-email-server.ts.
  */
+import { secretoOCorta } from '@/lib/secreto-servidor'
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 
 export { EMAIL_PROVIDER_ID, LARGO_DEL_CODIGO, esquemaDelPedido, normalizarEmail, normalizarCodigo } from '@/lib/ingreso-email-formato'
@@ -155,8 +156,5 @@ export function googleConEmailVerificado(provider: string, profile: { email_veri
 
 /** El secreto del HMAC: en producción nunca la clave de respaldo fija. */
 export function secretoDelHmac(env: Env = process.env): string {
-  const s = env.AUTH_SECRET ?? env.NEXTAUTH_SECRET
-  if (s) return s
-  if (env.NODE_ENV === 'production') throw new Error('Falta AUTH_SECRET: no se puede usar el ingreso por código')
-  return 'maestria-fallback-secret-key-2026'
+  return secretoOCorta('no se puede usar el ingreso por código', env)
 }
