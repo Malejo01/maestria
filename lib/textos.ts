@@ -4017,6 +4017,8 @@ export const IMPORTAR_MOODLE = {
   } as Record<string, string>,
   /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
   archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
+  /** LS273b: una tarea lleva hasta `max` preguntas (el servidor también lo frena). */
+  demasiadas: (n: number, max: number) => `Tu archivo trae ${n} preguntas; una tarea lleva hasta ${max}.`,
   titulo: 'Importar preguntas de Moodle',
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
@@ -6047,4 +6049,14 @@ export const ETIQUETAS_ACCESIBLES = {
     marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
     texto: (letra: string) => `Texto de la opción ${letra}`,
   },
+} as const
+
+/** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
+export const TOPES_DOCENTE_TEXTOS = {
+  preguntas: (max: number) => `Un cuestionario lleva hasta ${max} preguntas.`,
+  titulo: (max: number) => `El título puede tener hasta ${max} caracteres.`,
+  temas: (max: number) => `Elegí hasta ${max} temas.`,
+  nombreDeMateria: (max: number) => `El nombre de la materia puede tener hasta ${max} caracteres.`,
+  unidades: (max: number) => `Una materia lleva hasta ${max} unidades.`,
+  peso: 'Lo que querés guardar pesa demasiado. Probá con menos contenido.',
 } as const

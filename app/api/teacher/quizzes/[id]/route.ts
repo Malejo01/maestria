@@ -5,6 +5,7 @@ import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 import { BORRADOR } from '@/lib/textos'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -113,7 +114,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
     if (body?.title !== undefined && body?.title !== null) {
-      if (typeof body.title !== 'string' || body.title.trim().length > 120) {
+      // LS273c: un título viejo de más de 120 que el cliente reenvía sin tocar (igual al guardado) no es un error.
+      const igualAlGuardado = typeof body.title === 'string' && body.title.trim() === String(existing.title ?? '').trim()
+      if (typeof body.title !== 'string' || (body.title.trim().length > 120 && !igualAlGuardado)) {
         return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
       }
       if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
@@ -122,6 +125,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
     const questions = Array.isArray(body?.questions) ? body.questions : existing.questions
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics
+
+    // LS273b: cada campo se mide sólo si viene en el pedido, y lo que ya estaba pasado de un tope se puede
+    // seguir editando mientras no crezca (un cuestionario viejo no queda sin poder guardarse).
+    const preguntasGuardadas = Array.isArray(existing.questions) ? (existing.questions as unknown[]) : null
+    const excedido = errorDeTopesDeCuestionario(
+      {
+        title: typeof body?.title === 'string' ? body.title.trim() : undefined,
+        selectedTopics: Array.isArray(body?.selectedTopics) ? body.selectedTopics : undefined,
+        questions: Array.isArray(body?.questions) ? body.questions : undefined,
+      },
+      {
+        title: String(existing.title ?? ''),
+        preguntas: preguntasGuardadas ? preguntasGuardadas.length : Number(existing.question_count),
+        temas: Array.isArray(existing.selected_topics) ? existing.selected_topics.length : undefined,
+        caracteresDePreguntas: JSON.stringify(existing.questions ?? null).length,
+      },
+    )
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // ─── Copy-on-write cuando ya hay alumnos que rindieron ───────────────────
     //
