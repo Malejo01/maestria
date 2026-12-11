@@ -3,7 +3,7 @@ import { celdaCsv, debeMostrarseLaEncuesta, nombreVisible, opinionesACsv, opinio
 
 const fila = (o: Partial<FilaDeOpinion> = {}): FilaDeOpinion => ({
   materia: 'Álgebra', momento: 'segunda_practica', puntaje: 4, recomendaria: 'si', comentario: null, cerrada: false,
-  fecha: '2026-12-01T10:00:00.000Z', alumno: 'Alumna Ficticia', alumnoId: 'u1', ...o,
+  fecha: '2026-12-01T10:00:00.000Z', alumno: 'Alumna Ficticia', alumnoId: 'u1', materiaId: 1, ...o,
 })
 
 describe('BR4 · cuándo aparece', () => {

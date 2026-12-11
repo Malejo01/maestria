@@ -1,22 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { admin, leerOpiniones } = vi.hoisted(() => ({
+const { admin, leerOpiniones, consentidos } = vi.hoisted(() => ({
+  consentidos: { actual: [] as string[] },
   admin: { actual: { email: 'mauro@x', displayName: 'Mauro' } as { email: string; displayName: string } | null },
   leerOpiniones: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => admin.actual }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/opiniones-server', () => ({ leerOpiniones }))
+vi.mock('@/lib/progreso-compartido-server', () => ({ decideNombreConsentido: async () => (id: string) => consentidos.actual.includes(id) }))
 
 import { GET } from './route'
 
-const fila = { materia: 'Álgebra', momento: 'segunda_practica', puntaje: 4, recomendaria: 'si', comentario: 'Más ejemplos', cerrada: false, fecha: '2026-12-01T10:00:00.000Z', alumno: 'Alumna Ficticia', alumnoId: 'u1' }
+const fila = { materia: 'Álgebra', momento: 'segunda_practica', puntaje: 4, recomendaria: 'si', comentario: 'Más ejemplos', cerrada: false, fecha: '2026-12-01T10:00:00.000Z', alumno: 'Alumna Ficticia', alumnoId: 'u1', materiaId: 1 }
 const pedir = (q = '') => GET(new Request(`http://x/api/admin/opiniones${q}`))
 
 beforeEach(() => {
   vi.clearAllMocks()
   admin.actual = { email: 'mauro@x', displayName: 'Mauro' }
   leerOpiniones.mockResolvedValue([fila])
+  consentidos.actual = []
 })
 
 describe('/api/admin/opiniones (BR4)', () => {
@@ -38,6 +41,11 @@ describe('/api/admin/opiniones (BR4)', () => {
     const texto = await res.text()
     expect(texto).toContain('Más ejemplos')
     expect(texto).not.toContain('Alumna Ficticia')
+  })
+  it('con el consentimiento vigente, el nombre aparece en el JSON y en el CSV', async () => {
+    consentidos.actual = ['u1']
+    expect((await (await pedir()).json()).opiniones[0].alumno).toBe('Alumna Ficticia')
+    expect(await (await pedir('?formato=csv')).text()).toContain('Alumna Ficticia')
   })
   it('sin la migración, 409', async () => {
     leerOpiniones.mockResolvedValue('sin_migracion')

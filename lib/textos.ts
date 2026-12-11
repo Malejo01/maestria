@@ -5775,3 +5775,39 @@ export const OPINIONES_ADMIN = {
   cerradas: (n: number) => (n === 1 ? '1 persona cerró la tarjeta sin contestar' : `${n} personas cerraron la tarjeta sin contestar`),
   momento: { segunda_practica: 'Después de la 2.ª práctica', post_examen: 'Después del examen' },
 } as const
+
+/** BR3 · «Compartir con tu profe», desde la materia de «Me preparo solo» que vino de un programa compartido. */
+export const COMPARTIR_PROGRESO = {
+  titulo: 'Compartir con tu profe',
+  estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.',
+  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre.',
+  queVe: 'Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.',
+  noVe: 'No ve tus respuestas ni tus preguntas.',
+  si: 'Sí',
+  no: 'No',
+  grupo: 'Compartir con tu profe: sí o no',
+  guardando: 'Guardando…',
+  avisoSi: 'Listo: tu profe ve tu progreso.',
+  avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu detalle.',
+  noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
+} as const
+
+/** BR3 · El detalle de los alumnos de un programa compartido, en /admin/programas/<slug>. */
+export const ALUMNOS_DEL_PROGRAMA = {
+  titulo: 'Cómo les va a los alumnos',
+  numeros: 'De todos, sin nombre',
+  entraron: 'Entraron',
+  diagnostico: 'Hicieron el diagnóstico',
+  practicaron: 'Practicaron 2 o más veces',
+  rindieron: 'Rindieron',
+  embudo: (aceptaron: number, entraron: number) => `${aceptaron} de ${entraron} aceptaron compartir su progreso; abajo ves solo a esas personas.`,
+  detalle: 'De los que aceptaron compartir',
+  ninguno: 'Todavía nadie aceptó compartir su progreso.',
+  faltaMigracion: 'Falta correr la migración 071 para ver a los alumnos.',
+  sinNombre: 'Sin nombre',
+  columnas: { nombre: 'Nombre', examen: 'Examen', practicas: 'Prácticas y TP', progreso: 'Progreso', ultimoUso: 'Último uso', comoTeFue: '¿Cómo te fue?' },
+  sinFecha: 'Sin fecha',
+  nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  comoTeFueValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta' },
+  sinDato: '—',
+} as const

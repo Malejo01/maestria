@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { admin, leerOpiniones } = vi.hoisted(() => ({ admin: { actual: { email: 'a@x' } as { email: string } | null }, leerOpiniones: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => admin.actual }))
 vi.mock('@/lib/opiniones-server', () => ({ leerOpiniones }))
+vi.mock('@/lib/progreso-compartido-server', () => ({ decideNombreConsentido: async () => () => false }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')

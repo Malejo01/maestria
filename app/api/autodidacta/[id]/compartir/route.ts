@@ -1,0 +1,50 @@
+import { NextResponse } from 'next/server'
+import { getViewer } from '@/lib/auth-session'
+import { cambiarConsentimiento, leerConsentimiento } from '@/lib/progreso-compartido-server'
+import { captureRouteFailure } from '@/lib/observability'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * BR3 · «Compartir con tu profe» de una materia que vino de un programa compartido.
+ * GET → { deProgramaCompartido, compartir } (compartir = lo que se comparte HOY: marcado y no retirado).
+ * PUT { compartir: boolean } → lo cambia; retirar apaga el detalle en el momento. Solo la dueña; ajena: 404.
+ */
+async function leerId(params: Promise<{ id: string }>) {
+  const id = Number((await params).id)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  const id = await leerId(params)
+  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  try {
+    const c = await leerConsentimiento(viewer.id, id)
+    if (!c) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'GET' })
+    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+  }
+}
+
+export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  const id = await leerId(params)
+  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  const cuerpo = (await req.json().catch(() => null)) as { compartir?: unknown } | null
+  if (typeof cuerpo?.compartir !== 'boolean') return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  try {
+    const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
+    if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    if (r === 'sin_programa') return NextResponse.json({ error: 'Esta materia no viene de un programa compartido' }, { status: 409 })
+    if (r === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 071.' }, { status: 409 })
+    return NextResponse.json({ deProgramaCompartido: true, compartir: r.vigente })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'PUT' })
+    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+  }
+}

@@ -50,7 +50,7 @@ export async function guardarOpinion(userId: string, materiaId: number, o: Opini
 export async function leerOpiniones(): Promise<FilaDeOpinion[] | 'sin_migracion'> {
   try {
     const filas = (await sql`
-      SELECT o.momento, o.puntaje, o.recomendaria, o.comentario, o.cerrada, o.creada_el, o.user_id,
+      SELECT o.momento, o.puntaje, o.recomendaria, o.comentario, o.cerrada, o.creada_el, o.user_id, o.materia_id,
              p.subject_name AS materia, u.name AS alumno
       FROM opiniones_materia o
       JOIN teacher_programs p ON p.id = o.materia_id
@@ -67,6 +67,7 @@ export async function leerOpiniones(): Promise<FilaDeOpinion[] | 'sin_migracion'
       fecha: new Date(String(f.creada_el)).toISOString(),
       alumno: typeof f.alumno === 'string' && f.alumno ? f.alumno : null,
       alumnoId: String(f.user_id),
+      materiaId: Number(f.materia_id),
     }))
   } catch (error) {
     if (faltaLaTabla(error)) return 'sin_migracion'

@@ -2,8 +2,9 @@ import { notFound } from 'next/navigation'
 import { Download } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
-import { NUNCA_EL_NOMBRE, nombreVisible, resumirOpiniones, type FilaDeOpinion } from '@/lib/opiniones'
+import { nombreVisible, resumirOpiniones, type FilaDeOpinion } from '@/lib/opiniones'
 import { leerOpiniones } from '@/lib/opiniones-server'
+import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
 
 /**
@@ -25,6 +26,7 @@ export default async function OpinionesAdminPage() {
   } catch {
     filas = null
   }
+  const decide = await decideNombreConsentido().catch(() => () => false)
   const lista = Array.isArray(filas) ? filas : []
   const resumen = resumirOpiniones(lista)
   const comentarios = lista.filter((f) => !f.cerrada && f.comentario)
@@ -110,7 +112,7 @@ export default async function OpinionesAdminPage() {
                 {comentarios.map((f, i) => (
                   <li key={`${f.fecha}-${i}`} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                     <p className="nota text-texto-suave">
-                      {[fecha(f.fecha), f.materia, T.momento[f.momento], nombreVisible(f, NUNCA_EL_NOMBRE) ?? T.anonimo].join(' · ')}
+                      {[fecha(f.fecha), f.materia, T.momento[f.momento], nombreVisible(f, decide) ?? T.anonimo].join(' · ')}
                     </p>
                     <p className="cuerpo-s text-texto">{f.comentario}</p>
                   </li>

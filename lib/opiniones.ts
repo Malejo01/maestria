@@ -62,17 +62,18 @@ export interface FilaDeOpinion {
   /** Nombre del alumno; solo se muestra si decidieron compartirlo (BR3, ver `nombreVisible`). */
   alumno: string | null
   alumnoId: string
+  materiaId: number
 }
 
 /**
  * ¿Se muestra el nombre del alumno? Lo decide una función que BR3 conecta al consentimiento de
  * «compartir mi progreso». Por defecto (sin consentimiento conocido) no se muestra: queda anónimo.
  */
-export type DecideNombre = (alumnoId: string) => boolean
+export type DecideNombre = (alumnoId: string, materiaId: number) => boolean
 export const NUNCA_EL_NOMBRE: DecideNombre = () => false
 
-export function nombreVisible(fila: Pick<FilaDeOpinion, 'alumno' | 'alumnoId'>, decide: DecideNombre = NUNCA_EL_NOMBRE): string | null {
-  return fila.alumno && decide(fila.alumnoId) ? fila.alumno : null
+export function nombreVisible(fila: Pick<FilaDeOpinion, 'alumno' | 'alumnoId' | 'materiaId'>, decide: DecideNombre = NUNCA_EL_NOMBRE): string | null {
+  return fila.alumno && decide(fila.alumnoId, fila.materiaId) ? fila.alumno : null
 }
 
 const promedio = (xs: number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10)
