@@ -478,15 +478,11 @@ export async function POST(req: Request) {
 
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
-    // LS314 (P3b): después de responder (es la consulta cara y su resultado no se usa). Nunca lanza; si algo se
-    // escapara, va a Sentry en vez de tumbar un guardado que ya se hizo.
-    const revisarTemas = () =>
-      resolverPorAciertos(userId).catch((error) => captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'resolverPorAciertos' }))
-    try {
-      after(revisarTemas)
-    } catch {
-      void revisarTemas() // fuera de un request de Next (tests, scripts): se lanza igual, sin esperar
-    }
+    // LS314 (revisor): se espera ANTES de responder. Historial y «Ya lo dominás» leen lo que escribe, y el alumno
+    // va ahí apenas guarda: con after() había una carrera. Nunca lanza; si algo se escapara, va a Sentry.
+    await resolverPorAciertos(userId).catch((error) =>
+      captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'resolverPorAciertos' }),
+    )
 
     // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
     try {

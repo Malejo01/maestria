@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /**
  * LS314 · P3 de LS309: guardar el resultado de una tarea hace menos idas y vueltas antes de responder.
  *  a) las lecturas independientes (preguntas, reveladas, feedbacks) van juntas, no una detrás de otra;
- *  b) `resolverPorAciertos` (la consulta cara; su resultado no se usa y nunca lanza) corre después de responder.
+ *  b) `resolverPorAciertos` se sigue esperando antes de responder (historial y «Ya lo dominás» leen lo que escribe).
  */
 const m = vi.hoisted(() => ({
   ejecutadas: [] as string[],
@@ -114,12 +114,16 @@ describe('LS314 · P3a: las lecturas de la tarea van juntas', () => {
   })
 })
 
-describe('LS314 · P3b: resolverPorAciertos no hace esperar la respuesta', () => {
-  it('responde aunque resolverPorAciertos todavía no haya terminado, y lo llama una vez con el alumno', async () => {
-    m.resolver.mockReturnValue(new Promise(() => undefined))
-    const res = await Promise.race([entregar(), new Promise<'colgado'>((r) => setTimeout(() => r('colgado'), 1000))])
-    expect(res).not.toBe('colgado')
-    expect((res as Response).status).toBe(200)
+describe('LS314 · P3b (revisor): resolverPorAciertos termina antes de responder', () => {
+  it('no responde hasta que resolverPorAciertos terminó, y lo llama una vez con el alumno', async () => {
+    let terminar: (v: number[]) => void = () => undefined
+    m.resolver.mockReturnValue(new Promise<number[]>((r) => { terminar = r }))
+    const pendiente = entregar()
+    const antes = await Promise.race([pendiente.then(() => 'respondio'), new Promise<'esperando'>((r) => setTimeout(() => r('esperando'), 200))])
+    expect(antes).toBe('esperando')
+    terminar([])
+    const res = await pendiente
+    expect(res.status).toBe(200)
     expect(m.resolver).toHaveBeenCalledTimes(1)
     expect(m.resolver).toHaveBeenCalledWith('alumno-1')
   })
