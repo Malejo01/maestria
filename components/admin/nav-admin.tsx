@@ -43,7 +43,7 @@ export function NavAdmin() {
       {/* Celular: logo + volver, y debajo las pestañas con desplazamiento horizontal. */}
       <header className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta md:hidden">
         <div className="flex min-h-[56px] items-center justify-between gap-3 px-4">
-          <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ADMIN.titulo}>
+          <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ADMIN.logoEtiqueta}>
             <Logo variante="barra" />
           </Link>
           <Link href="/" className="nota inline-flex min-h-11 items-center gap-1 rounded-sm font-semibold text-texto-suave hover:text-texto">
@@ -73,7 +73,7 @@ export function NavAdmin() {
       {/* Escritorio: barra lateral fija. */}
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borde bg-superficie-tarjeta md:flex">
         <div className="px-5 pt-6 pb-4">
-          <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ADMIN.titulo}>
+          <Link href="/admin" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ADMIN.logoEtiqueta}>
             <Logo variante="barra" />
           </Link>
           <p className="etiqueta mt-2 text-texto-suave">{ADMIN.titulo}</p>
