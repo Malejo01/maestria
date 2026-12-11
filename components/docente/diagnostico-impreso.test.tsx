@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CargarImpreso, ImprimirDiagnostico } from './diagnostico-impreso'
-import { DIAGNOSTICO } from '@/lib/textos'
+import { DIAGNOSTICO, NO_ENCONTRADA } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 afterEach(() => {
@@ -49,6 +49,13 @@ describe('ImprimirDiagnostico · LS95b · sesión vencida', () => {
     responderConError(500, { error: 'Se cayó' })
     render(<ImprimirDiagnostico quizId={26} consulta="invitacion=5" />)
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('LS267b · un 404 muestra «No encontramos esta página», con su título y sin «Reintentar»', async () => {
+    responderConError(404, { error: 'No encontrado' })
+    render(<ImprimirDiagnostico quizId={26} consulta="invitacion=5" />)
+    expect(await screen.findByRole('heading', { level: 1, name: NO_ENCONTRADA.titulo })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
   it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
