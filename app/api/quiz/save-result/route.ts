@@ -197,20 +197,26 @@ export async function POST(req: Request) {
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
     if (assignmentId !== null) {
-      const preguntas = await preguntasDeLaTarea(assignmentId)
+      // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
+      const tarea = assignmentId
+      const intento = attemptNumber ?? 1
+      const [preguntas, fijadas, feedbacks] = await Promise.all([
+        preguntasDeLaTarea(tarea),
+        // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
+        tieneLa057().then((hay) => (hay ? reveladasDelIntento(userId, tarea, intento) : undefined)),
+        feedbacksDelIntento(userId, tarea, intento),
+      ])
       // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
       if (preguntas.length === 0) {
         return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
       }
-      // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
-      const fijadas = (await tieneLa057()) ? await reveladasDelIntento(userId, assignmentId, attemptNumber ?? 1) : undefined
       const recalculado = recalcularIntento(
         preguntas,
         Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
         (respuesta, texto) =>
           leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
         fijadas,
-        await feedbacksDelIntento(userId, assignmentId as number, attemptNumber ?? 1),
+        feedbacks,
       )
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
@@ -472,7 +478,15 @@ export async function POST(req: Request) {
 
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
-    await resolverPorAciertos(userId)
+    // LS314 (P3b): después de responder (es la consulta cara y su resultado no se usa). Nunca lanza; si algo se
+    // escapara, va a Sentry en vez de tumbar un guardado que ya se hizo.
+    const revisarTemas = () =>
+      resolverPorAciertos(userId).catch((error) => captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'resolverPorAciertos' }))
+    try {
+      after(revisarTemas)
+    } catch {
+      void revisarTemas() // fuera de un request de Next (tests, scripts): se lanza igual, sin esperar
+    }
 
     // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
     try {

@@ -500,9 +500,16 @@ function examenMasCercano(examenes: ExamenDeAlumno[], hoy: string): ExamenDeAlum
   return porVenir[0] ?? examenes[0] ?? null
 }
 
-export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()): Promise<MisAlumnos> {
+/**
+ * LS314: si quien llama ya está leyendo los miembros activos (aunque no hayan llegado), pasa esa lectura y no se repite.
+ */
+export async function leerMisAlumnos(
+  teacherId: string,
+  ahora: Date = new Date(),
+  yaLeidos?: { miembros?: Promise<MiembroCrudo[]> },
+): Promise<MisAlumnos> {
   const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, mejoresTareas, semanaFilas, materiaFilas, preparaciones, materiaDeFichas] = await Promise.all([
-    leerMiembros(teacherId),
+    yaLeidos?.miembros ?? leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
     leerTemas(teacherId),
