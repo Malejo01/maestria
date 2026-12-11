@@ -11,14 +11,31 @@ import { describe, expect, it } from 'vitest'
  * Esta guardia lee `app/` y `components/` (sin `components/ui/`, que es lo vendoreado, ni los tests) con el parser de
  * TypeScript. En cada elemento JSX cuyo `className` (en un string, una plantilla o un `cn(…)`) lleva un `outline-none`, pide
  * UNA de estas tres cosas en ese mismo elemento:
- *   - un reemplazo: `focus-visible:outline-…`, `focus-visible:ring-…`, `focus:ring-…` o `peer-focus-visible:…`;
+ *   - un reemplazo: `focus-visible:outline-…`, o un anillo (`focus-visible:ring-…`, `focus:ring-…`, `peer-…`) SIN opacidad: un `ring-…/40`
+ *     como único indicador no cuenta (LS137b: se ve poco; el anillo del sistema contrasta);
  *   - `tabIndex={-1}`: se enfoca solo por código (un título al que se lleva el foco), no es una parada del teclado;
  *   - estar en la lista de excepciones de abajo, con su motivo.
  * Límites: no mira `className` armados en una variable fuera del elemento, ni hojas de estilo.
  */
 
 const SIN_ANILLO = /(^|[\s:])(?:focus(?:-visible)?:)?outline-none(?=$|\s)/
-const REEMPLAZO = /(?:^|[\s:])(?:peer-)?focus-visible:(?:outline-[^\s]|outline\s|ring-[^\s]|ring\s)|(?:^|[\s:])focus:ring-[^\s]/
+/** Un anillo que no es un `outline`: `focus-visible:ring-…`, `focus:ring-…` o con `peer-`. */
+const ANILLO = /^(?:peer-)?focus(?:-visible)?:ring(?:-|$)/
+/** El reemplazo bueno: un `outline` en `:focus-visible`. */
+const CONTORNO = /^(?:peer-)?focus-visible:outline(?:-|$)/
+/** Un color con opacidad, `ring-primary/40` o `ring-[var(--x)]/40`: se ve poco contra el fondo (el indicador tiene que contrastar). */
+const CON_OPACIDAD = /\/\d+\]?$/
+
+/**
+ * ¿Esta lista de clases reemplaza al anillo del sistema por otro que se ve? Un `outline` de `:focus-visible` sí. Un `ring-…` también, salvo que
+ * alguno de sus colores lleve opacidad (`ring-…/40`): ese no cuenta, aunque haya otro `ring-2` al lado.
+ */
+function tieneReemplazo(clases: string): boolean {
+  const fichas = clases.split(/\s+/)
+  if (fichas.some((c) => CONTORNO.test(c))) return true
+  const anillos = fichas.filter((c) => ANILLO.test(c))
+  return anillos.length > 0 && !anillos.some((c) => CON_OPACIDAD.test(c))
+}
 
 export type SinAnillo = { linea: number; etiqueta: string }
 
@@ -49,7 +66,7 @@ export function elementosSinAnillo(fuente: string): SinAnillo[] {
         if (nombre === 'tabIndex' && a.initializer && /^\{\s*-1\s*\}$/.test(a.initializer.getText())) porCodigo = true
       }
       const todas = clases.flatMap((c) => c.split(/\s+/)).join(' ')
-      if (SIN_ANILLO.test(todas) && !REEMPLAZO.test(todas) && !porCodigo) {
+      if (SIN_ANILLO.test(todas) && !tieneReemplazo(todas) && !porCodigo) {
         halladas.push({ linea: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1, etiqueta: n.getText().replace(/\s+/g, ' ').slice(0, 140) })
       }
     }
@@ -71,7 +88,16 @@ describe('el detector de foco que no se ve', () => {
   it('deja pasar el que pone otro anillo: `focus-visible:` o `focus:ring`', () => {
     expect(a('<a className="outline-none focus-visible:outline-2 focus-visible:outline-foco">x</a>')).toEqual([])
     expect(a('<button className={cn("outline-none", "focus-visible:ring-2 focus-visible:ring-ring")}>x</button>')).toEqual([])
-    expect(a('<input className="focus:outline-none focus:ring-2 focus:ring-primary/40" />')).toEqual([])
+    expect(a('<input className="focus:outline-none focus:ring-2 focus:ring-ring" />')).toEqual([])
+  })
+
+  it('LS137b · un anillo con opacidad (`ring-…/40`) como único indicador no cuenta', () => {
+    expect(a('<input className="focus:outline-none focus:ring-2 focus:ring-primary/40" />')).toHaveLength(1)
+    expect(a('<textarea className={cn("focus:outline-none", "focus:ring-2 focus:ring-[var(--algebra)]/40")} />')).toHaveLength(1)
+    // Con un outline de :focus-visible al lado, sí hay indicador.
+    expect(a('<input className="focus:outline-none focus:ring-primary/40 focus-visible:outline-2 focus-visible:outline-foco" />')).toEqual([])
+    // Un anillo sin opacidad (con token) sigue valiendo.
+    expect(a('<input className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" />')).toEqual([])
   })
 
   it('deja pasar un foco solo por código (`tabIndex={-1}`)', () => {
