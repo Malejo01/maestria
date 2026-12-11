@@ -122,6 +122,17 @@ describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
     expect(finish).not.toHaveBeenCalled()
   })
 
+  it('LS240b · una excepción que se escapa después de abrir el guard cierra la fila con fail (no queda «pending»)', async () => {
+    generar.mockResolvedValue({
+      object: { materia: 'Álgebra', units: [{ name: 'Unidad 1', topics: [{ name: 'Lógica proposicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    finish.mockRejectedValueOnce(new Error('se cayó al cerrar'))
+    const res = await POST(pedido(FOTO, 'programa.jpg', 'image/jpeg'))
+    expect(res.status).toBe(500)
+    expect(fail).toHaveBeenCalledTimes(1)
+  })
+
   it('un PDF que ni se puede abrir sigue siendo 422 sin gastar IA', async () => {
     const res = await POST(pedido(Buffer.from('%PDF-1.4 roto'), 'roto.pdf', 'application/pdf'))
     expect(res.status).toBe(422)

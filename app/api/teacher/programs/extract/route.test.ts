@@ -6,7 +6,8 @@ import { REGLA_PARA_ESCANEOS } from '@/lib/temas-granulares'
  * (los programas reales de los institutos no entran al repo): un PDF de una
  * página sin capa de texto, uno con texto, y una imagen.
  */
-const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure } = vi.hoisted(() => ({
+const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure, falla } = vi.hoisted(() => ({
+  falla: { comoLeer: false },
   generateObject: vi.fn(),
   sqlMock: vi.fn(),
   guard: { ok: true as const, finish: vi.fn(), fail: vi.fn() },
@@ -25,6 +26,18 @@ vi.mock('@/lib/observability', () => ({
   captureAiSchemaFailure,
   captureFileParsingFailure: vi.fn(),
 }))
+
+// LS240b: un fallo que se escapa de los try internos de la lectura (para probar los catch externos).
+vi.mock('@/lib/lectura-programa', async (original) => {
+  const real = await original<typeof import('@/lib/lectura-programa')>()
+  return {
+    ...real,
+    comoLeerPrograma: (...args: Parameters<typeof real.comoLeerPrograma>) => {
+      if (falla.comoLeer) throw new Error('se rompió algo fuera de los try internos')
+      return real.comoLeerPrograma(...args)
+    },
+  }
+})
 
 import { POST } from './route'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
@@ -348,5 +361,62 @@ describe('/api/teacher/programs/extract — D1: los temas largos de un .docx', (
     ])
     // Las dos llamadas se cobran juntas, en la misma fila.
     expect(guard.finish).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 13, outputTokens: 13 }))
+  })
+})
+
+describe('/api/teacher/programs/extract — LS240b: la fila de uso no queda «pending»', () => {
+  beforeEach(() => {
+    falla.comoLeer = false
+  })
+
+  it('una excepción fuera de los try internos (con progreso) cierra la fila con fail y avisa el error', async () => {
+    falla.comoLeer = true
+    const lista = await eventos('foto.jpg', 'image/jpeg', JPG)
+    expect(lista.at(-1)).toMatchObject({ etapa: 'error', status: 500 })
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+    expect(guard.finish).not.toHaveBeenCalled()
+  })
+
+  it('lo mismo sin progreso (JSON): 500 y la fila cerrada', async () => {
+    falla.comoLeer = true
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+  })
+
+  it('el camino feliz no llama a fail', async () => {
+    const lista = await eventos('foto.jpg', 'image/jpeg', JPG)
+    expect(lista.at(-1)).toMatchObject({ etapa: 'listo' })
+    expect(guard.fail).not.toHaveBeenCalled()
+  })
+})
+
+describe('/api/teacher/programs/extract — LS240b: latido mientras espera al modelo', () => {
+  it('manda un latido cada 10 s mientras el modelo tarda, y los corta al terminar', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      let soltar: (v: unknown) => void = () => {}
+      generateObject.mockImplementation(() => new Promise((resolver) => (soltar = resolver)))
+      const form = new FormData()
+      form.append('file', new File([new Uint8Array(JPG)], 'foto.jpg', { type: 'image/jpeg' }))
+      const res = await POST(
+        new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: form, headers: { Accept: 'application/x-ndjson' } }),
+      )
+      const texto = res.text()
+      await vi.waitFor(() => expect(generateObject).toHaveBeenCalled())
+      vi.advanceTimersByTime(25_000)
+      soltar({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
+      const lista = (await texto).split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      expect(lista.filter((e) => e.etapa === 'latido')).toHaveLength(2)
+      expect(lista.at(-1)).toMatchObject({ etapa: 'listo' })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('sin progreso (JSON) no hay latidos ni timers', async () => {
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
   })
 })

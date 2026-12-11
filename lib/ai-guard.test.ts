@@ -281,3 +281,50 @@ describe('respaldo automático (AH3)', () => {
     expect(state.rows.map((r) => r.status)).toEqual(['error', 'error'])
   })
 })
+
+describe('LS240b · finish y fail cierran la fila una sola vez', () => {
+  it('fail después de fail: la segunda no hace nada', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail()
+    await guard.fail()
+    expect(state.rows.map((r) => r.status)).toEqual(['error'])
+  })
+
+  it('fail después de finish (el catch externo de una ruta que ya cerró bien): la fila sigue ok y con su costo', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    await guard.fail()
+    expect(state.rows[0].status).toBe('ok')
+    expect(state.rows[0].cost).not.toBeNull()
+  })
+
+  it('finish después de finish: no vuelve a cerrar ni a sumar al gasto', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    const costo = state.rows[0].cost
+    await guard.finish({ inputTokens: 9000, outputTokens: 9000 })
+    expect(state.rows[0].cost).toBe(costo)
+  })
+
+  it('finish lanza: el flag se suelta y un fail posterior marca la fila como error', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const uso = {
+      get inputTokens(): number {
+        throw new Error('usage roto')
+      },
+      outputTokens: 1,
+    }
+    await expect(guard.finish(uso as never)).rejects.toThrow('usage roto')
+    expect(state.rows[0].status).toBe('pending')
+    await guard.fail()
+    expect(state.rows[0].status).toBe('error')
+  })
+})

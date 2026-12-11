@@ -382,6 +382,8 @@ async function requireTeacher(userId: string) {
 }
 
 export async function POST(req: Request) {
+  // LS240b: la fila de uso que reservó el guard, para cerrarla en el catch externo si algo salta antes de que se cierre sola.
+  let guardAbierto: { fail: () => Promise<void> } | null = null
   const viewer = await getViewer()
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
@@ -430,6 +432,7 @@ export async function POST(req: Request) {
     // antes de costar nada y no tiene por qué consumir cupo.
     const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'guia_programa' })
     if (!guard.ok) return guard.response
+    guardAbierto = guard
 
     const upload = uploads[0] as { file_name: string; mime_type: string; file_data: Buffer | Uint8Array }
     const mimeType = normalizarMimeDePrograma(upload.file_name, upload.mime_type)
@@ -583,6 +586,11 @@ ${section.slice(0, 12000)}`,
       operation: 'guide_program',
       uso: 'guia_programa',
     })
+    try {
+      await (guardAbierto as { fail: () => Promise<void> } | null)?.fail() // LS240b (idempotente: no pisa un cierre ya hecho)
+    } catch {
+      // el cierre nunca tumba la respuesta
+    }
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
