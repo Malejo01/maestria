@@ -14,6 +14,9 @@ describe('LS122 · CampoCodigo: «el código está incompleto» se anuncia en un
     const { container } = render(<CampoCodigo />)
     const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'AB' } })
     fireEvent.submit(container.querySelector('form')!)
