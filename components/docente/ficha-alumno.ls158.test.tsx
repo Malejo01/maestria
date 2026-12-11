@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FichaAlumno } from './ficha-alumno'
+import { MIS_ALUMNOS } from '@/lib/textos'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 
 vi.mock('next/navigation', () => ({
@@ -94,5 +95,13 @@ describe('LS170 · el encabezado y la tarjeta dicen lo mismo', () => {
     const encabezado = document.querySelector('header')?.textContent ?? ''
     expect(encabezado).toContain('Última actividad:')
     expect(encabezado).not.toContain('Última práctica')
+  })
+})
+
+describe('LS170b · ningún lugar del docente llama «práctica» a la última actividad', () => {
+  it('la planilla de alumnos dice «Última actividad» y el orden por reciente, «última actividad»', () => {
+    expect(MIS_ALUMNOS.planilla.ultima).toBe('Última actividad')
+    expect(MIS_ALUMNOS.orden.completo.reciente).toContain('última actividad')
+    expect(JSON.stringify(MIS_ALUMNOS)).not.toMatch(/última práctica|practicó por última vez/i)
   })
 })

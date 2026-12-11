@@ -483,7 +483,7 @@ export const MIS_ALUMNOS = {
   queCargamos: 'tus alumnos',
   vacio: {
     titulo: 'Todavía no agregaste alumnos',
-    detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo practicó por última vez.',
+    detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo tuvo su última actividad.',
   },
   /** AE4 · El orden del listado. «Examen más cercano» sólo aparece con fechas por venir. */
   orden: {
@@ -491,7 +491,7 @@ export const MIS_ALUMNOS = {
     reciente: 'Reciente',
     examen: 'Examen',
     /** El nombre completo, para el lector de pantalla (empieza por lo que se ve). */
-    completo: { reciente: 'Reciente, por última práctica', examen: 'Examen más cercano' },
+    completo: { reciente: 'Reciente, por última actividad', examen: 'Examen más cercano' },
   },
   /** AE4 · La fila sin «qué prepara» (con la 051) invita a cargarlo en la ficha. */
   cargarPreparacion: 'Cargar qué prepara y para cuándo',
@@ -543,7 +543,7 @@ export const MIS_ALUMNOS = {
     titulo: 'Planilla de alumnos',
     alumno: 'Alumno',
     prepara: 'Qué prepara',
-    ultima: 'Última práctica',
+    ultima: 'Última actividad',
     practicas: 'Prácticas',
     tareas: 'Tareas entregadas',
     aciertos: 'Aciertos en práctica',
