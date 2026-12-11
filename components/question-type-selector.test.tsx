@@ -195,3 +195,22 @@ describe('BO4b · cableado: solo la docente recibe el primer toque que reemplaza
     expect(dialogo).toMatch(/esDocente=\{esDocente\}/)
   })
 })
+
+describe('LS179 · tokens del sistema', () => {
+  it('ni los chips ni el grupo «Más tipos» traen tamaños, radios o colores sueltos', () => {
+    const { container } = render(<QuestionTypeSelector esDocente conMasTipos sugeridos={['ordering']} value={['multiple_choice', 'ordering']} onChange={vi.fn()} />)
+    expect(container.innerHTML).not.toMatch(/\btext-sm\b|\btext-xs\b|\brounded-xl\b|\bbg-card\b|\bborder-border\b|\bborder-primary\b|\bbg-primary\b/)
+  })
+
+  it('los selectores data-* de los chips y de la región viva siguen ahí (los usa el e2e bo4-tipos)', () => {
+    const { container } = render(<QuestionTypeSelector value={['multiple_choice']} onChange={vi.fn()} />)
+    expect(container.querySelector('[data-tipo-de-pregunta="multiple_choice"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('[data-aviso-de-reemplazo]')?.getAttribute('role')).toBe('status')
+  })
+
+  it('el chip seleccionado y el no seleccionado se distinguen por borde y fondo del sistema', () => {
+    render(<QuestionTypeSelector value={['multiple_choice']} onChange={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Opción múltiple/ }).className).toMatch(/border-accion/)
+    expect(screen.getByRole('button', { name: /Verdadero o falso/ }).className).toMatch(/border-borde\b/)
+  })
+})
