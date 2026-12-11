@@ -36,11 +36,16 @@ export function marca(): string {
   return `${dos(ahora.getDate())}/${dos(ahora.getMonth() + 1)} ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}:${dos(ahora.getSeconds())}`
 }
 
+/** BP1 · `BP_IA_REAL=1`: los specs que simulan la generación la dejan pasar a la IA real (Haiku genera, Sonnet verifica). */
+export const IA_REAL = process.env.BP_IA_REAL === '1'
+
 /**
  * La IA simulada: `/api/generate-quiz` devuelve preguntas fijas, tantas como
  * se pidieron (el cliente descarta una tanda incompleta). Correr las pruebas no gasta.
  */
 export async function simularGeneracion(page: Page) {
+  // BP1: con BP_IA_REAL=1 la generación va a la IA de verdad (cuesta: ver docs/tandas/tanda-bp-2026-12-10.md).
+  if (IA_REAL) return
   await page.route('**/api/generate-quiz', async (ruta) => {
     const pedido = ruta.request().postDataJSON() as { questionCount?: number } | null
     await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3) } })

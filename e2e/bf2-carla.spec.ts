@@ -37,7 +37,7 @@ import { datosDeRegistroDeLaCookie } from '../lib/hitos'
  * que haría `marcarRegistro`). El camino real del alta con Google es [NO PROBADO] acá.
  */
 const VIEWPORT = { width: 390, height: 844 }
-const IA_REAL = process.env.BF2_IA_REAL === '1'
+const IA_REAL = process.env.BF2_IA_REAL === '1' || process.env.BP_IA_REAL === '1'
 const DIR = 'docs/capturas/bf2'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bf2-carla-${SUFIJO}`
