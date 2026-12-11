@@ -261,7 +261,7 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     finish: async (usage) => {
       if (cerrada) return
       // El flag va antes del await (sin carreras) y se suelta si la escritura
-      // lanza: así un `fail()` posterior todavía puede cerrar la fila.
+      // lanza: asÃ­ un `fail()` posterior todavÃ­a puede cerrar la fila.
       cerrada = true
       try {
         if (delRespaldo.usado) {
