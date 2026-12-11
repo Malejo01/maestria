@@ -1,0 +1,341 @@
+import { createHmac } from 'node:crypto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+/**
+ * BQ2 · Las fallas del webhook de Mercado Pago, con el cliente de Mercado Pago y la base simulados (nunca las credenciales
+ * reales): pago pendiente que después se aprueba, webhook repetido (ni pase, ni plan, ni uso del código, ni fundadora, ni premio
+ * de referido, ni hito `primer_pago`, ni evento a Meta), firma mal o ausente (401 sin tocar la base ni preguntarle a Mercado Pago)
+ * y monto o moneda que no coinciden con el precio. Complementa a `route.test.ts` (aprobado, rechazado, repetido, monto).
+ * El camino del pago no manda mails: no hay nada que duplicar ahí (se deja dicho en el último test).
+ */
+const { sqlMock, acreditarPlan, marcarFundadora, registrarUso, acreditarPase, marcarHitoDespues, premiarReferidos, captureRouteFailure } = vi.hoisted(() => ({
+  sqlMock: vi.fn(),
+  acreditarPlan: vi.fn(),
+  marcarFundadora: vi.fn(),
+  registrarUso: vi.fn(),
+  acreditarPase: vi.fn(),
+  marcarHitoDespues: vi.fn(),
+  premiarReferidos: vi.fn(),
+  captureRouteFailure: vi.fn(),
+}))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/planes-server', () => ({ acreditarPlan, marcarFundadora }))
+vi.mock('@/lib/codigos-descuento-server', () => ({ registrarUso, buscarCodigo: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
+vi.mock('@/lib/auth-session', () => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn() }))
+vi.mock('@/lib/autodidacta-server', () => ({ acreditarPase, materiaParaElPase: vi.fn() }))
+vi.mock('@/lib/hitos-server', () => ({ marcarHitoDespues }))
+vi.mock('@/lib/meta-capi-hitos', () => ({ enviarEventoDeHito: vi.fn() }))
+vi.mock('@/lib/referidos-server', () => ({ premiarReferidos, validarCodigoDeReferido: vi.fn(async () => null) }))
+
+import { POST } from './route'
+
+const SECRETO = 'secreto-de-prueba'
+type Pago = { id: number; user_id: string; plan: string; forma: string; cantidad: number; monto: number; codigo_id: number | null; detalle: unknown; estado: string; mp_payment_id: string | null }
+let pagos: Pago[]
+let respuestaDeMercadoPago: { id: number; status: string; external_reference: string | null; transaction_amount?: number; currency_id?: string }
+let escrituras: string[]
+
+const firmar = (dataId: string, secreto = SECRETO) => {
+  const ts = '1700000000'
+  return `ts=${ts},v1=${createHmac('sha256', secreto).update(`id:${dataId};request-id:req-1;ts:${ts};`).digest('hex')}`
+}
+
+function pedido(dataId: string | null, cabeceras: Record<string, string | null> = {}) {
+  const base: Record<string, string> = { 'Content-Type': 'application/json', 'x-request-id': 'req-1' }
+  if (dataId) base['x-signature'] = firmar(dataId)
+  for (const [k, v] of Object.entries(cabeceras)) {
+    if (v === null) delete base[k]
+    else base[k] = v
+  }
+  const consulta = dataId ? `?data.id=${dataId}&type=payment` : '?type=payment'
+  return new Request(`http://x/api/pagos/mercadopago${consulta}`, {
+    method: 'POST',
+    headers: base,
+    body: JSON.stringify({ type: 'payment', action: 'payment.updated', data: dataId ? { id: dataId } : {} }),
+  })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token-simulado')
+  vi.stubEnv('MERCADOPAGO_WEBHOOK_SECRET', SECRETO)
+  pagos = [{ id: 41, user_id: 'silvana', plan: 'particular', forma: 'mensual', cantidad: 1, monto: 10000, codigo_id: 7, detalle: { dias: 30, fundadora: true, descripcion: 'Plan Particular · 1 bloque · mes' }, estado: 'pendiente', mp_payment_id: null }]
+  respuestaDeMercadoPago = { id: 9001, status: 'approved', external_reference: '41', transaction_amount: 10000, currency_id: 'ARS' }
+  escrituras = []
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(respuestaDeMercadoPago))))
+  sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
+    const q = partes.join('?')
+    if (q.includes("SET estado = 'aprobado'")) {
+      escrituras.push('aprobar')
+      const p = pagos.find((x) => x.id === v[1] && x.estado !== 'aprobado')
+      if (!p) return []
+      p.estado = 'aprobado'
+      p.mp_payment_id = String(v[0])
+      return [p]
+    }
+    if (q.includes("SET estado = 'pendiente'")) {
+      // El monto no coincidió: vuelve a «pendiente» y queda marcado para revisar.
+      escrituras.push('revisar')
+      const p = pagos.find((x) => x.id === v[1])
+      if (p) {
+        p.estado = 'pendiente'
+        p.detalle = { ...(p.detalle as object), ...JSON.parse(String(v[0])) }
+      }
+      return []
+    }
+    if (q.includes('UPDATE pagos SET estado =')) {
+      escrituras.push('estado')
+      const p = pagos.find((x) => x.id === v[2] && x.estado !== 'aprobado')
+      if (p) p.estado = String(v[0])
+      return []
+    }
+    if (q.includes('SELECT plan_vence_el FROM users')) return [{ plan_vence_el: null }]
+    return []
+  })
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
+
+const acreditaciones = () => ({
+  plan: acreditarPlan.mock.calls.length,
+  pase: acreditarPase.mock.calls.length,
+  uso: registrarUso.mock.calls.length,
+  fundadora: marcarFundadora.mock.calls.length,
+  referidos: premiarReferidos.mock.calls.length,
+  hito: marcarHitoDespues.mock.calls.length,
+})
+const NADA = { plan: 0, pase: 0, uso: 0, fundadora: 0, referidos: 0, hito: 0 }
+
+describe('BQ2 · pago pendiente', () => {
+  it.each(['pending', 'in_process', 'authorized'])('«%s»: queda pendiente y no activa nada (ni plan, ni uso del código, ni hito)', async (status) => {
+    respuestaDeMercadoPago.status = status
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'pendiente' })
+    expect(pagos[0].estado).toBe('pendiente')
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('pendiente primero y aprobado después: recién con el aprobado se activa, una sola vez', async () => {
+    respuestaDeMercadoPago.status = 'in_process'
+    await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual(NADA)
+
+    respuestaDeMercadoPago.status = 'approved'
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(pagos[0].mp_payment_id).toBe('9001')
+    expect(acreditaciones()).toEqual({ plan: 1, pase: 0, uso: 1, fundadora: 1, referidos: 1, hito: 1 })
+  })
+
+  it('el pase de alumno pendiente tampoco acredita el pase hasta que llega el aprobado', async () => {
+    pagos[0] = { ...pagos[0], user_id: 'sofia', plan: 'pase_alumno', forma: 'pase', monto: 3000, detalle: { dias: 0, fundadora: false, materia: 57 } }
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, status: 'pending', transaction_amount: 3000 }
+    acreditarPase.mockResolvedValue(true)
+    await POST(pedido('9001'))
+    expect(acreditarPase).not.toHaveBeenCalled()
+    respuestaDeMercadoPago.status = 'approved'
+    await POST(pedido('9001'))
+    expect(acreditarPase).toHaveBeenCalledTimes(1)
+    expect(acreditarPase).toHaveBeenCalledWith('sofia', 57)
+  })
+})
+
+describe('BQ2 · pago rechazado', () => {
+  it.each(['rejected', 'cancelled', 'refunded', 'charged_back'])('«%s»: no activa nada y el pago queda fuera de «aprobado»', async (status) => {
+    respuestaDeMercadoPago.status = status
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'rechazado' })
+    expect(pagos[0].estado).not.toBe('aprobado')
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('un rechazo que llega DESPUÉS de un aprobado no desacredita ni vuelve a tocar el pago (el aprobado manda)', async () => {
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('aprobado')
+    respuestaDeMercadoPago.status = 'rejected'
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditaciones()).toEqual({ plan: 1, pase: 0, uso: 1, fundadora: 1, referidos: 1, hito: 1 })
+  })
+})
+
+describe('BQ2 · webhook repetido', () => {
+  it('el mismo aprobado tres veces: plan, uso del código, fundadora, premio de referido e hito `primer_pago`, una sola vez', async () => {
+    for (let i = 0; i < 3; i++) await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual({ plan: 1, pase: 0, uso: 1, fundadora: 1, referidos: 1, hito: 1 })
+    expect(marcarHitoDespues).toHaveBeenCalledWith('silvana', 'primer_pago', undefined, expect.any(Function))
+  })
+
+  it('dos notificaciones que llegan a la vez: solo una acredita', async () => {
+    const [a, b] = await Promise.all([POST(pedido('9001')), POST(pedido('9001'))])
+    const resultados = [(await a.json()).resultado, (await b.json()).resultado].sort()
+    expect(resultados).toEqual(['acreditado', 'ya_estaba'])
+    expect(acreditaciones()).toEqual({ plan: 1, pase: 0, uso: 1, fundadora: 1, referidos: 1, hito: 1 })
+  })
+
+  it('el pase de alumno repetido no acredita el pase dos veces', async () => {
+    pagos[0] = { ...pagos[0], user_id: 'sofia', plan: 'pase_alumno', forma: 'pase', monto: 3000, detalle: { dias: 0, fundadora: false, materia: 57 } }
+    respuestaDeMercadoPago.transaction_amount = 3000
+    acreditarPase.mockResolvedValue(true)
+    await POST(pedido('9001'))
+    await POST(pedido('9001'))
+    expect(acreditarPase).toHaveBeenCalledTimes(1)
+    expect(acreditarPlan).not.toHaveBeenCalled()
+    expect(marcarHitoDespues).toHaveBeenCalledTimes(1)
+  })
+
+  it('el repetido responde 200 y `ya_estaba` (Mercado Pago deja de reintentar)', async () => {
+    await POST(pedido('9001'))
+    const res = await POST(pedido('9001'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'ya_estaba' })
+  })
+
+  it('la idempotencia real vive en el SQL: el paso a «aprobado» es un UPDATE condicionado a «no estaba aprobado» y devuelve la fila', async () => {
+    // La base de estos tests es una simulación: este test ata la simulación a la consulta de verdad.
+    const fuente = await import('node:fs').then((fs) => fs.readFileSync('lib/pagos-server.ts', 'utf8'))
+    expect(fuente).toMatch(/SET estado = 'aprobado'[\s\S]{0,200}WHERE id = \$\{pagoId\} AND estado <> 'aprobado'\s+RETURNING/)
+  })
+
+  it('el camino del pago no manda mails: no hay un mail que se pueda duplicar', async () => {
+    // Si algún día se suma un mail de «pago acreditado», este test tiene que crecer con su propia aserción de «una sola vez».
+    const fuente = await import('node:fs').then((fs) => fs.readFileSync('lib/pagos-server.ts', 'utf8'))
+    expect(fuente).not.toMatch(/resend|sendMail|enviarCorreo|enviarMail/i)
+  })
+})
+
+describe('BQ2 · firma mal o ausente', () => {
+  const sinTocarNada = () => {
+    expect(fetch).not.toHaveBeenCalled()
+    expect(sqlMock).not.toHaveBeenCalled()
+    expect(acreditaciones()).toEqual(NADA)
+  }
+
+  it('sin cabecera x-signature: 401 sin consultar ni escribir', async () => {
+    const res = await POST(pedido('9001', { 'x-signature': null }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it('firma con la clave equivocada: 401', async () => {
+    const res = await POST(pedido('9001', { 'x-signature': firmar('9001', 'otra-clave') }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it('firma de OTRO pago (la de 9002 con data.id 9001): 401', async () => {
+    const res = await POST(pedido('9001', { 'x-signature': firmar('9002') }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it.each([['basura', 'sin ts ni v1'], ['ts=1700000000', 'sin v1'], ['v1=abcd', 'sin ts'], ['ts=1700000000,v1=zz', 'v1 que no es hexadecimal'], ['', 'vacía']])('firma mal formada «%s» (%s): 401', async (firma) => {
+    const res = await POST(pedido('9001', { 'x-signature': firma }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it('sin `data.id`: 401 (no se puede verificar a qué pago se refiere)', async () => {
+    const res = await POST(pedido(null, { 'x-signature': firmar('9001') }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it('sin MERCADOPAGO_WEBHOOK_SECRET configurado, todo es 401 (nunca se acepta «sin clave»)', async () => {
+    vi.stubEnv('MERCADOPAGO_WEBHOOK_SECRET', '')
+    const res = await POST(pedido('9001'))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+
+  it('una firma vieja reusada con el pago aprobado de otro: 401 y la base no se toca', async () => {
+    const res = await POST(pedido('9001', { 'x-request-id': 'req-distinto' }))
+    expect(res.status).toBe(401)
+    sinTocarNada()
+  })
+})
+
+describe('BQ2 · el monto y la moneda tienen que coincidir con el precio', () => {
+  it('monto menor al pedido: no acredita, vuelve a «pendiente» y queda marcado para revisar con lo que se cobró', async () => {
+    respuestaDeMercadoPago.transaction_amount = 100
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'pendiente' })
+    expect(pagos[0].estado).toBe('pendiente')
+    expect(pagos[0].detalle).toMatchObject({ revisar: 'montoDistinto', montoCobrado: 100 })
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('monto mayor al pedido: tampoco se acredita solo', async () => {
+    respuestaDeMercadoPago.transaction_amount = 99999
+    await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual(NADA)
+    expect(pagos[0].detalle).toMatchObject({ revisar: 'montoDistinto' })
+  })
+
+  it('la notificación repetida de un monto que no coincide sigue sin acreditar', async () => {
+    respuestaDeMercadoPago.transaction_amount = 100
+    await POST(pedido('9001'))
+    await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('una diferencia de hasta $1 (redondeo) sí se acepta', async () => {
+    respuestaDeMercadoPago.transaction_amount = 10000.5
+    await POST(pedido('9001'))
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('moneda ARS con el monto justo: acredita (control de los tests de moneda)', async () => {
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'acreditado' })
+  })
+
+  // HALLAZGO BQ2-1: la ruta NO valida la moneda. `consultarPago` (lib/mercadopago.ts) solo lee id, status, external_reference y
+  // transaction_amount; si Mercado Pago devolviera `currency_id: 'USD'` por un monto numéricamente igual, el pago se acreditaría.
+  // `it.fails`: pasa mientras el hallazgo exista; cuando se arregle, falla y hay que pasarlo a `it`.
+  it.fails('HALLAZGO BQ2-1 · una moneda que no es ARS con el mismo monto NO debería acreditar', async () => {
+    respuestaDeMercadoPago.currency_id = 'USD'
+    await POST(pedido('9001'))
+    expect(acreditarPlan).not.toHaveBeenCalled()
+  })
+
+  // HALLAZGO BQ2-2: si Mercado Pago no manda `transaction_amount`, el control del monto se saltea (`pago.monto !== null`).
+  it.fails('HALLAZGO BQ2-2 · una respuesta sin monto NO debería acreditar sin poder compararlo', async () => {
+    delete respuestaDeMercadoPago.transaction_amount
+    await POST(pedido('9001'))
+    expect(acreditarPlan).not.toHaveBeenCalled()
+  })
+})
+
+describe('BQ2 · lo que no se puede resolver', () => {
+  it('external_reference que no es de un pago nuestro: no escribe nada y responde 200', async () => {
+    respuestaDeMercadoPago.external_reference = 'otra-cosa'
+    const res = await POST(pedido('9001'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ resultado: 'desconocido' })
+    expect(escrituras).toEqual([])
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('un id de pago que Mercado Pago no conoce (404): 200 con ok:false, queda en Sentry y no se acredita', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
+    const res = await POST(pedido('9001'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: false })
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('si falla la base al acreditar: 200 con ok:false (Mercado Pago reintenta por su cuenta) y queda en Sentry', async () => {
+    acreditarPlan.mockRejectedValueOnce(new Error('base caída'))
+    const res = await POST(pedido('9001'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: false })
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+  })
+})

@@ -13,8 +13,10 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => docente.act
 vi.mock('@/lib/autodidacta-server', () => ({ materiaParaElPase, acreditarPase: vi.fn() }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ buscarCodigo, registrarUso: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ acreditarPlan: vi.fn(), marcarFundadora: vi.fn() }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 
+import { PAGAR as T } from '@/lib/textos'
 import { POST } from './route'
 import { POST as resumen } from '../resumen/route'
 
@@ -58,6 +60,30 @@ describe('POST /api/pagos/checkout', () => {
     expect(enviado.items[0].unit_price).toBe(10000)
     expect(enviado.external_reference).toBe('41')
     expect(enviado.notification_url).toBe('http://localhost:3000/api/pagos/mercadopago')
+  })
+
+  it('BQ2 · si Mercado Pago rechaza crear la preferencia: 502 con el texto de «no se pudo», sin link y queda en Sentry', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil' })
+    expect(res.status).toBe(502)
+    const cuerpo = await res.json()
+    expect(cuerpo).toEqual({ error: T.noSePudo })
+    expect(cuerpo).not.toHaveProperty('url')
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+  })
+
+  it('BQ2 · el monto sale del servidor: un `monto` y un `precio` mandados por el navegador no cambian lo que se cobra', async () => {
+    await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, monto: 1, precio: 1, moneda: 'USD', currency_id: 'USD' })
+    const enviado = JSON.parse(String((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body))
+    expect(enviado.items[0].unit_price).toBe(20000)
+    expect(enviado.items[0].currency_id).toBe('ARS')
+  })
+
+  it('BQ2 · una cantidad o plan inventados: 400 y no se crea ninguna fila ni preferencia', async () => {
+    const res = await pedir(POST, { plan: 'gratis-total', forma: 'mensual', cantidad: 1 })
+    expect(res.status).toBe(400)
+    expect(insertado).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('un código que no vale: 409, sin crear nada', async () => {
