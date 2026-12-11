@@ -34,7 +34,7 @@ import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -506,7 +506,17 @@ function Fila({
           ))}
         </span>
       )}
-      <span className="nota hidden w-[72px] shrink-0 text-right text-texto-suave sm:block">{cuando}</span>
+      {/* LS163b: la columna mide 72 px; sin práctica va «Nunca» a la vista y la frase entera, para lectores y en el renglón de celular. */}
+      <span className="nota hidden w-[72px] shrink-0 text-right text-texto-suave sm:block" data-ultima-vez>
+        {alumno.ultimaVez ? (
+          cuando
+        ) : (
+          <>
+            <span aria-hidden="true">{FICHA_ALUMNO.nuncaPracticoCorto}</span>
+            <span className="sr-only">{cuando}</span>
+          </>
+        )}
+      </span>
       <Boton
         variante="icono"
         className="relative z-10"

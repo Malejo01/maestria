@@ -339,3 +339,32 @@ describe('MisAlumnos · LS95b · sesión vencida', () => {
     expect(screen.queryByText(/Todavía no agregaste/)).toBeNull()
   })
 })
+
+describe('MisAlumnos — LS163b: la columna de 72 px no recibe la frase larga', () => {
+  const entroSinPracticar = {
+    clave: 'alumno-7',
+    userId: '7',
+    pendiente: null,
+    nombre: 'Nico Nuevo',
+    contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }],
+    chips: [],
+    temaMasFlojo: null,
+    ultimaVez: null,
+    intentos: 0,
+    tareasEntregadas: 0,
+    correctas: 0,
+    calificadas: 0,
+    invitacionId: null,
+    fechaExamen: null,
+  }
+
+  it('a la vista dice «Nunca» y la frase entera queda para lectores de pantalla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [entroSinPracticar], quitados: [] })))
+    const { container } = render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Nico Nuevo')
+    const celda = container.querySelector('[data-ultima-vez]')!
+    expect(celda.querySelector('[aria-hidden="true"]')!.textContent).toBe('Nunca')
+    expect(celda.querySelector('.sr-only')!.textContent).toBe('Todavía no practicó')
+  })
+})

@@ -716,6 +716,8 @@ export const FICHA_ALUMNO = {
   sinCuenta: 'Entra con su nombre, sin cuenta',
   ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
   nuncaPractico: 'Todavía no practicó',
+  /** LS163b: para la columna de 72 px de la lista de escritorio. */
+  nuncaPracticoCorto: 'Nunca',
   contexto: {
     etiqueta: 'Qué prepara y para cuándo',
     ejemplo: 'Análisis I · rinde el 12/12',
