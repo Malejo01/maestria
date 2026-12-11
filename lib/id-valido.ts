@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /** Un id de ruta válido es un entero positivo escrito solo con dígitos ("abc", "1.5", "-3" o "0" no lo son). */
 export function idPositivoDeRuta(valor: string): number | null {
   if (!/^\d+$/.test(valor)) return null
@@ -15,3 +17,17 @@ export const ID_MAXIMO_DE_LA_BASE = 2_147_483_647
 export function esIdDeLaBase(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= ID_MAXIMO_DE_LA_BASE
 }
+
+/** LS298b · Largo máximo de un id de usuario (texto). Los reales miden menos de 40. */
+export const ID_DE_TEXTO_MAXIMO = 200
+
+/**
+ * Un id de texto (de usuario) que puede existir: de 1 a 200 caracteres y sin caracteres de control. Con un NUL
+ * (\u0000) Postgres falla («invalid byte sequence») y la ruta lo devolvía como 500; con miles de caracteres es basura.
+ */
+export function esIdDeTexto(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_DE_TEXTO_MAXIMO && !/[\u0000-\u001f\u007f]/.test(valor)
+}
+
+/** El mismo chequeo para un esquema zod de cuerpo. */
+export const idDeTextoSchema = z.string().refine(esIdDeTexto, 'Id inválido')

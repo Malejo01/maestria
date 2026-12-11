@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { guardarLatido, latidoPermitido, tieneLa060 } from '@/lib/en-vivo-server'
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
 
   const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown } | null
   const assignmentId = Number(cuerpo?.assignmentId)
-  if (!cuerpo || !Number.isInteger(assignmentId) || assignmentId <= 0 || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
+  if (!cuerpo || !esIdDeLaBase(assignmentId) || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 

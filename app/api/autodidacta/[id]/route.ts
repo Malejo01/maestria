@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { archivarMateria, cambiarFechaDeExamen, cambiarNombreDeMateria, leerMateriaPersonal, nombreDeMateriaValido } from '@/lib/autodidacta-server'
 import { fechaDeExamenValida } from '@/lib/autodidacta'
@@ -12,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
   try {
     const materia = await leerMateriaPersonal(viewer.id, id)
     if (!materia) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
@@ -36,7 +37,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
   const cuerpo = (await req.json().catch(() => null)) as { fechaExamen?: unknown; nombre?: unknown; archivar?: unknown } | null
   if (cuerpo?.archivar !== undefined) {
     if (typeof cuerpo.archivar !== 'boolean') return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeTexto } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { volverASumarAlumno } from '@/lib/alumnos-docente-server'
@@ -18,6 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const { userId } = await params
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no estaba entre los quitados' }, { status: 404 })
 
   try {
     const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)

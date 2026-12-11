@@ -1,4 +1,5 @@
 import { registrarOrigen } from '@/lib/origen-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
     }
     const code = normalizeJoinCode(body?.code ?? '')
     const requestedName = String(body?.displayName ?? '').trim().slice(0, 80)
-    const invitacionPedida = Number.isInteger(body?.invitacionId) && body.invitacionId > 0 ? Number(body.invitacionId) : null
+    const invitacionPedida = esIdDeLaBase(body?.invitacionId) ? Number(body.invitacionId) : null
 
     if (!isValidJoinCode(code)) {
       return NextResponse.json({ error: 'El código tiene 6 caracteres.' }, { status: 400 })

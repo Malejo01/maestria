@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { guardarResultado, leerMateriaPersonal, registrarUso } from '@/lib/autodidacta-server'
@@ -31,7 +32,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: T.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
   const datos = esquema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(id) || id <= 0 || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
 
   try {
     // Sólo el dueño: leerMateriaPersonal es null si no es suya (o no es personal).

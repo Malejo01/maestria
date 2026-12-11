@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE, idPositivoDeRuta } from './id-valido'
+import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta } from './id-valido'
 
 describe('idPositivoDeRuta', () => {
   it('acepta enteros positivos', () => {
@@ -22,5 +22,20 @@ describe('esIdDeLaBase (LS298)', () => {
   it('idPositivoDeRuta también corta lo que no entra en un int4', () => {
     expect(idPositivoDeRuta(String(ID_MAXIMO_DE_LA_BASE))).toBe(ID_MAXIMO_DE_LA_BASE)
     expect(idPositivoDeRuta(String(ID_MAXIMO_DE_LA_BASE + 1))).toBeNull()
+  })
+})
+
+describe('esIdDeTexto (LS298b)', () => {
+  it('acepta ids de usuario normales', () => {
+    expect(esIdDeTexto('stg-demo-sofia')).toBe(true)
+    expect(esIdDeTexto('b2f1c9d0-1111-4222-8333-123456789abc')).toBe(true)
+    expect(esIdDeTexto('a'.repeat(ID_DE_TEXTO_MAXIMO))).toBe(true)
+  })
+  it('rechaza vacío, largo absurdo, NUL y otros caracteres de control', () => {
+    for (const v of ['', 'a'.repeat(ID_DE_TEXTO_MAXIMO + 1), 'a\u0000b', 'a\nb', 'a\u007fb', 5, null, undefined, {}]) expect(esIdDeTexto(v)).toBe(false)
+  })
+  it('el esquema zod usa el mismo criterio', () => {
+    expect(idDeTextoSchema.safeParse('u1').success).toBe(true)
+    expect(idDeTextoSchema.safeParse('u\u00001').success).toBe(false)
   })
 })

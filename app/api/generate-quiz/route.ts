@@ -12,6 +12,7 @@
  * ahí la generación.
  */
 import { guardAiCall } from '@/lib/ai-guard'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.
   const practicaExtraId = Number((body as { practicaExtraId?: unknown } | null)?.practicaExtraId)
-  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId, req.signal)
+  if (esIdDeLaBase(practicaExtraId)) return generarPracticaExtra(practicaExtraId, req.signal)
 
   const resolved = resolveQuizRequest(body)
 

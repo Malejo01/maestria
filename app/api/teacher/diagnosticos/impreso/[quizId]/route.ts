@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
+import { ID_MAXIMO_DE_LA_BASE, esIdDeLaBase, esIdDeTexto, idDeTextoSchema } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -10,7 +10,7 @@ import { faltaLa027, type Destino } from '@/lib/fichas-server'
 export const dynamic = 'force-dynamic'
 
 function destinoDe(alumno: unknown, invitacion: unknown): Destino | null {
-  if (typeof alumno === 'string' && alumno) return { userId: alumno }
+  if (typeof alumno === 'string' && alumno) return esIdDeTexto(alumno) ? { userId: alumno } : null
   const n = Number(invitacion)
   return esIdDeLaBase(n) ? { invitacionId: n } : null
 }
@@ -47,7 +47,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ quizId: 
 }
 
 const cargaSchema = z.object({
-  alumno: z.string().min(1).optional(),
+  alumno: idDeTextoSchema.optional(),
   invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   respuestas: z.record(z.string(), z.string()),
 })

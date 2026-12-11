@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarPorEntregaDespues } from '@/lib/hitos-server'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
@@ -156,12 +157,16 @@ export async function POST(req: Request) {
 
     // Attempts made inside an aula carry the link; free practice doesn't.
     const rawAssignmentId = Number(body?.assignmentId)
-    const hasAssignment = Number.isFinite(rawAssignmentId) && rawAssignmentId > 0
+    const hasAssignment = esIdDeLaBase(rawAssignmentId)
+    // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
+    if (!hasAssignment && Number.isFinite(rawAssignmentId) && rawAssignmentId > 0) {
+      return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+    }
 
     let classroomId: number | null = null
     let assignmentId: number | null = null
     const rawPracticaExtraId = Number(body?.practicaExtraId)
-    let practicaExtraId: number | null = Number.isInteger(rawPracticaExtraId) && rawPracticaExtraId > 0 ? rawPracticaExtraId : null
+    let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
 
     if (hasAssignment) {
@@ -181,7 +186,7 @@ export async function POST(req: Request) {
       if (classroomId === null) practicaExtraId = null
     } else {
       const rawClassroomId = Number(body?.classroomId)
-      if (Number.isFinite(rawClassroomId) && rawClassroomId > 0) {
+      if (esIdDeLaBase(rawClassroomId)) {
         // Free practice inside an aula: tag it so the teacher sees the
         // activity, but only if the student really belongs to that aula.
         const membership = await sql`
@@ -461,7 +466,7 @@ export async function POST(req: Request) {
     // LS282: el número que dio la base (el UPDATE va tercero: candado, INSERT, UPDATE). Sin él, el del conteo de antes.
     if (assignmentId !== null) {
       const dado = Number((resultados[2] as { attempt_number?: unknown }[] | undefined)?.[0]?.attempt_number)
-      if (Number.isInteger(dado) && dado > 0) attemptNumber = dado
+      if (esIdDeLaBase(dado)) attemptNumber = dado
     }
 
     // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).

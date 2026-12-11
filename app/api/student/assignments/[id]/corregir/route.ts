@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
@@ -39,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const assignmentId = Number(id)
-  if (!Number.isInteger(assignmentId) || assignmentId <= 0) {
+  if (!esIdDeLaBase(assignmentId)) {
     return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
   }
 

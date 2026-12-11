@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase } from '@/lib/id-valido'
+import { esIdDeLaBase, esIdDeTexto } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -22,6 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const { userId } = await params
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
 
   try {
     const ficha = await leerFichaAlumno(teacher.id, userId)
@@ -59,6 +60,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const { userId } = await params
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
 
   try {
     const cuerpo = await req.json().catch(() => null)
@@ -106,6 +108,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ user
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const { userId } = await params
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
 
   try {
     const quitadas = await quitarAlumno(teacher.id, userId)

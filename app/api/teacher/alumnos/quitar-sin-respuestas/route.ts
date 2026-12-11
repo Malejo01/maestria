@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { idDeTextoSchema } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -6,7 +7,7 @@ import { filtrarSinRespuestas, quitarAlumno } from '@/lib/alumnos-docente-server
 
 export const dynamic = 'force-dynamic'
 
-const cuerpoSchema = z.object({ userIds: z.array(z.string().min(1)).min(1).max(500) })
+const cuerpoSchema = z.object({ userIds: z.array(idDeTextoSchema).min(1).max(500) })
 
 /**
  * POST /api/teacher/alumnos/quitar-sin-respuestas — { userIds }
