@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { REPORTES_DEL_GRUPO as T } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 vi.mock('@/components/latex-renderer', () => ({ LaTeXRenderer: ({ content }: { content: string }) => <span>{content}</span> }))
 afterEach(() => {
@@ -27,8 +28,9 @@ describe('ReportesDelGrupo — plegado a una línea (AG)', () => {
   it('sin reportes no se dibuja nada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ reportes: [] }), { status: 200 })))
     const { container } = render(<ReportesDelGrupo grupoId={4} />)
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 })

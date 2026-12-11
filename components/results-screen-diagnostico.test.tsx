@@ -15,6 +15,7 @@ import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
 import { AUTODIDACTA, DIAGNOSTICO_TERMINADO } from '@/lib/textos'
 import type { Answer, QuizConfig, Question } from '@/lib/types'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const pregunta: Question = {
   id: 'q1',
@@ -270,7 +271,7 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
       (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => String(url) === '/api/autodidacta/7' && !init).length
     mostrar(autodidacta('diagnostico'), bien)
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    await vaciarPromesas()
     expect(lecturas()).toBe(0)
     cleanup()
     mostrar(autodidacta('practica'), bien)
@@ -300,7 +301,8 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     )
     mostrar(autodidacta('practica'), bien)
     await waitFor(() => expect(orden).toContain('POST'))
-    // Se deja pasar un rato: comprueba que NO se lee la materia todavía.
+    // LS114d · Espera de tiempo real a propósito: se afirma una ausencia (que mientras el POST sigue pendiente no se lee la materia) y no hay nada
+    // observable que esperar. Hay que dejar pasar tiempo para que una lectura adelantada, con su `fetch` simulado y su `Response`, ya se hubiera hecho; 30 ms es un margen empírico.
     await new Promise((r) => setTimeout(r, 30))
     // Mientras el resultado no se guardó, la materia no se lee.
     expect(orden).not.toContain('GET')

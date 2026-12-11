@@ -9,6 +9,7 @@ vi.mock('@/components/docente/reparto/aprobar-practica', () => ({
 
 import { MandarPractica } from './mandar-practica'
 import { REPARTO } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const alumno = (userId: string, nombre: string, clave: string) => ({ userId, nombre, temasFlojos: [{ id: `${clave}-t1`, nombre: 'Fracciones' }] })
 const practica = (clave: string, unidad: string, alumnos: ReturnType<typeof alumno>[]) => ({
@@ -138,8 +139,8 @@ describe('MandarPractica · sin reparto en pie', () => {
     vista = { ...vista, propuesta: { practicas: [], sinPractica: [], noRindieron: [] } }
     const { container } = montar()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 
@@ -147,8 +148,8 @@ describe('MandarPractica · sin reparto en pie', () => {
     vista = { disponible: false }
     const { container } = montar()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 })
