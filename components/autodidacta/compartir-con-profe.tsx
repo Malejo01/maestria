@@ -12,7 +12,7 @@ import { COMPARTIR_PROGRESO as T } from '@/lib/textos'
  */
 export function CompartirConProfe({ materiaId }: { materiaId: number }) {
   const url = `/api/autodidacta/${materiaId}/compartir`
-  const [estado, setEstado] = useState<{ compartir: boolean } | null>(null)
+  const [estado, setEstado] = useState<{ compartir: boolean; sinPrograma: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [error, setError] = useState(false)
@@ -20,7 +20,10 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
   useEffect(() => {
     let vigente = true
     void pedirJson<{ deProgramaCompartido: boolean; compartir: boolean }>(url).then((res) => {
-      if (vigente && !('error' in res) && res.data.deProgramaCompartido) setEstado({ compartir: res.data.compartir })
+      if (vigente && !('error' in res)) {
+        // Si el programa se borró pero la materia seguía compartiendo, igual se dibuja, solo para poder dejar de compartir.
+        if (res.data.deProgramaCompartido || res.data.compartir) setEstado({ compartir: res.data.compartir, sinPrograma: !res.data.deProgramaCompartido })
+      }
     })
     return () => {
       vigente = false
@@ -38,7 +41,8 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
       setError(true)
       return
     }
-    setEstado({ compartir: res.data.compartir })
+    // Sin programa y ya sin compartir, no queda nada que elegir: la tarjeta se va y el aviso queda.
+    setEstado(estado?.sinPrograma && !res.data.compartir ? null : { compartir: res.data.compartir, sinPrograma: estado?.sinPrograma ?? false })
     setAviso(res.data.compartir ? T.avisoSi : T.avisoNo)
   }
 
@@ -50,13 +54,16 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
             {T.titulo}
           </h2>
           <p className="cuerpo-s text-texto">{estado.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
+          {estado.sinPrograma && <p className="cuerpo-s text-texto">{T.programaYaNoEsta}</p>}
           <p className="nota text-texto-suave">
             {T.queVe} {T.noVe}
           </p>
           <div role="group" aria-label={T.grupo} className="flex flex-wrap gap-2">
-            <Boton variante={estado.compartir ? 'principal' : 'secundario'} aria-pressed={estado.compartir} disabled={guardando} onClick={() => void cambiar(true)}>
-              {T.si}
-            </Boton>
+            {!estado.sinPrograma && (
+              <Boton variante={estado.compartir ? 'principal' : 'secundario'} aria-pressed={estado.compartir} disabled={guardando} onClick={() => void cambiar(true)}>
+                {T.si}
+              </Boton>
+            )}
             <Boton variante={!estado.compartir ? 'principal' : 'secundario'} aria-pressed={!estado.compartir} disabled={guardando} onClick={() => void cambiar(false)}>
               {T.no}
             </Boton>

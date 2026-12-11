@@ -46,6 +46,21 @@ describe('CompartirConProfe (BR3)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
     expect(screen.getByText(/Estás compartiendo/)).toBeTruthy()
   })
+  it('si el programa ya no está pero seguía compartiendo, se dibuja solo con la opción de dejar de compartir', async () => {
+    pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { data: { compartir: false } } : { data: { deProgramaCompartido: false, compartir: true } }))
+    render(<CompartirConProfe materiaId={7} />)
+    expect(await screen.findByText('El programa ya no está; podés dejar de compartir.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sí' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'No' }))
+    expect(await screen.findByText(/dejaste de compartir/)).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Compartir con tu profe' })).toBeNull()
+  })
+  it('sin programa y sin compartir, no dibuja nada', async () => {
+    pedirJson.mockResolvedValue({ data: { deProgramaCompartido: false, compartir: false } })
+    render(<CompartirConProfe materiaId={7} />)
+    await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    expect(screen.queryByRole('heading')).toBeNull()
+  })
   it('si falla después de un aviso, el «Listo» viejo no queda junto al error', async () => {
     render(<CompartirConProfe materiaId={7} />)
     await userEvent.click(await screen.findByRole('button', { name: 'No' }))

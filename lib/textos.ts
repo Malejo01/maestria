@@ -5791,6 +5791,7 @@ export const COMPARTIR_PROGRESO = {
   guardando: 'Guardando…',
   avisoSi: 'Listo: tu profe ve tu progreso.',
   avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu detalle.',
+  programaYaNoEsta: 'El programa ya no está; podés dejar de compartir.',
   noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
 } as const
 
