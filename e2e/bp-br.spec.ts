@@ -227,6 +227,7 @@ test.describe('BR5 · Mauro (admin, 1280 × 800)', () => {
     await page.getByRole('button', { name: PROGRAMAS_ADMIN.compartir.copiarLink }).click()
     slugArchivado = new URL(await page.evaluate(() => navigator.clipboard.readText())).searchParams.get('programa')!
     await page.getByRole('button', { name: PROGRAMAS_ADMIN.estado.archivar, exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: PROGRAMAS_ADMIN.estado.archivarConfirmar, exact: true }).click()
     await expect(page.getByText(PROGRAMAS_ADMIN.estado.archivado)).toBeVisible({ timeout: 30_000 })
     await page.screenshot({ path: `${DIR}/04-archivado-1280.png` })
 
