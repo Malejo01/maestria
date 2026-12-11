@@ -42,6 +42,14 @@ beforeEach(() => {
   generateQuiz.mockResolvedValue({ ok: true, questions: [{ id: 'q1', type: 'true_false', question: 'Otra', correctAnswer: true, explanation: 'x' }] })
 })
 
+describe('POST regenerate-question — LS289 tope de entrada', () => {
+  it('la nota del docente llega al prompt con tope de 1000 caracteres', async () => {
+    const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ questionIndex: 0, rejectionNote: 'n'.repeat(50_000) }) }), { params: Promise.resolve({ id: '5' }) })
+    expect(res.status).toBe(200)
+    expect(String(generateQuiz.mock.calls[0][0].rejectionNote).length).toBeLessThanOrEqual(1000)
+  })
+})
+
 describe('POST regenerate-question — Ronda T · A4', () => {
   it('genera con el programa (de donde sale el área) y con la metodología como preferencias', async () => {
     const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ questionIndex: 0 }) }), { params: Promise.resolve({ id: '5' }) })

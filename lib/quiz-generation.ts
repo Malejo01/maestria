@@ -47,7 +47,7 @@ import { modeloPara, verificadorApagado, type AlRespaldo, type EsfuerzoIA } from
 import { esVerificable, verificarPregunta, type Llamar } from '@/lib/verificar-pregunta'
 import { idDePregunta } from '@/lib/stream-generacion'
 import { repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
-import { AVISOS_EN_VIVO } from '@/lib/textos'
+import { AVISOS_EN_VIVO, TOPES } from '@/lib/textos'
 import { isConceptualNumericQuestion, questionTypesForMode, scopeUnitsToTopics } from '@/lib/quiz-scope'
 import { limitarMezcla, maximoPorTipo, tiposPermitidos, type AreaId, type Modo } from '@/lib/areas'
 import {
@@ -1083,6 +1083,31 @@ export type ResolveQuizRequestResult =
  * un chico de primaria que a un estudiante de terciario. Todo lo de acá es
  * parseo puro y no cuesta un token.
  */
+const TOPES_DE_ENTRADA = { texto: 300, contexto: 20_000, temas: 200, previas: 300, idsPrevios: 500, jsonGrande: 300_000 } as const
+
+/** LS289: true si algo de lo que llega del cliente al prompt pasa su tope. Lo que no es del tipo esperado lo trata el resto. */
+function excedeElTopeDeEntrada(c: {
+  subject: unknown
+  topics: unknown
+  pedagogyContext: unknown
+  previousQuestions: unknown
+  previousQuestionIds: unknown
+  subjectUnits: unknown
+  carrera: unknown
+}): boolean {
+  const largo = (v: unknown) => (typeof v === 'string' ? v.length : 0)
+  const json = (v: unknown) => JSON.stringify(v ?? null).length
+  if (largo(c.subject) > TOPES_DE_ENTRADA.texto || largo(c.carrera) > TOPES_DE_ENTRADA.texto) return true
+  if (largo(c.pedagogyContext) > TOPES_DE_ENTRADA.contexto) return true
+  if (Array.isArray(c.topics)) {
+    if (c.topics.length > TOPES_DE_ENTRADA.temas) return true
+    if (c.topics.some((t) => largo((t as { name?: unknown } | null)?.name) > TOPES_DE_ENTRADA.texto)) return true
+  }
+  if (Array.isArray(c.previousQuestions) && c.previousQuestions.length > TOPES_DE_ENTRADA.previas) return true
+  if (Array.isArray(c.previousQuestionIds) && c.previousQuestionIds.length > TOPES_DE_ENTRADA.idsPrevios) return true
+  return json(c.previousQuestions) > TOPES_DE_ENTRADA.jsonGrande || json(c.subjectUnits) > TOPES_DE_ENTRADA.jsonGrande
+}
+
 export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
   // `unknown` en la firma y el ensanche acá: el cuerpo llega de la red y no
   // está validado. El cast no promete que los campos tengan el tipo declarado
@@ -1124,6 +1149,11 @@ export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
     difficulty?: string
     questionTypes?: unknown
     tiposAGarantizar?: unknown
+  }
+
+  // LS289: tope de entrada de lo que va al prompt (el costo de una llamada crece con lo que el cliente manda).
+  if (excedeElTopeDeEntrada({ subject, topics, pedagogyContext, previousQuestions, previousQuestionIds, subjectUnits, carrera: rawCarrera })) {
+    return { ok: false, error: TOPES.pedidoGrande }
   }
 
   const parsedQuestionCount = Number(rawQuestionCount)
