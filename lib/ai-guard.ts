@@ -16,8 +16,13 @@
  *     throw error
  *   }
  *
- * `finish`/`fail` nunca lanzan: un problema de bookkeeping no debería tumbar
- * una generación que salió bien.
+ * Las escrituras a `ai_usage_log` (`finishAiUsage`/`failAiUsage`) atrapan sus
+ * propios errores de SQL, pero `finish` SÍ puede lanzar por otras causas: un
+ * `usage` malformado o `sumarAlGasto`. Si lanza, suelta el candado y relanza,
+ * así que quien llama tiene que cerrar con `catch → fail()` (como arriba):
+ * `fail()` vuelve a cerrar la fila y no pisa una que ya quedó `ok`. Sin ese
+ * catch, un relanzamiento deja la fila en `pending`. `fail` solo lanza si su
+ * propia escritura lanza, y también suelta el candado.
  */
 import { getViewer, type Viewer } from '@/lib/auth-session'
 import {
