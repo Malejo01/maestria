@@ -61,6 +61,22 @@ describe('limpiar-staging (AQ6)', () => {
     expect(usuarios.parametros[2]).toContain('stg-admin-qa')
   })
 
+  it('LS224 · entran los ids de BP, AR2, BF2 y cualquier stg-lsNNN-', () => {
+    for (const id of ['stg-bp-valen-ab12', 'stg-ar2-menu-xyz', 'stg-bf2-carla-1', 'stg-ls40-a', 'stg-ls56-b', 'stg-ls65-c', 'stg-ls170-d', 'stg-ls187-e']) {
+      expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
+    }
+  })
+
+  it('LS224 · el seed, el admin ficticio y bc-seed no entran ni por prefijo ni por el SQL', () => {
+    const protegidos = ['stg-user-0008', 'stg-demo-sofia', 'stg-v1-docente', 'stg-v2-ejemplo', 'stg-admin-qa', 'bc-seed-doc-1', 'bc-seed-al-4a-12']
+    for (const id of protegidos) expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), `${id} no puede coincidir con un prefijo`).toBe(false)
+    // Lo que el SQL excluye con NOT LIKE ANY: el seed y el admin (bc-seed no coincide con ningún prefijo, así que ni llega).
+    const patrones = [...IDS_PROTEGIDOS].map((p) => new RegExp('^' + p.replace(/%/g, '.*') + '$'))
+    for (const id of ['stg-user-0008', 'stg-demo-sofia', 'stg-v1-docente', 'stg-admin-qa']) expect(patrones.some((r) => r.test(id)), id).toBe(true)
+    // Ningún id de prueba nuevo está protegido por error (si no, no se limpiaría nunca).
+    for (const id of ['stg-bp-valen-ab12', 'stg-ar2-menu-xyz', 'stg-bf2-carla-1', 'stg-ls187-e']) expect(patrones.some((r) => r.test(id)), id).toBe(false)
+  })
+
   it('LS173 · los ids viejos con sufijo por corrida entran', () => {
     for (const id of ['stg-j1-martina', 'stg-ar1-martin-mxh1hl3s', 'o13-docente-mwrhwcrc', 'stg-docente-onboarding-1611', 'stg-e2e-bk5-agus']) {
       expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
