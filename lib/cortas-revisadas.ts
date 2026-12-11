@@ -62,11 +62,6 @@ export function payloadRevisado(payload: unknown, valoracion: Valoracion, nota: 
   return { ...base, corregidaPorDocente: marca }
 }
 
-/** Lo que corrigió la IA, para guardar junto a la respuesta (save-result). */
-export function payloadConCorreccionIa(payload: unknown, isCorrect: boolean, feedback: unknown): Payload {
-  return { ...comoPayload(payload), correccionIa: { isCorrect, feedback: limpiarTexto(feedback, LARGO_MOTIVO) } satisfies CorreccionIa }
-}
-
 export function leerMarcaDelDocente(payload: unknown): MarcaDelDocente | null {
   const m = comoPayload(payload).corregidaPorDocente as Partial<MarcaDelDocente> | undefined
   if (!m || typeof m !== 'object' || !esValoracion(m.valoracion)) return null

@@ -46,7 +46,7 @@ vi.mock('@/lib/db', () => {
   return { sql: Object.assign(sql, { transaction: vi.fn(async (consultas: Promise<unknown>[]) => { base.transacciones.push(consultas.length); return Promise.all(consultas) }) }) }
 })
 
-import { cortaDeLaDocente, cortasParaRevisar, revisarCorta } from './cortas-revisadas-server'
+import { contarCortasParaRevisar, cortaDeLaDocente, cortasParaRevisar, revisarCorta } from './cortas-revisadas-server'
 
 const AHORA = new Date('2026-12-10T22:00:00Z')
 
@@ -134,5 +134,37 @@ describe('BO3 · revisar recalcula el intento', () => {
     base.consultas = []
     await expect(revisarCorta('otra-docente', corta, 'bien', null, AHORA)).rejects.toThrow()
     expect(base.respuestas.find((x) => x.id === 2)!.payload).not.toHaveProperty('corregidaPorDocente')
+  })
+})
+
+describe('BO3 · las consultas dicen de quién es lo que leen y escriben', () => {
+  const deLaDocente = (texto: string) => {
+    expect(texto, 'filtra por la docente').toContain('c.teacher_id =')
+    // Solo tareas: la práctica extra de un grupo (sin tarea) la escribe el cliente y no se le cree.
+    expect(texto, 'solo de tareas').toContain('JOIN classroom_assignments asg ON asg.id = att.assignment_id')
+    // Un ensayo o un tipo de Moodle guardado como corta no entra acá.
+    expect(texto, 'sin ensayos ni tipos de Moodle').toContain("a.answer_payload ->> 'tipo' IS NULL")
+  }
+
+  it('la lista, solo de tareas de la docente y sin ensayos', async () => {
+    await cortasParaRevisar(base.dueña)
+    deLaDocente(base.consultas[0].texto)
+  })
+
+  it('el contador de «Hoy» usa los mismos filtros que la lista (no se infla con la práctica extra)', async () => {
+    await contarCortasParaRevisar(base.dueña)
+    deLaDocente(base.consultas[0].texto)
+  })
+
+  it('revisar: la lectura previa y las dos escrituras llevan a la docente', async () => {
+    await revisarCorta(base.dueña, (await cortaDeLaDocente(base.dueña, 2))!, 'bien', null, AHORA)
+    const previa = base.consultas.find((q) => q.texto.startsWith('SELECT a.answer_payload'))!
+    expect(previa.texto).toContain('c.teacher_id =')
+    expect(previa.texto).toContain('JOIN classroom_assignments asg')
+    for (const q of base.consultas.filter((x) => /^UPDATE/.test(x.texto))) {
+      expect(q.texto, q.texto.slice(0, 40)).toContain('c.teacher_id =')
+      expect(q.valores, 'lleva el id de la docente').toContain(base.dueña)
+    }
+    expect(base.consultas.filter((x) => /^UPDATE/.test(x.texto))).toHaveLength(2)
   })
 })

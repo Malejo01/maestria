@@ -59,6 +59,7 @@ async function filas(teacherId: string, respuestaId?: number): Promise<Fila[]> {
     LEFT JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id
     LEFT JOIN users u ON u.id = att.user_id
     WHERE a.question_type = 'short_answer'
+      AND a.answer_payload ->> 'tipo' IS NULL
       AND (a.is_correct IS NOT TRUE OR a.answer_payload ? 'correccionIa' OR a.answer_payload ? 'corregidaPorDocente')
       AND (${respuestaId ?? null}::int IS NULL OR a.id = ${respuestaId ?? null}::int)
     ORDER BY a.created_at DESC
@@ -105,7 +106,9 @@ export async function contarCortasParaRevisar(teacherId: string): Promise<number
     FROM quiz_answers a
     JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    JOIN classroom_assignments asg ON asg.id = att.assignment_id
     WHERE a.question_type = 'short_answer'
+      AND a.answer_payload ->> 'tipo' IS NULL
       AND NOT (a.answer_payload ? 'corregidaPorDocente')
       AND (a.is_correct IS NULL OR (a.is_correct IS FALSE AND a.answer_payload ? 'correccionIa'))
   `) as Fila[]
@@ -134,6 +137,7 @@ export async function revisarCorta(
     FROM quiz_answers a
     JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    JOIN classroom_assignments asg ON asg.id = att.assignment_id
     WHERE a.id = ${corta.respuestaId}
   `) as Fila[]
   // Defensa en profundidad: aunque quien llama ya verificó, no se escribe nada de una respuesta que no es de la docente.
@@ -161,12 +165,14 @@ export async function revisarCorta(
     sql`
       UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb
       WHERE id = ${corta.respuestaId}
+        AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,
     sql`
       UPDATE quiz_attempts
       SET correct_answers = ${cuenta.correctas}, incorrect_answers = ${cuenta.incorrectas}, ungraded_answers = ${cuenta.sinCalificar},
           score = ${cuenta.nota}, passed = ${cuenta.aprobado}
       WHERE id = ${corta.intentoId}
+        AND EXISTS (SELECT 1 FROM classrooms c WHERE c.id = quiz_attempts.classroom_id AND c.teacher_id = ${teacherId})
     `,
   ])
   return { correcta, nota: cuenta.nota, aprobado: cuenta.aprobado }

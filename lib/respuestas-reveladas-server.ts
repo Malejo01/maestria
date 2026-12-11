@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { LARGO_MOTIVO } from '@/lib/cortas-revisadas'
 
 /**
  * AL0 · La primera selección de cada pregunta de una tarea queda fijada
@@ -108,7 +109,7 @@ export async function guardarFeedback(userId: string, assignmentId: number, ques
   if (!feedback.trim() || !(await tieneLa070())) return
   try {
     await sql`
-      UPDATE respuestas_reveladas SET feedback = ${feedback.slice(0, 600)}
+      UPDATE respuestas_reveladas SET feedback = ${feedback.slice(0, LARGO_MOTIVO)}
       WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND question_id = ${questionId} AND intento_clave = ${clave}
         AND feedback IS NULL
     `

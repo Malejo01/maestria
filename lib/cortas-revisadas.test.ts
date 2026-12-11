@@ -8,7 +8,6 @@ import {
   leerCorreccionIa,
   leerMarcaDelDocente,
   limpiarNota,
-  payloadConCorreccionIa,
   payloadRevisado,
   recalcularIntentoRevisado,
   valeComoAcierto,
@@ -70,11 +69,10 @@ describe('BO3 · el payload', () => {
     expect(payloadRevisado('basura' as unknown as Record<string, unknown>, 'bien', null, ahora).corregidaPorDocente).toBeTruthy()
   })
 
-  it('la corrección de la IA se guarda con su motivo recortado; sin motivo queda en null', () => {
-    const p = payloadConCorreccionIa({ selectedText: 'a' }, true, 'Muy bien.')
-    expect(leerCorreccionIa(p)).toEqual({ isCorrect: true, feedback: 'Muy bien.' })
-    expect(leerCorreccionIa(payloadConCorreccionIa({ selectedText: 'a' }, false, null))).toEqual({ isCorrect: false, feedback: null })
-    expect(leerCorreccionIa(payloadConCorreccionIa({}, true, 'y'.repeat(5000)))?.feedback?.length).toBeLessThanOrEqual(600)
+  it('la corrección de la IA se lee con su motivo; sin motivo queda en null; sin la marca, null', () => {
+    expect(leerCorreccionIa({ correccionIa: { isCorrect: true, feedback: 'Muy bien.' } })).toEqual({ isCorrect: true, feedback: 'Muy bien.' })
+    expect(leerCorreccionIa({ correccionIa: { isCorrect: false, feedback: null } })).toEqual({ isCorrect: false, feedback: null })
+    expect(leerCorreccionIa({ correccionIa: { isCorrect: 'x' } })).toBeNull()
     expect(leerCorreccionIa({ selectedText: 'a' })).toBeNull()
     expect(leerCorreccionIa(null)).toBeNull()
   })

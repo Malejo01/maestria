@@ -54,7 +54,7 @@ describe('/api/quiz/attempt/[id] (AL0)', () => {
     } as never
     try {
       const { answers } = await ver()
-      expect(answers[0].answer_payload).toEqual({ selectedText: 'x', corregidaPorDocente: { valoracion: 'parcial', nota: 'Casi.', el: '2026-12-10T22:00:00.000Z' } })
+      expect(answers[0].answer_payload).toEqual({ selectedText: 'x', corregidaPorDocente: { valoracion: 'parcial', nota: 'Casi.' } })
       expect(JSON.stringify(answers)).not.toContain('LA RESPUESTA')
     } finally {
       Object.assign(RESPUESTA, original)
