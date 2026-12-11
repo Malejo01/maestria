@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { pasarRachaDeInvitado } from '@/lib/racha-server'
 import { sql } from '@/lib/db'
 import { traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
-import { auth } from '@/auth'
+import { getSession } from '@/lib/auth-session'
 import { cookies } from 'next/headers'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
@@ -28,8 +28,8 @@ export const dynamic = 'force-dynamic'
  * auditable) and its cookie cleared, which retires that identity for good.
  */
 export async function POST() {
-  // auth() directo a propósito: necesita la sesión real (no la de invitado) para reclamar los datos del invitado.
-  const session = await auth()
+  // `getSession()` y no `getViewer()`: necesita la sesión real (no la de invitado) para reclamar los datos del invitado.
+  const session = await getSession()
   const userId = session?.user?.id ?? null
 
   if (!userId) {
