@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
+import { diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -210,6 +210,17 @@ function NuevaMateria() {
   const [leyendo, setLeyendo] = useState(false)
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS270b: el error de la fecha va junto al campo, con foco (patrón de LS154), no perdido abajo del formulario.
+  const [errorDeFecha, setErrorDeFecha] = useState('')
+  const campoFecha = useRef<HTMLInputElement>(null)
+  const idFecha = useId()
+  const idErrorFecha = `${idFecha}-error`
+  const [limites] = useState(() => limitesDeLaFechaDeExamen())
+
+  function avisarFecha(texto: string) {
+    setErrorDeFecha(texto)
+    campoFecha.current?.focus()
+  }
 
   async function leer(archivo: File) {
     setLeyendo(true)
@@ -232,16 +243,21 @@ function NuevaMateria() {
   async function crear(e: FormEvent) {
     e.preventDefault()
     if (!leido || !fecha || !nombre.trim()) return
+    // La misma regla que el servidor: un valor escrito a mano fuera del rango no viaja.
+    if (!fechaDeExamenValida(fecha, new Date())) return avisarFecha(T.fechaInvalida)
     setCreando(true)
     setError(null)
+    setErrorDeFecha('')
     const res = await pedirJson<{ id: number }>('/api/autodidacta/materias', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
-      setError(errorParaMostrar(res))
       setCreando(false)
+      // El servidor rechazó la fecha (por ejemplo, el reloj del aparato estaba mal): se dice junto al campo.
+      if (res.error === T.fechaInvalida) return avisarFecha(T.fechaInvalida)
+      setError(errorParaMostrar(res))
       return
     }
     // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
@@ -251,7 +267,7 @@ function NuevaMateria() {
 
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
   return (
-    <form onSubmit={crear} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
+    <form onSubmit={crear} noValidate className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
       <h2 id="nueva-materia" className="titulo-m text-texto">
         {T.nueva}
       </h2>
@@ -272,10 +288,33 @@ function NuevaMateria() {
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
         <input className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
       </label>
-      <label className="block space-y-1">
-        <span className="cuerpo-s font-semibold text-texto">{T.fechaExamen}</span>
-        <input type="date" className={CAMPO} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-      </label>
+      <div className="space-y-1">
+        <label htmlFor={idFecha} className="cuerpo-s block font-semibold text-texto">
+          {T.fechaExamen}
+        </label>
+        <input
+          ref={campoFecha}
+          id={idFecha}
+          type="date"
+          className={CAMPO}
+          value={fecha}
+          min={limites.min}
+          max={limites.max}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setErrorDeFecha('')
+          }}
+          required
+          aria-invalid={errorDeFecha ? true : undefined}
+          aria-describedby={errorDeFecha ? idErrorFecha : undefined}
+        />
+        {/* Como los errores de campo de LS154: aparece con el foco ya puesto en el campo, que lo lee por aria-describedby. */}
+        {errorDeFecha && (
+          <p id={idErrorFecha} role="alert" className="nota text-flojo">
+            {errorDeFecha}
+          </p>
+        )}
+      </div>
       <Boton type="submit" disabled={!leido || !fecha || creando}>
         {creando ? T.creando : T.crear}
       </Boton>
