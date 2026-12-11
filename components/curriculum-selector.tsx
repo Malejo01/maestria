@@ -852,7 +852,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   value={carrera}
                   onChange={(e) => setCarrera(e.target.value)}
                   placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-texto placeholder:text-texto-suave text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-texto placeholder:text-texto-suave text-sm focus:border-primary transition"
                 />
               </div>
 
@@ -866,7 +866,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   value={anioCarrera}
                   onChange={(e) => setAnioCarrera(e.target.value)}
                   placeholder="Ej: 1er año, 3er año..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-texto placeholder:text-texto-suave text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-texto placeholder:text-texto-suave text-sm focus:border-primary transition"
                 />
               </div>
 
