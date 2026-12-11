@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
+import { DOCENTE, entrarComo, sqlDeStaging, capturaCompleta } from './ayudas'
 
 /**
  * Ronda Y · Y1 — La salud del sistema y sus alertas. Necesita que Irina sea
@@ -41,7 +41,7 @@ test('Y1 · /admin/salud y las alertas en la campanita del admin', async ({ page
       }, modo)
       for (const ancho of [360, 390, 1280]) {
         await page.setViewportSize({ width: ancho, height: 900 })
-        await page.screenshot({ path: `docs/capturas/ronda-y/y1/salud-${ancho}-${modo}.png`, fullPage: true })
+        await capturaCompleta(page, `docs/capturas/ronda-y/y1/salud-${ancho}-${modo}.png`)
       }
     }
     await page.evaluate(() => {

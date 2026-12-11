@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging } from './ayudas'
+import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
 
@@ -376,11 +376,11 @@ test.describe('BR5 · Mauro mira los números y los links inactivos', () => {
     await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.soloAceptaron(1))).toBeVisible()
     await expect(page.getByText(AGUS)).toBeVisible()
     await expect(page.getByText(OTRA), 'quien no aceptó no aparece por nombre').toHaveCount(0)
-    await page.screenshot({ path: `${DIR}/admin-alumnos-1280.png`, fullPage: true })
+    await capturaCompleta(page, `${DIR}/admin-alumnos-1280.png`)
 
     await page.goto('/admin/opiniones')
     await expect(page.locator('li', { hasText: COMENTARIO })).toContainText(AGUS)
-    await page.screenshot({ path: `${DIR}/admin-opiniones-1280.png`, fullPage: true })
+    await capturaCompleta(page, `${DIR}/admin-opiniones-1280.png`)
   })
 
   test('un link archivado y un slug inventado (390, sin sesión): «Este link ya no está activo»', async ({ browser }) => {

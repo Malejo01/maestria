@@ -13,7 +13,14 @@ import { POST } from './route'
 
 vi.mock('ai', () => ({ generateText: vi.fn() }))
 vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelId: string) => ({ modelId }) }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: vi.fn(),
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/auth-session', () => ({ getSession: vi.fn() }))
 
 const generateTextMock = vi.mocked(generateText)
@@ -130,5 +137,15 @@ describe('POST /api/explain-error — emojis en la salida', () => {
     const data = await respuesta.json()
 
     expect(data.explanation).toBe(CON_EMOJIS)
+  })
+})
+
+describe('POST /api/explain-error — LS259: el cierre de la fila', () => {
+  it('si finish lanza, la fila se marca como fallida una vez y el error sigue su curso', async () => {
+    const finish = vi.fn().mockRejectedValue(new Error('usage roto'))
+    const fail = vi.fn()
+    guardAiCallMock.mockResolvedValue({ ok: true, viewer: { id: 'u1', isGuest: false } as never, actor: 'alumno', finish, fail } as never)
+    await expect(POST(pedido())).rejects.toThrow('usage roto')
+    expect(fail).toHaveBeenCalledTimes(1)
   })
 })

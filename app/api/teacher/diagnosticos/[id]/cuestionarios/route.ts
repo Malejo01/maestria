@@ -8,7 +8,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
-import { esErrorDeParseo, generateQuiz } from '@/lib/quiz-generation'
+import { ErrorTopeDeSalida, esErrorDeParseo, generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
 import { grupoDelDiagnostico, guardarParaAprobar, leerDiagnostico, parametrosDeGeneracion } from '@/lib/diagnostico-server'
@@ -112,7 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcarFalla) await marcarFalla()
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
-      { error: esErrorDeParseo(error) ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario', details: error instanceof Error ? error.message : String(error) },
       { status: 502 },
     )
   }

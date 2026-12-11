@@ -70,7 +70,7 @@ export function SepararTema({
           type="button"
           onClick={proponer}
           disabled={estado === 'buscando'}
-          aria-label={T.botonEtiqueta(tema.name)}
+          aria-label={estado === 'buscando' ? undefined : T.botonEtiqueta(tema.name)}
           className="nota inline-flex min-h-11 items-center gap-1 self-start font-semibold text-accion underline-offset-2 hover:underline disabled:opacity-60"
         >
           {estado === 'buscando' && <Cargando />}

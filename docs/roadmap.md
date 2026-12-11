@@ -1,8 +1,8 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **11 de diciembre de 2026** (loop del 10 y 11/12, con BO, BR y LS170–LS194: arriba; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **11 de diciembre de 2026** (loop del 10 y 11/12, con BO, BR7–BR15 y LS170–LS247: arriba; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 10 y 11/12 (BJ → BN, «Lo que sigue», BO, BR y LS170–LS194) — leer primero
+## 👉 Lo que deja el loop del 10 y 11/12 (BJ → BN, «Lo que sigue», BO, BR y LS170–LS247) — leer primero
 
 Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.com/Malejo01/maestria/pull/480), sin mergear**. Sale de `loop3/integracion`, así que **incluye el loop del 8/12 (#376)**: mergear la #480 deja la #376 sin efecto. El informe general tiene las migraciones **067 → 073**, el gasto (Claude ≈ US$ 3,4 de 20 hasta el 10/12 al mediodía, más ≈ US$ 0,91 desde la noche del 10/12; Gemini 0), las decisiones, los textos para aprobar y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-10.md](informes/loop-2026-12-10.md). Informes por tanda: [BJ](informes/tanda-bj-2026-12-10.md) · [BK](informes/tanda-bk-2026-12-10.md) · [BL](informes/tanda-bl-2026-12-10.md) · [BM](informes/tanda-bm-2026-12-10.md) · [tanda BN](tandas/tanda-bn-2026-12-10.md) · [tanda LS](tandas/tanda-ls-2026-12-10.md) · [tanda BO](tandas/tanda-bo-2026-12-10.md) · [tanda BR](tandas/tanda-br-2026-12-11.md).
 
@@ -42,17 +42,43 @@ Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.c
      - **LS170–LS175 y LS178–LS191**, ya en `loop4`: ficha, planilla y «Esta semana» (LS170); `/practicar` con tokens (LS175) y «Tipos de pregunta» (LS172); los tests de componentes más rápidos sin subir timeouts (LS174, LS174b); las pantallas de BR1 y el selector de tipos en el test del sistema de diseño (LS178, LS179); y el pase de tokens por pantalla: cuestionario y resultados (LS180), Mis materias y revisión de tarea (LS181), modal de explicación y ficha (LS182), materia del alumno (LS183), `/admin/ai-usage` y diálogo de modo (LS184), rótulo de subir programa (LS185), campos de respuesta (LS186), el resto de la tanda (LS188); README de programas compartidos (LS189); teclado estricto de lo público (LS92b); los 14 fallos del e2e completo, 0 bugs de la app (LS142b);
      - **hallazgo de `layer(base)`** (de la revisión de LS180): `app/tokens.css` se importa en `layer(base)`, así que las clases `.cuerpo`, `.cuerpo-s`, `.nota`, `.titulo-*` y `.etiqueta` **pierden contra las utilidades de Tailwind y no hacen nada sobre los primitivos de shadcn** (`Button`, `DialogTitle`, `DialogDescription`, `Badge`, `Textarea`, que traen su `text-*` y su `font-*`). Se corrigió en LS180b–LS184b (los componentes recuperan tamaño y peso; antes los botones habían quedado más chicos y flacos), LS191 sacó 82 etiquetas muertas en 35 archivos, y LS190, LS190b y LS191b dejaron los trinquetes y la guardia de fuente (`tests/clases-sueltas.test.ts`). La causa de fondo y qué hacer con ella es **LS192**, abajo en «Decisiones abiertas».
      - **LS194** · este roadmap al día;
-     - en curso: LS187 (capturas antes/después), LS171 (capturas) y LS191c (ajuste de listas).
-4. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general, más las nuevas:
+     - **LS187 y LS171** · capturas antes/después de los tokens (sin cambio visible) y de los botones apagados; BR7, el recorrido de BR sin IA (53 capturas), ya corrió.
+   - **Del 11/12 a la tarde (LS195–LS225 y BR7–BR15)**, todo en `loop4` salvo lo marcado en curso; el detalle ítem por ítem está en el [informe general](informes/loop-2026-12-10.md), «Día del 11/12, tarde»:
+     - **BR8–BR14** · alumno: la práctica primero, «Compartir con tu profe» en una línea con «Cambiar» y «Dejarlo así», una sola encuesta con el examen vencido, pase sin «hasta tu examen», «Cambiar la fecha» de 44 px (BR8, BR12, BR14). Admin: editor de `/admin/programas` con el link arriba y «Archivar» con confirmación (BR9), lista con «Revisar →», código y WhatsApp (BR11), «Resultado del examen» y mínimo de 3 respuestas (BR10, BR10b);
+     - **accesibilidad** · nombres accesibles que empiezan con lo visible (LS195, LS215), tablas con scroll como `Desplazable` (LS199, LS202), `aria-label` en `ETIQUETAS_ACCESIBLES` (LS201), tarea impresa con `<main>` (LS206) y WCAG 2.5.3 con su guardia de fuente `tests/nombres-visibles.test.ts` (LS217);
+     - **oscuro** · revisión de BR (LS203, [documento](capturas/br-revision-oscuro.md)), botón apagado sobre `superficie-base` (LS204), tilde en la `Opcion` elegida (LS205), flechas del editor (LS220);
+     - **e2e más estables** · recorridos por número y esperas de hidratación (LS207, LS207b, LS209, LS212, LS218, LS218b, LS219, LS219b);
+     - **LS213** · con el examen vencido sale solo la encuesta del examen, no la de la 2.ª práctica.
+   - **Tarde del 11/12 (lote 51 y después)** · el detalle está en el [informe general](informes/loop-2026-12-10.md). El lote 51 entró con el build verificado, pero 173 archivos de test no llegaron a correr (la máquina saturada no arrancó sus workers): la última medición completa es la del lote 49 (8321 verdes) y el lote 52 completa la verificación.
+     - **Mergeado en `loop4` (lote 51):**
+       - **BO3f** · el bug de las cortas, encontrado por BP: sin ninguna marca de la docente la condición daba NULL y «Hoy» salía en 0 con la lista vacía; ahora `COALESCE(..., false)`;
+       - **LS224** · `limpiar-staging` alcanza `stg-bp-`, `stg-ar2-`, `stg-bf2-` y `stg-lsNNN-` y borra programas de prueba, sin tocar al seed ni a ids reales;
+       - **LS217, LS217b, LS217c** · nombres accesibles que empiezan por lo visible, con guardia de fuente;
+       - **LS228** · el 404 sin segundo `main` y el menú «Más» sin el único ícono;
+       - **LS230** · «Revisá y aprobá» a 390: «Volver» solo, título en su línea, progreso junto al guardado.
+     - **En verificación (en su rama, entra en el lote 52):**
+       - **LS229c** · el servidor responde 409 si se manda una tarea `pending_share` y ya no la pasa a «aprobada» al asignar; **LS241** · guardia de fuente que exige esa compuerta en todo `INSERT INTO classroom_assignments`;
+       - **LS226** · «Sí / No» de compartir y puntajes de la encuesta con el tilde de LS205; **LS235, LS236, LS237** · ver la [tanda LS](tandas/tanda-ls-2026-12-10.md); **LS243** · el comentario de `MARCA_VALIDA` en un solo bloque.
+     - **Sin cambios en el repo:** LS232 (`tsc` en 0 errores) y LS233 (auditoría de `NOT`/`<>`/`NOT IN` con NULL: no hay otro caso como BO3f).
+     - **Capturas sin trackear (LS239):** se commitean solo `bj/`, los png y json de `bp/`, `ls58/` y el json de calidad; `af/`, los png de `bk5/` y `tmp-t.ts` quedan para Mauro; los videos no van.
+4. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general, más las nuevas (la lista «Para decidir» de BR está en el [informe de la tanda BR](informes/tanda-br-2026-12-11.md)):
    - CSP a bloqueo (BL6), después de una semana de reportes;
    - **BO1:** el 93 % de las pistas es general; si querés pistas específicas también en opción múltiple, hay que volver a medir con otro chequeo;
    - **BR:** los borradores legales de BO2 y BR3 y los textos de BR2 a BR4 (ver el paso de arriba);
    - **LS192 · tokens tipográficos y capas** ([propuesta](decisiones/tokens-y-capas.md)): hoy los tokens no aplican sobre los primitivos de shadcn y se vive con guardias. **A** dejarlo con guardias (sin cambio visual, pero dos convenciones); **B** mover los tokens a `@layer utilities` (rompe los 412 casos de token + `font-bold`, en 160 archivos: no se recomienda); **C** `extendTailwindMerge` en `lib/utils.ts` para que `twMerge` entienda los tokens y el token reemplace al `text-*` del primitivo (poco código, recomendada). Hay que elegir A o C antes de que alguien vuelva a escribir un token sobre un `Button` o un `DialogTitle`;
+   - **LS197:** 11 tamaños de letra sin token (11, 17, 18 y 27 px): crear tokens o dejarlos;
+   - **LS203:** dos tokens del oscuro, `borde-control` (el borde fuerte da 1,7:1 y se pide 3:1) y subir `--accion` a `#6a8dff` (4,07:1 sobre `superficie-suave`) ([revisión](capturas/br-revision-oscuro.md));
+   - **BR10b:** el mínimo de 3 respuestas se aplica por pregunta (más protector); confirmar o volver al total;
+   - **BR11:** aprobar el texto nuevo del mensaje para WhatsApp que se copia con el link del programa (tabla de BR9 y BR11 en `capturas/br-revision-ux.md`);
+   - **BR12:** si con el examen vencido se esconden el cartel del pase, «Practicá lo que quieras» y el simulacro (hoy solo cambia el texto del pase);
+   - **BR2c:** unificar `compartirDetalle` con `COMPARTIR_PROGRESO.queVe` (texto legal; hay que cambiar las dos a la vez);
    - **BQ1:** conseguir las credenciales `TEST-` de Mercado Pago para el e2e del pago;
+   - **LS231 · «Probarla yo» y Atrás:** «Probarla yo» no cambia la URL y Atrás sale de `/teacher` (es a propósito, el cuestionario es un overlay global). Propuesta: historial dentro de `QuizOverlay`, primero solo con `previewOnly` (vista previa del docente); antes hay que decidir si Atrás en medio de un cuestionario del alumno descarta o pide confirmar;
+   - **LS240 · filas `pending` de `ai_usage_log`:** una llamada a la IA cortada por la plataforma (`maxDuration`) deja su fila en `pending`: cuenta para el cupo 24 h igual que un error, pero **su costo queda sin registrar** y el presupuesto diario se subestima. LS240b y LS246b cierran los caminos que se pueden atrapar; propuesta para lo que no: un barrido que cierre como `error` las `pending` de más de 10 minutos (no cambia el cupo; es un mecanismo nuevo, por eso espera tu OK);
    - las de la sección de abajo del loop del 10/12 (`refetchOnWindowFocus`, `/api/student/classrooms` sin sesión, textos de LS47 y LS58, cambios visuales de LS89, LS93 y LS96, hallazgos de ux-ui, LS118d, LS124a y LS124b).
 5. **Equipo · Lo que sigue:**
-   - **En curso:** BR5 con IA real (prog-a), BP con IA real (las siete personas contra staging; empieza cuando termine BR5; tope Claude USD 2,00 y Gemini 0, gasto por persona en `docs/capturas/bp/gasto.json`), BR7 y LS187;
-   - después: BR6 final (el informe de la tanda BR ya está en borrador), el informe general y la limpieza de staging al cierre, y la decisión de LS192 si Mauro elige C;
+   - **En curso:** BR5 con IA real, BP con IA real (las siete personas contra staging; tope Claude USD 2,00 y Gemini 0, gasto por persona en `docs/capturas/bp/gasto.json`), LS216 (recorrido docente), LS234 (capturas y axe del «Revisá y aprobá», el menú «Más» y el 404), LS240b y la limpieza de staging al cierre;
+   - después: BR6 final (con el gasto de BR5), el informe general al cierre y la decisión de LS192 si Mauro elige C;
    - el resto, en la [tanda LS](tandas/tanda-ls-2026-12-10.md).
 
 ---

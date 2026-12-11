@@ -116,7 +116,7 @@ export function PracticarTema({
   }
 
   return (
-    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => void practicar()}>
+    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTemaSolo(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => void practicar()}>
       {armando && <Cargando />}
       {armando ? T.armando : soloTema ? temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON) : T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON))}
     </Boton>

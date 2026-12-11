@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
-import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AS2 · «Mandarle una tarea» desde la ficha, sobre un servidor simulado. */
@@ -194,5 +194,61 @@ describe('BD4 · con lo leído en el servidor, los botones están desde el prime
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
     expect(llamadas).toHaveLength(0)
+  })
+})
+
+describe('LS229d · el servidor dice que la tarea sigue sin aprobar (409)', () => {
+  const SIN_APROBAR = { error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }
+
+  const responderConSinAprobar = (cuerpo: Record<string, unknown>, estado = 409) => {
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return { ok: false, status: estado, json: async () => cuerpo }
+        return original(url, init)
+      }),
+    )
+  }
+
+  it('muestra el mismo aviso que «Mandar la tarea», con el enlace a «Revisá y aprobá» de esa tarea', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar(SIN_APROBAR)
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    const aviso = await screen.findByText(REVISA_Y_APROBA.faltaAprobar.titulo)
+    expect(aviso).toBeTruthy()
+    expect(screen.getByText(REVISA_Y_APROBA.faltaAprobar.detalle)).toBeTruthy()
+    const enlace = screen.getByRole('link', { name: REVISA_Y_APROBA.titulo })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=1')
+    expect(document.querySelector('[data-falta-aprobar]')).not.toBeNull()
+    // No quedó el formulario ni un error rojo: el aviso lo reemplaza.
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('otro 409 (sin ese código) y otros errores siguen mostrando el error de siempre', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar({ error: 'Ya no tenés lugar.' })
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Ya no tenés lugar.')
+    expect(screen.queryByText(REVISA_Y_APROBA.faltaAprobar.titulo)).toBeNull()
+  })
+
+  it('el aviso no queda pegado: al volver a abrir el diálogo está el formulario', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar(SIN_APROBAR)
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await screen.findByText(REVISA_Y_APROBA.faltaAprobar.titulo)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
+    await screen.findByText('Tarea de Física')
+    expect(screen.queryByText(REVISA_Y_APROBA.faltaAprobar.titulo)).toBeNull()
   })
 })

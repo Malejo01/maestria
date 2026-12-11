@@ -38,7 +38,7 @@ describe('tarjeta de grupo', () => {
 
   it('con el teclado: Tab llega al nombre y Enter abre', async () => {
     dibujar()
-    const enlace = screen.getByRole('link', { name: 'Abrir el grupo Matemática 1 Virtual' })
+    const enlace = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
     expect(enlace.getAttribute('href')).toBe('/teacher/grupos/4')
     enlace.focus()
     await userEvent.keyboard('{Enter}')
@@ -94,7 +94,7 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
     conModalidad(false)
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeNull()
-    const nombre = screen.getByRole('link', { name: 'Abrir el grupo Matemática 1 Virtual' })
+    const nombre = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
     const copiar = screen.getByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })
     expect(nombre.compareDocumentPosition(copiar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

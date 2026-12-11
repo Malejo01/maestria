@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
+import { DOCENTE, entrarComo, sqlDeStaging, capturaCompleta } from './ayudas'
 import { importarMoodleXml } from '../lib/importar-moodle'
 
 /**
@@ -39,7 +39,7 @@ test('W4 · el examen impreso con temas A y B', async ({ page }, info) => {
   expect(textosB).not.toEqual(textosA)
 
   await page.emulateMedia({ media: 'print' })
-  await page.screenshot({ path: `docs/capturas/ronda-w/w4/examen-${info.project.name}.png`, fullPage: true })
+  await capturaCompleta(page, `docs/capturas/ronda-w/w4/examen-${info.project.name}.png`)
   // En papel no sale la barra de la app ni el botón de imprimir.
   await expect(page.getByRole('button', { name: 'Imprimir' })).toBeHidden()
   await sql`DELETE FROM teacher_quizzes WHERE id = ${quiz.id}`

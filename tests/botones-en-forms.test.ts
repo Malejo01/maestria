@@ -6,9 +6,10 @@
  * vendored de `components/ui/` y los tests) y falla si un `<button>` o `<Button>` sin `type` cae entre `<form` y
  * `</form>` del MISMO archivo. Un botón que otro componente dibuja adentro de un form no se ve desde acá.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 export type BotonSuelto = { linea: number; etiqueta: string }
 
@@ -207,7 +208,7 @@ describe('LS111 · botones sin type dentro de un form', () => {
 
   it('ningún <button> ni <Button> sin type cae dentro de un <form> del mismo archivo', () => {
     const hallazgos = archivos.flatMap((ruta) =>
-      botonesSinTypeEnForms(readFileSync(ruta, 'utf8')).map((b) => `${relative(RAIZ, ruta).replace(/\\/g, '/')}:${b.linea}  ${b.etiqueta}`),
+      botonesSinTypeEnForms(leerFuente(ruta, 'utf8')).map((b) => `${relative(RAIZ, ruta).replace(/\\/g, '/')}:${b.linea}  ${b.etiqueta}`),
     )
     expect(hallazgos, `Un botón sin type dentro de un form hace submit. Ponele type="button" (o "submit" si es el envío):\n${hallazgos.join('\n')}`).toEqual([])
   })

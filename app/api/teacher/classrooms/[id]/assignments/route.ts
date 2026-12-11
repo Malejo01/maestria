@@ -5,7 +5,8 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
 import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
 import { bloqueoIndividual } from '@/lib/planes-server'
@@ -107,7 +108,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const quizRows = await sql`
-      SELECT id, teacher_program_id
+      SELECT id, teacher_program_id, status
       FROM teacher_quizzes
       WHERE id = ${teacherQuizId} AND user_id = ${teacher.id}
       LIMIT 1
@@ -120,6 +121,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AM5: un borrador no se asigna: primero «Listo: guardar».
     const freno = await frenoPorBorrador(teacherQuizId, teacher.id)
     if (freno) return freno
+
+    // LS229c · AC2 también del lado del servidor: una tarea sin aprobar no se manda (la pantalla ya la frena; esto es para el
+    // diálogo viejo y para quien llame a la API directo). Nada la pasa a «saved» al asignar: se aprueba en «Revisá y aprobá».
+    if (quizRows[0].status === 'pending_share') {
+      return NextResponse.json({ error: REVISA_Y_APROBA.noSeManda, codigo: CODIGO_SIN_APROBAR }, { status: 409 })
+    }
 
     // An aula hands out one subject; assigning a quiz from a different program
     // would show students topics that aren't in their temario.
@@ -160,8 +167,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         destinatarios.alumnos,
       )
       if (!creada.ok) {
-        const { status, error } = respuestaDelMotivo(creada.motivo)
-        return NextResponse.json({ error }, { status })
+        const { status, error, codigo } = respuestaDelMotivo(creada.motivo)
+        return NextResponse.json({ error, ...(codigo ? { codigo } : {}) }, { status })
       }
       return NextResponse.json({
         assignment: { id: creada.assignmentId, classroom_id: classroomId, teacher_quiz_id: teacherQuizId },
@@ -202,12 +209,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     `
 
     marcarHitoDespues(teacher.id, 'primera_tarea', { deGrupo: classroomId }) // AW1
-
-    // Mark the quiz as shared so the teacher's list stops calling it "pendiente".
-    await sql`
-      UPDATE teacher_quizzes SET status = 'saved', updated_at = NOW()
-      WHERE id = ${teacherQuizId} AND user_id = ${teacher.id} AND status = 'pending_share'
-    `
 
     return NextResponse.json({ assignment: rows[0], assignments: await getClassroomAssignments(classroomId) })
   } catch (error) {

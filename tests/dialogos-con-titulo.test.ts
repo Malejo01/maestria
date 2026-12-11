@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { leerFuente } from './lib/fuente'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -92,6 +92,7 @@ describe('el detector de diálogos sin título', () => {
 const HIJOS_CON_TITULO: Record<string, string[]> = {
   'components/docente/muro-del-tercer-alumno.tsx': ['MuroDelTercerAlumno'],
   'components/docente/pantalla-de-limite.tsx': ['PantallaDeLimite'],
+  'components/share-quiz-dialog.tsx': ['FaltaAprobar'],
 }
 
 describe('los diálogos del repo', () => {
@@ -104,7 +105,7 @@ describe('los diálogos del repo', () => {
     for (const archivo of archivos) {
       let fuente: string
       try {
-        fuente = readFileSync(archivo, 'utf8')
+        fuente = leerFuente(archivo)
       } catch {
         continue // borrado en el árbol de trabajo
       }

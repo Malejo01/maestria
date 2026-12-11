@@ -134,6 +134,20 @@ export async function responderUna(page: Page) {
 }
 
 /**
+ * Diagnóstico o simulacro (devolución al final, sin «Verificar»): elige la primera opción y toca «Siguiente»
+ * («Terminar» en la última). LS207b · El motor remonta toda la pregunta al cambiar de número (`key` en
+ * components/quiz-engine.tsx), así que después de «Siguiente» se espera a que la pregunta vieja se desmonte: sin eso, el
+ * radio de la vuelta siguiente podía caer sobre la pregunta que se iba y el botón de avanzar quedaba esperando 20 s.
+ */
+export async function responderAlFinalUna(page: Page, ultima: boolean) {
+  const primero = page.getByRole('radio').first()
+  await primero.click()
+  const viejo = await primero.elementHandle()
+  await page.getByRole('button', { name: ultima ? 'Terminar' : 'Siguiente', exact: true }).click()
+  if (!ultima && viejo) await page.waitForFunction((el) => !el.isConnected, viejo, { timeout: 20_000 })
+}
+
+/**
  * Entra por el ingreso de desarrollo con el id del usuario, sin pasar por la
  * lista de /sign-in/dev (que muestra sólo doce): para un usuario recién
  * creado en staging (O13).
@@ -182,6 +196,24 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
   }
   await page.evaluate(() => delete document.documentElement.dataset.theme)
   await page.setViewportSize({ width: 1280, height: 800 })
+}
+
+/**
+ * LS218 · Captura de página completa sin la barra inferior del celular en el medio.
+ *
+ * En el celular la barra inferior de la app es `position: fixed`: en una captura `fullPage: true` Playwright agranda el
+ * viewport para toda la altura y la barra queda pintada a la altura del viewport original, tapando contenido (en la
+ * materia abierta tapaba «Sí / No / Dejarlo así»). Es un defecto de la captura, no de la app. Acá la barra pasa a
+ * `static` SOLO durante la captura (queda al final del documento, donde corresponde) y se deshace enseguida.
+ * Con `ancho` de escritorio la barra no existe (`md:hidden`) y no cambia nada.
+ */
+export async function capturaCompleta(page: Page, ruta: string) {
+  const estilo = await page.addStyleTag({ content: 'nav[data-barra-inferior] { position: static !important; }' })
+  try {
+    return await page.screenshot({ path: ruta, fullPage: true })
+  } finally {
+    await estilo.evaluate((el) => (el as Element).remove())
+  }
 }
 
 /**

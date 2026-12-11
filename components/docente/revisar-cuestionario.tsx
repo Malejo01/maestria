@@ -331,7 +331,8 @@ export function RevisarCuestionario({
                       </Boton>
                       <Boton
                         variante="secundario"
-                        aria-label={T.aria.rehacer(item.indice)}
+                        // Mientras rehace, el botón dice «Rehaciendo…»: ese texto visible es su nombre (WCAG 2.5.3).
+                        aria-label={rehaciendo.includes(item.id) ? undefined : T.aria.rehacer(item.indice)}
                         disabled={rehaciendo.includes(item.id)}
                         onClick={() => onRehacer(item.id)}
                       >

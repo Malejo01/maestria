@@ -881,7 +881,7 @@ export const DIAGNOSTICO = {
     unidadesAyuda: 'Abrí cada unidad para destildar los temas que todavía no vieron.',
     temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${total} temas`),
     hastaEsteTema: 'Hasta este tema',
-    hastaEsteTemaAria: (tema: string) => `Hasta ${tema}: tildar lo anterior y destildar lo que sigue`,
+    hastaEsteTemaAria: (tema: string) => `Hasta este tema: ${tema}. Tildar lo anterior y destildar lo que sigue`,
     tituloPropio: 'Título (opcional)',
     tituloEjemplo: 'Por ejemplo: Práctica parcial',
     tituloAyuda: {
@@ -1376,6 +1376,8 @@ export const REVISA_Y_APROBA = {
     titulo: 'Antes de mandarla, revisala',
     detalle: 'Nada le llega a tu alumno sin tu OK. Revisá las preguntas y aprobalas; después la mandás.',
   },
+  /** LS229c · Lo que dice el servidor si le llega a asignar algo sin aprobar (la pantalla ya lo frena antes). */
+  noSeManda: 'Antes de mandarla, revisala y aprobala.',
   revisarParaMandar: 'Revisá y aprobá para mandar',
   editadas: (n: number) => (n === 1 ? '1 editada' : `${n} editadas`),
 } as const
@@ -1597,7 +1599,7 @@ export const MIS_GRUPOS = {
     },
   },
   /** M3: abrir la página del grupo tocando la tarjeta. */
-  abrir: (grupo: string) => `Abrir el grupo ${grupo}`,
+  abrir: (grupo: string) => `${grupo}: abrir el grupo`,
   diagnosticoAgosto: {
     titulo: 'Diagnóstico del 10 de agosto',
     detalle: 'Qué nivelar antes de avanzar, por unidad y con los pisos de azar a la vista',
@@ -1939,7 +1941,7 @@ export const PAGINA_DEL_GRUPO = {
       debajo: (nota: number, n: number) => `Debajo de ${nota} (${n})`,
       flojos: (n: number) => `Con temas flojos (${n})`,
     },
-    ordenarPor: (columna: string) => `Ordenar por ${columna}`,
+    ordenarPor: (columna: string) => `${columna}: ordenar`,
     acciones: 'Acciones',
     ningunoCoincide: 'Nadie coincide con la búsqueda o el filtro.',
     mostrando: (n: number, total: number) => (n === total ? '' : `Mostrando ${n} de ${total}.`),
@@ -2242,6 +2244,8 @@ export const MIS_TAREAS_ALUMNO = {
     /** LS10 · La misma bajada en /aulas y en /practicar. */
     practicarDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     practicarTema: (tema: string) => `Practicar ${tema}`,
+    /** LS217b · Con el botón mostrando solo el tema, el nombre accesible empieza por ese texto. */
+    practicarTemaSolo: (tema: string) => `${tema}: practicar`,
     cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
@@ -2587,7 +2591,7 @@ export const PRECIOS = {
   nombreNivel: (nivel: number) => (nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`),
   alumnos: (cupo: number) => `Hasta ${cupo} alumnos`,
   pagar: (tipo: 'mensual' | 'pase', nivel: string, monto: string) =>
-    `Pagar ${tipo === 'mensual' ? 'un mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
+    `Pagar ${tipo === 'mensual' ? 'el mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
   /** Con sesión de docente: empieza con el texto visible del botón («Elegir este plan»). */
   elegirEstePlan: (nivel: string, monto: string) => `Elegir este plan: un mes de ${nivel}, ${monto}`,
   notas: (cupoGratis: number, cupoBloque: number) => [
@@ -2731,8 +2735,12 @@ export const ADMIN = {
   /** LS195 · Empieza con el texto visible del botón («Admin»). */
   botonEtiqueta: 'Admin: panel de administrador',
   titulo: 'Panel de administrador',
+  /** LS215 · Nombre del enlace del logo: empieza con lo que se ve («MaestrIA»), WCAG 2.5.3. */
+  logoEtiqueta: 'MaestrIA: panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
+  /** BR11 · Indicio de la flecha de las pestañas del celular cuando hay más secciones a la derecha. */
+  hayMasSecciones: 'Hay más secciones a la derecha',
   volverALaApp: 'Volver a la app',
   secciones: {
     inicio: 'Inicio',
@@ -2758,7 +2766,7 @@ export const ADMIN = {
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
-    opiniones: 'Lo que opinan los alumnos de «Me preparo solo»',
+    opiniones: 'Lo que opinan los alumnos que se preparan por su cuenta',
     reportes: (n: number) => (n === 0 ? 'Ninguno nuevo' : n === 1 ? '1 nuevo' : `${n} nuevos`),
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
@@ -3292,7 +3300,7 @@ export const PAGAR = {
 /** BR1 · /admin/programas: cargar, revisar y publicar programas para compartir con un link. */
 export const PROGRAMAS_ADMIN = {
   titulo: 'Programas',
-  detalle: 'Subí el programa de una materia, revisalo y publicalo: te queda un link para pasar por WhatsApp. Cada alumno recibe su propia copia.',
+  detalle: 'Subí el programa de una materia, revisalo y publicalo: te queda un link para pasar por WhatsApp. Cada alumno recibe su propia copia del temario.',
   faltaMigracion: 'Falta correr la migración 071 en esta base.',
   noSePudo: 'No se pudieron leer los programas.',
   estados: { borrador: 'Borrador', publicado: 'Publicado', archivado: 'Archivado' },
@@ -3303,6 +3311,9 @@ export const PROGRAMAS_ADMIN = {
     boton: 'Leer programas',
     leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
     sinArchivos: 'Elegí al menos un archivo.',
+    /** BR11 · El selector del sistema (en vez del input nativo, que sale en el idioma del navegador). */
+    elegir: 'Elegir archivos',
+    ningunoElegido: 'Todavía no elegiste ningún archivo.',
     fallo: (archivo: string, motivo: string) => `${archivo}: ${motivo}`,
     resumen: (ok: number, mal: number) =>
       mal === 0
@@ -3315,6 +3326,9 @@ export const PROGRAMAS_ADMIN = {
     titulo: 'Programas cargados',
     vacia: 'Todavía no cargaste ningún programa.',
     abrir: 'Revisar',
+    /** BR11 · «5 alumnos entraron», solo para los publicados (y archivados con alumnos). */
+    alumnos: (n: number) => (n === 1 ? '1 alumno entró' : `${n} alumnos entraron`),
+    sinAlumnos: 'Todavía no entró nadie',
     temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
     sinCarrera: 'Sin carrera',
@@ -3322,7 +3336,7 @@ export const PROGRAMAS_ADMIN = {
   },
   editor: {
     volver: 'Volver a Programas',
-    alumnosYNumeros: 'Alumnos y números',
+    alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
     carrera: 'Carrera o profesorado',
@@ -3363,6 +3377,14 @@ export const PROGRAMAS_ADMIN = {
     publicar: 'Publicar',
     publicarDeNuevo: 'Publicar de nuevo',
     archivar: 'Archivar',
+    /** BR9 · El aviso bajo «Guardar cambios» con el programa publicado, y el diálogo de «Archivar». Salen de BR2: la materia del alumno es una copia. */
+    guardarPublicado: 'Los alumnos que ya entraron conservan su copia del temario. Los cambios valen para quienes entren desde ahora.',
+    archivarTitulo: '¿Archivar este programa?',
+    archivarDetalle:
+      'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
+    archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
+    archivarCancelar: 'Cancelar',
+    archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
     archivado: 'Archivado. El link muestra «Este link ya no está activo».',
   },
@@ -3370,7 +3392,20 @@ export const PROGRAMAS_ADMIN = {
     titulo: 'Link para compartir',
     detalle: 'Si le sumás un código, el alumno entra con su descuento ya aplicado.',
     codigo: 'Código de descuento (opcional)',
-    codigoAyuda: 'Letras, números y guiones. Si no es válido, no se suma al link.',
+    codigoAyuda: 'Letras, números y guiones. Si el formato no es válido, no se suma al link.',
+    /** BR11 · La línea de estado al escribir el código. */
+    codigoVer: 'Ver los códigos',
+    codigoEstado: {
+      formato: 'Ese código no tiene un formato válido: el link va sin descuento.',
+      ok: (porcentaje: number, meses: number | null, quedan: number) =>
+        `Código válido: ${porcentaje} % ${meses === null ? 'sin límite de tiempo' : `por ${meses} ${meses === 1 ? 'mes' : 'meses'}`}. ${quedan === 1 ? 'Queda 1 uso' : `Quedan ${quedan} usos`}.`,
+      no_existe: 'Ese código no está entre los códigos de descuento: el alumno no tendría descuento.',
+      inactivo: 'Ese código está desactivado: el alumno no tendría descuento.',
+      vencido: 'Ese código venció: el alumno no tendría descuento.',
+      agotado: 'Ese código ya se usó todas las veces que se podía: el alumno no tendría descuento.',
+      no_aplica: 'Ese código no vale para el pase del alumno: no tendría descuento.',
+      se_termino: 'Ese código ya no da descuento: el alumno no tendría descuento.',
+    },
     link: 'Link',
     copiarLink: 'Copiar link',
     copiarMensaje: 'Copiar mensaje para WhatsApp',
@@ -3399,7 +3434,7 @@ export const PROGRAMAS_ADMIN = {
   },
   /** El texto que Mauro pega en WhatsApp. */
   mensajeWhatsApp: (nombre: string, link: string) =>
-    `Hola. Para preparar ${nombre} armé esto en MaestrIA: practicás con el temario de la materia, sin nota y a tu ritmo. Entrá con tu cuenta de Google desde acá: ${link}`,
+    `Hola. Armé el temario de ${nombre} en MaestrIA para que practiques: sin nota y a tu ritmo. Empezás gratis. Entrá con tu cuenta de Google desde acá: ${link}`,
 } as const
 
 /** Ronda T · C1: /admin/codigos. */
@@ -3453,7 +3488,7 @@ export const AREA_DE_LA_MATERIA = {
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar de materia',
-  cambiarArea: 'Cambiar el tipo de materia',
+  cambiarArea: 'Cambiar de materia (elegí el tipo)',
   elegirArea: '¿De qué tipo es esta materia?',
   /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
   complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },
@@ -3463,7 +3498,7 @@ export const AREA_DE_LA_MATERIA = {
     conceptual: 'Se evalúa con conceptos y casos, sin cuentas',
     mixto: 'Conceptos y algo de cálculo',
   },
-  cambiarCaracter: (unidad: string, actual: string) => `${unidad}: ${actual}. Cambiar cómo se evalúa`,
+  cambiarCaracter: (unidad: string, actual: string) => `${actual}: ${unidad}. Cambiar cómo se evalúa`,
   elegirCaracter: 'Cómo se evalúa esta unidad',
   guardado: 'Listo, lo cambiamos.',
   noSeGuardo: 'No se pudo guardar. Probá de nuevo.',
@@ -5565,7 +5600,7 @@ export const EMBUDO_HITOS = {
       noEstaba: 'Ese gasto ya no estaba cargado.',
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
-      confirmarEtiqueta: (semana: string, canal: string) => `Confirmar: quitar el gasto de ${canal}, semana del ${semana}`,
+      confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',
@@ -5912,7 +5947,7 @@ export const ENCUESTA = {
 /** BR4 · /admin/opiniones. */
 export const OPINIONES_ADMIN = {
   titulo: 'Opiniones',
-  detalle: 'Lo que contestan los alumnos de «Me preparo solo». El nombre solo aparece si el alumno aceptó compartir.',
+  detalle: 'Lo que contestan los alumnos que se preparan por su cuenta. El nombre solo aparece si el alumno aceptó compartir.',
   faltaMigracion: 'Falta correr la migración 072 para ver las opiniones.',
   noSePudo: 'No se pudieron leer las opiniones.',
   ninguna: 'Todavía no hay opiniones.',

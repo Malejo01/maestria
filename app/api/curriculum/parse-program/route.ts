@@ -126,6 +126,8 @@ export async function POST(req: Request) {
       operation: 'parse_program',
       uso: 'leer_programa',
     })
+    // LS240b: la fila que reservó el guard no se queda «pending» (idempotente: no pisa un cierre ya hecho).
+    await guard.fail()
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(

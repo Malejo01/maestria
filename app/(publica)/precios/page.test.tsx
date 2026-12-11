@@ -120,7 +120,7 @@ describe('/precios', () => {
     expect(links).toHaveLength(3)
     // C2: lleva al resumen del pago (con el código); ahí está el link fijo si no hay Checkout Pro.
     for (const link of links) expect(link.getAttribute('href')).toBe('/precios/pagar?plan=particular&forma=pase&cantidad=1')
-    expect(screen.queryAllByRole('link', { name: /Pagar un mes/ })).toHaveLength(0)
+    expect(screen.queryAllByRole('link', { name: /Pagar el mes/ })).toHaveLength(0)
     expect(screen.queryAllByRole('link', { name: /de 2 bloques/ })).toHaveLength(0)
   })
 
@@ -180,7 +180,7 @@ describe('/precios · C2: con Checkout Pro, todos los montos llevan al resumen d
   it('con MERCADOPAGO_ACCESS_TOKEN, también los que no tienen link fijo', async () => {
     vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token')
     await particular()
-    expect(screen.getAllByRole('link', { name: /Pagar un mes de 2 bloques/ })[0].getAttribute('href')).toBe('/precios/pagar?plan=particular&forma=mensual&cantidad=2')
+    expect(screen.getAllByRole('link', { name: /Pagar el mes de 2 bloques/ })[0].getAttribute('href')).toBe('/precios/pagar?plan=particular&forma=mensual&cantidad=2')
   })
 })
 
@@ -206,7 +206,7 @@ describe('/precios · AG7: con sesión de docente se puede pasar a pago', () => 
     docente()
     resumenDelPlan.mockResolvedValue({ estado: 'gratis', tipo: 'particular' })
     await sinParametros()
-    expect(within(oferta()).queryByRole('link', { name: /Elegir este plan|Pagar un mes/ })).toBeNull()
+    expect(within(oferta()).queryByRole('link', { name: /Elegir este plan|Pagar el mes/ })).toBeNull()
     const contacto = within(oferta()).getByRole('link', { name: 'Escribinos para pasar a pago' })
     expect(contacto.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5491155555555\?text=/)
     expect(screen.queryByRole('link', { name: 'Empezar gratis' })).toBeNull()
@@ -235,7 +235,7 @@ describe('/precios · AG7: con sesión de docente se puede pasar a pago', () => 
     vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'token-de-prueba')
     await sinParametros()
     expect(screen.getByRole('link', { name: 'Empezar gratis' }).getAttribute('href')).toBe('/sign-in?rol=docente')
-    expect(within(oferta()).getByRole('link', { name: /Pagar un mes/ }).textContent).toBe('Pagar el mes')
+    expect(within(oferta()).getByRole('link', { name: /Pagar el mes/ }).textContent).toBe('Pagar el mes')
     expect(screen.queryByText('Elegir este plan')).toBeNull()
     expect(screen.queryByText(/Escribinos para pasar a pago/)).toBeNull()
   })

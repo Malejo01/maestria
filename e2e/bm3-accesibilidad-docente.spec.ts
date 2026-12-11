@@ -35,11 +35,26 @@ const hallazgos: Hallazgo[] = []
 
 async function auditar(page: Page, pantalla: string): Promise<number> {
   const ancho = page.viewportSize()?.width ?? 0
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa'])
-    // El botón de Next en desarrollo no es parte de la app.
-    .exclude('nextjs-portal')
-    .analyze()
+  // LS200: en desarrollo la página puede recargarse sola (compilación en frío, refresco del router) justo mientras axe
+  // la analiza: «Execution context was destroyed». Se espera a que se asiente y se mide de nuevo, hasta tres veces.
+  let violations: Awaited<ReturnType<AxeBuilder['analyze']>>['violations'] = []
+  for (let intento = 1; intento <= 3; intento++) {
+    try {
+      violations = (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa'])
+          // El botón de Next en desarrollo no es parte de la app.
+          .exclude('nextjs-portal')
+          .analyze()
+      ).violations
+      break
+    } catch (error) {
+      const navegando = /Execution context was destroyed|navigation/i.test(String(error instanceof Error ? error.message : error))
+      if (!navegando || intento === 3) throw error
+      await page.waitForLoadState('load').catch(() => undefined)
+      await page.waitForTimeout(1000)
+    }
+  }
   const detalle = (v: (typeof violations)[number]) => `${v.impact} · ${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} → ${n.html.slice(0, 120)}`).slice(0, 4).join(' | ')}`
   for (const v of violations) {
     hallazgos.push({ pantalla, ancho, impacto: String(v.impact), regla: v.id, nodos: v.nodes.map((n) => `${n.target.join(' ')} → ${n.html.slice(0, 100)}`).slice(0, 5) })
@@ -241,7 +256,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
-    // LS11: el detalle de la materia (donde viven «Cambiar el tipo de materia» y el chip de carácter de cada unidad) y el diálogo de mandar la tarea (con «Exportar a Moodle»).
+    // LS11: el detalle de la materia (donde viven «Cambiar de materia (elegí el tipo)» y el chip de carácter de cada unidad) y el diálogo de mandar la tarea (con «Exportar a Moodle»).
     const abrirMenuDelDetalle = (nombre: RegExp | string) => async (p: Page) => {
       await p.getByRole('button', { name: new RegExp(`^Ver el detalle de ${MATERIA}`) }).first().click()
       await expect(p.getByRole('dialog')).toBeVisible()
@@ -250,7 +265,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
-    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar el tipo de materia» abierto', abrirMenuDelDetalle('Cambiar el tipo de materia'))
+    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar de materia» abierto', abrirMenuDelDetalle('Cambiar de materia (elegí el tipo)'))
     await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú del chip de carácter abierto', abrirMenuDelDetalle(/Cambiar cómo se evalúa$/))
     await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Mandar la tarea · menú «Exportar a Moodle» abierto', async (p) => {
       await p.getByRole('button', { name: /^Mandar a / }).first().click()

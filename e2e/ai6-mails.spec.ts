@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { firmarBaja } from '../lib/email/baja'
 import { armarMail, type DatosDeMail } from '../lib/email/plantillas'
 import { MAILS_DOCENTE } from '../lib/textos'
-import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, capturaCompleta } from './ayudas'
 
 /**
  * BORRADOR · Tanda AI · AI6 — Los mails al docente, de punta a punta en staging.
@@ -113,7 +113,7 @@ async function capturarMail(page: Page, tipo: DatosDeMail['tipo']) {
   expect(await page.locator('img').count(), `${tipo}: no lleva imágenes`).toBe(0)
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 900 })
-    await page.screenshot({ path: `${DIR}/${tipo}-${ancho}.png`, fullPage: true })
+    await capturaCompleta(page, `${DIR}/${tipo}-${ancho}.png`)
   }
 }
 
@@ -250,12 +250,12 @@ test('5 · la baja desde el link (con clic de confirmación, sin sesión) apaga 
   await pagina.goto(`${CONFIG.baja.rutaPublica}?t=${encodeURIComponent(t)}`)
   // Abrir el link NO aplica la baja: pregunta y espera la confirmación.
   await expect(pagina.getByText(MAILS_DOCENTE.baja.pregunta('practico'))).toBeVisible({ timeout: 30_000 })
-  await pagina.screenshot({ path: `${DIR}/baja-pregunta-390.png`, fullPage: true })
+  await capturaCompleta(pagina, `${DIR}/baja-pregunta-390.png`)
   const prefsAntes = (await sql`SELECT practico FROM mails_preferencias WHERE user_id = ${ID}`) as { practico: boolean }[]
   expect(prefsAntes[0]?.practico ?? true, 'sólo abrir el link no da de baja').toBe(true)
   await pagina.getByRole('button', { name: MAILS_DOCENTE.baja.darmeDeBaja }).click()
   await expect(pagina.getByText(MAILS_DOCENTE.baja.listoDe('practico'))).toBeVisible({ timeout: 30_000 })
-  await pagina.screenshot({ path: `${DIR}/baja-listo-390.png`, fullPage: true })
+  await capturaCompleta(pagina, `${DIR}/baja-listo-390.png`)
   // Un link inválido no rompe: dice que venció y ofrece entrar a la cuenta.
   await pagina.goto(`${CONFIG.baja.rutaPublica}?t=basura`)
   await expect(pagina.getByText(MAILS_DOCENTE.baja.linkVencido)).toBeVisible()

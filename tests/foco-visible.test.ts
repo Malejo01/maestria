@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 /**
  * LS137 · Quien navega con teclado tiene que ver dónde está el foco. `globals.css` ya da a TODO `:focus-visible` el anillo del
@@ -146,7 +147,7 @@ describe('LS137 · todo `outline-none` de un elemento enfocable lleva su reempla
   })
 
   const hallazgos = archivos.flatMap((ruta) =>
-    elementosSinAnillo(readFileSync(join(RAIZ, ruta), 'utf8')).map((h) => ({ ruta, ...h })),
+    elementosSinAnillo(leerFuente(join(RAIZ, ruta), 'utf8')).map((h) => ({ ruta, ...h })),
   )
 
   it('ningún elemento nuevo pierde el anillo de foco', () => {

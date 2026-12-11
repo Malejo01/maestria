@@ -1,24 +1,27 @@
 'use client'
 
 import { useId, useState } from 'react'
+import Link from 'next/link'
 import { Copy, MessageCircle } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
-import { linkDelPrograma, mensajeParaWhatsApp } from '@/lib/programas-compartidos'
+import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
+import { estadoDelCodigoDelLink, linkDelPrograma, mensajeParaWhatsApp } from '@/lib/programas-compartidos'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
 /**
  * BR1 · El link de un programa publicado, con un campo para sumarle `&codigo=` y los botones de copiar
  * (el link solo, o el mensaje listo para WhatsApp). La región de estado está siempre montada.
  */
-export function CompartirPrograma({ slug, nombre, base }: { slug: string; nombre: string; base: string }) {
+export function CompartirPrograma({ slug, nombre, base, codigos = null }: { slug: string; nombre: string; base: string; codigos?: CodigoDeDescuento[] | null }) {
   const idCodigo = useId()
   const idAyuda = useId()
   const [codigo, setCodigo] = useState('')
   const [aviso, setAviso] = useState('')
   const apagarAviso = useAvisoTemporal(2500)
   const link = linkDelPrograma(base, slug, codigo)
+  const estadoDelCodigo = estadoDelCodigoDelLink(codigo, codigos, new Date())
 
   async function copiar(texto: string) {
     try {
@@ -52,6 +55,18 @@ export function CompartirPrograma({ slug, nombre, base }: { slug: string; nombre
         <p id={idAyuda} className="nota text-texto-suave">
           {T.compartir.codigoAyuda}
         </p>
+        {/* Siempre montada: la línea aparece y cambia mientras se escribe. */}
+        <p
+          role="status"
+          aria-live="polite"
+          className={`cuerpo-s ${estadoDelCodigo?.tipo === 'aviso' ? 'font-semibold text-flojo' : 'text-texto-suave'}`}
+          data-estado-del-codigo={estadoDelCodigo?.tipo ?? ''}
+        >
+          {estadoDelCodigo?.texto ?? ''}
+        </p>
+        <Link href="/admin/codigos" className="nota inline-flex min-h-11 items-center font-semibold text-accion hover:underline">
+          {T.compartir.codigoVer}
+        </Link>
       </div>
       <p className="nota font-semibold text-texto">{T.compartir.link}</p>
       <p className="cuerpo-s break-all rounded-md bg-superficie-base p-3 text-texto" data-link-del-programa>

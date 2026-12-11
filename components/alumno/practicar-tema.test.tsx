@@ -29,9 +29,9 @@ describe('AK2 · «Practicar [tema]»', () => {
     expect(screen.getByRole('button', { name: T.practicarTema(tema.name) })).toBeTruthy()
   })
 
-  it('LS4 · con soloTema el botón muestra el tema pero su nombre accesible sigue diciendo «Practicar»', () => {
+  it('LS4 · con soloTema el botón muestra el tema y su nombre accesible empieza por ese texto y dice «practicar» (LS217b)', () => {
     render(<PracticarTema classroom={grupo} tema={tema} soloTema />)
-    const boton = screen.getByRole('button', { name: T.practicarTema(tema.name) })
+    const boton = screen.getByRole('button', { name: T.practicarTemaSolo(tema.name) })
     expect(boton.textContent).toBe(tema.name)
   })
 

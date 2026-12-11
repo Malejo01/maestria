@@ -83,3 +83,12 @@ describe('BK6 · CambiarNombre con la sesión vencida', () => {
     window.removeEventListener('maestria:sesion-vencida', avisos)
   })
 })
+
+describe('BR14 · «Cambiar el nombre» se toca bien', () => {
+  it('mide 44 px como mínimo de alto y de ancho', () => {
+    render(<CambiarNombre id={7} nombre="Análisis" alCambiar={() => {}} />)
+    const boton = screen.getByRole('button', { name: /Cambiar el nombre/ })
+    expect(boton.className).toMatch(/\bmin-h-11\b/)
+    expect(boton.className).toMatch(/\bmin-w-11\b/)
+  })
+})

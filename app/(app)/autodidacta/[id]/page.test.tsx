@@ -223,6 +223,28 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(despues(bloque, compartir)).toBe(true)
   })
 
+  it('LS213 · con el examen vencido se pide la encuesta del examen y NO la de la 2.ª práctica (una sola, no dos apiladas)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('encuesta-post_examen')
+    expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
+  })
+
+  it('LS213 · antes del examen sigue pidiendo la de la 2.ª práctica', async () => {
+    const manana = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: manana } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByTestId('encuesta-segunda_practica')).toBeTruthy()
+    expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
+  })
+
+  it('LS213b · sin fecha de examen (`dias` null) sale la encuesta de la 2.ª práctica y no la del examen', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: null } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByTestId('encuesta-segunda_practica')).toBeTruthy()
+    expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
+  })
+
   it('BR12 · la tarjeta del pase no se esconde con el examen vencido, y le avisa al pase para que no diga «hasta tu examen»', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
     const { container } = render(<MateriaAutodidactaPage />)
@@ -237,6 +259,16 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     await screen.findByTestId('compartir')
     expect(container.querySelector('[data-pase]')).toBeTruthy()
     expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
+  })
+
+  it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 16 px a lo ancho y 8 px si bajan de renglón', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    const fila = container.querySelector('[data-cambiar-de-la-materia]') as HTMLElement
+    expect(fila.className).toMatch(/\bgap-x-4\b/)
+    expect(fila.className).toMatch(/\bgap-y-2\b/)
+    expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
   })
 
   it('antes del examen no hay bloque post-examen', async () => {

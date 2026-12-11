@@ -35,6 +35,9 @@ describe('AS2 · el motivo se traduce a estado y texto', () => {
     expect(respuestaDelMotivo('yaAsignada').status).toBe(409)
     expect(respuestaDelMotivo('sin052').status).toBe(409)
   })
+  it('LS229c · sin aprobar: 409 con el texto y el código que usa la pantalla', () => {
+    expect(respuestaDelMotivo('sinAprobar')).toEqual({ status: 409, error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' })
+  })
   it('grupo ajeno: 404', () => {
     expect(respuestaDelMotivo('grupoAjeno').status).toBe(404)
   })

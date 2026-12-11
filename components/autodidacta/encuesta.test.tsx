@@ -31,6 +31,22 @@ describe('Encuesta (BR4)', () => {
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
+  it('LS226 · el puntaje y la recomendación elegidos llevan el tilde; los demás no', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" />)
+    await screen.findByRole('heading', { name: '¿Te sirvieron estas prácticas?' })
+    const marca = (nombre: string) => screen.getByRole('button', { name: nombre }).querySelector('[data-opcion-elegida]')
+    expect(marca('4 de 5')).toBeNull()
+    expect(marca('Tal vez')?.getAttribute('data-opcion-elegida')).toBe('false')
+    await userEvent.click(screen.getByRole('button', { name: '4 de 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tal vez' }))
+    expect(marca('4 de 5')?.getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca('4 de 5')?.getAttribute('aria-hidden')).toBe('true')
+    expect(marca('3 de 5')).toBeNull()
+    expect(marca('Tal vez')?.getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca('Sí')?.getAttribute('data-opcion-elegida')).toBe('false')
+    expect(screen.getByRole('button', { name: '4 de 5' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('2.ª práctica: 1 a 5, comentario y recomendaría; «Enviar» espera el puntaje', async () => {
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     expect(await screen.findByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
@@ -97,5 +113,20 @@ describe('Encuesta (BR4b)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
     expect(screen.getByRole('heading', { name: '¿MaestrIA te ayudó a prepararte?' })).toBeTruthy()
+  })
+})
+
+describe('Encuesta · BR14 · accesibilidad del puntaje', () => {
+  it('el grupo de 1 a 5 se llama con la pregunta y la escala, y cada botón se lee «N de 5»', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" />)
+    const grupo = await screen.findByRole('group', { name: /¿Te sirvieron estas prácticas\? 1 = poco · 5 = mucho/ })
+    for (const n of [1, 2, 3, 4, 5]) {
+      const boton = screen.getByRole('button', { name: `${n} de 5` })
+      expect(grupo.contains(boton)).toBe(true)
+    }
+  })
+  it('después del examen el grupo se llama con la pregunta del examen', async () => {
+    render(<Encuesta materiaId={7} momento="post_examen" />)
+    expect(await screen.findByRole('group', { name: /¿MaestrIA te ayudó a prepararte\? 1 = poco · 5 = mucho/ })).toBeTruthy()
   })
 })

@@ -72,6 +72,8 @@ for (const ancho of [360, 390]) {
 
     // Responder: aparece "Siguiente" (y la explicación hace crecer la barra).
     for (let i = 1; i <= 2; i++) {
+      // LS207b: el motor remonta la pregunta al avanzar; se espera a que sea la que toca antes de buscar su campo.
+      await expect(page.getByText(new RegExp(`^${i}/2$`))).toBeVisible()
       const radio = page.getByRole('radio').first()
       if (await radio.isVisible().catch(() => false)) await radio.click()
       else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')

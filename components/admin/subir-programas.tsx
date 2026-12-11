@@ -24,6 +24,7 @@ export function SubirProgramas() {
   const [leyendo, setLeyendo] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [fallos, setFallos] = useState<string[]>([])
+  const [nombres, setNombres] = useState<string[]>([])
 
   async function subir(evento: FormEvent) {
     evento.preventDefault()
@@ -54,24 +55,37 @@ export function SubirProgramas() {
     setFallos(malos)
     setMensaje(T.subir.resumen(ok, malos.length))
     if (entrada.current) entrada.current.value = ''
+    setNombres([])
     router.refresh()
   }
 
   return (
     <form onSubmit={subir} className="space-y-3">
       <div className="space-y-1">
-        <label htmlFor={idEntrada} className="nota block font-semibold text-texto">
+        <p id={`${idEntrada}-etiqueta`} className="nota block font-semibold text-texto">
           {T.subir.etiqueta}
-        </label>
-        <input
-          ref={entrada}
-          id={idEntrada}
-          type="file"
-          multiple
-          accept={ACEPTA_PROGRAMA}
-          disabled={leyendo}
-          className="cuerpo-s block min-h-11 w-full max-w-xl rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 py-2 text-texto"
-        />
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* El selector nativo sale en el idioma del navegador: el input queda accesible pero fuera de la vista y el botón es su label. */}
+          <label className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+            {T.subir.elegir}
+            <input
+              ref={entrada}
+              id={idEntrada}
+              className="sr-only"
+              type="file"
+              multiple
+              accept={ACEPTA_PROGRAMA}
+              disabled={leyendo}
+              aria-labelledby={`${idEntrada}-etiqueta`}
+              aria-describedby={`${idEntrada}-nombres`}
+              onChange={(e) => setNombres(Array.from(e.target.files ?? []).map((f) => f.name))}
+            />
+          </label>
+          <span id={`${idEntrada}-nombres`} className="nota min-w-0 text-texto-suave" data-archivos-elegidos>
+            {nombres.length === 0 ? T.subir.ningunoElegido : nombres.join(', ')}
+          </span>
+        </div>
       </div>
       <Boton type="submit" disabled={leyendo}>
         {T.subir.boton}

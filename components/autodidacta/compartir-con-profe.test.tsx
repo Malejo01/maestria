@@ -30,6 +30,18 @@ describe('CompartirConProfe (BR3)', () => {
     expect(screen.getByText(/No ve tus respuestas/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sí' }).getAttribute('aria-pressed')).toBe('true')
   })
+  it('LS226 · lo elegido tiene el tilde (no solo el relleno) y el otro lo tiene sin mostrar, así el ancho no cambia', async () => {
+    render(<CompartirConProfe materiaId={7} />)
+    const si = await screen.findByRole('button', { name: 'Sí' })
+    const no = screen.getByRole('button', { name: 'No' })
+    const marca = (b: HTMLElement) => b.querySelector('[data-opcion-elegida]') as Element
+    expect(marca(si).getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca(si).getAttribute('aria-hidden')).toBe('true')
+    expect(marca(no).getAttribute('data-opcion-elegida')).toBe('false')
+    expect(marca(no).getAttribute('class')).toContain('invisible')
+    expect(si.getAttribute('aria-pressed')).toBe('true')
+    expect(no.getAttribute('aria-pressed')).toBe('false')
+  })
   it('«No» retira el consentimiento y lo anuncia', async () => {
     render(<CompartirConProfe materiaId={7} />)
     await userEvent.click(await screen.findByRole('button', { name: 'No' }))
@@ -138,6 +150,16 @@ describe('CompartirConProfe (BR3)', () => {
       const cambiar = await screen.findByRole('button', { name: 'Cambiar' })
       expect(cambiar.hasAttribute('aria-controls')).toBe(false)
     })
+    it('LS213 · «Dejarlo así» va en su propia fila, debajo de Sí y No (no es una tercera opción)', async () => {
+      yaContesto(true)
+      render(<CompartirConProfe materiaId={7} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+      const dejar = screen.getByRole('button', { name: 'Dejarlo así' })
+      expect(dejar.closest('[role="group"]')).toBeNull()
+      const grupo = screen.getByRole('group', { name: /sí o no/i })
+      expect(Boolean(grupo.compareDocumentPosition(dejar) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    })
+
     it('quien nunca contestó no ve «Dejarlo así» (no hay línea a la que volver)', async () => {
       pedirJson.mockImplementation(async () => ({ data: { deProgramaCompartido: true, compartir: false, respondio: false } }))
       render(<CompartirConProfe materiaId={7} />)

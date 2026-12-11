@@ -143,8 +143,54 @@ Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, 
 - Siguen sin hacerse: los demás ítems de esta revisión.
 
 **Para confirmar con quien conoce el código** (lo que queda abierto):
-- Qué pasa con los alumnos que ya copiaron cuando se edita o archiva un programa (ítem 15).
+- ~~Qué pasa con los alumnos que ya copiaron al editar o archivar un programa (ítem 15).~~ **Confirmado en el código (BR9).** La materia del alumno es una copia (`crearMateriaDelPrograma` en `lib/materia-del-programa-server.ts`): guarda el temario en `teacher_programs` y solo el id del programa para saber de dónde salió, no para seguirlo. Editar un programa publicado no cambia las materias ya creadas; archivarlo apaga el link (`obtenerPublicadoPorSlug` solo devuelve programas publicados) pero quienes ya entraron conservan su materia. Si se publica de nuevo, el slug es el mismo. Los textos del editor (`PROGRAMAS_ADMIN.estado`) dicen exactamente eso.
 - Los estados oscuros de `br7` no los miré.
+
+---
+
+## Textos nuevos para aprobar (BR9 y BR11)
+
+Todos viven en `PROGRAMAS_ADMIN` (`lib/textos.ts`). «Viejo» es lo que había; «nuevo», lo que quedó escrito en el código. Si alguno no te convence, se cambia en un solo lugar.
+
+### BR9 · Editor de un programa publicado (P1 14 y 15)
+
+| Dónde | Viejo | Nuevo |
+|---|---|---|
+| Bajo «Guardar cambios», solo con el programa publicado (`estado.guardarPublicado`) | (no existía) | Los alumnos que ya entraron conservan su copia del temario. Los cambios valen para quienes entren desde ahora. |
+| Diálogo de «Archivar», título (`estado.archivarTitulo`) | (archivaba directo, sin diálogo) | ¿Archivar este programa? |
+| Diálogo de «Archivar», detalle (`estado.archivarDetalle`) | (no existía) | El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo. |
+| Diálogo de «Archivar», botones | (no existían) | Cancelar · Archivar |
+| Diálogo de «Archivar», solo si hay lo escrito sin guardar (`estado.archivarSinGuardar`) | (no existía: archivar descartaba en silencio lo editado) | Tenés cambios sin guardar: se pierden si archivás. Guardalos antes. |
+
+### BR11 · Lista, ficha y link (P2 16, 17, 18 y P3 23, 24, 25)
+
+| Ítem | Dónde | Viejo | Nuevo |
+|---|---|---|---|
+| 16 | Botón en la ficha del programa publicado (`editor.alumnosYNumeros`) | Alumnos y números (enlace suelto) | Ver cómo les va a los alumnos (botón secundario) |
+| 17 | Lista, junto al estado (`lista.abrir`, ya existía y no se veía) | (la fila no decía qué hacer) | Revisar → |
+| 17 | Lista, debajo del nombre, solo programas publicados (`lista.alumnos`, `lista.sinAlumnos`) | (no existía) | 5 alumnos entraron · 1 alumno entró · Todavía no entró nadie |
+| 18 | Ayuda del campo de código (`compartir.codigoAyuda`) | Letras, números y guiones. Si no es válido, no se suma al link. | Letras, números y guiones. Si el formato no es válido, no se suma al link. |
+| 18 | Enlace bajo el campo (`compartir.codigoVer`) | (no existía) | Ver los códigos (lleva a /admin/codigos) |
+| 18 | Línea de estado, código válido (`codigoEstado.ok`) | (no existía) | Código válido: 27 % por 3 meses. Quedan 3 usos. (o «sin límite de tiempo»; «Queda 1 uso») |
+| 18 | Formato inválido | (no existía) | Ese código no tiene un formato válido: el link va sin descuento. |
+| 18 | No existe | (no existía) | Ese código no está entre los códigos de descuento: el alumno no tendría descuento. |
+| 18 | Desactivado / vencido / agotado | (no existía) | Ese código está desactivado… · Ese código venció… · Ese código ya se usó todas las veces que se podía… (todos terminan en «: el alumno no tendría descuento.») |
+| 18 | No vale para el pase del alumno | (no existía) | Ese código no vale para el pase del alumno: no tendría descuento. |
+| 23 | Detalle de Programas (`detalle`) | …Cada alumno recibe su propia copia. | …Cada alumno recibe su propia copia del temario. |
+| 24 | Mensaje de WhatsApp (`mensajeWhatsApp`) **(para aprobar)** | Hola. Para preparar <materia> armé esto en MaestrIA: practicás con el temario de la materia, sin nota y a tu ritmo. Entrá con tu cuenta de Google desde acá: <link> | Hola. Armé el temario de <materia> en MaestrIA para que practiques: sin nota y a tu ritmo. Empezás gratis. Entrá con tu cuenta de Google desde acá: <link> |
+| 25 | Selector de archivos de «Subir programas» (`subir.elegir`, `subir.ningunoElegido`) | (selector nativo del navegador, en el idioma del navegador) | Elegir archivos · Todavía no elegiste ningún archivo. (después, los nombres elegidos separados por coma) |
+| 28 | Pestañas del panel en el celular, indicio de la flecha (`ADMIN.hayMasSecciones`, es el `title` de la flecha, no se ve escrito) | (sin indicio de que se desplazan) | Hay más secciones a la derecha |
+
+### Cómo funciona el ítem 18 (para revisar)
+
+- La validación usa la misma función del pago (`validarCodigo`), para el **pase de un alumno que usa el código por primera vez**. No hay reglas nuevas ni se tocan precios o cupos.
+- Los códigos se leen una vez, al abrir la ficha (`listarCodigos`), y solo viajan al navegador los datos del código, **no** los nombres de quienes lo usaron. No hay ruta nueva.
+- Un código de referido de un docente (el de «validarCodigoDeReferido») **no está en esa lista**: acá aparecería como «no está entre los códigos de descuento». Para un link de programa no se usan, pero conviene saberlo.
+- «Quedan N usos» es `usosMaximos − usosHechos`: lo que el código tiene ahora, no una reserva para este link.
+
+### Lo que no se hizo de este grupo
+
+P3 26 y 27 (prog-c, BR10) y 29 (opiniones, prog-c) no son de esta rama. El 28 se hizo en BR11b con la flecha del sistema (`Desplazable`), sin degradé.
 
 ---
 
@@ -167,6 +213,8 @@ Todos están en `lib/textos.ts`. Cada uno con el texto de antes y el de ahora; n
 | 8 | `PREPARAR.programa.prepararPorMiCuenta` (nuevo, botón a `/preparar`) | — | Preparar mi materia por mi cuenta |
 | 10 | `PREPARAR.programa.paraGuardar` (nuevo, debajo de «Entrá con Google») | — | Para guardar tu avance. |
 | 12 | `COMPARTIR_PROGRESO.avisoNo` | Listo: dejaste de compartir. Tu profe ya no ve tu detalle. | Listo: dejaste de compartir. Tu profe ya no ve tu progreso. |
+| 29 | `OPINIONES_ADMIN.detalle` | Lo que contestan los alumnos de «Me preparo solo». El nombre solo aparece si el alumno aceptó compartir. | Lo que contestan los alumnos que se preparan por su cuenta. El nombre solo aparece si el alumno aceptó compartir. |
+| 29 | `ADMIN.tarjetas.opiniones` (tarjeta del inicio del panel) | Lo que opinan los alumnos de «Me preparo solo» | Lo que opinan los alumnos que se preparan por su cuenta |
 
 Sin texto nuevo, solo estilo: el ítem 9 (las tres líneas del folleto pasan de negrita a peso normal con `font-normal`).
 

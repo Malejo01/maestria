@@ -1,4 +1,5 @@
-import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, REVISA_Y_APROBA } from '@/lib/textos'
+import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import type { AlumnoDestinatario, MotivoSinTarea } from '@/lib/destinatarios-server'
 
 /**
@@ -47,7 +48,7 @@ export function leerDestinatariosDelPedido(valor: unknown): LecturaDeDestinatari
 const E = MANDAR_A_ALUMNOS.errores
 
 /** Qué responde la ruta cuando `crearTareaParaAlumnos` no la creó. */
-export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; error: string } {
+export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; error: string; codigo?: string } {
   switch (motivo) {
     case 'sinAlumnos':
       return { status: 400, error: E.sinDestinatarios }
@@ -69,6 +70,8 @@ export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; er
       return { status: 400, error: E.otraMateria }
     case 'borrador':
       return { status: 409, error: E.otro }
+    case 'sinAprobar':
+      return { status: 409, error: REVISA_Y_APROBA.noSeManda, codigo: CODIGO_SIN_APROBAR }
     case 'sinChequeo':
       return { status: 500, error: E.otro }
   }
