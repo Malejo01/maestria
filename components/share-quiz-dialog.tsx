@@ -221,8 +221,8 @@ function ShareQuizDialogConEstado({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]" data-falta-aprobar>
-          <DialogTitle className="titulo-m text-texto">{REVISA_Y_APROBA.faltaAprobar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{REVISA_Y_APROBA.faltaAprobar.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{REVISA_Y_APROBA.faltaAprobar.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{REVISA_Y_APROBA.faltaAprobar.detalle}</DialogDescription>
           <Boton asChild ancho>
             <Link href={rutaDeRevisarYAprobar(quiz!.id)} onClick={() => onOpenChange(false)}>
               {REVISA_Y_APROBA.titulo}
@@ -239,10 +239,10 @@ function ShareQuizDialogConEstado({
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">
+              <DialogTitle className="text-texto">
                 {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
+              <DialogDescription className="mt-1 text-texto-suave">
                 {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
@@ -320,8 +320,8 @@ function ShareQuizDialogConEstado({
         ) : (
           <div className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
+              <DialogTitle className="text-texto">{T.mandar.titulo}</DialogTitle>
+              <DialogDescription className="mt-1 text-texto-suave">
                 {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}

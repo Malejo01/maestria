@@ -292,8 +292,8 @@ function MarcarFallados({
       </p>
       <Dialog open={abierto} onOpenChange={(siguiente) => estado !== 'enviando' && setAbierto(siguiente)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{R.marcarTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{R.marcarDetalle}</DialogDescription>
+          <DialogTitle className="text-texto">{R.marcarTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{R.marcarDetalle}</DialogDescription>
           {estado === 'fallo' && (
             <p className="nota text-flojo" role="alert">
               {R.marcarFallo}

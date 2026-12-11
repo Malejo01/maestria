@@ -114,8 +114,8 @@ export function BancoConArmado() {
 
       <Dialog open={preguntando} onOpenChange={setPreguntando}>
         <DialogContent className="max-w-md">
-          <DialogTitle className="titulo-m text-texto">{T.materiaTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.materiaDetalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.materiaTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.materiaDetalle}</DialogDescription>
           {materias.length === 0 ? (
             <p className="cuerpo-s text-texto" role="alert">{T.sinMateria}</p>
           ) : (

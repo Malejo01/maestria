@@ -192,8 +192,8 @@ export function MandarAUnAlumno({
           {hecho ? (
             <div className="flex flex-col gap-4">
               <div>
-                <DialogTitle className="titulo-m text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
-                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
+                <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
               </div>
               <Boton variante="secundario" onClick={() => setAbierto(false)}>
                 {T.ficha.cerrar}
@@ -202,8 +202,8 @@ export function MandarAUnAlumno({
           ) : (
             <div className="flex flex-col gap-4" ref={contenido}>
               <div>
-                <DialogTitle className="titulo-m text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
-                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
+                <DialogTitle className="text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
               </div>
 
               {estado === 'cargando' && (

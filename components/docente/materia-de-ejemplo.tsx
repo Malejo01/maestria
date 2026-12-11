@@ -91,8 +91,8 @@ export function ProbarConEjemplo() {
       </button>
       <Dialog open={abierto} onOpenChange={(v) => !creando && setAbierto(v)}>
         <DialogContent className="max-w-lg">
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={T.titulo}>
             {AREAS_DE_EJEMPLO.map((area) => (
               <Boton key={area} variante="secundario" disabled={creando !== null} onClick={() => crear(area)}>

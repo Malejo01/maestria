@@ -354,8 +354,8 @@ export function MisAlumnos({
 
       <Dialog open={invitacionAQuitar !== null} onOpenChange={(abierto) => !abierto && setInvitacionAQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarInvitacion.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{CONFIRMAR.quitarInvitacion.detalle}</DialogDescription>
           {fallaAlQuitar && (
             <p className="nota text-flojo" role="alert">
               {CONFIRMAR.quitarInvitacion.fallo}

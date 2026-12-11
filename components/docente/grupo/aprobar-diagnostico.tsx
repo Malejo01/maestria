@@ -90,7 +90,7 @@ export function AprobarDiagnostico({
       <Dialog open={tarea !== null} onOpenChange={(abierto) => !abierto && setTarea(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto rounded-lg border-borde sm:max-w-3xl">
           <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle(titulo)}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{T.detalle(titulo)}</DialogDescription>
           {error && tarea && (
             <p className="nota text-flojo" role="alert">
               {error}

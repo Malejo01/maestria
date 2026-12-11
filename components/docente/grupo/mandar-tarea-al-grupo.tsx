@@ -62,8 +62,8 @@ export function MandarTareaAlGrupo({
     <>
       <Dialog open={abierto} onOpenChange={onCambiar}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           {tareas === null ? (
             <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">

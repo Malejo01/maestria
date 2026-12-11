@@ -72,8 +72,8 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
             </Boton>
             <Dialog open={planesAbiertos} onOpenChange={setPlanesAbiertos}>
               <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
-                <DialogTitle className="titulo-m text-texto">{T.planesTitulo}</DialogTitle>
-                <DialogDescription className="cuerpo-s text-texto-suave">
+                <DialogTitle className="text-texto">{T.planesTitulo}</DialogTitle>
+                <DialogDescription className="text-texto-suave">
                   {titulo} {despues}
                 </DialogDescription>
                 <OpcionesDePago opcion={renovar} />

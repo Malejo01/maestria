@@ -561,8 +561,8 @@ export function LupaDelBuscador() {
           }}
           etiquetaDeCierre={T.cerrar}
         >
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
           {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} />}
         </DialogContent>
       </Dialog>

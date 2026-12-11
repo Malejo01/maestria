@@ -37,8 +37,8 @@ export function TeacherOnboardingModal({ open, onOpenChange, onSelectPath }: Tea
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
-        <DialogTitle className="titulo-m text-texto">{CAMINOS_TEMARIO.titulo}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{CAMINOS_TEMARIO.detalle}</DialogDescription>
+        <DialogTitle className="text-texto">{CAMINOS_TEMARIO.titulo}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{CAMINOS_TEMARIO.detalle}</DialogDescription>
 
         <ul className="flex flex-col gap-3">
           {CAMINOS.map(({ id, icono: Icono }) => {
