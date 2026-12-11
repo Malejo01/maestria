@@ -210,7 +210,9 @@ export function olvidarAvisoDeInvitados(): void {
 
 export function avisarMitadDelTopeDeInvitados(context: { spentUsd: number; budgetUsd: number }, ahora: number = Date.now()): boolean {
   if (!(context.budgetUsd > 0) || context.spentUsd < context.budgetUsd / 2) return false
-  const dia = new Date(ahora).toISOString().slice(0, 10)
+  // Una fecha inválida haría lanzar a `toISOString`: se usa la hora de ahora (esto es solo un aviso, nunca rompe a quien lo llama).
+  const fecha = Number.isFinite(ahora) ? new Date(ahora) : new Date()
+  const dia = fecha.toISOString().slice(0, 10)
   if (ultimoAvisoMitad === dia) return false
   ultimoAvisoMitad = dia
   safeCapture(new Error('Los invitados gastaron la mitad de su tope de IA'), (scope) => {
@@ -233,7 +235,14 @@ export function avisarMitadDelTopeDeInvitados(context: { spentUsd: number; budge
  */
 const lastGuestCapReport = new Map<number, number>()
 
-export function captureGuestJoinCapReached(context: { classroomId: number; newGuests: number; limit: number }): void {
+export function captureGuestJoinCapReached(context: {
+  classroomId: number
+  /** El conteo leído. Falta en el rechazo por carrera (LS327d): ahí el conteo real no se conoce y no se inventa. */
+  newGuests?: number
+  limit: number
+  /** LS327d: el rechazo lo dio el alta atómica (dos entradas a la vez), no el conteo previo. */
+  porCarrera?: boolean
+}): void {
   const now = Date.now()
   const last = lastGuestCapReport.get(context.classroomId)
   if (last != null && now - last < BUDGET_CUTOFF_REPORT_INTERVAL_MS) return
@@ -243,8 +252,9 @@ export function captureGuestJoinCapReached(context: { classroomId: number; newGu
     scope.setLevel('warning')
     scope.setTag('error_kind', 'guest_join_cap')
     scope.setTag('classroom_id', String(context.classroomId))
+    if (context.porCarrera) scope.setTag('por_carrera', 'true')
     scope.setFingerprint(['guest-join-cap', String(context.classroomId)])
-    scope.setContext('tope_invitados', { invitadosNuevos: context.newGuests, tope: context.limit })
+    scope.setContext('tope_invitados', context.newGuests === undefined ? { tope: context.limit } : { invitadosNuevos: context.newGuests, tope: context.limit })
   })
 }
 

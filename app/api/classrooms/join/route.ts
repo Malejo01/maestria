@@ -196,7 +196,8 @@ export async function POST(req: Request) {
     // LS327b: el conteo y el alta van juntos, bajo un candado por grupo: dos entradas a la vez no pasan de `limit`.
     const creado = await crearInvitadoEnGrupo({ classroomId: Number(classroom.id), guestId, nombre: nombreDelInvitado, limite: limit })
     if (!creado) {
-      captureGuestJoinCapReached({ classroomId: classroom.id, newGuests: limit, limit })
+      // El conteo real no se conoce (lo contó el alta atómica): se avisa que fue por carrera, sin inventar uno.
+      captureGuestJoinCapReached({ classroomId: classroom.id, limit, porCarrera: true })
       return NextResponse.json({ error: GUEST_CAP_REACHED_MESSAGE, guestCapReached: true }, { status: 429 })
     }
     // V1: el canal del link de su primera visita, si vino de uno.
