@@ -58,7 +58,12 @@ async function abrirHistorial(page: Page) {
 /** «Ver más» reparte de a 10 lo ya cargado: se aprieta hasta que sólo queda «Ver intentos anteriores». */
 async function verTodoLoCargado(page: Page) {
   const verMas = page.getByRole('button', { name: 'Ver más', exact: true })
-  while (await verMas.isVisible().catch(() => false)) await verMas.click()
+  while (await verMas.isVisible().catch(() => false)) {
+    // LS207b: tras cada clic se espera a que la lista cambie (más filas o sin el botón); un `isVisible` instantáneo veía el botón viejo.
+    const antes = await intentos(page).count()
+    await verMas.click()
+    await expect.poll(async () => (await intentos(page).count()) > antes || !(await verMas.isVisible().catch(() => false)), { timeout: 15_000 }).toBe(true)
+  }
 }
 
 for (const ancho of [390, 1280]) {

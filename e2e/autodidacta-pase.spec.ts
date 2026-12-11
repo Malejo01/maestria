@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, simularGeneracion, sqlDeStaging } from './ayudas'
+import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
 /**
@@ -24,10 +24,7 @@ function visible(page: Page, texto: string) {
 }
 
 async function responderAlFinal(page: Page, cuantas: number) {
-  for (let i = 0; i < cuantas; i++) {
-    await page.getByRole('radio').first().click()
-    await page.getByRole('button', { name: i === cuantas - 1 ? 'Terminar' : 'Siguiente', exact: true }).click()
-  }
+  for (let i = 0; i < cuantas; i++) await responderAlFinalUna(page, i === cuantas - 1)
 }
 
 /** LS18: al terminar el diagnóstico el único botón es «Ver mi plan»; en la práctica y el simulacro sigue «Volver a mi plan». */
