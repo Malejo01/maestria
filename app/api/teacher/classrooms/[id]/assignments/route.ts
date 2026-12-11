@@ -86,7 +86,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       )
     }
 
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    }
     const teacherQuizId = Number(body?.teacherQuizId)
 
     if (!Number.isFinite(teacherQuizId) || teacherQuizId <= 0) {

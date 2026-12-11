@@ -147,7 +147,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    }
     const parsedOpensAt = parseOptionalDate(body?.opensAt)
     const parsedDueAt = parseOptionalDate(body?.dueAt)
     const parsedMaxAttempts = parseOptionalPositiveInt(body?.maxAttempts)

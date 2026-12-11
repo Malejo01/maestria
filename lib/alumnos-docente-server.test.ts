@@ -55,6 +55,12 @@ const { db, sqlMock } = vi.hoisted(() => {
       return tocadas.map((m) => ({ id: m.id }))
     }
 
+    // LS278: sólo los alumnos activos de los grupos del docente entre los pedidos.
+    if (text.includes('SELECT DISTINCT m.user_id') && text.includes('c.teacher_id')) {
+      const pedidos = values.find(Array.isArray) as string[]
+      return [...new Set(db.miembros.filter((m) => m.status === 'active' && pedidos.includes(m.userId)).map((m) => m.userId))].map((u) => ({ user_id: u }))
+    }
+
     if (text.includes('FROM classroom_members m') && text.includes("m.status = 'active'")) {
       return db.miembros
         .filter((m) => m.status === 'active')
@@ -177,6 +183,10 @@ describe('volver a sumar', () => {
 describe('el lote de los que nunca respondieron', () => {
   it('el servidor vuelve a mirar: quien respondió entre que se vio la lista y se confirmó, se queda', async () => {
     expect(await filtrarSinRespuestas('docente', ['ana', 'beto', 'cami'])).toEqual(['beto', 'cami'])
+  })
+
+  it('LS278: un id que no es alumno del docente no entra en el resultado (ni siquiera sin intentos)', async () => {
+    expect(await filtrarSinRespuestas('docente', ['cami', 'zoe-de-otra-docente'])).toEqual(['cami'])
   })
 
   it('K8: quien practicó fuera de los grupos (por su cuenta, sin classroom_id) también se queda', async () => {

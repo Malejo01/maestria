@@ -933,12 +933,21 @@ export async function filtrarSinRespuestas(teacherId: string, userIds: string[])
   // K8: el mismo criterio que el listado: nunca respondió NADA en MaestrIA.
   // Antes miraba sólo los intentos dentro de los grupos (quiz_attempts.classroom_id)
   // y se llevaba a alumnos que sí habían practicado.
-  void teacherId
+  // LS278: sólo cuenta quien es alumno activo de un grupo de ESTE docente; un id ajeno no entra.
+  const propios = (await sql`
+    SELECT DISTINCT m.user_id FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId} AND m.status = 'active' AND m.user_id <> ${teacherId}
+      AND m.user_id = ANY(${userIds})
+  `) as Fila[]
+  const delDocente = new Set(propios.map((fila) => String(fila.user_id)))
+  const candidatos = userIds.filter((userId) => delDocente.has(userId))
+  if (candidatos.length === 0) return []
   const conIntentos = (await sql`
-    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${userIds})
+    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${candidatos})
   `) as Fila[]
   const respondieron = new Set(conIntentos.map((fila) => String(fila.user_id)))
-  return userIds.filter((userId) => !respondieron.has(userId))
+  return candidatos.filter((userId) => !respondieron.has(userId))
 }
 
 /** K8: de estos alumnos, los que respondieron algo en MaestrIA alguna vez (en cualquier grupo o por su cuenta). */
