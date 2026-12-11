@@ -101,9 +101,12 @@ async function recorrerConTab(page: Page, donde: string): Promise<Recorrido> {
     const etiqueta = `${p.nombre || `<${p.tag.toLowerCase()}>`}${p.href ? ` [${p.href}]` : ''}`
     // Si dio la vuelta (llegó al navegador o a la primera parada otra vez), termina.
     if (paradas.length > 0 && p.tag === paradas[0].tag && p.nombre === paradas[0].nombre && p.href === paradas[0].href) break
+    // Los controles nativos de un <video> (reproducir, silenciar, línea de tiempo) son paradas de Tab internas del navegador: `activeElement`
+    // sigue siendo el <video> y el aro de foco lo dibuja el propio navegador, así que no se puede medir. Sólo se mide la primera parada del <video>.
+    const controlNativo = p.tag === 'VIDEO' && paradas.at(-1)?.tag === 'VIDEO'
     paradas.push(p)
     if (!p.visible) ocultas.push(etiqueta)
-    if (!p.indicador) sinIndicador.push(etiqueta)
+    if (!p.indicador && !controlNativo) sinIndicador.push(etiqueta)
   }
   console.log(`[LS92] ${donde}: ${paradas.length} paradas · ${paradas.map((x) => x.nombre || `<${x.tag.toLowerCase()}>`).join(' > ')}`)
   return { paradas, sinIndicador, ocultas }
