@@ -69,7 +69,11 @@ const DE_LA_DOCENTE = `
  * BO3e · La marca de la docente cuenta solo si es válida, igual que `leerMarcaDelDocente`: un objeto con una valoración
  * conocida. Una clave presente con otra cosa (un texto, una valoración rara) no la saca de la espera.
  */
-export const MARCA_VALIDA = `(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'))`
+/**
+ * BO3f · Envuelta en COALESCE: sin la clave, `jsonb_typeof(...)` y `->>` dan NULL, la expresión entera daba NULL,
+ * `NOT NULL` también, y el WHERE descartaba justo las cortas sin revisar (Hoy en 0 y la lista vacía).
+ */
+export const MARCA_VALIDA = `COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)`
 
 export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT ${MARCA_VALIDA}`
 
