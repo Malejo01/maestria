@@ -41,7 +41,10 @@ export function CampoDeUnaLinea({ value, onChange, onKeyDown, className = '', ..
       onChange={(e) => onChange(sinSaltosDeLinea(e.target.value))}
       onKeyDown={(e) => {
         onKeyDown?.(e)
-        if (!e.defaultPrevented && e.key === 'Enter') e.preventDefault()
+        // Un teclado de idiomas (japonés, chino, coreano…) usa Enter para CONFIRMAR lo compuesto: ahí no se bloquea.
+        // `keyCode 229` es lo que mandan los navegadores que no marcan `isComposing` en ese keydown (Safari).
+        const componiendo = e.nativeEvent.isComposing || e.keyCode === 229
+        if (!e.defaultPrevented && e.key === 'Enter' && !componiendo) e.preventDefault()
       }}
     />
   )
