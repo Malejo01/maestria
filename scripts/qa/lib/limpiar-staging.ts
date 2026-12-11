@@ -18,6 +18,12 @@ export const PREFIJOS_DE_ID = [
   'stg-ls156',
   'stg-ls171',
   'stg-az-',
+  // LS173: ids viejos con sufijo por corrida (ningún spec los usa como persona fija).
+  'stg-j1-',
+  'stg-ar1-',
+  'o13-docente-',
+  'stg-docente-onboarding-',
+  'stg-e2e-bk5-',
 ] as const
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */
