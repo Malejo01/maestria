@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { MisAulas } from './mis-aulas'
 import { TRASPASO_DE_INVITADO } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
@@ -14,16 +14,18 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 
 let claim: Record<string, unknown>
 let llamadasAlClaim: number
+let claimOk: boolean
 
 beforeEach(() => {
   toast.mockClear()
   llamadasAlClaim = 0
+  claimOk = true
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (String(url).includes('/guest/claim')) {
         llamadasAlClaim++
-        return { ok: true, status: 200, json: async () => claim }
+        return { ok: claimOk, status: claimOk ? 200 : 500, json: async () => claim }
       }
       return { ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }
     }),
@@ -43,6 +45,17 @@ describe('MisAulas · cartel de progreso recuperado (BD5)', () => {
     await waitFor(() => expect(llamadasAlClaim).toBe(1))
     // Se vacían las promesas pendientes: comprueba que NO sale ningún cartel.
     await vaciarPromesas()
+    expect(toast.mock.calls.some(esElCartel)).toBe(false)
+  })
+
+  it('LS144 · un 500 del claim no es un traspaso: aunque el cuerpo parezca uno, no hay cartel', async () => {
+    claimOk = false
+    claim = { claimed: true, movedAttempts: 3, movedMemberships: 1 }
+    render(<MisAulas />)
+    await waitFor(() => expect(llamadasAlClaim).toBe(1))
+    await act(async () => {
+      await vaciarPromesas()
+    })
     expect(toast.mock.calls.some(esElCartel)).toBe(false)
   })
 
