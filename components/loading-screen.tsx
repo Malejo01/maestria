@@ -51,7 +51,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
       <div className="relative z-10 text-center px-8 max-w-sm w-full">
         {/* Animated Icon */}
         <div className={cn(
-          'w-28 h-28 mx-auto mb-8 rounded-3xl flex items-center justify-center',
+          'w-28 h-28 mx-auto mb-8 rounded-[var(--radio-xl)] flex items-center justify-center',
           ' bg-[var(--algebra)]',
           '',
           ''

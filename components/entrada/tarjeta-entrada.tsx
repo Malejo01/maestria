@@ -16,7 +16,7 @@ export function TarjetaEntrada({ children, className }: { children: ReactNode; c
   return (
     <section
       className={cn(
-        'w-full max-w-[380px] rounded-3xl border border-borde bg-superficie-tarjeta px-6 py-8',
+        'w-full max-w-[380px] rounded-[var(--radio-xl)] border border-borde bg-superficie-tarjeta px-6 py-8',
         className,
       )}
     >

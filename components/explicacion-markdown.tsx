@@ -38,7 +38,7 @@ export function ExplicacionMarkdown({ content, tamano = 'normal', className = ''
   return (
     <div
       className={`min-w-0 break-words font-[family-name:var(--font-texto)] text-texto ${
-        compacto ? 'space-y-2 text-[12.5px] leading-[18px]' : 'space-y-3 cuerpo-s leading-[21px]'
+        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[21px]'
       } ${className}`}
     >
       {bloques.map((bloque, i) => (
@@ -120,7 +120,7 @@ function BloqueMarkdown({ bloque, compacto, primero }: { bloque: Bloque; compact
         )
       }
       return (
-        <h4 className={`${titulo} ${aire} ${compacto ? 'text-[12.5px] leading-[18px]' : 'cuerpo-s leading-[19px]'}`}>
+        <h4 className={`${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[19px]'}`}>
           <EnLinea nodos={bloque.contenido} />
         </h4>
       )

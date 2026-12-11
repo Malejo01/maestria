@@ -185,7 +185,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           >
             {/* Sin `mx-4`: corría el diálogo 16 px fuera de la pantalla a 390 px (el
                 mismo defecto que tenía el modal de explicación). */}
-            <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
+            <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[var(--radio-xl)] border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
               <DialogHeader className="space-y-1 text-left">
                 <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-texto">
                   <div className="w-9 h-9 rounded-lg bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
