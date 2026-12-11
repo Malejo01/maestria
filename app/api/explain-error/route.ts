@@ -47,26 +47,35 @@ export async function POST(req: Request) {
   const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'explicar_error' })
   if (!guard.ok) return guard.response
 
-  const eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
+  // LS246b · Entre el guard y la llamada al modelo no puede quedar nada fuera de un `try`: si `modeloPara` lanza
+  // (un uso con Claude sin clave) la fila de uso quedaba `pending`. Se marca como fallida y el error sigue su curso.
+  let eduCtx: ReturnType<typeof getEducationContext>
+  let pedido: Parameters<typeof generateText>[0]
+  try {
+    eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
 
-  const pedido = {
-    model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
-    messages: [
-      {
-        role: 'user' as const,
-        content: buildExplainErrorPrompt({
-          ctx: eduCtx,
-          question,
-          selectedText,
-          correctText,
-          topic,
-          subject,
-          pedagogyContext,
-        }),
-      },
-    ],
-    maxOutputTokens: 4000,
-    temperature: 0.5,
+    pedido = {
+      model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
+      messages: [
+        {
+          role: 'user' as const,
+          content: buildExplainErrorPrompt({
+            ctx: eduCtx,
+            question,
+            selectedText,
+            correctText,
+            topic,
+            subject,
+            pedagogyContext,
+          }),
+        },
+      ],
+      maxOutputTokens: 4000,
+      temperature: 0.5,
+    }
+  } catch (error) {
+    await guard.fail()
+    throw error
   }
 
   // AM2: con `Accept: text/plain` (o `?stream=1`) la devolución sale a medida que se escribe.
