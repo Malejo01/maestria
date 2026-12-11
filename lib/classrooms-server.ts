@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { generateJoinCode } from '@/lib/classrooms'
+import { generateJoinCode, MAXIMO_DE_INTENTOS } from '@/lib/classrooms'
 import { cantidadDeDestinatarios, destinatarioDeFila } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 
@@ -145,9 +145,6 @@ export function parseOptionalDate(value: unknown): Date | null | undefined {
   const parsed = new Date(value)
   return Number.isNaN(parsed.getTime()) ? undefined : parsed
 }
-
-/** Tope de intentos de una tarea: un entero de 1 a 1000 (más desbordaría el entero de la base). */
-const MAXIMO_DE_INTENTOS = 1000
 
 export function parseOptionalPositiveInt(value: unknown): number | null | undefined {
   if (value === undefined) return undefined
