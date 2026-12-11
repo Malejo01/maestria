@@ -402,6 +402,27 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     revisar()
   })
 
+  it('LS230 · la cabecera a 390: «Volver» solo (con salto), título en su línea y el progreso con el estado de guardado; desde sm, como antes', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} tituloComoPagina />)
+    const volver = screen.getByRole('button', { name: 'Volver' })
+    const salto = volver.nextElementSibling as HTMLElement
+    expect(salto.hasAttribute('data-salto-de-cabecera')).toBe(true)
+    expect(salto.getAttribute('aria-hidden')).toBe('true')
+    expect(salto.className).toContain('basis-full')
+    expect(salto.className).toContain('sm:hidden')
+    const bloque = salto.nextElementSibling as HTMLElement
+    expect(bloque.hasAttribute('data-titulo-de-cabecera')).toBe(true)
+    expect(bloque.className).toContain('contents')
+    expect(bloque.className).toContain('sm:block')
+    const titulo = screen.getByRole('heading', { level: 1 })
+    expect(titulo.className).toContain('basis-full')
+    // El orden del DOM no cambia: título, progreso, estado de guardado.
+    const progreso = document.querySelector('[data-contador-revisadas]')!.parentElement as HTMLElement
+    expect(titulo.compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(progreso.className).toContain('flex-1')
+    expect(progreso.compareDocumentPosition(screen.getByText('Todo guardado')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.queryByRole('button', { name: /Aprobar todas y mandar/ })).toBeNull()
