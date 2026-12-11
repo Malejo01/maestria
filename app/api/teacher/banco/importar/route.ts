@@ -33,7 +33,16 @@ export async function POST(req: Request) {
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const largo = Number(req.headers.get('content-length'))
   if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
-  const datos = cuerpo.safeParse(await req.json().catch(() => null))
+  // LS286: el content-length puede faltar (chunked) o mentir: el tope también vale sobre lo que se leyó de verdad.
+  const crudo = await req.text().catch(() => '')
+  if (crudo.length > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
+  let leido: unknown = null
+  try {
+    leido = JSON.parse(crudo)
+  } catch {
+    leido = null
+  }
+  const datos = cuerpo.safeParse(leido)
   if (!datos.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
   // Para guardar hace falta una materia: se corta antes de tocar la base (la pantalla ya la exige; el servidor también).
   if (datos.data.confirmar && !datos.data.materiaId) return NextResponse.json({ error: T.banco.sinMateria }, { status: 400 })

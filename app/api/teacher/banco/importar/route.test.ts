@@ -108,6 +108,13 @@ describe('POST /api/teacher/banco/importar', () => {
     expect(r.status).toBe(413)
   })
 
+  it('LS286 · sin content-length (chunked) o con uno falso, el pedido de más de 3 MB también es 413', async () => {
+    const grande = item(1, { ...buena, explanation: 'x'.repeat(4 * 1024 * 1024) })
+    expect((await post({ preguntas: [grande], confirmar: false })).status).toBe(413)
+    const mentiroso = new Request('http://x', { method: 'POST', headers: { 'content-length': '10' }, body: JSON.stringify({ preguntas: [grande], confirmar: false }) })
+    expect((await POST(mentiroso)).status).toBe(413)
+  })
+
   it('más de 100 preguntas en un pedido, 400', async () => {
     const muchas = Array.from({ length: 101 }, (_, i) => item(i + 1, buena))
     expect((await post({ preguntas: muchas, confirmar: false })).status).toBe(400)

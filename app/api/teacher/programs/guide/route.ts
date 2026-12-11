@@ -39,13 +39,15 @@ const continuationSchema = z.object({
   ).min(1),
 })
 
+// LS286: todo lo que viene del navegador y entra al prompt tiene tope (largo y cantidad); la pantalla manda dos temas ancla.
+const NOMBRE_MAXIMO = 300
 const guideRequestSchema = z.object({
-  sourceFileName: z.string().min(1),
-  seedUnitName: z.string().min(1),
-  seedTopics: z.array(z.string().min(1)).min(2),
-  anchorUnitName: z.string().optional(),
-  rejectedUnitNames: z.array(z.string().min(1)).optional(),
-  rejectedTopicNames: z.array(z.string().min(1)).optional(),
+  sourceFileName: z.string().min(1).max(500),
+  seedUnitName: z.string().min(1).max(NOMBRE_MAXIMO),
+  seedTopics: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).min(2).max(20),
+  anchorUnitName: z.string().max(NOMBRE_MAXIMO).optional(),
+  rejectedUnitNames: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).max(200).optional(),
+  rejectedTopicNames: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).max(500).optional(),
   guidanceNote: z.string().max(1000).optional(),
   retryCount: z.number().int().min(0).max(12).optional(),
 })
@@ -402,7 +404,9 @@ export async function POST(req: Request) {
     if (bloqueo) return bloqueo
 
     const body = await req.json()
-    const payload = guideRequestSchema.parse(body)
+    const pedidoValido = guideRequestSchema.safeParse(body)
+    if (!pedidoValido.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+    const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
     const guidanceNote = payload.guidanceNote?.trim() || ''

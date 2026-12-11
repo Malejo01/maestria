@@ -122,6 +122,30 @@ beforeEach(() => {
   generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
 })
 
+describe('/api/teacher/programs/extract — LS286: los archivos temporales vencidos', () => {
+  it('al guardar el archivo de esta subida se borran los vencidos: nada programa la limpieza, y vencer no borra (24 h)', async () => {
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    const borrar = consultas.findIndex((q) => /DELETE FROM teacher_program_uploads/.test(q) && /expires_at\s*<=\s*NOW\(\)/.test(q))
+    const guardar = consultas.findIndex((q) => /INSERT INTO teacher_program_uploads/.test(q))
+    expect(guardar).toBeGreaterThan(-1)
+    expect(borrar).toBeGreaterThan(-1)
+    expect(borrar).toBeLessThan(guardar)
+  })
+
+  it('si la limpieza falla, el archivo igual se guarda y la lectura responde', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('DELETE FROM teacher_program_uploads')) throw new Error('base caída')
+      return q.includes('FROM users') ? [{ role: 'DOCENTE' }] : []
+    })
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    expect(sqlMock.mock.calls.some((c) => /INSERT INTO teacher_program_uploads/.test((c[0] as TemplateStringsArray).join('?')))).toBe(true)
+  })
+})
+
 describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
   it('una foto va entera al modelo como imagen, en una sola llamada', async () => {
     const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
