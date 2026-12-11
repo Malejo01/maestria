@@ -16,6 +16,8 @@ import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
+import { Encuesta } from '@/components/autodidacta/encuesta'
+import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
@@ -248,6 +250,10 @@ export default function MateriaAutodidactaPage() {
 
       {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final. */}
       {examenYaPaso(dias) && <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => setVersion((v) => v + 1)} />}
+      {/* BR4: la encuesta, no bloqueante y una sola vez por momento. La 2.ª práctica o TP; después del examen, junto a «¿Cómo te fue?».
+          La clave la vuelve a preguntar cuando hay una práctica nueva. */}
+      {examenYaPaso(dias) && <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />}
+      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
       <SemanaDelFinal
         dias={dias}
         puedeSimulacro={puedeGenerar(acceso, 'simulacro')}
