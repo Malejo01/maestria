@@ -5,7 +5,7 @@ import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
 import { formulaATexto, tieneFormula } from '@/lib/formula-a-texto'
 import { moverEnOpciones } from '@/lib/atajos-cuestionario'
-import { ATAJOS } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, ATAJOS } from '@/lib/textos'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { cn } from '@/lib/utils'
 import type { MultipleChoiceQuestion } from '@/lib/types'
@@ -113,7 +113,7 @@ export function MultipleChoiceInput({
                   onClick={() => onEditCorrectAnswer?.(index)}
                   className={badgeClass}
                   aria-pressed={isDraftCorrect}
-                  aria-label={`Marcar la opción ${letter} como correcta`}
+                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(letter)}
                   title="Marcar como respuesta correcta"
                 >
                   {badgeContent}
@@ -123,7 +123,7 @@ export function MultipleChoiceInput({
                     value={optionValue}
                     onChange={(event) => onEditOption?.(index, event.target.value)}
                     className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
-                    aria-label={`Texto de la opción ${letter}`}
+                    aria-label={ETIQUETAS_ACCESIBLES.opcion.texto(letter)}
                   />
                 </span>
               </div>

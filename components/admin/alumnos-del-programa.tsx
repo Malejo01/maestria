@@ -12,6 +12,9 @@ function Numero({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   )
 }
 
+/** Primero los que se frenaron: lo que más le sirve a quien mira. */
+const ORDEN_DE_NIVEL: Record<NivelDeProgreso, number> = { flojo: 0, regular: 1, bien: 2, sin_datos: 3 }
+
 const CLASE_NIVEL: Record<NivelDeProgreso, string> = { bien: 'text-logrado', regular: 'text-texto', flojo: 'text-flojo', sin_datos: 'text-texto-suave' }
 
 /**
@@ -34,6 +37,7 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
           <Numero etiqueta={T.rindieron + sufijo} valor={numeros.rindieron} />
         </dl>
         <p className="nota text-texto-suave">{numeros.sobre === 'aceptaron' ? T.soloAceptaron(numeros.aceptaron) : T.embudo(numeros.aceptaron, numeros.entraron)}</p>
+        {numeros.sobre === 'todos' && numeros.rindieron > 0 && <p className="nota text-texto-suave">{T.rindieronAclaracion}</p>}
       </div>
 
       <div className="space-y-3">
@@ -50,18 +54,21 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
                     `${T.columnas.examen}: ${fecha(a.fechaExamen) ?? T.sinFecha}`,
                     `${T.columnas.practicas}: ${a.practicas}`,
                     `${T.columnas.ultimoUso}: ${fecha(a.ultimoUso) ?? T.sinDato}`,
-                    `${T.columnas.comoTeFue}: ${a.comoTeFue ? T.comoTeFueValor[a.comoTeFue] : T.sinDato}`,
+                    `${T.columnas.resultado}: ${T.resultadoValor[a.comoTeFue ?? 'todaviaNoRindio']}`,
                   ].join(' · ')}
                 </p>
                 <ul className="space-y-1" aria-label={T.columnas.progreso}>
-                  {a.progreso.map((u) => (
-                    <li key={u.unidad} className="cuerpo-s">
-                      <span className="font-semibold text-texto">{u.unidad}: </span>
-                      <span className={CLASE_NIVEL[u.nivel]}>{T.nivel[u.nivel]}</span>
-                      <span className="nota text-texto-suave">
-                        {' · '}
-                        {u.temas.map((t) => `${t.tema} (${T.nivel[t.nivel]})`).join(', ')}
-                      </span>
+                  {[...a.progreso].sort((x, y) => ORDEN_DE_NIVEL[x.nivel] - ORDEN_DE_NIVEL[y.nivel]).map((u) => (
+                    <li key={u.unidad} className="space-y-1 cuerpo-s">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-texto">{u.unidad}</span>
+                        <span className={`rounded-full border border-borde px-2 nota font-semibold ${CLASE_NIVEL[u.nivel]}`}>{T.nivel[u.nivel]}</span>
+                      </p>
+                      <ul className="nota space-y-0.5 pl-4 text-texto-suave">
+                        {u.temas.map((t) => (
+                          <li key={t.tema}>{`${t.tema} (${T.nivel[t.nivel]})`}</li>
+                        ))}
+                      </ul>
                     </li>
                   ))}
                 </ul>

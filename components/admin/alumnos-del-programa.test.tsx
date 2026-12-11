@@ -38,4 +38,38 @@ describe('AlumnosDelPrograma (BR3)', () => {
     render(<AlumnosDelPrograma vista={{ numeros: { ...numeros, aceptaron: 0 }, alumnos: [] }} />)
     expect(screen.getByText('Todavía nadie aceptó compartir su progreso.')).toBeTruthy()
   })
+
+  it('BR10: «Resultado del examen» dice «Todavía no rindió», nombra «trabajos prácticos» y no muestra la pregunta de Agus', () => {
+    render(<AlumnosDelPrograma vista={{ numeros, alumnos: [{ nombre: 'Alumna Ficticia', fechaExamen: '2027-01-20', practicas: 1, ultimoUso: null, comoTeFue: null, progreso: [] }] }} />)
+    expect(screen.getByText(/Resultado del examen: Todavía no rindió/)).toBeTruthy()
+    expect(screen.getByText(/Prácticas y trabajos prácticos: 1/)).toBeTruthy()
+    expect(screen.queryByText(/¿Cómo te fue\?/)).toBeNull()
+    expect(screen.queryByText(/Prácticas y TP/)).toBeNull()
+  })
+  it('BR10: «Sin respuesta» y «Aprobó» siguen apareciendo', () => {
+    const base = { fechaExamen: '2026-12-01', practicas: 0, ultimoUso: null, progreso: [] }
+    render(<AlumnosDelPrograma vista={{ numeros, alumnos: [{ ...base, nombre: 'Ana', comoTeFue: 'sin_respuesta' }, { ...base, nombre: 'Beto', comoTeFue: 'aprobo' }] }} />)
+    expect(screen.getByText(/Resultado del examen: Sin respuesta/)).toBeTruthy()
+    expect(screen.getByText(/Resultado del examen: Aprobó/)).toBeTruthy()
+  })
+  it('BR10: aclara que «Rindieron» cuenta a todos y el detalle solo a quienes aceptaron; con «aceptaron» no hace falta', () => {
+    const { unmount } = render(<AlumnosDelPrograma vista={{ numeros, alumnos: [] }} />)
+    expect(screen.getByText(/«Rindieron» cuenta a todos/)).toBeTruthy()
+    unmount()
+    render(<AlumnosDelPrograma vista={{ numeros: { ...numeros, sobre: 'aceptaron' }, alumnos: [] }} />)
+    expect(screen.queryByText(/«Rindieron» cuenta a todos/)).toBeNull()
+  })
+  it('BR10: el progreso es una lista por unidad con el nivel como etiqueta, y primero las unidades flojas', () => {
+    const progreso = [
+      { unidad: 'Unidad 1', nivel: 'bien' as const, temas: [{ tema: 'El aula', nivel: 'bien' as const }] },
+      { unidad: 'Unidad 2', nivel: 'flojo' as const, temas: [{ tema: 'La planificación', nivel: 'flojo' as const }, { tema: 'La evaluación', nivel: 'sin_datos' as const }] },
+    ]
+    render(<AlumnosDelPrograma vista={{ numeros, alumnos: [{ nombre: 'Ana', fechaExamen: null, practicas: 0, ultimoUso: null, comoTeFue: null, progreso }] }} />)
+    const unidades = screen.getByRole('list', { name: 'Progreso' }).querySelectorAll(':scope > li')
+    expect(unidades[0].textContent).toContain('Unidad 2')
+    expect(unidades[0].textContent).toContain('Flojo')
+    expect(unidades[1].textContent).toContain('Unidad 1')
+    expect(unidades[0].querySelectorAll('ul li')).toHaveLength(2)
+    expect(unidades[0].textContent).toContain('La evaluación (Sin datos)')
+  })
 })
