@@ -81,7 +81,7 @@ describe('DemoGuiada · LS103 · «Armando el ejemplo…» legible', () => {
     const boton = (await screen.findByRole('button', { name: T.oferta.armando })) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
     expect(boton.getAttribute('aria-busy')).toBe('true')
-    for (const clase of ['bg-accion-tenue', 'text-texto', 'border-accion-tenue-borde', 'disabled:opacity-100']) expect(boton.className).toContain(clase)
+    for (const clase of ['bg-accion-tenue', 'text-texto', 'border-accion-tenue-borde', 'disabled:bg-accion-tenue', 'disabled:text-texto']) expect(boton.className).toContain(clase)
     expect(boton.className).not.toContain('text-texto-sobre-accion')
     // El indicador de carga sigue estando.
     expect(boton.querySelector('svg')).toBeTruthy()
@@ -93,7 +93,7 @@ describe('DemoGuiada · LS103 · «Armando el ejemplo…» legible', () => {
     fireEvent.click(await screen.findByRole('button', { name: T.oferta.ver }))
     const ahoraNo = (await screen.findByRole('button', { name: T.oferta.ahoraNo })) as HTMLButtonElement
     expect(ahoraNo.disabled).toBe(true)
-    expect(ahoraNo.className).toContain('disabled:opacity-100')
+    expect(ahoraNo.className).toContain('disabled:text-texto-suave')
     expect(ahoraNo.className).toContain('text-texto-suave')
   })
 

@@ -170,7 +170,7 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
             onClick={() => void arrancar()}
             className={cn(
               'h-auto min-w-0 max-w-full shrink whitespace-normal text-left',
-              creando && 'border border-accion-tenue-borde bg-accion-tenue text-texto hover:bg-accion-tenue disabled:opacity-100',
+              creando && 'border border-accion-tenue-borde bg-accion-tenue text-texto hover:bg-accion-tenue disabled:border-accion-tenue-borde disabled:bg-accion-tenue disabled:text-texto',
             )}
           >
             {creando ? <Cargando /> : null}
@@ -179,7 +179,6 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
           <Boton
             variante="secundario"
             disabled={creando}
-            className="disabled:opacity-100 disabled:text-texto-suave"
             onClick={() => {
               guardar(CLAVE_OFERTA, 'no')
               setDescartada(true)
