@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OrigenDelTema } from './origen-del-tema'
 import { ORIGEN_DEL_TEMA as T } from '@/lib/textos'
 
+// jsdom no implementa `window.scrollTo` y avisa «Not implemented»; nada de lo que se afirma acá depende de él.
+beforeEach(() => {
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+})
 afterEach(cleanup)
 
 const origen = { tareas: 3, practicas: 12, fechas: ['2026-11-02', '2026-11-05', '2026-11-20', '2026-11-28'] }
