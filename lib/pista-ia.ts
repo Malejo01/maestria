@@ -12,10 +12,11 @@ import type { Question } from '@/lib/types'
  * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
- *  1. BJ2: con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con valor y no apagada, `usoDelChequeo`) TODAS las
- *     preguntas (también V/F y puro recuerdo) van a la IA con enunciado, opciones y tipo: la pista es específica de la
- *     pregunta y orienta al primer paso concreto sin decir la respuesta. BO1: SIN chequeo fuerte NINGUNA pregunta va a la IA
- *     (con el chequeo de `pista` regalaba ~25 %): pista general, sin IA.
+ *  1. BO1 (paso final): solo las preguntas ABIERTAS (numérica, calculada, respuesta corta, ensayo) piden pista a la IA, y
+ *     solo con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con valor y no apagada, `usoDelChequeo`). Toda pregunta
+ *     cerrada (opción múltiple, V/F y demás con opciones, `esCerrada`) recibe siempre la pista general, sin IA: con las
+ *     opciones a la vista una pista específica deja una sola viable. SIN chequeo fuerte NINGUNA va a la IA (con el chequeo
+ *     de `pista` regalaba ~25 %).
  *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el del modelo
  *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s).
  *  3. BO1: si cualquiera de los dos dice que regala, o el chequeo falla o no responde a tiempo, o la pista misma tarda
@@ -128,6 +129,19 @@ export function nombraUnDatoDistintivoDeLaCorrecta(pista: string, q: Question): 
   const enLaPista = partir(pista)
   for (const t of correcta) if (!otras.has(t) && enLaPista.has(t)) return true
   return false
+}
+
+/** BO1: las preguntas con opciones a la vista (y V/F) no piden pista a la IA: reciben siempre la pista general. */
+export function esCerrada(q: Question): boolean {
+  switch (q.type) {
+    case 'numeric':
+    case 'calculated':
+    case 'short_answer':
+    case 'essay':
+      return false
+    default:
+      return true
+  }
 }
 
 export interface MedidaDePista {
@@ -333,7 +347,9 @@ Escribí la pista.`,
     }
 
     // BO1: sin chequeo fuerte (variable ausente o apagada) NINGUNA pregunta va a la IA: pista general, sin IA.
-    if (usoDelChequeo(params.env ?? process.env) !== 'verificar_pregunta') {
+    // BO1 paso final: aunque haya chequeo fuerte, toda pregunta cerrada (opciones, V/F) va a la general: con las opciones
+    // a la vista, cualquier pista específica deja una sola viable (medición 2: 1 de 40 regalaba, en una opción múltiple).
+    if (usoDelChequeo(params.env ?? process.env) !== 'verificar_pregunta' || esCerrada(q)) {
       return terminar(deEstrategiaSinIa(), true)
     }
 

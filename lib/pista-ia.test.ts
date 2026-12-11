@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
-import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo, nombraUnDatoDistintivoDeLaCorrecta, DEFINICION_DE_REGALAR } from './pista-ia'
+import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo, nombraUnDatoDistintivoDeLaCorrecta, DEFINICION_DE_REGALAR, esCerrada } from './pista-ia'
 import { pistaDeEstrategia } from './pista'
 import type { Question } from './types'
 
@@ -21,6 +21,7 @@ const usage = { inputTokens: 10, outputTokens: 5 }
 const mc = { ...base, type: 'multiple_choice', question: 'Elegí la opción que completa la frase: la capital de Francia es ___.', options: ['París', 'Roma', 'Madrid', 'Lima'], correctAnswer: 0 } as Question
 const recuerdo = { ...base, id: 'q-rec', type: 'multiple_choice', question: '¿Cuál es la capital de Francia?', options: ['París', 'Roma', 'Madrid', 'Lima'], correctAnswer: 0 } as Question
 const vf = { ...base, type: 'true_false', question: 'Los murciélagos son aves.', correctAnswer: false } as Question
+const abierta = { ...base, id: 'q-ab', type: 'short_answer', question: 'Nombrá la capital de Francia.', acceptedAnswers: ['París'] } as Question
 const calculo = { ...base, type: 'numeric', question: '¿Cuánto es 6 × 7?', correctAnswer: 42 } as Question
 
 const pistaOk = 'Pensá en qué ciudad aparece en los mapas de Europa occidental y cómo la descartarías.'
@@ -51,7 +52,7 @@ describe('pensarPista · chequeo (AM2)', () => {
   it('si no regala, la pista pasa tal cual y se suman los tokens de las dos llamadas', async () => {
     guion([BUENA], [chequeo(false)])
     const onUsage = vi.fn()
-    expect(await pensarPista({ question: mc, onUsage, env: FUERTE })).toBe(pistaOk)
+    expect(await pensarPista({ question: abierta, onUsage, env: FUERTE })).toBe(pistaOk)
     expect(pistas()).toHaveLength(1)
     expect(chequeos()).toHaveLength(1)
     expect(onUsage).toHaveBeenCalledWith({ inputTokens: 20, outputTokens: 10, totalTokens: 30 })
@@ -60,7 +61,7 @@ describe('pensarPista · chequeo (AM2)', () => {
   it('BO1: si el chequeo dice que regala, va DIRECTO la pista general: no se rehace', async () => {
     guion([BUENA, BUENA], [chequeo(true, 'identifica la ciudad por su río'), chequeo(false)])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: mc, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(pistas()).toHaveLength(1)
     expect(chequeos()).toHaveLength(1)
     expect(pistas()[0].prompt).not.toContain(MARCA_REINTENTO)
@@ -70,7 +71,7 @@ describe('pensarPista · chequeo (AM2)', () => {
   it('BO1: lo que el chequeo local ya descarta no gasta el chequeo ni se rehace: va la general', async () => {
     guion([{ object: { pista: 'Es París, sin dudas.' }, usage }, BUENA], [chequeo(false)])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: mc, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(pistas()).toHaveLength(1)
     expect(chequeos()).toHaveLength(0)
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, regalo: true }))
@@ -78,14 +79,14 @@ describe('pensarPista · chequeo (AM2)', () => {
 
   it('si el chequeo falla, va la determinística y no se rehace', async () => {
     guion([BUENA], [() => Promise.reject(new Error('503'))])
-    expect(await pensarPista({ question: mc, env: FUERTE })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(pistas()).toHaveLength(1)
   })
 
   it('si el chequeo tarda más del tope, va la determinística', async () => {
     guion([BUENA], [() => new Promise(() => undefined)])
     const t0 = Date.now()
-    expect(await pensarPista({ question: mc, topeChequeoMs: 30, env: FUERTE })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, topeChequeoMs: 30, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(Date.now() - t0).toBeLessThan(1000)
   })
 })
@@ -93,7 +94,7 @@ describe('pensarPista · chequeo (AM2)', () => {
 describe('pensarPista · el chequeo usa la definición del juez y va sin pensamiento', () => {
   it('el chequeo define «regala» con el rodeo y desactiva el pensamiento de Anthropic', async () => {
     guion([BUENA], [chequeo(false)])
-    await pensarPista({ question: mc, env: FUERTE })
+    await pensarPista({ question: abierta, env: FUERTE })
     const c = chequeos()[0] as unknown as { system: string; providerOptions: { anthropic: { thinking: { type: string } } } }
     expect(c.system).toMatch(/RODEO/)
     expect(c.system).toMatch(/sin pensar/)
@@ -102,53 +103,53 @@ describe('pensarPista · el chequeo usa la definición del juez y va sin pensami
 
   it('la pista lleva ejemplos de rodeo que no hay que hacer, también en el modo estrategia', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
-    await pensarPista({ question: mc, env: FUERTE })
+    await pensarPista({ question: abierta, env: FUERTE })
     await pensarPista({ question: calculo, env: FUERTE })
     for (const p of pistas()) expect(p.system).toContain('Rodeos que el juez ya marcó')
   })
 })
 
-describe('pensarPista · todas las preguntas van a la IA (BJ2)', () => {
-  it('V/F y recuerdo: pista de la IA con chequeo, con el tipo y las opciones en el prompt', async () => {
+describe('pensarPista · solo las abiertas van a la IA (BO1)', () => {
+  it('las cerradas (opción múltiple, V/F, otras con opciones) van a la general: ni pista ni chequeo', async () => {
+    guion([BUENA, BUENA, BUENA], [chequeo(false), chequeo(false), chequeo(false)])
+    const ordenar = { ...base, id: 'q-ord', type: 'ordering', question: 'Ordená.', items: ['a', 'b'], correctOrder: [0, 1] } as unknown as Question
+    const multiple = { ...base, id: 'q-mr', type: 'multiple_response', question: 'Elegí.', options: ['a', 'b'], correctAnswers: [0] } as unknown as Question
+    for (const question of [mc, recuerdo, vf, ordenar, multiple]) {
+      const onMedida = vi.fn()
+      expect(await pensarPista({ question, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(question))
+      expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, regalo: false, vencio: false, chequeoFallo: false }))
+    }
+    expect(generar).not.toHaveBeenCalled()
+  })
+
+  it('esCerrada: solo numéricas, calculadas, cortas y ensayo son abiertas', () => {
+    for (const q of [mc, recuerdo, vf]) expect(esCerrada(q)).toBe(true)
+    for (const q of [abierta, calculo]) expect(esCerrada(q)).toBe(false)
+  })
+
+  it('una abierta pide pista a la IA con el tipo en el prompt y chequeo', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: vf, onMedida, env: FUERTE })).toBe(pistaOk)
-    expect(await pensarPista({ question: recuerdo, env: FUERTE })).toBe(pistaOk)
+    expect(await pensarPista({ question: abierta, onMedida, env: FUERTE })).toBe(pistaOk)
+    await pensarPista({ question: calculo, env: FUERTE })
     expect(pistas()).toHaveLength(2)
     expect(chequeos()).toHaveLength(2)
-    expect(pistas()[0].prompt).toContain('TIPO DE PREGUNTA: verdadero o falso')
-    expect(pistas()[1].prompt).toContain('TIPO DE PREGUNTA: opción múltiple')
-    expect(pistas()[1].prompt).toContain('París | Roma')
+    expect(pistas()[0].prompt).toContain('TIPO DE PREGUNTA: respuesta corta')
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: false }))
   })
 
-  it('el prompt pide una pista específica y en V/F no inclinar', async () => {
-    guion([BUENA], [chequeo(false)])
-    await pensarPista({ question: vf, env: FUERTE })
-    expect(pistas()[0].system).toContain('ESPECÍFICA de esta pregunta')
-    expect(pistas()[0].system).toContain('no inclines hacia verdadero ni hacia falso')
-  })
-
-  it('la estrategia es solo respaldo: un rechazo en V/F da la de estrategia y lo avisa', async () => {
+  it('una abierta que el chequeo rechaza da la general y lo avisa', async () => {
     guion([BUENA], [chequeo(true, 'x')])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: vf, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(vf))
+    expect(await pensarPista({ question: abierta, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, rehizo: false, regalo: true }))
   })
 
-  it('con el chequeo caído, en recuerdo, también respaldo', async () => {
+  it('con el chequeo caído, una abierta también va a la general', async () => {
     guion([BUENA], [() => Promise.reject(new Error('caído'))])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: recuerdo, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(recuerdo))
+    expect(await pensarPista({ question: abierta, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, chequeoFallo: true }))
-  })
-
-  it('un cálculo y una opción múltiple de razonar siguen por la IA con chequeo', async () => {
-    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
-    await pensarPista({ question: calculo, env: FUERTE })
-    await pensarPista({ question: mc, env: FUERTE })
-    expect(pistas()).toHaveLength(2)
-    expect(chequeos()).toHaveLength(2)
   })
 })
 
@@ -171,7 +172,7 @@ describe('pensarPista · el alumno no espera más de 10 s (BO1)', () => {
     guion([() => new Promise(() => undefined)], [chequeo(false)])
     const onMedida = vi.fn()
     const t0 = Date.now()
-    expect(await pensarPista({ question: mc, topeAlumnoMs: 60, topeChequeoMs: 20, env: FUERTE, onMedida })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, topeAlumnoMs: 60, topeChequeoMs: 20, env: FUERTE, onMedida })).toBe(pistaDeEstrategia(abierta))
     expect(Date.now() - t0).toBeLessThan(1000)
     expect(chequeos()).toHaveLength(0)
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, vencio: true }))
@@ -180,21 +181,21 @@ describe('pensarPista · el alumno no espera más de 10 s (BO1)', () => {
   it('el chequeo recibe solo lo que queda del tope: pista lenta + chequeo no pasan del tope', async () => {
     guion([() => new Promise((r) => setTimeout(() => r(BUENA), 40))], [() => new Promise(() => undefined)])
     const t0 = Date.now()
-    expect(await pensarPista({ question: mc, topeAlumnoMs: 100, topeChequeoMs: 80, env: FUERTE })).toBe(pistaDeEstrategia(mc))
+    expect(await pensarPista({ question: abierta, topeAlumnoMs: 100, topeChequeoMs: 80, env: FUERTE })).toBe(pistaDeEstrategia(abierta))
     expect(Date.now() - t0).toBeLessThan(250)
   })
 
   it('con chequeo colgado, va la general y avisa chequeoFallo', async () => {
     guion([BUENA], [() => new Promise(() => undefined)])
     const onMedida = vi.fn()
-    await pensarPista({ question: mc, topeChequeoMs: 20, env: FUERTE, onMedida })
+    await pensarPista({ question: abierta, topeChequeoMs: 20, env: FUERTE, onMedida })
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, chequeoFallo: true }))
   })
 
   it('una pista que pasa el chequeo se entrega y no es general', async () => {
     guion([BUENA], [chequeo(false)])
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: mc, env: FUERTE, onMedida })).toBe(pistaOk)
+    expect(await pensarPista({ question: abierta, env: FUERTE, onMedida })).toBe(pistaOk)
     expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: false, regalo: false, vencio: false }))
   })
 
@@ -235,10 +236,10 @@ describe('BO1 · segunda ronda del chequeo', () => {
     expect(DEFINICION_DE_REGALAR).not.toMatch(/Urquiza|fuimos|íbamos/)
   })
 
-  it('el chequeo recibe las opciones y la respuesta correcta', async () => {
+  it('el chequeo recibe la pregunta y la respuesta correcta', async () => {
     guion([BUENA], [chequeo(false)])
-    await pensarPista({ question: mc, env: FUERTE })
-    expect(chequeos()[0].prompt).toContain('OPCIONES: París | Roma')
+    await pensarPista({ question: abierta, env: FUERTE })
+    expect(chequeos()[0].prompt).toContain('PREGUNTA: Nombrá la capital de Francia.')
     expect(chequeos()[0].prompt).toContain('RESPUESTA CORRECTA: París')
   })
 
@@ -256,9 +257,9 @@ describe('BO1 · segunda ronda del chequeo', () => {
     expect(nombraUnDatoDistintivoDeLaCorrecta('Los murciélagos', vf)).toBe(false)
   })
 
-  it('el chequeo local descarta sin gastar la llamada y va a la general', async () => {
+  it('una opción múltiple nunca llega a la IA, aunque la pista nombre un dato', async () => {
     guion([{ object: { pista: 'Pensá en la figura de Urquiza y su época.' }, usage }], [chequeo(false)])
     expect(await pensarPista({ question: presidente, env: FUERTE })).toBe(pistaDeEstrategia(presidente))
-    expect(chequeos()).toHaveLength(0)
+    expect(generar).not.toHaveBeenCalled()
   })
 })
