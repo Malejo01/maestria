@@ -65,10 +65,16 @@ const DE_LA_DOCENTE = `
  * LA definición de «espera la mirada de la docente» (la misma de `esperaRevisionDeLaFila` en `cortas-revisadas.ts`):
  * no quedó correcta y ella todavía no la revisó. La usan, con este mismo texto, el contador de «Hoy» y la lista.
  */
-export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT (a.answer_payload ? 'corregidaPorDocente')`
+/**
+ * BO3e · La marca de la docente cuenta solo si es válida, igual que `leerMarcaDelDocente`: un objeto con una valoración
+ * conocida. Una clave presente con otra cosa (un texto, una valoración rara) no la saca de la espera.
+ */
+export const MARCA_VALIDA = `(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'))`
+
+export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT ${MARCA_VALIDA}`
 
 /** Lo que se muestra pero no espera: las ya revisadas y las que la IA dio por buenas (se pueden cambiar, no avisan). */
-const CONDICION_VISIBLE_SIN_ESPERAR = `(a.answer_payload ? 'corregidaPorDocente' OR a.answer_payload ? 'correccionIa')`
+const CONDICION_VISIBLE_SIN_ESPERAR = `(${MARCA_VALIDA} OR a.answer_payload ? 'correccionIa')`
 
 const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_text, a.answer_payload, a.is_correct, a.created_at,
        att.id AS intento_id, att.user_id,
