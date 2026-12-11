@@ -1,12 +1,12 @@
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
-import { ListaDelBanco } from '@/components/docente/banco-de-preguntas'
+import { BancoConArmado } from '@/components/docente/banco-con-armado'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { BANCO, EXAMEN_VIEJO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.banco }
 
-/** Ronda W · W1 — El banco de preguntas del docente (buscar y leer; se suman al armar una tarea). */
+/** Ronda W · W1 — El banco de preguntas del docente (buscar, leer y llevar las elegidas a Armar). */
 export default function BancoPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 py-4 sm:py-6">
@@ -27,7 +27,7 @@ export default function BancoPage() {
         </Boton>
       </header>
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <ListaDelBanco />
+        <BancoConArmado />
       </section>
     </div>
   )

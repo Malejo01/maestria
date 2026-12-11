@@ -3664,6 +3664,32 @@ export const BANCO = {
   listo: 'Listo',
   quitarTodas: 'Quitar todas',
   elegir: (texto: string) => `Elegir: ${texto.slice(0, 60)}`,
+  /** BO5 · Del Banco a una tarea: la barra de lo elegido y el paso de la materia. */
+  elegidas: (n: number) => (n === 1 ? '1 pregunta elegida' : `${n} preguntas elegidas`),
+  armarConEstas: (n: number) => `Armar tarea con estas (${n})`,
+  quitarSeleccion: 'Quitar la selección',
+  barraAria: 'Preguntas elegidas para armar una tarea',
+  materiaTitulo: '¿Para qué materia es la tarea?',
+  materiaDetalle: 'Una tarea es de una sola materia. Elegí cuál y te llevamos a Armar con esas preguntas ya cargadas.',
+  materiaEtiqueta: 'Materia de la tarea',
+  materiaElegir: 'Elegí una materia',
+  materiaConPreguntas: (nombre: string, n: number) => `${nombre} (${n === 1 ? '1 pregunta' : `${n} preguntas`})`,
+  materiaAfuera: (n: number) => (n === 1 ? 'Una pregunta elegida es de otra materia y no va en esta tarea.' : `${n} preguntas elegidas son de otras materias y no van en esta tarea.`),
+  sinMateria: 'Las preguntas elegidas no tienen una materia de tus temarios, así que no se pueden llevar a una tarea.',
+  materiaIr: 'Armar la tarea',
+  materiaCancelar: 'Cancelar',
+  /** BO5 · Armar, al llegar del Banco. */
+  llegaron: (n: number) => `Cargamos ${n} preguntas de tu banco. Podés generar más o mandarlas así.`,
+  /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
+  cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
+  faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
+  /** La URL traía más preguntas de las que lleva una tarea. */
+  llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${pedidas} preguntas y una tarea lleva hasta ${tope}: cargamos las primeras ${tope}.`,
+  reintentarCarga: 'Reintentar',
+  /** BO5b · El Banco: no se puede elegir más de lo que lleva una tarea. */
+  tope: (n: number) => `Una tarea lleva hasta ${n} preguntas. Sacá alguna para elegir otra.`,
+  llegaronMenos: (n: number, de: number) => `Cargamos ${n} de las ${de} preguntas que elegiste: las otras ya no están en tu banco.`,
+  noLlegaron: 'No pudimos traer las preguntas de tu banco. Volvé al Banco y probá de nuevo.',
 } as const
 
 /** AP3: «Guardar en mi banco» y las preguntas guardadas. */

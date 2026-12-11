@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,8 @@ import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
+import { clavesValidas } from '@/lib/banco-a-tarea'
+import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -58,8 +60,8 @@ interface SubjectContentProps {
   etiqueta?: string
 }
 
-const MIN_QUESTION_COUNT = 5
-const MAX_QUESTION_COUNT = 50
+const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
+const MAX_QUESTION_COUNT = MAX_PREGUNTAS_POR_TAREA
 const DEFAULT_QUESTION_COUNT = 10
 
 function normalizeQuestionFingerprint(text: string): string {
@@ -152,7 +154,41 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   )
   const esDocente = userProfile?.role === 'DOCENTE'
   // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
-  const sumarDesdeElBanco = useSearchParams()?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
+  const parametrosDeLaUrl = useSearchParams()
+  const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
+  // BO5: `&preguntas=` (una por parámetro) llega del Banco: se vuelven a pedir al servidor (sólo devuelve las del banco de la docente) y quedan elegidas.
+  const clavesPedidas = clavesValidas(parametrosDeLaUrl?.getAll('preguntas') ?? [])
+  const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
+  const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
+  const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
+  const clavesYaCargadas = useRef('')
+  useEffect(() => {
+    if (!sumarDesdeElBanco || !clavesDelBanco) return
+    const huella = `${subject.programId}|${clavesDelBanco}|${reintentoDelBanco}`
+    if (clavesYaCargadas.current === huella) return
+    clavesYaCargadas.current = huella
+    const pedidas = clavesDelBanco.split(',').length
+    void pedirJson<{ preguntas?: PreguntaDelBanco[] }>(`/api/teacher/banco?materia=${encodeURIComponent(String(subject.programId))}&claves=${encodeURIComponent(clavesDelBanco)}`).then((res) => {
+      const llegaron = 'error' in res ? [] : (res.data.preguntas ?? [])
+      if (llegaron.length === 0) {
+        setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
+        return
+      }
+      // Lo que la docente tildó a mano mientras llegaba la respuesta no se pisa: se suma a lo que ya había.
+      setBancoElegidas((antes) => new Map([...llegaron.map((p): [string, PreguntaDelBanco] => [p.clave, p]), ...antes]))
+      // La cantidad de la tarea alcanza al menos para las elegidas (y no baja si ya la cambió).
+      const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))
+      setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
+      // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
+      const partes = [
+        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
+        ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
+        ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
+      ]
+      setAvisoDelBanco({ texto: partes.join(' '), falla: false })
+    })
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -595,6 +631,16 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
           <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
+          {avisoDelBanco && (
+            <p className={cn('cuerpo-s basis-full', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
+              {avisoDelBanco.texto}
+            </p>
+          )}
+          {avisoDelBanco?.falla && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setReintentoDelBanco((n) => n + 1)} data-reintentar-banco>
+              {BANCO_T.reintentarCarga}
+            </Button>
+          )}
         </div>
       )}
 

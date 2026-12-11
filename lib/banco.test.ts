@@ -128,3 +128,15 @@ describe('filtrosDentroDeLasFacetas (BM2c)', () => {
     expect(filtrosDentroDeLasFacetas(base, facetas)).toBe(base)
   })
 })
+
+describe('BO5 · filtro por claves', () => {
+  it('con `claves` sólo vuelven esas preguntas', () => {
+    const todas = armarBanco(FILAS, unidades)
+    const dos = armarBanco(FILAS, unidades, { claves: [todas[0].clave, todas[2].clave] })
+    expect(dos.map((x) => x.clave)).toEqual([todas[0].clave, todas[2].clave])
+  })
+  it('una lista vacía de claves no deja pasar nada; sin `claves`, todo', () => {
+    expect(armarBanco(FILAS, unidades, { claves: [] })).toEqual([])
+    expect(armarBanco(FILAS, unidades).length).toBeGreaterThan(0)
+  })
+})
