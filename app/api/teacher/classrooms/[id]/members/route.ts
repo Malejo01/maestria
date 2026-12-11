@@ -5,6 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getClassroomMembers, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -74,7 +75,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const sourceClassroomId = Number(body?.sourceClassroomId)
 
     if (!Number.isFinite(sourceClassroomId) || sourceClassroomId <= 0) {

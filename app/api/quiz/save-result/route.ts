@@ -21,6 +21,7 @@ import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -121,7 +122,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const {
       subject,
       mode,
