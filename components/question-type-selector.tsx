@@ -30,6 +30,15 @@ interface QuestionTypeSelectorProps {
   variante?: 'docente' | 'alumno'
   /** BO4 · Solo el selector de la docente en Armar: mientras sea la de defecto, el primer toque la reemplaza. */
   primerToqueReemplaza?: boolean
+  /**
+   * BO4b · Si la docente ya tocó los tipos. Lo lleva el padre: al desmontar y volver a montar el selector
+   * (reabrir el diálogo, volver de otro paso) no se pierde. Sin esto, el selector lo recuerda solo mientras esté montado.
+   */
+  tocado?: boolean
+  /** BO4b · Avisa al padre el primer toque que cambió algo. */
+  onTocar?: () => void
+  /** BO4b · Es el selector de la docente: sus chips miden 44 px (el del alumno no se toca). */
+  esDocente?: boolean
 }
 
 /**
@@ -41,7 +50,7 @@ interface QuestionTypeSelectorProps {
  * F8: los cuatro de siempre a la vista; los de Moodle, en "Más tipos (como en
  * Moodle)", que se abre solo si ya hay alguno elegido.
  */
-export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente', primerToqueReemplaza = false }: QuestionTypeSelectorProps) {
+export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente', primerToqueReemplaza = false, tocado: tocadoDelPadre, onTocar, esDocente = false }: QuestionTypeSelectorProps) {
   const sinMovimiento = useReducedMotion()
   const idDelGrupo = useId()
   // BM2d: «Respuesta larga» va a la vista, al lado de «Respuesta corta» (sólo el docente la corrige).
@@ -53,20 +62,27 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
   const elegidosDeMoodle = value.filter((t) => esTipoMoodle(t) && !aLaVista(t)).length
   const [abierto, setAbierto] = useState(elegidosDeMoodle > 0)
 
-  const [tocado, setTocado] = useState(false)
-  const [anuncio, setAnuncio] = useState('')
+  const [tocadoPropio, setTocadoPropio] = useState(false)
+  const tocado = tocadoDelPadre ?? tocadoPropio
+  // BO4b · El anuncio vale solo para el valor que dejó el toque: si `value` cambia por fuera (sugeridos, reset), no se muestra.
+  const [aviso, setAviso] = useState<{ texto: string; valor: QuestionType[] } | null>(null)
+  const igual = (a: QuestionType[], b: QuestionType[]) => a.length === b.length && a.every((t) => b.includes(t))
+  const anuncio = aviso && igual(aviso.valor, value) ? aviso.texto : ''
 
   const toggle = (type: QuestionType) => {
     if (disabled) return
     const intacto = primerToqueReemplaza && !tocado && esSoloLaDeDefecto(value, DEFAULT_QUESTION_TYPES)
     const { siguiente, reemplazo } = alternarTipo(value, type, intacto)
     if (siguiente.length === value.length && siguiente.every((t) => value.includes(t))) return
-    if (primerToqueReemplaza) setTocado(true)
+    if (primerToqueReemplaza) {
+      setTocadoPropio(true)
+      onTocar?.()
+    }
     if (reemplazo) {
       const etiqueta = (t: QuestionType) => QUESTION_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t
-      setAnuncio(T.reemplazo(etiqueta(type), value.map(etiqueta).join(', ')))
+      setAviso({ texto: T.reemplazo(etiqueta(type), value.map(etiqueta).join(', ')), valor: siguiente })
     } else {
-      setAnuncio('')
+      setAviso(null)
     }
     onChange(siguiente)
   }
@@ -82,7 +98,8 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         aria-pressed={isSelected}
         data-tipo-de-pregunta={type}
         className={cn(
-          'flex min-h-11 items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
+          'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
+          esDocente && 'min-h-11',
           isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-texto-suave hover:border-primary/50',
         )}
       >
