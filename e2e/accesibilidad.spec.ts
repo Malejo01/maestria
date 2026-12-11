@@ -205,14 +205,22 @@ for (const ancho of ANCHOS) {
     }
     await expect(page.getByText(/^1\/\d+$/)).toBeVisible()
     await auditar(page, `AL2 alumna ${ancho} cuestionario abierto`)
-    const contador = page.getByRole('progressbar', { name: 'Avance del cuestionario' })
-    for (let i = 0; i < 40 && (await contador.isVisible().catch(() => false)); i++) {
+    // LS207 · El motor remonta toda la pregunta al cambiar de número (`key` en quiz-engine.tsx: es a propósito, así no se
+    // arrastra lo elegido). Un `isVisible` instantáneo o un click justo después de «Siguiente» podía caer sobre la pregunta
+    // vieja, que se desmontaba, y esperaba 20 s a un botón que ya no volvía. Se recorre por número de pregunta y, antes de
+    // responder cada una, se espera a que el contador diga que ya es esa.
+    const total = Number(((await page.getByText(/^1\/\d+$/).first().textContent()) ?? '').split('/')[1])
+    expect(total).toBeGreaterThan(0)
+    for (let n = 1; n <= total; n++) {
+      await expect(page.getByText(`${n}/${total}`, { exact: true }).first()).toBeVisible()
       const radio = page.getByRole('radio').first()
-      if (await radio.isVisible().catch(() => false)) await radio.click()
-      else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+      const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+      await radio.or(campo).first().waitFor({ state: 'visible' })
+      if (await radio.isVisible()) await radio.click()
+      else await campo.fill('1')
       await page.getByRole('button', { name: 'Verificar' }).click()
-      // Espera el botón que sigue (no un isVisible instantáneo): en la última pregunta es "Ver resultados".
-      await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
+      // En la última pregunta el botón es «Ver resultados».
+      await page.getByRole('button', { name: n === total ? 'Ver resultados' : 'Siguiente', exact: true }).click()
     }
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible()
     await auditar(page, `AL2 alumna ${ancho} resultados`)
