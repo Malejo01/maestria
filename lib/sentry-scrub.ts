@@ -194,6 +194,11 @@ export interface ScrubbableEvent {
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
 /** Un texto entre comillas largo es casi siempre contenido (una pregunta, una respuesta, un nombre completo). */
 const CITA_LARGA = /"[^"\n]{40,}"|«[^»\n]{40,}»|“[^”\n]{40,}”|`[^`\n]{40,}`/g
+/**
+ * LS290 · Los errores de Postgres repiten el valor que no cerró: «Key (display_name)=(Ana Pérez) already exists» y
+ * «invalid input syntax for type integer: "Ana"». Un valor corto no llega al corte de CITA_LARGA, así que se saca aparte.
+ */
+const DETALLE_DE_POSTGRES = /(Key \([^)]*\)=\(|invalid input syntax for type [\w ]+: ")[^)"]*(?=[)"])/gi
 const LARGO_MAXIMO_DE_MENSAJE = 300
 
 /**
@@ -202,7 +207,7 @@ const LARGO_MAXIMO_DE_MENSAJE = 300
  * Zod y del SDK de IA suelen incluir el valor recibido.
  */
 export function redactTexto(texto: string): string {
-  const limpio = redactUrl(texto).replace(EMAIL, REDACTED).replace(CITA_LARGA, REDACTED)
+  const limpio = redactUrl(texto).replace(EMAIL, REDACTED).replace(DETALLE_DE_POSTGRES, '$1' + REDACTED).replace(CITA_LARGA, REDACTED)
   return limpio.length > LARGO_MAXIMO_DE_MENSAJE ? `${limpio.slice(0, LARGO_MAXIMO_DE_MENSAJE)}…` : limpio
 }
 
