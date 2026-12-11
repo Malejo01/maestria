@@ -687,7 +687,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                     type="button"
                     key={g}
                     onClick={() => handleGrado(g)}
-                    className="p-4 rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
+                    className="p-4 text-left rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
                   >
                     {nivel === 'Primario' ? g.replace(/Año/gi, 'Grado') : g}
                   </button>
@@ -723,7 +723,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                     type="button"
                     key={s}
                     onClick={() => handleMateria(s)}
-                    className="flex items-center justify-between p-4 rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
+                    className="flex items-center justify-between gap-3 p-4 text-left rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
                   >
                     {s}
                     <ChevronRight className="w-4 h-4 text-texto-suave" />
