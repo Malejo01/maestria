@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => ({ email: 'admin@ejemplo.test', displayName: 'Admin' }) }))
@@ -56,7 +56,7 @@ describe('BR1e · el editor y la lista a menos de sm: nada fuerza un ancho fijo'
 
   it('los campos de unidad y de tema ocupan toda la fila en celular (los botones pasan abajo)', () => {
     const { container } = render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
-    const campos = Array.from(container.querySelectorAll<HTMLInputElement>('[data-unidad] input'))
+    const campos = Array.from(container.querySelectorAll<HTMLTextAreaElement>('[data-unidad] textarea'))
     expect(campos.length).toBe(5) // 2 unidades + 3 temas
     for (const campo of campos) {
       expect(campo.className).toContain('flex-[1_1_100%]')
@@ -78,5 +78,55 @@ describe('BR1e · el editor y la lista a menos de sm: nada fuerza un ancho fijo'
     const { container } = render(await ProgramasAdminPage())
     expect(container.querySelector('[data-programa]')).not.toBeNull()
     expect(anchosFijosSinPrefijo(container)).toEqual([])
+  })
+})
+
+describe('BR1f · nombres de unidad y tema en un textarea que crece solo', () => {
+  const montar = () => render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+
+  it('son textarea de una fila, con field-sizing, sin scroll propio y con su etiqueta y tope', () => {
+    const { container } = montar()
+    const campos = Array.from(container.querySelectorAll<HTMLTextAreaElement>('[data-unidad] textarea'))
+    expect(campos).toHaveLength(5)
+    for (const campo of campos) {
+      expect(campo.rows).toBe(1)
+      expect(campo.className).toContain('field-sizing-content')
+      expect(campo.className).toContain('resize-none')
+      expect(campo.className).toContain('overflow-hidden')
+      expect(campo.className).toContain('min-h-11')
+      expect(campo.getAttribute('aria-label')).toBeTruthy()
+      expect(campo.maxLength).toBe(200)
+    }
+    expect(container.querySelectorAll('[data-unidad] input')).toHaveLength(0)
+  })
+
+  it('Enter no agrega una línea', () => {
+    montar()
+    const campo = screen.getByLabelText('Nombre de la unidad 2', { exact: true })
+    const sinPrevenir = fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(sinPrevenir).toBe(false) // preventDefault: el navegador no inserta el salto
+  })
+
+  it('un pegado con saltos de línea se aplana a un espacio', () => {
+    montar()
+    const campo = screen.getByLabelText('Nombre de la unidad 2', { exact: true }) as HTMLTextAreaElement
+    fireEvent.change(campo, { target: { value: 'Primera\r\n  segunda\n\n\ntercera' } })
+    expect(campo.value).toBe('Primera segunda tercera')
+  })
+
+  it('el nombre largo se ve completo: el texto entero está en el campo (no hay recorte por ancho)', () => {
+    montar()
+    const largo = screen.getByLabelText('Nombre de la unidad 1', { exact: true }) as HTMLTextAreaElement
+    expect(largo.value).toBe(PROGRAMA.temario[0].name)
+  })
+
+  it('sumar un tema deja el foco en el campo nuevo', async () => {
+    const { container } = montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar tema a la unidad 2' }))
+    await new Promise((r) => requestAnimationFrame(() => r(null)))
+    const activo = document.activeElement as HTMLElement
+    expect(activo.tagName).toBe('TEXTAREA')
+    expect(activo.getAttribute('aria-label')).toBe('Tema 2 de la unidad 2')
+    expect(container.contains(activo)).toBe(true)
   })
 })
