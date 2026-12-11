@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { SubirProgramas } from '@/components/admin/subir-programas'
@@ -63,8 +65,19 @@ export default async function ProgramasAdminPage() {
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {p.estado === 'publicado' && (
+                          <span className="nota block font-semibold text-texto" data-alumnos-que-entraron>
+                            {(p.alumnos ?? 0) > 0 ? T.lista.alumnos(p.alumnos) : T.lista.sinAlumnos}
+                          </span>
+                        )}
                       </span>
-                      <span className="nota font-semibold text-texto">{T.estados[p.estado]}</span>
+                      <span className="nota inline-flex items-center gap-2 font-semibold text-texto">
+                        {T.estados[p.estado]}
+                        <span className="inline-flex items-center gap-1 text-accion">
+                          {T.lista.abrir}
+                          <ArrowRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
+                        </span>
+                      </span>
                     </Link>
                   </li>
                 ))}

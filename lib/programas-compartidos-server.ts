@@ -33,6 +33,8 @@ export interface ProgramaEnLista {
   creadoEl: string
   actualizadoEl: string
   publicadoEl: string | null
+  /** BR11 · Alumnos distintos que entraron por el link (tienen una materia que salió de este programa). */
+  alumnos: number
 }
 
 export interface ProgramaCompartido extends DatosDelPrograma {
@@ -80,7 +82,8 @@ export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migrac
     const filas = (await sql`
       SELECT id, slug, nombre, carrera, anio, nivel, estado, creado_el, actualizado_el, publicado_el,
              jsonb_array_length(temario) AS unidades,
-             COALESCE((SELECT SUM(jsonb_array_length(u -> 'topics')) FROM jsonb_array_elements(temario) u), 0)::int AS temas
+             COALESCE((SELECT SUM(jsonb_array_length(u -> 'topics')) FROM jsonb_array_elements(temario) u), 0)::int AS temas,
+             (SELECT COUNT(DISTINCT t.user_id)::int FROM teacher_programs t WHERE t.programa_compartido_id = programas_compartidos.id AND t.personal = TRUE) AS alumnos
       FROM programas_compartidos
       ORDER BY CASE estado WHEN 'borrador' THEN 0 WHEN 'publicado' THEN 1 ELSE 2 END, creado_el DESC
     `) as Record<string, unknown>[]
@@ -97,6 +100,7 @@ export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migrac
       creadoEl: iso(f.creado_el) as string,
       actualizadoEl: iso(f.actualizado_el) as string,
       publicadoEl: iso(f.publicado_el),
+      alumnos: Number(f.alumnos ?? 0),
     }))
   } catch (error) {
     if (faltaLaTabla(error)) return 'sin_migracion'

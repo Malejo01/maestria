@@ -74,4 +74,12 @@ describe('programas compartidos (BR1)', () => {
     sqlMock.mockResolvedValueOnce([{ ...fila(), unidades: 2, temas: 9 }])
     expect(await listarProgramas()).toEqual([expect.objectContaining({ id: 3, unidades: 2, temas: 9, estado: 'borrador' })])
   })
+
+  it('BR11 · la lista trae cuántos alumnos entraron (distintos, con materia salida del programa)', async () => {
+    sqlMock.mockResolvedValueOnce([{ ...fila({ estado: 'publicado', slug: 'abcdefg' }), unidades: 1, temas: 2, alumnos: 5 }, { ...fila({ id: 4 }), unidades: 1, temas: 2 }])
+    const lista = (await listarProgramas()) as { alumnos: number }[]
+    expect(lista.map((p) => p.alumnos)).toEqual([5, 0])
+    expect(consulta(0)).toContain('COUNT(DISTINCT t.user_id)')
+    expect(consulta(0)).toContain('programa_compartido_id = programas_compartidos.id')
+  })
 })

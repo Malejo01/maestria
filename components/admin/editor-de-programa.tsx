@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { moverElemento, NIVELES_DE_PROGRAMA, TOPE_NOMBRE, TOPE_NOMBRE_MATERIA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
+import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
@@ -63,7 +64,7 @@ const aTemario = (unidades: UnidadEditable[]) =>
  * reordenar con botones), y el estado (publicar, archivar). Al publicar se guardan antes los cambios.
  * La región de estado está siempre montada.
  */
-export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEditar; base: string }) {
+export function EditorDePrograma({ programa, base, codigos = null }: { programa: ProgramaParaEditar; base: string; codigos?: CodigoDeDescuento[] | null }) {
   const router = useRouter()
   const prefijo = useId()
   const contador = useRef(0)
@@ -149,7 +150,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   return (
     <div className="space-y-6">
       {/* BR9 · Con el programa publicado, el link es lo que se viene a buscar: va arriba de todo. */}
-      {estado === 'publicado' && slug && <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} />}
+      {estado === 'publicado' && slug && <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} codigos={codigos} />}
 
       <section aria-labelledby={`${prefijo}-datos`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${prefijo}-datos`} className="titulo-m text-texto">
