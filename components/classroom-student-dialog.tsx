@@ -5,9 +5,10 @@ import { Cargando } from '@/components/sistema/cargando'
 
 import { useCallback, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { Desplazable } from '@/components/sistema/desplazable'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -189,7 +190,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               {attempts.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">Todavía no resolvió ninguno.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <Desplazable etiqueta={REGIONES.intentosDelAlumno}>
                   <table className="w-full cuerpo-s">
                     <thead>
                       <tr className="text-left etiqueta uppercase text-texto-suave border-b border-borde">
@@ -219,7 +220,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Desplazable>
               )}
             </Card>
 
