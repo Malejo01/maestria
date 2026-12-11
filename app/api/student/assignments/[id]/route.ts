@@ -52,7 +52,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
              q.pedagogy_context,
              q.subject_name,
              to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
-             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+             -- LS313 · P4: el tipo (J5; sin la 027 sale NULL y vale 'tarea') y los intentos del alumno, en la misma consulta.
+             to_jsonb(q) ->> 'tipo'               AS tipo,
+             (SELECT COUNT(*)::int FROM quiz_attempts qa WHERE qa.assignment_id = a.id AND qa.user_id = ${viewer.id}) AS attempts_used
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -74,13 +77,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Este cuestionario es para otro alumno.' }, { status: 403 })
     }
 
-    const attemptRows = (await sql`
-      SELECT COUNT(*)::int AS attempts_used
-      FROM quiz_attempts
-      WHERE assignment_id = ${assignmentId} AND user_id = ${viewer.id}
-    `) as { attempts_used: number }[]
-
-    const attemptsUsed = Number(attemptRows[0]?.attempts_used ?? 0)
+    const attemptsUsed = Number(row.attempts_used ?? 0)
 
     const window = {
       opensAt: row.opens_at ? new Date(row.opens_at).toISOString() : null,
@@ -97,7 +94,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       )
     }
 
-    const tipo = await tipoDeCuestionario(Number(row.quiz_id))
+    // J5: un diagnóstico se rinde sin devolución hasta el final; todo lo demás (o sin la 027) es una tarea.
+    const tipo: 'tarea' | 'diagnostico' = row.tipo === 'diagnostico' ? 'diagnostico' : 'tarea'
 
     return NextResponse.json({
       assignment: {
@@ -129,22 +127,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       { error: 'No se pudo abrir el cuestionario' },
       { status: 500 }
     )
-  }
-}
-
-/**
- * J5: el tipo del cuestionario ('tarea' o 'diagnostico'). Va en su propia
- * consulta, no en la de arriba, para que esta ruta —la que usan los alumnos
- * para rendir— no dependa de la 027: sin la columna, todo es 'tarea'.
- */
-async function tipoDeCuestionario(quizId: number): Promise<'tarea' | 'diagnostico'> {
-  try {
-    const filas = (await sql`SELECT tipo FROM teacher_quizzes WHERE id = ${quizId} LIMIT 1`) as { tipo?: string }[]
-    return filas[0]?.tipo === 'diagnostico' ? 'diagnostico' : 'tarea'
-  } catch (error) {
-    if ((error as { code?: string })?.code !== '42703') {
-      captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'tipo' })
-    }
-    return 'tarea'
   }
 }
