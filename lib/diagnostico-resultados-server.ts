@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { invitacionDe } from '@/lib/alumnos-docente'
 import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
 import {
@@ -123,11 +124,7 @@ export async function leerResultados(
         ` as unknown as Promise<Fila[]>)
       : Promise.resolve([] as Fila[]),
     userId
-      ? (sql`
-          SELECT topic_name, tip, misconception_type FROM student_misconceptions
-          WHERE user_id = ${userId} AND subject = ${grupo.materia} AND resolved = FALSE
-          ORDER BY created_at DESC
-        ` as unknown as Promise<Fila[]>)
+      ? (leerErroresDelAlumno({ userId, docenteId: teacherId, materias: [grupo.materia], classroomId: grupo.classroomId, soloAbiertos: true, conPista: false }) as unknown as Promise<Fila[]>)
       : Promise.resolve([] as Fila[]),
   ])
 
