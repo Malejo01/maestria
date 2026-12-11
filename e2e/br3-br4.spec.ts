@@ -10,7 +10,8 @@ import { entrarConId, sqlDeStaging } from './ayudas'
  *   - Alumna 1 (390 px): ve «Compartir con tu profe», lo apaga y lo prende; ve la encuesta, la contesta y no vuelve.
  *   - Alumna 2: no puede tocar el consentimiento de la 1 (404).
  *   - Admin (1280 px, BR1_ADMIN_ID = usuario de staging con email en ADMIN_EMAILS; si falta, se salta esta parte):
- *     en /admin/programas/<slug>/alumnos ve el detalle solo de la que comparte y los números de las dos;
+ *     en /admin/programas/<slug>/alumnos ve el detalle solo de la que comparte; como solo una no aceptó (menos de 3), los números
+ *     cuentan solo a la que aceptó (BR3b);
  *     /admin/opiniones muestra el nombre solo con consentimiento; baja el CSV.
  *
  * Necesita las migraciones 071 y 072 en staging. Todo lleva el prefijo `stg-br3-` y se borra en afterAll.
@@ -140,9 +141,11 @@ test('BR3/BR4 · el admin (1280 px) ve el detalle solo de quien comparte, el nom
   await page.goto(`/admin/programas/${SLUG}/alumnos`)
   await expect(page.getByRole('heading', { name: 'Cómo les va a los alumnos' })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText('Entraron').locator('xpath=following-sibling::dd')).toHaveText('2')
-  await expect(page.getByText('Hicieron el diagnóstico').locator('xpath=following-sibling::dd')).toHaveText('2')
-  await expect(page.getByText('Practicaron 2 o más veces').locator('xpath=following-sibling::dd')).toHaveText('1')
-  await expect(page.getByText(/1 de 2 aceptaron compartir/)).toBeVisible()
+  // Solo una de las dos no aceptó (menos de 3): los demás números cuentan solo a la que aceptó, para que no se deduzca nada de la otra.
+  await expect(page.getByText('Aceptaron compartir').locator('xpath=following-sibling::dd')).toHaveText('1')
+  await expect(page.getByText('Hicieron el diagnóstico (de los que aceptaron)').locator('xpath=following-sibling::dd')).toHaveText('1')
+  await expect(page.getByText('Practicaron 2 o más veces (de los que aceptaron)').locator('xpath=following-sibling::dd')).toHaveText('1')
+  await expect(page.getByText(/cuentan solo a la persona que aceptó compartir/)).toBeVisible()
   await expect(page.getByText(NOMBRE1)).toBeVisible()
   await expect(page.getByText(NOMBRE2)).toHaveCount(0)
   await expect(page.getByText(/Continuidad \(Flojo\)/)).toBeVisible()
@@ -170,7 +173,7 @@ test('BR3/BR4 · el admin (1280 px) ve el detalle solo de quien comparte, el nom
   // Si la alumna 1 retira el consentimiento, el nombre deja de verse en el momento.
   await sql`UPDATE teacher_programs SET compartir_con_profe = FALSE, retirado_en = NOW() WHERE id = ${materia1}`
   await page.goto(`/admin/programas/${SLUG}/alumnos`)
-  await expect(page.getByText(/0 de 2 aceptaron compartir/)).toBeVisible()
+  await expect(page.getByText(/Nadie aceptó compartir todavía/)).toBeVisible()
   await expect(page.getByText(NOMBRE1)).toHaveCount(0)
   await page.goto('/admin/opiniones')
   await expect(page.getByText(NOMBRE1)).toHaveCount(0)

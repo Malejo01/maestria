@@ -7,6 +7,8 @@ export type Momento = (typeof MOMENTOS)[number]
 export const RECOMENDARIA = ['si', 'tal_vez', 'no'] as const
 export type Recomendaria = (typeof RECOMENDARIA)[number]
 export const COMENTARIO_MAX = 500
+/** Menos respuestas que esto por materia y no se muestra el promedio (sería la opinión de una o dos personas). */
+export const MINIMO_PARA_PROMEDIO = 3
 /** Desde cuántas prácticas o TP aparece la tarjeta de la 2.ª práctica. */
 export const PRACTICAS_PARA_LA_ENCUESTA = 2
 
@@ -84,7 +86,7 @@ export interface ResumenDeOpiniones {
   recomendaria: Record<Recomendaria, number>
   contestadas: number
   cerradas: number
-  porMateria: { materia: string; sirvio: number | null; ayudoAPrepararse: number | null; contestadas: number }[]
+  porMateria: { materia: string; sirvio: number | null; ayudoAPrepararse: number | null; contestadas: number; pocas: boolean }[]
 }
 
 export function resumirOpiniones(filas: FilaDeOpinion[]): ResumenDeOpiniones {
@@ -100,7 +102,9 @@ export function resumirOpiniones(filas: FilaDeOpinion[]): ResumenDeOpiniones {
     cerradas: filas.length - contestadas.length,
     porMateria: materias.map((materia) => {
       const fs = contestadas.filter((f) => f.materia === materia)
-      return { materia, sirvio: de('segunda_practica', fs), ayudoAPrepararse: de('post_examen', fs), contestadas: fs.length }
+      // Con menos de 3 respuestas, un promedio es la respuesta de una persona: no se muestra.
+      const pocas = fs.length < MINIMO_PARA_PROMEDIO
+      return { materia, sirvio: pocas ? null : de('segunda_practica', fs), ayudoAPrepararse: pocas ? null : de('post_examen', fs), contestadas: fs.length, pocas }
     }),
   }
 }

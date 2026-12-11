@@ -60,6 +60,10 @@ export interface AlumnoCrudo {
   fechaExamen: string | null
   archivada: boolean
   consentimiento: Consentimiento
+  /** Cuántos diagnósticos y prácticas hizo: un conteo, que se lee de todos. */
+  diagnosticos: number
+  practicas: number
+  /** El detalle por tema: solo se lee de quienes comparten (el resto llega vacío). */
   resultados: ResultadoCrudo[]
 }
 
@@ -99,13 +103,21 @@ export interface AlumnoQueComparte {
   comoTeFue: ComoTeFue
 }
 
+/** Con menos que esto de personas que no aceptaron, los números no se muestran sobre todos. */
+export const MINIMO_SIN_ACEPTAR = 3
+
 export interface NumerosDelPrograma {
   entraron: number
+  /** Cuántos aceptaron compartir (para que se entienda cuántos se ven abajo). */
+  aceptaron: number
+  /**
+   * Sobre quiénes se cuentan los tres números de abajo. Con 1 o 2 personas que no aceptaron, restar los números de los que
+   * aceptaron a los de todos las identificaría: entonces se cuentan solo entre los que aceptaron.
+   */
+  sobre: 'todos' | 'aceptaron'
   hicieronElDiagnostico: number
   practicaronDosOMas: number
   rindieron: number
-  /** Cuántos aceptaron compartir (para que se entienda cuántos se ven abajo). */
-  aceptaron: number
 }
 
 export interface VistaDelPrograma {
@@ -116,22 +128,25 @@ export interface VistaDelPrograma {
 /** `hoy` en formato YYYY-MM-DD (Argentina). */
 export function armarVistaDelPrograma(unidades: readonly UnidadBase[], alumnos: readonly AlumnoCrudo[], hoy: string): VistaDelPrograma {
   const rindio = (a: AlumnoCrudo) => a.archivada || (a.fechaExamen !== null && a.fechaExamen.slice(0, 10) < hoy)
+  const comparten = alumnos.filter((a) => consentimientoVigente(a.consentimiento))
+  const sinAceptar = alumnos.length - comparten.length
+  const sobre: NumerosDelPrograma['sobre'] = sinAceptar > 0 && sinAceptar < MINIMO_SIN_ACEPTAR ? 'aceptaron' : 'todos'
+  const base = sobre === 'aceptaron' ? comparten : alumnos
   const numeros: NumerosDelPrograma = {
     entraron: alumnos.length,
-    hicieronElDiagnostico: alumnos.filter((a) => a.resultados.some((r) => r.tipo === 'diagnostico')).length,
-    practicaronDosOMas: alumnos.filter((a) => a.resultados.filter((r) => r.tipo === 'practica').length >= 2).length,
-    rindieron: alumnos.filter(rindio).length,
-    aceptaron: 0,
+    aceptaron: comparten.length,
+    sobre,
+    hicieronElDiagnostico: base.filter((a) => a.diagnosticos > 0).length,
+    practicaronDosOMas: base.filter((a) => a.practicas >= 2).length,
+    rindieron: base.filter(rindio).length,
   }
-  const comparten = alumnos.filter((a) => consentimientoVigente(a.consentimiento))
-  numeros.aceptaron = comparten.length
   return {
     numeros,
     alumnos: comparten
       .map((a): AlumnoQueComparte => ({
         nombre: a.nombre?.trim() || '',
         fechaExamen: a.fechaExamen ? a.fechaExamen.slice(0, 10) : null,
-        practicas: a.resultados.filter((r) => r.tipo === 'practica').length,
+        practicas: a.practicas,
         progreso: progresoPorUnidad(unidades, a.resultados),
         ultimoUso: a.resultados.length ? a.resultados.map((r) => r.creadoEl).sort().at(-1) ?? null : null,
         comoTeFue: a.archivada ? 'aprobo' : a.fechaExamen && a.fechaExamen.slice(0, 10) < hoy ? 'sin_respuesta' : null,

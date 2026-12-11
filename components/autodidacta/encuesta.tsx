@@ -68,12 +68,15 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
   const textos = momento === 'segunda_practica' ? T.segundaPractica : T.postExamen
 
   return (
-    <div role="status" className={className} data-encuesta={momento}>
-      {pendiente && estado !== 'preguntando' && (
-        <p ref={aviso} tabIndex={-1} className="cuerpo-s text-texto">
-          {estado === 'enviado' ? T.gracias : T.cerrada}
-        </p>
-      )}
+    <div className={className} data-encuesta={momento}>
+      {/* La región viva sigue montada: el aviso se anuncia al aparecer. */}
+      <div role="status">
+        {pendiente && estado !== 'preguntando' && (
+          <p ref={aviso} tabIndex={-1} className="cuerpo-s text-texto">
+            {estado === 'enviado' ? T.gracias : T.cerrada}
+          </p>
+        )}
+      </div>
       {pendiente && estado === 'preguntando' && (
         <section aria-labelledby={`${id}-titulo`} className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 id={`${id}-titulo`} className="titulo-m text-texto">

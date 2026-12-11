@@ -58,7 +58,13 @@ describe('BR4 · resumen', () => {
     expect(r.recomendaria).toEqual({ si: 1, tal_vez: 1, no: 1 })
     expect(r.contestadas).toBe(4)
     expect(r.cerradas).toBe(1)
-    expect(r.porMateria.map((m) => [m.materia, m.sirvio, m.ayudoAPrepararse])).toEqual([['Álgebra', 4.5, 3], ['Física', 2, null]])
+    // Con menos de 3 respuestas por materia no hay promedio (sería la opinión de una o dos personas).
+    expect(r.porMateria.map((m) => [m.materia, m.sirvio, m.ayudoAPrepararse, m.pocas])).toEqual([['Álgebra', 4.5, 3, false], ['Física', null, null, true]])
+  })
+  it('con 3 respuestas o más, la materia sí lleva promedio; con 2, no', () => {
+    const tres = [fila({ puntaje: 5 }), fila({ puntaje: 4 }), fila({ puntaje: 3 })]
+    expect(resumirOpiniones(tres).porMateria[0]).toMatchObject({ sirvio: 4, pocas: false, contestadas: 3 })
+    expect(resumirOpiniones(tres.slice(0, 2)).porMateria[0]).toMatchObject({ sirvio: null, pocas: true })
   })
   it('sin nadie, promedios nulos', () => {
     expect(resumirOpiniones([]).porPregunta).toEqual({ sirvio: null, ayudoAPrepararse: null })

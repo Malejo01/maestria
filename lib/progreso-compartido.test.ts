@@ -8,7 +8,7 @@ const UNIDADES: UnidadBase[] = [
 import type { Consentimiento } from './progreso-compartido'
 const SI: Consentimiento = { compartir: true, compartidoEn: '2026-12-01T10:00:00Z', retiradoEn: null }
 const NO: Consentimiento = { compartir: false, compartidoEn: null, retiradoEn: null }
-const alumno = (o: Partial<AlumnoCrudo> = {}): AlumnoCrudo => ({ userId: 'u1', nombre: 'Alumna Ficticia', fechaExamen: '2026-12-20', archivada: false, consentimiento: SI, resultados: [], ...o })
+const alumno = (o: Partial<AlumnoCrudo> = {}): AlumnoCrudo => ({ userId: 'u1', nombre: 'Alumna Ficticia', fechaExamen: '2026-12-20', archivada: false, consentimiento: SI, diagnosticos: 0, practicas: 0, resultados: [], ...o })
 const res = (tipo: 'diagnostico' | 'practica', por: [string, number, number][], creadoEl = '2026-12-02T10:00:00Z') => ({
   tipo, creadoEl, porTema: por.map(([tema, correctas, total]) => ({ tema, correctas, total })),
 })
@@ -45,15 +45,16 @@ describe('BR3 · progreso sin nota numérica', () => {
 
 describe('BR3 · la vista del programa', () => {
   const todos = [
-    alumno({ userId: 'a', nombre: 'Zeta Ficticia', resultados: [res('diagnostico', [['Continuidad', 2, 2]]), res('practica', []), res('practica', [], '2026-12-03T10:00:00Z')] }),
-    alumno({ userId: 'b', nombre: 'Secreta Ficticia', consentimiento: NO, resultados: [res('diagnostico', [])], fechaExamen: '2026-11-01' }),
+    alumno({ userId: 'a', nombre: 'Zeta Ficticia', diagnosticos: 1, practicas: 2, resultados: [res('diagnostico', [['Continuidad', 2, 2]]), res('practica', []), res('practica', [], '2026-12-03T10:00:00Z')] }),
+    alumno({ userId: 'b', nombre: 'Secreta Ficticia', consentimiento: NO, diagnosticos: 1, resultados: [], fechaExamen: '2026-11-01' }),
     alumno({ userId: 'c', nombre: 'Retirada Ficticia', consentimiento: { compartir: false, compartidoEn: SI.compartidoEn, retiradoEn: '2026-12-04T00:00:00Z' } }),
     alumno({ userId: 'd', nombre: 'Ana Ficticia', archivada: true }),
   ]
   const vista = armarVistaDelPrograma(UNIDADES, todos, '2026-12-11')
 
   it('los números cuentan a todos, sin nombre', () => {
-    expect(vista.numeros).toEqual({ entraron: 4, hicieronElDiagnostico: 2, practicaronDosOMas: 1, rindieron: 2, aceptaron: 2 })
+    // Son 2 los que no aceptan: los números se cuentan solo entre los que aceptaron (ver abajo).
+    expect(vista.numeros).toEqual({ entraron: 4, aceptaron: 2, sobre: 'aceptaron', hicieronElDiagnostico: 1, practicaronDosOMas: 1, rindieron: 1 })
   })
   it('el detalle es solo de los que aceptaron y siguen compartiendo, ordenado por nombre', () => {
     expect(vista.alumnos.map((a) => a.nombre)).toEqual(['Ana Ficticia', 'Zeta Ficticia'])
@@ -68,6 +69,25 @@ describe('BR3 · la vista del programa', () => {
     expect(vista.alumnos.find((a) => a.nombre === 'Ana Ficticia')!.comoTeFue).toBe('aprobo')
   })
   it('sin nadie, todo en cero', () => {
-    expect(armarVistaDelPrograma(UNIDADES, [], '2026-12-11')).toEqual({ numeros: { entraron: 0, hicieronElDiagnostico: 0, practicaronDosOMas: 0, rindieron: 0, aceptaron: 0 }, alumnos: [] })
+    expect(armarVistaDelPrograma(UNIDADES, [], '2026-12-11')).toEqual({ numeros: { entraron: 0, aceptaron: 0, sobre: 'todos', hicieronElDiagnostico: 0, practicaronDosOMas: 0, rindieron: 0 }, alumnos: [] })
+  })
+})
+
+describe('BR3b · con pocos que no aceptaron, no se puede deducir quién es', () => {
+  // 4 aceptan (1 diagnóstico, 2 prácticas) y n no aceptan (todos con diagnóstico y 2 prácticas).
+  const aceptan = [1, 2, 3, 4].map((i) => alumno({ userId: `s${i}`, nombre: `Alumna ${i}`, diagnosticos: i === 1 ? 1 : 0, practicas: i === 1 ? 2 : 0 }))
+  const noAceptan = (n: number) => Array.from({ length: n }, (_, i) => alumno({ userId: `n${i}`, consentimiento: NO, diagnosticos: 1, practicas: 2, fechaExamen: '2026-11-01' }))
+  const vista = (n: number) => armarVistaDelPrograma(UNIDADES, [...aceptan, ...noAceptan(n)], '2026-12-11').numeros
+
+  it('n = 1 y n = 2: los números cuentan solo a los que aceptaron', () => {
+    for (const n of [1, 2]) {
+      expect(vista(n)).toMatchObject({ entraron: 4 + n, aceptaron: 4, sobre: 'aceptaron', hicieronElDiagnostico: 1, practicaronDosOMas: 1, rindieron: 0 })
+    }
+  })
+  it('n = 3: ya se cuentan todos', () => {
+    expect(vista(3)).toMatchObject({ entraron: 7, aceptaron: 4, sobre: 'todos', hicieronElDiagnostico: 4, practicaronDosOMas: 4, rindieron: 3 })
+  })
+  it('n = 0: todos aceptaron, es lo mismo', () => {
+    expect(vista(0)).toMatchObject({ sobre: 'todos', hicieronElDiagnostico: 1 })
   })
 })

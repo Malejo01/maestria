@@ -31,6 +31,7 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
     if (estado?.compartir === compartir) return
     setGuardando(true)
     setError(false)
+    setAviso(null)
     const res = await pedirJson<{ compartir: boolean }>(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compartir }) })
     setGuardando(false)
     if ('error' in res) {

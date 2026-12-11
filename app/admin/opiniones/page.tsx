@@ -95,7 +95,10 @@ export default async function OpinionesAdminPage() {
                       <th scope="row" className="p-3 font-semibold text-texto">{m.materia}</th>
                       <td className="p-3 tabular-nums">{num(m.sirvio)}</td>
                       <td className="p-3 tabular-nums">{num(m.ayudoAPrepararse)}</td>
-                      <td className="p-3 tabular-nums">{m.contestadas}</td>
+                      <td className="p-3 tabular-nums">
+                        {m.contestadas}
+                        {m.pocas && <span className="nota block text-texto-suave">{T.pocasRespuestas}</span>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

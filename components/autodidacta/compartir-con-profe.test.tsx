@@ -46,4 +46,13 @@ describe('CompartirConProfe (BR3)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
     expect(screen.getByText(/Estás compartiendo/)).toBeTruthy()
   })
+  it('si falla después de un aviso, el «Listo» viejo no queda junto al error', async () => {
+    render(<CompartirConProfe materiaId={7} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'No' }))
+    await screen.findByText(/dejaste de compartir/)
+    pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { error: 'x' } : { data: { deProgramaCompartido: true, compartir: false } }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
+    expect(screen.queryByText(/dejaste de compartir/)).toBeNull()
+  })
 })

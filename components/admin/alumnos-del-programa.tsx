@@ -20,6 +20,7 @@ const CLASE_NIVEL: Record<NivelDeProgreso, string> = { bien: 'text-logrado', reg
  */
 export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
   const { numeros, alumnos } = vista
+  const sufijo = numeros.sobre === 'aceptaron' ? T.soloAceptaronEtiqueta : ''
   return (
     <section className="space-y-6" aria-labelledby="alumnos-programa" data-alumnos-del-programa>
       <h2 id="alumnos-programa" className="titulo-m text-texto">{T.titulo}</h2>
@@ -27,11 +28,12 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
         <h3 className="cuerpo font-semibold text-texto">{T.numeros}</h3>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Numero etiqueta={T.entraron} valor={numeros.entraron} />
-          <Numero etiqueta={T.diagnostico} valor={numeros.hicieronElDiagnostico} />
-          <Numero etiqueta={T.practicaron} valor={numeros.practicaronDosOMas} />
-          <Numero etiqueta={T.rindieron} valor={numeros.rindieron} />
+          {numeros.sobre === 'aceptaron' && <Numero etiqueta={T.aceptaronNumero} valor={numeros.aceptaron} />}
+          <Numero etiqueta={T.diagnostico + sufijo} valor={numeros.hicieronElDiagnostico} />
+          <Numero etiqueta={T.practicaron + sufijo} valor={numeros.practicaronDosOMas} />
+          <Numero etiqueta={T.rindieron + sufijo} valor={numeros.rindieron} />
         </dl>
-        <p className="nota text-texto-suave">{T.embudo(numeros.aceptaron, numeros.entraron)}</p>
+        <p className="nota text-texto-suave">{numeros.sobre === 'aceptaron' ? T.soloAceptaron(numeros.aceptaron) : T.embudo(numeros.aceptaron, numeros.entraron)}</p>
       </div>
 
       <div className="space-y-3">
@@ -41,7 +43,7 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
         ) : (
           <ul className="space-y-3">
             {alumnos.map((a, i) => (
-              <li key={`${a.nombre}-${i}`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+              <li key={`${a.nombre || 'sin-nombre'}-${i}`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <p className="cuerpo font-bold text-texto">{a.nombre || T.sinNombre}</p>
                 <p className="nota text-texto-suave">
                   {[

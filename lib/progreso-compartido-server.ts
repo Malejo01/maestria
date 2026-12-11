@@ -47,7 +47,8 @@ export async function cambiarConsentimiento(userId: string, materiaId: number, c
         compartir_con_profe = ${compartir},
         compartido_en = CASE WHEN ${compartir} THEN NOW() ELSE compartido_en END,
         retirado_en = CASE WHEN ${compartir} THEN retirado_en ELSE NOW() END
-      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND programa_compartido_id IS NOT NULL
+      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE
+        AND (programa_compartido_id IS NOT NULL OR NOT ${compartir})
       RETURNING compartir_con_profe, compartido_en, retirado_en
     `) as Record<string, unknown>[]
     if (!f) {
@@ -65,12 +66,17 @@ export async function cambiarConsentimiento(userId: string, materiaId: number, c
 /** Para /admin/programas/<slug>: los números de todos y el detalle solo de quienes comparten. */
 export async function leerVistaDelPrograma(programaId: number, unidades: readonly UnidadBase[], ahora = new Date()): Promise<VistaDelPrograma | 'sin_migracion'> {
   try {
+    // Leer lo justo: el nombre solo de quien comparte (el CASE), los conteos agregados de todos y el detalle por tema solo de los vigentes.
     const materias = (await sql`
-      SELECT p.id, p.user_id, p.fecha_examen, p.status, p.compartir_con_profe, p.compartido_en, p.retirado_en, u.name
+      SELECT p.id, p.user_id, p.fecha_examen, p.status, p.compartir_con_profe, p.compartido_en, p.retirado_en,
+             CASE WHEN p.compartir_con_profe = TRUE AND (p.retirado_en IS NULL OR p.compartido_en > p.retirado_en) THEN u.name END AS name,
+             (SELECT COUNT(*)::int FROM autodidacta_resultados r WHERE r.program_id = p.id AND r.tipo = 'diagnostico') AS n_diagnosticos,
+             (SELECT COUNT(*)::int FROM autodidacta_resultados r WHERE r.program_id = p.id AND r.tipo = 'practica') AS n_practicas
       FROM teacher_programs p LEFT JOIN users u ON u.id = p.user_id
       WHERE p.programa_compartido_id = ${programaId} AND p.personal = TRUE
     `) as Record<string, unknown>[]
-    const ids = materias.map((m) => Number(m.id))
+    const consentimientoDe = (m: Record<string, unknown>): Consentimiento => ({ compartir: m.compartir_con_profe === true, compartidoEn: iso(m.compartido_en), retiradoEn: iso(m.retirado_en) })
+    const ids = materias.filter((m) => consentimientoVigente(consentimientoDe(m))).map((m) => Number(m.id))
     const resultados = ids.length
       ? ((await sql`SELECT program_id, tipo, por_tema, creado_el FROM autodidacta_resultados WHERE program_id = ANY(${ids}) ORDER BY creado_el`) as Record<string, unknown>[])
       : []
@@ -85,7 +91,9 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
       nombre: typeof m.name === 'string' ? m.name : null,
       fechaExamen: m.fecha_examen ? new Date(String(m.fecha_examen)).toISOString().slice(0, 10) : null,
       archivada: m.status === 'archived',
-      consentimiento: { compartir: m.compartir_con_profe === true, compartidoEn: iso(m.compartido_en), retiradoEn: iso(m.retirado_en) },
+      consentimiento: consentimientoDe(m),
+      diagnosticos: Number(m.n_diagnosticos ?? 0),
+      practicas: Number(m.n_practicas ?? 0),
       resultados: porMateria.get(Number(m.id)) ?? [],
     }))
     return armarVistaDelPrograma(unidades, alumnos, diaArgentino(ahora))
