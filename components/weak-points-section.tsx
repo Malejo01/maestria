@@ -163,7 +163,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-11 px-3 nota font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform"
+                className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform"
               >
                 <span>Ver</span>
                 <ChevronRight className="w-4 h-4" />
@@ -187,7 +187,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 mismo defecto que tenía el modal de explicación). */}
             <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
               <DialogHeader className="space-y-1 text-left">
-                <DialogTitle className="flex items-center gap-2.5 titulo-m font-bold text-texto">
+                <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-texto">
                   <div className="w-9 h-9 rounded-lg bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
                     <Target className="w-5 h-5" />
                   </div>
@@ -198,7 +198,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                     </span>
                   )}
                 </DialogTitle>
-                <DialogDescription className="nota text-texto-suave">
+                <DialogDescription className="text-xs text-texto-suave">
                   Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.
                 </DialogDescription>
               </DialogHeader>
@@ -214,7 +214,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                       setActiveSubjectModal(null)
                       setPracticeModalSubjectId(subjectId)
                     }}
-                    className="min-h-11 px-3 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold nota gap-1"
+                    className="min-h-11 px-3 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1"
                   >
                     Practicar todo
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -261,7 +261,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                         size="sm"
                         onClick={() => handlePractice(subjectId, [wp], 'practico')}
                         disabled={loadingSubjectId === subjectId}
-                        className="w-full min-h-11 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold nota gap-1.5 active:scale-95"
+                        className="w-full min-h-11 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 active:scale-95"
                       >
                         <Zap className="w-3.5 h-3.5 fill-texto-sobre-accion" />
                         Entrenar (3 preguntas)
