@@ -25,7 +25,9 @@ afterEach(() => {
 
 const dibujar = () => render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
 const elegirAlumnos = async () => {
-  const radio = await screen.findByLabelText(T.quien.elegirAlumnos)
+  const radio = (await screen.findByLabelText(T.quien.elegirAlumnos)) as HTMLInputElement
+  // LS212: el radio existe antes de que termine de leerse la lista y mientras tanto está deshabilitado; un clic ahí no hace nada.
+  await waitFor(() => expect(radio.disabled).toBe(false))
   fireEvent.click(radio)
 }
 
