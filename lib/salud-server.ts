@@ -63,7 +63,7 @@ export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
       id: Number(f.id),
       docente: String(f.docente),
       monto: Number(f.monto),
-      motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' ? f.revisar : 'pendienteEnMercadoPago',
+      motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' || f.revisar === 'falloAlAcreditar' ? f.revisar : 'pendienteEnMercadoPago',
       desde: new Date(f.actualizado_el).toISOString(),
     }))
   } catch (error) {

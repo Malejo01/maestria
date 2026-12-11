@@ -15,13 +15,13 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('pagosARevisar · los motivos', () => {
   it('cada motivo que escribe el webhook llega con su nombre, y lo que no se conoce es «pendiente en Mercado Pago»', async () => {
-    sqlMock.mockResolvedValue([fila(1, 'montoDistinto'), fila(2, 'monedaDistinta'), fila(3, 'montoDesconocido'), fila(4, null), fila(5, 'algoNuevo')])
+    sqlMock.mockResolvedValue([fila(1, 'montoDistinto'), fila(2, 'monedaDistinta'), fila(3, 'montoDesconocido'), fila(4, null), fila(5, 'algoNuevo'), fila(6, 'falloAlAcreditar')])
     const pagos = await pagosARevisar()
-    expect(pagos?.map((p) => p.motivo)).toEqual(['montoDistinto', 'monedaDistinta', 'montoDesconocido', 'pendienteEnMercadoPago', 'pendienteEnMercadoPago'])
+    expect(pagos?.map((p) => p.motivo)).toEqual(['montoDistinto', 'monedaDistinta', 'montoDesconocido', 'pendienteEnMercadoPago', 'pendienteEnMercadoPago', 'falloAlAcreditar'])
   })
 
   it('todos los motivos tienen su texto en español y la alerta del admin lo lleva', async () => {
-    for (const motivo of ['montoDistinto', 'monedaDistinta', 'montoDesconocido', 'pendienteEnMercadoPago'] as const) {
+    for (const motivo of ['montoDistinto', 'monedaDistinta', 'montoDesconocido', 'falloAlAcreditar', 'pendienteEnMercadoPago'] as const) {
       expect(SALUD.pagos.motivo[motivo]).toMatch(/\S/)
     }
     const alertas = alertasDelSistema({
