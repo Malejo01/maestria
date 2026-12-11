@@ -223,6 +223,21 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(despues(bloque, compartir)).toBe(true)
   })
 
+  it('LS213 · con el examen vencido se pide la encuesta del examen y NO la de la 2.ª práctica (una sola, no dos apiladas)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('encuesta-post_examen')
+    expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
+  })
+
+  it('LS213 · antes del examen sigue pidiendo la de la 2.ª práctica', async () => {
+    const manana = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: manana } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByTestId('encuesta-segunda_practica')).toBeTruthy()
+    expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
+  })
+
   it('BR12 · la tarjeta del pase no se esconde con el examen vencido, y le avisa al pase para que no diga «hasta tu examen»', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
     const { container } = render(<MateriaAutodidactaPage />)
