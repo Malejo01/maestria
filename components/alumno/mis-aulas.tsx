@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -565,7 +565,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         )}
                         {!sinCupo && (
                           <div>
-                            <Boton variante="secundario" aria-expanded={abierto} onClick={() => setActiveId(abierto ? null : classroom.id)}>
+                            <Boton
+                              variante="secundario"
+                              aria-expanded={abierto}
+                              aria-label={ETIQUETAS_ACCESIBLES.conContexto(abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas, nombreDe(classroom))}
+                              onClick={() => setActiveId(abierto ? null : classroom.id)}
+                            >
                               {abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas}
                             </Boton>
                           </div>

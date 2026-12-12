@@ -6214,6 +6214,8 @@ export const ETIQUETAS_ACCESIBLES = {
    * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
    */
   conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** LS473 · «Ver» suelto en la tarjeta de cada materia con puntos débiles: dice de cuál. Empieza igual que lo visible. */
+  verDe: (materia: string) => `Ver: ${materia}`,
   /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
   deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */

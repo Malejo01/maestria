@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contar, ERRORES_QUE_SE_REPITEN as E, MI_PROGRESO } from '@/lib/textos'
+import { contar, ERRORES_QUE_SE_REPITEN as E, ETIQUETAS_ACCESIBLES, MI_PROGRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -173,6 +173,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={ETIQUETAS_ACCESIBLES.verDe(subjectId)}
                 className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform"
               >
                 <span>Ver</span>
