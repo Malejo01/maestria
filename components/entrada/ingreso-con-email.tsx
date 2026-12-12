@@ -138,6 +138,7 @@ export function IngresoConEmail({
           spellCheck={false}
           enterKeyHint="go"
           autoFocus
+          aria-required="true"
           placeholder={T.ejemploEmail}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -177,6 +178,7 @@ export function IngresoConEmail({
         pattern="[0-9]*"
         maxLength={7}
         autoFocus
+        aria-required="true"
         value={codigo}
         onChange={(e) => setCodigo(e.target.value)}
         error={error}
