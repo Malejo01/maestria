@@ -41,6 +41,7 @@ export function PasoMateria({
           id="wizard-subject-name"
           etiqueta={T.nombre}
           placeholder={T.ejemplo}
+          aria-required="true"
           value={subjectName}
           maxLength={TOPES_DOCENTE.nombreDeMateria}
           onChange={(event) => onNombre(event.target.value)}

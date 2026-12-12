@@ -267,6 +267,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     setGuestName(evento.target.value)
                     setErrorNombre(false)
                   }}
+                  aria-required="true"
                   aria-invalid={errorNombre || undefined}
                   aria-describedby={errorNombre ? `${idNombre}-error` : undefined}
                   placeholder={GRUPO.nombre.ejemplo}
