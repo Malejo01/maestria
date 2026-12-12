@@ -17,22 +17,35 @@ export function AvisoDeCambiosSinGuardar() {
   const pathname = usePathname()
   const busqueda = useSearchParams().toString()
   const hayCambios = useSyncExternalStore(registroDeCambios.suscribir, registroDeCambios.hayCambios, () => false)
-  const [destino, setDestino] = useState<string | null>(null)
+  const [destino, setDestino] = useState<{ ruta: string; reemplazar: boolean; sinScroll: boolean } | null>(null)
 
   useEffect(() => {
     if (!hayCambios) return
     const alHacerClic = (evento: MouseEvent) => {
       const link = (evento.target as Element | null)?.closest?.('a')
       if (!link) return
+      // Un «link» que en verdad abre algo (menú, panel) o que pidió no avisar: no es una salida.
+      if (link.getAttribute('role') === 'button' || link.hasAttribute('aria-haspopup') || link.hasAttribute('data-sin-aviso')) return
       const salida = destinoDeLaSalida(
         evento,
         { href: link.getAttribute('href'), target: link.getAttribute('target'), download: link.hasAttribute('download') },
         { origen: window.location.origin, ruta: `${pathname}${busqueda ? `?${busqueda}` : ''}` },
       )
       if (!salida) return
-      evento.preventDefault()
-      evento.stopPropagation()
-      setDestino(salida)
+      // Se frena en captura (Next no navega si el clic ya llegó con preventDefault), pero SIN stopPropagation: el onClick propio del
+      // link corre igual. Si ese onClick llama a preventDefault es que el link no navega (abre un panel, un menú): entonces no se
+      // pregunta nada. Se mira en la fase siguiente, ya con todos los manejadores corridos.
+      let loFrenaOtro = false
+      const frenar = evento.preventDefault.bind(evento)
+      evento.preventDefault = () => {
+        loFrenaOtro = true
+        frenar()
+      }
+      frenar()
+      const opciones = { reemplazar: link.hasAttribute('data-reemplazar'), sinScroll: link.getAttribute('data-scroll') === 'false' }
+      setTimeout(() => {
+        if (!loFrenaOtro) setDestino({ ruta: salida, ...opciones })
+      }, 0)
     }
     document.addEventListener('click', alHacerClic, true)
     return () => document.removeEventListener('click', alHacerClic, true)
@@ -55,7 +68,10 @@ export function AvisoDeCambiosSinGuardar() {
             onClick={() => {
               const ir = destino
               setDestino(null)
-              if (ir) router.push(ir)
+              if (!ir) return
+              const opciones = ir.sinScroll ? { scroll: false } : undefined
+              if (ir.reemplazar) router.replace(ir.ruta, opciones)
+              else router.push(ir.ruta, opciones)
             }}
           >
             {T.salir}

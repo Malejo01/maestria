@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 
 const push = vi.fn()
+const replace = vi.fn()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
   usePathname: () => '/teacher/correcciones',
   useSearchParams: () => new URLSearchParams(''),
 }))
@@ -16,6 +17,7 @@ import { AvisoDeCambiosSinGuardar } from './aviso-de-cambios-sin-guardar'
 afterEach(() => {
   cleanup()
   push.mockClear()
+  replace.mockClear()
 })
 
 function pantalla(sucio: boolean) {
@@ -27,49 +29,90 @@ function pantalla(sucio: boolean) {
       <a href="/teacher/correcciones">Acá</a>
       <a href="https://otro.test/x">Afuera</a>
       <a href="/hoy" target="_blank">Otra pestaña</a>
+      <a href="/hoy" onClick={(e) => e.preventDefault()}>Abre panel</a>
+      <a href="/hoy" role="button">Como botón</a>
+      <a href="/hoy" data-sin-aviso>Sin aviso</a>
+      <a href="/hoy" data-reemplazar data-scroll="false">Reemplaza</a>
     </>,
   )
   return { hook, vista }
 }
 
+/** El aviso se decide en la fase siguiente (setTimeout 0), cuando ya corrieron todos los onClick del link. */
+const clic = async (texto: string) => {
+  let seguido = true
+  await act(async () => {
+    seguido = fireEvent.click(screen.getByText(texto))
+    await new Promise((r) => setTimeout(r, 0))
+  })
+  return seguido
+}
+
 describe('LS446 · AvisoDeCambiosSinGuardar', () => {
-  it('sin cambios, el clic en un link sigue su camino y no pregunta', () => {
+  it('sin cambios, el clic en un link sigue su camino y no pregunta', async () => {
     pantalla(false)
-    const seguido = fireEvent.click(screen.getByText('Hoy'))
-    expect(seguido).toBe(true)
+    expect(await clic('Hoy')).toBe(true)
     expect(screen.queryByText(T.titulo)).toBeNull()
   })
 
-  it('con cambios, un clic en un link de la app se frena y pregunta', () => {
+  it('con cambios, un clic en un link de la app se frena y pregunta', async () => {
     pantalla(true)
-    const seguido = fireEvent.click(screen.getByText('Hoy'))
-    expect(seguido).toBe(false)
+    expect(await clic('Hoy')).toBe(false)
     expect(screen.getByText(T.titulo)).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
   })
 
-  it('«Salir sin guardar» navega a donde iba; «Seguir editando» se queda', () => {
+  it('«Salir sin guardar» navega a donde iba; «Seguir editando» se queda', async () => {
     pantalla(true)
-    fireEvent.click(screen.getByText('Hoy'))
+    await clic('Hoy')
     fireEvent.click(screen.getByText(T.seguir))
     expect(push).not.toHaveBeenCalled()
     expect(screen.queryByText(T.titulo)).toBeNull()
-    fireEvent.click(screen.getByText('Hoy'))
+    await clic('Hoy')
     fireEvent.click(screen.getByText(T.salir))
-    expect(push).toHaveBeenCalledWith('/hoy')
+    expect(push).toHaveBeenCalledWith('/hoy', undefined)
   })
 
-  it('no frena el mismo lugar, otro sitio ni una pestaña nueva', () => {
+  it('un link con replace y scroll={false} sale con replace y sin scroll', async () => {
+    pantalla(true)
+    await clic('Reemplaza')
+    fireEvent.click(screen.getByText(T.salir))
+    expect(replace).toHaveBeenCalledWith('/hoy', { scroll: false })
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('no frena el mismo lugar, otro sitio ni una pestaña nueva', async () => {
     pantalla(true)
     for (const nombre of ['Acá', 'Afuera', 'Otra pestaña']) {
-      expect(fireEvent.click(screen.getByText(nombre)), nombre).toBe(true)
+      expect(await clic(nombre), nombre).toBe(true)
     }
     expect(screen.queryByText(T.titulo)).toBeNull()
   })
 
-  it('si se guarda con el aviso abierto, el aviso se va', () => {
+  it('un link cuyo onClick hace preventDefault (abre un panel) no pregunta, y su onClick corre', async () => {
+    pantalla(true)
+    const propio = vi.fn((e: MouseEvent) => e.preventDefault())
+    const a = document.createElement('a')
+    a.href = '/hoy'
+    a.textContent = 'Panel propio'
+    a.addEventListener('click', propio)
+    document.body.appendChild(a)
+    await clic('Panel propio')
+    expect(propio).toHaveBeenCalledTimes(1)
+    await clic('Abre panel')
+    expect(screen.queryByText(T.titulo)).toBeNull()
+    a.remove()
+  })
+
+  it('un link con role="button" o data-sin-aviso no es una salida', async () => {
+    pantalla(true)
+    for (const nombre of ['Como botón', 'Sin aviso']) expect(await clic(nombre), nombre).toBe(true)
+    expect(screen.queryByText(T.titulo)).toBeNull()
+  })
+
+  it('si se guarda con el aviso abierto, el aviso se va', async () => {
     const { hook } = pantalla(true)
-    fireEvent.click(screen.getByText('Hoy'))
+    await clic('Hoy')
     expect(screen.getByText(T.titulo)).toBeTruthy()
     act(() => hook.rerender({ s: false }))
     expect(screen.queryByText(T.titulo)).toBeNull()

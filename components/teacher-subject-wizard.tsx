@@ -328,7 +328,8 @@ function TeacherSubjectWizardConEstado({
   // LS446 · Con el asistente abierto y algo escrito (nombre, temario o cómo das la materia) distinto de lo que traía al abrirse, cerrar la pestaña o salir avisa.
   const firmaAlAbrir = useMemo(() => JSON.stringify([arranque.subjectName, arranque.adoptadas.units, arranque.pedagogy]), [arranque])
   const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, units, pedagogy]), [subjectName, units, pedagogy])
-  useCambiosSinGuardar(open && !isSaving && firmaDeAhora !== firmaAlAbrir)
+  // Sucio mientras guarda: si el guardado falla, los cambios siguen sin guardar.
+  useCambiosSinGuardar(open && firmaDeAhora !== firmaAlAbrir)
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since

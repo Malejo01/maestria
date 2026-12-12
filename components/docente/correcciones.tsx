@@ -44,7 +44,8 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   const [error, setError] = useState<string | null>(null)
   // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
   const [inicial] = useState(() => JSON.stringify(b))
-  useCambiosSinGuardar(estado !== 'confirmando' && JSON.stringify(b) !== inicial)
+  // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
+  useCambiosSinGuardar(JSON.stringify(b) !== inicial)
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))

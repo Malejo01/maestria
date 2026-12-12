@@ -47,7 +47,8 @@ export function FichaPedagogica({
   const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_nombre'>('quieto')
   // LS446 · La ficha no se autoguarda: lo escrito desde la última vez que se guardó (o desde que se abrió) se avisa al irse.
   const [guardada, setGuardada] = useState(() => JSON.stringify([nombreInicial, inicial]))
-  useCambiosSinGuardar(estado !== 'guardando' && JSON.stringify([nombre, ficha]) !== guardada)
+  // Sucio hasta que el guardado salga bien (`guardada` se actualiza recién ahí): si falla, no se pierde el aviso.
+  useCambiosSinGuardar(JSON.stringify([nombre, ficha]) !== guardada)
 
   function cambiar<K extends keyof DatosFicha>(campo: K, valor: DatosFicha[K]) {
     setFicha((actual) => ({ ...actual, [campo]: valor }))
