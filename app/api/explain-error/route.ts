@@ -12,6 +12,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
+import { ERRORES_API } from '@/lib/textos'
 export async function POST(req: Request) {
   const cuerpoLeido = await leerCuerpoJson(req)
   if (!cuerpoLeido) return pedidoIlegible()
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
     !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
   ) {
-    return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),

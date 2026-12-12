@@ -15,7 +15,7 @@ import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure 
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
 import { armarRespuestaDelPrograma, leerProgramaConModelo, leerProgramaDeArchivoConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
@@ -27,7 +27,7 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   // LS381: si el pedido ya declara más de lo que cabe, no se junta en memoria para recién después mirar el tamaño.

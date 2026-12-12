@@ -93,7 +93,7 @@ describe('POST assignments · LS229d: el cuestionario de otro docente no revela 
     const res = await pedir()
     expect(res.status).toBe(403)
     const cuerpo = await res.json()
-    expect(cuerpo).toEqual({ error: 'El cuestionario no pertenece a este docente' })
+    expect(cuerpo).toEqual({ error: 'Esa tarea no es tuya.' })
     expect(JSON.stringify(cuerpo)).not.toContain(CODIGO_SIN_APROBAR)
     expect(JSON.stringify(cuerpo)).not.toContain(REVISA_Y_APROBA.noSeManda)
     expect(textos().some((q) => q.includes('INSERT INTO classroom_assignments'))).toBe(false)

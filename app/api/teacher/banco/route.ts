@@ -6,6 +6,7 @@ import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
 import { QUESTION_TYPE_VALUES } from '@/lib/quiz-generation'
 import type { QuestionType } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const q = new URL(req.url).searchParams
   const tipo = q.get('tipo')
   const valoracion = q.get('valoracion')
@@ -38,6 +39,6 @@ export async function GET(req: Request) {
     )
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer el banco' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer el banco. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

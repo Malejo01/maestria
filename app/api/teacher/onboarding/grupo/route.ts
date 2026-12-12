@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
     const teacherProgramId = Number(body?.teacherProgramId)
 
     if (!esIdDeLaBase(teacherProgramId)) {
-      return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo preparar el grupo' },
+      { error: 'No pudimos preparar el grupo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

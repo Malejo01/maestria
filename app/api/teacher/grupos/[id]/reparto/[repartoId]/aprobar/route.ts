@@ -5,7 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { aprobarPractica, leerReparto } from '@/lib/reparto-practica-server'
-import { REPARTO } from '@/lib/textos'
+import { REPARTO, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,11 +21,11 @@ const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_M
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo mandar la práctica' },
+      { error: 'No pudimos mandar la práctica. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

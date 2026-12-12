@@ -5,7 +5,7 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API } from '@/lib/textos'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
 import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
@@ -30,20 +30,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ assignments: await getClassroomAssignments(classroomId) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener las asignaciones' },
+      { error: 'No pudimos obtener las asignaciones. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -66,13 +66,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     // AE3: el aula de una materia sin programa todavía no recibe tareas.
@@ -92,7 +92,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const teacherQuizId = Number(body?.teacherQuizId)
 
     if (!Number.isFinite(teacherQuizId) || teacherQuizId <= 0) {
-      return NextResponse.json({ error: 'Cuestionario inválido' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
 
     // AS2: `destinatarios` opcional. Si viene, la tarea es sólo para esos alumnos.
@@ -117,7 +117,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (quizRows.length === 0) {
-      return NextResponse.json({ error: 'El cuestionario no pertenece a este docente' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa tarea no es tuya.' }, { status: 403 })
     }
 
     // AM5: un borrador no se asigna: primero «Listo: guardar».
@@ -216,7 +216,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo asignar el cuestionario' },
+      { error: 'No pudimos asignar el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

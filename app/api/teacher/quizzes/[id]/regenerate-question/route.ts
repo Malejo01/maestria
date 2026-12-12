@@ -14,7 +14,7 @@ import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,7 +78,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const quizId = Number(id)
   if (!Number.isFinite(quizId) || quizId <= 0) {
-    return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
   }
 
   let markFailed: (() => Promise<void>) | null = null
@@ -101,7 +101,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const quiz = quizRows[0]
     if (!quiz) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     const questions = Array.isArray(quiz.questions) ? quiz.questions : []

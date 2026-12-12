@@ -15,13 +15,14 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { identificadorCorto, leerCampo, mensajeDeCampo, metadatoLimpio } from '@/lib/texto-de-campo'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET(req: Request) {
   const viewer = await getViewer()
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -103,7 +104,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los programas' },
+      { error: 'No pudimos obtener los programas. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -114,7 +115,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -253,7 +254,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el programa' },
+      { error: 'No pudimos crear el programa. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

@@ -29,6 +29,7 @@ import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
+import { ERRORES_API } from '@/lib/textos'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -359,7 +360,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -375,7 +376,7 @@ export async function POST(req: Request) {
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
     const pedidoValido = guideRequestSchema.safeParse(body)
-    if (!pedidoValido.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+    if (!pedidoValido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
@@ -564,7 +565,7 @@ ${section.slice(0, 12000)}`,
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo generar la guia de autocompletado',
+        error: 'No pudimos generar la guia de autocompletado. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

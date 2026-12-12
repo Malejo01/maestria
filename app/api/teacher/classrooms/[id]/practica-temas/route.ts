@@ -5,7 +5,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
 import { fijarTemasAbiertos, temasDeLaPracticaDelGrupo } from '@/lib/practica-temas-server'
-import { PRACTICA_TEMAS } from '@/lib/textos'
+import { PRACTICA_TEMAS, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,15 +22,15 @@ function idDe(raw: string): number | null {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const classroomId = idDe((await params).id)
-  if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
+  if (!classroomId) return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupo }, { status: 400 })
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const temas = await temasDeLaPracticaDelGrupo(classroomId)
-    if (!temas) return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+    if (!temas) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     return NextResponse.json(temas)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/practica-temas', operation: 'GET' })
@@ -42,9 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 /** PATCH { temas: string[] | null } — fija los temas abiertos de un grupo propio (null = todo el temario). */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const classroomId = idDe((await params).id)
-  if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
+  if (!classroomId) return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupo }, { status: 400 })
 
   // LS365: `leerCuerpoJson` también descarta un texto o un número suelto (`'temas' in 123` lanzaba y daba 500).
   const cuerpo = (await leerCuerpoJson(req)) as { temas?: unknown } | null
@@ -52,11 +52,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const resultado = await fijarTemasAbiertos(classroomId, teacher.id, cuerpo.temas)
     if (resultado.ok) return NextResponse.json({ abiertos: resultado.abiertos })
     if (resultado.motivo === 'sin_migracion') return NextResponse.json({ error: 'Esta opción todavía no está disponible' }, { status: 409 })
-    if (resultado.motivo === 'no_es_suyo') return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+    if (resultado.motivo === 'no_es_suyo') return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     if (resultado.motivo === 'vacio') return NextResponse.json({ error: PRACTICA_TEMAS.docente.sinElegir }, { status: 400 })
     return NextResponse.json({ error: 'Esos temas no son del temario de este grupo' }, { status: 400 })
   } catch (error) {

@@ -10,6 +10,7 @@ import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
 import { temasConNombre } from '@/lib/tarea-docente'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,13 +27,13 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
   }
 
   const { id } = await params
   const assignmentId = Number(id)
   if (!esIdDeLaBase(assignmentId)) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -125,7 +126,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo abrir el cuestionario' },
+      { error: 'No pudimos abrir el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

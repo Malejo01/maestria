@@ -7,7 +7,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoIndividual, bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE, REPARTO } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, REPARTO, ERRORES_API } from '@/lib/textos'
 import { generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
@@ -31,18 +31,18 @@ const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_M
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   let marcarFalla: (() => Promise<void>) | null = null
   let reservada: number | null = null
   try {
     const guardado = await leerReparto(teacher.id, reparto)
     if (!guardado || guardado.classroomId !== Number(id) || guardado.deshechoEl) {
-      return NextResponse.json({ error: 'Ese reparto no es tuyo' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.repartoNoEsTuyo }, { status: 404 })
     }
     const practica = guardado.practicas.find((p) => p.id === pedido.data.practicaId)
     if (!practica) return NextResponse.json({ error: 'Esa práctica no es de este reparto' }, { status: 404 })
@@ -101,7 +101,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo generar esta práctica' },
+      { error: 'No pudimos generar esta práctica. Probá de nuevo en un momento.' },
       { status: 502 },
     )
   }

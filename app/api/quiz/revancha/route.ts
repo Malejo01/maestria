@@ -1,4 +1,4 @@
-import { ERRORES_DE_RUTA } from '@/lib/textos'
+import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, generateText, type RepairTextFunction } from 'ai'
 import { z } from 'zod'
@@ -56,10 +56,10 @@ export async function POST(req: Request) {
       !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
       !textoDentroDelLargo(misconceptionText, LARGOS_DEL_PEDIDO.contexto)
     ) {
-      return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+      return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     }
     // LS365: sin una pregunta de verdad no hay revancha que pedirle a la IA (`{}` abría un uso y le mandaba «undefined»).
-    if (typeof originalQuestion !== 'string' || originalQuestion.trim() === '') return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+    if (typeof originalQuestion !== 'string' || originalQuestion.trim() === '') return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const nivel = nivelConocido(nivelCrudo)
     const grado = gradoConocido(gradoCrudo)
 

@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { ERRORES_API } from '@/lib/textos'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 
 /**
@@ -41,7 +42,7 @@ interface TeacherQuizRow {
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ quizzes: [] })
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
     const createdAfter = searchParams.get('createdAfter')
 
     if (hasProgramFilter && !esIdDeLaBase(programId)) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     // LS379: el modo y la fecha se filtran en la base (antes se traía toda la lista, con las preguntas de cada tarea, y se
@@ -103,7 +104,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los cuestionarios' },
+      { error: 'No pudimos obtener los cuestionarios. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -112,7 +113,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
@@ -147,7 +148,7 @@ export async function POST(req: Request) {
     const pedagogyContext = contextoLeido?.valor || null
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     if (!title) {
@@ -178,7 +179,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'La materia no pertenece al docente autenticado' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
     }
 
     const rows = await sql`
@@ -230,7 +231,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el cuestionario' },
+      { error: 'No pudimos guardar el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
