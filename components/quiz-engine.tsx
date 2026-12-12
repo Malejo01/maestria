@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, VEREDICTO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -184,6 +184,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const seguirRespondiendoRef = useRef<HTMLButtonElement>(null)
   /** LS72: el contenedor de la pregunta: adonde vuelve el foco al seguir respondiendo si nada lo tenía al abrir la salida (Esc). */
   const preguntaRef = useRef<HTMLElement>(null)
+  /** LS388: «Siguiente» (o «Volver al editor»): adonde va el foco si «Verificar» desaparece y el foco se perdió. */
+  const siguienteRef = useRef<HTMLButtonElement>(null)
   /** LS72: el contenedor de la respuesta (opciones, campos, botones de ordenar): ahí se busca adónde vuelve el foco, sin tocar «Editar» ni el encabezado. */
   const respuestaRef = useRef<HTMLDivElement>(null)
   /** LS72: ¿había un elemento con foco al abrir la salida? Si lo había, `Dialog` se lo devuelve (la X). */
@@ -215,6 +217,24 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     if (activo && activo !== document.body && activo !== document.documentElement) return
     preguntaRef.current?.focus({ preventScroll: true })
   }, [])
+  // LS388: tras «Verificar», si el foco quedó en el <body> (el botón desapareció o se deshabilitó), va a «Siguiente». Si la persona
+  // ya se movió a otro control, no se lo roba.
+  useEffect(() => {
+    if (!answerState.submitted || alFinal) return
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== document.documentElement && activo.isConnected) return
+    siguienteRef.current?.focus({ preventScroll: true })
+  }, [answerState.submitted, alFinal])
+  const veredictoAnunciado =
+    !answerState.submitted || alFinal
+      ? null
+      : answerState.isCorrect === true
+        ? VEREDICTO.correcto
+        : answerState.isCorrect === false
+          ? VEREDICTO.incorrecto
+          : currentQuestion.type === 'essay'
+            ? VEREDICTO.enCorreccion
+            : VEREDICTO.sinCalificar
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -918,6 +938,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <div className="space-y-5">
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo, no cambia el espaciado del space-y): el aviso de «vale tu primera respuesta» entra en ella. */}
           <Anuncio texto={answerState.submitted && valeLaPrimera ? CORRECCION_FIJADA.valeLaPrimera : null} />
+          {/* LS388: el veredicto, en una región viva siempre montada. Cambia una sola vez por verificación (el motor se monta de nuevo en
+              cada pregunta, así que al pasar de pregunta arranca vacío). Con la devolución al final no se dice nada: no hay veredicto. */}
+          <Anuncio data-veredicto="" texto={veredictoAnunciado} />
           {/* Question */}
           <Card className="p-6 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">
@@ -1199,6 +1222,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 </Button>
                 {isLastQuestion ? (
                   <Button
+                    ref={siguienteRef}
                     onClick={handleExit}
                     className="flex-1 h-14 text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
@@ -1207,6 +1231,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   </Button>
                 ) : (
                   <Button
+                    ref={siguienteRef}
                     onClick={handleNext}
                     className="flex-1 h-14 text-lg font-bold gap-2 rounded-lg"
                   >
@@ -1280,6 +1305,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             </Button>
           ) : (
             <Button
+              ref={siguienteRef}
               onClick={handleNext}
               className={cn(
                 'min-w-0 flex-1 h-14 text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
