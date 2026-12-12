@@ -4,7 +4,7 @@ import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
-import { BORRADOR } from '@/lib/textos'
+import { BORRADOR, ERRORES_API } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -45,7 +45,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
@@ -56,7 +56,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoValido }, { status: 400 })
     }
 
     const rows = await sql`
@@ -69,7 +69,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ quiz: rows[0] })
@@ -85,7 +85,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
@@ -96,7 +96,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoValido }, { status: 400 })
     }
 
     const existingRows = await sql`
@@ -107,7 +107,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `
 
     if (existingRows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     const existing = existingRows[0]
@@ -238,7 +238,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     let borrador: string | null = null
     if (body?.borrador === false) {
       if ((await marcarBorrador(quizId, userId, false)) === 'ninguna') {
-        return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+        return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
       }
     } else {
       borrador = (await cuestionarioEsBorrador(quizId, userId)) ? 'true' : null
@@ -257,7 +257,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
@@ -268,7 +268,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoValido }, { status: 400 })
     }
 
     const rows = await sql`
@@ -278,7 +278,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
@@ -294,7 +294,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
@@ -305,7 +305,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoValido }, { status: 400 })
     }
 
     const body = await req.json().catch(() => ({}))
@@ -322,7 +322,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (sourceRows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     const source = sourceRows[0]

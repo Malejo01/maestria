@@ -7,6 +7,7 @@ import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/type
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,7 +79,7 @@ export async function GET(req: Request) {
     const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     // Verificar si el usuario existe (user.id = clerk_id)

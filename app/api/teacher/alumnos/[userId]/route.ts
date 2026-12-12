@@ -6,7 +6,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { LARGO_MAXIMO_CONTEXTO, guardarContexto, leerFichaAlumno, quitarAlumno } from '@/lib/alumnos-docente-server'
 import { leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
 import { guardarPreparacion, tieneLa051 } from '@/lib/preparacion-server'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { FICHA_PREPARACION, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,14 +19,14 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { userId } = await params
-  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
 
   try {
     const ficha = await leerFichaAlumno(teacher.id, userId)
-    if (!ficha) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!ficha) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     // AE4: qué prepara y para cuándo (null / hayLa051 false sin la migración 051).
     // Si esta lectura falla, la ficha carga igual (sin el editor): se registra y se sigue.
     let lectura: Awaited<ReturnType<typeof leerPreparacionDe>> = null
@@ -57,10 +57,10 @@ const contextoSchema = z.object({ contexto: z.string().trim().max(LARGO_MAXIMO_C
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { userId } = await params
-  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
 
   try {
     const cuerpo = await req.json().catch(() => null)
@@ -86,12 +86,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
     }
 
     const guardado = await guardarContexto(teacher.id, userId, datos.data.contexto)
-    if (!guardado) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!guardado) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     return NextResponse.json({ contexto: datos.data.contexto })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarElCambio },
       { status: 500 },
     )
   }
@@ -105,19 +105,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
  */
 export async function DELETE(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { userId } = await params
-  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
 
   try {
     const quitadas = await quitarAlumno(teacher.id, userId)
-    if (quitadas === 0) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (quitadas === 0) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos quitarlo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosQuitarlo },
       { status: 500 },
     )
   }

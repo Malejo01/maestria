@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { filtrarSinRespuestas, quitarAlumno } from '@/lib/alumnos-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,10 +19,10 @@ const cuerpoSchema = z.object({ userIds: z.array(idDeTextoSchema).min(1).max(500
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const datos = cuerpoSchema.safeParse(await req.json().catch(() => null))
-  if (!datos.success) return NextResponse.json({ error: 'No pudimos entender eso. Revisá lo que cargaste y probá de nuevo.' }, { status: 400 })
+  if (!datos.success) return NextResponse.json({ error: ERRORES_API.noEntendimosEso }, { status: 400 })
 
   try {
     const aQuitar = await filtrarSinRespuestas(teacher.id, [...new Set(datos.data.userIds)])
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/quitar-sin-respuestas', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos quitarlo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosQuitarlo },
       { status: 500 },
     )
   }

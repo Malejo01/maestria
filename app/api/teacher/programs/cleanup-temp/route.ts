@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { pedidoAutorizado } from '@/lib/respaldo'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function POST(req: Request) {
   // LS375: la misma comparación de largo fijo (sin cortar en el primer carácter distinto) que usan los cron.
   if (!pedidoAutorizado(req.headers.get('authorization'), process.env.CRON_SECRET?.trim())) {
-    return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   }
 
   try {

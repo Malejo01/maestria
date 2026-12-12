@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
+import { ERRORES_API } from '@/lib/textos'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -40,7 +41,7 @@ interface TeacherQuizRow {
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ quizzes: [] })
@@ -57,7 +58,7 @@ export async function GET(req: Request) {
     const createdAfter = searchParams.get('createdAfter')
 
     if (hasProgramFilter && !esIdDeLaBase(programId)) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     // LS379: el modo y la fecha se filtran en la base (antes se traía toda la lista, con las preguntas de cada tarea, y se
@@ -111,7 +112,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
     const pedagogyContext = body?.pedagogyContext ? String(body.pedagogyContext) : null
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     if (!title) {

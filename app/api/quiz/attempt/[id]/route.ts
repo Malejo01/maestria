@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 import { assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { respuestaSinClave } from '@/lib/intento-sin-clave'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET(
   req: Request,
@@ -15,7 +16,7 @@ export async function GET(
     const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     const { id: attemptId } = await params

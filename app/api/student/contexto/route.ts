@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,10 +12,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST() {
   const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   // Sólo el alumno tiene este dato (el docente y quien no eligió rol no): sin tope propio, la pide una vez por pestaña desde el cliente y son dos EXISTS.
   if (viewer.role !== 'ALUMNO') return NextResponse.json({ error: 'Esta pantalla es para alumnos.' }, { status: 403 })
   const contexto = await escribirContextoDelAlumno(viewer.id)
-  if (!contexto) return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
+  if (!contexto) return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })
   return NextResponse.json({ contexto })
 }

@@ -8,7 +8,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { GENERACION_FALLO, PROGRAMA_PENDIENTE, ERRORES_API } from '@/lib/textos'
 import { ErrorTopeDeSalida, esErrorDeParseo, generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
@@ -37,17 +37,17 @@ const pedidoSchema = z.object({
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
   if (!esIdDeLaBase(diagnosticoId) || !pedido.success) {
-    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   let marcarFalla: (() => Promise<void>) | null = null
   try {
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
-    if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
+    if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const grupo = await grupoDelDiagnostico(teacher.id, diagnostico)
     if (!grupo) return NextResponse.json({ error: 'La materia del diagnóstico ya no existe' }, { status: 404 })
 

@@ -2,13 +2,14 @@ import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { resolveSubjectMetaBatch } from '@/lib/subjects'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 const MAX_NAMES = 20
 
 export async function GET(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   const { searchParams } = new URL(req.url)

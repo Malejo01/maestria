@@ -7,6 +7,7 @@ import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
 import { claveDeInvitacion, claveDeMiembro, type AlumnoElegible } from '@/lib/elegir-alumnos'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,17 +21,17 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isInteger(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
 
     if (!(await tieneLa052())) return NextResponse.json({ disponible: false, permitido: false, alumnos: [] })
 

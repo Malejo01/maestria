@@ -5,13 +5,14 @@ import { proponerRubrica } from '@/lib/ensayo-ia'
 import { MINIMO_CRITERIOS } from '@/lib/ensayo'
 import { captureAiSchemaFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
 /** Ronda W · W5 — POST { consigna, guia, materia }: la IA propone de 3 a 5 criterios; el docente los edita. */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const body = (await req.json().catch(() => null)) as { consigna?: unknown; guia?: unknown; materia?: unknown } | null
   // LS365: solo texto: `String({})` daba «[object Object]», que pasaba el mínimo y llegaba a la IA.
   const consigna = (typeof body?.consigna === 'string' ? body.consigna : '').trim().slice(0, 2000)

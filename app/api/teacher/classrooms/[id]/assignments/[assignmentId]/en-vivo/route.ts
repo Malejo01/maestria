@@ -4,6 +4,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { etagDe } from '@/lib/etag-del-cuerpo'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,21 +25,21 @@ function coincide(cabecera: string | null, etag: string): boolean {
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
 
   const { id, assignmentId } = await params
   const classroomId = Number(id)
   const tareaId = Number(assignmentId)
   if (!Number.isInteger(classroomId) || classroomId <= 0 || !Number.isInteger(tareaId) || tareaId <= 0) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
     const enVivo = await leerEnVivo(classroomId, tareaId)
-    if (!enVivo) return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    if (!enVivo) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
     const cuerpo = JSON.stringify(enVivo)
     const etag = etagDe(cuerpo)

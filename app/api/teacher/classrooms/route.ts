@@ -8,6 +8,7 @@ import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/cl
 import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,7 +99,7 @@ export async function POST(req: Request) {
     const name = String(body?.name ?? '').trim()
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
 
     if (!name) {

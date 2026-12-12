@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { preguntasDeLaCopia, tituloDeCopia } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { frenoPorBorrador } from '@/lib/borrador-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,9 +15,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.' }, { status: 400 })
+  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
   try {
     const [original] = (await sql`
       SELECT id, teacher_program_id, title, subject_name, mode, selected_topics, questions, pedagogy_context

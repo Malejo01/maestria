@@ -5,6 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,13 +34,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params
   const classroomId = parseClassroomId(id)
   if (!classroomId) {
-    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -87,7 +88,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const { id } = await params
   const classroomId = parseClassroomId(id)
   if (!classroomId) {
-    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
@@ -98,7 +99,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deleted.length === 0) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })

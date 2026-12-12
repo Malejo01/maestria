@@ -10,13 +10,14 @@ import { correspondeLaBienvenida1 } from '@/lib/mails-bienvenida'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET() {
   const viewer = await getViewer()
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -29,7 +30,7 @@ export async function GET() {
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({
@@ -69,7 +70,7 @@ export async function PATCH(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -121,7 +122,7 @@ export async function PATCH(req: Request) {
         `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
     }
 
     // AI2: el primer mail de bienvenida, sólo si el rol CAMBIA a DOCENTE (o la cuenta

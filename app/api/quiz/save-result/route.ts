@@ -9,7 +9,7 @@ import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, ERRORES_API } from '@/lib/textos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
     const userId = viewer?.id ?? null
 
     if (!userId) {
-      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -167,7 +167,7 @@ export async function POST(req: Request) {
     const hasAssignment = esIdDeLaBase(rawAssignmentId)
     // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
     if (!hasAssignment && Number.isFinite(rawAssignmentId) && rawAssignmentId > 0) {
-      return NextResponse.json({ error: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
 
     let classroomId: number | null = null

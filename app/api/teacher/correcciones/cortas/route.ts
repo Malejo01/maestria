@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { cortaDeLaDocente, cortasParaRevisar, revisarCorta } from '@/lib/cortas-revisadas-server'
 import { esValoracion, limpiarNota } from '@/lib/cortas-revisadas'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   try {
     return NextResponse.json({ cortas: await cortasParaRevisar(teacher.id) })
   } catch (error) {
@@ -29,14 +30,14 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { respuestaId?: unknown; valoracion?: unknown; nota?: unknown } | null
   const id = Number(cuerpo?.respuestaId)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'No pudimos entender esa respuesta. Revisala y probá de nuevo.' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noEntendimosLaRespuesta }, { status: 400 })
   if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: 'No pudimos entender esa valoración. Probá de nuevo.' }, { status: 400 })
   try {
     const corta = await cortaDeLaDocente(teacher.id, id)
-    if (!corta) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })
+    if (!corta) return NextResponse.json({ error: ERRORES_API.respuestaNoEncontrada }, { status: 404 })
     const resultado = await revisarCorta(teacher.id, corta, cuerpo.valoracion, limpiarNota(cuerpo.nota))
     return NextResponse.json({ ok: true, valoracion: cuerpo.valoracion, ...resultado })
   } catch (error) {

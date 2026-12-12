@@ -1,4 +1,4 @@
-import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase, esIdDeTexto } from '@/lib/id-valido'
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -16,17 +16,17 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get('userId')?.trim() || null
-  if (userId && !esIdDeTexto(userId)) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
+  if (userId && !esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
   if (userId && searchParams.has('invitacionId')) {
     return NextResponse.json({ error: MANDAR_A_ALUMNOS.errores.alumnoYInvitacion }, { status: 400 })
   }
   const invitacionId = Number(searchParams.get('invitacionId'))
   const esInvitacion = !userId && esIdDeLaBase(invitacionId)
-  if (!userId && !esInvitacion) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
+  if (!userId && !esInvitacion) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
 
   try {
     return NextResponse.json(await leerGruposParaMandar(teacher, userId ? { userId } : { invitacionId }))

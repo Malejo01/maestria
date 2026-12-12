@@ -11,6 +11,7 @@ import { CODIGO_TOPE, errorDeTopesDePrograma } from '@/lib/topes-docente'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 async function getTeacherProgram(programId: number, userId: string) {
   const rows = await sql`
@@ -57,7 +58,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -69,12 +70,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const program = await getTeacherProgram(programId, userId)
     if (!program) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ program: await conAreaGuardada(program, userId) })
@@ -92,7 +93,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -104,12 +105,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const existingProgram = await getTeacherProgram(programId, userId)
     if (!existingProgram) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -241,7 +242,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -253,7 +254,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const deletedRows = await sql`
@@ -263,7 +264,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deletedRows.length === 0) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })

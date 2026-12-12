@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
     const teacherProgramId = Number(body?.teacherProgramId)
 
     if (!esIdDeLaBase(teacherProgramId)) {
-      return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)

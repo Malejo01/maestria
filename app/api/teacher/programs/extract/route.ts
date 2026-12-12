@@ -35,7 +35,7 @@ import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDiv
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
 import { sumUsage } from '@/lib/ai-usage'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
@@ -508,7 +508,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {

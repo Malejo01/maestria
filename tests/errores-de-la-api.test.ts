@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ERRORES_API } from '@/lib/textos'
 
 const RAIZ = join(__dirname, '..')
 
@@ -55,10 +56,27 @@ describe('LS408 · textos de error de la API', () => {
     expect(malos).toEqual([])
   })
 
-  it('los genéricos dicen qué hacer', () => {
+  it('los genéricos dicen qué hacer y las rutas los toman de ERRORES_API', () => {
     const fuentes = todas.map((r) => readFileSync(join(RAIZ, r), 'utf8')).join('\n')
-    expect(fuentes).toContain('Recargá la pantalla y probá de nuevo.')
-    expect(fuentes).toContain('Esto es solo para docentes. Entrá con tu cuenta de docente.')
-    expect(fuentes).toContain('No tenés permiso para hacer esto.')
+    expect(ERRORES_API.pedidoIlegible).toContain('Recargá la pantalla y probá de nuevo.')
+    expect(ERRORES_API.soloDocentes).toContain('Entrá con tu cuenta de docente.')
+    expect(ERRORES_API.sinPermiso).toBe('No tenés permiso para hacer esto.')
+    for (const clave of ['pedidoIlegible', 'soloDocentes', 'sinPermiso']) expect(fuentes).toContain(`ERRORES_API.${clave}`)
+  })
+
+  it('LS417 · un literal idéntico a una constante de ERRORES_API en una ruta falla: se usa la constante', () => {
+    const textos = new Set<string>(Object.values(ERRORES_API))
+    const repetidos: string[] = []
+    for (const ruta of todas) {
+      const fuente = readFileSync(join(RAIZ, ruta), 'utf8')
+      for (const m of fuente.matchAll(LITERAL)) if (textos.has(m[2])) repetidos.push(`${ruta}: «${m[2]}»`)
+    }
+    expect(repetidos).toEqual([])
+  })
+
+  it('LS417 · las constantes cumplen la misma regla de textos (sin tecnicismos) y no se repiten', () => {
+    const valores = Object.values(ERRORES_API)
+    expect(new Set(valores).size).toBe(valores.length)
+    for (const v of valores) expect(TECNICISMOS.some((t) => t.test(v)), v).toBe(false)
   })
 })

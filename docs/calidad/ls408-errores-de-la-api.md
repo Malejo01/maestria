@@ -72,3 +72,11 @@ Los mensajes que arman los componentes del navegador no se revisaron (esto es so
 ## Para Mauro
 
 Los textos nuevos genéricos: «No tenés permiso para hacer esto.», «Esto es solo para docentes. Entrá con tu cuenta de docente.», «No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.», «No encontramos lo que buscás. Volvé atrás y probá de nuevo.», «Esta función todavía no está disponible. Probá de nuevo más tarde.» y los «No reconocemos esa materia/grupo/tarea/pregunta…». La lista completa está en la tabla de arriba.
+
+## LS417 · Los genéricos, centralizados
+
+Rama `ls/ls417-errores-centralizados`. `lib/textos.ts` tiene un bloque `ERRORES_API` con los 39 textos de `error:` que se repetían 3 veces o más en las rutas (el que más: «Esto es solo para docentes…», 51 veces; «Necesitás entrar con tu cuenta», 38; «No pudimos entender el pedido…», 31; «No tenés permiso…», 22; «No pudimos guardar el cambio…», 16). **339 literales en 100 rutas** pasaron a `error: ERRORES_API.<nombre>`; el texto y el estado no cambian.
+
+- Quedaron literales los que se repiten menos de 3 veces y las rutas exentas (`cron/`, `admin/`, `diagnostic-report`).
+- Guardia (`tests/errores-de-la-api.test.ts`): un literal idéntico a una constante de `ERRORES_API` en una ruta falla; las constantes no se repiten entre sí ni tienen tecnicismos.
+- Verde: `app/api` completo, la guardia y `sesion-vencida-solo-del-proxy` (149 archivos); `tsc` y eslint sin hallazgos.

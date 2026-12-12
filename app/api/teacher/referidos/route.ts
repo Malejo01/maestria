@@ -3,6 +3,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { misReferidos } from '@/lib/referidos-server'
 import { urlDelSitio } from '@/lib/sitio'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   try {
     const datos = await misReferidos(teacher.id)
     // El link es `/?ref=CODIGO`: el canal (V1) no se sabe, lo elige quien lo comparte.

@@ -10,6 +10,7 @@ import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
 import { temasConNombre } from '@/lib/tarea-docente'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
   }
 
   const { id } = await params

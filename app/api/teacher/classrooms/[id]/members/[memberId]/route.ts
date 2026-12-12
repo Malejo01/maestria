@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,13 +30,13 @@ export async function DELETE(
   const parsedMemberId = Number(memberId)
 
   if (!Number.isFinite(classroomId) || classroomId <= 0 || !Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
-    return NextResponse.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     const updated = await sql`

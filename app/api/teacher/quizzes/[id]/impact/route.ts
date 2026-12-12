@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const quizId = Number(id)
   if (!Number.isFinite(quizId) || quizId <= 0) {
-    return NextResponse.json({ error: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
   }
 
   try {
@@ -36,7 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       SELECT 1 FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${teacher.id} LIMIT 1
     `
     if (propio.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ impact: await getQuizImpact(quizId) })
