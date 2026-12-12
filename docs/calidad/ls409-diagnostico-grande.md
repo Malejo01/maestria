@@ -97,3 +97,18 @@ mitades con la misma regla (`repartirConteos`). La cuota de orientación ya se r
 `distributeQuestionCounts` y ningún cero; 27 con mezcla impar; mitades). `tests/generate-quiz-question-mix.test.ts` ahora SUMA la
 distribución de todas las partes de la primera ronda y la compara con la esperada del total (10/5/4/1, 10+10, 10+10, numeric 9), más un
 caso de partes sin tipo en cero y uno de 27 con mezcla impar. Con el reparto desactivado esos tests vuelven a fallar.
+
+## LS429 · `generate-quiz` (camino JSON) con un pedido grande
+
+`app/api/generate-quiz/route.grande.test.ts` (5 tests, modelo simulado, por el handler `POST`). Todo anda como dice LS409: no hubo
+nada que corregir.
+
+- 50 preguntas (el tope de la ruta) se piden en 5 llamadas de 10 y salen las 50, todas distintas.
+- El uso de las 5 llamadas queda en UNA sola fila: un solo `guard.finish` con la suma (500 de entrada y 250 de salida).
+- Una parte que corta por `length` (error del SDK con `finishReason: 'length'` y `usage`) se parte en mitades 5 + 5 sin llamar a
+  `generateText`, el pedido sale con las 50 y el `finish` incluye también lo que gastó la que cortó (700 / 8300).
+- Una parte que falla del todo: la ruta responde 5xx y cierra la fila UNA vez con `guard.fail(usage)`, con al menos los 8000 tokens
+  de salida de la parte caída (LS414).
+- Práctica extra (mismo camino, sin stream): una tarea de 30 se pide en 3 llamadas de 10, salen las 30 y hay un solo `finish`.
+
+Pendiente, ya anotado en `ls424-plazos.md`: este camino no declara `maxDuration` ni pasa `plazoMs`.

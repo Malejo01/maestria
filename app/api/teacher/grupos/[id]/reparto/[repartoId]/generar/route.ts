@@ -16,6 +16,8 @@ import { guardarPracticaParaAprobar, leerReparto, liberarGeneracion, parametrosD
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
+/** LS424: lo que se le da a la generación entera (`maxDuration` menos 10 s para guardar y responder). Corta lo que siga en vuelo y no abre reintentos sin margen. */
+const PLAZO_DE_GENERACION_MS = 110_000
 
 const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) })
 
@@ -30,6 +32,7 @@ const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_M
  * vuelve a gastar.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
+  const inicio = Date.now()
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const { id, repartoId } = await params
@@ -81,7 +84,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     marcarFalla = guard.fail
 
-    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo, plazoMs: Math.max(0, PLAZO_DE_GENERACION_MS - (Date.now() - inicio)) })
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
 
