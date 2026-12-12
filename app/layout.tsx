@@ -29,6 +29,7 @@ const jakarta = localFont({
   variable: '--font-jakarta',
   weight: '200 800',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 })
 
 const inter = localFont({
@@ -36,6 +37,7 @@ const inter = localFont({
   variable: '--font-inter',
   weight: '100 900',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 })
 
 const DESCRIPCION =
