@@ -57,6 +57,13 @@ describe('BK6 · el fetch suelto también avisa', () => {
     expect(await res.json()).toEqual({ error: SESION_VENCIDA.sinGuardar, codigo: 'sesion_vencida' })
   })
 
+  it('en una LECTURA el texto es el neutro (no hay nada escrito que seguir en pantalla), y no queda content-encoding (LS479b)', async () => {
+    conRespuesta(() => new Response(JSON.stringify({ error: 'sesion_vencida' }), { status: 401, headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' } }))
+    const res = await fetch('/api/teacher/quizzes')
+    expect(await res.json()).toEqual({ error: SESION_VENCIDA.titulo, codigo: 'sesion_vencida' })
+    expect(res.headers.get('content-encoding')).toBeNull()
+  })
+
   it('no avisa con otros errores, con respuestas buenas ni fuera de /api/', async () => {
     conRespuesta(() => json({ error: 'No autorizado' }, 401))
     await fetch('/api/x')

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
+import { descartarPendientesDe } from '@/lib/guardado-pendiente'
+import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { ArrowLeftRight, ChevronRight, CircleHelp, ExternalLink, ListChecks, LogOut, Undo2, Wallet } from 'lucide-react'
 import {
   DropdownMenu,
@@ -219,7 +221,16 @@ export function MenuUsuario({
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuItem className={ITEM} onSelect={() => signOut({ callbackUrl: '/' })}>
+          <DropdownMenuItem className={ITEM} onSelect={() => {
+              // LS479b · Cerrar sesión a propósito: lo que esta persona dejó pendiente en el dispositivo no queda para la próxima.
+              const id = viewerIdConocido()
+              try {
+                if (id) descartarPendientesDe(window.localStorage, id)
+              } catch {
+                // Sin almacén no hay nada que descartar.
+              }
+              void signOut({ callbackUrl: '/' })
+            }}>
             <LogOut aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {CUENTA.cerrarSesion}
           </DropdownMenuItem>

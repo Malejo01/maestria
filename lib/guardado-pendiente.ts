@@ -1,4 +1,6 @@
 import type { Almacen } from './borrador-cuestionario'
+import { CODIGO_SESION_VENCIDA } from './sesion-vencida'
+import { CODIGO_DE_OTRA_CUENTA } from './resultado-del-cliente'
 
 /**
  * M1 · El resultado terminado que todavía no llegó al servidor.
@@ -29,11 +31,16 @@ export function esperaParaIntento(fallidos: number): number {
   return ESPERAS_MS[fallidos - 1] ?? ESPERA_FINAL_MS
 }
 
+/** LS479b · Un pendiente que esperaba a que volvieran a entrar no se guarda para siempre. */
+export const DIAS_DE_UN_PENDIENTE_SIN_SESION = 14
+
 export interface Pendiente {
   clientAttemptId: string
   /** El cuerpo tal cual va a `/api/quiz/save-result` (ya trae `clientAttemptId`). */
   cuerpo: Record<string, unknown>
   creadoEl: string
+  /** LS479b · Se marca cuando el servidor dijo «sesión vencida»: desde ahí corre el plazo de 14 días. */
+  sinSesion?: boolean
 }
 
 export type EstadoDeGuardado =
@@ -42,6 +49,8 @@ export type EstadoDeGuardado =
   | { tipo: 'sin-conexion' }
   /** LS479 · El servidor ya no conoce la sesión: el resultado sigue en el almacén y sale al volver a entrar. */
   | { tipo: 'sesion-vencida' }
+  /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
+  | { tipo: 'de-otra-cuenta' }
   | { tipo: 'error'; mensaje: string }
 
 export function claveDePendiente(viewerId: string, clientAttemptId: string): string {
@@ -87,6 +96,8 @@ export type Desenlace =
   | { tipo: 'guardado'; quizAttemptId?: number }
   | { tipo: 'reintentar' }
   | { tipo: 'sesion-vencida' }
+  /** LS479b · 409: el pendiente es de otra cuenta; se conserva para su dueño. */
+  | { tipo: 'de-otra-cuenta' }
   | { tipo: 'error'; mensaje: string }
 
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
@@ -106,10 +117,35 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
     return { tipo: 'guardado', ...(Number.isFinite(id) && id > 0 ? { quizAttemptId: id } : {}) }
   }
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
-  const datos = (await respuesta.json().catch(() => null)) as { error?: unknown } | null
-  // LS479 · Un 401 es la sesión que venció, no un error del resultado: no se descarta, se espera a que vuelva a entrar.
-  if (respuesta.status === 401) return { tipo: 'sesion-vencida' }
+  const datos = (await respuesta.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
+  // LS479 · Un 401 `sesion_vencida` es la sesión que venció, no un error del resultado: no se descarta, se espera a que vuelva a
+  // entrar. LS479b · Cualquier otro 401 (un invitado sin cookie válida, `necesitasEntrar`) sigue siendo el error definitivo.
+  if (respuesta.status === 401 && (datos?.error === CODIGO_SESION_VENCIDA || datos?.codigo === CODIGO_SESION_VENCIDA)) return { tipo: 'sesion-vencida' }
+  // LS479b · Es de otra cuenta: no se borra (su dueño lo manda cuando vuelva a entrar) ni se reintenta en bucle.
+  if (respuesta.status === 409 && datos?.codigo === CODIGO_DE_OTRA_CUENTA) return { tipo: 'de-otra-cuenta' }
   return { tipo: 'error', mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}` }
+}
+
+/** LS479b · ¿Pasaron más de 14 días desde que se creó? */
+export function vencio(pendiente: Pendiente, ahora: Date): boolean {
+  const creado = Date.parse(pendiente.creadoEl)
+  return Number.isFinite(creado) && ahora.getTime() - creado > DIAS_DE_UN_PENDIENTE_SIN_SESION * 86_400_000
+}
+
+/** LS479b · Cierre de sesión explícito: los pendientes de esa persona se borran de este dispositivo. */
+export function descartarPendientesDe(almacen: (Almacen & Pick<Storage, 'length' | 'key'>) | null, viewerId: string): void {
+  if (!almacen) return
+  const prefijo = `${PREFIJO}${viewerId}:`
+  try {
+    const claves: string[] = []
+    for (let i = 0; i < almacen.length; i += 1) {
+      const clave = almacen.key(i)
+      if (clave && clave.startsWith(prefijo)) claves.push(clave)
+    }
+    for (const clave of claves) almacen.removeItem(clave)
+  } catch {
+    // Sin almacén no hay nada que borrar.
+  }
 }
 
 /** Los pendientes de esta persona que quedaron en el almacén. */
@@ -135,7 +171,7 @@ export function leerPendiente(crudo: string | null): Pendiente | null {
   try {
     const dato = JSON.parse(crudo) as Partial<Pendiente>
     if (typeof dato?.clientAttemptId !== 'string' || !dato.cuerpo || typeof dato.cuerpo !== 'object') return null
-    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? '') }
+    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(dato.sinSesion ? { sinSesion: true } : {}) }
   } catch {
     return null
   }
@@ -185,7 +221,8 @@ export class ColaDeGuardado {
   encolar(clientAttemptId: string, cuerpo: Record<string, unknown>): boolean {
     const pendiente: Pendiente = {
       clientAttemptId,
-      cuerpo: { ...cuerpo, clientAttemptId },
+      // LS479b · `duenio`: con quién se creó, para que el servidor no lo guarde a nombre de otra persona.
+      cuerpo: { ...cuerpo, clientAttemptId, duenio: this.viewerId },
       creadoEl: this.entorno.ahora().toISOString(),
     }
     let escrito = false
@@ -207,6 +244,14 @@ export class ColaDeGuardado {
     const todos = new Map<string, Pendiente>()
     for (const p of listarPendientes(this.entorno.almacen, this.viewerId)) todos.set(p.clientAttemptId, p)
     for (const [id, p] of this.enMemoria) todos.set(id, p)
+    // LS479b · El que esperaba una sesión nueva hace más de 14 días ya no se manda: se descarta.
+    for (const [id, p] of [...todos]) {
+      if (p.sinSesion && vencio(p, this.entorno.ahora())) {
+        todos.delete(id)
+        this.olvidar(id)
+        this.estados.delete(id)
+      }
+    }
     for (const pendiente of todos.values()) {
       const temporizador = this.temporizadores.get(pendiente.clientAttemptId)
       if (temporizador !== undefined) {
@@ -240,7 +285,13 @@ export class ColaDeGuardado {
     // LS479 · Sesión vencida: el pendiente se queda en el almacén (sin temporizador: reintentar sin sesión da lo mismo) y
     // `reintentarTodos` lo vuelve a mandar cuando la persona entra y carga cualquier pantalla del alumno.
     if (desenlace.tipo === 'sesion-vencida') {
+      this.marcarSinSesion(pendiente)
       this.cambiar(id, { tipo: 'sesion-vencida' })
+      return
+    }
+    // LS479b · De otra cuenta: queda en el almacén para su dueño, sin temporizador. La pantalla lo dice como «sin sesión».
+    if (desenlace.tipo === 'de-otra-cuenta') {
+      this.cambiar(id, { tipo: 'de-otra-cuenta' })
       return
     }
 
@@ -252,6 +303,17 @@ export class ColaDeGuardado {
         ? { tipo: 'guardado', ...(desenlace.quizAttemptId ? { quizAttemptId: desenlace.quizAttemptId } : {}) }
         : { tipo: 'error', mensaje: desenlace.mensaje },
     )
+  }
+
+  /** Deja anotado en el almacén desde cuándo espera una sesión nueva (el plazo corre por `creadoEl`). */
+  private marcarSinSesion(pendiente: Pendiente) {
+    const marcado = { ...pendiente, sinSesion: true }
+    if (this.enMemoria.has(pendiente.clientAttemptId)) this.enMemoria.set(pendiente.clientAttemptId, marcado)
+    try {
+      this.entorno.almacen?.setItem(claveDePendiente(this.viewerId, pendiente.clientAttemptId), JSON.stringify(marcado))
+    } catch {
+      // Sin almacén queda en memoria, sin plazo: vive lo que la pestaña.
+    }
   }
 
   private olvidar(id: string) {

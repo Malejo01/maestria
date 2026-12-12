@@ -22,7 +22,7 @@ import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { resultadoDelClienteValido } from '@/lib/resultado-del-cliente'
+import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -125,6 +125,12 @@ export async function POST(req: Request) {
 
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
+    // LS479b · Un resultado que quedó pendiente en este dispositivo lleva el id de su dueño. Si quien lo manda ahora es otra persona
+    // (entró otra cuenta en la misma compu), no se guarda a su nombre: 409 y el cliente conserva el pendiente. Sin `duenio` (el
+    // pedido normal, en vivo), nada cambia.
+    if (typeof body.duenio === 'string' && body.duenio !== userId) {
+      return NextResponse.json({ error: ERRORES_API.resultadoDeOtraCuenta, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    }
     const {
       subject,
       mode,

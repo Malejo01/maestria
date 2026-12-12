@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { Correcciones } from '@/components/docente/correcciones'
 import { FeedbackButton } from '@/components/feedback-button'
 import { EstadoDelGuardado } from '@/components/estado-del-guardado'
-import { ColaDeGuardado, enviarPendiente, type Entorno } from '@/lib/guardado-pendiente'
+import { ColaDeGuardado, descartarPendientesDe, enviarPendiente, claveDePendiente, DIAS_DE_UN_PENDIENTE_SIN_SESION, type Entorno } from '@/lib/guardado-pendiente'
 import { EVENTO_SESION_VENCIDA, instalarAvisoDeSesionVencida, olvidarLaInstalacion } from '@/lib/sesion-vencida'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { CLAVE_ALGO_NO_ANDUVO } from '@/lib/algo-no-anduvo'
@@ -101,6 +101,18 @@ describe('LS479 · el código nunca es el texto', () => {
   })
 })
 
+function almacenDe(guardado: Map<string, string>) {
+  return {
+    getItem: (k: string) => guardado.get(k) ?? null,
+    setItem: (k: string, v: string) => void guardado.set(k, v),
+    removeItem: (k: string) => void guardado.delete(k),
+    get length() {
+      return guardado.size
+    },
+    key: (i: number) => [...guardado.keys()][i] ?? null,
+  }
+}
+
 describe('LS479 · el resultado del alumno (el ensayo al mandar) no se pierde con la sesión vencida', () => {
   const pendiente = { clientAttemptId: 'a1', cuerpo: { clientAttemptId: 'a1', respuestas: [{ essay: 'Mi ensayo largo' }] }, creadoEl: '2026-12-12T10:00:00.000Z' }
 
@@ -134,6 +146,58 @@ describe('LS479 · el resultado del alumno (el ensayo al mandar) no se pierde co
     await vi.waitFor(() => expect(cola.estado('a1')).toEqual({ tipo: 'guardado', quizAttemptId: 7 }))
     expect(guardado.size).toBe(0)
     respuestas = []
+  })
+
+  it('LS479b · un 401 que NO es sesion_vencida (un invitado sin cookie válida) sigue siendo el error definitivo', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: 'Necesitás entrar con tu cuenta' }), { status: 401 })) as unknown as typeof fetch
+    expect(await enviarPendiente(fetchImpl, pendiente)).toEqual({ tipo: 'error', mensaje: 'Necesitás entrar con tu cuenta' })
+  })
+
+  it('LS479b · un 409 de otra cuenta NO borra el pendiente ni reintenta en bucle', async () => {
+    const guardado = new Map<string, string>()
+    const almacen = almacenDe(guardado)
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: 'de otra', codigo: 'resultado_de_otra_cuenta' }), { status: 409 })) as unknown as typeof fetch
+    const setTimeoutMock = vi.fn()
+    const cola = new ColaDeGuardado('ana', { almacen, fetch: fetchImpl, setTimeout: setTimeoutMock, clearTimeout: vi.fn(), ahora: () => new Date('2026-12-12T10:00:00Z') } as unknown as Entorno)
+    cola.encolar('a1', pendiente.cuerpo)
+    await vi.waitFor(() => expect(cola.estado('a1')).toEqual({ tipo: 'de-otra-cuenta' }))
+    expect(guardado.has(claveDePendiente('ana', 'a1'))).toBe(true)
+    expect(setTimeoutMock).not.toHaveBeenCalled()
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS479b · el pendiente viaja con el id de su dueño', async () => {
+    const guardado = new Map<string, string>()
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
+    const cola = new ColaDeGuardado('ana', { almacen: almacenDe(guardado), fetch: fetchImpl, setTimeout: vi.fn(), clearTimeout: vi.fn(), ahora: () => new Date() } as unknown as Entorno)
+    cola.encolar('a1', pendiente.cuerpo)
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalled())
+    const enviado = JSON.parse(((fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as RequestInit).body as string)
+    expect(enviado.duenio).toBe('ana')
+  })
+
+  it('LS479b · el que esperaba sesión nueva hace más de 14 días se descarta al reintentar; el reciente se manda', async () => {
+    const guardado = new Map<string, string>()
+    const almacen = almacenDe(guardado)
+    const viejo = { clientAttemptId: 'viejo', cuerpo: { x: 1 }, creadoEl: '2026-11-20T10:00:00.000Z', sinSesion: true }
+    const reciente = { clientAttemptId: 'nuevo', cuerpo: { x: 2 }, creadoEl: '2026-12-10T10:00:00.000Z', sinSesion: true }
+    guardado.set(claveDePendiente('ana', 'viejo'), JSON.stringify(viejo))
+    guardado.set(claveDePendiente('ana', 'nuevo'), JSON.stringify(reciente))
+    expect(DIAS_DE_UN_PENDIENTE_SIN_SESION).toBe(14)
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ quizAttemptId: 3 }), { status: 200 })) as unknown as typeof fetch
+    const cola = new ColaDeGuardado('ana', { almacen, fetch: fetchImpl, setTimeout: vi.fn(), clearTimeout: vi.fn(), ahora: () => new Date('2026-12-12T10:00:00Z') } as unknown as Entorno)
+    cola.reintentarTodos()
+    await vi.waitFor(() => expect(cola.estado('nuevo')).toEqual({ tipo: 'guardado', quizAttemptId: 3 }))
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(guardado.size).toBe(0)
+  })
+
+  it('LS479b · cerrar sesión descarta los pendientes de esa persona y solo de esa', () => {
+    const guardado = new Map<string, string>()
+    guardado.set(claveDePendiente('ana', 'a1'), '{}')
+    guardado.set(claveDePendiente('bruno', 'b1'), '{}')
+    descartarPendientesDe(almacenDe(guardado), 'ana')
+    expect([...guardado.keys()]).toEqual([claveDePendiente('bruno', 'b1')])
   })
 
   it('la pantalla de resultados lo dice, sin mostrar el código', () => {

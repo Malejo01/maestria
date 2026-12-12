@@ -141,11 +141,12 @@ export function instalarAvisoDeSesionVencida(): void {
       if (ruta && ruta.startsWith('/api/') && !esDeAuth(ruta) && (await esRespuestaDeSesionVencida(res))) {
         avisarSesionVencida()
         // LS479 · Quien lee `data.error` (más de 30 formularios lo pintan tal cual) recibía «sesion_vencida». Mismo status, y el
-        // `codigo` queda para reconocerlo; el `error` pasa a ser un texto que dice qué pasó y qué hacer.
+        // `codigo` queda para reconocerlo; el `error` pasa a ser un texto que dice qué pasó y qué hacer (en una escritura, «lo que escribiste sigue en pantalla»; en una lectura no hay nada escrito y queda el título neutro).
         const cabeceras = new Headers(res.headers)
         cabeceras.delete('content-length')
+        cabeceras.delete('content-encoding')
         cabeceras.set('content-type', 'application/json')
-        return new Response(JSON.stringify({ error: SESION_VENCIDA.sinGuardar, codigo: CODIGO_SESION_VENCIDA }), { status: res.status, statusText: res.statusText, headers: cabeceras })
+        return new Response(JSON.stringify({ error: escribe ? SESION_VENCIDA.sinGuardar : SESION_VENCIDA.titulo, codigo: CODIGO_SESION_VENCIDA }), { status: res.status, statusText: res.statusText, headers: cabeceras })
       }
     } catch {
       // El aviso es un extra: nunca rompe el pedido.

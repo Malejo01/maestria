@@ -2676,6 +2676,8 @@ export const GUARDADO_DEL_RESULTADO = {
   noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
   /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
   sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
+  /** LS479b · Un invitado no tiene cuenta a la que volver: no se le promete que se mande solo. */
+  sesionVencidaInvitado: 'Tu sesión venció y no se pudo guardar tu resultado. Avisale a tu docente.',
 } as const
 
 /** O12: el embudo del docente (solo admin). */
@@ -4916,6 +4918,8 @@ export const ERRORES_API = {
   /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
   soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
   necesitasEntrar: 'Necesitás entrar con tu cuenta',
+  /** LS479b · Un resultado guardado en este dispositivo por otra persona: no se guarda con la sesión de quien está ahora. */
+  resultadoDeOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
   pedidoIlegible: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   sinPermiso: 'No tenés permiso para hacer esto.',
   noPudimosGuardarElCambio: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',

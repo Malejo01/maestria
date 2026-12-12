@@ -54,7 +54,8 @@ export function esRutaPublica(pathname: string): boolean {
 /**
  * BJ5: las rutas de `/api` que pasan sin sesión de NextAuth (el invitado lleva
  * una cookie firmada; los webhooks y el cron se autentican solos). Cualquier
- * otra `/api/*` sin sesión responde 401 `sesion_vencida`. El test de
+ * otra `/api/*` sin sesión responde 401 `sesion_vencida` (el servidor lo manda así; en el navegador el `fetch` envuelto
+ * lo reescribe a `{ error: texto, codigo: 'sesion_vencida' }`, ver lib/sesion-vencida.ts). El test de
  * rutas-publicas.test.ts las lista una por una.
  */
 export const RUTAS_PUBLICAS_DE_API = RUTAS_PUBLICAS.filter((ruta) => ruta.startsWith('/api/'))
