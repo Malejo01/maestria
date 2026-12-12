@@ -53,6 +53,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
 
 // LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
@@ -696,6 +697,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           placeholder={T.contexto.ejemplo}
           maxLength={120}
           autoComplete="off"
+          {...propsDeError(id, estado === 'fallo' ? T.contexto.fallo : null)}
           className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
@@ -703,7 +705,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           {estado === 'guardando' ? T.contexto.guardando : T.contexto.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p id={idDelError(id)} role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
       </p>
     </form>

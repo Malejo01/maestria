@@ -13,6 +13,7 @@ import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -57,7 +58,7 @@ export function MandarTareaAlGrupo({
       const archivo = await exportarParaMoodleAlPedirlo(tareaDesdeFila(respuesta.data.quiz), formato)
       toast({ title: T.exportacionLista, description: T.seDescargo(archivo) })
     } catch (error) {
-      toast({ title: T.noSePudoExportar, description: error instanceof Error ? error.message : T.noSeLeyoLaTarea })
+      toast({ title: T.noSePudoExportar, description: textoDelError(error, T.noSeLeyoLaTarea) })
     } finally {
       setExportando(false)
     }

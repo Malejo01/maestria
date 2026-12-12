@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ERRORES } from '@/lib/textos'
 import { pedirJson } from './pedir-json'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -19,9 +20,9 @@ describe('pedirJson · el mensaje crudo del servidor no llega a la pantalla (LS2
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'No se pudo guardar', details: 'relation "x" does not exist' }), { status: 500 })))
     expect(await pedirJson('/x')).toEqual({ error: 'No se pudo guardar' })
   })
-  it('con solo `details` (sin `error`), cae a «HTTP 500» y no muestra el crudo', async () => {
+  it('con solo `details` (sin `error`), cae al texto genérico y no muestra el crudo', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: 'connection refused' }), { status: 500 })))
-    expect(await pedirJson('/x')).toEqual({ error: 'HTTP 500' })
+    expect(await pedirJson('/x')).toEqual({ error: ERRORES.generico })
   })
 })
 
