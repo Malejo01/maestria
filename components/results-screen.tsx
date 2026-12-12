@@ -3,7 +3,7 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -800,7 +800,7 @@ export function ResultsScreen() {
               {isRetrying ? (
                 <>
                   <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
-                  <span>Generando Revancha...</span>
+                  <span>{ESPERANDO.generandoRevancha}</span>
                 </>
               ) : (
                 <>
@@ -823,7 +823,7 @@ export function ResultsScreen() {
                 {isRetrying ? (
                   <>
                     <Cargando className="w-4 h-4" />
-                    <span>Generando...</span>
+                    <span>{ESPERANDO.generando}</span>
                   </>
                 ) : (
                   <>
@@ -885,7 +885,8 @@ export function ResultsScreen() {
           question={selectedModalAnswer.questionText}
           userAnswer={answerRecapLine(selectedModalAnswer, 'selected')}
           correctAnswer={answerRecapLine(selectedModalAnswer, 'correct')}
-          explanation={selectedModalExplanation || 'Preparando la explicación...'}
+          explanation={selectedModalExplanation}
+          cargando={!selectedModalExplanation}
           topic={selectedModalAnswer.topic}
           topicName={selectedModalAnswer.topicName}
           subject={config?.subjectName}

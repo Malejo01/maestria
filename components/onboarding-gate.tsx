@@ -11,7 +11,7 @@ const Bienvenida = dynamic(() => import('@/components/entrada/bienvenida').then(
   ssr: false,
   loading: () => (
     <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.pantalla}
+      {CARGANDO.cuenta}
     </p>
   ),
 })
