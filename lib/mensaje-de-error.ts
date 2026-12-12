@@ -13,7 +13,8 @@
  * inglés. Las palabras se buscan enteras (con lookarounds de letras), no como
  * parte de otra: «abortar» no es «abort».
  */
-import { ERRORES } from '@/lib/textos'
+import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { ERRORES, SESION_VENCIDA } from '@/lib/textos'
 
 /** Una palabra entera, con letras de cualquier idioma a los lados como límite. */
 const palabra = (fuente: string) => `(?<![\\p{L}\\p{N}_])(?:${fuente})(?![\\p{L}\\p{N}_])`
@@ -64,5 +65,7 @@ export function textoDelError(causa: unknown, alternativa: string = ERRORES.gene
   const mensaje = causa instanceof Error ? causa.message : typeof causa === 'string' ? causa : ''
   const limpio = mensaje.trim()
   if (DE_RED.test(limpio)) return ERRORES.sinConexion
+  // LS479 · El código del 401 no es un texto: nunca se muestra tal cual (llegaba hasta un toast como «sesion_vencida»).
+  if (limpio === CODIGO_SESION_VENCIDA) return SESION_VENCIDA.sinGuardar
   return esParaPersonas(limpio) ? limpio : alternativa
 }

@@ -50,6 +50,11 @@ function Guardado({ estado, onReintentar }: { estado: EstadoDeGuardado; onReinte
           )}
         </>
       )}
+      {estado.tipo === 'sesion-vencida' && (
+        <span className="flex items-center gap-1.5 text-texto">
+          <CloudOff className="h-4 w-4" aria-hidden="true" /> {T.sesionVencida}
+        </span>
+      )}
       {estado.tipo === 'error' && (
         <span className="flex items-center gap-1.5 text-flojo">
           <AlertCircle className="h-4 w-4" aria-hidden="true" /> {T.error(estado.mensaje)}

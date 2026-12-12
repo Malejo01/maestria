@@ -131,7 +131,7 @@ export async function pedirJson<T>(
     if (!res.ok) {
       // BJ5: la sesión venció (el servidor ya no nos conoce): aviso global, además del error de siempre.
       // El `error` es el texto humano (los formularios lo pintan tal cual) y `codigo` deja reconocerlo sin leer la redacción.
-      if (res.status === 401 && body?.error === CODIGO_SESION_VENCIDA) {
+      if (res.status === 401 && (body?.error === CODIGO_SESION_VENCIDA || body?.codigo === CODIGO_SESION_VENCIDA)) {
         avisarSesionVencida()
         return { error: SESION_VENCIDA.titulo, codigo: CODIGO_SESION_VENCIDA }
       }

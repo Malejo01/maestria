@@ -1,4 +1,5 @@
 import { conTope, topeDeTiempoParaRuta } from '@/lib/tope-de-red'
+import { SESION_VENCIDA } from '@/lib/textos'
 
 /**
  * BJ5: el aviso global de «Tu sesión venció». Quien detecta el 401
@@ -39,8 +40,9 @@ export function errorParaMostrar(resultado: { error: string; codigo?: string }, 
 export async function esRespuestaDeSesionVencida(res: Response): Promise<boolean> {
   if (res.status !== 401) return false
   try {
-    const cuerpo = (await res.clone().json()) as { error?: unknown }
-    return cuerpo?.error === CODIGO_SESION_VENCIDA
+    const cuerpo = (await res.clone().json()) as { error?: unknown; codigo?: unknown }
+    // LS479 · El `fetch` envuelto reescribe el `error` a texto para personas y deja el `codigo`: se reconoce por cualquiera.
+    return cuerpo?.error === CODIGO_SESION_VENCIDA || cuerpo?.codigo === CODIGO_SESION_VENCIDA
   } catch {
     return false
   }
@@ -136,7 +138,15 @@ export function instalarAvisoDeSesionVencida(): void {
     }
     try {
       const ruta = res.status === 401 ? rutaPropia(entrada) : null
-      if (ruta && ruta.startsWith('/api/') && !esDeAuth(ruta) && (await esRespuestaDeSesionVencida(res))) avisarSesionVencida()
+      if (ruta && ruta.startsWith('/api/') && !esDeAuth(ruta) && (await esRespuestaDeSesionVencida(res))) {
+        avisarSesionVencida()
+        // LS479 · Quien lee `data.error` (más de 30 formularios lo pintan tal cual) recibía «sesion_vencida». Mismo status, y el
+        // `codigo` queda para reconocerlo; el `error` pasa a ser un texto que dice qué pasó y qué hacer.
+        const cabeceras = new Headers(res.headers)
+        cabeceras.delete('content-length')
+        cabeceras.set('content-type', 'application/json')
+        return new Response(JSON.stringify({ error: SESION_VENCIDA.sinGuardar, codigo: CODIGO_SESION_VENCIDA }), { status: res.status, statusText: res.statusText, headers: cabeceras })
+      }
     } catch {
       // El aviso es un extra: nunca rompe el pedido.
     }

@@ -11,7 +11,8 @@ import { pedirJson } from '@/lib/pedir-json'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
-import { ENSAYO } from '@/lib/textos'
+import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
 const CAMPO = 'w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -82,7 +83,8 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
       }),
     })
     setEstado('quieto')
-    if ('error' in r) return setError(T.noSePudoConfirmar)
+    // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
+    if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
     onConfirmada()
   }
 

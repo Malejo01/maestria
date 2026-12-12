@@ -2674,6 +2674,8 @@ export const GUARDADO_DEL_RESULTADO = {
   reintentar: 'Reintentar ahora',
   /** LS336 · «Me preparo solo»: el resultado no llegó al plan de la materia. */
   noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
+  /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
+  sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
 } as const
 
 /** O12: el embudo del docente (solo admin). */
@@ -6175,6 +6177,8 @@ export const SESION_VENCIDA = {
   tituloInvitado: 'Tu sesión venció',
   detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
   accionInvitado: 'Entrar con mi nombre',
+  /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */
+  sinGuardar: 'Tu sesión venció, así que no se pudo guardar. Lo que escribiste sigue en pantalla: copialo antes de volver a entrar.',
 } as const
 
 /** BR4 · La encuesta de «Me preparo solo»: tarjeta no bloqueante, una sola vez por materia y momento. */

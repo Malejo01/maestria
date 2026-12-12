@@ -40,6 +40,8 @@ export type EstadoDeGuardado =
   | { tipo: 'guardando' }
   | { tipo: 'guardado'; quizAttemptId?: number }
   | { tipo: 'sin-conexion' }
+  /** LS479 · El servidor ya no conoce la sesión: el resultado sigue en el almacén y sale al volver a entrar. */
+  | { tipo: 'sesion-vencida' }
   | { tipo: 'error'; mensaje: string }
 
 export function claveDePendiente(viewerId: string, clientAttemptId: string): string {
@@ -84,6 +86,7 @@ export function nuevoClientAttemptId(): string {
 export type Desenlace =
   | { tipo: 'guardado'; quizAttemptId?: number }
   | { tipo: 'reintentar' }
+  | { tipo: 'sesion-vencida' }
   | { tipo: 'error'; mensaje: string }
 
 export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendiente): Promise<Desenlace> {
@@ -104,6 +107,8 @@ export async function enviarPendiente(fetchImpl: typeof fetch, pendiente: Pendie
   }
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
   const datos = (await respuesta.json().catch(() => null)) as { error?: unknown } | null
+  // LS479 · Un 401 es la sesión que venció, no un error del resultado: no se descarta, se espera a que vuelva a entrar.
+  if (respuesta.status === 401) return { tipo: 'sesion-vencida' }
   return { tipo: 'error', mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}` }
 }
 
@@ -229,6 +234,13 @@ export class ColaDeGuardado {
         void this.enviar(pendiente)
       }, esperaParaIntento(fallidos))
       this.temporizadores.set(id, temporizador)
+      return
+    }
+
+    // LS479 · Sesión vencida: el pendiente se queda en el almacén (sin temporizador: reintentar sin sesión da lo mismo) y
+    // `reintentarTodos` lo vuelve a mandar cuando la persona entra y carga cualquier pantalla del alumno.
+    if (desenlace.tipo === 'sesion-vencida') {
+      this.cambiar(id, { tipo: 'sesion-vencida' })
       return
     }
 

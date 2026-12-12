@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { errorParaMostrar, esRespuestaDeSesionVencida, EVENTO_SESION_VENCIDA, instalarAvisoDeSesionVencida, olvidarLaInstalacion } from './sesion-vencida'
-import { ERRORES } from './textos'
+import { ERRORES, SESION_VENCIDA } from './textos'
 
 describe('BK6 · errorParaMostrar', () => {
   it('con «sesión vencida» no hay texto: ya lo muestra la franja', () => {
@@ -49,12 +49,12 @@ describe('BK6 · el fetch suelto también avisa', () => {
     instalarAvisoDeSesionVencida()
   }
 
-  it('un 401 sesion_vencida de /api/... dispara el aviso y devuelve la respuesta intacta', async () => {
+  it('un 401 sesion_vencida de /api/... dispara el aviso y devuelve el mismo status, con un texto para personas y el código estable (LS479)', async () => {
     conRespuesta(() => json({ error: 'sesion_vencida' }, 401))
     const res = await fetch('/api/teacher/quizzes', { method: 'POST' })
     expect(avisos).toBe(1)
     expect(res.status).toBe(401)
-    expect(await res.json()).toEqual({ error: 'sesion_vencida' })
+    expect(await res.json()).toEqual({ error: SESION_VENCIDA.sinGuardar, codigo: 'sesion_vencida' })
   })
 
   it('no avisa con otros errores, con respuestas buenas ni fuera de /api/', async () => {
