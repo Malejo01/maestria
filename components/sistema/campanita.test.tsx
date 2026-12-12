@@ -32,5 +32,7 @@ describe('Campanita · LS60 · el panel abierto tiene nombre', () => {
     const panel = await screen.findByRole('dialog', { name: AVISOS.titulo })
     const titulo = panel.querySelector(`[id="${panel.getAttribute('aria-labelledby')}"]`)
     expect(titulo?.textContent).toBe(AVISOS.titulo)
+    // LS451: sin texto que lo describa, y dicho a propósito: Radix no pone un aria-describedby colgado de la nada.
+    expect(panel.hasAttribute('aria-describedby')).toBe(false)
   })
 })

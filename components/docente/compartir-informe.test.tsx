@@ -36,6 +36,14 @@ describe('CompartirInforme · revocar (AG5)', () => {
     expect(f.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
   })
 
+  it('LS451 · la confirmación es un alertdialog con nombre y descripción', async () => {
+    simular({ ok: true })
+    const usuario = await abrir()
+    await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.revocar }))
+    const confirmacion = screen.getByRole('alertdialog', { name: INFORME_FAMILIA.revocar })
+    expect(document.getElementById(confirmacion.getAttribute('aria-describedby')!)?.textContent).toBe(CONFIRMAR.revocarInforme.pregunta)
+  })
+
   it('«No, dejarlo» vuelve atrás sin borrar', async () => {
     const f = simular({ ok: true })
     const usuario = await abrir()

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { BorradorDePractica } from './quiz-borrador'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
@@ -40,6 +40,8 @@ describe('BorradorDePractica · LS400 · capa modal', () => {
     render(<Pagina />)
     const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
     expect(capa.getAttribute('aria-modal')).toBe('true')
+    // LS451: tiene nombre y una descripción que apunta a un texto que existe.
+    expect(document.getElementById(capa.getAttribute('aria-describedby')!)?.textContent).toBe(CUESTIONARIO_EMPEZADO.detalle)
     expect(document.activeElement).toBe(capa)
   })
 
@@ -67,5 +69,13 @@ describe('BorradorDePractica · LS407 · el botón «Reportar»', () => {
     fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
     expect(reportar.hasAttribute('inert')).toBe(false)
     reportar.remove()
+  })
+
+  it('LS451 · «Empezar de nuevo» abre un diálogo con nombre, descripción y una X que dice «Cerrar»', () => {
+    render(<Pagina />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.empezarDeNuevo }))
+    const dialogo = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.confirmar.titulo })
+    expect(document.getElementById(dialogo.getAttribute('aria-describedby')!)?.textContent).toBe(CUESTIONARIO_EMPEZADO.confirmar.detalle)
+    expect(within(dialogo).getByRole('button', { name: 'Cerrar' })).toBeTruthy()
   })
 })

@@ -276,8 +276,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                       </button>
                     )}
                     {porRevocar === a.id && (
-                      <div role="alertdialog" aria-label={T.revocar} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
-                        <p className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
+                      <div role="alertdialog" aria-label={T.revocar} aria-describedby={`revocar-${a.id}-pregunta`} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
+                        <p id={`revocar-${a.id}-pregunta`} className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
                         <div className="flex flex-wrap gap-2">
                           <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
                             {CONFIRMAR.revocarInforme.no}
