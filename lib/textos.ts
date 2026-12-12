@@ -4264,6 +4264,7 @@ export const ENSAYO = {
     sugerir: 'Sugerir nota',
     sugiriendo: 'Corrigiendo…',
     noSePudoSugerir: 'No se pudo sugerir la corrección. Corregila vos o probá de nuevo.',
+    notaInvalida: 'La nota va de 0 a 10.',
     niveles: { logrado: 'Logrado', parcial: 'Parcial', no_logrado: 'No logrado' },
     devolucionDelCriterio: 'Devolución',
     nota: 'Nota (0 a 10)',
