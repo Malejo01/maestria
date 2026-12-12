@@ -20,3 +20,19 @@ Tests: `banco-guardadas.test.tsx`, `compartir-informe.test.tsx`, `mis-alumnos.te
 - `components/admin/gasto-anuncios.tsx` (quitar un gasto): admin, no se tocó.
 - `components/docente/grupo/temas-de-practica.tsx` · `guardar` y `app/(app)/autodidacta/page.tsx` · `volver`: sin `disabled`, pero son PATCH idempotentes (el primero ya quedó, el segundo no cambia nada); `temas-de-practica` además encola los pedidos.
 - Los formularios con `type="submit"` sin `disabled` (`entrada/campo-codigo`, `entrada/bienvenida`, `pagos/resumen-de-pago` «Aplicar») no mandan nada al servidor: navegan o solo actualizan estado.
+
+## LS371 · Lo que quedaba (reparto y admin)
+
+Se repitió la búsqueda en `components/docente/reparto/`, en `aprobar-diagnostico` (mismo patrón) y en `components/admin/gasto-anuncios.tsx`.
+
+| # | Dónde | Qué pasaba | Arreglo |
+|---|---|---|---|
+| 6 | `reparto/mandar-practica.tsx` · «Sí, deshacer» | Sin estado de «en curso»: el segundo POST deshacía lo ya deshecho | `deshaciendo`: guarda en `deshacer()` y el botón va `disabled` con `aria-busy` |
+| 7 | `reparto/aprobar-practica.tsx` · «Aprobar todas y mandar» | `mandar` podía correr dos veces mientras viajaba el POST | `mandando`: guarda en el handler |
+| 8 | `grupo/aprobar-diagnostico.tsx` · lo mismo | Igual | Igual |
+
+Tests: `reparto/mandar-practica.test.tsx` (uno nuevo; lo vi en rojo quitando la guarda y el `disabled`) y `docente/aprobar-doble-envio.test.tsx` (dos, con `TeacherQuizReview` reemplazado por un botón que llama a `onAprobarYMandar`; rojos sin la guarda, verdes con ella).
+
+- En 7 y 8 el botón «Aprobar todas y mandar» vive dentro de `TeacherQuizReview` y no tiene una propiedad para apagarlo desde afuera; la protección es la guarda del handler. Si se quiere también `disabled`, hay que sumarle una propiedad a ese componente (no se tocó).
+- `admin/gasto-anuncios.tsx` · «Sí, quitar»: ya era seguro en la práctica (al primer clic `setConfirmando(null)` desmonta el botón de confirmación). Se agregó igual `if (quitando !== null) return` en `quitar` por si el handler se llama de otra forma; sin test propio, porque no hay forma de darle dos clics al botón que ya no está.
+- `reparto/mandar-practica.tsx` · `generar` («Generar las que faltan»): `setArmando` corre antes del primer `await` y el botón se desmonta (`!armando`); no hacía falta tocarlo.

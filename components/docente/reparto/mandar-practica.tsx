@@ -52,6 +52,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   const [confirmando, setConfirmando] = useState(false)
   const [armando, setArmando] = useState<{ hechas: number; total: number } | null>(null)
   const [confirmandoDeshacer, setConfirmandoDeshacer] = useState(false)
+  const [deshaciendo, setDeshaciendo] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -129,12 +130,15 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   }
 
   async function deshacer() {
-    if (!reparto) return
+    // LS371: un segundo clic en «Sí, deshacer» no manda otro POST (el segundo daría un aviso falso).
+    if (!reparto || deshaciendo) return
+    setDeshaciendo(true)
     setError(null)
     const r = await pedirJson<{ retiradas: number; cerradas: number; descartadas: number; fueraDePlazo: number }>(
       `/api/teacher/grupos/${grupoId}/reparto/${reparto.id}/deshacer`,
       { method: 'POST' },
     )
+    setDeshaciendo(false)
     setConfirmandoDeshacer(false)
     if ('error' in r) {
       setError(T.deshacer.fallo)
@@ -218,7 +222,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
                 <>
                   <p className="cuerpo-s text-texto">{T.deshacer.confirmar}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Boton variante="principal" onClick={() => void deshacer()}>
+                    <Boton variante="principal" disabled={deshaciendo} aria-busy={deshaciendo} onClick={() => void deshacer()}>
                       {T.deshacer.confirmarBoton}
                     </Boton>
                     <Boton variante="secundario" onClick={() => setConfirmandoDeshacer(false)}>
