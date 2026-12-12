@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden corregir preguntas' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenCorregirPreguntas }, { status: 403 })
 
   const quizId = Number((await params).id)
   if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
@@ -81,6 +81,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (markFailed) await markFailed(sumUsage(...usos))
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/corregir-tipos', operation: 'POST', uso: 'corregir_tipos' })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible({ banco: true })
-    return NextResponse.json({ error: 'No pudimos armar las correcciones. Probá de nuevo en un momento.' }, { status: 502 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosArmarLasCorreccionesProba }, { status: 502 })
   }
 }

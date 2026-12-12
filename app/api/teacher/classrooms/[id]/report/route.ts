@@ -341,7 +341,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos armar el seguimiento. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosArmarElSeguimientoProba },
       { status: 500 }
     )
   }

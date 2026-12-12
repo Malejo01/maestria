@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/cleanup-temp', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos limpiar los archivos temporales.' },
+      { error: ERRORES_API.noPudimosLimpiarLosArchivosTemporales },
       { status: 500 }
     )
   }

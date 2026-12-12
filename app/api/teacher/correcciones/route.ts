@@ -14,6 +14,6 @@ export async function GET() {
     return NextResponse.json(await ensayosParaCorregir(teacher.id))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/correcciones', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer las correcciones. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLasCorreccionesProba }, { status: 500 })
   }
 }

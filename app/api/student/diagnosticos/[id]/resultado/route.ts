@@ -28,12 +28,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
   try {
     const resultado = await leerResultadoParaElAlumno(viewer.id, asignacionId)
-    if (resultado.estado === 'no_es_tuyo') return NextResponse.json({ error: 'No encontramos ese diagnóstico' }, { status: 404 })
+    if (resultado.estado === 'no_es_tuyo') return NextResponse.json({ error: ERRORES_API.noEncontramosEseDiagnostico }, { status: 404 })
     if (resultado.estado === 'abierto') return NextResponse.json({ cerrado: false })
     const { estado: _estado, ...lectura } = resultado
     return NextResponse.json({ cerrado: true, ...lectura })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/diagnosticos/[id]/resultado', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer el resultado. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerElResultadoProba }, { status: 500 })
   }
 }

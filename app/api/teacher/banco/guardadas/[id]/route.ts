@@ -38,9 +38,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!(await tieneLa061())) return NextResponse.json({ error: ERRORES_API.bancoNoDisponible }, { status: 503 })
     const r = await editarGuardada(teacher.id, id, datos.data)
     if (r.ok) return NextResponse.json({ pregunta: r.pregunta })
-    if (r.motivo === 'no_existe') return NextResponse.json({ error: 'Esa pregunta no está en tu banco.' }, { status: 404 })
-    if (r.motivo === 'repetida') return NextResponse.json({ error: 'Ya tenés otra pregunta igual en el banco.' }, { status: 409 })
-    return NextResponse.json({ error: 'Con esos cambios la pregunta no queda bien: revisá las opciones y la respuesta.' }, { status: 400 })
+    if (r.motivo === 'no_existe') return NextResponse.json({ error: ERRORES_API.esaPreguntaNoEstaEnTu }, { status: 404 })
+    if (r.motivo === 'repetida') return NextResponse.json({ error: ERRORES_API.yaTenesOtraPreguntaIgualEn }, { status: 409 })
+    return NextResponse.json({ error: ERRORES_API.conEsosCambiosLaPreguntaNo }, { status: 400 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/guardadas/[id]', operation: 'PATCH' })
     return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
@@ -54,10 +54,10 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!id) return NextResponse.json({ error: ERRORES_API.noReconocemosLaPregunta }, { status: 400 })
   try {
     if (!(await tieneLa061())) return NextResponse.json({ error: ERRORES_API.bancoNoDisponible }, { status: 503 })
-    if (!(await borrarGuardada(teacher.id, id))) return NextResponse.json({ error: 'Esa pregunta no está en tu banco.' }, { status: 404 })
+    if (!(await borrarGuardada(teacher.id, id))) return NextResponse.json({ error: ERRORES_API.esaPreguntaNoEstaEnTu }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/guardadas/[id]', operation: 'DELETE' })
-    return NextResponse.json({ error: 'No pudimos borrar. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosBorrarProbaDeNuevo }, { status: 500 })
   }
 }

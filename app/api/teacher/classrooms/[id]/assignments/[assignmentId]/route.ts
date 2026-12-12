@@ -119,7 +119,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerLaTareaProba },
       { status: 500 },
     )
   }
@@ -129,7 +129,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden editar asignaciones' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEditarAsignaciones }, { status: 403 })
   }
 
   const context = await loadContext(params, teacher.id)
@@ -158,13 +158,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // undefined means "not sent"; it only signals a bad value when the client
     // actually included the field.
     if (parsedOpensAt === undefined && body?.opensAt !== undefined) {
-      return NextResponse.json({ error: 'La fecha de apertura no es válida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaDeAperturaNoEs }, { status: 400 })
     }
     if (parsedDueAt === undefined && body?.dueAt !== undefined) {
-      return NextResponse.json({ error: 'La fecha límite no es válida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaLimiteNoEsValida }, { status: 400 })
     }
     if (parsedMaxAttempts === undefined && body?.maxAttempts !== undefined) {
-      return NextResponse.json({ error: 'El máximo de intentos debe ser un número mayor a 0' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elMaximoDeIntentosDebeSer }, { status: 400 })
     }
 
     const opensAt = parsedOpensAt === undefined ? existing[0].opens_at : parsedOpensAt
@@ -172,7 +172,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const maxAttempts = parsedMaxAttempts === undefined ? existing[0].max_attempts : parsedMaxAttempts
 
     if (opensAt && dueAt && new Date(opensAt) >= new Date(dueAt)) {
-      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaLimiteTieneQueSer, codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
     }
 
     const rows = await sql`
@@ -186,7 +186,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar la asignación. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosActualizarLaAsignacionProba },
       { status: 500 }
     )
   }
@@ -197,7 +197,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden quitar asignaciones' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenQuitarAsignaciones }, { status: 403 })
   }
 
   const context = await loadContext(params, teacher.id)
@@ -220,7 +220,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos quitar la asignación. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosQuitarLaAsignacionProba },
       { status: 500 }
     )
   }

@@ -50,14 +50,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: ERRORES_API.repartoNoEsTuyo }, { status: 404 })
     }
     const practica = guardado.practicas.find((p) => p.id === pedido.data.practicaId)
-    if (!practica) return NextResponse.json({ error: 'Esa práctica no es de este reparto' }, { status: 404 })
+    if (!practica) return NextResponse.json({ error: ERRORES_API.esaPracticaNoEsDeEste }, { status: 404 })
     // Ya generada: no se gasta de nuevo.
     if (practica.teacherQuizId !== null) return NextResponse.json({ quizId: practica.teacherQuizId, yaGenerada: true })
 
     const individual = await bloqueoIndividual(teacher.id, teacher.email)
     if (individual) return individual
     const grupo = await grupoPropio(teacher.id, guardado.classroomId)
-    if (!grupo) return NextResponse.json({ error: 'La materia del grupo ya no existe' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.laMateriaDelGrupoYaNo }, { status: 404 })
     if (aulaSinPrograma(grupo.unidades)) {
       return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
     }
@@ -90,12 +90,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (!resultado.ok || resultado.questions.length === 0) {
       await liberarGeneracion(practica.id)
-      return NextResponse.json({ error: resultado.ok ? 'La IA no devolvió preguntas.' : resultado.message }, { status: 409 })
+      return NextResponse.json({ error: resultado.ok ? ERRORES_API.laIaNoDevolvioPreguntas : resultado.message }, { status: 409 })
     }
     const { dentro: preguntas, fuera } = separarPorTemasPedidos(resultado.questions, plan.temas)
     if (preguntas.length === 0) {
       await liberarGeneracion(practica.id)
-      return NextResponse.json({ error: 'La IA no devolvió preguntas de los temas pedidos.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.laIaNoDevolvioPreguntasDe }, { status: 409 })
     }
 
     const quizId = await guardarPracticaParaAprobar({ teacherId: teacher.id, practicaId: practica.id, grupo, plan, preguntas })
@@ -105,7 +105,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos generar esta práctica. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGenerarEstaPracticaProba },
       { status: 502 },
     )
   }

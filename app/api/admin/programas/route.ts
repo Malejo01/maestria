@@ -4,7 +4,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { validarTemario } from '@/lib/programas-compartidos'
 import { crearBorrador, listarProgramas } from '@/lib/programas-compartidos-server'
 import { leerArchivoDePrograma } from '@/lib/programas-compartidos-lectura-server'
-import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { PROGRAMAS_ADMIN as T, ERRORES_API } from '@/lib/textos'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { PESO_MAXIMO_BYTES } from '@/lib/lectura-programa'
 
@@ -22,7 +22,7 @@ const MAXIMO_POR_PEDIDO = 5
 
 export async function GET() {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
   try {
     const programas = await listarProgramas()
     if (programas === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
@@ -42,7 +42,7 @@ interface ResultadoPorArchivo {
 
 export async function POST(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
   // LS386: el tope TOTAL del lote (hasta MAXIMO_POR_PEDIDO archivos del peso máximo de un programa) se mira antes de juntar el pedido en memoria.
   if (pedidoDeclaraMasDe(req, MAXIMO_POR_PEDIDO * PESO_MAXIMO_BYTES)) return NextResponse.json({ error: T.errores.pedidoGrande }, { status: 413 })

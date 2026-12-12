@@ -28,6 +28,7 @@ import {
   usarInvitacion,
   type InvitacionPendiente,
 } from '@/lib/invitacion-al-entrar-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     // LS272: lo llama cualquiera, sin sesión: un cuerpo ilegible es un pedido mal hecho, no una falla nuestra.
     const body = await req.json().catch(() => null)
     if (body === null || typeof body !== 'object') {
-      return NextResponse.json({ error: 'No pudimos leer el pedido.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noPudimosLeerElPedido }, { status: 400 })
     }
     const code = normalizeJoinCode(body?.code ?? '')
     // LS404: el nombre se guarda sin caracteres de control (y lo que no es texto cuenta como vacío), con el mismo tope de 80 de la pantalla.
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
     const invitacionPedida = esIdDeLaBase(body?.invitacionId) ? Number(body.invitacionId) : null
 
     if (!isValidJoinCode(code)) {
-      return NextResponse.json({ error: 'El código tiene 6 caracteres.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elCodigoTiene6Caracteres }, { status: 400 })
     }
 
     const classroomRows = await sql`
@@ -86,12 +87,12 @@ export async function POST(req: Request) {
     `
 
     if (classroomRows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos ningún grupo con ese código.' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.noEncontramosNingunGrupoConEse }, { status: 404 })
     }
 
     const classroom = classroomRows[0]
     if (classroom.status === 'closed') {
-      return NextResponse.json({ error: 'Ese grupo está cerrado por el docente.' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.eseGrupoEstaCerradoPorEl }, { status: 403 })
     }
 
     const viewer = await getViewer()
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
       invitacion = pendientes.find((i) => i.id === invitacionPedida) ?? null
       if (!invitacion) {
         return NextResponse.json(
-          { error: 'Ese nombre ya no está esperando en el grupo. Entrá con el tuyo.', invitacionUsada: true },
+          { error: ERRORES_API.eseNombreYaNoEstaEsperando, invitacionUsada: true },
           { status: 409 },
         )
       }
@@ -165,7 +166,7 @@ export async function POST(req: Request) {
     const nombreDelInvitado = nombreDeInvitacion || requestedName
     if (!nombreDelInvitado) {
       return NextResponse.json(
-        { error: 'Escribí tu nombre y apellido para entrar al grupo.', needsName: true },
+        { error: ERRORES_API.escribiTuNombreYApellidoPara, needsName: true },
         { status: 400 }
       )
     }
@@ -221,7 +222,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
     // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
-    return NextResponse.json({ error: 'No pudimos entrar al grupo. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosEntrarAlGrupoProba }, { status: 500 })
   }
 }
 

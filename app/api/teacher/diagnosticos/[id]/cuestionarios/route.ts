@@ -54,14 +54,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
     if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const grupo = await grupoDelDiagnostico(teacher.id, diagnostico)
-    if (!grupo) return NextResponse.json({ error: 'La materia del diagnóstico ya no existe' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.laMateriaDelDiagnosticoYaNo }, { status: 404 })
 
     if (aulaSinPrograma(grupo.unidades)) {
       return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
     }
 
     const cuestionario = validarCuestionario(pedido.data, grupo.unidades, diagnostico.modo)
-    if (!cuestionario) return NextResponse.json({ error: 'Ese reparto no corresponde a la materia' }, { status: 400 })
+    if (!cuestionario) return NextResponse.json({ error: ERRORES_API.eseRepartoNoCorrespondeALa }, { status: 400 })
 
     const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
     if (bloqueo) return bloqueo
@@ -90,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (!resultado.ok || resultado.questions.length === 0) {
       return NextResponse.json(
-        { error: resultado.ok ? 'La IA no devolvió preguntas.' : resultado.message },
+        { error: resultado.ok ? ERRORES_API.laIaNoDevolvioPreguntas : resultado.message },
         { status: 409 },
       )
     }
@@ -103,7 +103,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       console.warn(`[diagnostico] Se descartaron ${fuera.length} preguntas de temas que no se pidieron`)
     }
     if (preguntas.length === 0) {
-      return NextResponse.json({ error: 'La IA no devolvió preguntas de los temas pedidos.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.laIaNoDevolvioPreguntasDe }, { status: 409 })
     }
 
     const quizId = await guardarParaAprobar({
@@ -120,7 +120,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcarFalla) await marcarFalla(sumUsage(...usos))
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
-      { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario' },
+      { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : ERRORES_API.noSePudoGenerarEsteCuestionario },
       { status: 502 },
     )
   }

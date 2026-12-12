@@ -48,6 +48,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(cuerpo, { status: 200, headers: { ...cabeceras, 'Content-Type': 'application/json' } })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]/en-vivo', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer el seguimiento en vivo. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerElSeguimientoEn }, { status: 500 })
   }
 }

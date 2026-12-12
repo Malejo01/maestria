@@ -39,6 +39,6 @@ export async function GET(req: Request) {
     )
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer el banco. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerElBancoProba }, { status: 500 })
   }
 }

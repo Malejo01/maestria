@@ -29,7 +29,7 @@ function parseClassroomId(raw: string): number | null {
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden editar grupos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEditarGrupos }, { status: 403 })
   }
 
   const { id } = await params
@@ -56,7 +56,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     const name = nombreLeido.valor
     if (!name) {
-      return NextResponse.json({ error: 'El nombre del grupo no puede quedar vacío' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elNombreDelGrupoNoPuede }, { status: 400 })
     }
     if (!mismoNombre && name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
@@ -78,7 +78,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar el grupo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosActualizarElGrupoProba },
       { status: 500 }
     )
   }
@@ -90,7 +90,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden eliminar grupos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEliminarGrupos }, { status: 403 })
   }
 
   const { id } = await params
@@ -114,7 +114,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos eliminar el grupo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosEliminarElGrupoProba },
       { status: 500 }
     )
   }

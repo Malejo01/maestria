@@ -69,7 +69,7 @@ export async function GET(
     `) as FilaDeMiembro[]
 
     if (memberRows.length === 0) {
-      return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstaEnEste2 }, { status: 404 })
     }
 
     const extras = await practicasExtraDelGrupo(classroomId, studentId)
@@ -160,7 +160,7 @@ export async function GET(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener la ficha del alumno. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLaFichaDel },
       { status: 500 }
     )
   }
@@ -193,10 +193,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       WHERE classroom_id = ${classroomId} AND user_id = ${studentId} AND status = 'active'
       LIMIT 1
     `) as unknown[]
-    if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
+    if (miembro.length === 0) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstaEnEste2 }, { status: 404 })
 
     const ok = await marcarTemaDelAlumno(studentId, misconceptionId, cuerpo.superado, teacher.id, String(classroom.subject_name ?? ''))
-    if (!ok) return NextResponse.json({ error: 'Ese tema no es de este alumno' }, { status: 404 })
+    if (!ok) return NextResponse.json({ error: ERRORES_API.eseTemaNoEsDeEste }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'PATCH' })

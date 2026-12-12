@@ -42,12 +42,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const assignmentId = Number(id)
   if (!esIdDeLaBase(assignmentId)) {
-    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosEsaTareaDelGrupo }, { status: 400 })
   }
 
   const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown } | null
   if (!cuerpo || typeof cuerpo.questionId !== 'string') {
-    return NextResponse.json({ error: 'Falta la pregunta' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.faltaLaPregunta }, { status: 400 })
   }
 
   try {
@@ -56,14 +56,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Un diagnóstico no devuelve nada mientras se rinde.
     if (tarea.tipo === 'diagnostico') {
-      return NextResponse.json({ error: 'Esta tarea no da devolución mientras la rendís.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.estaTareaNoDaDevolucionMientras }, { status: 409 })
     }
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
     if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
     // Sin respuesta (null, hueco vacío, texto en blanco) no se corrige: sólo serviría para ver la clave.
     if (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion)) {
-      return NextResponse.json({ error: 'Respondé la pregunta antes de verificarla.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.respondeLaPreguntaAntesDeVerificarla }, { status: 400 })
     }
     const enviada = cuerpo.seleccion
     const nivel = nivelConocido(cuerpo.nivel)
@@ -90,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fueLaPrimera && corregida.feedback ? { feedback: corregida.feedback } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]/corregir', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos corregir la respuesta. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCorregirLaRespuestaProba }, { status: 500 })
   }
 }
 
@@ -131,7 +131,7 @@ async function corregirUna(
     // Un corte (límite, presupuesto, falla) llega al motor tal cual: él decide qué decirle al alumno.
     if (!respuestaIa.ok) return respuestaIa
     const datos = (await respuestaIa.json().catch(() => null)) as { isCorrect?: unknown; feedback?: unknown } | null
-    if (typeof datos?.isCorrect !== 'boolean') return NextResponse.json({ error: 'No pudimos corregir esta respuesta.' }, { status: 502 })
+    if (typeof datos?.isCorrect !== 'boolean') return NextResponse.json({ error: ERRORES_API.noPudimosCorregirEstaRespuesta }, { status: 502 })
     return {
       isCorrect: datos.isCorrect,
       feedback: typeof datos.feedback === 'string' ? datos.feedback : undefined,

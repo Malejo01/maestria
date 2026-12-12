@@ -32,6 +32,6 @@ export async function GET(req: Request) {
     return NextResponse.json(await leerGruposParaMandar(teacher, userId ? { userId } : { invitacionId }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/mandar-a-alumno', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer los grupos. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLosGruposProba }, { status: 500 })
   }
 }

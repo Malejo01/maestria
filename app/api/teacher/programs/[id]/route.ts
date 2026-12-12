@@ -65,7 +65,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden consultar materias' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenConsultarMaterias }, { status: 403 })
     }
 
     const { id } = await params
@@ -83,7 +83,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener la materia. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLaMateriaProba },
       { status: 500 }
     )
   }
@@ -100,7 +100,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden editar materias' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEditarMaterias }, { status: 403 })
     }
 
     const { id } = await params
@@ -158,15 +158,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     )
 
     if (!subjectName) {
-      return NextResponse.json({ error: 'La materia es obligatoria' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laMateriaEsObligatoria }, { status: 400 })
     }
 
     if (body?.nivel && !nivel) {
-      return NextResponse.json({ error: 'El nivel debe ser Primario, Secundario o Superior' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elNivelDebeSerPrimarioSecundario }, { status: 400 })
     }
 
     if (!Array.isArray(units) || units.length === 0) {
-      return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltaAlMenosUnaUnidad }, { status: 400 })
     }
 
     // LS273b: cada campo se mide sólo si viene, y lo ya guardado que pasa un tope se puede editar mientras no crezca.
@@ -210,7 +210,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     ]
 
     if (requiredPedagogy.some((value) => !value || String(value).trim().length === 0)) {
-      return NextResponse.json({ error: 'Completá todos los campos obligatorios de cómo das la materia' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.completaTodosLosCamposObligatoriosDe }, { status: 400 })
     }
 
     const rows = await sql`
@@ -247,7 +247,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar la materia. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosActualizarLaMateriaProba },
       { status: 500 }
     )
   }
@@ -264,7 +264,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden eliminar materias' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEliminarMaterias }, { status: 403 })
     }
 
     const { id } = await params
@@ -287,7 +287,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos eliminar la materia. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosEliminarLaMateriaProba },
       { status: 500 }
     )
   }

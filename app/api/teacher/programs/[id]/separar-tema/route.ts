@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!programa) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     const unidades = Array.isArray(programa.units) ? programa.units : []
     const tema = unidades.find((u) => u.id === cuerpo.unidadId)?.topics.find((t) => t.id === cuerpo.temaId)
-    if (!tema) return NextResponse.json({ error: 'Tema no encontrado' }, { status: 404 })
+    if (!tema) return NextResponse.json({ error: ERRORES_API.temaNoEncontrado }, { status: 404 })
 
     if (cuerpo.accion === 'aplicar') {
       const pedazos = validarPedazos(cuerpo.pedazos)

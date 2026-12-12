@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenVerEsteRecurso }, { status: 403 })
   }
 
   const { id } = await params
@@ -49,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json(
       {
-        error: 'No pudimos consultar el estado de la tarea. Probá de nuevo en un momento.',
+        error: ERRORES_API.noPudimosConsultarElEstadoDe,
       },
       { status: 500 },
     )
