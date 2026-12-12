@@ -181,10 +181,10 @@ export function DiagnosticReportView({
             <div className="flex gap-3 p-3 rounded-lg bg-flojo/10 border border-flojo/30">
               <AlertTriangle className="w-4 h-4 text-flojo dark:text-flojo shrink-0 mt-0.5" />
               <div className="nota leading-relaxed">
-                <p className="font-bold text-flojo dark:text-flojo">
+                <p className="font-bold text-texto">
                   Hubo un problema técnico con las preguntas de respuesta escrita
                 </p>
-                <p className="text-flojo/80 dark:text-flojo/80 mt-1">
+                <p className="text-texto mt-1">
                   Ese día, un error nuestro hizo que el corrector automático no llegara a
                   revisar las respuestas escritas y quedaran marcadas como incorrectas sin
                   haber sido leídas. Te tocaron {report.shortAnswerTotal} de esas preguntas y{' '}

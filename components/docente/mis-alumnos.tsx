@@ -407,7 +407,7 @@ function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion-hover"
     >
       {(nombre.trim()[0] ?? '?').toUpperCase()}
     </span>

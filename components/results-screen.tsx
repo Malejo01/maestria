@@ -702,7 +702,7 @@ export function ResultsScreen() {
                   
                   <div className="ml-8 space-y-2">
                     <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
-                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
+                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-texto')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>

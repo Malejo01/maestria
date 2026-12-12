@@ -272,7 +272,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   autoComplete="name"
                   enterKeyHint="go"
                   maxLength={80}
-                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave"
                 />
                 {errorNombre && (
                   <p id={`${idNombre}-error`} className="nota -mt-1 mb-3 text-flojo" role="alert">
