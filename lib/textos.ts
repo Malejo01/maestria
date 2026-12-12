@@ -5130,6 +5130,11 @@ export const CARGANDO = {
   materiaPropia: 'Cargando tu materia…',
   admin: 'Cargando el panel de administración…',
   carrerasYMaterias: 'Cargando las opciones…',
+  /** LS463 · Los `loading.tsx` que faltaban: Mis tareas del alumno, el link de un grupo, el informe de la familia y las hojas para imprimir. */
+  tareasDelAlumno: 'Cargando tus tareas…',
+  grupoPorLink: 'Buscando el grupo…',
+  informe: 'Cargando el informe…',
+  paraImprimir: 'Preparando la hoja para imprimir…',
   diagnosticos: 'Cargando los diagnósticos…',
   resumenDePago: 'Calculando el resumen del pago…',
   /** La espera corta de las preguntas; a los pocos segundos pasa a decir cuánto puede tardar. */
