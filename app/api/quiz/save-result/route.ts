@@ -166,7 +166,7 @@ export async function POST(req: Request) {
     const rawAssignmentId = Number(body?.assignmentId)
     const hasAssignment = esIdDeLaBase(rawAssignmentId)
     // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
-    if (!hasAssignment && esIdDeLaBase(rawAssignmentId)) {
+    if (!hasAssignment && rawAssignmentId > 0) {
       return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
 
