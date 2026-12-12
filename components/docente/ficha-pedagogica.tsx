@@ -8,9 +8,9 @@ import { FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const CAMPO =
-  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70'
 const AREA =
-  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 

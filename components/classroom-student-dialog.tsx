@@ -122,7 +122,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             {student?.isVerified ? (
               <BadgeCheck className="w-4 h-4 text-logrado" aria-label={ETIQUETAS_ACCESIBLES.cuentaVerificada} />
             ) : (
-              <Badge variant="outline" className="h-5 text-[10px] px-1.5">
+              <Badge variant="outline" className="h-5 text-[0.625rem] px-1.5">
                 Entró con su nombre
               </Badge>
             )}

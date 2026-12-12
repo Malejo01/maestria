@@ -43,7 +43,7 @@ export function ChipTema({
     <span
       title={titulo && titulo !== tema ? titulo : undefined}
       className={cn(
-        'inline-flex max-w-full items-center rounded-sm px-2 py-1 text-[11px] font-semibold leading-[14px]',
+        'inline-flex max-w-full items-center rounded-sm px-2 py-1 text-[0.6875rem] font-semibold leading-[14px]',
         CLASES[estado],
         className,
       )}

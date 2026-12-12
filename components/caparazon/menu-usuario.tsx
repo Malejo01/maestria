@@ -106,12 +106,12 @@ export function MenuUsuario({
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
-            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion hover:border-borde-fuerte"
+            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[0.9375rem] font-extrabold text-accion hover:border-borde-fuerte"
           >
             <span aria-hidden="true">{inicial}</span>
             <DistintivoPlan distintivo={enElAvatar.distintivo} punto={enElAvatar.punto} caer={caer} />
             {nuevos > 0 && (
-              <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accion px-1 text-[11px] font-bold leading-5 text-texto-sobre-accion">
+              <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accion px-1 text-[0.6875rem] font-bold leading-5 text-texto-sobre-accion">
                 {nuevos}
                 <span className="sr-only">{BUZON.menuNuevos(nuevos)}</span>
               </span>

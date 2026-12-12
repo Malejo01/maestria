@@ -136,7 +136,7 @@ export function CrearGrupo({
                 if (evento.key === 'Enter') void crear()
               }}
               placeholder={T.ejemplo}
-              className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+              className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70"
             />
           </div>
 

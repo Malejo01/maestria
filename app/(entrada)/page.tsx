@@ -55,7 +55,7 @@ export default async function RaizPage() {
     <div className="flex w-full max-w-5xl flex-col items-center gap-14 pb-6">
       <Aparecer className="flex max-w-2xl flex-col items-center gap-5 pt-4 text-center">
         <Logo />
-        <h1 className="titulo-l text-balance text-texto sm:text-[40px] sm:leading-tight">{PORTADA.titular}</h1>
+        <h1 className="titulo-l text-balance text-texto sm:text-[2.5rem] sm:leading-tight">{PORTADA.titular}</h1>
         <p className="cuerpo text-pretty text-texto-suave">{PORTADA.bajada}</p>
         <div className="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row">
           <Boton asChild>

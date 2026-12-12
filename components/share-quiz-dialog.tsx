@@ -48,7 +48,7 @@ interface ShareQuizDialogProps {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -266,7 +266,7 @@ function ShareQuizDialogConEstado({
                 readOnly
                 value={link}
                 onFocus={(evento) => evento.currentTarget.select()}
-                className={`${CAMPO} h-14 bg-superficie-base text-[17px] font-semibold`}
+                className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
               />
               <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
                 {copiado === 'link' ? (
