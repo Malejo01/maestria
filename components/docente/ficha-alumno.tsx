@@ -200,7 +200,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       <header className={cn(TARJETA, 'flex flex-col gap-4 sm:flex-row sm:items-start')}>
         <span
           aria-hidden="true"
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion-hover"
         >
           {(ficha.nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
@@ -677,7 +677,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           placeholder={T.contexto.ejemplo}
           maxLength={120}
           autoComplete="off"
-          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave"
         />
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
           {estado === 'guardando' && <Cargando />}
