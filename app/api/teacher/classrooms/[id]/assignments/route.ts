@@ -18,6 +18,7 @@ import {
   parseOptionalPositiveInt,
 } from '@/lib/classrooms-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
@@ -65,7 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
@@ -91,7 +92,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!body) return pedidoIlegible()
     const teacherQuizId = Number(body?.teacherQuizId)
 
-    if (!Number.isFinite(teacherQuizId) || teacherQuizId <= 0) {
+    if (!esIdDeLaBase(teacherQuizId)) {
       return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
 

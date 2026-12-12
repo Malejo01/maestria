@@ -5,6 +5,7 @@ import { preguntasDeLaCopia, tituloDeCopia } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
   try {
     const [original] = (await sql`
       SELECT id, teacher_program_id, title, subject_name, mode, selected_topics, questions, pedagogy_context

@@ -13,6 +13,7 @@ import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } 
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 async function getTeacherProgram(programId: number, userId: string) {
   const rows = await sql`
@@ -70,7 +71,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const { id } = await params
     const programId = Number(id)
-    if (!Number.isFinite(programId) || programId <= 0) {
+    if (!esIdDeLaBase(programId)) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
@@ -105,7 +106,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const { id } = await params
     const programId = Number(id)
-    if (!Number.isFinite(programId) || programId <= 0) {
+    if (!esIdDeLaBase(programId)) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
@@ -269,7 +270,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     const { id } = await params
     const programId = Number(id)
-    if (!Number.isFinite(programId) || programId <= 0) {
+    if (!esIdDeLaBase(programId)) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 

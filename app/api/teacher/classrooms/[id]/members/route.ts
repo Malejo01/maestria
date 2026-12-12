@@ -8,6 +8,7 @@ import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { idsDeAlumnos } from '@/lib/ids-de-alumnos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
@@ -60,7 +61,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
@@ -74,7 +75,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!body) return pedidoIlegible()
     const sourceClassroomId = Number(body?.sourceClassroomId)
 
-    if (!Number.isFinite(sourceClassroomId) || sourceClassroomId <= 0) {
+    if (!esIdDeLaBase(sourceClassroomId)) {
       return NextResponse.json({ error: 'Elegí el grupo de origen' }, { status: 400 })
     }
 
