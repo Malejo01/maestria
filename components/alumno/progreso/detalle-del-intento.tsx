@@ -8,7 +8,7 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { leerMarcaDelDocente } from '@/lib/cortas-revisadas'
-import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { formatAttemptAnswerText } from './texto-de-respuesta'
@@ -21,12 +21,17 @@ import { formatAttemptAnswerText } from './texto-de-respuesta'
 export function DetalleDelIntento({
   respuestas,
   cargando,
+  fallo,
+  alReintentar,
   explicaciones,
   explicando,
   alExplicar,
 }: {
   respuestas: AttemptAnswer[] | undefined
   cargando: boolean
+  /** LS336b: el pedido falló: aviso con «Reintentar ahora». */
+  fallo?: boolean
+  alReintentar?: () => void
   explicaciones: Record<string, string>
   explicando: string | null
   alExplicar: (respuesta: AttemptAnswer) => void
@@ -36,6 +41,18 @@ export function DetalleDelIntento({
       <p className="cuerpo-s flex items-center justify-center gap-2 py-4 text-texto-suave" role="status">
         <Cargando className="size-5" /> {MI_PROGRESO.cargandoDetalles}
       </p>
+    )
+  }
+  if (!respuestas && fallo) {
+    return (
+      <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 py-2 text-center text-texto" role="alert">
+        <span>{MI_PROGRESO.sinDetalles}</span>
+        {alReintentar && (
+          <Boton variante="secundario" onClick={alReintentar}>
+            {GUARDADO_DEL_RESULTADO.reintentar}
+          </Boton>
+        )}
+      </div>
     )
   }
   if (!respuestas) return <p className="cuerpo-s py-2 text-center text-texto-suave">{MI_PROGRESO.sinDetalles}</p>
