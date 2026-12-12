@@ -55,6 +55,8 @@ export function FichaPedagogica({
     evento.preventDefault()
     if (!nombre.trim()) {
       setEstado('sin_nombre')
+      // LS358: el foco va al campo con el error.
+      document.getElementById(`${id}-nombre`)?.focus()
       return
     }
     setEstado('guardando')
@@ -123,7 +125,7 @@ export function FichaPedagogica({
             autoComplete="off"
             required
             aria-invalid={estado === 'sin_nombre'}
-            aria-describedby={`${id}-nombre-ayuda`}
+            aria-describedby={estado === 'sin_nombre' ? `${id}-nombre-ayuda ${id}-estado` : `${id}-nombre-ayuda`}
             className={CAMPO}
           />
           <p id={`${id}-nombre-ayuda`} className="nota mt-2 text-texto-suave">
@@ -255,6 +257,7 @@ export function FichaPedagogica({
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
         <p
+          id={`${id}-estado`}
           role="status"
           className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >

@@ -128,7 +128,10 @@ describe('teclado del celular (LS382)', () => {
 
   it('el nombre propio se autocompleta como nombre', () => {
     expect(atributo(en('components/entrada/link-de-grupo.tsx', /name="nombre"/), 'autoComplete')).toBe('name')
-    expect(atributo(en('components/autodidacta/cambiar-nombre.tsx', /<input/), 'autoComplete')).toBe('name')
+  })
+
+  it('el nombre de la materia NO se autocompleta como nombre de persona (LS382b)', () => {
+    expect(atributo(en('components/autodidacta/cambiar-nombre.tsx', /<input/), 'autoComplete')).toBe('off')
     expect(atributo(en('components/autodidacta/cambiar-nombre.tsx', /<input/), 'enterKeyHint')).toBe('done')
   })
 
