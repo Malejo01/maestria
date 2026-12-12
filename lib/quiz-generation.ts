@@ -29,7 +29,7 @@ import { z } from 'zod'
 import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDeOrientacion, type ContextoProfesionalCarrera } from '@/lib/education-context'
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -437,6 +437,11 @@ export function datosDeCorte(fuente: unknown): { finishReason?: string; tokensDe
   }
 }
 
+/** LS409b · ¿la llamada se cortó por el tope de salida? (el error propio, o el del SDK con `finishReason: 'length'`: texto parcial que no se pudo reparar). */
+export function cortePorLargo(error: unknown): boolean {
+  return error instanceof ErrorTopeDeSalida || datosDeCorte(error).finishReason === 'length'
+}
+
 /**
  * AU6b: ¿el error es de lectura de lo que devolvió la IA (JSON/esquema)? Sólo ésos
  * se reintentan solos; un 429, un 402, un corte o una caída de red, no.
@@ -619,6 +624,7 @@ async function generateQuizBatchWithFallback({
   modelo,
   alRespaldo,
   abortSignal,
+  partido,
 }: {
   subject: string
   curriculum: string
@@ -660,6 +666,8 @@ async function generateQuizBatchWithFallback({
   alRespaldo?: AlRespaldo
   /** AM1: corta la llamada si el cliente se fue. */
   abortSignal?: AbortSignal
+  /** LS409b: esta llamada es una PARTE de un pedido grande. Si el objeto corta por `length`, no se gasta otro intento de texto del mismo tamaño: se lanza `ErrorTopeDeSalida` y quien reparte la parte en dos. */
+  partido?: boolean
 }) {
   const educationPrompt = buildEducationSystemPrompt({
     nivel,
@@ -729,6 +737,9 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
     return normalizeQuestionSetLogicalNotation(object.questions)
   } catch (primaryError: unknown) {
+    // LS409: lo que gastó la llamada que falló (un corte por `length` gasta lo mismo que una que sale bien).
+    const usoDelPrimero = usoDelError(primaryError)
+    if (usoDelPrimero) onUsage?.(usoDelPrimero)
     // El alumno no ve nada raro: el fallback suele salvar la generación. Pero
     // cada vez que esto pasa se paga el doble de tokens y baja la calidad, así
     // que un pico acá es la señal de que cambió el modelo o el prompt.
@@ -742,6 +753,10 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     // BA3: si la IA no responde (los dos proveedores, o el único que hay), reintentar con generateText no sirve:
     // sale el mismo error y la ruta lo traduce en «La IA no responde ahora».
     if (esIaNoDisponibleTipado(primaryError) || esFalloDelProveedor(primaryError)) throw primaryError
+    if (partido && cortePorLargo(primaryError)) {
+      const corte = datosDeCorte(primaryError)
+      throw new ErrorTopeDeSalida({ tokensDeSalida: corte.tokensDeSalida, tokensDeRazonamiento: corte.tokensDeRazonamiento })
+    }
     console.warn('[generateObject] Primary parse failed, retrying with generateText:', primaryError instanceof Error ? primaryError.message : primaryError)
     {
       const corte = datosDeCorte(primaryError)
@@ -765,6 +780,8 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
         onUsage?.(response.usage)
         break
       } catch (textGenErr) {
+        const usoDelTexto = usoDelError(textGenErr)
+        if (usoDelTexto) onUsage?.(usoDelTexto)
         console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
         if (retryAttempt === 1) throw textGenErr
       }
@@ -877,8 +894,119 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
   }
 }
 
-async function generateQuizBatch(params: Parameters<typeof generateQuizBatchWithFallback>[0]) {
-  return generateQuizBatchWithFallback(params)
+/**
+ * LS409 · Lo máximo que se le pide al modelo en UNA llamada. Con `maxOutputTokens: 8000`, un diagnóstico integral de 27
+ * preguntas no entra (cortaba por `length` dos veces y devolvía 502); las tandas de la generación en vivo son de 3–4 y
+ * las comunes de 10, que entran de sobra. Un pedido más grande se reparte en llamadas parejas (27 → 9 + 9 + 9).
+ */
+export const TOPE_POR_LLAMADA = 12
+
+/** LS409 · Cuántas preguntas lleva cada llamada: parejas y ninguna pasa del tope. */
+export function repartirEnLlamadas(total: number, tope: number = TOPE_POR_LLAMADA): number[] {
+  if (total <= tope) return [total]
+  const n = Math.ceil(total / tope)
+  const base = Math.floor(total / n)
+  const resto = total % n
+  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0))
+}
+
+/** Reparte una cuota entera entre las llamadas, de a una por vez, sin pasar del tamaño de cada una. */
+function repartirCuotaEnLlamadas(cuota: number, partes: readonly number[]): number[] {
+  const cuotas = partes.map(() => 0)
+  let resto = Math.max(0, cuota)
+  let avanzo = true
+  while (resto > 0 && avanzo) {
+    avanzo = false
+    for (let i = 0; i < partes.length && resto > 0; i++) {
+      if (cuotas[i] < partes[i]) {
+        cuotas[i]++
+        resto--
+        avanzo = true
+      }
+    }
+  }
+  return cuotas
+}
+
+/** Un corte, un parseo o una caída pasajera se reintentan en ESA llamada; que la IA no esté o el cliente se haya ido, no. */
+function sePuedeReintentarLaLlamada(error: unknown): boolean {
+  if (esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)) return false
+  if (error instanceof Error && error.name === 'AbortError') return false
+  return true
+}
+
+/** LS409b · Lo mínimo que tiene que quedar de plazo para abrir un reintento (si no, se falla ya y la ruta responde a tiempo). */
+export const MARGEN_MINIMO_DE_REINTENTO_MS = 20_000
+
+type PedidoDeTanda = Parameters<typeof generateQuizBatchWithFallback>[0] & {
+  /** LS409b · El instante (ms) en que ya no hay tiempo (la ruta tiene `maxDuration`). Sin esto, no hay plazo global: como siempre. */
+  hasta?: number
+}
+
+async function generateQuizBatch({ hasta, ...params }: PedidoDeTanda): Promise<GeneratedQuestion[]> {
+  // El plazo global corta lo que siga en vuelo cuando se acaba (junto con el corte del cliente, si lo hay).
+  const delPlazo = hasta !== undefined ? AbortSignal.timeout(Math.max(1, hasta - Date.now())) : undefined
+  const delCliente = params.abortSignal
+  const partes = repartirEnLlamadas(params.questionCount)
+  if (partes.length === 1) {
+    const corte = delPlazo && delCliente ? AbortSignal.any([delPlazo, delCliente]) : (delPlazo ?? delCliente)
+    return generateQuizBatchWithFallback(corte ? { ...params, abortSignal: corte } : params)
+  }
+
+  // Un corte por reparto: si una parte falla de forma definitiva, las hermanas se abortan (no siguen gastando).
+  const control = new AbortController()
+  const fuentes = [control.signal, ...(delPlazo ? [delPlazo] : []), ...(delCliente ? [delCliente] : [])]
+  const señal = AbortSignal.any(fuentes)
+  let primerError: { error: unknown } | null = null
+
+  const cuotas = repartirCuotaEnLlamadas(params.cuotaOrientacion ?? 0, partes)
+  const hayMargen = (duracionMs: number) => hasta === undefined || hasta - Date.now() > Math.max(MARGEN_MINIMO_DE_REINTENTO_MS, duracionMs)
+  /** Una llamada con su reintento propio: si cortó por `length` se parte en dos (más corta entra); si no, se repite una vez. */
+  const pedir = async (cantidad: number, cuota: number, numero: number, de: number, esReintento = false): Promise<GeneratedQuestion[]> => {
+    const nota = `\n\nEste pedido es la parte ${numero} de ${de} de un cuestionario más grande que se arma en partes: elegí situaciones, casos y números poco obvios para no repetir lo que las otras partes van a plantear.`
+    const inicio = Date.now()
+    try {
+      return await generateQuizBatchWithFallback({ ...params, questionCount: cantidad, cuotaOrientacion: cuota, previousNote: `${params.previousNote}${nota}`, abortSignal: señal, partido: true })
+    } catch (error) {
+      if (esReintento || señal.aborted || !sePuedeReintentarLaLlamada(error)) throw error
+      const duracion = Date.now() - inicio
+      const partir = cortePorLargo(error) && cantidad > 1
+      // Sin margen para otra llamada (una mitad tarda ~la mitad) no se reintenta: se falla ya.
+      if (!hayMargen(partir ? duracion / 2 : duracion)) {
+        console.warn(`[generate-quiz] La parte ${numero}/${de} falló y no queda plazo para reintentarla.`)
+        throw error
+      }
+      console.warn(`[generate-quiz] La parte ${numero}/${de} (${cantidad} preguntas) falló, se reintenta sola:`, errorParaLog(error))
+      if (partir) {
+        const mitad = Math.ceil(cantidad / 2)
+        const cuotaA = Math.min(cuota, mitad)
+        return (await juntar([
+          () => pedir(mitad, cuotaA, numero, de, true),
+          () => pedir(cantidad - mitad, cuota - cuotaA, numero, de, true),
+        ])).flat()
+      }
+      return pedir(cantidad, cuota, numero, de, true)
+    }
+  }
+  /**
+   * Corre las tareas a la vez y devuelve cuando TERMINARON TODAS (todo uso queda anotado antes de que la ruta cierre la fila).
+   * Si una falla de forma definitiva, aborta a las demás y se relanza ESE error, no el de las abortadas.
+   */
+  const juntar = async (tareas: Array<() => Promise<GeneratedQuestion[]>>): Promise<GeneratedQuestion[][]> => {
+    const resultados = await Promise.allSettled(
+      tareas.map((t) =>
+        t().catch((error) => {
+          primerError ??= { error }
+          control.abort()
+          throw error
+        }),
+      ),
+    )
+    const fallo = resultados.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (fallo) throw (primerError as { error: unknown } | null)?.error ?? fallo.reason
+    return resultados.map((r) => (r as PromiseFulfilledResult<GeneratedQuestion[]>).value)
+  }
+  return (await juntar(partes.map((cantidad, i) => () => pedir(cantidad, cuotas[i], i + 1, partes.length)))).flat()
 }
 
 /** Una pregunta del texto de la IA, antes de que Zod la valide: sin garantías sobre sus campos. */
@@ -1376,7 +1504,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
+  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal; /** LS409b: cuánto tiempo hay para TODA la generación (ms). Corta lo que siga en vuelo al vencer y no abre un reintento sin margen. Sin esto, no hay plazo (como siempre). */ plazoMs?: number },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1653,12 +1781,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
   const collectedQuestions = []
 
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
+  // LS409b: el plazo global de esta generación (sólo si la ruta lo pasa).
+  const hastaDelPedido = opciones?.plazoMs !== undefined ? Date.now() + opciones.plazoMs : undefined
   const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0], alRespaldoDelLote?: AlRespaldo) => {
     const respaldo = alRespaldoDelLote ?? opciones?.alRespaldo
     // AS0: un plazo propio del pedido (la rehecha) se combina con el corte del cliente.
     const propio = (p as { abortSignal?: AbortSignal }).abortSignal
     const corte = propio && opciones?.signal ? AbortSignal.any([propio, opciones.signal]) : (propio ?? opciones?.signal)
-    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(corte ? { abortSignal: corte } : {}) }
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(corte ? { abortSignal: corte } : {}), ...(hastaDelPedido !== undefined ? { hasta: hastaDelPedido } : {}) }
     const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda

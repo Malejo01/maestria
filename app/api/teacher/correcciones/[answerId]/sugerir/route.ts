@@ -43,7 +43,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
     await guardarSugerencia(teacher.id, id, sugerencia)
     return NextResponse.json({ sugerencia })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(usage)
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', fallback: 'none' })
     return NextResponse.json({ error: 'No pudimos sugerir la corrección. Probá de nuevo en un momento.' }, { status: 500 })
   }
