@@ -601,6 +601,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             id="join-code"
             placeholder={T.sumarme.ejemplo}
             value={joinCode}
+            aria-required="true"
             {...propsDeError('join-code', errorDelCodigo)}
             onChange={(event) => {
               setJoinCode(event.target.value.toUpperCase())

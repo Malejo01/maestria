@@ -391,6 +391,7 @@ export function AgregarAlumno({
                   id={`${id}-materia`}
                   value={esNueva ? 'nueva' : typeof materiaElegida === 'number' ? materiaElegida : ''}
                   onChange={(evento) => elegirMateria(evento.target.value)}
+                  aria-required="true"
                   aria-invalid={!esNueva && Boolean(errores.materia)}
                   aria-describedby={!esNueva && errores.materia ? `${id}-materia-error` : undefined}
                   className={CAMPO}
@@ -417,6 +418,7 @@ export function AgregarAlumno({
                     placeholder={T.materia.otraNombre.ejemplo}
                     autoComplete="off"
                     maxLength={80}
+                    aria-required="true"
                     aria-invalid={Boolean(errores.materia)}
                     aria-describedby={`${id}-materia-nueva-ayuda${errores.materia ? ` ${id}-materia-nueva-error` : ''}`}
                     className={CAMPO}
@@ -453,6 +455,7 @@ export function AgregarAlumno({
                       value={gradoMostrado ?? ''}
                       disabled={!nivelMostrado}
                       onChange={(evento) => elegirGrado(evento.target.value)}
+                      aria-required="true"
                       aria-invalid={Boolean(errores.grado)}
                       aria-describedby={errores.grado ? `${id}-grado-error` : undefined}
                       className={CAMPO}
