@@ -12,7 +12,11 @@ import * as textos from '@/lib/textos'
  *  1. Un campo con validación (declara `aria-invalid`, recibe `error` en `Campo` o spread de `propsDeError`) está marcado como obligatorio,
  *     o figura en `VALIDADO_PERO_OPCIONAL` con el motivo (se valida el formato, no que esté lleno).
  *  2. Nunca `aria-required="false"`.
- *  3. Un campo marcado obligatorio no tiene «(opcional)» en su etiqueta (`etiqueta` de `Campo` o `aria-label`) ni al revés.
+ *  3. Un campo marcado obligatorio no tiene «(opcional)» en su etiqueta (`etiqueta` de `Campo` o `aria-label`).
+ *
+ * NO se verifica el inverso (un campo validado pero opcional cuya etiqueta no dice «(opcional)»): LS487 lo probó y ninguno de esos campos
+ * tiene la etiqueta como texto legible en el propio elemento (va en un `<label htmlFor>` con `useId`), así que la regla no evaluaba nada.
+ * Eso lo cubre la lista `VALIDADO_PERO_OPCIONAL`, con su motivo, y la revisión.
  */
 const RAIZ = join(__dirname, '..')
 
@@ -76,6 +80,14 @@ export function camposDeUnArchivo(texto: string, nombre = 'x.tsx'): HallazgoDeCa
         if (!sinTexto) {
           const spreads = props.filter(ts.isJsxSpreadAttribute).map((s) => s.expression.getText(fuente))
           const falso = atributos.find((a) => a.name.getText(fuente) === 'aria-required')
+          // LS487 · «falso» en cualquiera de sus formas: "false", 'false', {false}, {"false"}, {'false'}.
+          const esFalso = (() => {
+            const i = falso?.initializer
+            if (!i) return false
+            if (ts.isStringLiteral(i)) return i.text === 'false'
+            if (ts.isJsxExpression(i) && i.expression) return i.expression.kind === ts.SyntaxKind.FalseKeyword || (ts.isStringLiteralLike(i.expression) && i.expression.text === 'false')
+            return false
+          })()
           const textoAtributo = (n: string) => {
             const a = atributos.find((x) => x.name.getText(fuente) === n)
             const i = a?.initializer
@@ -88,8 +100,8 @@ export function camposDeUnArchivo(texto: string, nombre = 'x.tsx'): HallazgoDeCa
             linea: fuente.getLineAndCharacterOfPosition(nodo.getStart(fuente)).line + 1,
             etiqueta,
             valida: nombres.includes('aria-invalid') || (etiqueta === 'Campo' && nombres.includes('error')) || spreads.some((s) => /propsDeError/.test(s)),
-            marcado: nombres.includes('required') || (nombres.includes('aria-required') && falso?.initializer?.getText(fuente) !== '"false"'),
-            ariaRequiredFalso: falso?.initializer?.getText(fuente) === '"false"',
+            marcado: nombres.includes('required') || (nombres.includes('aria-required') && !esFalso),
+            ariaRequiredFalso: esFalso,
             textoDeEtiqueta: textoAtributo('etiqueta') ?? textoAtributo('aria-label'),
           })
         }
@@ -125,6 +137,11 @@ describe('LS471 · campos obligatorios', () => {
     expect(camposDeUnArchivo('const a = <input aria-required="true" aria-invalid={x} />')[0]).toMatchObject({ valida: true, marcado: true })
     expect(camposDeUnArchivo('const a = <input required />')[0]).toMatchObject({ marcado: true })
     expect(camposDeUnArchivo('const a = <input aria-required="false" />')[0]).toMatchObject({ ariaRequiredFalso: true, marcado: false })
+    // LS487 · las otras formas de decir «falso» también cuentan como prohibidas.
+    for (const forma of ["aria-required={false}", "aria-required='false'", "aria-required={'false'}", 'aria-required={"false"}']) {
+      expect(camposDeUnArchivo(`const a = <input ${forma} />`)[0], forma).toMatchObject({ ariaRequiredFalso: true, marcado: false })
+    }
+    expect(camposDeUnArchivo('const a = <input aria-required={x} />')[0]).toMatchObject({ ariaRequiredFalso: false, marcado: true })
   })
 
   it('todo campo con validación está marcado como obligatorio o figura como opcional con motivo', () => {
