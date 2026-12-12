@@ -30,6 +30,10 @@ const RUTAS_LARGAS: RegExp[] = [
   /^\/api\/teacher\/(avisos|ensayos)(\/|$)/,
   /^\/api\/teacher\/correcciones\/[^/]+\/sugerir(\/|$)/,
   /^\/api\/teacher\/banco\/examen-viejo(\/|$)/,
+  // LS442b (revisor): importar de Moodle al banco (hasta 100 preguntas guardadas de a una) e importar alumnos a un grupo
+  // (hasta 200 invitaciones) son lentos por la base, no por la IA: con 20 s una lista grande en el celular se cortaba a mitad.
+  /^\/api\/teacher\/banco\/importar(\/|$)/,
+  /^\/api\/teacher\/grupos\/[^/]+\/importar(\/|$)/,
   /^\/api\/teacher\/diagnosticos(\/|$)/,
   /^\/api\/teacher\/grupos\/[^/]+\/reparto(\/|$)/,
   /^\/api\/teacher\/programs\/(extract|guide)(\/|$)/,

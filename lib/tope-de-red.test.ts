@@ -51,3 +51,11 @@ describe('LS442 · conTope', () => {
     expect(conTope({ signal: suya.signal }, 1000).init.signal!.aborted).toBe(true)
   })
 })
+
+describe('LS442b · importaciones grandes', () => {
+  it('importar al banco y al grupo tienen el tope largo', () => {
+    expect(topeDeTiempoParaRuta('/api/teacher/banco/importar')).toBe(TOPE_LARGO_MS)
+    expect(topeDeTiempoParaRuta('/api/teacher/grupos/12/importar')).toBe(TOPE_LARGO_MS)
+    expect(topeDeTiempoParaRuta('/api/teacher/grupos/12')).toBe(TOPE_CORTO_MS)
+  })
+})
