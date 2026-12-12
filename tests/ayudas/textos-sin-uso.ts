@@ -14,6 +14,8 @@ export interface Nodo {
   ruta: string
   hoja: boolean
   hijos: Nodo[]
+  /** El texto de la hoja si es un string literal (LS482: para saber si la ayuda lo cita). */
+  valor?: string
 }
 export interface Resultado {
   /** Hojas que nadie alcanza, por ruta `EXPORT.sub.clave`. */
@@ -46,7 +48,10 @@ export function arbolDeTextos(fuente: string): Map<string, Nodo> {
   }
   const construir = (ruta: string, e: ts.Expression): Nodo => {
     const x = sinComillas(e)
-    if (!ts.isObjectLiteralExpression(x)) return { ruta, hoja: true, hijos: [] }
+    if (!ts.isObjectLiteralExpression(x)) {
+      const valor = ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) ? x.text : undefined
+      return { ruta, hoja: true, hijos: [], valor }
+    }
     const hijos: Nodo[] = []
     for (const p of x.properties) {
       if (ts.isPropertyAssignment(p)) {
@@ -230,6 +235,26 @@ function usosDelArchivo(nombre: string, fuente: string, exportaciones: Set<strin
   visitar(sf)
 }
 
+/**
+ * LS482 · Lo que la ayuda (`content/ayuda/*.md`) cita de la interfaz: las **negritas** y las «citas». `tests/ayuda-al-dia.test.ts` exige
+ * que existan en `lib/textos.ts`, así que una clave que solo cita la ayuda no está muerta. Se compara el texto, no la clave.
+ */
+export function citasDeLaAyuda(raiz: string): Set<string> {
+  const carpeta = path.join(raiz, 'content/ayuda')
+  const citas = new Set<string>()
+  let nombres: string[] = []
+  try {
+    nombres = readdirSync(carpeta).filter((n) => n.endsWith('.md'))
+  } catch {
+    return citas
+  }
+  for (const n of nombres) {
+    const md = readFileSync(path.join(carpeta, n), 'utf8')
+    for (const m of md.matchAll(/\*\*([^*\n]+)\*\*|«([^»\n]+)»/g)) citas.add((m[1] ?? m[2]).trim())
+  }
+  return citas
+}
+
 export function analizar(raiz: string, opciones: { incluirTests?: boolean } = {}): Resultado {
   const fuenteTextos = readFileSync(path.join(raiz, 'lib/textos.ts'), 'utf8')
   const arbol = arbolDeTextos(fuenteTextos)
@@ -272,12 +297,13 @@ export function analizar(raiz: string, opciones: { incluirTests?: boolean } = {}
     for (const d of dinamicas) if (ruta === d || ruta.startsWith(d + '.')) return true
     return false
   }
+  const citadas = citasDeLaAyuda(raiz)
   const sinUso: string[] = []
   let total = 0
   const recorrerArbol = (n: Nodo) => {
     if (n.hoja) {
       total++
-      if (!usos.has(n.ruta) && !cubierto(n.ruta)) sinUso.push(n.ruta)
+      if (!usos.has(n.ruta) && !cubierto(n.ruta) && !(n.valor && citadas.has(n.valor.trim()))) sinUso.push(n.ruta)
     } else for (const h of n.hijos) recorrerArbol(h)
   }
   for (const n of arbol.values()) recorrerArbol(n)

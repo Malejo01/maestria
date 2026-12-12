@@ -17,7 +17,6 @@ const RAIZ = path.resolve(__dirname, '..')
 /** Con motivo. Sale de acá apenas la clave se use o se borre. */
 const EXCEPCIONES: Record<string, string> = {
   'VOCABULARIO.temario': 'Glosario del producto (qué palabra va y cuál no): documenta el vocabulario, no se consume.',
-  'VOCABULARIO.grupo': 'Glosario del producto.',
   'VOCABULARIO.tarea': 'Glosario del producto.',
   'VOCABULARIO.desde': 'Glosario del producto.',
   'VOCABULARIO.hasta': 'Glosario del producto.',
@@ -26,7 +25,6 @@ const EXCEPCIONES: Record<string, string> = {
   'PRIMEROS_PASOS.progreso': 'Solo lo lee un test; la pantalla ya no lo muestra. Revisar si el test sigue haciendo falta.',
   'PAGINA_DEL_GRUPO.planilla.verFicha': 'Solo lo lee un test.',
   'PAGINA_DEL_GRUPO.tareas.pendientes': 'Solo lo lee un test.',
-  'PAGINA_DEL_GRUPO.tareas.sinCuenta': 'Solo lo lee un test.',
   'MI_PROGRESO.temasDeLaMateria': 'Solo lo lee un test.',
   'AUTODIDACTA.guardado': 'Solo lo lee un test.',
   'PREPARAR.programa.entrar': 'Solo lo lee un test.',
@@ -81,6 +79,22 @@ export function F(x: string) {
     expect(r.sinUso.sort()).toEqual(['A.muerta', 'A.otra.w', 'A.sub.tres', 'B.nunca', 'C.armada', 'D.base', 'D.derivada'].sort())
     expect(r.dinamicas).toContain('A.mapa')
     expect(r.exportacionesSinImportar).toContain('B')
+  })
+
+  it('LS482 · un texto que cita la ayuda (negrita o «cita») cuenta como usado; la clave que nadie cita sigue sin uso', () => {
+    const textos = `
+export const A = { soloLaAyuda: 'Mandar la tarea', conCita: 'Ver el grupo', nadie: 'Texto huérfano', otraClave: 'Mandar la tareas' } as const
+`
+    const dir = proyecto(textos, {
+      'content/ayuda/mandar.md': 'Tocá **Mandar la tarea** y después «Ver el grupo». Nada de «Mandar la tare».',
+    })
+    const r = analizar(dir)
+    expect(r.sinUso.sort()).toEqual(['A.nadie', 'A.otraClave'])
+  })
+
+  it('LS482 · sin content/ayuda el resultado es el de siempre', () => {
+    const dir = proyecto("export const A = { x: 'Hola' } as const", {})
+    expect(analizar(dir).sinUso).toEqual(['A.x'])
   })
 
   it('autotest: el árbol incluye las claves anidadas', () => {
