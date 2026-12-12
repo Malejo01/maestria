@@ -890,6 +890,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
                 {String.fromCharCode(65 + i)}.
               </span>
               <LaTeXRenderer content={opcion} />
+              {i === question.correctAnswer && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {i === question.correctAnswer && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}
@@ -905,6 +906,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
             >
               <span className="shrink-0 nota text-texto">{String.fromCharCode(65 + i)}.</span>
               <LaTeXRenderer content={opcion} />
+              {question.correctAnswers.includes(i) && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {question.correctAnswers.includes(i) && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}

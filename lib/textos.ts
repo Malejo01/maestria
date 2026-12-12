@@ -6056,6 +6056,16 @@ export const ETIQUETAS_ACCESIBLES = {
     correcta: (opcion: string) => `${opcion} (correcta)`,
     incorrecta: (opcion: string) => `${opcion} (tu respuesta, incorrecta)`,
   },
+  /**
+   * LS352 · La corrección dicha con palabras: se agrega al nombre de un elemento (o va como texto oculto dentro de él) cuando la respuesta
+   * ya se envió, para que no dependa sólo del color o del ícono. La opción múltiple y verdadero/falso tienen los suyos arriba.
+   */
+  correccion: {
+    correcta: '(correcta)',
+    sobraba: '(la marcaste y no era correcta)',
+    bien: '(bien)',
+    mal: '(incorrecto)',
+  },
   /** LS348 · botón de la «x» de un aviso emergente (sólo tiene el ícono). */
   cerrarAviso: 'Cerrar aviso',
 } as const

@@ -5,7 +5,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { GapsQuestion } from '@/lib/types'
-import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 /**
  * Ronda T · F5 — Completar los huecos de un texto.
@@ -55,6 +55,7 @@ export function GapsInput({
           if (parte.tipo === 'texto') return <LaTeXRenderer key={i} content={parte.texto} className="!inline" />
           const h = parte.hueco - 1
           const estado = estadoDe(h)
+          const sufijo = estado === 'bien' ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : estado === 'mal' ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''
           const clases = cn(
             'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle cuerpo-l font-semibold',
             !estado && 'border-borde-fuerte bg-superficie-tarjeta',
@@ -66,7 +67,7 @@ export function GapsInput({
               <select
                 key={i}
                 className={cn(clases, 'cuerpo-s')}
-                aria-label={T.huecos.hueco(parte.hueco)}
+                aria-label={`${T.huecos.hueco(parte.hueco)}${sufijo}`}
                 value={elegidas[h] ?? ''}
                 disabled={bloqueado}
                 data-hueco={parte.hueco}
@@ -87,7 +88,7 @@ export function GapsInput({
               key={i}
               type="button"
               className={clases}
-              aria-label={T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}
+              aria-label={`${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}${sufijo}`}
               disabled={bloqueado}
               data-hueco={parte.hueco}
               onClick={() => {

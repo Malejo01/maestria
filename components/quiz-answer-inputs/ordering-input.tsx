@@ -7,7 +7,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { moverEnOrden } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { OrderingQuestion } from '@/lib/types'
-import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 /**
  * Ronda T · F4 — Ordenamiento: la lista arranca barajada (nunca ya ordenada)
@@ -65,6 +65,8 @@ export function OrderingInput({
                 </span>
                 <span className="min-w-0 flex-1 break-words cuerpo-l font-semibold text-texto">
                   <LaTeXRenderer content={texto} />
+                  {bien && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.bien}</span>}
+                  {mal && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.mal}</span>}
                 </span>
                 {!bloqueado && (
                   <span className="flex shrink-0 gap-1">
