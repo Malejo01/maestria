@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { aprueba, scoreOutOfTen } from '@/lib/answer-grading'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
-import { faltaLaMigracion } from '@/lib/errores-de-base'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda W · W5 — La corrección de los ensayos: la cola del docente, la
@@ -10,6 +10,7 @@ import { faltaLaMigracion } from '@/lib/errores-de-base'
  *
  * Válvula: sin la 048 (la tabla), `disponible: false` y no se guarda nada.
  */
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 export interface EnsayoParaCorregir {
   respuestaId: number

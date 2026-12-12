@@ -46,6 +46,7 @@ import {
 } from '@/lib/ai-usage'
 import { captureAiBudgetCutoff } from '@/lib/observability'
 import { AI_MODEL } from '@/lib/ai-model'
+import { errorParaLog } from '@/lib/log-seguro'
 import { idModeloPara, type AlRespaldo, type UsoIA } from '@/lib/modelos-ia'
 
 export const DEFAULT_AI_MODEL = AI_MODEL
@@ -126,7 +127,11 @@ async function dailySpendCached(): Promise<DailySpend> {
 export async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
   try {
     await guard.fail()
-  } catch {}
+  } catch (error) {
+    // LS318: no se relanza (el cierre nunca tumba la respuesta), pero una fila de uso que queda «pending» falsea el gasto del día:
+    // se avisa. Sólo el nombre y el código del error (errorParaLog), nunca el objeto: puede arrastrar el pedido.
+    console.error('[ai-guard] no se pudo cerrar como fallida la fila de uso:', errorParaLog(error))
+  }
 }
 
 /** Para tests y para forzar una relectura después de un cambio de presupuesto. */

@@ -1,7 +1,7 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { z } from 'zod'
@@ -592,9 +592,7 @@ export async function POST(req: Request) {
             })
             // LS240b: sin esto la fila quedaba «pending» para siempre (no pisa un cierre ya hecho).
             // Si la base falla, el aviso de error al cliente igual tiene que salir.
-            try {
-              await guard.fail()
-            } catch {}
+            await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
             else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
           } finally {
@@ -623,11 +621,8 @@ export async function POST(req: Request) {
       uso: 'extraer_programa',
     })
     // LS240b: si el guard ya reservó la fila y algo saltó antes de cerrarla, se cierra (idempotente).
-    try {
-      await (guardAbierto as { fail: () => Promise<void> } | null)?.fail()
-    } catch {
-      // el cierre nunca tumba la respuesta
-    }
+    // el cierre nunca tumba la respuesta; si falla, cerrarComoFallida lo avisa (LS318)
+    if (guardAbierto) await cerrarComoFallida(guardAbierto as { fail: () => Promise<void> })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {

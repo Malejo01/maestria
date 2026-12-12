@@ -10,7 +10,7 @@ import {
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
 import type { Nivel } from '@/lib/types'
-import { faltaLaTabla } from '@/lib/errores-de-base'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * BR1 · La base de los programas compartidos (migración 071).

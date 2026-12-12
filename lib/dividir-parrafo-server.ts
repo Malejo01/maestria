@@ -4,6 +4,7 @@ import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { divisionFiel } from '@/lib/temas-granulares'
 import { MINIMO_PARA_DIVIDIR_MS } from '@/lib/lectura-programa'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * D1 · La IA divide un párrafo que no se pudo partir con certeza en los
@@ -21,6 +22,7 @@ export async function dividirParrafosConIA(
 ): Promise<{ divisiones: Map<string, string[]>; usos: (AiSdkUsage | undefined)[] }> {
   const divisiones = new Map<string, string[]>()
   const usos: (AiSdkUsage | undefined)[] = []
+  let avisado = false
   for (const parrafo of parrafos.slice(0, 5)) {
     // La división es un extra: sin ella el tema queda como vino. Si no hay tiempo, se corta acá (el pedido tiene que salir antes de `maxDuration`).
     const restante = plazo ? plazo.hasta - (plazo.ahora ?? Date.now)() : Infinity
@@ -41,8 +43,13 @@ ${parrafo}`,
       usos.push(usage)
       const temas = object.temas.map((t) => t.trim()).filter(Boolean)
       if (divisionFiel(parrafo, temas)) divisiones.set(parrafo.replace(/\s+/g, ' ').trim(), temas)
-    } catch {
-      // Sin división: el tema queda como vino (el docente lo puede separar a mano, D2).
+    } catch (error) {
+      // Sin división: el tema queda como vino (el docente lo puede separar a mano, D2). LS318: la falla de la IA se avisa.
+      // Una sola vez por llamada: si la IA está caída fallan los cinco párrafos y alcanza con un aviso.
+      if (!avisado) {
+        avisado = true
+        captureRouteFailure(error, { endpoint: 'lib/dividir-parrafo-server', operation: 'dividir_tema', uso: 'dividir_parrafo' })
+      }
     }
   }
   return { divisiones, usos }

@@ -4,7 +4,6 @@ import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { aprueba } from '@/lib/answer-grading'
 import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
-import { faltaLaMigracion } from '@/lib/errores-de-base'
 import {
   aciertaEjemplo,
   ALUMNOS_DE_EJEMPLO,
@@ -16,6 +15,7 @@ import {
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
+import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda V · V2 — Crea y borra la materia de ejemplo de un docente: materia,
@@ -24,6 +24,7 @@ import {
  * a la IA. Todo va con `ejemplo = TRUE` (migración 045).
  */
 
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 /** Si la 045 corrió (la válvula: sin ella, el botón no aparece). */
 export async function ejemploDisponible(): Promise<boolean> {
@@ -33,7 +34,8 @@ export async function ejemploDisponible(): Promise<boolean> {
       WHERE table_name IN ('teacher_programs', 'classrooms', 'users') AND column_name = 'ejemplo'
     `) as { n: number }[]
     return Number(filas[0]?.n ?? 0) === 3
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('ejemploDisponible', error)
     return false
   }
 }

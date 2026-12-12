@@ -371,5 +371,16 @@ describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
       return []
     }) as never)
     expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'contarParaCorregir' }))
+  })
+
+  it('LS318b: si lo que falta es la tabla (42P01, migración sin correr), no avisa a Sentry', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('correcciones_ensayo')) throw Object.assign(new Error('relation does not exist'), { code: '42P01' })
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+    expect(captureRouteFailure).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ operation: 'contarParaCorregir' }))
   })
 })

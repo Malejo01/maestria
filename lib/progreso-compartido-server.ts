@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { diaArgentino } from '@/lib/autodidacta'
 import { claveDeConsentimiento, consentimientoVigente, decideNombreDesde, armarVistaDelPrograma, type AlumnoCrudo, type Consentimiento, type ResultadoCrudo, type UnidadBase, type VistaDelPrograma } from '@/lib/progreso-compartido'
 import type { DecideNombre } from '@/lib/opiniones'
-import { faltaLaMigracion } from '@/lib/errores-de-base'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -11,6 +11,7 @@ import { faltaLaMigracion } from '@/lib/errores-de-base'
  * `leerConsentimiento` devuelve null, `cambiarConsentimiento` 'sin_migracion', la vista queda vacía y
  * el nombre nunca se muestra. Nada da 500 por eso.
  */
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
 export interface EstadoDelConsentimiento extends Consentimiento {

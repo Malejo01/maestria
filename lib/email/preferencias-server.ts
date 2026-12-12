@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { PREFERENCIAS_POR_DEFECTO, type Preferencia, type Preferencias } from '@/lib/email/tipos'
 import type { TipoDeBaja } from '@/lib/email/baja'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * Tanda AI · AI1: preferencias de mail del docente (`mails_preferencias`,
@@ -22,7 +23,8 @@ export async function tieneLa054(): Promise<boolean> {
       SELECT to_regclass('mails_preferencias') AS preferencias, to_regclass('mails_enviados') AS enviados
     `) as Fila[]
     confirmada = Boolean(filas[0]?.preferencias) && Boolean(filas[0]?.enviados)
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa054', error)
     confirmada = false
   }
   return confirmada

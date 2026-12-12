@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import type { Lectura } from '@/lib/avisos/tipos'
-import { faltaLaMigracion as faltaColumna, faltaLaTabla } from '@/lib/errores-de-base'
+import { esFaltaDeMigracion, faltaLaTabla } from '@/lib/valvula-de-migracion'
 import { aIso as iso } from '@/lib/a-iso'
 
 /**
@@ -12,6 +12,7 @@ import { aIso as iso } from '@/lib/a-iso'
  *     antes; sin la 034 tampoco, sin "no leídos".
  *   - alumno o invitado → la campanita sin "no leídos" ni "Marcar todo".
  */
+const faltaColumna = (e: unknown) => esFaltaDeMigracion(e)
 
 async function lecturaDeLa034(userId: string): Promise<Lectura> {
   try {

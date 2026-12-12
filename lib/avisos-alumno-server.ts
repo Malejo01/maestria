@@ -8,7 +8,7 @@ import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
-import { faltaLaMigracion as faltaAlgo } from '@/lib/errores-de-base'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * P3 · Los avisos del alumno (con cuenta o invitado), de lo que ya está en la
@@ -22,6 +22,7 @@ import { faltaLaMigracion as faltaAlgo } from '@/lib/errores-de-base'
  * superados. Ninguna tumba la campanita.
  */
 const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
+const faltaAlgo = (e: unknown) => esFaltaDeMigracion(e)
 
 async function conValvula<T>(consulta: () => Promise<T[]>): Promise<T[]> {
   try {

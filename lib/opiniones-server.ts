@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { diasHastaElExamen, examenYaPaso } from '@/lib/autodidacta'
 import { debeMostrarseLaEncuesta, type FilaDeOpinion, type Momento, type OpinionNueva, type Recomendaria } from '@/lib/opiniones'
-import { faltaLaTabla } from '@/lib/errores-de-base'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * BR4 · La base de la encuesta (migración 072).

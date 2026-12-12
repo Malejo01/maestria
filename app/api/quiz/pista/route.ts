@@ -4,7 +4,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { liberarPista, registrarPista, tieneLa063, type PistaPedida } from '@/lib/pistas-en-tareas-server'
 import { PISTA } from '@/lib/textos'
-import { captureAiSchemaFailure } from '@/lib/observability'
+import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { registrarLlamadaDeVerificador, type AiSdkUsage } from '@/lib/ai-usage'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
@@ -78,8 +78,9 @@ export async function POST(req: Request) {
     if (!pedida) return
     try {
       await liberarPista(pedida)
-    } catch {
-      // Devolver el cupo es un favor al alumno: si falla, no tumba la respuesta.
+    } catch (error) {
+      // Devolver el cupo es un favor al alumno: si falla, no tumba la respuesta (LS318: pero se avisa; el alumno se queda sin el cupo).
+      captureRouteFailure(error, { endpoint: '/api/quiz/pista', operation: 'liberar_cupo' })
     }
   }
 
@@ -120,8 +121,9 @@ export async function POST(req: Request) {
   } catch (error) {
     try {
       await anotarApartados()
-    } catch {
-      // Anotar es contabilidad: si falla, no tapa el error de fondo.
+    } catch (errorDeAnotar) {
+      // Anotar es contabilidad: si falla, no tapa el error de fondo (LS318: se avisa aparte; el gasto del verificador queda sin anotar).
+      captureRouteFailure(errorDeAnotar, { endpoint: '/api/quiz/pista', operation: 'anotar_apartados' })
     }
     await guard.fail()
     await devolverElCupo()

@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { codigoDesdeFila, normalizarCodigo, type AplicaA, type CodigoDeDescuento, type FormaDePago } from '@/lib/codigos-descuento'
-import { faltaLaTabla } from '@/lib/errores-de-base'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · C1 — La base de los códigos de descuento (migración 038).

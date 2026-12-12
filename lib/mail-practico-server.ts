@@ -7,7 +7,7 @@ import { armarMail } from '@/lib/email/plantillas'
 import { captureRouteFailure } from '@/lib/observability'
 import { resumenDelPlan } from '@/lib/planes-server'
 import { urlDelSitio } from '@/lib/sitio'
-import { faltaLaTabla } from '@/lib/errores-de-base'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 import {
   clavePractico,
   diaAnterior,

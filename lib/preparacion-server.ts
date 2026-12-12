@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerPreparacion, type Preparacion } from '@/lib/preparacion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AE1 · Qué prepara el alumno (migración 051), del lado del servidor.
@@ -45,7 +46,7 @@ export function preparacionDeFila(fila: Fila): Preparacion | null {
   return p.tipo || p.fecha ? p : null
 }
 
-export const faltaLaColumna = (error: unknown) => ['42P01', '42703'].includes((error as { code?: string })?.code ?? '')
+export const faltaLaColumna = (error: unknown) => esFaltaDeMigracion(error)
 
 /**
  * Crea la invitación. Con la 051 guarda además qué prepara; sin ella (o si la

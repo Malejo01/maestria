@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   docente: { id: 'docente-1' } as { id: string } | null,
   ensayo: { rubrica: [{ criterio: 'c' }] } as { rubrica: unknown[] } | null,
-  ensayoLanza: false,
+  ensayoLanza: false as false | string,
+  captureRouteFailure: vi.fn(),
   guardOk: true,
   fin: vi.fn(),
   fallo: vi.fn(),
@@ -18,12 +19,12 @@ const m = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
-vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn(), captureRouteFailure: m.captureRouteFailure }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: m.guard }))
 vi.mock('@/lib/ensayo-ia', () => ({ sugerirCorreccion: m.sugerir }))
 vi.mock('@/lib/correcciones-server', () => ({
   ensayoDelDocente: vi.fn(async () => {
-    if (m.ensayoLanza) throw new Error('falta la tabla')
+    if (m.ensayoLanza) throw Object.assign(new Error('falta la tabla'), m.ensayoLanza === 'migracion' ? { code: '42P01' } : {})
     return m.ensayo
   }),
   guardarSugerencia: m.guardar,
@@ -38,6 +39,7 @@ beforeEach(() => {
   m.docente = { id: 'docente-1' }
   m.ensayo = { rubrica: [{ criterio: 'c' }] }
   m.ensayoLanza = false
+  m.captureRouteFailure.mockReset()
   m.guardOk = true
   m.fin.mockReset().mockResolvedValue(undefined)
   m.fallo.mockReset().mockResolvedValue(undefined)
@@ -71,10 +73,18 @@ describe('POST /api/teacher/correcciones/[answerId]/sugerir', () => {
     expect(m.guardar).not.toHaveBeenCalled()
   })
 
-  it('sin la tabla de correcciones: 409 sin abrir uso', async () => {
-    m.ensayoLanza = true
+  it('sin la tabla de correcciones (42P01): 409 sin abrir uso y sin avisar (es la válvula)', async () => {
+    m.ensayoLanza = 'migracion'
     expect((await sugerir('4')).status).toBe(409)
     expect(m.guard).not.toHaveBeenCalled()
+    expect(m.captureRouteFailure).not.toHaveBeenCalled()
+  })
+
+  it('LS318: otro error de la base también da 409, pero se avisa', async () => {
+    m.ensayoLanza = 'otro'
+    expect((await sugerir('4')).status).toBe(409)
+    expect(m.guard).not.toHaveBeenCalled()
+    expect(m.captureRouteFailure).toHaveBeenCalledTimes(1)
   })
 
   it('pregunta sin rúbrica: 422 sin abrir uso', async () => {

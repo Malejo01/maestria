@@ -16,7 +16,7 @@ import {
 } from '@/lib/autodidacta'
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
-import { faltaLaMigracion } from '@/lib/errores-de-base'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -29,6 +29,7 @@ import { faltaLaMigracion } from '@/lib/errores-de-base'
  * LA VÁLVULA: sin la 040 (42703 / 42P01), `disponible: false` y la entrada
  * "Me preparo solo para un examen" no se muestra.
  */
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 export interface MateriaPersonal {
   id: number
