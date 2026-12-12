@@ -7,15 +7,18 @@
  *  - `scroll-suave-fijo`: `behavior: 'smooth'` escrito como literal (en un `scrollIntoView`, `scrollTo`, `scrollBy`): tiene que
  *    depender de la preferencia (`reducido ? 'auto' : 'smooth'`).
  *  - `animate-sin-motion-reduce`: una utilidad `animate-*` (salvo `animate-none`) en una cadena de clases sin `motion-reduce:`.
+ *  - `animacion-sin-animate-in`: `fade-in-*`, `zoom-in-*`, `slide-in-from-*` (utilidades de tw-animate-css) en una cadena sin `animate-in`: no hacen nada,
+ *    son restos que parecen una animación y no lo son.
  *  - `scroll-smooth-fijo`: la clase `scroll-smooth` suelta (usá `motion-safe:scroll-smooth`).
  */
 import ts from 'typescript'
 
-export type Motivo = 'framer-sin-reducido' | 'reducido-sin-llamar' | 'scroll-suave-fijo' | 'animate-sin-motion-reduce' | 'scroll-smooth-fijo'
+export type Motivo = 'framer-sin-reducido' | 'reducido-sin-llamar' | 'scroll-suave-fijo' | 'animate-sin-motion-reduce' | 'scroll-smooth-fijo' | 'animacion-sin-animate-in'
 export type Hallazgo = { linea: number; motivo: Motivo }
 
 const MODULOS = new Set(['framer-motion', 'motion/react', 'motion'])
 const ANIMATE = /(?<![\w:-])animate-(?!none\b)[\w[\]./-]+/
+const RESTO_DE_ANIMACION = /(?<![\w:-])(?:fade-in|zoom-in|slide-in-from-[a-z]+)(?:-\d+)?(?![\w-])/
 const SCROLL_SMOOTH = /(?<![\w:-])scroll-smooth\b/
 
 export function analizarMovimiento(codigo: string): Hallazgo[] {
@@ -43,6 +46,7 @@ export function analizarMovimiento(codigo: string): Hallazgo[] {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
       const t = n.text
       if (ANIMATE.test(t) && !/motion-reduce:/.test(t)) salida.push({ linea: linea(n), motivo: 'animate-sin-motion-reduce' })
+      if (RESTO_DE_ANIMACION.test(t) && !/(?<![\w:-])animate-in\b/.test(t)) salida.push({ linea: linea(n), motivo: 'animacion-sin-animate-in' })
       if (SCROLL_SMOOTH.test(t)) salida.push({ linea: linea(n), motivo: 'scroll-smooth-fijo' })
     }
     ts.forEachChild(n, visitar)

@@ -66,7 +66,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
           </h2>
           <div className="flex items-center justify-center gap-2 text-texto-suave min-h-[28px]">
             <CurrentIcon className="w-5 h-5 text-accion" />
-            <span className="font-medium fade-in-50 duration-500" key={messageIndex}>
+            <span className="font-medium" key={messageIndex}>
               {loadingMessages[messageIndex].text}
             </span>
           </div>

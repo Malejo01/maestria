@@ -43,6 +43,13 @@ describe('analizador de movimiento', () => {
     expect(motivos('<html className="motion-safe:scroll-smooth" />')).toEqual([])
   })
 
+  it('fade-in / zoom-in / slide-in sin animate-in son restos que no animan', () => {
+    expect(motivos('<div className="fade-in-50 slide-in-from-bottom-4" />')).toEqual(['animacion-sin-animate-in'])
+    expect(motivos('<div className="animate-in fade-in-50 motion-reduce:animate-none" />')).toEqual([])
+    expect(motivos('<div className="fade-in" />')).toEqual(['animacion-sin-animate-in'])
+    expect(motivos('<div className="fade-in-out-algo" />')).toEqual([])
+  })
+
   it('un CSS con @keyframes necesita su prefers-reduced-motion', () => {
     expect(analizarCss('@keyframes a { from {} to {} }')).toHaveLength(1)
     expect(analizarCss('@keyframes a { from {} to {} }\n@media (prefers-reduced-motion: reduce) { * { animation: none } }')).toEqual([])

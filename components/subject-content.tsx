@@ -595,7 +595,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   }
 
   return (
-    <div className="space-y-5 pb-56 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
+    <div className="space-y-5 pb-56 md:pb-28">
       {/* Subject Header Card */}
       <Card className={cn('gap-0 overflow-hidden border-2 py-0', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
