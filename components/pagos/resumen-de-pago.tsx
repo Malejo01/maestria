@@ -5,12 +5,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
-import { PAGAR as T } from '@/lib/textos'
+import { CARGANDO, PAGAR as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
@@ -88,7 +88,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
   return (
     <div className="space-y-4" data-resumen-de-pago="">
-      {!resumen && !error && <Cargando />}
+      {!resumen && !error && <CargandoConNombre etiqueta={CARGANDO.resumenDePago} visible className="justify-start" />}
 
       {cobro && (
         <dl className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
