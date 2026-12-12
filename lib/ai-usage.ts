@@ -343,6 +343,20 @@ export interface AiSdkUsage {
 }
 
 /**
+ * LS409 · El `usage` que el SDK adjunta a un error de generación (`NoObjectGeneratedError` lo trae): una llamada que
+ * falla por `length` gasta los mismos tokens que una que sale bien, y tiene que quedar anotada. `undefined` si el
+ * error no trae uso (una caída de red, un 429): ahí no se gastó nada que contar.
+ */
+export function usoDelError(error: unknown): AiSdkUsage | undefined {
+  const u = (error as { usage?: unknown } | null | undefined)?.usage
+  if (!u || typeof u !== 'object') return undefined
+  const { inputTokens, outputTokens, totalTokens } = u as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+  if (num(inputTokens) === undefined && num(outputTokens) === undefined) return undefined
+  return { inputTokens: num(inputTokens), outputTokens: num(outputTokens), totalTokens: num(totalTokens) }
+}
+
+/**
  * Acumulador para los handlers que hacen varias llamadas por request (
  * generate-quiz reintenta hasta tres veces y el modo mixto genera dos tandas).
  * El rate limit cuenta la request, pero el costo tiene que sumar todo lo que

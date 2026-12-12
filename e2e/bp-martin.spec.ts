@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 import { contestarPreguntaDelArchivo, IA_REAL, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
-import { GENERACION_FALLO } from '../lib/textos'
 import { contestar, guardarMedidas, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 
 /**
@@ -109,9 +108,10 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
     await armar.getByRole('button', { name: 'Generar', exact: true }).click()
     // LS254 · Falla rápido: si la pantalla muestra el error de la generación, no se espera el tope de 480 s.
     const listo = armar.getByText(/^Listo\. Quedaron armados/)
-    const fallo = armar.getByText(GENERACION_FALLO.noSePudoArmar)
+    // LS409 · El diálogo dice «Un cuestionario no se pudo generar.» (o «N cuestionarios no se pudieron generar.»): ése es el fallo.
+    const fallo = armar.getByText(/^(Un cuestionario no se pudo generar|\d+ cuestionarios no se pudieron generar)\./)
     await expect(listo.or(fallo)).toBeVisible({ timeout: 480_000 })
-    expect(await fallo.isVisible(), `el diagnóstico no se armó: la pantalla dijo «${GENERACION_FALLO.noSePudoArmar}»`).toBe(false)
+    expect(await fallo.isVisible(), 'el diagnóstico no se armó: la pantalla dijo que no se pudo generar').toBe(false)
     medidas.segundosDeLaGeneracionDelDiagnostico = segundos(t)
     await armar.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await expect(armar).toBeHidden()

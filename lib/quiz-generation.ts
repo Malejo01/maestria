@@ -29,7 +29,7 @@ import { z } from 'zod'
 import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDeOrientacion, type ContextoProfesionalCarrera } from '@/lib/education-context'
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -729,6 +729,9 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
     return normalizeQuestionSetLogicalNotation(object.questions)
   } catch (primaryError: unknown) {
+    // LS409: lo que gastó la llamada que falló (un corte por `length` gasta lo mismo que una que sale bien).
+    const usoDelPrimero = usoDelError(primaryError)
+    if (usoDelPrimero) onUsage?.(usoDelPrimero)
     // El alumno no ve nada raro: el fallback suele salvar la generación. Pero
     // cada vez que esto pasa se paga el doble de tokens y baja la calidad, así
     // que un pico acá es la señal de que cambió el modelo o el prompt.
@@ -765,6 +768,8 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
         onUsage?.(response.usage)
         break
       } catch (textGenErr) {
+        const usoDelTexto = usoDelError(textGenErr)
+        if (usoDelTexto) onUsage?.(usoDelTexto)
         console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
         if (retryAttempt === 1) throw textGenErr
       }
@@ -877,8 +882,74 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
   }
 }
 
-async function generateQuizBatch(params: Parameters<typeof generateQuizBatchWithFallback>[0]) {
-  return generateQuizBatchWithFallback(params)
+/**
+ * LS409 · Lo máximo que se le pide al modelo en UNA llamada. Con `maxOutputTokens: 8000`, un diagnóstico integral de 27
+ * preguntas no entra (cortaba por `length` dos veces y devolvía 502); las tandas de la generación en vivo son de 3–4 y
+ * las comunes de 10, que entran de sobra. Un pedido más grande se reparte en llamadas parejas (27 → 9 + 9 + 9).
+ */
+export const TOPE_POR_LLAMADA = 12
+
+/** LS409 · Cuántas preguntas lleva cada llamada: parejas y ninguna pasa del tope. */
+export function repartirEnLlamadas(total: number, tope: number = TOPE_POR_LLAMADA): number[] {
+  if (total <= tope) return [total]
+  const n = Math.ceil(total / tope)
+  const base = Math.floor(total / n)
+  const resto = total % n
+  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0))
+}
+
+/** Reparte una cuota entera entre las llamadas, de a una por vez, sin pasar del tamaño de cada una. */
+function repartirCuotaEnLlamadas(cuota: number, partes: readonly number[]): number[] {
+  const cuotas = partes.map(() => 0)
+  let resto = Math.max(0, cuota)
+  let avanzo = true
+  while (resto > 0 && avanzo) {
+    avanzo = false
+    for (let i = 0; i < partes.length && resto > 0; i++) {
+      if (cuotas[i] < partes[i]) {
+        cuotas[i]++
+        resto--
+        avanzo = true
+      }
+    }
+  }
+  return cuotas
+}
+
+/** Un corte, un parseo o una caída pasajera se reintentan en ESA llamada; que la IA no esté o el cliente se haya ido, no. */
+function sePuedeReintentarLaLlamada(error: unknown): boolean {
+  if (esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)) return false
+  if (error instanceof Error && error.name === 'AbortError') return false
+  return true
+}
+
+async function generateQuizBatch(params: Parameters<typeof generateQuizBatchWithFallback>[0]): Promise<GeneratedQuestion[]> {
+  const partes = repartirEnLlamadas(params.questionCount)
+  if (partes.length === 1) return generateQuizBatchWithFallback(params)
+
+  const cuotas = repartirCuotaEnLlamadas(params.cuotaOrientacion ?? 0, partes)
+  /** Una llamada con su reintento propio: si cortó por `length` se parte en dos (más corta entra); si no, se repite una vez. */
+  const pedir = async (cantidad: number, cuota: number, numero: number, de: number, esReintento = false): Promise<GeneratedQuestion[]> => {
+    const nota = `\n\nEste pedido es la parte ${numero} de ${de} de un cuestionario más grande que se arma en partes: elegí situaciones, casos y números poco obvios para no repetir lo que las otras partes van a plantear.`
+    try {
+      return await generateQuizBatchWithFallback({ ...params, questionCount: cantidad, cuotaOrientacion: cuota, previousNote: `${params.previousNote}${nota}` })
+    } catch (error) {
+      if (esReintento || !sePuedeReintentarLaLlamada(error)) throw error
+      console.warn(`[generate-quiz] La parte ${numero}/${de} (${cantidad} preguntas) falló, se reintenta sola:`, errorParaLog(error))
+      if (error instanceof ErrorTopeDeSalida && cantidad > 1) {
+        const mitad = Math.ceil(cantidad / 2)
+        const cuotaA = Math.min(cuota, mitad)
+        const [a, b] = await Promise.all([
+          pedir(mitad, cuotaA, numero, de, true),
+          pedir(cantidad - mitad, cuota - cuotaA, numero, de, true),
+        ])
+        return [...a, ...b]
+      }
+      return pedir(cantidad, cuota, numero, de, true)
+    }
+  }
+  const tandas = await Promise.all(partes.map((cantidad, i) => pedir(cantidad, cuotas[i], i + 1, partes.length)))
+  return tandas.flat()
 }
 
 /** Una pregunta del texto de la IA, antes de que Zod la valide: sin garantías sobre sus campos. */
