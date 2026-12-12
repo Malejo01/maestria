@@ -119,13 +119,13 @@ const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
   'app/(entrada)/page.tsx': { n: 2, motivo: 'La portada lleva el h1; `TarjetaEntrada` elige h1 o h2 según su prop `nivel` y acá usa h2.' },
   'app/(entrada)/probar/[nivel]/page.tsx': { n: 2, motivo: 'El muestrario: la pregunta o el cierre.' },
   'app/(focus)/teacher/tareas/[id]/imprimir-una/page.tsx': { n: 2, motivo: 'Una hoja u otra (tarea impresa o examen), nunca las dos.' },
-  'app/(app)/history/page.tsx': { n: 3, motivo: 'Mi progreso con sesión o su aviso sin sesión; la página lleva el de carga.' },
+  'app/(app)/history/page.tsx': { n: 3, motivo: 'Uno por estado: el invitado (en la página), el alumno con cuenta y el aviso sin sesión (en el historial).' },
   'app/(app)/teacher/alumnos/invitacion/[id]/page.tsx': { n: 3, motivo: 'Invitación usada o vigente, y el revisor sin `tituloComoPagina`.' },
   'app/(app)/teacher/diagnosticos/cargar/[quizId]/page.tsx': { n: 3, motivo: 'La hoja o la pantalla de carga, o el «no encontrado».' },
   'app/(entrada)/avisos-mail/baja/page.tsx': { n: 3, motivo: 'Link vencido, sin avisos o el resultado de la baja: uno por estado.' },
   'app/(focus)/teacher/diagnosticos/imprimir/[quizId]/page.tsx': { n: 3, motivo: 'La hoja, la pantalla de carga o el «no encontrado».' },
   'app/(publica)/preparar/page.tsx': { n: 3, motivo: 'La lista, o la página de un programa (activo o link inactivo).' },
-  'app/(app)/teacher/page.tsx': { n: 5, motivo: 'Un h1 por sección del panel (Hoy, Alumnos, Tareas, Materias) y los esqueletos de carga, que repiten los mismos.' },
+  'app/(app)/teacher/page.tsx': { n: 5, motivo: 'El panel dibuja el h1 de Hoy (oculto a la vista) y el de Grupos, según la sección; los esqueletos de carga suman tres más (Hoy, Alumnos, Tareas). Nunca se ve más de uno.' },
   'app/(app)/practicar/page.tsx': { n: 8, motivo: 'El selector tiene un h1 por paso (7) y el borrador otro: un solo paso a la vez.' },
 }
 
