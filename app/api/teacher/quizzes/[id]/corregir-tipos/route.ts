@@ -48,7 +48,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const filas = (await sql`
       SELECT id, questions, subject_name, teacher_program_id FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${teacher.id} LIMIT 1
     `) as { id: number; questions: Question[]; subject_name?: string | null; teacher_program_id?: number | null }[]
-    if (!filas[0]) return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+    if (!filas[0]) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
 
     const cuerpo = (await req.json().catch(() => null)) as { questions?: unknown } | null
     // LS289: las preguntas en pantalla tienen tope de cantidad y de peso; si lo pasan se usan las guardadas.

@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ assignments: await getClassroomAssignments(classroomId) })
@@ -60,7 +60,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden asignar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden asignar tareas' }, { status: 403 })
   }
 
   const { id } = await params
@@ -72,7 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     // AE3: el aula de una materia sin programa todavía no recibe tareas.
@@ -134,7 +134,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // would show students topics that aren't in their temario.
     if (Number(quizRows[0].teacher_program_id) !== Number(classroom.teacher_program_id)) {
       return NextResponse.json(
-        { error: 'El cuestionario es de otra materia. Asigná uno de la materia del aula.' },
+        { error: 'Esa tarea es de otra materia. Asigná una de la materia del grupo.' },
         { status: 400 }
       )
     }
@@ -216,7 +216,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos asignar el cuestionario. Probá de nuevo en un momento.' },
+      { error: 'No pudimos asignar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

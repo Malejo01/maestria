@@ -103,7 +103,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const quiz = quizRows[0]
     if (!quiz) {
-      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     const questions = Array.isArray(quiz.questions) ? quiz.questions : []
@@ -128,7 +128,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const program = programRows[0]
     if (!program) {
-      return NextResponse.json({ error: 'La materia del cuestionario ya no existe' }, { status: 404 })
+      return NextResponse.json({ error: 'La materia de la tarea ya no existe' }, { status: 404 })
     }
 
     // AE3: sin programa no se regenera (la materia está esperando su temario).

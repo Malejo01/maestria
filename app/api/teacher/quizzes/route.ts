@@ -104,7 +104,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener los cuestionarios. Probá de nuevo en un momento.' },
+      { error: 'No pudimos obtener las tareas. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden guardar tareas' }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -231,7 +231,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos guardar el cuestionario. Probá de nuevo en un momento.' },
+      { error: 'No pudimos guardar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

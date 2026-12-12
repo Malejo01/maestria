@@ -104,7 +104,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener los programas. Probá de nuevo en un momento.' },
+      { error: 'No pudimos obtener las materias. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden crear programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden crear materias' }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -254,7 +254,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos crear el programa. Probá de nuevo en un momento.' },
+      { error: 'No pudimos crear la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
