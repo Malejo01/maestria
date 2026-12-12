@@ -42,7 +42,7 @@ export function SeccionPlegable({
           <Chevron aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4 shrink-0 text-texto-suave" />
           <span className="min-w-0">
             <span className="cuerpo-l block text-texto">{titulo}</span>
-            <span className="nota block truncate text-texto-suave">{detalle}</span>
+            <span title={detalle} className="nota block truncate text-texto-suave">{detalle}</span>
           </span>
         </button>
       </h3>

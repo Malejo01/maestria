@@ -298,13 +298,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
               <Button
                 variant={showFilters ? 'default' : 'outline'}
-                className="h-11"
+                className="min-h-11 h-auto whitespace-normal"
                 onClick={() => setShowFilters((prev) => !prev)}
               >
                 <Filter className="w-4 h-4 mr-2" />
@@ -316,7 +316,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
-                  className="h-11"
+                  className="min-h-11 h-auto whitespace-normal"
                   onClick={() => setShowOnlyMySubjects((prev) => !prev)}
                 >
                   Mostrar solo mis materias
@@ -372,7 +372,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-accion-tenue">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs min-h-11 h-auto whitespace-normal text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>
@@ -431,7 +431,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="titulo-m truncate">{ARMAR_TAREA.pasoTemas}</h2>
+                    <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
                     <p className="cuerpo-s text-texto-suave">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button

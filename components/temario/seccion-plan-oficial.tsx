@@ -89,7 +89,7 @@ export function SeccionPlanOficial({
                   onElegirMateria(materia)
                 }}
               >
-                <span className="min-w-0 truncate">{materia}</span>
+                <span title={materia} className="min-w-0 truncate">{materia}</span>
               </Opcion>
             ))}
           </div>
@@ -139,7 +139,7 @@ export function SeccionPlanOficial({
                       onClick={() => onAlternarEje(axis.eje)}
                     >
                       <Chevron aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4 shrink-0 text-texto-suave" />
-                      <span className="cuerpo-s min-w-0 break-words font-semibold text-texto sm:truncate">{axis.eje}</span>
+                      <span title={axis.eje} className="cuerpo-s min-w-0 break-words font-semibold text-texto sm:truncate">{axis.eje}</span>
                       <span className="nota shrink-0 text-texto-suave">{T.temasDelEje(axis.temas.length)}</span>
                     </button>
                     <Boton

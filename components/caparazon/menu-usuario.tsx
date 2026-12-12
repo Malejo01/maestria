@@ -124,8 +124,8 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
               <Link href="/cuenta" data-menu-mi-cuenta>
                 <span className="min-w-0 flex-1">
-                  <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-                  {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+                  <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+                  {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
                   <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
                   <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {MI_CUENTA.enMenuDetalle}</span>
                 </span>
@@ -134,8 +134,8 @@ export function MenuUsuario({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuLabel className="px-3 pb-3 font-normal">
-              <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-              {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+              <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+              {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
               <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
             </DropdownMenuLabel>
           )}
