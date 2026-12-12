@@ -6361,6 +6361,14 @@ export const CONTADOR_DE_CARACTERES = {
   alTope: (max: number) => `Llegaste al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
 } as const
 
+/** LS446: el aviso al salir de la app con cambios sin guardar (components/sistema/aviso-de-cambios-sin-guardar.tsx). */
+export const CAMBIOS_SIN_GUARDAR = {
+  titulo: 'Tenés cambios sin guardar',
+  detalle: 'Si salís ahora, se pierde lo que escribiste y todavía no guardaste.',
+  seguir: 'Seguir editando',
+  salir: 'Salir sin guardar',
+} as const
+
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */
 export const TEXTO_DE_CAMPO = {
   controles: 'Ese texto tiene caracteres que no se pueden guardar. Escribilo de nuevo.',

@@ -7,6 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { pedirJson } from '@/lib/pedir-json'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
@@ -43,6 +44,10 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
+  const [inicial] = useState(() => JSON.stringify(b))
+  // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
+  useCambiosSinGuardar(JSON.stringify(b) !== inicial)
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))
