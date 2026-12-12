@@ -109,6 +109,17 @@ function calcularLugar(caja: Caja, altoDelGlobo: number) {
   })
 }
 
+/**
+ * LS407 · ¿Hay otra capa encima del globo que ya se hace cargo de Escape? Un diálogo, un menú o cualquier capa modal
+ * abierta (que no sea el globo mismo): el primer Escape es de ella, no del recorrido.
+ */
+function hayUnaCapaPorEncima(globo: HTMLElement | null) {
+  const capas = document.querySelectorAll(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [aria-modal="true"]',
+  )
+  return Array.from(capas).some((capa) => capa !== globo && !globo?.contains(capa))
+}
+
 function seVe(elemento: HTMLElement) {
   const r = elemento.getBoundingClientRect()
   return r.width > 0 && r.height > 0
@@ -230,10 +241,12 @@ function Globo({
     return () => elemento.removeEventListener('click', alTocar)
   }, [elemento, esElUltimo])
 
-  // Escape cierra aunque el foco ya no esté en el globo.
+  // Escape cierra aunque el foco ya no esté en el globo. LS407 · Salvo que otra capa lo haya consumido (Radix hace
+  // `preventDefault` al cerrar un diálogo) o siga abierta encima: ese Escape es de ella, y el recorrido espera al siguiente.
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') cerrarRecorrido()
+      if (evento.key !== 'Escape' || evento.defaultPrevented || hayUnaCapaPorEncima(globo.current)) return
+      cerrarRecorrido()
     }
     document.addEventListener('keydown', alTeclear)
     return () => document.removeEventListener('keydown', alTeclear)

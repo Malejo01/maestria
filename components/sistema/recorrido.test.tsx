@@ -357,3 +357,45 @@ describe('Recorrido · LS400 · el foco al cerrar', () => {
     expect(document.activeElement).toBe(antes)
   })
 })
+
+describe('Recorrido · LS407 · Escape con otra capa encima', () => {
+  async function conGlobo() {
+    boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+  }
+  const capa = (atributos: Record<string, string>) => {
+    const c = document.createElement('div')
+    for (const [k, v] of Object.entries(atributos)) c.setAttribute(k, v)
+    document.body.appendChild(c)
+    return c
+  }
+
+  it('con un diálogo de Radix abierto encima, Escape NO cierra el recorrido; al cerrarlo, el siguiente Escape sí', async () => {
+    await conGlobo()
+    const dialogo = capa({ role: 'dialog', 'data-state': 'open' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
+    dialogo.remove()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: T.etiquetaDelGlobo })).toBeNull())
+  })
+
+  it('con una capa modal propia (aria-modal) encima, tampoco', async () => {
+    await conGlobo()
+    capa({ role: 'dialog', 'aria-modal': 'true' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
+  })
+
+  it('si otra capa ya consumió el Escape (defaultPrevented), el recorrido sigue', async () => {
+    await conGlobo()
+    const consumido = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    consumido.preventDefault()
+    await act(async () => {
+      document.body.dispatchEvent(consumido)
+    })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
+  })
+})

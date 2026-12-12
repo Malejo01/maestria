@@ -37,3 +37,14 @@ diálogos de confirmación) ya manejan foco, Tab, Escape e inerte. Se revisaron 
 - El recorrido cierra con Escape aunque haya un diálogo modal de Radix abierto encima (el mismo Escape cierra los dos). No se tocó.
 - El botón «Reportar» queda inerte mientras está la capa de «Tenés un cuestionario empezado» (es un hermano más).
 - Textos nuevos: ninguno (`aria-label` de la capa reutiliza `CUESTIONARIO_EMPEZADO.titulo`).
+
+## LS407 · Lo que quedó fuera
+
+- **Escape del recorrido con otra capa encima.** El globo cerraba con Escape aunque hubiera un diálogo abierto: el mismo Escape cerraba los dos.
+  Ahora lo ignora si el evento ya está consumido (`defaultPrevented`: Radix hace `preventDefault` al cerrar un diálogo), o si hay encima
+  un `[role=dialog|alertdialog][data-state=open]`, un `[role=menu][data-state=open]` o cualquier `[aria-modal=true]` que no sea el globo.
+  El recorrido espera al siguiente Escape. Tests en `components/sistema/recorrido.test.tsx` (diálogo de Radix, capa modal propia, evento consumido).
+- **«Reportar» con la capa del borrador.** Se dejó como está, por lo conservador: mientras la capa de «Tenés un cuestionario empezado» está abierta, el
+  fondo es inerte y el botón no se alcanza (es correcto en una capa modal). Se comprobó que al cerrarla vuelve a ser alcanzable
+  (`components/quiz-borrador-capa.test.tsx`).
+  **Para Mauro:** si se quiere poder reportar un problema desde esa capa, habría que sacar el botón del inerte; no se hizo.

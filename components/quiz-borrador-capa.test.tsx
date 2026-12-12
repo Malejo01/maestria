@@ -53,3 +53,19 @@ describe('BorradorDePractica · LS400 · capa modal', () => {
     expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(false)
   })
 })
+
+describe('BorradorDePractica · LS407 · el botón «Reportar»', () => {
+  it('queda fuera de alcance mientras la capa está abierta y vuelve a ser alcanzable al cerrarla', () => {
+    // El botón de reportar vive aparte de la página (hermano de la raíz de la app).
+    const reportar = document.createElement('div')
+    const boton = document.createElement('button')
+    boton.textContent = 'Reportar'
+    reportar.appendChild(boton)
+    document.body.appendChild(reportar)
+    render(<Pagina />)
+    expect(reportar.hasAttribute('inert')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(reportar.hasAttribute('inert')).toBe(false)
+    reportar.remove()
+  })
+})
