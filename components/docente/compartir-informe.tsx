@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -12,7 +13,8 @@ import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCortaAR, fechaLargaDeDiaAR, horaAR } from '@/lib/fecha-ar'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 interface LinkActivo {
   id: number
@@ -30,9 +32,9 @@ interface ExamenDelInforme {
 
 const fechaLarga = fechaLargaDeDiaAR
 
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
+const hora = (iso: string) => horaAR(iso)
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = (iso: string) => fechaCortaAR(iso)
 
 /**
  * Ronda V · V4 — "Compartir informe" en la ficha: los próximos pasos, el link
@@ -59,6 +61,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   // AG5: dejar de compartir no se deshace (el link deja de abrir), así que primero se pregunta.
   const [porRevocar, setPorRevocar] = useState<number | null>(null)
   const [errorAlRevocar, setErrorAlRevocar] = useState<string | null>(null)
+  // LS444 · Al terminar se avisa por voz: el foco vuelve a la lista, que es donde quedó el cambio.
+  const [seRevoco, setSeRevoco] = useState(false)
   // El foco vuelve al botón que abrió la confirmación (o, si el link ya no está, a la lista).
   const disparadores = useRef(new Map<number, HTMLButtonElement>())
   const lista = useRef<HTMLElement>(null)
@@ -128,11 +132,13 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
     if (revocando) return
     setRevocando(true)
     setErrorAlRevocar(null)
+    setSeRevoco(false)
     const respuesta = await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
     setRevocando(false)
     devolverFoco.current = 'error' in respuesta ? id : 'lista'
     setPorRevocar(null)
     if ('error' in respuesta) setErrorAlRevocar(CONFIRMAR.revocarInforme.fallo)
+    else setSeRevoco(true)
     void leer()
   }
 
@@ -175,7 +181,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
         >
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
-          <Anuncio texto={link ? T.listo : null} />
+          <Anuncio texto={seRevoco ? CONFIRMAR.revocarInforme.listo(nombreCorto(nombre)) : link ? T.listo : null} />
           {link ? (
             <div className="space-y-3" data-link-del-informe>
               <p className="cuerpo-s text-texto" aria-hidden="true">
@@ -188,9 +194,9 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                   {copiado ? T.copiado : T.copiar}
                 </Boton>
                 <Boton asChild variante="secundario">
-                  <a href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} target="_blank" rel="noopener noreferrer" onClick={() => setASalvo(true)}>
+                  <EnlaceExterno href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} onClick={() => setASalvo(true)}>
                     {T.whatsapp}
-                  </a>
+                  </EnlaceExterno>
                 </Boton>
               </div>
               {confirmandoCierre && (
@@ -217,13 +223,14 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
             <form onSubmit={armar} className="space-y-3">
               <label className="block space-y-1">
                 <span className="cuerpo-s font-semibold text-texto">{T.proximosPasos}</span>
-                <textarea
+                <textarea autoComplete="off"
                   className="min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 cuerpo-s text-texto"
                   value={pasos}
                   maxLength={LARGO_MAXIMO_PROXIMOS_PASOS}
                   placeholder={T.proximosPasosAyuda}
                   onChange={(e) => setPasos(e.target.value)}
                 />
+                <ContadorDeCaracteres largo={pasos.length} max={LARGO_MAXIMO_PROXIMOS_PASOS} />
               </label>
               {/* AO7: de dónde sale el examen que lleva el informe. */}
               <p className="nota text-texto-suave" data-examen-del-informe>
@@ -276,13 +283,14 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                       </button>
                     )}
                     {porRevocar === a.id && (
-                      <div role="alertdialog" aria-label={T.revocar} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
-                        <p className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
+                      <div role="alertdialog" aria-label={T.revocar} aria-describedby={`revocar-${a.id}-pregunta`} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
+                        <p className="nota font-semibold text-texto">{CONFIRMAR.revocarInforme.titulo(nombreCorto(nombre))}</p>
+                        <p id={`revocar-${a.id}-pregunta`} className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
                         <div className="flex flex-wrap gap-2">
                           <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
                             {CONFIRMAR.revocarInforme.no}
                           </Boton>
-                          <Boton disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
+                          <Boton variante="destructivo" disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
                         </div>
                       </div>
                     )}

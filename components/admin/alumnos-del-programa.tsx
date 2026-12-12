@@ -1,7 +1,8 @@
 import { ALUMNOS_DEL_PROGRAMA as T } from '@/lib/textos'
 import type { NivelDeProgreso, VistaDelPrograma } from '@/lib/progreso-compartido'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : null)
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : null)
 
 function Numero({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   return (

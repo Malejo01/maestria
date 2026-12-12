@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { confirmarCorreccion, ensayoDelDocente } from '@/lib/correcciones-server'
-import { correccionConfirmada } from '@/lib/ensayo'
+import { correccionConfirmada, excedeLaDevolucion, LARGO_MAXIMO_DEVOLUCION } from '@/lib/ensayo'
+import { mensajeDeCampo } from '@/lib/texto-de-campo'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { ERRORES_API } from '@/lib/textos'
@@ -21,7 +22,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
   try {
     const ensayo = await ensayoDelDocente(teacher.id, id)
     if (!ensayo) return NextResponse.json({ error: ERRORES_API.respuestaNoEncontrada }, { status: 404 })
-    const correccion = correccionConfirmada(await req.json().catch(() => null), ensayo.rubrica)
+    const cuerpo = await req.json().catch(() => null)
+    // LS413: una devolución más larga que el tope se avisa; antes se cortaba sin decirlo.
+    if (excedeLaDevolucion(cuerpo)) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_MAXIMO_DEVOLUCION) }, { status: 400 })
+    const correccion = correccionConfirmada(cuerpo, ensayo.rubrica)
     if (!correccion) return NextResponse.json({ error: 'No pudimos entender esa corrección. Revisala y probá de nuevo.' }, { status: 400 })
     await confirmarCorreccion(teacher.id, ensayo, correccion)
     return NextResponse.json({ ok: true, correccion })

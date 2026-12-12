@@ -66,7 +66,7 @@ export const ENTRADA = {
     ejemplo: '7K4P2M',
     ir: 'Ir',
     irAccesible: 'Ir al grupo',
-    incompleto: (largo: number) => `El código tiene ${largo} caracteres. Fijate si te falta alguno.`,
+    incompleto: (largo: number) => `El código tiene ${contar(largo, 'carácter', 'caracteres')}. Fijate si te falta alguno.`,
   },
 } as const
 
@@ -251,7 +251,7 @@ export const PRIMEROS_PASOS = {
   menuDetalle: 'Una guía para empezar',
   titulo: 'Cinco pasos para empezar',
   progreso: (hechos: number, total: number) => `${hechos} de ${total}`,
-  progresoAria: (hechos: number, total: number) => `Hiciste ${hechos} de ${total} pasos`,
+  progresoAria: (hechos: number, total: number) => `Hiciste ${hechos} de ${contar(total, 'paso', 'pasos')}`,
   hecho: 'Hecho',
   pendiente: 'Falta',
   /** El botón de cada paso: lleva a la pantalla y marca el botón exacto. */
@@ -411,7 +411,7 @@ export const ESTA_SEMANA = {
     },
     /** Unos no entraron y los otros entraron y no practicaron: lo urgente son los links de los que no entraron. */
     algunosSinEntrar: (sinEntrar: number, total: number) =>
-      `Nadie practicó todavía: ${sinEntrar === 1 ? '1 de tus' : `${sinEntrar} de tus`} ${total} alumnos todavía no ${sinEntrar === 1 ? 'entró' : 'entraron'}.`,
+      `Nadie practicó todavía: ${sinEntrar} de tus ${contar(total, 'alumno', 'alumnos')} todavía no ${sinEntrar === 1 ? 'entró' : 'entraron'}.`,
   },
   /** LS153 · El botón cuando ya entraron y no practicaron: el mismo mensaje con el link, dicho como recordatorio. */
   recordar: 'Copiar el recordatorio para WhatsApp',
@@ -532,7 +532,7 @@ export const MIS_ALUMNOS = {
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
   sugerencia: {
-    inactivo: (nombre: string, dias: number) => `${nombre} no practica hace ${dias} días`,
+    inactivo: (nombre: string, dias: number) => `${nombre} no practica hace ${contar(dias, 'día', 'días')}`,
     conTema: (tema: string) => `Le sigue costando el tema ${tema}. ¿Le mandamos una tarea corta?`,
     sinTema: '¿Le mandamos una tarea corta para que retome?',
     leCuesta: (nombre: string, tema: string) => `A ${nombre} le cuesta el tema ${tema}`,
@@ -595,10 +595,10 @@ export const MIS_ALUMNOS = {
 
 /** Tanda AB · AB6: el muro del 3.er alumno, con la evidencia primero (lib/evidencia-del-muro.ts). */
 export const MURO = {
-  titulo: (cupoGratis: number) => `Tu plan gratis llega hasta ${cupoGratis} alumnos`,
+  titulo: (cupoGratis: number) => `Tu plan gratis llega hasta ${contar(cupoGratis, 'alumno', 'alumnos')}`,
   evidencia: 'Lo que ya pasó',
   oferta: (monto: string | null, alumnosPorBloque: number) =>
-    monto ? `Sumá hasta ${alumnosPorBloque} alumnos por ${monto} al mes.` : `Sumá hasta ${alumnosPorBloque} alumnos con el plan Particular.`,
+    monto ? `Sumá hasta ${contar(alumnosPorBloque, 'alumno', 'alumnos')} por ${monto} al mes.` : `Sumá hasta ${contar(alumnosPorBloque, 'alumno', 'alumnos')} con el plan Particular.`,
   garantia: 'Si en 14 días ninguno de tus alumnos practicó, te devuelvo el pago.',
   sinDebito: 'Sin débito automático: si no renovás, tus fichas quedan guardadas.',
   cargando: 'Mirando lo que practicaron…',
@@ -624,6 +624,7 @@ export const AGREGAR_ALUMNO = {
     grado: 'Elegí el año.',
     materia: 'Elegí la materia.',
     materiaNombre: 'Escribí el nombre de la materia.',
+    materiaNombreLargo: (max: number) => `El nombre de la materia puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
     preparacionOtro: 'Contanos qué prepara.',
     fecha: 'La fecha no es válida.',
   },
@@ -660,7 +661,7 @@ export const AGREGAR_ALUMNO = {
     frases: {
       hoy: (nombre: string, examen: string) => `${nombre} rinde hoy ${examen}.`,
       manana: (nombre: string, examen: string) => `${nombre} rinde mañana ${examen}.`,
-      quedan: (nombre: string, dias: number, examen: string) => `A ${nombre} le quedan ${dias} días para ${examen}.`,
+      quedan: (nombre: string, dias: number, examen: string) => `A ${nombre} ${dias === 1 ? 'le queda 1 día' : `le quedan ${dias} días`} para ${examen}.`,
     },
   },
   fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
@@ -734,7 +735,7 @@ export const FICHA_ALUMNO = {
     titulo: 'Cómo le va en cada tema',
     /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
     detalle: (paraFlojo: number, paraDominado: number) =>
-      `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${paraFlojo} respuestas un tema todavía no tiene datos, y para darlo por dominado hacen falta ${paraDominado}.`,
+      `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} un tema todavía no tiene datos, y para darlo por dominado hacen falta ${paraDominado}.`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
@@ -765,7 +766,7 @@ export const FICHA_ALUMNO = {
     sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
     /** BD15 · Filas iguales juntas. */
-    veces: (n: number) => `${n} veces`,
+    veces: (n: number) => contar(n, 'vez', 'veces'),
   },
   planilla: {
     titulo: 'Lo que hizo',
@@ -836,7 +837,7 @@ export const FICHA_PEDAGOGICA = {
   todaviaNoEntro: 'Todavía no entró',
   pasaleElLink: 'Cuando entre con este link, la ficha pasa a ser suya.',
   verLink: 'Ver su link',
-  rinde: { hoy: 'Rinde hoy', manana: 'Rinde mañana', en: (dias: number) => `Rinde en ${dias} días` },
+  rinde: { hoy: 'Rinde hoy', manana: 'Rinde mañana', en: (dias: number) => `Rinde en ${contar(dias, 'día', 'días')}` },
 } as const
 
 /** J4 a J7: el diagnóstico inicial. */
@@ -862,7 +863,7 @@ export const DIAGNOSTICO = {
     /** AD1: el mismo diálogo arma las dos cosas. */
     sirveParaAmbos: 'Sirve para un diagnóstico y para una práctica: para una práctica, ponele un título propio abajo.',
     unidadesAyuda: 'Abrí cada unidad para destildar los temas que todavía no vieron.',
-    temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${total} temas`),
+    temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${contar(total, 'tema', 'temas')}`),
     hastaEsteTema: 'Hasta este tema',
     hastaEsteTemaAria: (tema: string) => `Hasta este tema: ${tema}. Tildar lo anterior y destildar lo que sigue`,
     tituloPropio: 'Título (opcional)',
@@ -872,7 +873,7 @@ export const DIAGNOSTICO = {
       integral: 'Integral es un solo cuestionario: el título queda como "Práctica parcial · Matemática".',
     },
     resumen: (cuestionarios: number, preguntas: number, minutos: number) =>
-      `${cuestionarios === 1 ? '1 cuestionario' : `${cuestionarios} cuestionarios`} · ${preguntas} preguntas · unos ${minutos} minutos en total`,
+      `${contar(cuestionarios, 'cuestionario', 'cuestionarios')} · ${contar(preguntas, 'pregunta', 'preguntas')} · ${minutos === 1 ? 'un minuto' : `unos ${minutos} minutos`} en total`,
     nada: 'Elegí al menos una unidad con temas.',
     tipos: 'Sobre todo opción múltiple y numéricas, de dificultad pareja y sin pistas.',
     generar: 'Generar',
@@ -1102,6 +1103,8 @@ export const WIZARD_TEMARIO = {
     creada: 'Materia creada',
     /** AQ2 · Corto: el aviso no tiene que tapar lo que viene (en el celular va sobre la barra, no sobre los botones de arriba). */
     creadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}. Ya podés armar tareas.`,
+    /** LS449 · Al editar una materia: el mismo formato que al crearla, sin la invitación a armar tareas. */
+    actualizadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}.`,
   },
 } as const
 
@@ -1287,6 +1290,11 @@ export const MIS_TAREAS = {
   masAria: (titulo: string) => `Más acciones de ${titulo}`,
   confirmarBorrado: 'Sí, borrarla',
   noBorrar: 'No borrar',
+  /** LS444 · Borrar una tarea: dice cuál y qué se pierde. */
+  borrarDialogo: {
+    titulo: (nombre: string) => `¿Borrar la tarea "${nombre}"?`,
+    detalle: 'Se borra con sus preguntas. Si ya la mandaste a un grupo, ahí sigue. No se puede deshacer.',
+  },
   nota: (nota: string) => `Nota ${nota}`,
   /** L1: los cuestionarios del diagnóstico, marcados y filtrables. */
   diagnostico: 'Diagnóstico',
@@ -1532,6 +1540,8 @@ export const MIS_GRUPOS = {
     materia: 'La materia no se borra: si la volvés a usar, se arma un grupo nuevo.',
     cancelar: 'No borrar',
     confirmar: 'Sí, borrar el grupo',
+    /** LS444 · Aviso al terminar. */
+    listo: (grupo: string) => `Listo, borraste el grupo ${grupo}.`,
   },
   seguimiento: {
     armado: (fecha: string, modo: 'por_unidad' | 'integral') => `${modo === 'integral' ? 'Integral' : 'Por unidad'}, armado el ${fecha}`,
@@ -1705,7 +1715,7 @@ export const AVISOS = {
     minutos: (n: number) => `hace ${n} min`,
     horas: (n: number) => `hace ${n} h`,
     ayer: 'ayer',
-    dias: (n: number) => `hace ${n} días`,
+    dias: (n: number) => `hace ${contar(n, 'día', 'días')}`,
   },
 } as const
 
@@ -2010,7 +2020,7 @@ export const PAGINA_DEL_GRUPO = {
       dejoDeResponder: (min: number) => `Dejó de responder hace ${min} min`,
       /** AO7 · Filas largas: el resumen va arriba de los números. */
       resumenFila: (respondidas: number, total: number, correctas: number, incorrectas: number) =>
-        `${respondidas} de ${total} respondidas${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
+        `${respondidas} de ${total} ${total === 1 ? 'respondida' : 'respondidas'}${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
       correctaEs: 'La correcta',
       resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
       /** La fila de un alumno: «1 2 3 …». */
@@ -2070,8 +2080,8 @@ export const PAGINA_DEL_GRUPO = {
     },
   },
   invitados: {
-    lleno: (tope: number) => `Tu grupo llegó al tope de ${tope} ingresos sin cuenta en 24 h.`,
-    cerca: (nuevos: number, tope: number) => `Tu grupo lleva ${nuevos} de ${tope} ingresos sin cuenta permitidos en 24 h.`,
+    lleno: (tope: number) => `Tu grupo llegó al tope de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta en 24 h.`,
+    cerca: (nuevos: number, tope: number) => `Tu grupo lleva ${nuevos} de ${contar(tope, 'ingreso', 'ingresos')} sin cuenta ${tope === 1 ? 'permitido' : 'permitidos'} en 24 h.`,
     llenoDetalle: 'Los que intenten entrar sin cuenta ahora ven un aviso y no pueden sumarse; con cuenta de Google entran igual. ',
     cercaDetalle: 'Al llegar al tope, los próximos sin cuenta no van a poder entrar. ',
     queHacer:
@@ -2084,8 +2094,6 @@ export const PAGINA_DEL_GRUPO = {
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
     /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
-    exportacionLista: 'Exportación lista',
-    seDescargo: (archivo: string) => `Se descargó ${archivo}`,
     noSePudoExportar: 'No pudimos exportar',
     noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
@@ -2395,7 +2403,7 @@ export const ONBOARDING_ALUMNO = {
     detalle: 'Con el código entrás a su grupo. Si te mandó un link, es lo mismo: abrilo y listo.',
     etiqueta: 'Código del grupo',
     ejemplo: '7K4P2M',
-    incompleto: (largo: number) => `El código tiene ${largo} caracteres. Fijate si te falta alguno.`,
+    incompleto: (largo: number) => `El código tiene ${contar(largo, 'carácter', 'caracteres')}. Fijate si te falta alguno.`,
     entrar: 'Entrar al grupo',
     sinCodigo: 'Todavía no tengo código',
     yaEstas: {
@@ -2423,12 +2431,12 @@ export function contar(n: number, singular: string, plural: string): string {
 export const OFERTA_PARTICULAR = {
   titulo: 'Plan Particular',
   bajada: 'Para el profe de clases particulares.',
-  gratis: (cupo: number) => `Gratis con ${cupo} alumnos, para siempre`,
-  bloque: (alumnos: number) => `Bloque de ${alumnos} alumnos`,
+  gratis: (cupo: number) => `Gratis con ${contar(cupo, 'alumno', 'alumnos')}, para siempre`,
+  bloque: (alumnos: number) => `Bloque de ${contar(alumnos, 'alumno', 'alumnos')}`,
   porMes: 'por mes',
   sinPrecio: 'Precio a confirmar',
   pagarMes: 'Pagar el mes',
-  pase: (dias: number) => `O un pase de ${dias} días`,
+  pase: (dias: number) => `O un pase de ${contar(dias, 'día', 'días')}`,
   pagarPase: 'Pagar el pase',
   empezar: 'Empezar gratis',
   /** Con sesión de docente: el botón del plan que lleva al pago. */
@@ -2464,12 +2472,12 @@ export const PLAN = {
     existente: {
       titulo: 'Rediseñamos MaestrIA.',
       detalle: (dias: number, cupoPrueba: number, cupoGratis: number) =>
-        `Desde hoy tenés ${dias} días para probarla completa, con hasta ${cupoPrueba} alumnos. Después podés seguir gratis con hasta ${cupoGratis}.`,
+        `Desde hoy tenés ${contar(dias, 'día', 'días')} para probarla completa, con hasta ${contar(cupoPrueba, 'alumno', 'alumnos')}. Después podés seguir gratis con hasta ${cupoGratis}.`,
       lista: 'Qué hay de nuevo',
     },
     nuevo: {
       titulo: (dias: number, cupoPrueba: number) =>
-        `Tenés ${dias} días para probar MaestrIA completa, con hasta ${cupoPrueba} alumnos.`,
+        `Tenés ${contar(dias, 'día', 'días')} para probar MaestrIA completa, con hasta ${contar(cupoPrueba, 'alumno', 'alumnos')}.`,
       detalle: (cupoGratis: number) => `Sin tarjeta. Después podés seguir gratis con hasta ${cupoGratis}.`,
       lista: 'Lo que vas a encontrar',
     },
@@ -2478,7 +2486,7 @@ export const PLAN = {
       'El temario se arma en cuatro pasos: subís el archivo que ya tenés, partís del plan oficial o lo escribís.',
       'Cada tarea sale con el link del grupo y un mensaje listo para pasarles.',
     ],
-    boton: (dias: number) => `Empezar los ${dias} días`,
+    boton: (dias: number) => (dias === 1 ? 'Empezar el día' : `Empezar los ${dias} días`),
   },
   opciones: {
     mensual: 'Por mes',
@@ -2489,23 +2497,23 @@ export const PLAN = {
     pagarPase: 'Pagar el pase',
     ahorro: (monto: string) => `Ahorrás ${monto} frente a tres meses.`,
     nivel: (nivel: number) => (nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`),
-    cupo: (cupo: number) => `Hasta ${cupo} alumnos`,
+    cupo: (cupo: number) => `Hasta ${contar(cupo, 'alumno', 'alumnos')}`,
     acreditacion: 'El pago se acredita a mano, en el día. Tus alumnos y tus datos no se tocan mientras tanto.',
     sinPago: 'Todavía no se puede pagar este plan en línea.',
   },
   limite: {
-    titulo: (alumnos: number, cupo: number) => `Tenés ${alumnos} de ${cupo} alumnos`,
+    titulo: (alumnos: number, cupo: number) => `Tenés ${alumnos} de ${contar(cupo, 'alumno', 'alumnos')}`,
     detalle: (nivel: number) =>
-      `Para sumar a uno más pasá a ${nivel === 5 ? 'el tope, de hasta 150 alumnos' : nombreDeNivel(nivel)}. Pagás una clase por cada cinco alumnos que seguís.`,
+      `Para sumar a uno más pasá ${nivel === 5 ? 'al tope, de hasta 150 alumnos' : aNivel(nivel)}. Pagás una clase por cada cinco alumnos que seguís.`,
     /** H7: el docente en el plan gratis quiere sumar al que no entra. */
     detalleGratis: (cupo: number, nivel: number, cupoDelNivel: number) =>
-      `El plan gratis llega hasta ${cupo} alumnos. Para sumar a uno más pasá a ${nombreDeNivel(nivel)}: son ${cupoDelNivel} alumnos en total, no se suman a los ${cupo} gratis.`,
+      `El plan gratis llega hasta ${contar(cupo, 'alumno', 'alumnos')}. Para sumar a uno más pasá ${aNivel(nivel)}: son ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total, no se suman a los ${cupo} gratis.`,
     /** H7: el tope de cuestionarios del gratis. */
-    tituloCuestionarios: (generados: number, tope: number) => `Generaste ${generados} de ${tope} cuestionarios`,
+    tituloCuestionarios: (generados: number, tope: number) => `Generaste ${generados} de ${contar(tope, 'cuestionario', 'cuestionarios')}`,
     detalleCuestionarios: (tope: number, nivel: number | null) =>
-      `El plan gratis genera hasta ${tope} cuestionarios cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} generás sin ese tope.`}`,
+      `El plan gratis genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} generás sin ese tope.`}`,
     vencido: (cupoGratis: number) =>
-      `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${cupoGratis} alumnos o menos, seguís gratis.`,
+      `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
     sinNivel: 'Llegaste al tope de 150 alumnos.',
     volver: 'Volver',
   },
@@ -2515,7 +2523,7 @@ export const PLAN = {
         ? `Te ${dias <= 1 ? 'queda 1 día' : `quedan ${dias} días`} de prueba.`
         : `Tu plan termina ${dias <= 1 ? 'mañana' : `en ${dias} días`}.`,
     /** H7: lo que pasa después depende de cuántos alumnos tiene. */
-    despuesGratis: (cupo: number) => `Después seguís gratis con hasta ${cupo} alumnos particulares y un curso.`,
+    despuesGratis: (cupo: number) => `Después seguís gratis con hasta ${cupo} ${cupo === 1 ? 'alumno particular' : 'alumnos particulares'} y un curso.`,
     despuesPlan: (alumnos: number, esPrueba: boolean) =>
       `Después, con ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}, ${esPrueba ? 'necesitás un plan' : 'necesitás renovarlo'}.`,
     mirarPrecios: 'Mirá los precios.',
@@ -2539,7 +2547,7 @@ export const PLAN = {
   },
   /** G6: el contador discreto de arriba del panel. */
   contador: {
-    alumnos: (alumnos: number, cupo: number) => `${alumnos} de ${cupo} alumnos`,
+    alumnos: (alumnos: number, cupo: number) => `${alumnos} de ${contar(cupo, 'alumno', 'alumnos')}`,
     gratis: 'plan gratis',
     prueba: (dias: number | null) =>
       dias === null ? 'prueba' : `prueba, ${dias <= 1 ? 'queda 1 día' : `quedan ${dias} días`}`,
@@ -2558,6 +2566,11 @@ function nombreDeNivel(nivel: number): string {
   return nivel === 5 ? 'el tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`
 }
 
+/** LS456 · «a 3 bloques», «al tope»: la preposición va con el nombre («a el tope» no existe). */
+function aNivel(nivel: number): string {
+  return nivel === 5 ? 'al tope' : `a ${nombreDeNivel(nivel)}`
+}
+
 /** G5 y H5: /precios. Lo que un docente lee en el celular cuando Mauro le pasa el link. */
 export const PRECIOS = {
   titulo: 'Precios',
@@ -2568,7 +2581,7 @@ export const PRECIOS = {
   porMes: 'Por mes',
   pase: 'Pase de 90 días',
   nombreNivel: (nivel: number) => (nivel === 5 ? 'Tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`),
-  alumnos: (cupo: number) => `Hasta ${cupo} alumnos`,
+  alumnos: (cupo: number) => `Hasta ${contar(cupo, 'alumno', 'alumnos')}`,
   pagar: (tipo: 'mensual' | 'pase', nivel: string, monto: string) =>
     `Pagar ${tipo === 'mensual' ? 'el mes' : 'el pase de 90 días'} de ${nivel}, ${monto}`,
   /** Con sesión de docente: empieza con el texto visible del botón («Elegir este plan»). */
@@ -2576,8 +2589,8 @@ export const PRECIOS = {
   notas: (cupoGratis: number, cupoBloque: number) => [
     'El mes corre desde el día en que se acredita el pago, no por mes calendario; el pase dura 90 días.',
     'Cuentan todos los alumnos de tus grupos, también los que entran sin cuenta. Un alumno en dos grupos tuyos cuenta una vez.',
-    `Los ${cupoGratis} alumnos gratis no se suman a un plan: 1 bloque son ${cupoBloque} alumnos en total.`,
-    `Si tu plan vence no se borra nada. Con ${cupoGratis} alumnos o menos seguís gratis; con más, seguís viendo todo y tus alumnos siguen respondiendo las tareas que ya les mandaste.`,
+    `Los ${cupoGratis} alumnos gratis no se suman a un plan: 1 bloque son ${contar(cupoBloque, 'alumno', 'alumnos')} en total.`,
+    `Si tu plan vence no se borra nada. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos seguís gratis; con más, seguís viendo todo y tus alumnos siguen respondiendo las tareas que ya les mandaste.`,
     'Precios en pesos argentinos.',
   ],
   tuPlan: 'Tu plan',
@@ -2585,7 +2598,7 @@ export const PRECIOS = {
   paseTemporadaDetalle: 'Los 90 días antes de las mesas, pagados de una vez.',
   porAlumnoPorMes: (monto: string) => `Son ${monto} por alumno por mes.`,
   aulaTitulo: 'Plan Aula',
-  aulaCurso: (porCurso: number) => `Un curso de hasta ${porCurso} alumnos`,
+  aulaCurso: (porCurso: number) => `Un curso de hasta ${contar(porCurso, 'alumno', 'alumnos')}`,
   aulaCursoDetalle: 'Tareas y diagnósticos del curso, el informe para imprimir y la exportación a Moodle. 60 cuestionarios por mes.',
   aulaAdicional: 'Cada curso adicional',
   pagarAula: 'Pagar un curso',
@@ -2679,6 +2692,13 @@ export const EMBUDO = {
 
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
+  /** LS444 · Borrar una materia: dice cuál (antes: «Esta seguro que desea eliminar esta materia?»). */
+  borrarDialogo: {
+    titulo: (materia: string) => `¿Borrar la materia ${materia}?`,
+    detalle: 'Se borra con su temario. No se puede deshacer.',
+    confirmar: 'Sí, borrarla',
+    cancelar: 'No borrar',
+  },
   /** LS353 · El detalle de una materia sin unidades. */
   temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
   /** AG4 · Sin materias: qué es, para qué sirve y el primer paso. */
@@ -2859,7 +2879,7 @@ export const AUTODIDACTA = {
   elegirPrograma: 'Elegir el programa',
   sinArchivo: 'Todavía no elegiste ningún archivo',
   leyendo: 'Leyendo el programa…',
-  temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
+  temasLeidos: (unidades: number, temas: number) => `Leímos ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
   verLoLeido: 'Ver lo que leímos',
   verLoLeidoAyuda: 'Revisá que estén todas tus unidades antes de seguir.',
@@ -2888,7 +2908,7 @@ export const AUTODIDACTA = {
   simulacro: 'Simulacro de examen',
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado solo desde tu programa.',
   nuncaReales: 'Nunca usamos preguntas de exámenes reales.',
-  empezarSimulacro: (preguntas: number, minutos: number) => `${preguntas} preguntas en ${minutos} minutos`,
+  empezarSimulacro: (preguntas: number, minutos: number) => `${contar(preguntas, 'pregunta', 'preguntas')} en ${contar(minutos, 'minuto', 'minutos')}`,
   /** BI7d: la espera de las preguntas dice cuánto tarda, junto al botón apretado. */
   esperaLarga: 'Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.',
   verPlanCompleto: 'Ver el plan completo',
@@ -2940,9 +2960,9 @@ export const AUTODIDACTA = {
   /** BK3 · La semana del final. */
   semanaDelFinal: {
     faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
-    hoySimulacro: (minutos: number) => `hoy, simulacro de ${minutos} minutos`,
+    hoySimulacro: (minutos: number) => `hoy, simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
-    hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${minutos} minutos`,
+    hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     repasarLoFlojo: 'Repasar lo flojo',
     sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
     simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
@@ -2998,7 +3018,7 @@ export const AUTODIDACTA = {
     unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
     temasDeLaUnidad: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     cuantasLegend: 'Cuántas preguntas',
-    cuantas: (n: number) => `${n} preguntas`,
+    cuantas: (n: number) => contar(n, 'pregunta', 'preguntas'),
     tipoLegend: 'De qué tipo',
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
@@ -3126,7 +3146,7 @@ export const SIMULACRO = {
   titulo: 'Simulacro de examen',
   etiqueta: 'Simulacro',
   aviso: (preguntas: number, minutos: number) =>
-    `Tenés ${minutos} minutos para ${preguntas} preguntas. El tiempo empieza cuando tocás Empezar; si se acaba, el simulacro termina con lo que respondiste.`,
+    `Tenés ${contar(minutos, 'minuto', 'minutos')} para ${contar(preguntas, 'pregunta', 'preguntas')}. El tiempo empieza cuando tocás Empezar; si se acaba, el simulacro termina con lo que respondiste.`,
 } as const
 
 /** Ronda T · F2 a F7: los tipos de pregunta "como en Moodle". */
@@ -3373,7 +3393,8 @@ export const PROGRAMAS_ADMIN = {
     archivar: 'Archivar',
     /** BR9 · El aviso bajo «Guardar cambios» con el programa publicado, y el diálogo de «Archivar». Salen de BR2: la materia del alumno es una copia. */
     guardarPublicado: 'Los alumnos que ya entraron conservan su copia del temario. Los cambios valen para quienes entren desde ahora.',
-    archivarTitulo: '¿Archivar este programa?',
+    /** LS444 · Dice cuál programa se archiva. */
+    archivarTitulo: (nombre: string) => `¿Archivar el programa "${nombre}"?`,
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
@@ -3420,7 +3441,7 @@ export const PROGRAMAS_ADMIN = {
     estadoInvalido: 'Ese cambio de estado no se puede hacer.',
     noExiste: 'Ese programa no existe.',
     sinArchivos: 'No llegó ningún archivo.',
-    demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
+    demasiadosArchivos: (tope: number) => `Subí hasta ${contar(tope, 'archivo', 'archivos')} por vez.`,
     pedidoGrande: 'Los archivos pesan demasiado juntos. Subí menos por vez (cada programa, hasta 5 MB).',
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
@@ -3510,8 +3531,8 @@ export const DISTINTIVO_DEL_PLAN = {
   tope: 'tope',
   bloques: (n: number) => (n === 1 ? '1 bloque' : `${n} bloques`),
   cursos: (n: number) => (n === 1 ? '1 curso' : `${n} cursos`),
-  deAlumnos: (usados: number, total: number) => `${usados} de ${total} alumnos`,
-  deCuestionarios: (usados: number, total: number) => `${usados} de ${total} cuestionarios`,
+  deAlumnos: (usados: number, total: number) => `${usados} de ${contar(total, 'alumno', 'alumnos')}`,
+  deCuestionarios: (usados: number, total: number) => `${usados} de ${contar(total, 'cuestionario', 'cuestionarios')}`,
   venceEl: (fecha: string) => `vence el ${fecha}`,
   venceEnDias: (dias: number) => (dias <= 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${dias} días`),
   estadoPago: (plan: string) => plan.toLowerCase().replace('plan ', 'plan '),
@@ -3520,7 +3541,7 @@ export const DISTINTIVO_DEL_PLAN = {
   estadoPrueba: (dias: number) => (dias === 1 ? 'en prueba, queda 1 día' : `en prueba, quedan ${dias} días`),
   gratis: 'plan gratis',
   gratisTitulo: 'Plan gratis',
-  teQuedan: (quedan: number, total: number) => `Te quedan ${quedan} de ${total} cuestionarios (cada 30 días)`,
+  teQuedan: (quedan: number, total: number) => `Te quedan ${quedan} de ${contar(total, 'cuestionario', 'cuestionarios')} (cada 30 días)`,
   estadoVencido: 'el plan venció',
   vencioTitulo: 'Tu plan venció',
   vencioDetalle: 'Tus alumnos solo pueden ver',
@@ -3580,7 +3601,7 @@ export const CRITERIO_DE_VERIFICACION = {
   },
   titulo: 'Criterio de verificación',
   detalle: (activados: number, pagando: number) =>
-    `Meta al 31/1: ${activados} profes activados y ${pagando} pagando, 3 de ellos fuera de tu red (eso lo sabés vos). Hasta entonces, la pauta de MaestrIA queda en $0.`,
+    `Meta al 31/1: ${contar(activados, 'profe activado', 'profes activados')} y ${pagando} pagando, 3 de ellos fuera de tu red (eso lo sabés vos). Hasta entonces, la pauta de MaestrIA queda en $0.`,
   columnas: { docentes: 'Docentes', activados: 'Activados', conTercerAlumno: 'Con 3.er alumno', pagando: 'Pagando' },
   activadoEs: 'Activado: una materia propia y 2 alumnos que practicaron en sus primeros 7 días.',
 } as const
@@ -3680,6 +3701,8 @@ export const MATERIA_DE_EJEMPLO = {
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
   cancelar: 'Cancelar',
+  /** LS444 · El título del diálogo dice qué materia se borra. */
+  borrarDialogo: { titulo: (materia: string) => `¿Borrar la materia de ejemplo "${materia}"?` },
   /** LS336 · El borrado falló en el servidor: la confirmación sigue abierta. */
   noSeBorro: 'No se pudo borrar el ejemplo. Probá de nuevo.',
 } as const
@@ -3697,7 +3720,7 @@ export const REFERIDOS = {
   resumen: (registrados: number, pagaron: number, dias: number) =>
     registrados === 0
       ? 'Todavía nadie se registró con tu link.'
-      : `${registrados === 1 ? '1 docente se registró' : `${registrados} docentes se registraron`} con tu link; ${pagaron === 1 ? '1 pagó' : `${pagaron} pagaron`}. Ganaste ${dias} días.`,
+      : `${registrados === 1 ? '1 docente se registró' : `${registrados} docentes se registraron`} con tu link; ${pagaron === 1 ? '1 pagó' : `${pagaron} pagaron`}. Ganaste ${contar(dias, 'día', 'días')}.`,
   aviso: {
     titulo: 'Te sumamos 30 días',
     detalle: 'Un docente que se registró con tu link pagó su plan.',
@@ -3808,20 +3831,20 @@ export const PORTADA = {
  * Prohibido acá (tests): «30 días», «revisando», «IA que corrige todo».
  */
 export const PROFES = {
-  titulo: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos.`,
+  titulo: (cupoGratis: number) => `Empezá gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}.`,
   bajada: 'Nada le llega a tu alumno sin tu OK.',
   puntos: [
     'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
     'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
     'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
   ],
-  empezar: (cupoGratis: number) => `Empezar gratis con ${cupoGratis} alumnos`,
+  empezar: (cupoGratis: number) => `Empezar gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
   verPrecios: 'Ver precios',
   /** El ancla, chica y abajo. Con el precio del bloque si está cargado; sin la variable, sin número. */
   ancla: (monto: string | null, cupoGratis: number, alumnosPorBloque: number) =>
     monto
-      ? `¿Más de ${cupoGratis} alumnos? ${monto} por mes, para ${alumnosPorBloque}. Menos que una clase.`
-      : `¿Más de ${cupoGratis} alumnos? Menos que una clase por mes, para ${alumnosPorBloque}.`,
+      ? `¿Más de ${contar(cupoGratis, 'alumno', 'alumnos')}? ${monto} por mes, para ${alumnosPorBloque}. Menos que una clase.`
+      : `¿Más de ${contar(cupoGratis, 'alumno', 'alumnos')}? Menos que una clase por mes, para ${alumnosPorBloque}.`,
   video: 'Mirá cómo funciona',
   datosDeEjemplo: 'Alumnos ficticios, de una materia de ejemplo.',
   videoDetalle: '30 segundos: generar, revisar, mandar y ver en vivo.',
@@ -3869,7 +3892,7 @@ export const PROFES = {
 export const COMPARTIR = {
   lema: 'Tareas y práctica para cualquier materia',
   profes: {
-    titular: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos`,
+    titular: (cupoGratis: number) => `Empezá gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
     bajada: 'Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK.',
   },
   precios: {
@@ -3900,7 +3923,7 @@ export const BANCO = {
   todas: 'Todas',
   filtros: { materia: 'Materia', unidad: 'Unidad', tema: 'Tema', tipo: 'Tipo', valoracion: 'Valoración' },
   valoraciones: { arriba: 'Con pulgar arriba', abajo: 'Con pulgar abajo', sin: 'Sin valorar' },
-  resultados: (n: number, total: number) => (n === total ? (n === 1 ? '1 pregunta' : `${n} preguntas`) : `${n} de ${total} preguntas`),
+  resultados: (n: number, total: number) => (n === total ? (n === 1 ? '1 pregunta' : `${n} preguntas`) : `${n} de ${contar(total, 'pregunta', 'preguntas')}`),
   vacio: {
     titulo: 'No hay preguntas con esos filtros',
     detalle: 'Probá con otra búsqueda o sacá algún filtro para volver a ver todo el banco.',
@@ -3935,16 +3958,16 @@ export const BANCO = {
   materiaIr: 'Armar la tarea',
   materiaCancelar: 'Cancelar',
   /** BO5 · Armar, al llegar del Banco. */
-  llegaron: (n: number) => `Cargamos ${n} preguntas de tu banco. Podés generar más o mandarlas así.`,
+  llegaron: (n: number) => `Cargamos ${contar(n, 'pregunta', 'preguntas')} de tu banco. Podés generar más o mandarlas así.`,
   /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
   cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
   faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
   /** La URL traía más preguntas de las que lleva una tarea. */
-  llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${pedidas} preguntas y una tarea lleva hasta ${tope}: cargamos las primeras ${tope}.`,
+  llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${contar(pedidas, 'pregunta', 'preguntas')} y una tarea lleva hasta ${tope}: cargamos ${tope === 1 ? 'la primera' : `las primeras ${tope}`}.`,
   reintentarCarga: 'Reintentar',
   /** BO5b · El Banco: no se puede elegir más de lo que lleva una tarea. */
-  tope: (n: number) => `Una tarea lleva hasta ${n} preguntas. Sacá alguna para elegir otra.`,
-  llegaronMenos: (n: number, de: number) => `Cargamos ${n} de las ${de} preguntas que elegiste: las otras ya no están en tu banco.`,
+  tope: (n: number) => `Una tarea lleva hasta ${contar(n, 'pregunta', 'preguntas')}. Sacá alguna para elegir otra.`,
+  llegaronMenos: (n: number, de: number) => `Cargamos ${n} de ${de === 1 ? 'la pregunta' : `las ${de} preguntas`} que elegiste: las otras ya no están en tu banco.`,
   noLlegaron: 'No pudimos traer las preguntas de tu banco. Volvé al Banco y probá de nuevo.',
 } as const
 
@@ -3966,6 +3989,11 @@ export const BANCO_GUARDADAS = {
   borrarAria: (texto: string) => `Sacar del banco: ${texto.slice(0, 60)}`,
   confirmarBorrar: 'Sí, sacarla',
   noBorrar: 'No, dejarla',
+  /** LS444 · Sacar del banco: dice cuál pregunta. */
+  confirmarDialogo: {
+    titulo: (texto: string) => `¿Sacar del banco "${texto}"?`,
+    detalle: 'La pregunta deja de estar en tu banco. Las tareas que ya la usan no cambian. No se puede deshacer.',
+  },
   borrada: 'Pregunta sacada del banco.',
   editarTitulo: 'Editar la pregunta guardada',
   editarAviso: 'Cambia solo la copia de tu banco. Las tareas que ya armaste o mandaste con esta pregunta quedan como están.',
@@ -4017,7 +4045,7 @@ export const IMPORTAR_MOODLE = {
   /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
   archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
   /** LS273b: una tarea lleva hasta `max` preguntas (el servidor también lo frena). */
-  demasiadas: (n: number, max: number) => `Tu archivo trae ${n} preguntas; una tarea lleva hasta ${max}.`,
+  demasiadas: (n: number, max: number) => `Tu archivo trae ${contar(n, 'pregunta', 'preguntas')}; una tarea lleva hasta ${max}.`,
   titulo: 'Importar preguntas de Moodle',
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
@@ -4067,7 +4095,7 @@ export const IMPORTAR_MOODLE = {
     listo: (guardadas: number, yaEstaban: number) =>
       `Listo: ${guardadas === 1 ? 'se guardó 1 pregunta' : `se guardaron ${guardadas} preguntas`} en tu banco${yaEstaban ? ` (${yaEstaban === 1 ? '1 ya estaba' : `${yaEstaban} ya estaban`})` : ''}.`,
     tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
-    muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
+    muchas: (n: number) => `El archivo tiene más de ${contar(n, 'pregunta', 'preguntas')}: importá ${n === 1 ? 'la primera' : `las primeras ${n}`} y después subí el resto.`,
     noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
     sinMateria: 'Elegí la materia a la que van estas preguntas.',
     materiaAjena: 'Esa materia no existe o no es tuya.',
@@ -4125,7 +4153,7 @@ export const EXAMEN_VIEJO = {
   salteadas: {
     sinEnunciado: 'No tiene enunciado.',
     otroTipo: 'Es de un tipo que no se puede traer (unir, completar u ordenar).',
-    sobran: (n: number) => `Se toman las primeras ${n} preguntas de cada examen.`,
+    sobran: (n: number) => `Se ${n === 1 ? 'toma la primera pregunta' : `toman las primeras ${n} preguntas`} de cada examen.`,
   },
   resultado: {
     titulo: 'Listo',
@@ -4369,7 +4397,7 @@ export const SALUD = {
     tasaDeFallas: 'Fallan',
     tasaDeDescarte: 'Descartan los validadores',
     sinDescarte: 'Sin dato (falta la migración 049)',
-    ultimaHora: (fallidas: number, total: number) => `Última hora: ${fallidas} de ${total} fallidas`,
+    ultimaHora: (fallidas: number, total: number) => `Última hora: ${fallidas} de ${total} ${total === 1 ? 'fallida' : 'fallidas'}`,
   },
   ia: {
     titulo: 'Gasto de IA',
@@ -4517,7 +4545,7 @@ export const REPARTO = {
         ? `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}.`
         : `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}. Te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes.`,
     noEntran: (n: number, quedan: number) =>
-      `Para esta propuesta hacen falta ${n} cuestionarios y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos hasta que entren, o esperá al próximo mes.`,
+      `Para esta propuesta ${n === 1 ? 'hace falta 1 cuestionario' : `hacen falta ${n} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos hasta que entren, o esperá al próximo mes.`,
   },
   confirmar: (practicas: number) => (practicas === 1 ? 'Armar la práctica' : `Armar las ${practicas} prácticas`),
   armando: (hechas: number, total: number) => `Armando la práctica ${hechas + 1} de ${total}…`,
@@ -4560,7 +4588,7 @@ export const REPARTO = {
     sinActualizar: 'Todavía no se puede mandar la práctica por alumno. Probá más tarde.',
     sinPracticas: 'No hay ninguna práctica para armar con esos alumnos.',
     noEntran: (necesarios: number, quedan: number) =>
-      `Hacen falta ${necesarios} cuestionarios y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes. No mandamos prácticas a medias: destildá alumnos o esperá al próximo mes.`,
+      `${necesarios === 1 ? 'Hace falta 1 cuestionario' : `Hacen falta ${necesarios} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes. No mandamos prácticas a medias: destildá alumnos o esperá al próximo mes.`,
     noCorresponde: 'Esa práctica no corresponde al temario de la materia.',
     noEsTuya: 'Esa práctica no es tuya.',
     sinGenerar: 'Esa práctica todavía no se armó.',
@@ -4682,8 +4710,8 @@ export const MAILS_DOCENTE = {
         practicaron <= 0
           ? 'Esta semana nadie practicó'
           : practicaron === 1
-            ? `Esta semana practicó 1 de tus ${alumnos} alumnos`
-            : `Esta semana practicaron ${practicaron} de tus ${alumnos} alumnos`,
+            ? `Esta semana practicó 1 de tus ${contar(alumnos, 'alumno', 'alumnos')}`
+            : `Esta semana practicaron ${practicaron} de tus ${contar(alumnos, 'alumno', 'alumnos')}`,
       asuntoSinActividad: 'Esta semana nadie practicó',
       preheader: 'Cómo le fue a tu grupo esta semana.',
       sinActividad: [
@@ -4765,7 +4793,7 @@ export const PRACTICA_TEMAS = {
     detalle:
       'Temas que abrís para que practiquen sin nota. Practican las veces que quieran, con preguntas nuevas cada vez. Los invitados pueden hacer hasta 3 por día.',
     todos: (temas: number) => (temas === 1 ? 'Abriste el único tema del temario para practicar.' : `Abriste todo el temario para practicar (${temas} temas).`),
-    algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${total} temas para practicar.`,
+    algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${contar(total, 'tema', 'temas')} para practicar.`,
     marcarUnidad: (nombre: string) => `Todos los temas de ${nombre}`,
     todoElTemario: 'Todo el temario',
     /** AQ2 · Al lado de cada tema, en la pestaña «Práctica» del grupo. */
@@ -4883,7 +4911,37 @@ export const ERRORES_API = {
   usuarioNoEncontrado: 'No encontramos tu usuario.',
 } as const
 
+/**
+ * LS449 · Los avisos (toast) que siguen a una acción que salió bien. Cortos, en voseo, con el nombre cuando sirve.
+ * Una acción, un aviso: si la pantalla ya anuncia lo mismo en una región viva o en una línea, no se suma un toast.
+ * Los que ya vivían en su propio bloque (materia guardada, valoración, sugerencia aplicada, etc.) se quedan ahí.
+ */
+export const AVISOS_DE_EXITO = {
+  /** Moodle, desde el panel de tareas, el diálogo de compartir y el de mandar una tarea al grupo. */
+  exportacion: {
+    titulo: 'Exportación lista',
+    archivo: (archivo: string) => `Se descargó ${archivo}`,
+  },
+  /** Unirse a un grupo con el código: el nombre del grupo, sin «Listo» aparte. */
+  unirseAlGrupo: (grupo: string) => `Ya estás en ${grupo}.`,
+  /** Guardar una tarea que se revisa. */
+  tareaGuardada: {
+    titulo: 'Cuestionario guardado',
+    detalle: (preguntas: number) => `${contar(preguntas, 'pregunta', 'preguntas')}.`,
+  },
+  /** Tenía intentos rendidos: se guarda una copia y las tareas ya mandadas pasan a la versión nueva. */
+  tareaGuardadaComoCopia: {
+    titulo: 'Guardado como copia',
+    detalle: (tareasMandadas: number) =>
+      tareasMandadas === 0
+        ? 'El original quedó intacto, con los intentos ya rendidos.'
+        : `El original quedó intacto, con los intentos ya rendidos. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+  },
+} as const
+
 export const ERRORES = {
+  /** Título del aviso cuando falla una exportación (LS430: «No pudimos…»). */
+  exportar: 'No pudimos exportar',
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
   generico: ERRORES_GENERICO,
   subirArchivo: 'No pudimos subir el archivo. Probá de nuevo o con otro archivo.',
@@ -4908,6 +4966,8 @@ export const ERRORES = {
   /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
   borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
   borrarCuestionario: { titulo: 'No pudimos borrar el cuestionario', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  /** LS444 · Al terminar de borrar se avisa con el nombre (el aviso se lee en voz alta). */
+  borrada: { materia: (nombre: string) => `Listo, borraste la materia ${nombre}.`, tarea: (nombre: string) => `Listo, borraste la tarea ${nombre}.` },
   /** LS401 · Borrar algo que ya no existe (otra pestaña, otro dispositivo): no es un error, es lo que se quería. */
   yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Ese cuestionario ya no estaba' },
   /** LS392 · La segunda lectura de la ficha del alumno (preparación y fecha del examen). */
@@ -4921,6 +4981,9 @@ export const ERRORES = {
  */
 export const CONFIRMAR = {
   revocarInforme: {
+    /** LS444 · Dice de quién es el informe que deja de abrirse. */
+    titulo: (nombre: string) => `¿Dejar de compartir el informe de ${nombre}?`,
+    listo: (nombre: string) => `Listo, dejaste de compartir el informe de ${nombre}.`,
     pregunta: 'Si lo dejás de compartir, la familia ya no va a poder abrir el informe con ese link. Podés armar uno nuevo cuando quieras.',
     si: 'Sí, dejar de compartir',
     no: 'No, dejarlo',
@@ -4939,6 +5002,8 @@ export const CONFIRMAR = {
       'Deja de ver las tareas del grupo y no aparece más en la planilla. Sus respuestas anteriores se conservan, y si vuelve a entrar con el código, vuelve a estar.',
     si: 'Sí, quitarlo del grupo',
     no: 'No quitar',
+    /** LS444 · Aviso al terminar. */
+    listo: (nombre: string) => `Listo, quitaste a ${nombre} del grupo.`,
     fallo: 'No pudimos quitarlo del grupo. Probá de nuevo.',
   },
   quitarInvitacion: {
@@ -4946,6 +5011,8 @@ export const CONFIRMAR = {
     detalle: 'Todavía no entró. El link que le diste deja de funcionar: si quiere entrar, vas a tener que agregarlo de nuevo.',
     si: 'Sí, quitarlo',
     no: 'No quitar',
+    /** LS444 · Aviso al terminar. */
+    listo: (nombre: string) => `Listo, quitaste a ${nombre}.`,
     fallo: 'No pudimos quitarlo. Probá de nuevo.',
   },
   quitarPregunta: {
@@ -5056,7 +5123,7 @@ export const REVISAR_CUESTIONARIO = {
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
   editar: 'Editar',
   rehacer: 'Rehacer',
-  llegaron: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total} preguntas.`,
+  llegaron: (cuantas: number, total: number) => `${cuantas === 1 ? 'Llegó' : 'Llegaron'} ${cuantas} de ${contar(total, 'pregunta', 'preguntas')}.`,
   armandoTodo: 'Armando tu cuestionario…',
   armandoContador: (cuantas: number, total: number) => `Armando tus preguntas… (${cuantas} de ${total})`,
   dejaAbierta: 'Dejá esta pantalla abierta unos segundos',
@@ -5130,7 +5197,7 @@ export const MODO_Y_CANTIDAD = {
   disminuir: 'Una pregunta menos',
   aumentar: 'Una pregunta más',
   atajos: 'Cantidades rápidas',
-  atajo: (n: number) => `${n} preguntas`,
+  atajo: (n: number) => contar(n, 'pregunta', 'preguntas'),
   rango: (min: number, max: number) => `Rango permitido: ${min} a ${max}.`,
   rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
   generar: 'Generar preguntas',
@@ -5179,7 +5246,7 @@ export const COMO_HAGO = {
   error: 'No pudimos buscar la respuesta ahora. Probá de nuevo en un rato.',
   contarloEnReporte: 'Algo no anduvo',
   preguntaVacia: 'Escribí qué querés hacer.',
-  preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
+  preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${contar(max, 'letra', 'letras')}).`,
   soloDocentes: 'El buscador de ayuda es para docentes.',
 } as const
 
@@ -5224,7 +5291,7 @@ export const BUSCADOR_DE_LA_BARRA = {
     ir: 'Ir',
   },
   /** AT6a · Había más alumnos que los que entran en la lista: una fila lleva a todos. */
-  verLosAlumnos: (n: number) => `Ver los ${n} alumnos`,
+  verLosAlumnos: (n: number) => (n === 1 ? 'Ver el alumno' : `Ver los ${n} alumnos`),
   verLosAlumnosDetalle: 'Abre la lista de tus alumnos',
   /** AT6a · El buscador sin nada escrito. */
   probaCon: 'Probá con:',
@@ -5302,7 +5369,7 @@ export const CALENDARIO_DE_EXAMENES = {
   fallo: 'No pudimos leer las fechas. Probá de nuevo.',
   hoy: 'Hoy',
   manana: 'Mañana',
-  faltan: (n: number) => `Faltan ${n} días`,
+  faltan: (n: number) => (n === 1 ? 'Falta 1 día' : `Faltan ${n} días`),
   sinMateria: 'Sin materia',
   vacio: 'Todavía no hay fechas de examen por venir. Cargalas desde la ficha de cada alumno.',
   vista: { etiqueta: 'Cómo verlo', lista: 'Lista', mes: 'Mes' },
@@ -5372,9 +5439,9 @@ export const IMPORTAR_ALUMNOS = {
     faltan: (total: number, faltan: number) => `Para sumar los ${total} te faltan ${faltan} ${faltan === 1 ? 'lugar' : 'lugares'}.`,
     ver: 'Ver cómo sumar más lugares',
     /** LS1 · Frena el tope del curso, no el del plan. */
-    cursoLleno: (n: number) => `Este curso llegó a ${n} alumnos, el máximo del plan Aula.`,
+    cursoLleno: (n: number) => `Este curso llegó a ${contar(n, 'alumno', 'alumnos')}, el máximo del plan Aula.`,
     /** LS1 · Al curso todavía le queda lugar, pero menos que a la lista. */
-    cursoQuedan: (tope: number, libres: number) => `Un curso del plan Aula admite hasta ${tope} alumnos: a este le ${libres === 1 ? 'queda 1 lugar' : `quedan ${libres} lugares`}.`,
+    cursoQuedan: (tope: number, libres: number) => `Un curso del plan Aula admite hasta ${contar(tope, 'alumno', 'alumnos')}: a este le ${libres === 1 ? 'queda 1 lugar' : `quedan ${libres} lugares`}.`,
   },
   sinNombres: 'Todavía no hay nombres para importar.',
   confirmar: (n: number) => (n === 0 ? 'No hay nadie para importar' : n === 1 ? 'Importar 1 alumno' : `Importar ${n} alumnos`),
@@ -5391,7 +5458,7 @@ export const IMPORTAR_ALUMNOS = {
     grupo: 'Ese grupo no es válido.',
     noEsTuyo: 'Ese grupo no es tuyo o ya está cerrado.',
     vacio: 'Mandá al menos un nombre.',
-    tope: (tope: number) => `Importá hasta ${tope} alumnos por vez.`,
+    tope: (tope: number) => `Importá hasta ${contar(tope, 'alumno', 'alumnos')} por vez.`,
     leer: 'No se pudo leer el grupo',
     crear: 'No se pudo importar la lista',
   },
@@ -5540,9 +5607,9 @@ export const INSTITUCION = {
     ocultoAccesible: 'Oculto por privacidad',
     sinTotal: '—',
     // BG4 · Solo cuántos: no cuáles ni por qué, para no delatar al curso chico.
-    ocultosConteo: (ocultos: number, total: number) => `${ocultos} de ${total} datos ocultos`,
+    ocultosConteo: (ocultos: number, total: number) => `${ocultos} de ${total} ${total === 1 ? 'dato oculto' : 'datos ocultos'}`,
     /** BJ8 · Cuántos datos salen en rango (no exactos). */
-    enRangoConteo: (enRango: number, total: number) => `${enRango} de ${total} datos en rango`,
+    enRangoConteo: (enRango: number, total: number) => `${enRango} de ${total} ${total === 1 ? 'dato' : 'datos'} en rango`,
     /** BJ8 · «de 0 a 9», con los dos bordes incluidos. */
     rango: (desde: number, hasta: number | null, conTope = false) =>
       hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
@@ -5557,7 +5624,7 @@ export const INSTITUCION = {
     temasTitulo: 'Temas que más cuestan en toda la institución',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más, aunque su celda esté oculta arriba, y por eso no coincide con la tabla. Solo temas con al menos 5 alumnos.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
-    aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${alumnos} alumnos`,
+    aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
   },
   invitar: {
     titulo: 'Invitar a un docente',
@@ -5584,6 +5651,14 @@ export const INSTITUCION = {
       vencida: 'Vencida',
       revocar: 'Revocar',
       revocando: 'Revocando…',
+      /** LS444 · Revocar pide confirmación y avisa al terminar. */
+      revocarDialogo: {
+        titulo: (creada: string) => `¿Revocar la invitación creada el ${creada}?`,
+        detalle: 'El link deja de funcionar: si alguien todavía lo quiere usar, vas a tener que invitarlo de nuevo.',
+        si: 'Sí, revocarla',
+        no: 'No revocar',
+        listo: 'Listo, revocaste la invitación.',
+      },
       error: 'No pudimos revocarla. Probá de nuevo en un rato.',
     },
     docentes: {
@@ -5718,6 +5793,11 @@ export const EMBUDO_HITOS = {
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
       confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
+      /** LS444 · Diálogo de confirmación: dice qué gasto se quita. */
+      confirmarDialogo: {
+        titulo: (canal: string, semana: string) => `¿Quitar el gasto de ${canal}, semana del ${semana}?`,
+        detalle: 'Deja de contar en el costo por alta. Si te equivocaste, lo cargás de nuevo.',
+      },
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',
@@ -5742,8 +5822,8 @@ export const RESUMEN_LUNES = {
     practicaron <= 0
       ? 'Esta semana nadie practicó'
       : practicaron === 1
-        ? `Esta semana practicó 1 de tus ${total} alumnos`
-        : `Esta semana practicaron ${practicaron} de tus ${total} alumnos`,
+        ? `Esta semana practicó 1 de tus ${contar(total, 'alumno', 'alumnos')}`
+        : `Esta semana practicaron ${practicaron} de tus ${contar(total, 'alumno', 'alumnos')}`,
   asuntoCursos: 'Cómo les fue a tus cursos esta semana',
   /** El titular cuando ningún alumno practicó. */
   nadiePractico: 'Esta semana nadie practicó todavía.',
@@ -6225,20 +6305,33 @@ export const ETIQUETAS_ACCESIBLES = {
   cerrarAviso: 'Cerrar aviso',
 } as const
 
+/** LS413: el contador «N de M» bajo un campo con tope (components/sistema/contador-de-caracteres.tsx). */
+export const CONTADOR_DE_CARACTERES = {
+  visible: (largo: number, max: number) => `${largo} de ${max}`,
+  cerca: (max: number) => `Te estás acercando al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
+  alTope: (max: number) => `Llegaste al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
+} as const
+
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */
 export const TEXTO_DE_CAMPO = {
   controles: 'Ese texto tiene caracteres que no se pueden guardar. Escribilo de nuevo.',
-  largo: (max: number) => `Puede tener hasta ${max} caracteres.`,
+  largo: (max: number) => `Puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
   vacio: 'Este campo no puede quedar vacío.',
   tipo: 'Ese campo tiene que ser un texto.',
 } as const
 
 /** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
 export const TOPES_DOCENTE_TEXTOS = {
-  preguntas: (max: number) => `Un cuestionario lleva hasta ${max} preguntas.`,
-  titulo: (max: number) => `El título puede tener hasta ${max} caracteres.`,
-  temas: (max: number) => `Elegí hasta ${max} temas.`,
-  nombreDeMateria: (max: number) => `El nombre de la materia puede tener hasta ${max} caracteres.`,
-  unidades: (max: number) => `Una materia lleva hasta ${max} unidades.`,
+  preguntas: (max: number) => `Un cuestionario lleva hasta ${contar(max, 'pregunta', 'preguntas')}.`,
+  titulo: (max: number) => `El título puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
+  temas: (max: number) => `Elegí hasta ${contar(max, 'tema', 'temas')}.`,
+  nombreDeMateria: (max: number) => `El nombre de la materia puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
+  unidades: (max: number) => `Una materia lleva hasta ${contar(max, 'unidad', 'unidades')}.`,
   peso: 'Lo que querés guardar pesa demasiado. Probá con menos contenido.',
 } as const
+
+/** LS450 · Los enlaces que abren otra pestaña lo dicen (lector de pantalla), y a dónde van cuando el texto no alcanza. */
+export const ENLACE_EXTERNO = {
+  aviso: 'se abre en otra pestaña',
+  conDestino: (destino: string) => `${destino}, se abre en otra pestaña`,
+}

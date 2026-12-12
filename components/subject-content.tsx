@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
@@ -117,6 +117,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
   // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
   const refDeLaBarra = useBarraDeAccion()
+  const arrancando = useRef(false)
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -380,13 +381,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       return
     }
 
-    setShowModeDialog(false)
+    // LS454: un solo arranque por vez, aunque el segundo clic llegue antes de que el diálogo se cierre.
+    if (arrancando.current) return
+    arrancando.current = true
+    try {
+      setShowModeDialog(false)
 
-    if (esDocente) {
-      empezarRevision(mode, parsedQuestionCount)
-      return
+      if (esDocente) {
+        empezarRevision(mode, parsedQuestionCount)
+        return
+      }
+      await realizarAhora(mode, parsedQuestionCount)
+    } finally {
+      arrancando.current = false
     }
-    await realizarAhora(mode, parsedQuestionCount)
   }
 
   /**
@@ -498,7 +506,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     try {
       setIsExportingMoodle(true)
       const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
-      toast({ title: 'Exportación lista', description: `Se descargó ${fileName}` })
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
       setShowShareDialog(false)
     } catch (error) {
       toast({

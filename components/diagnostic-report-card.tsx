@@ -211,7 +211,7 @@ export function DiagnosticReportView({
 
           {report.unattributedAnswers > 0 && (
             <p className="nota text-texto-suave leading-relaxed">
-              Otras {report.unattributedAnswers} respuestas tuyas fueron de cuestionarios que
+              {report.unattributedAnswers === 1 ? 'Otra respuesta tuya fue' : `Otras ${report.unattributedAnswers} respuestas tuyas fueron`} de cuestionarios que
               mezclaban temas de varias unidades, así que no se pueden asignar a una sola y
               quedaron fuera de este corte.
             </p>

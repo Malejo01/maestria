@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { demoEnCurso } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -145,31 +146,27 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
           transition={{ duration: reducir ? 0 : 0.18 }}
         >
           <p className="cuerpo-s text-texto">{T.activo(ejemplo.materia)}</p>
-          {!confirmando && !demoAMedias && acciones}
-          {confirmando ? (
-            <div className="space-y-2">
-              <p className="cuerpo-s text-texto">{T.confirmar}</p>
-              {falloAlBorrar && (
-                <p className="cuerpo-s text-flojo" role="alert">
-                  {T.noSeBorro}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Boton onClick={borrar} disabled={borrando}>
-                  {borrando ? T.borrando : T.borrar}
-                </Boton>
-                <Boton variante="secundario" onClick={() => setConfirmando(false)} disabled={borrando}>
-                  {T.cancelar}
-                </Boton>
-              </div>
-            </div>
-          ) : demoAMedias ? null : (
+          {!demoAMedias && acciones}
+          {demoAMedias ? null : (
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" onClick={() => setConfirmando(true)}>
                 {T.borrar}
               </Boton>
             </div>
           )}
+          {/* LS444 · Borrar el ejemplo no se deshace: pide confirmación con el nombre y el foco empieza en «Cancelar». */}
+          <ConfirmarAccion
+            abierto={confirmando}
+            titulo={T.borrarDialogo.titulo(ejemplo.materia)}
+            detalle={T.confirmar}
+            textoConfirmar={T.borrar}
+            textoCancelar={T.cancelar}
+            textoOcupado={T.borrando}
+            ocupado={borrando}
+            error={falloAlBorrar ? T.noSeBorro : null}
+            alCancelar={() => setConfirmando(false)}
+            alConfirmar={() => void borrar()}
+          />
         </motion.section>
       )}
     </AnimatePresence>

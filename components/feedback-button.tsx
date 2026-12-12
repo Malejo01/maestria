@@ -329,13 +329,14 @@ export function FeedbackButton() {
             transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
             id={panelId}
             role="dialog"
-            aria-label={REPORTAR.abrir}
+            aria-labelledby={`${panelId}-titulo`}
+            aria-describedby={`${panelId}-detalle`}
             className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-lg border border-borde bg-superficie-tarjeta"
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
               <div>
-                <h2 className="cuerpo-s font-bold text-texto">Reportar un problema</h2>
-                <p className="nota text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
+                <h2 id={`${panelId}-titulo`} className="cuerpo-s font-bold text-texto">Reportar un problema</h2>
+                <p id={`${panelId}-detalle`} className="nota text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
               </div>
               <button
                 type="button"
@@ -373,7 +374,7 @@ export function FeedbackButton() {
                     {REPORTAR.sobreLaPregunta(context.questionIndex + 1, context.quizTitle)}
                   </p>
                 )}
-                <Textarea
+                <Textarea autoComplete="off"
                   ref={textareaRef}
                   id={idDelCampo}
                   value={description}

@@ -65,11 +65,18 @@ export function PanelTemario({
             <div
               key={unit.id}
               className={`flex flex-col gap-2 rounded-lg border-2 p-3 transition-colors ${isActive ? 'border-accion bg-accion-tenue' : 'border-borde'}`}
-              onClick={() => onActivar(unit.id)}
+              // LS447: elegir la unidad donde caen los temas no depende del mouse: al entrar con el foco a cualquiera de sus campos (Tab) también se activa.
+              // El toque en un lugar libre de la tarjeta sigue sirviendo, pero no a costa de los botones (mover, borrar), que no cambian la unidad activa.
+              onFocusCapture={(event) => {
+                if (!(event.target as HTMLElement).closest('button')) onActivar(unit.id)
+              }}
+              onPointerDown={(event) => {
+                if (!(event.target as HTMLElement).closest('button')) onActivar(unit.id)
+              }}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="cuerpo-s w-5 shrink-0 font-semibold text-texto-suave">{unitIndex + 1}.</span>
-                <Campo
+                <Campo autoComplete="off"
                   id={`wizard-unidad-${unit.id}`}
                   etiqueta={T.nombreUnidad}
                   ocultarEtiqueta
@@ -139,10 +146,11 @@ export function PanelTemario({
               </ul>
 
               <div className="flex items-center gap-2 pl-7">
-                <Campo
+                <Campo autoComplete="off"
                   id={`wizard-tema-${unit.id}`}
                   etiqueta={T.escribirTema}
                   ocultarEtiqueta
+                  enterKeyHint="done"
                   placeholder={T.escribirTema}
                   value={customTopicDraft[unit.id] ?? ''}
                   onChange={(event) => onBorrador(unit.id, event.target.value)}

@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { lugaresDelDocente, lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarModalidad, usaCursos } from '@/lib/modalidad'
 import { avisarMuroAlDocente } from '@/lib/avisos-guardados-server'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import {
   alumnosMaximosPorCurso,
   cuestionariosDelMes,
@@ -491,7 +492,7 @@ export async function marcarFundadora(params: {
   ahora?: Date
 }): Promise<boolean | 'sin_migracion'> {
   const ahora = params.ahora ?? new Date()
-  const fecha = ahora.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+  const fecha = fechaCompletaAR(ahora)
   const linea = `${fecha} · ${params.marcadoPor} ${params.fundadora ? 'la marcó como docente fundadora' : 'le sacó la marca de fundadora'}`
   try {
     const filas = (await sql`
@@ -522,7 +523,7 @@ export function lineaDeAcreditacion(params: {
   tipo?: TipoDePlan
   cursos?: number
 }): string {
-  const fecha = (d: Date) => d.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+  const fecha = (d: Date) => fechaCompletaAR(d)
   const nota = params.nota.replace(/\s+/g, ' ').trim()
   const que =
     params.tipo === 'aula'
@@ -539,20 +540,10 @@ export function lineaDeAcreditacion(params: {
  * (no suma: un alumno en dos grupos es un lugar, y con el plan vencido sus
  * alumnos actuales siguen respondiendo), y quien viene a ocupar una invitación
  * de ese grupo con su nombre (el docente ya lo sumó).
- */
-export async function grupoTieneLugarPara(params: {
-  teacherId: string
-  classroomId: number
-  userId: string | null
-  nombre: string
-}): Promise<boolean> {
-  return (await motivoSinLugarEnElGrupo(params)) === null
-}
-
-/**
- * Lo mismo, con el motivo: null si entra; 'curso_completo' (B1: el curso del
- * Aula o del gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar'
- * (el cupo de siempre).
+ *
+ * Devuelve null si entra; 'curso_completo' (B1: el curso del Aula o del
+ * gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar' (el cupo de
+ * siempre).
  */
 export async function motivoSinLugarEnElGrupo(params: {
   teacherId: string

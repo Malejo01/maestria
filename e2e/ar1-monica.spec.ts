@@ -87,7 +87,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     const ejemplo = page.locator('[data-materia-de-ejemplo]')
     await expect(ejemplo).toBeVisible({ timeout: 30_000 })
     await ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }).click()
-    await ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
     await expect(ejemplo).toHaveCount(0, { timeout: 60_000 })
 
     // ── 2 · Su materia ───────────────────────────────────────────────────────

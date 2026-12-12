@@ -1,3 +1,5 @@
+import { conTope, topeDeTiempoParaRuta } from '@/lib/tope-de-red'
+
 /**
  * BJ5: el aviso global de «Tu sesión venció». Quien detecta el 401
  * `sesion_vencida` (pedirJson) dispara este evento en `window`; el componente
@@ -122,10 +124,14 @@ export function instalarAvisoDeSesionVencida(): void {
     // escritura pudo ser atendida por el servidor antes de que ésta se aplicara, así que tampoco vale para después.
     const escribe = esEscrituraPropia(entrada, init)
     if (escribe) avisarEscritura()
+    // LS442: todo pedido a la propia API tiene tope de tiempo (lib/tope-de-red.ts): sin respuesta, falla con «No pudimos conectarnos…».
+    const rutaDelPedido = typeof entrada === 'string' || entrada instanceof URL ? rutaPropia(entrada) : null
+    const conReloj = rutaDelPedido && rutaDelPedido.startsWith('/api/') && !esDeAuth(rutaDelPedido) ? conTope(init, topeDeTiempoParaRuta(rutaDelPedido)) : null
     let res: Response
     try {
-      res = await original(entrada, init)
+      res = await original(entrada, conReloj ? conReloj.init : init)
     } finally {
+      conReloj?.terminoElPedido()
       if (escribe) avisarEscritura()
     }
     try {

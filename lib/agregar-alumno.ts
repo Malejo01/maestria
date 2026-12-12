@@ -1,7 +1,7 @@
 import type { Nivel } from '@/lib/types'
 import { canonicalGrado, extractGradoNumber, GRADOS_POR_NIVEL } from '@/lib/grado'
 import { esFechaDeExamenRazonable, esFechaValida, LARGO_MAXIMO_OTRO, leerPreparacion, type Preparacion } from '@/lib/preparacion'
-import { leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
+import { LARGO_MAXIMO_NOMBRE_DE_MATERIA, leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
 import { AGREGAR_ALUMNO, FICHA_PREPARACION } from '@/lib/textos'
 import { tieneControles } from '@/lib/texto-de-campo'
 
@@ -99,6 +99,8 @@ export function validarAlta(
       ? (GRADOS_POR_NIVEL[nivelValido] as readonly string[]).includes(canonicalGrado(form.grado ?? ''))
       : Boolean(form.grado?.trim())
     if (!eleccion.nombre?.trim() || tieneControles(eleccion.nombre.trim())) errores.materia = E.materiaNombre
+    // LS413: más largo que el tope se avisa; antes `leerMateriaPendiente` lo cortaba sin decirlo.
+    else if (eleccion.nombre.trim().replace(/\s+/g, ' ').length > LARGO_MAXIMO_NOMBRE_DE_MATERIA) errores.materia = E.materiaNombreLargo(LARGO_MAXIMO_NOMBRE_DE_MATERIA)
     if (!nivelValido) errores.nivel = E.nivel
     if (!gradoValido) errores.grado = E.grado
     const leida = leerMateriaPendiente({ nombre: eleccion.nombre, nivel: form.nivel, grado: form.grado })

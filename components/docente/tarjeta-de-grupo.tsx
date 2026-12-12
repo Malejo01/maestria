@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type MouseEvent } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -20,20 +20,14 @@ export interface DatosDeLaTarjeta {
   assignment_count: number
 }
 
-/** ¿El clic fue sobre algo que hace otra cosa (un botón, un link, un campo)? */
-function esUnControl(evento: MouseEvent): boolean {
-  const objetivo = evento.target as HTMLElement | null
-  return Boolean(objetivo?.closest('button, a, input, select, textarea, [role="menuitem"]'))
-}
-
 /**
  * M3: en *Mis grupos*, la tarjeta entera abre la página del grupo.
  *
  * Con UN clic, no doble: en la web el doble clic no se descubre, en el celular
  * no existe y rompe la navegación con teclado. El nombre es un link de verdad
- * (Tab llega, Enter abre, se puede abrir en otra pestaña); el resto de la
- * tarjeta navega con el clic. Copiar link y Cerrar grupo hacen lo suyo sin
- * abrir la página: detienen la propagación. El foco visible se dibuja sobre
+ * (Tab llega, Enter abre, se puede abrir en otra pestaña) y su área se extiende a la
+ * tarjeta entera (LS447: `after:absolute after:inset-0`, sin `onClick` en el contenedor). Copiar link y Cerrar grupo quedan por encima del área extendida (`z-10`) y hacen lo suyo sin
+ * abrir la página. El foco visible se dibuja sobre
  * la tarjeta entera, no sólo sobre el nombre.
  */
 export function TarjetaDeGrupo({
@@ -59,7 +53,7 @@ export function TarjetaDeGrupo({
   const link = typeof window === 'undefined' ? `/aula/${grupo.join_code}` : `${window.location.origin}/aula/${grupo.join_code}`
 
   const filaDelLink = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative z-10 flex flex-wrap items-center gap-2">
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
@@ -83,12 +77,7 @@ export function TarjetaDeGrupo({
   return (
     <li
       data-testid={`tarjeta-grupo-${grupo.id}`}
-      onClick={(evento) => {
-        // Seleccionar el link con el mouse para copiarlo a mano no es abrir.
-        const seleccion = typeof window === 'undefined' ? '' : (window.getSelection?.()?.toString() ?? '')
-        if (!esUnControl(evento) && !seleccion) router.push(ruta)
-      }}
-      className="cursor-pointer rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
+      className="relative cursor-pointer rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
     >
       {particular ? (
         // El particular no «tiene un grupo»: tiene un link por materia. Sin nombre de grupo repetido
@@ -98,7 +87,7 @@ export function TarjetaDeGrupo({
           <h2 className="titulo-m text-texto">
             <a
               href={ruta}
-              className="enlace-del-grupo inline-flex items-center gap-1 outline-none hover:underline"
+              className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
               onClick={(evento) => {
                 if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0) return
                 evento.preventDefault()
@@ -123,7 +112,7 @@ export function TarjetaDeGrupo({
             <a
               href={ruta}
               aria-label={T.abrir(grupo.name)}
-              className="enlace-del-grupo inline-flex items-center gap-1 outline-none hover:underline"
+              className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
               onClick={(evento) => {
                 // Un clic común navega por el router (sin recargar); con Ctrl,
                 // Cmd o el botón del medio, el navegador abre otra pestaña.
@@ -139,7 +128,7 @@ export function TarjetaDeGrupo({
           </h2>
           <p className="nota mt-1 text-texto-suave">{T.resumen(grupo.join_code, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="relative z-10 flex shrink-0 flex-wrap gap-2">
           <Boton
             variante="secundario"
             disabled={ocupado}

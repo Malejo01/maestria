@@ -8,8 +8,8 @@
 export const ZONA_AR = 'America/Argentina/Buenos_Aires'
 
 /** «7/12»: día y mes, en hora de Argentina. */
-export function fechaCortaAR(fecha: Date | string): string {
-  return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: ZONA_AR })
+export function fechaCortaAR(fecha: Date | string, zona: string = ZONA_AR): string {
+  return new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: zona })
 }
 
 const PARTES = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_AR, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -56,4 +56,75 @@ export function fechaDeDiaAR(ymd: string): string {
 /** LS335 · «8 de diciembre», desde un día AAAA-MM-DD. */
 export function fechaLargaDeDiaAR(ymd: string): string {
   return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: ZONA_AR })
+}
+
+// LS441 · Todo lo que muestra una fecha o una hora pasa por este módulo (lo exige `tests/fechas-en-un-solo-lugar.test.ts`):
+// con `es-AR` y la zona de Argentina fijas, el servidor (UTC) y el navegador dicen lo mismo y no hay desajuste al hidratar.
+
+const CON_CERO = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: '2-digit', month: '2-digit' })
+
+/** «07/12»: día y mes con dos cifras, en hora de Argentina; vacío si la fecha no es válida. */
+export function fechaCortaConCeroAR(fecha: Date | string): string {
+  const f = new Date(fecha)
+  if (Number.isNaN(f.getTime())) return ''
+  // Por partes y con relleno a mano: el ICU de algunos entornos da «30/9» con '2-digit'.
+  const partes = CON_CERO.formatToParts(f)
+  const parte = (tipo: string) => (partes.find((p) => p.type === tipo)?.value ?? '').padStart(2, '0')
+  return `${parte('day')}/${parte('month')}`
+}
+
+const CON_CERO_Y_ANIO = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: '2-digit', month: '2-digit', year: 'numeric' })
+
+/** «29/11/2025»: día, mes y año con ceros, en hora de Argentina. */
+export function fechaConCeroYAnioAR(fecha: Date | string): string {
+  return CON_CERO_Y_ANIO.format(new Date(fecha))
+}
+
+const LARGA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'long' })
+const LARGA_CON_ANIO = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'long', year: 'numeric' })
+
+/** «8 de diciembre», en hora de Argentina. */
+export function fechaLargaAR(fecha: Date | string): string {
+  return LARGA.format(new Date(fecha))
+}
+
+/** «8 de diciembre de 2026», en hora de Argentina. */
+export function fechaLargaConAnioAR(fecha: Date | string): string {
+  return LARGA_CON_ANIO.format(new Date(fecha))
+}
+
+const NUMERICA = new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: ZONA_AR })
+
+/** «7/12/26, 23:30»: fecha y hora cortas, la hora en 24 h como en el resto de la app (antes «11:30 p. m.»), en hora de Argentina; vacío si no es válida. */
+export function fechaYHoraNumAR(fecha: Date | string): string {
+  const f = new Date(fecha)
+  return Number.isNaN(f.getTime()) ? '' : NUMERICA.format(f)
+}
+
+/** «14:32»: la hora en 24 h. Hora de Argentina salvo que se pida otra zona (la que manda el navegador en las etiquetas de tareas). */
+export function horaAR(fecha: Date | string, zona: string = ZONA_AR): string {
+  return new Date(fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
+}
+
+/** «2026-12-07»: el día calendario de Argentina como texto. */
+export function diaIsoAR(fecha: Date): string {
+  return PARTES.format(fecha)
+}
+
+/** «7/12/2026», desde un día AAAA-MM-DD (el mediodía de Argentina: ninguna zona cambia el día). */
+export function fechaCompletaDeDiaAR(ymd: string): string {
+  return fechaCompletaAR(`${ymd.slice(0, 10)}T12:00:00-03:00`)
+}
+
+const SEMANA_CORTA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, weekday: 'short' })
+const SEMANA_LARGA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, weekday: 'long' })
+
+/** «jue», desde un día AAAA-MM-DD. */
+export function diaDeSemanaCortoDeDiaAR(ymd: string): string {
+  return SEMANA_CORTA.format(new Date(`${ymd}T12:00:00-03:00`)).replace(/\.$/, '')
+}
+
+/** «jueves», desde un día AAAA-MM-DD. */
+export function diaDeSemanaLargoDeDiaAR(ymd: string): string {
+  return SEMANA_LARGA.format(new Date(`${ymd}T12:00:00-03:00`))
 }

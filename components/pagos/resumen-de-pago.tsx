@@ -4,15 +4,14 @@ import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
-import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { CARGANDO, PAGAR as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
 
@@ -225,10 +224,9 @@ function EnlaceDePago({ href, bloqueado, variante, children }: { href: string; b
   }
   return (
     <Boton asChild variante={variante} className="w-full gap-1.5">
-      <a href={href} target="_blank" rel="noopener noreferrer">
+      <EnlaceExterno href={href}>
         {children}
-        <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-      </a>
+      </EnlaceExterno>
     </Boton>
   )
 }

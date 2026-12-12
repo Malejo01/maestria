@@ -149,7 +149,10 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
     fireEvent.click(disparador())
-    expect(screen.getByRole('dialog', { name: 'Reportar un problema' })).toBeTruthy()
+    const panel = screen.getByRole('dialog', { name: 'Reportar un problema' })
+    // LS451: el nombre sale del título visible y la descripción, del texto de abajo.
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe('Reportar un problema')
+    expect(document.getElementById(panel.getAttribute('aria-describedby')!)?.textContent).toMatch(/Lo leemos a mano/)
     expect(screen.getByLabelText('Descripción del problema')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enviar reporte' })).toBeTruthy()
   })

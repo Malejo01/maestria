@@ -109,3 +109,14 @@ describe('LS404 · limpiarRespuesta sin caracteres de control', () => {
     expect(limpiarRespuesta('\u0000\u0007')).toBe('')
   })
 })
+
+describe('LS413 · correccionConfirmada no corta en silencio una devolución larga', () => {
+  it('más de 600 caracteres en la general o en un criterio: null', () => {
+    expect(correccionConfirmada({ nota: 7, devolucion: 'a'.repeat(601) }, RUBRICA)).toBeNull()
+    expect(correccionConfirmada({ nota: 7, criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(601) }] }, RUBRICA)).toBeNull()
+  })
+  it('la sugerencia de la IA sí se recorta (no la escribió nadie)', () => {
+    const r = sugerenciaValida({ criterios: RUBRICA.map(() => ({ nivel: 'logrado', devolucion: 'a'.repeat(900) })), devolucion: 'b'.repeat(900) }, RUBRICA)!
+    expect(r.devolucion).toHaveLength(600)
+  })
+})

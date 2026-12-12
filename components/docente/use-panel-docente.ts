@@ -5,7 +5,7 @@ import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
@@ -443,7 +443,8 @@ export function usePanelDocente() {
 
       // LS401: un 404 es que ya estaba borrada (otra pestaña, otro dispositivo): se saca de la lista y se cierra el diálogo, con un aviso suave.
       if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.materia })
-      else if (!response.ok) {
+      else if (response.ok) toast({ title: ERRORES.borrada.materia(activeTeacherProgram.subjectName) })
+      else {
         // LS392: antes no pasaba nada y el diálogo quedaba abierto, como si el botón no anduviera.
         toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.borrarMateria.detalle })
         return
@@ -462,7 +463,8 @@ export function usePanelDocente() {
     try {
       const response = await fetch(`/api/teacher/quizzes/${quizId}`, { method: 'DELETE' })
       if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.cuestionario })
-      else if (!response.ok) {
+      else if (response.ok) toast({ title: ERRORES.borrada.tarea(teacherQuizzes.find((q) => q.id === quizId)?.title ?? '') })
+      else {
         toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.borrarCuestionario.detalle })
         return
       }
@@ -490,10 +492,10 @@ export function usePanelDocente() {
     try {
       setExportingQuizId(quiz.id)
       const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
-      toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
     } catch (error) {
       toast({
-        title: 'No pudimos exportar',
+        title: ERRORES.exportar,
         description: textoDelError(error, ERRORES.generico),
       })
     } finally {

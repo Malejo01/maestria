@@ -111,7 +111,7 @@ export function EditarGuardada({
 
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.enunciado}</span>
-          <textarea className={CAMPO} rows={3} maxLength={2000} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} />
+          <textarea autoComplete="off" className={CAMPO} rows={3} maxLength={2000} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} />
         </label>
 
         {conOpciones && (
@@ -130,7 +130,7 @@ export function EditarGuardada({
                 ) : (
                   <input type="radio" name={`${grupo}-correcta`} className="size-5 shrink-0 accent-[var(--accion)]" aria-label={T.esLaCorrecta(i + 1)} checked={unica === i} onChange={() => setUnica(i)} />
                 )}
-                <input className={CAMPO} aria-label={T.opcion(i + 1)} maxLength={500} value={o} onChange={(e) => setOpciones(opciones.map((x, j) => (j === i ? e.target.value : x)))} />
+                <input autoComplete="off" className={CAMPO} aria-label={T.opcion(i + 1)} maxLength={500} value={o} onChange={(e) => setOpciones(opciones.map((x, j) => (j === i ? e.target.value : x)))} />
               </div>
             ))}
           </fieldset>
@@ -153,7 +153,7 @@ export function EditarGuardada({
         {tipo === 'numeric' && (
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{T.respuestaCorrecta}</span>
-            <input className={CAMPO} inputMode="decimal" maxLength={30} aria-invalid={numeroMalo} value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <input autoComplete="off" className={CAMPO} inputMode="decimal" maxLength={30} aria-invalid={numeroMalo} value={numero} onChange={(e) => setNumero(e.target.value)} />
             {numeroMalo && (
               <span className="nota text-flojo" role="alert">
                 {T.numeroInvalido}
@@ -165,7 +165,7 @@ export function EditarGuardada({
         {tipo === 'short_answer' && (
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{T.respuestasAceptadas}</span>
-            <textarea className={CAMPO} rows={3} maxLength={2000} value={aceptadas} onChange={(e) => setAceptadas(e.target.value)} />
+            <textarea autoComplete="off" className={CAMPO} rows={3} maxLength={2000} value={aceptadas} onChange={(e) => setAceptadas(e.target.value)} />
           </label>
         )}
 
@@ -173,7 +173,7 @@ export function EditarGuardada({
 
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.explicacion}</span>
-          <textarea className={CAMPO} rows={2} maxLength={2000} value={explicacion} onChange={(e) => setExplicacion(e.target.value)} />
+          <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={2000} value={explicacion} onChange={(e) => setExplicacion(e.target.value)} />
         </label>
 
         <p className="nota text-flojo" role="alert" hidden={!error}>

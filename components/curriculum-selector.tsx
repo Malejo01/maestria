@@ -33,7 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
+import { CARGANDO, contar, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -852,8 +852,9 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <label htmlFor={idCarrera} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   Nombre de la carrera <span className="text-flojo" aria-hidden="true">*</span>
                 </label>
-                <input
+                <input autoComplete="off"
                   id={idCarrera}
+                  autoCapitalize="words"
                   type="text"
                   value={carrera}
                   aria-required="true"
@@ -868,7 +869,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <label htmlFor={idAnio} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   Año de la carrera
                 </label>
-                <input
+                <input autoComplete="off"
                   id={idAnio}
                   type="text"
                   value={anioCarrera}
@@ -918,7 +919,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 )}
                 {parsedUnits.length > 0 && (
                   <p className="mt-2 nota text-logrado">
-                    ✓ {parsedUnits.length} unidades · {parsedUnits.reduce((s, u) => s + u.topics.length, 0)} temas detectados
+                    ✓ {contar(parsedUnits.length, 'unidad', 'unidades')} · {contar(parsedUnits.reduce((s, u) => s + u.topics.length, 0), 'tema detectado', 'temas detectados')}
                   </p>
                 )}
               </div>
