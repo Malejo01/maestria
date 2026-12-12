@@ -118,7 +118,7 @@ test('1 · entrada y materia de ejemplo', async ({ page }) => {
   await page.goto('/teacher')
   const aviso = page.locator('[data-materia-de-ejemplo]')
   await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
-  await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
   await expect(aviso).toHaveCount(0, { timeout: 30_000 })
 })
 

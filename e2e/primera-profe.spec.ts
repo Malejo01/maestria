@@ -198,7 +198,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await page.goto('/teacher')
     const ejemplo = page.locator('[data-materia-de-ejemplo]')
     await toque(ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }))
-    await toque(ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }))
+    await toque(page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }))  // LS444b: la confirmación es un diálogo
     await expect(ejemplo).toHaveCount(0, { timeout: 30_000 })
 
     // ── 4b · La materia de verdad (la de ejemplo no cuenta para los pasos) ──

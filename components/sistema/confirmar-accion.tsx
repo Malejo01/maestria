@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -52,12 +52,17 @@ export function ConfirmarAccion({
   alCerrarFoco?: (evento: Event) => void
   children?: ReactNode
 }) {
+  // LS444b (revisor): quien la usa suele vaciar lo que se borraba al mismo tiempo que cierra; durante la animación de salida el
+  // título y el detalle quedaban «¿Borrar la tarea ""?». Mientras está cerrada se muestran los últimos que se vieron abierta.
+  const [visto, setVisto] = useState({ titulo, detalle })
+  if (abierto && (visto.titulo !== titulo || visto.detalle !== detalle)) setVisto({ titulo, detalle })
+  const mostrado = abierto ? { titulo, detalle } : visto
   return (
     <AlertDialog open={abierto} onOpenChange={(valor) => !valor && !ocupado && alCancelar()}>
       <AlertDialogContent className="rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-texto">{titulo}</AlertDialogTitle>
-          {detalle ? <AlertDialogDescription className="text-texto-suave">{detalle}</AlertDialogDescription> : null}
+          <AlertDialogTitle className="text-texto">{mostrado.titulo}</AlertDialogTitle>
+          {mostrado.detalle ? <AlertDialogDescription className="text-texto-suave">{mostrado.detalle}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         {children}
         {error ? (

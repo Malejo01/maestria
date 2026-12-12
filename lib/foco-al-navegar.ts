@@ -58,6 +58,11 @@ export function instalarRescateDeFoco(win: Window & typeof globalThis): () => vo
   }
   const revisar = () => {
     pendiente = null
+    // LS444b (revisor): con una capa modal propia abierta, el encabezado de atrás no es lugar para el foco; la capa lo maneja.
+    if (doc.querySelector('[aria-modal="true"]')) {
+      ultimo = null
+      return
+    }
     if (ultimo && !ultimo.isConnected && focoPerdido(doc)) {
       ultimo = null
       focoAlEncabezado(doc)

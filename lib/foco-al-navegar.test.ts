@@ -100,6 +100,19 @@ describe('LS444 · rescate del foco', () => {
       desinstalar()
     })
 
+    it('LS444b · con una capa modal propia abierta no se lleva el foco al encabezado de atrás', async () => {
+      const desinstalar = armar()
+      const capa = document.createElement('div')
+      capa.setAttribute('role', 'dialog')
+      capa.setAttribute('aria-modal', 'true')
+      document.body.appendChild(capa)
+      document.getElementById('a')!.focus()
+      document.getElementById('a')!.closest('li')!.remove()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement?.tagName).not.toBe('H1')
+      desinstalar()
+    })
+
     it('desinstalado, no hace nada', async () => {
       const desinstalar = armar()
       document.getElementById('a')!.focus()
