@@ -100,3 +100,12 @@ describe('tiposSugeridosDelArea', () => {
     expect(tiposSugeridosDelArea(cuantitativa)).toEqual([])
   })
 })
+
+describe('LS404 · limpiarRespuesta sin caracteres de control', () => {
+  it('saca los de control (el nulo, el escape, DEL) y conserva saltos de línea y tabulaciones', () => {
+    expect(limpiarRespuesta('uno\u0000 dos\u001B\u007F\ntres\tcuatro')).toBe('uno dos\ntres\tcuatro')
+  })
+  it('un texto con sólo controles queda vacío', () => {
+    expect(limpiarRespuesta('\u0000\u0007')).toBe('')
+  })
+})

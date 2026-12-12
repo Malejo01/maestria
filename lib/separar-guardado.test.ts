@@ -30,3 +30,13 @@ describe('D2 · separar lo guardado', () => {
     expect(validarPedazos('no es lista')).toBeNull()
   })
 })
+
+describe('LS404 · validarPedazos sin caracteres de control', () => {
+  it('un pedazo con un carácter de control invalida el pedido entero', () => {
+    expect(validarPedazos(['Uno', 'Do\u0000s'])).toBeNull()
+    expect(validarPedazos(['Uno', 'Do\u007Fs'])).toBeNull()
+  })
+  it('los saltos de línea y tabulaciones de un pedazo siguen colapsando a un espacio', () => {
+    expect(validarPedazos(['Uno\ty\ndos', 'Tres'])).toEqual(['Uno y dos', 'Tres'])
+  })
+})

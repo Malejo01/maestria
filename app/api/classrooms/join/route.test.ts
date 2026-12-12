@@ -287,3 +287,27 @@ describe('LS327b · el tope no se pasa con entradas simultáneas', () => {
     expect(guestCount()).toBe(60)
   })
 })
+
+describe('LS404 · el nombre del invitado al entrar', () => {
+  function entrarComo(displayName: unknown) {
+    getViewerMock.mockResolvedValueOnce(null)
+    return POST(new Request('http://localhost/api/classrooms/join', { method: 'POST', body: JSON.stringify({ code: db.joinCode, displayName }) }))
+  }
+
+  it('se guarda sin caracteres de control, con los espacios juntados y con tope de 80', async () => {
+    expect((await entrarComo('  Ana\u0000   Pérez\n\u007FGómez ')).status).toBe(200)
+    expect(db.users[0].name).toBe('Ana Pérez Gómez')
+  })
+
+  it('un nombre que no es texto no se guarda como «[object Object]»: pide el nombre', async () => {
+    const res = await entrarComo({ a: 1 })
+    expect(res.status).toBe(400)
+    expect(db.users).toHaveLength(0)
+  })
+
+  it('un nombre que son sólo caracteres de control cuenta como vacío', async () => {
+    expect((await entrarComo('\u0000\u0007')).status).toBe(400)
+    expect(db.users).toHaveLength(0)
+  })
+})
+

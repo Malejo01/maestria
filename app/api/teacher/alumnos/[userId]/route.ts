@@ -6,7 +6,8 @@ import { captureRouteFailure } from '@/lib/observability'
 import { LARGO_MAXIMO_CONTEXTO, guardarContexto, leerFichaAlumno, quitarAlumno } from '@/lib/alumnos-docente-server'
 import { leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
 import { guardarPreparacion, tieneLa051 } from '@/lib/preparacion-server'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { FICHA_PREPARACION, TEXTO_DE_CAMPO } from '@/lib/textos'
+import { textoSeguro } from '@/lib/texto-de-campo'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,7 +46,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   }
 }
 
-const contextoSchema = z.object({ contexto: z.string().trim().max(LARGO_MAXIMO_CONTEXTO) })
+// LS404: texto recortado, con tope y sin caracteres de control (antes sólo el tope).
+const contextoSchema = z.object({ contexto: textoSeguro({ max: LARGO_MAXIMO_CONTEXTO }) })
 
 /**
  * PATCH /api/teacher/alumnos/[userId] — { classroomId, preparacion: { tipo, otro, fecha } } | { contexto }
@@ -82,7 +84,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
 
     const datos = contextoSchema.safeParse(cuerpo)
     if (!datos.success) {
-      return NextResponse.json({ error: `Hasta ${LARGO_MAXIMO_CONTEXTO} caracteres.` }, { status: 400 })
+      const sinControles = datos.error.issues.some((i) => i.message === TEXTO_DE_CAMPO.controles)
+      return NextResponse.json({ error: sinControles ? TEXTO_DE_CAMPO.controles : `Hasta ${LARGO_MAXIMO_CONTEXTO} caracteres.` }, { status: 400 })
     }
 
     const guardado = await guardarContexto(teacher.id, userId, datos.data.contexto)

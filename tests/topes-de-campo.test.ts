@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest'
+import { readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { leerFuente } from './lib/fuente'
+
+/**
+ * LS404 · Cada `maxLength={N}` de una pantalla tiene su tope del lado del servidor.
+ *
+ * El `maxLength` lo frena el navegador; un pedido armado a mano pasa de largo. Esta guardia recorre `components/` y `app/` y
+ * pide que cada `maxLength` esté en la tabla de abajo, con una de dos cosas:
+ *  - `servidores`: dónde lo impone el servidor (el valor, leído del fuente, tiene que ser el mismo que el de la pantalla, y la
+ *    ruta o la función que lo aplica tiene que seguir nombrándolo), o
+ *  - `fuera`: por qué no hace falta (no se guarda, es un código que se valida a otra medida, es de admin...).
+ * Un `maxLength` nuevo que no esté en la tabla rompe el test: se agrega la fila (y el tope del servidor) en el mismo cambio.
+ */
+
+const RAIZ = join(__dirname, '..')
+
+/** Un valor numérico leído de un fuente: el primer grupo del patrón. */
+type Valor = { archivo: string; patron: RegExp }
+type Servidor = { campo: string; valor: Valor; aplicadoEn: { archivo: string; contiene: string } }
+type Fila = { cuenta?: number; cliente?: number | Valor; servidores: Servidor[] } | { cuenta?: number; fuera: string }
+
+const constante = (archivo: string, nombre: string): Valor => ({ archivo, patron: new RegExp(`(?:export )?const ${nombre}\\s*=\\s*(\\d[\\d_]*)`) })
+const propiedad = (archivo: string, objeto: string, clave: string): Valor => ({
+  archivo,
+  patron: new RegExp(`const ${objeto}\\b[^=]*=\\s*\\{[^}]*?\\b${clave}:\\s*(\\d[\\d_]*)`),
+})
+const ADMIN = 'Pantalla de admin: sus rutas (/api/admin/**) tienen su propia validación y quedan fuera de LS404.'
+
+const TABLA: Record<string, Fila> = {
+  // ─── Docente ───────────────────────────────────────────────────────────────
+  'components/docente/agregar-alumno.tsx|80': {
+    cuenta: 2,
+    cliente: 80,
+    servidores: [
+      { campo: 'nombre del alumno', valor: constante('lib/agregar-alumno.ts', 'LARGO_MAXIMO_NOMBRE_DE_ALUMNO'), aplicadoEn: { archivo: 'lib/agregar-alumno.ts', contiene: 'LARGO_MAXIMO_NOMBRE_DE_ALUMNO || tieneControles' } },
+      { campo: 'nombre de la materia nueva', valor: constante('lib/materia-pendiente.ts', 'LARGO_MAXIMO_NOMBRE_DE_MATERIA'), aplicadoEn: { archivo: 'lib/materia-pendiente.ts', contiene: 'LARGO_MAXIMO_NOMBRE_DE_MATERIA' } },
+    ],
+  },
+  'components/docente/agregar-alumno.tsx|LARGO_MAXIMO_OTRO': {
+    cliente: constante('lib/preparacion.ts', 'LARGO_MAXIMO_OTRO'),
+    servidores: [{ campo: '«otro» de la preparación (alta)', valor: constante('lib/preparacion.ts', 'LARGO_MAXIMO_OTRO'), aplicadoEn: { archivo: 'lib/agregar-alumno.ts', contiene: 'LARGO_MAXIMO_OTRO' } }],
+  },
+  'components/docente/editor-preparacion.tsx|LARGO_MAXIMO_OTRO': {
+    cliente: constante('lib/preparacion.ts', 'LARGO_MAXIMO_OTRO'),
+    servidores: [{ campo: '«otro» de la preparación (ficha)', valor: constante('lib/preparacion.ts', 'LARGO_MAXIMO_OTRO'), aplicadoEn: { archivo: 'lib/fichas-server.ts', contiene: 'LARGO_MAXIMO_OTRO' } }],
+  },
+  'components/docente/armar-diagnostico.tsx|80': {
+    cliente: 80,
+    servidores: [{ campo: 'título propio del diagnóstico', valor: { archivo: 'app/api/teacher/diagnosticos/[id]/cuestionarios/route.ts', patron: /titulo: textoSeguro\(\{ max: (\d+) \}\)/ }, aplicadoEn: { archivo: 'app/api/teacher/diagnosticos/[id]/cuestionarios/route.ts', contiene: 'textoSeguro({ max: 80 })' } }],
+  },
+  'components/docente/banco-de-preguntas.tsx|100': { fuera: 'Filtro de búsqueda del banco: se manda por la URL de un GET y no se guarda.' },
+  'components/docente/compartir-informe.tsx|LARGO_MAXIMO_PROXIMOS_PASOS': {
+    cliente: constante('lib/informe-familia.ts', 'LARGO_MAXIMO_PROXIMOS_PASOS'),
+    servidores: [{ campo: 'próximos pasos del informe', valor: constante('lib/informe-familia.ts', 'LARGO_MAXIMO_PROXIMOS_PASOS'), aplicadoEn: { archivo: 'lib/informe-familia.ts', contiene: '.slice(0, LARGO_MAXIMO_PROXIMOS_PASOS)' } }],
+  },
+  'components/docente/cortas-para-revisar.tsx|LARGO_NOTA': {
+    cliente: constante('lib/cortas-revisadas.ts', 'LARGO_NOTA'),
+    servidores: [{ campo: 'nota de una respuesta corta', valor: constante('lib/cortas-revisadas.ts', 'LARGO_NOTA'), aplicadoEn: { archivo: 'lib/cortas-revisadas.ts', contiene: 'limpiarTexto(x, LARGO_NOTA)' } }],
+  },
+  'components/docente/editar-guardada.tsx|2000': {
+    cuenta: 3,
+    cliente: 2000,
+    servidores: [
+      { campo: 'enunciado de la guardada', valor: constante('lib/banco-guardadas.ts', 'MAX_TEXTO'), aplicadoEn: { archivo: 'lib/banco-guardadas.ts', contiene: 'cambios.enunciado.length > MAX_TEXTO' } },
+      { campo: 'explicación de la guardada', valor: constante('lib/banco-guardadas.ts', 'MAX_TEXTO'), aplicadoEn: { archivo: 'lib/banco-guardadas.ts', contiene: 'cambios.explicacion.length > MAX_TEXTO' } },
+      { campo: 'respuestas aceptadas (todas juntas, una por línea)', valor: constante('lib/banco-guardadas.ts', 'MAX_TEXTO'), aplicadoEn: { archivo: 'app/api/teacher/banco/guardadas/[id]/route.ts', contiene: 'z.array(z.string().max(500)).max(5)' } },
+    ],
+  },
+  'components/docente/editar-guardada.tsx|500': {
+    cliente: 500,
+    servidores: [{ campo: 'cada opción de la guardada', valor: { archivo: 'app/api/teacher/banco/guardadas/[id]/route.ts', patron: /opciones: z\.array\(z\.string\(\)\.max\((\d+)\)\)/ }, aplicadoEn: { archivo: 'lib/banco-guardadas.ts', contiene: 'x.length > 500 || tieneControles(x)' } }],
+  },
+  'components/docente/editar-guardada.tsx|30': { fuera: 'Un número (la respuesta numérica): el servidor lo recibe como número finito, no como texto.' },
+  'components/docente/ficha-alumno.tsx|120': {
+    cliente: 120,
+    servidores: [{ campo: 'qué prepara el alumno (contexto)', valor: constante('lib/alumnos-docente-server.ts', 'LARGO_MAXIMO_CONTEXTO'), aplicadoEn: { archivo: 'app/api/teacher/alumnos/[userId]/route.ts', contiene: 'textoSeguro({ max: LARGO_MAXIMO_CONTEXTO })' } }],
+  },
+  'components/docente/ficha-pedagogica.tsx|LARGO.corto': {
+    cliente: propiedad('lib/fichas.ts', 'LARGO', 'corto'),
+    servidores: [{ campo: 'campos cortos de la ficha', valor: propiedad('lib/fichas.ts', 'LARGO', 'corto'), aplicadoEn: { archivo: 'lib/fichas.ts', contiene: 'texto(LARGO.corto)' } }],
+  },
+  'components/docente/ficha-pedagogica.tsx|LARGO.largo': {
+    cuenta: 2,
+    cliente: propiedad('lib/fichas.ts', 'LARGO', 'largo'),
+    servidores: [
+      { campo: 'cómo evalúa', valor: propiedad('lib/fichas.ts', 'LARGO', 'largo'), aplicadoEn: { archivo: 'lib/fichas.ts', contiene: 'comoEvalua: texto(LARGO.largo, true)' } },
+      { campo: 'observaciones', valor: propiedad('lib/fichas.ts', 'LARGO', 'largo'), aplicadoEn: { archivo: 'lib/fichas.ts', contiene: 'observaciones: texto(LARGO.largo, true)' } },
+    ],
+  },
+  'components/docente/ficha-pedagogica.tsx|LARGO.nombre': {
+    cliente: propiedad('lib/fichas.ts', 'LARGO', 'nombre'),
+    servidores: [{ campo: 'nombre en la ficha', valor: propiedad('lib/fichas.ts', 'LARGO', 'nombre'), aplicadoEn: { archivo: 'lib/fichas.ts', contiene: 'textoSeguro({ max: LARGO.nombre, obligatorio: true })' } }],
+  },
+  'components/docente/importar-de-moodle.tsx|120': {
+    cliente: 120,
+    servidores: [{ campo: 'título del cuestionario importado', valor: propiedad('lib/topes-docente.ts', 'TOPES_DOCENTE', 'titulo'), aplicadoEn: { archivo: 'app/api/teacher/quizzes/route.ts', contiene: 'mensajeDeCampo(tituloLeido.motivo, TOPES_DOCENTE.titulo)' } }],
+  },
+  'components/docente/revisar-cuestionario.tsx|120': {
+    cliente: 120,
+    servidores: [
+      { campo: 'título del cuestionario (crear)', valor: propiedad('lib/topes-docente.ts', 'TOPES_DOCENTE', 'titulo'), aplicadoEn: { archivo: 'app/api/teacher/quizzes/route.ts', contiene: 'mensajeDeCampo(tituloLeido.motivo, TOPES_DOCENTE.titulo)' } },
+    ],
+  },
+  'components/docente/separar-tema.tsx|200': {
+    cliente: 200,
+    servidores: [{ campo: 'cada pedazo de un tema', valor: { archivo: 'lib/separar-guardado.ts', patron: /p\.length > (\d+)\)\) return null/ }, aplicadoEn: { archivo: 'lib/separar-guardado.ts', contiene: 'tieneControles(String(p ?? \'\'), true)' } }],
+  },
+  // ─── Alumno ────────────────────────────────────────────────────────────────
+  'components/entrada/link-de-grupo.tsx|80': {
+    cliente: 80,
+    servidores: [{ campo: 'nombre del invitado al entrar a un grupo', valor: { archivo: 'app/api/classrooms/join/route.ts', patron: /nombreDePersonaLimpio\(body\?\.displayName, (\d+)\)/ }, aplicadoEn: { archivo: 'app/api/classrooms/join/route.ts', contiene: 'nombreDePersonaLimpio(body?.displayName, 80)' } }],
+  },
+  'components/alumno/mis-aulas.tsx|12': { fuera: 'Código del grupo: el servidor lo normaliza y exige 6 caracteres (isValidJoinCode); no se guarda como texto libre.' },
+  'components/quiz-answer-inputs/essay-input.tsx|LARGO_MAXIMO_RESPUESTA': {
+    cliente: constante('lib/ensayo.ts', 'LARGO_MAXIMO_RESPUESTA'),
+    servidores: [{ campo: 'respuesta de un ensayo', valor: constante('lib/ensayo.ts', 'LARGO_MAXIMO_RESPUESTA'), aplicadoEn: { archivo: 'lib/ensayo.ts', contiene: '.slice(0, LARGO_MAXIMO_RESPUESTA)' } }],
+  },
+  // ─── Fuera de teacher/student, ya con su tope ──────────────────────────────
+  'components/feedback-button.tsx|4000': {
+    cliente: 4000,
+    servidores: [{ campo: 'descripción del reporte', valor: constante('app/api/feedback/route.ts', 'MAX_DESCRIPTION'), aplicadoEn: { archivo: 'app/api/feedback/route.ts', contiene: 'MAX_DESCRIPTION' } }],
+  },
+  'components/ayuda/como-hago.tsx|MAX': {
+    cliente: constante('components/ayuda/como-hago.tsx', 'MAX'),
+    servidores: [{ campo: 'pregunta de «Cómo hago»', valor: constante('lib/como-hago-ia.ts', 'MAX_PREGUNTA'), aplicadoEn: { archivo: 'app/api/ayuda/como-hago/route.ts', contiene: 'pregunta.length > MAX_PREGUNTA' } }],
+  },
+  'components/caparazon/buscador-de-la-barra.tsx|MAX_PREGUNTA': {
+    cliente: constante('components/caparazon/buscador-de-la-barra.tsx', 'MAX_PREGUNTA'),
+    servidores: [{ campo: 'pregunta del buscador de la barra', valor: constante('lib/como-hago-ia.ts', 'MAX_PREGUNTA'), aplicadoEn: { archivo: 'app/api/ayuda/como-hago/route.ts', contiene: 'pregunta.length > MAX_PREGUNTA' } }],
+  },
+  'components/autodidacta/encuesta.tsx|COMENTARIO_MAX': {
+    cliente: constante('lib/opiniones.ts', 'COMENTARIO_MAX'),
+    servidores: [{ campo: 'comentario de la encuesta', valor: constante('lib/opiniones.ts', 'COMENTARIO_MAX'), aplicadoEn: { archivo: 'lib/opiniones.ts', contiene: 'limpio.length > COMENTARIO_MAX' } }],
+  },
+  'components/autodidacta/cambiar-nombre.tsx|120': {
+    cliente: 120,
+    servidores: [{ campo: 'nombre de la materia personal', valor: { archivo: 'lib/autodidacta-server.ts', patron: /limpio\.length <= (\d+) \? limpio/ }, aplicadoEn: { archivo: 'lib/autodidacta-server.ts', contiene: 'nombreDeMateriaValido' } }],
+  },
+  'app/(app)/autodidacta/page.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
+  'components/entrada/ingreso-con-email.tsx|7': { fuera: 'Código de ingreso por mail: se valida a otra medida en la entrada, no es un texto que se guarde.' },
+  'components/pagos/resumen-de-pago.tsx|40': { fuera: 'Código promocional: se busca en la tabla de códigos, no se guarda lo escrito.' },
+  // ─── Admin ─────────────────────────────────────────────────────────────────
+  'components/admin/acreditar-plan.tsx|300': { fuera: ADMIN },
+  'components/admin/buzon-de-reportes.tsx|1000': { fuera: ADMIN },
+  'components/admin/codigos.tsx|40': { fuera: ADMIN },
+  'components/admin/codigos.tsx|300': { fuera: ADMIN },
+  'components/admin/compartir-programa.tsx|40': { fuera: ADMIN },
+  'components/admin/editor-de-programa.tsx|TOPE_NOMBRE': { cuenta: 2, fuera: ADMIN },
+  'components/admin/editor-de-programa.tsx|TOPE_NOMBRE_MATERIA': { cuenta: 2, fuera: ADMIN },
+  'components/admin/gasto-anuncios.tsx|CAMPANA_MAX': { fuera: ADMIN },
+  'components/admin/links-por-canal.tsx|40': { fuera: ADMIN },
+}
+
+function archivos(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n)
+    if (n === 'node_modules' || n.startsWith('.')) return []
+    if (statSync(p).isDirectory()) return archivos(p)
+    return /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n) ? [p] : []
+  })
+}
+
+/** Cada `maxLength={...}` (o `maxLength="..."`) de las pantallas, con su archivo. */
+export function maxLengths(fuente: string): string[] {
+  return [...fuente.matchAll(/\bmaxLength=(?:\{([^}]+)\}|"(\d+)")/g)].map((m) => (m[1] ?? m[2]).trim())
+}
+
+const valorDe = ({ archivo, patron }: Valor): number | null => {
+  const m = patron.exec(leerFuente(join(RAIZ, archivo)).replace(/\r\n/g, '\n'))
+  return m ? Number(m[1].replace(/_/g, '')) : null
+}
+
+describe('maxLengths', () => {
+  it('lee el de llaves y el de comillas, y nada más', () => {
+    expect(maxLengths('<input maxLength={80} /><input maxLength={LARGO.corto} /><textarea maxLength="12" />')).toEqual(['80', 'LARGO.corto', '12'])
+    expect(maxLengths('<input minLength={2} />')).toEqual([])
+  })
+})
+
+describe('LS404 · cada maxLength de una pantalla tiene su tope en el servidor', () => {
+  const encontrados = new Map<string, number>()
+  for (const dir of ['components', 'app']) {
+    for (const abs of archivos(join(RAIZ, dir))) {
+      const rel = abs.slice(RAIZ.length + 1).replace(/\\/g, '/')
+      for (const expresion of maxLengths(leerFuente(abs))) {
+        const clave = `${rel}|${expresion}`
+        encontrados.set(clave, (encontrados.get(clave) ?? 0) + 1)
+      }
+    }
+  }
+
+  it('no hay un maxLength que falte en la tabla ni una fila que ya no exista', () => {
+    const sinFila = [...encontrados.keys()].filter((c) => !(c in TABLA))
+    const sinPantalla = Object.keys(TABLA).filter((c) => !encontrados.has(c))
+    expect({ sinFila, sinPantalla }).toEqual({ sinFila: [], sinPantalla: [] })
+  })
+
+  it('cada fila aparece tantas veces como dice', () => {
+    const mal = Object.entries(TABLA)
+      .filter(([clave, fila]) => encontrados.has(clave) && (fila.cuenta ?? 1) !== encontrados.get(clave))
+      .map(([clave, fila]) => `${clave}: la tabla dice ${fila.cuenta ?? 1}, hay ${encontrados.get(clave)}`)
+    expect(mal).toEqual([])
+  })
+
+  for (const [clave, fila] of Object.entries(TABLA)) {
+    if ('fuera' in fila) {
+      it(`${clave}: queda fuera con su motivo`, () => expect(fila.fuera.length).toBeGreaterThan(15))
+      continue
+    }
+    it(`${clave}: el tope de la pantalla es el del servidor y la ruta lo aplica`, () => {
+      const [archivo, expresion] = clave.split('|')
+      const delCliente =
+        typeof fila.cliente === 'number' ? fila.cliente : fila.cliente ? valorDe(fila.cliente) : null
+      expect(delCliente, `no se pudo leer el valor de la pantalla de ${clave}`).not.toBeNull()
+      if (/^\d+$/.test(expresion)) expect(delCliente).toBe(Number(expresion))
+      expect(fila.servidores.length).toBe(fila.cuenta ?? 1)
+      void archivo
+      for (const s of fila.servidores) {
+        expect(valorDe(s.valor), `${s.campo}: no se pudo leer el tope del servidor`).toBe(delCliente)
+        const fuente = leerFuente(join(RAIZ, s.aplicadoEn.archivo)).replace(/\r\n/g, '\n')
+        expect(fuente, `${s.campo}: ${s.aplicadoEn.archivo} ya no menciona «${s.aplicadoEn.contiene}»`).toContain(s.aplicadoEn.contiene)
+      }
+    })
+  }
+})
