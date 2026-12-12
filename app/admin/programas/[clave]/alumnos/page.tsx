@@ -20,13 +20,13 @@ export default async function AlumnosDelProgramaPage({ params }: { params: Promi
   const admin = await getAdminViewer()
   if (!admin) notFound()
   const programa = await obtenerPrograma((await params).clave)
-  if (programa === 'sin_migracion') return <main className="mx-auto max-w-5xl px-4 py-8"><p className="cuerpo-s text-flojo">{T.faltaMigracion}</p></main>
+  if (programa === 'sin_migracion') return <div className="mx-auto max-w-5xl px-4 py-8"><p className="cuerpo-s text-flojo">{T.faltaMigracion}</p></div>
   if (!programa) notFound()
   const vista = await leerVistaDelPrograma(programa.id, programa.temario)
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <h1 className="titulo-l text-texto">{programa.nombre}</h1>
       {vista === 'sin_migracion' ? <p className="cuerpo-s text-flojo">{T.faltaMigracion}</p> : <AlumnosDelPrograma vista={vista} />}
-    </main>
+    </div>
   )
 }

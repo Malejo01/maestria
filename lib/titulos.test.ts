@@ -16,7 +16,8 @@ describe('BD11 · títulos', () => {
     expect(tituloDelPanel('rara')).toBe('Hoy')
   })
   it('los títulos no repiten la marca (la agrega el template)', () => {
-    for (const t of Object.values(TITULOS)) expect(t).not.toMatch(/MaestrIA$/)
+    // LS403c: algunos títulos se arman con un dato (`probarNivel(nivel)`); se prueban con un valor de muestra.
+    for (const t of Object.values(TITULOS)) expect(typeof t === 'function' ? (t as (x: string) => string)('Primario') : t).not.toMatch(/MaestrIA$/)
   })
 })
 

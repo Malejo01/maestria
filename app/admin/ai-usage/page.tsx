@@ -127,7 +127,7 @@ export default async function AiUsagePage() {
   const maxDailyCost = Math.max(...report.daily.map((d) => d.costUsd), 0.000001)
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-10">
       <header className="mb-6">
         <h1 className="titulo-l">Costo de IA</h1>
         <p className="mt-1 cuerpo-s text-texto-suave">
@@ -221,6 +221,6 @@ export default async function AiUsagePage() {
           emptyLabel="Sin datos todavía."
         />
       </div>
-    </main>
+    </div>
   )
 }

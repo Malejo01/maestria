@@ -18,12 +18,12 @@ export default async function ReportesAdminPage() {
   if (!admin) notFound()
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{BUZON.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{BUZON.detalle}</p>
       </header>
       <BuzonDeReportes />
-    </main>
+    </div>
   )
 }

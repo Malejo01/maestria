@@ -40,7 +40,7 @@ export default async function OpinionesAdminPage() {
   const comentarios = lista.filter((f) => !f.cerrada && f.comentario)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -137,6 +137,6 @@ export default async function OpinionesAdminPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   )
 }
