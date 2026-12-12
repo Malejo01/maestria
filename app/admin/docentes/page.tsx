@@ -7,11 +7,14 @@ import { ADMIN, ORIGEN } from '@/lib/textos'
 import { NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { cn } from '@/lib/utils'
 import { CLASE_DEL_PLAN } from '@/lib/admin/portada'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * P1 · /admin/docentes: todos los docentes, con plan, cuánto armaron y su
  * última actividad. De los alumnos, sólo cantidades. Sólo lectura.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.docentes) }
+
 export const dynamic = 'force-dynamic'
 
 const T = ADMIN.docentes

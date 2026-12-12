@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { TITULOS } from '@/lib/textos'
+import { tituloDeAdmin } from '@/lib/titulos'
 import { Boton } from '@/components/sistema/boton'
 import { EditorDePrograma } from '@/components/admin/editor-de-programa'
 import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
@@ -9,6 +11,8 @@ import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+
+export const metadata = { title: tituloDeAdmin(TITULOS.adminPrograma) }
 
 export const dynamic = 'force-dynamic'
 

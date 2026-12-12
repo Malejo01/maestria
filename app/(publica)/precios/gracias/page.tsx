@@ -4,7 +4,9 @@ import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
 import { leerPago } from '@/lib/pagos-server'
 import { formatearPesos } from '@/lib/planes'
-import { PAGAR as T } from '@/lib/textos'
+import { PAGAR as T, TITULOS } from '@/lib/textos'
+
+export const metadata = { title: TITULOS.pagoRecibido, robots: { index: false, follow: false } }
 
 export const dynamic = 'force-dynamic'
 

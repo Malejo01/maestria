@@ -22,12 +22,15 @@ import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
 import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * O12: /admin/embudo (FASE 2, activación). En qué paso del camino de un
  * docente nuevo está cada uno y desde cuándo; los trabados más de 3 días van
  * arriba, con su email. Como /admin/planes: sólo ADMIN_EMAILS (al resto, 404).
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.embudo) }
+
 export const dynamic = 'force-dynamic'
 
 function Fila({ d }: { d: DocenteEnElEmbudo }) {

@@ -77,10 +77,10 @@ describe('BD11 · las páginas públicas no llevan nombres de personas en el tí
     }
   })
 
-  it('los títulos que exigen docente dueño son solo la ficha, el grupo y la revisión de la tarea (BD15)', () => {
+  it('los títulos con datos de la persona son solo la ficha, el grupo, la revisión de la tarea (BD15) y la materia propia de «Me preparo solo» (LS364)', () => {
     const conNombre = paginas('app/(app)').filter((r) => /generateMetadata/.test(readFileSync(r, 'utf8')))
     expect(conNombre.sort()).toEqual(
-      ['app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx', 'app/(app)/teacher/tareas/[id]/revisar/page.tsx'].sort(),
+      ['app/(app)/autodidacta/[id]/layout.tsx', 'app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx', 'app/(app)/teacher/tareas/[id]/revisar/page.tsx'].sort(),
     )
   })
 })

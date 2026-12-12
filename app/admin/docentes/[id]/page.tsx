@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { TITULOS } from '@/lib/textos'
+import { tituloDeAdmin } from '@/lib/titulos'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
@@ -12,6 +14,8 @@ import { cn } from '@/lib/utils'
  * P1 · Un docente: sus materias y sus grupos, sólo lectura. De los alumnos,
  * sólo cuántos hay por grupo: ni nombres ni notas.
  */
+export const metadata = { title: tituloDeAdmin(TITULOS.adminDocente) }
+
 export const dynamic = 'force-dynamic'
 
 const T = ADMIN.docentes
