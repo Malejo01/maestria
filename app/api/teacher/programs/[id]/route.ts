@@ -65,7 +65,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden consultar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden consultar materias' }, { status: 403 })
     }
 
     const { id } = await params
@@ -76,14 +76,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const program = await getTeacherProgram(programId, userId)
     if (!program) {
-      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ program: await conAreaGuardada(program, userId) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener el programa. Probá de nuevo en un momento.' },
+      { error: 'No pudimos obtener la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -100,7 +100,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden editar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden editar materias' }, { status: 403 })
     }
 
     const { id } = await params
@@ -111,7 +111,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const existingProgram = await getTeacherProgram(programId, userId)
     if (!existingProgram) {
-      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -247,7 +247,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar el programa. Probá de nuevo en un momento.' },
+      { error: 'No pudimos actualizar la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -264,7 +264,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden eliminar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden eliminar materias' }, { status: 403 })
     }
 
     const { id } = await params
@@ -280,14 +280,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deletedRows.length === 0) {
-      return NextResponse.json({ error: ERRORES_API.programaNoEncontrado }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos eliminar el programa. Probá de nuevo en un momento.' },
+      { error: 'No pudimos eliminar la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

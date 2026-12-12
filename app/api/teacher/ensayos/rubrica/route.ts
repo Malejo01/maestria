@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     if (criterios.length < MINIMO_CRITERIOS) return NextResponse.json({ error: 'No alcanzaron los criterios' }, { status: 502 })
     return NextResponse.json({ rubrica: criterios })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(usage)
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/ensayos/rubrica', fallback: 'none' })
     return NextResponse.json({ error: 'No pudimos proponer criterios. Probá de nuevo en un momento.' }, { status: 500 })
   }

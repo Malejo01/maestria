@@ -57,7 +57,7 @@ export default async function InstitucionPage() {
         {vista.temasFlojos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{c.temasVacio}</p>
         ) : (
-          <ol className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+          <ol role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {vista.temasFlojos.map((tema) => (
               <li key={tema.tema} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
                 <span className="cuerpo-s font-semibold text-texto">{tema.tema}</span>

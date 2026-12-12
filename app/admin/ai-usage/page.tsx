@@ -76,20 +76,21 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
           className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
         >
           <table className="w-full cuerpo-s">
+            <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="border-b border-borde text-left etiqueta uppercase text-texto-suave">
-                <th className="px-4 py-2 font-medium">Nombre</th>
-                <th className="px-4 py-2 text-right font-medium">Llamadas</th>
-                <th className="px-4 py-2 text-right font-medium">Tokens in</th>
-                <th className="px-4 py-2 text-right font-medium">Tokens out</th>
-                <th className="px-4 py-2 text-right font-medium">Errores</th>
-                <th className="px-4 py-2 text-right font-medium">Costo</th>
+                <th scope="col" className="px-4 py-2 font-medium">Nombre</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Llamadas</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens in</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens out</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Errores</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Costo</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.key} className="border-b border-borde last:border-0">
-                  <td className="px-4 py-2 font-mono nota">{row.key}</td>
+                  <th scope="row" className="px-4 py-2 text-left font-mono font-normal nota">{row.key}</th>
                   <td className="px-4 py-2 text-right tabular-nums">{compact(row.calls)}</td>
                   <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.inputTokens)}
@@ -166,7 +167,7 @@ export default async function AiUsagePage() {
         <section className="mt-6 rounded-lg border border-borde bg-superficie-tarjeta">
           <h2 className="border-b border-borde px-4 py-3 cuerpo-s font-semibold">{VALORACIONES.titulo}</h2>
           <p className="px-4 pt-3 nota text-texto-suave">{VALORACIONES.detalle}</p>
-          <ul className="divide-y divide-borde">
+          <ul role="list" className="divide-y divide-borde">
             {MOTIVOS.map((m) => (
               <li key={m} className="flex items-center justify-between px-4 py-2 cuerpo-s">
                 <span>{VALORACIONES.motivos[m]}</span>
@@ -185,7 +186,7 @@ export default async function AiUsagePage() {
             Todavía no hay llamadas registradas. Aparecen acá apenas alguien genere un cuestionario.
           </p>
         ) : (
-          <ul className="divide-y divide-borde">
+          <ul role="list" className="divide-y divide-borde">
             {report.daily.map((day) => (
               <li key={day.day} className="flex items-center gap-3 px-4 py-2 cuerpo-s">
                 <span className="w-14 shrink-0 nota text-texto-suave">

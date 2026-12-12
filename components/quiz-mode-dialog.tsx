@@ -127,6 +127,7 @@ function QuizModeDialogConEstado({
   const sinMovimiento = useReducedMotion()
   const idDelTitulo = useId()
   const idDeFormatos = useId()
+  const idDelRango = useId()
   // El error de cantidad aparece al salir del campo, no mientras se tipea.
   const [cantidadTocada, setCantidadTocada] = useState(false)
   const [formatosAbiertos, setFormatosAbiertos] = useState(false)
@@ -282,6 +283,8 @@ function QuizModeDialogConEstado({
                     mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
                   aria-label={MODO_Y_CANTIDAD.cantidad}
+                  aria-invalid={mostrarError || undefined}
+                  aria-describedby={idDelRango}
                 />
                 <Button
                   type="button"
@@ -314,7 +317,7 @@ function QuizModeDialogConEstado({
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center nota', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
+              <p id={idDelRango} className={cn('text-center nota', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
                 {mostrarError
                   ? MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)
                   : MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)}

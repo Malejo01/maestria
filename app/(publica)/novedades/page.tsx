@@ -20,7 +20,7 @@ export default async function NovedadesPage() {
       {novedades.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul role="list" className="space-y-3">
           {novedades.map((n) => (
             <li key={n.slug}>
               <Link href={`/novedades/${n.slug}`} className="block space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte">

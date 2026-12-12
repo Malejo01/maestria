@@ -135,7 +135,7 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
   it('si el pedido falla, avisa y no descarga nada', async () => {
     servidorConDetalle(() => new Response(JSON.stringify({ error: 'boom' }), { status: 500 }))
     await elegirYExportar()
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No se pudo exportar', description: 'No pudimos leer la tarea para exportarla. Probá de nuevo.' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'No pudimos leer la tarea para exportarla. Probá de nuevo.' }))
     expect(exportar).not.toHaveBeenCalled()
     expect(screen.getByText('exportar')).toBeTruthy()
   })
@@ -144,7 +144,7 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
     servidorConDetalle(() => new Response(JSON.stringify({ quiz: COMPLETA }), { status: 200 }))
     exportar.mockRejectedValueOnce(new Error('Moodle no lo importaría: x'))
     await elegirYExportar()
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No se pudo exportar', description: 'Moodle no lo importaría: x' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'Moodle no lo importaría: x' }))
     expect(screen.getByText('exportar')).toBeTruthy()
   })
 })

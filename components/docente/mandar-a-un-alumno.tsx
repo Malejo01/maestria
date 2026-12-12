@@ -263,7 +263,7 @@ export function MandarAUnAlumno({
                       {mandables.length === 0 ? (
                         <p className="cuerpo-s text-texto-suave">{T.ficha.sinTareas}</p>
                       ) : (
-                        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
+                        <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                           {mandables.map((t) => (
                             <li key={t.id}>
                               <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">

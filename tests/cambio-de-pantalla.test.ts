@@ -63,7 +63,7 @@ describe('LS403 · el anuncio del cambio de pantalla', () => {
   it('el muestrario de un nivel tiene su propio título (antes compartía el de /probar)', () => {
     const hija = leer('app/(entrada)/probar/[nivel]/page.tsx')
     expect(hija).toContain('generateMetadata')
-    expect(hija).toContain('TIT.probarNivel(')
+    expect(hija).toContain('tituloDeMuestra(')
   })
 
   it('ningún layout ni página escribe un <title> a mano: el título sale de metadata', () => {

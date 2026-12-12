@@ -61,7 +61,7 @@ export function OrderingInput({
       <p role="status" className="sr-only">
         {anuncio}
       </p>
-      <ol className="space-y-2" aria-label={T.ordenamiento.lista}>
+      <ol role="list" className="space-y-2" aria-label={T.ordenamiento.lista}>
         {orden.map((indice, lugar) => {
           const bien = submitted && indice === lugar
           const mal = submitted && indice !== lugar

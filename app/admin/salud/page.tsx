@@ -105,7 +105,7 @@ export default async function SaludPage() {
         ) : s.pagos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.pagos.ninguno}</p>
         ) : (
-          <ul className="space-y-2" data-pagos-a-revisar={s.pagos.length}>
+          <ul role="list" className="space-y-2" data-pagos-a-revisar={s.pagos.length}>
             {s.pagos.map((p) => (
               <li key={p.id} className="rounded-lg border border-flojo bg-superficie-tarjeta p-3">
                 <p className="cuerpo-s font-semibold text-texto">{T.pagos.fila(p.id, p.docente)}</p>
@@ -145,7 +145,7 @@ export default async function SaludPage() {
         ) : s.sentry.errores.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.errores.ninguno}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {s.sentry.errores.map((e, i) => (
               <li key={i} className="rounded-lg border border-borde bg-superficie-tarjeta p-3">
                 <a href={e.link} target="_blank" rel="noreferrer" className="cuerpo-s font-semibold text-texto underline-offset-2 hover:underline">

@@ -237,7 +237,7 @@ export function ImportarDeMoodle() {
           {resultado.preguntas.length > 0 && (
             <section className="space-y-2">
               <h2 className="cuerpo-s font-bold text-texto">{T.seImportan}</h2>
-              <ol className="max-h-[50vh] space-y-1 overflow-y-auto rounded-md border border-borde p-3">
+              <ol role="list" className="max-h-[50vh] space-y-1 overflow-y-auto rounded-md border border-borde p-3">
                 {resultado.preguntas.map((p) => (
                   <li key={p.id} className="cuerpo-s text-texto" data-importable>
                     <span className="nota mr-2 rounded-sm border border-borde px-1.5 py-0.5 text-texto-suave">{ETIQUETA_DE_TIPO[p.type] ?? p.type}</span>
@@ -250,7 +250,7 @@ export function ImportarDeMoodle() {
           {resultado.salteadas.length > 0 && (
             <section className="space-y-2">
               <h2 className="cuerpo-s font-bold text-texto">{T.noSeImportan}</h2>
-              <ul className="space-y-1 rounded-md border border-borde p-3">
+              <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
                 {resultado.salteadas.map((s, i) => (
                   <li key={`${s.donde}-${i}`} className="cuerpo-s text-texto-suave" data-salteada>
                     <span className="font-semibold text-texto">{T.lugar(s.numero, s.donde, s.tipo)}:</span> {s.motivo}
@@ -322,7 +322,7 @@ function VistaDelBanco({ items, total }: { items: ItemDeVistaPrevia[] | null; to
         .map((g) => (
           <section key={g.marca} className="space-y-2">
             <h2 className="cuerpo-s font-bold text-texto">{g.titulo}</h2>
-            <ul className="space-y-1 rounded-md border border-borde p-3">
+            <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
               {g.lista.map((i) => (
                 <li key={i.numero} className="cuerpo-s text-texto-suave" {...{ [g.marca]: '' }}>
                   <span className="font-semibold text-texto">{T.lugar(i.numero, i.nombre, i.tipo)}:</span> {i.motivo}

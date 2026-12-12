@@ -253,7 +253,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
             {activos.length === 0 ? (
               <p className="nota text-texto-suave">{T.sinActivos}</p>
             ) : (
-              <ul className="space-y-1">
+              <ul role="list" className="space-y-1">
                 {activos.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="nota min-w-0 break-words text-texto-suave">

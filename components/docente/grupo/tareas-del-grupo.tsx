@@ -20,7 +20,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
@@ -36,9 +36,9 @@ function diaYMes(iso: string): string {
 
 const T = PAGINA_DEL_GRUPO.tareas
 
-/** Un error sin mensaje legible («HTTP 404», o vacío) se dice con el texto propio; el del servidor se respeta. */
+/** Un error sin mensaje legible (vacío, «HTTP 404» o el genérico de `pedirJson` cuando el servidor no dijo nada) se dice con el texto propio; el del servidor se respeta. */
 function mensajeLegible(error: string, propio: string): string {
-  return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) ? propio : error
+  return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) || error === ERRORES.generico ? propio : error
 }
 
 /**
@@ -196,7 +196,7 @@ export function TareasDelGrupo({
         />
       )}
 
-      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {
           const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
@@ -240,7 +240,7 @@ export function TareasDelGrupo({
               />
             </div>
             {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
-            <ul className="nota flex flex-col gap-0.5 text-texto-suave">
+            <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
               <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>
@@ -357,7 +357,7 @@ export function TareasDelGrupo({
         <div className="flex flex-col gap-2 pt-2">
           <h3 className="cuerpo-s font-semibold text-texto">{ASIGNACIONES_INDIVIDUALES.titulo}</h3>
           <p className="nota text-texto-suave">{ASIGNACIONES_INDIVIDUALES.detalle}</p>
-          <ul className="flex flex-col rounded-md border border-borde">
+          <ul role="list" className="flex flex-col rounded-md border border-borde">
             {individuales.map((tarea) => (
               <li
                 key={tarea.id}

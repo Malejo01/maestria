@@ -762,7 +762,7 @@ function TeacherSubjectWizardConEstado({
         <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:sr-only" data-paso-corto>
           {WIZARD_TEMARIO.pasoDe(Math.max(orden.indexOf(step), 0) + 1, orden.length, STEP_LABEL[step])}
         </p>
-        <ol className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">
+        <ol role="list" className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">
           {orden.map((id, index) => {
             const isCurrent = step === id
             const isDone = orden.indexOf(step) > index && !stepBlockers[id]
