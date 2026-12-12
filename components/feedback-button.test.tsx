@@ -244,3 +244,68 @@ describe('LS400 · el foco en el panel de reportar', () => {
     expect(document.activeElement).toBe(disparador())
   })
 })
+
+describe('LS477 · Escape y el texto que aparece al pasar el puntero o al enfocar (WCAG 1.4.13)', () => {
+  it('Escape achica el rótulo desplegado sin mover el mouse, y no vuelve hasta que el puntero salga y entre', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
+    // El puntero sigue encima: no hay un pointerenter nuevo, así que no se vuelve a desplegar.
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
+    fireEvent.pointerLeave(disparador(), { pointerType: 'mouse' })
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+  })
+
+  it('Escape también descarta la píldora de la primera vez', () => {
+    render(<FeedbackButton />)
+    expect(screen.getByText(PILDORA)).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByText(PILDORA)).toBeNull()
+  })
+
+  it('el Escape que descartó el rótulo no sigue de largo: queda con defaultPrevented para que el cuestionario no abra «¿Salís?»', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    const seguido = fireEvent.keyDown(document, { key: 'Escape', cancelable: true })
+    expect(seguido).toBe(false)
+  })
+
+  it('sin rótulo desplegado, Escape no se consume (lo usan otras capas)', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    expect(fireEvent.keyDown(document, { key: 'Escape', cancelable: true })).toBe(true)
+  })
+
+  it('el rótulo no desaparece mientras el puntero está encima (sólo Escape o salir lo descartan)', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+  })
+})
+
+describe('LS477 · el panel de reportar y una capa modal encima', () => {
+  it('con un diálogo de Radix abierto encima, Escape cierra el diálogo y no el panel', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    disparador().focus()
+    fireEvent.click(disparador())
+    const modal = document.createElement('div')
+    modal.setAttribute('role', 'dialog')
+    modal.setAttribute('data-state', 'open')
+    document.body.appendChild(modal)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(disparador().getAttribute('aria-expanded')).toBe('true')
+    modal.remove()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(disparador().getAttribute('aria-expanded')).toBe('false')
+  })
+})
