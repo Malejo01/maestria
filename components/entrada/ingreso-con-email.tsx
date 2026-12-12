@@ -137,7 +137,6 @@ export function IngresoConEmail({
           autoCapitalize="none"
           spellCheck={false}
           enterKeyHint="go"
-          autoFocus
           placeholder={T.ejemploEmail}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
