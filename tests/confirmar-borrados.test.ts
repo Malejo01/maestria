@@ -159,6 +159,9 @@ describe('LS444 · confirmar lo que no tiene vuelta atrás', () => {
     ]) {
       expect(leer(path.join(RAIZ, a)), a).toMatch(/autoFocus/)
     }
-    expect(leer(path.join(RAIZ, 'components/institucion/gestion-de-la-institucion.tsx'))).toMatch(/onOpenAutoFocus/)
+    // LS490 · Gestión de la institución y archivar un programa ya usan ConfirmarAccion (foco inicial en «Cancelar» incluido).
+    for (const a of ['components/institucion/gestion-de-la-institucion.tsx', 'components/admin/editor-de-programa.tsx']) {
+      expect(POR_ARCHIVO.get(a)?.confirma, a).toBe(true)
+    }
   })
 })
