@@ -5992,7 +5992,7 @@ export const OPINIONES_ADMIN = {
 export const COMPARTIR_PROGRESO = {
   titulo: 'Compartir con tu profe',
   estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.',
-  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre.',
+  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo contás en los números, sin tu nombre.',
   queVe: 'Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.',
   noVe: 'No ve tus respuestas ni tus preguntas.',
   si: 'Sí',
@@ -6060,6 +6060,21 @@ export const ETIQUETAS_ACCESIBLES = {
     marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
     texto: (letra: string) => `Texto de la opción ${letra}`,
   },
+  /** LS337 · filtros de «Mis materias»: la pista dentro del campo desaparece al escribir, el nombre no. Empiezan igual que la pista. */
+  filtrosDeMaterias: {
+    nombre: 'Filtrar por nombre',
+    nivel: 'Filtrar por nivel',
+    carrera: 'Filtrar por carrera',
+    tipoDePreguntas: 'Tipo de preguntas',
+    creadasDesde: 'Materias creadas desde',
+  },
+  /** LS337b · pregunta calculada: los dos extremos del rango de una variable se anuncian distinto (la etiqueta visible es de los dos). */
+  rangoDeVariable: {
+    minimo: (nombre: string) => `Mínimo de ${nombre}`,
+    maximo: (nombre: string) => `Máximo de ${nombre}`,
+  },
+  /** LS337 · cuadro opcional del aviso «pedir otra pregunta» en la revisión del cuestionario. */
+  motivoDeRegeneracion: 'Qué no te convenció (opcional)',
   /** LS348 · verdadero/falso con la respuesta enviada: la tilde y la cruz también se dicen con palabras (igual que en la opción múltiple). */
   verdaderoFalso: {
     correcta: (opcion: string) => `${opcion} (correcta)`,
@@ -6067,7 +6082,7 @@ export const ETIQUETAS_ACCESIBLES = {
   },
   /**
    * LS352 · La corrección dicha con palabras: se agrega al nombre de un elemento (o va como texto oculto dentro de él) cuando la respuesta
-   * ya se envió, para que no dependa sólo del color o del ícono. La opción múltiple y verdadero/falso tienen los suyos arriba.
+   * ya se envió, para que no dependa solo del color o del ícono. La opción múltiple y verdadero/falso tienen los suyos arriba.
    */
   correccion: {
     correcta: '(correcta)',
@@ -6075,7 +6090,7 @@ export const ETIQUETAS_ACCESIBLES = {
     bien: '(bien)',
     mal: '(incorrecto)',
   },
-  /** LS348 · botón de la «x» de un aviso emergente (sólo tiene el ícono). */
+  /** LS348 · botón de la «x» de un aviso emergente (solo tiene el ícono). */
   cerrarAviso: 'Cerrar aviso',
 } as const
 
