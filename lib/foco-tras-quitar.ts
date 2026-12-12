@@ -8,7 +8,8 @@
  *  1. el hermano siguiente del mismo tipo que lo que se sacó (el siguiente de la lista);
  *  2. si no hay, el anterior (era el último);
  *  3. si no hay ninguno (la lista quedó vacía), el encabezado de la sección que lo contenía (`aria-labelledby`) o, si no, el contenedor.
- * Nunca se pisa un foco que ya está en otro control.
+ * Antes de eso (LS468c): si en el mismo lote entró un elemento que ocupa el lugar del quitado (o tiene su id, name o data-*), el foco va a ese
+ * reemplazo (Aprobar → Deshacer, una fila que el polling cambia por otra). Nunca se pisa un foco que ya está en otro control.
  *
  * Este archivo es de DOM sin estado: `components/sistema/foco-tras-quitar.tsx` lo conecta al documento.
  */
@@ -18,8 +19,8 @@ export const ENFOCABLE =
 
 /** Capas que se llevan el foco por su cuenta (Radix las maneja): lo que se toca adentro no cuenta como «el control que se tocó». */
 const CAPAS = '[role="dialog"],[role="alertdialog"],[role="menu"],[aria-modal="true"],[data-radix-popper-content-wrapper]'
-/** Popups que Radix dibuja aparte (Select, combobox, tooltip, listbox): sus ítems no son «el control que se tocó». */
-const POPUPS = '[data-radix-popper-content-wrapper],[data-radix-portal],[role="listbox"],[role="option"],[role="tooltip"],[role="combobox"]'
+/** Popups que Radix dibuja aparte (listbox, tooltip): sus ítems no son «el control que se tocó». El `SelectTrigger` y los buscadores (`role="combobox"`) son controles propios y sí cuentan. */
+const POPUPS = '[data-radix-popper-content-wrapper],[data-radix-portal],[role="listbox"],[role="option"],[role="tooltip"]'
 
 export const estaEnUnaCapa = (el: Element): boolean => el.closest(CAPAS) !== null
 
@@ -42,6 +43,43 @@ export function contenedorDeLaLista(padre: Element | null, doc: Document = docum
   }
   if (padre instanceof HTMLElement && padre !== doc.body && padre !== doc.documentElement) return padre
   return doc.getElementById('contenido')
+}
+
+/** Atributos `data-*` que casi todo componente del sistema trae igual: no identifican a un control. */
+const DATA_COMUN = /^data-(slot|state|variant|size|orientation|side|align|disabled|highlighted|radix-.*)$/
+
+const enfocables = (raiz: Element): HTMLElement[] => {
+  const lista = [...raiz.querySelectorAll<HTMLElement>(ENFOCABLE)]
+  if (raiz instanceof HTMLElement && raiz.matches(ENFOCABLE)) lista.unshift(raiz)
+  return lista.filter(visible)
+}
+
+const mismoControl = (a: Element, b: Element): boolean => {
+  const id = a.getAttribute('id')
+  if (id && id === b.getAttribute('id')) return true
+  const name = a.getAttribute('name')
+  if (name && name === b.getAttribute('name')) return true
+  return a.getAttributeNames().some((n) => n.startsWith('data-') && !DATA_COMUN.test(n) && a.getAttribute(n) !== '' && a.getAttribute(n) === b.getAttribute(n))
+}
+
+/**
+ * LS468c · El elemento que reemplaza a `quitado` cuando en el mismo lote entró otro del mismo tag en el mismo padre: el que tiene el
+ * mismo id, name o data-* que el control que tenía el foco, o, si no, el que quedó en el mismo lugar (mismos vecinos). `null` si no hay
+ * un reemplazo claro: entonces el destino es el de siempre.
+ */
+export function reemplazoDe(foco: HTMLElement, quitado: Element, agregados: Element[], previo: Node | null, siguiente: Node | null): HTMLElement | null {
+  const candidatos = agregados.filter((a) => a.isConnected && a.tagName === quitado.tagName)
+  for (const c of candidatos) {
+    const igual = enfocables(c).find((e) => mismoControl(foco, e))
+    if (igual) return igual
+  }
+  for (const c of candidatos) {
+    if (c.previousSibling !== previo || c.nextSibling !== siguiente) continue
+    const lista = enfocables(c)
+    const antes = [quitado, ...quitado.querySelectorAll(ENFOCABLE)].indexOf(foco)
+    return lista[Math.max(antes, 0)] ?? lista[0] ?? null
+  }
+  return null
 }
 
 export type Salida = { quitado: Element; padre: Element | null; siguiente: Node | null; anterior: Node | null }
@@ -87,7 +125,7 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
   if (!win) return () => {}
   const ruta = () => `${win.location.pathname}${win.location.search}`
   let ultimo: { el: HTMLElement; ruta: string } | null = null
-  let pendiente: { salida: Salida; desde: number } | null = null
+  let pendiente: { salida: Salida; desde: number; reemplazo: HTMLElement | null } | null = null
   const temporizadores = new Set<number>()
   const cancelarTemporizadores = () => {
     for (const id of temporizadores) win.clearTimeout(id)
@@ -115,7 +153,10 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
     const el = ultimo.el
     const id = win.setTimeout(() => {
       temporizadores.delete(id)
-      if (ultimo?.el === el && el.isConnected && doc.activeElement !== el) ultimo = null
+      if (ultimo?.el !== el || !el.isConnected || doc.activeElement === el) return
+      // LS468c · Un botón que se apaga durante el pedido (`disabled={pending}`) suelta el foco sin que la persona lo haya movido.
+      if (el.matches(':disabled') || el.closest('[aria-busy="true"]')) return
+      ultimo = null
     }, 0)
     temporizadores.add(id)
   }
@@ -127,7 +168,8 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
       if (!estaEnUnaCapa(doc.activeElement)) pendiente = null
       return
     }
-    const destino = ultimo?.el.isConnected ? ultimo.el : destinoTrasQuitar(pendiente.salida, doc)
+    const { reemplazo } = pendiente
+    const destino = ultimo?.el.isConnected ? ultimo.el : reemplazo?.isConnected && primerEnfocable(reemplazo) ? reemplazo : destinoTrasQuitar(pendiente.salida, doc)
     pendiente = null
     if (destino) enfocar(destino)
   }
@@ -137,17 +179,15 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
     for (const r of registros) {
       for (const nodo of r.removedNodes) {
         if (!(nodo instanceof Element) || !ultimo || !nodo.contains(ultimo.el)) continue
-        // Recreado no es quitado: si en el mismo lote entró otro elemento igual en el mismo lugar (cambio de key, Suspense), es un remonte.
-        const recreado = registros.some((o) => o.target === r.target && [...o.addedNodes].some((n) => n instanceof Element && n.tagName === nodo.tagName))
-        if (recreado) {
-          ultimo = null
-          continue
-        }
+        // Recreado no es quitado (LS468c): si en el mismo lote entró otro elemento igual en el mismo lugar (cambio de key, Aprobar → Deshacer,
+        // una fila que el polling cambia), el foco va a ese reemplazo; si no hay uno claro, sigue el destino de siempre.
+        const agregados = registros.filter((o) => o.target === r.target).flatMap((o) => [...o.addedNodes].filter((n): n is Element => n instanceof Element))
+        const reemplazo = reemplazoDe(ultimo.el, nodo, agregados, r.previousSibling, r.nextSibling)
         if (ultimo.ruta !== ruta()) {
           ultimo = null
           continue
         }
-        pendiente = { salida: { quitado: nodo, padre: r.target instanceof Element ? r.target : null, siguiente: r.nextSibling, anterior: r.previousSibling }, desde: Date.now() }
+        pendiente = { salida: { quitado: nodo, padre: r.target instanceof Element ? r.target : null, siguiente: r.nextSibling, anterior: r.previousSibling }, desde: Date.now(), reemplazo }
         const actual = pendiente
         cancelarTemporizadores()
         // Primero un cuadro de animación: si la pantalla maneja su propio foco (el cuestionario), lo hace antes y acá no se toca.

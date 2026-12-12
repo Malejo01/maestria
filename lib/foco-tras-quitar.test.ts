@@ -76,3 +76,44 @@ describe('apoyos', () => {
     expect(contenedorDeLaLista(document.body)).toBeNull()
   })
 })
+
+describe('reemplazoDe (LS468c)', () => {
+  const armar = (html: string) => {
+    document.body.innerHTML = html
+    return document.querySelector('ul') as HTMLElement
+  }
+
+  it('el agregado con el mismo data-* gana sobre el que ocupa el lugar', async () => {
+    const { reemplazoDe } = await import('./foco-tras-quitar')
+    const ul = armar('<ul><li><button data-tarea="7">Aprobar</button></li></ul>')
+    const quitado = ul.firstElementChild as HTMLElement
+    const foco = quitado.querySelector('button') as HTMLElement
+    ul.removeChild(quitado)
+    const a = document.createElement('li')
+    a.innerHTML = '<button data-tarea="9">Otra</button>'
+    const b = document.createElement('li')
+    b.innerHTML = '<button data-tarea="7">Deshacer</button>'
+    ul.append(a, b)
+    expect(reemplazoDe(foco, quitado, [a, b], null, null)?.textContent).toBe('Deshacer')
+  })
+
+  it('data-slot y data-state no cuentan como identidad', async () => {
+    const { reemplazoDe } = await import('./foco-tras-quitar')
+    const ul = armar('<ul><li><button data-slot="button">Uno</button></li><li id="x"></li></ul>')
+    const quitado = ul.firstElementChild as HTMLElement
+    const foco = quitado.querySelector('button') as HTMLElement
+    ul.removeChild(quitado)
+    const nuevo = document.createElement('li')
+    nuevo.innerHTML = '<button data-slot="button">Cualquiera</button>'
+    ul.append(nuevo)
+    // No hay vecinos que coincidan con la posición original (antes era el primero y ahora es el segundo): sin reemplazo claro.
+    expect(reemplazoDe(foco, quitado, [nuevo], null, document.getElementById('x'))).toBeNull()
+  })
+
+  it('sin agregados no hay reemplazo', async () => {
+    const { reemplazoDe } = await import('./foco-tras-quitar')
+    const ul = armar('<ul><li><button>Uno</button></li></ul>')
+    const quitado = ul.firstElementChild as HTMLElement
+    expect(reemplazoDe(quitado.querySelector('button') as HTMLElement, quitado, [], null, null)).toBeNull()
+  })
+})
