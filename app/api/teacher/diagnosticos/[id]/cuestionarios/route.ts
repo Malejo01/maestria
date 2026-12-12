@@ -9,13 +9,15 @@ import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
-import { ErrorTopeDeSalida, esErrorDeParseo, generateQuiz } from '@/lib/quiz-generation'
+import { ErrorTopeDeSalida, esErrorDeParseo, generateQuiz, MARGEN_MINIMO_DE_REINTENTO_MS } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
 import { grupoDelDiagnostico, guardarParaAprobar, leerDiagnostico, parametrosDeGeneracion } from '@/lib/diagnostico-server'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
+/** LS409b: lo que se le da a la generación entera, con margen para guardar y responder antes del `maxDuration`. */
+const PLAZO_DE_GENERACION_MS = 110_000
 
 const pedidoSchema = z.object({
   unidadId: z.string().nullable(),
@@ -71,13 +73,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AU6b · B2: si la IA devuelve algo que no se puede leer, UN reintento automático
     // en el servidor antes de devolver el error (suele salir a la segunda).
     let resultado: Awaited<ReturnType<typeof generateQuiz>>
+    // LS409b: la ruta tiene `maxDuration = 120`; la generación corta a los ~110 s y no abre reintentos sin margen.
+    const hasta = Date.now() + PLAZO_DE_GENERACION_MS
+    const restante = () => Math.max(0, hasta - Date.now())
     try {
-      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo, plazoMs: restante() })
     } catch (primero) {
       // Sólo un error de lectura (JSON/esquema) se reintenta: un 429, un 402, un corte o la red, no.
-      if (!esErrorDeParseo(primero)) throw primero
+      if (!esErrorDeParseo(primero) || restante() < MARGEN_MINIMO_DE_REINTENTO_MS) throw primero
       console.warn('[diagnostico] La generación falló, se reintenta una vez:', errorParaLog(primero))
-      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo, plazoMs: restante() })
     }
     await guard.finish(sumUsage(...usos))
     marcarFalla = null

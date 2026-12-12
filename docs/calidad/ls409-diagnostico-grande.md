@@ -59,3 +59,23 @@ de 27, las tres llamadas de 9, la nota "parte k de n" y el reintento por mitades
 - Falta correr BP-Martín con IA real para confirmar que 27 en 3 llamadas de 9 entra en 8000 tokens y cuánto tarda
   (se espera ~30-50 s por llamada, en paralelo). Si una de 9 siguiera cortando, el reintento por mitades la salva, pero
   conviene mirar el log (`finishReason`).
+
+## LS409b · Lo que marcó el revisor
+
+1. **Las partes hermanas se cancelan.** `generateQuizBatch` crea un `AbortController` por reparto, encadenado con el corte del
+   cliente (`abortSignal`) y con el plazo. Cuando una parte (o una de sus mitades) falla de forma definitiva, aborta a las demás,
+   y recién cuando TERMINARON TODAS (`Promise.allSettled`) relanza el error de la parte que falló (no el `AbortError` de las
+   abortadas). Así todo `onUsage` llega antes de que la ruta cierre la fila, y ninguna llamada sigue gastando.
+2. **Plazo global.** `generateQuiz(..., { plazoMs })` (opcional): al vencer corta lo que siga en vuelo, y un reintento solo se
+   abre si queda más que `max(20 s, lo que tardó el intento que falló)` (una mitad cuenta la mitad). La ruta de diagnósticos lo
+   pasa con 110 s (`maxDuration = 120`) y tampoco hace su reintento de lectura sin ese margen. Sin `plazoMs` nada cambia:
+   ninguna llamada lleva un corte propio.
+3. **Corte por `length` con texto parcial irreparable.** `cortePorLargo(error)` reconoce `ErrorTopeDeSalida` o un error del SDK con
+   `finishReason: 'length'`. En una parte de un pedido partido, ese corte lanza `ErrorTopeDeSalida` sin gastar los dos intentos
+   de `generateText` (que cortarían igual) y la parte se reintenta en dos mitades. Los pedidos de hasta 12 siguen con su camino
+   de siempre.
+
+Tests (en `lib/quiz-generation.grande.test.ts`, +6): hermanas abortadas y nada en vuelo al relanzar; el error que sube es el
+real; sin margen no se reintenta; con plazo de sobra sí; al vencer el plazo se corta; sin `plazoMs` no hay corte propio; corte por
+`length` parcial parte en 5 + 4 sin llamar a `generateText`. Rojo comprobado anulando el abort, el atajo de `length` y el margen:
+fallan 4.

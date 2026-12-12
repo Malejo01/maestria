@@ -204,3 +204,101 @@ describe('el uso de una generación que falla', () => {
     expect(usos).toEqual([])
   })
 })
+
+describe('LS409b · partes hermanas, plazo y corte con texto parcial', () => {
+  const abortado = () => Object.assign(new Error('The operation was aborted'), { name: 'AbortError' })
+  /** Una llamada que espera hasta que la abortan (o hasta que la sueltan). */
+  const esperaElCorte = (args: { abortSignal?: AbortSignal }) =>
+    new Promise<never>((_, rechazar) => {
+      if (args.abortSignal?.aborted) return rechazar(abortado())
+      args.abortSignal?.addEventListener('abort', () => rechazar(abortado()), { once: true })
+    })
+
+  it('si una parte falla de forma definitiva, las hermanas se abortan y se espera a que terminen todas antes de relanzar', async () => {
+    let enVuelo = 0
+    const vistas: boolean[] = []
+    generateObject.mockImplementation(async (args: { prompt: string; abortSignal?: AbortSignal }) => {
+      enVuelo++
+      try {
+        if (String(args.prompt).includes('parte 1 de 3')) throw new Error('No object generated: JSON roto')
+        const señal = args.abortSignal
+        await esperaElCorte({ abortSignal: señal }).catch((e) => {
+          vistas.push(señal?.aborted === true)
+          throw e
+        })
+        throw new Error('no debía llegar')
+      } finally {
+        enVuelo--
+      }
+    })
+    await expect(generateQuiz(params())).rejects.toThrow(/sin respaldo de texto|JSON roto/)
+    // Cuando la ruta recibe el error no queda ninguna llamada en vuelo (todo uso ya está anotado)...
+    expect(enVuelo).toBe(0)
+    // ...y las hermanas terminaron porque las abortaron, no porque salieran bien.
+    expect(vistas).toEqual([true, true])
+  })
+
+  it('el error que sube es el de la parte que falló, no el AbortError de las abortadas', async () => {
+    generateObject.mockImplementation(async (args: { prompt: string; abortSignal?: AbortSignal }) => {
+      if (String(args.prompt).includes('parte 1 de 3')) throw new Error('No object generated: JSON roto')
+      return esperaElCorte(args)
+    })
+    await expect(generateQuiz(params())).rejects.not.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('con poco plazo no se abre un reintento', async () => {
+    generateObject.mockImplementation(async (args: { schemaDescription: string; prompt: string }) => {
+      if (String(args.prompt).includes('parte 1 de 3')) throw new Error('No object generated: JSON roto')
+      return responde()(args)
+    })
+    await expect(generateQuiz(params(), undefined, undefined, { plazoMs: 10_000 })).rejects.toThrow()
+    // Una llamada por parte: la que falló no se repitió.
+    expect(generateObject).toHaveBeenCalledTimes(3)
+  })
+
+  it('con plazo de sobra la misma falla se reintenta y el pedido sale', async () => {
+    let fallo = false
+    generateObject.mockImplementation(async (args: { schemaDescription: string; prompt: string }) => {
+      if (!fallo && String(args.prompt).includes('parte 1 de 3')) {
+        fallo = true
+        throw new Error('No object generated: JSON roto')
+      }
+      return responde()(args)
+    })
+    const res = await generateQuiz(params(), undefined, undefined, { plazoMs: 110_000 })
+    expect(res.ok).toBe(true)
+    expect(generateObject).toHaveBeenCalledTimes(4)
+  })
+
+  it('al vencer el plazo se corta lo que siga en vuelo', async () => {
+    generateObject.mockImplementation(async (args: { abortSignal?: AbortSignal }) => esperaElCorte(args))
+    const t0 = Date.now()
+    await expect(generateQuiz(params(), undefined, undefined, { plazoMs: 60 })).rejects.toThrow()
+    expect(Date.now() - t0).toBeLessThan(5_000)
+  })
+
+  it('sin `plazoMs` nada cambia: ninguna llamada lleva un corte propio', async () => {
+    generateObject.mockImplementation(responde())
+    await generateQuiz(params({ questionCount: 10 }))
+    expect(generateObject.mock.calls[0][0].abortSignal).toBeUndefined()
+  })
+
+  it('un corte por length con texto parcial (finishReason del SDK) parte la parte en mitades y no gasta el texto de respaldo', async () => {
+    let corto = false
+    generateObject.mockImplementation(async (args: { schemaDescription: string }) => {
+      if (!corto && lectura(args).cantidad === 9) {
+        corto = true
+        throw Object.assign(new Error('No object generated: could not parse the response.'), { finishReason: 'length', usage: { inputTokens: 100, outputTokens: 8000 } })
+      }
+      return responde()(args)
+    })
+    const usos: unknown[] = []
+    const res = await generateQuiz(params(), (u) => usos.push(u))
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.questions).toHaveLength(27)
+    expect(generateObject.mock.calls.map(([a]) => lectura(a).cantidad).sort((a, b) => a - b)).toEqual([4, 5, 9, 9, 9])
+    expect(generateText).not.toHaveBeenCalled()
+    expect(usos.filter((u) => (u as { outputTokens?: number })?.outputTokens === 8000)).toHaveLength(1)
+  })
+})
