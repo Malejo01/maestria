@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
+import { formatearUsd } from '@/lib/gasto-ia'
 import { fallanDemasiado, porcentaje, resumenDeGeneraciones } from '@/lib/salud'
 import { ADMIN, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -15,7 +16,7 @@ import { cn } from '@/lib/utils'
  */
 export const dynamic = 'force-dynamic'
 
-const usd = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const usd = (v: number) => formatearUsd(v, 4)
 const pesos = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 
 function Dato({ etiqueta, valor, atencion = false }: { etiqueta: string; valor: string; atencion?: boolean }) {
