@@ -4894,6 +4894,14 @@ export const ERRORES = {
   guardarMateria: { titulo: 'No pudimos guardar la materia', detalle: 'Probá de nuevo en un momento.' },
   leerArchivo: 'No pudimos leer el archivo. Probá de nuevo o con otro archivo.',
   guiarLectura: { titulo: 'No pudimos guiar la lectura', detalle: 'Probá de nuevo en un momento.' },
+  /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
+  borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  borrarCuestionario: { titulo: 'No pudimos borrar el cuestionario', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  /** LS401 · Borrar algo que ya no existe (otra pestaña, otro dispositivo): no es un error, es lo que se quería. */
+  yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Ese cuestionario ya no estaba' },
+  /** LS392 · La segunda lectura de la ficha del alumno (preparación y fecha del examen). */
+  leerPreparacion: 'No pudimos traer la preparación de este alumno. Probá de nuevo.',
+  reintentar: 'Probar de nuevo',
 } as const
 
 /**
