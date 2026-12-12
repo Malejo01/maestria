@@ -19,6 +19,7 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -162,15 +163,19 @@ export default function AutodidactaPage() {
 /** BK3 · Las materias aprobadas: fuera de la lista principal, con el camino de vuelta. */
 function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: string }[]; alCambiar: () => void }) {
   const [error, setError] = useState<string | null>(null)
-  async function volver(id: number) {
-    setError(null)
-    const res = await pedirJson(`/api/autodidacta/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ archivar: false }),
+  const { enviar, ocupado } = useEnvioUnico()
+  function volver(id: number) {
+    // LS454: un solo PATCH a la vez, aunque el segundo clic llegue antes de que el botón se apague.
+    return enviar(async () => {
+      setError(null)
+      const res = await pedirJson(`/api/autodidacta/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archivar: false }),
+      })
+      if ('error' in res) setError(T.archivadas.noSePudo)
+      else alCambiar()
     })
-    if ('error' in res) setError(T.archivadas.noSePudo)
-    else alCambiar()
   }
   return (
     <section className="space-y-2" aria-labelledby="archivadas" data-archivadas>
@@ -182,7 +187,7 @@ function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: s
         {materias.map((m) => (
           <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
             <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
-            <Boton variante="secundario" onClick={() => void volver(m.id)}>
+            <Boton variante="secundario" onClick={() => void volver(m.id)} disabled={ocupado} aria-busy={ocupado}>
               {T.archivadas.volverALaLista}
             </Boton>
           </li>
