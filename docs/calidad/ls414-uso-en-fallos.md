@@ -60,3 +60,10 @@ En `revancha`, `regenerate-question`, `corregir-tipos`, `diagnosticos` y `repart
 ## Para Mauro
 Sin migraciones ni variables. Una fila `error` ahora puede traer tokens y costo (antes siempre `NULL`): el gasto del día y
 `/admin/salud` van a subir un poco, que es el gasto real que antes no se veía.
+
+## LS414b · Dos menores del revisor
+
+- `failAiUsage` actualiza solo filas `status = 'pending'` (los dos `UPDATE`): segunda barrera para no pisar una fila ya cerrada.
+- `registrarLlamadaDeVerificador` calcula `estimated_cost_usd` también cuando la llamada falló pero trae tokens (antes solo si `ok`,
+  y esas filas contaban como «unpriced»). Sin tokens o en cero, sigue sin costo.
+- Tests: `lib/ai-usage-fallos.test.ts` (7).

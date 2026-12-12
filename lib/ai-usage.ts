@@ -321,7 +321,8 @@ export async function registrarLlamadaDeVerificador(params: {
 }): Promise<void> {
   const inputTokens = params.usage?.inputTokens ?? null
   const outputTokens = params.usage?.outputTokens ?? null
-  const cost = params.ok && inputTokens != null && outputTokens != null ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
+  // LS414b: una llamada que falló pero gastó (corte por `length`) también se cobra; sin tokens, queda sin costo.
+  const cost = inputTokens != null && outputTokens != null && (params.ok || inputTokens + outputTokens > 0) ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
   try {
     await sql`
       INSERT INTO ai_usage_log (user_id, is_guest, endpoint, model, status, input_tokens, output_tokens, estimated_cost_usd, created_at)
@@ -443,10 +444,10 @@ export async function failAiUsage(usageId: number | null, params?: { model: stri
             input_tokens = ${inputTokens},
             output_tokens = ${outputTokens},
             estimated_cost_usd = ${cost}
-        WHERE id = ${usageId}
+        WHERE id = ${usageId} AND status = 'pending'
       `
     } else {
-      await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId}`
+      await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId} AND status = 'pending'`
     }
   } catch (error) {
     console.error('[ai-usage] no se pudo marcar la fila como fallida', errorParaLog(error))
