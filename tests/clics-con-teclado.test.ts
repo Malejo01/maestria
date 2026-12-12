@@ -58,6 +58,7 @@ describe('LS447 · analizador (autotest)', () => {
   })
   it('<a> sin href', () => {
     expect(m('const a = <a onClick={f}>x</a>')).toEqual(['enlace-sin-href'])
+    expect(m('const a = <a {...resto} target="_blank">x</a>')).toEqual([])
     expect(m('const a = <a href="/x">x</a>')).toEqual([])
   })
   it('control dentro de control; asChild no es un control propio', () => {

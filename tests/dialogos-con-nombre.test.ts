@@ -24,6 +24,7 @@ describe('LS451 · analizador (autotest)', () => {
   it('PopoverContent cuenta como diálogo', () => {
     expect(m('const a = <PopoverContent>x</PopoverContent>')).toEqual(['capa-sin-nombre', 'capa-sin-descripcion'])
     expect(m('const a = <PopoverContent aria-labelledby="t" aria-describedby={undefined}>x</PopoverContent>')).toEqual([])
+    expect(m('const a = <AlertDialogCancel asChild><Boton>{texto}</Boton></AlertDialogCancel>')).toEqual([])
   })
   it('el botón de cierre necesita texto o nombre', () => {
     expect(m('const a = <DialogClose><X /></DialogClose>')).toEqual(['cierre-solo-icono'])

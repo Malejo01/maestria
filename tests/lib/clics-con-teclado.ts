@@ -4,7 +4,8 @@
  *    `role` + `tabIndex` + `onKeyDown`. Lo preferido es un `<button type="button">`. Un `onClick` que solo hace `stopPropagation()`
  *    (un contenedor que corta la burbuja, no una acción) y un `role="presentation"`/`"none"` no cuentan.
  *  - `tabindex-positivo`: `tabIndex={n}` con n > 0 (rompe el orden natural del foco).
- *  - `enlace-sin-href`: `<a>` sin `href` (no entra en el orden de tabulación ni se activa con Enter).
+ *  - `enlace-sin-href`: `<a>` sin `href` (no entra en el orden de tabulación ni se activa con Enter). Con `{...props}` el `href` puede
+ *    venir de afuera (EnlaceExterno): no se marca.
  *  - `control-dentro-de-control`: un botón o enlace dentro de otro botón o enlace (HTML inválido; el lector de pantalla y el teclado no
  *    saben a cuál van). `<Boton asChild>`/`<Button asChild>` no es un control propio: pasa su clase al hijo.
  */
@@ -69,7 +70,7 @@ export function analizarClics(texto: string, archivo = 'x.tsx'): HallazgoClic[] 
       const tab = atributo(abre, 'tabIndex')?.initializer?.getText()
       const num = tab ? /-?\d+/.exec(tab)?.[0] : undefined
       if (num !== undefined && Number(num) > 0 && !tab!.includes('-')) salida.push({ motivo: 'tabindex-positivo', linea: linea(abre), etiqueta })
-      if (etiqueta === 'a' && !atributo(abre, 'href')) salida.push({ motivo: 'enlace-sin-href', linea: linea(abre), etiqueta })
+      if (etiqueta === 'a' && !atributo(abre, 'href') && !abre.attributes.properties.some(ts.isJsxSpreadAttribute)) salida.push({ motivo: 'enlace-sin-href', linea: linea(abre), etiqueta })
       if (esControlPropio(abre)) {
         if (dentroDeControl) salida.push({ motivo: 'control-dentro-de-control', linea: linea(abre), etiqueta })
         sigueDentro = true

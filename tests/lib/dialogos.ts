@@ -54,6 +54,8 @@ export function analizarDialogos(texto: string, archivo = 'x.tsx'): HallazgoDial
             if (ts.isJsxText(h) && h.text.trim()) conTexto = true
             else if (ts.isJsxExpression(h) && h.expression) conTexto = true
             else if (ts.isJsxElement(h) && /sr-only/.test(h.openingElement.getText())) conTexto = true
+            // Con `asChild` el cierre es su hijo: vale si ese hijo tiene texto (p. ej. <AlertDialogCancel asChild><Boton>{texto}</Boton>).
+            else if (ts.isJsxElement(h) && atributo(abre, 'asChild') && h.children.some((c) => (ts.isJsxText(c) && c.text.trim()) || (ts.isJsxExpression(c) && c.expression))) conTexto = true
           }
         }
         if (!conNombre && !conTexto) salida.push({ motivo: 'cierre-solo-icono', linea: linea(abre), etiqueta })
