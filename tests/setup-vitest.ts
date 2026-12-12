@@ -9,3 +9,31 @@ if (typeof document !== 'undefined') {
   const { configure } = await import('@testing-library/dom')
   configure({ asyncUtilTimeout: 5_000 })
 }
+
+// LS486 · Los avisos de React que son bugs reales de la pantalla (no del test) hacen fallar el test que los provoca.
+// Se arma UNA vez por archivo y se vacía en cada test; no se restauran espías ajenos (nada de `vi.restoreAllMocks()` global).
+import { afterEach, beforeAll, expect, vi } from 'vitest'
+import { appendFileSync } from 'node:fs'
+import { esAvisoDeReactProhibido, esExcepcion } from './lib/avisos-de-react'
+
+const registro: string[] = []
+beforeAll(() => {
+  const original = console.error
+  vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    const texto = args.map((a) => (typeof a === 'string' ? a : '')).join(' ')
+    const tipo = esAvisoDeReactProhibido(texto)
+    if (tipo) registro.push(`${tipo}: ${texto.split('\n')[0].slice(0, 200)}`)
+    return original.apply(console, args as [])
+  })
+})
+afterEach(() => {
+  if (registro.length === 0) return
+  const archivo = expect.getState().testPath ?? ''
+  const copia = [...new Set(registro)]
+  registro.length = 0
+  if (process.env.AVISOS_DE_REACT_LOG) {
+    appendFileSync(process.env.AVISOS_DE_REACT_LOG, copia.map((c) => `${archivo.split(/[\\/]/).slice(-3).join('/')}\t${c}`).join('\n') + '\n')
+    return
+  }
+  if (!esExcepcion(archivo)) throw new Error(`Aviso de React (LS486): arreglá la causa en el componente.\n${copia.join('\n')}`)
+})
