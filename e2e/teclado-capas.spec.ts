@@ -19,8 +19,8 @@ import type { Answer, Question, QuizConfig } from '../lib/types'
  *   npx playwright test e2e/teclado-capas.spec.ts --workers=1      (con `npm run dev:staging`)
  *
  * Datos propios, prefijo `stg-ls435-`: un docente con su materia, su grupo y una tarea, y una alumna con cuenta en ese grupo.
- * Todo se borra en el `afterAll`. Para sumar el marco de /admin: `LS435_ADMIN_ID=<id de un usuario cuyo email esté en
- * ADMIN_EMAILS del dev server>`; sin eso, ese caso se salta.
+ * Todo se borra en el `afterAll`. El marco de /admin usa al usuario de staging cuyo email es el admin del dev server
+ * (`stg-admin-qa@staging.invalid`, el de `ADMIN_EMAILS` al arrancar; otro con `LS435_ADMIN_EMAIL`); si no existe, ese caso se salta.
  */
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.use({ viewport: { width: 1280, height: 800 }, baseURL: BASE, trace: 'off' })
@@ -30,7 +30,7 @@ const SUFIJO = `${Date.now().toString(36)}ls435`
 const DOCENTE_ID = `stg-ls435-docente-${SUFIJO}`
 const ALUMNA_ID = `stg-ls435-alumna-${SUFIJO}`
 const MATERIA = `E2E LS435 Matemática ${SUFIJO}`
-const ADMIN_ID = process.env.LS435_ADMIN_ID ?? ''
+const ADMIN_EMAIL = process.env.LS435_ADMIN_EMAIL ?? 'stg-admin-qa@staging.invalid'
 const MAX_TABS = 40
 
 let sql: Awaited<ReturnType<typeof sqlDeStaging>>
@@ -155,9 +155,11 @@ test.describe('LS435 · teclado en marcos y capas', () => {
     await v.close()
   })
 
-  test('«Saltar al contenido» en /admin (con LS435_ADMIN_ID)', async ({ browser }) => {
-    test.skip(!ADMIN_ID, 'LS435_ADMIN_ID sin definir: hace falta un usuario de staging cuyo email esté en ADMIN_EMAILS del dev server.')
-    const contexto = await contextoConSesion(browser, ADMIN_ID)
+  test('«Saltar al contenido» en /admin (usuario admin de staging, buscado por email)', async ({ browser }) => {
+    // Solo se lee: el usuario admin no es de este spec y no se borra.
+    const [admin] = (await sql`SELECT id FROM users WHERE email = ${ADMIN_EMAIL} LIMIT 1`) as { id: string }[]
+    test.skip(!admin, `No hay un usuario de staging con el email ${ADMIN_EMAIL} (el admin del dev server).`)
+    const contexto = await contextoConSesion(browser, admin.id)
     const p = await contexto.newPage()
     await saltarAlContenido(p, '/admin', 'admin')
     await p.close()
