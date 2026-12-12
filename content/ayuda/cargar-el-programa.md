@@ -21,6 +21,8 @@ Cada paso tiene **Mostrame dónde**: te lleva a la pantalla y marca el botón qu
 
 Si todavía no querés subir nada, en el primer paso tocá **Probar con una materia de ejemplo**: elegís un área y te armamos una materia con alumnos ficticios para que veas la ficha, el diagnóstico y la planilla. No cuenta para tu plan y la borrás con **Borrar el ejemplo** (te pide confirmar antes).
 
+![Tus primeros pasos: la lista de cinco pasos, con el primero abierto, «Mostrame dónde» y «Probar con una materia de ejemplo»](/ayuda/primeros-pasos.png)
+
 ## Cómo se hace
 
 1. Entrá a **Materias** y tocá **Crear materia**.
