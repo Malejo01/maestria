@@ -1,3 +1,4 @@
+import { formatearPesosConCentavos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
@@ -17,7 +18,7 @@ import { gastoPorDia } from '@/lib/gasto-ia-server'
 import { diaArgentino } from '@/lib/autodidacta'
 import { docentesConHitos, gastosCargados, gastosListados, idsDelFiltro, opcionesDelFiltro, type OpcionesDelFiltro } from '@/lib/embudo-hitos-server'
 import { filtrarPorIds, filtroDeLaUrl, hayFiltro, type FiltroDelEmbudo } from '@/lib/embudo-filtro'
-import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
+import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
@@ -395,10 +396,10 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
                           {i > 0 && <span className="nota font-normal text-texto-suave"> ({formatearConversion(f.conversiones[i - 1].valor)})</span>}
                         </td>
                       ))}
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.gasto)}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorRegistro)}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorActivado)}</td>
-                      <td className="py-2 text-right tabular-nums">{formatearPesos(f.costoPorPago)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.gasto)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorRegistro)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorActivado)}</td>
+                      <td className="py-2 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorPago)}</td>
                     </tr>
                   ))}
                 </tbody>

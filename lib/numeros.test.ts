@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comaDecimal, formatearNumero } from './numeros'
+import { comaDecimal, formatearNumero, formatearPesos, formatearPesosConCentavos } from './numeros'
 import { parseNumericAnswer } from './numeric-answer'
 
 describe('formatearNumero (K1)', () => {
@@ -68,5 +68,25 @@ describe('comaDecimal: los números de un texto generado (K1)', () => {
 
   it('respeta el código entre comillas invertidas', () => {
     expect(comaDecimal('En Python, `x = 3.14` guarda 3.14')).toBe('En Python, `x = 3.14` guarda 3,14')
+  })
+})
+
+describe('LS366 · máximo de decimales y pesos', () => {
+  it('maximoDecimales: hasta ese tanto, sin ceros de más, con coma', () => {
+    expect(formatearNumero(2.5, { maximoDecimales: 2 })).toBe('2,5')
+    expect(formatearNumero(0.12345, { maximoDecimales: 2 })).toBe('0,12')
+    expect(formatearNumero(-0.001, { maximoDecimales: 2 })).toBe('0')
+    expect(formatearNumero(3, { maximoDecimales: 2 })).toBe('3')
+    expect(formatearNumero(12345.5, { maximoDecimales: 2 })).toBe('12.345,5')
+    expect(formatearNumero(12345.5, { maximoDecimales: 2, sinMiles: true })).toBe('12345,5')
+  })
+  it('formatearPesos: sin centavos, punto de miles (el precio que ve la gente)', () => {
+    expect(formatearPesos(20000).replace(/\s/g, ' ')).toBe('$ 20.000')
+    expect(formatearPesos(150000.4).replace(/\s/g, ' ')).toBe('$ 150.000')
+  })
+  it('formatearPesosConCentavos: hasta dos decimales, «—» sin valor (gasto y costos del embudo)', () => {
+    expect(formatearPesosConCentavos(null)).toBe('—')
+    expect(formatearPesosConCentavos(0)).toBe('$ 0')
+    expect(formatearPesosConCentavos(1234.5)).toBe('$ 1.234,5')
   })
 })

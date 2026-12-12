@@ -1,9 +1,9 @@
+import { formatearPesos } from '@/lib/numeros'
 import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
 import { leerPago } from '@/lib/pagos-server'
-import { formatearPesos } from '@/lib/planes'
 import { PAGAR as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'

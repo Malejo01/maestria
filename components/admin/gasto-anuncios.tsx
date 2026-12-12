@@ -1,10 +1,11 @@
 'use client'
 
+import { formatearPesosConCentavos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
-import { CAMPANA_MAX, formatearPesos, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
+import { CAMPANA_MAX, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
@@ -49,7 +50,7 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
       return
     }
     const lunes = 'semana' in res && typeof res.semana === 'string' ? res.semana : semana
-    setEstado({ tipo: 'ok', texto: T.guardado(formatearPesos(montoArs), NOMBRE_DEL_CANAL[canal as keyof typeof NOMBRE_DEL_CANAL] ?? canal, semanaCorta(lunes), 'campana' in res && typeof res.campana === 'string' ? res.campana : '') })
+    setEstado({ tipo: 'ok', texto: T.guardado(formatearPesosConCentavos(montoArs), NOMBRE_DEL_CANAL[canal as keyof typeof NOMBRE_DEL_CANAL] ?? canal, semanaCorta(lunes), 'campana' in res && typeof res.campana === 'string' ? res.campana : '') })
     setMonto('')
     router.refresh()
   }
@@ -162,7 +163,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                     <td className="py-2 pr-3 tabular-nums"><time dateTime={g.semana}>{semanaCorta(g.semana)}</time></td>
                     <td className="py-2 pr-3">{canalNombre}</td>
                     <td className="py-2 pr-3">{g.campana || <span className="text-texto-suave">{L.sinCampana}</span>}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(g.montoArs)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(g.montoArs)}</td>
                     <td className="py-2 pr-3 break-all">{g.cargadoPor ?? '—'}</td>
                     <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{new Date(g.cargadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}</time></td>
                     <td className="py-2 text-right">

@@ -35,6 +35,7 @@ function malFormateados(codigo: string, rel: string): string[] {
   for (const linea of codigo.split('\n')) {
     if (/^\s*(\/\/|\*|\/\*)/.test(linea)) continue
     if (/\.toFixed\(/.test(linea) && !TOFIXED_REVISADOS.includes(rel) && !rel.startsWith('lib/qa/')) malos.push(linea.trim())
+    else if (/currency: 'ARS'/.test(linea) && rel !== 'lib/numeros.ts') malos.push(linea.trim())
     else if (/\.toLocaleString\(\s*(\)|undefined)/.test(linea)) malos.push(linea.trim())
     else if (/Intl\.NumberFormat\(\s*(\)|undefined|['"](?!es-AR))/.test(linea)) malos.push(linea.trim())
   }
@@ -60,5 +61,7 @@ describe('números en formato argentino (LS362)', () => {
     expect(malFormateados("new Intl.NumberFormat('en-US')", 'lib/x.ts')).toHaveLength(1)
     expect(malFormateados("v.toLocaleString('es-AR', { maximumFractionDigits: 0 })", 'lib/x.ts')).toHaveLength(0)
     expect(malFormateados("new Intl.NumberFormat('es-AR', {})", 'lib/x.ts')).toHaveLength(0)
+    expect(malFormateados("{ style: 'currency', currency: 'ARS' }", 'app/admin/salud/page.tsx')).toHaveLength(1)
+    expect(malFormateados("{ style: 'currency', currency: 'ARS' }", 'lib/numeros.ts')).toHaveLength(0)
   })
 })
