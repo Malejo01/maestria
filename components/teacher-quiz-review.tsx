@@ -573,7 +573,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
@@ -585,7 +585,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -596,7 +596,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant="outline"
                       disabled={regenerando !== null}
                       onClick={() => {
@@ -616,7 +616,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-11 text-flojo hover:text-flojo"
+                      className="min-h-11 h-auto whitespace-normal text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
@@ -794,7 +794,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
-                  <span className="truncate">{a.classroomName}</span>
+                  <span title={a.classroomName} className="truncate">{a.classroomName}</span>
                   <span className="shrink-0 text-texto-suave">
                     {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
                     {a.attempts === 1 ? '' : 's'}

@@ -174,8 +174,8 @@ export function ListaQuitados({
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde py-3 last:border-b-0"
               >
                 <span className="min-w-0 flex-1 basis-40">
-                  <span className="cuerpo block truncate text-texto">{q.nombre}</span>
-                  <span className="nota block truncate text-texto-suave">
+                  <span title={q.nombre} className="cuerpo block truncate text-texto">{q.nombre}</span>
+                  <span className="nota block break-words text-texto-suave">
                     {q.materias.map((m) => etiquetaPorId(m, materias)).join(' · ')}
                     {' · '}
                     {V.quitadoEl(fechaCortaAR(q.quitadoEl))}
