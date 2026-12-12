@@ -205,10 +205,11 @@ export async function readAiUsageReport(): Promise<AiUsageReport> {
     `,
     sql`
       SELECT
-        TO_CHAR(DATE_TRUNC('day', created_at), 'YYYY-MM-DD') AS day,
+        TO_CHAR((created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date, 'YYYY-MM-DD') AS day,
         -- Calculado por Postgres para que "Hoy" no dependa del huso horario
         -- del server que renderiza ni de la posición de la fila en el array.
-        (CURRENT_DATE - DATE_TRUNC('day', created_at)::date)::int AS days_ago,
+        -- LS476: el día es el de Argentina (antes tomaba el día UTC del servidor).
+        ((NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - (created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::int AS days_ago,
         COUNT(*)::int AS calls,
         COALESCE(SUM(estimated_cost_usd), 0)::float8 AS cost,
         COUNT(*) FILTER (WHERE status = 'error')::int AS errors
