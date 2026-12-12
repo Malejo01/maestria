@@ -33,7 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
+import { CARGANDO, contar, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -918,7 +918,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 )}
                 {parsedUnits.length > 0 && (
                   <p className="mt-2 nota text-logrado">
-                    ✓ {parsedUnits.length} unidades · {parsedUnits.reduce((s, u) => s + u.topics.length, 0)} temas detectados
+                    ✓ {contar(parsedUnits.length, 'unidad', 'unidades')} · {contar(parsedUnits.reduce((s, u) => s + u.topics.length, 0), 'tema detectado', 'temas detectados')}
                   </p>
                 )}
               </div>
