@@ -7,7 +7,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Insignia } from '@/components/sistema/insignia'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
 import { pedirJson } from '@/lib/pedir-json'
-import { TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { useEsperaLarga } from '@/hooks/use-espera-larga'
+import { CARGANDO, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -52,6 +53,8 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
   // momento y no hay garantía de que se anuncie; naciendo ya con su texto, seguro no se anunciaría. No se agrega ningún retraso.
   const [montado, setMontado] = useState(false)
   // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
+  // LS368: «puede tardar un momento» solo si la corrección ya lleva unos segundos (el hook va antes de los `return` tempranos).
+  const esperaLarga = useEsperaLarga(etapa === 'corrigiendo')
   const pedido = useRef(false)
   const encabezado = useRef<HTMLHeadingElement>(null)
   const aviso = useRef<HTMLParagraphElement>(null)
@@ -191,7 +194,7 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
       <div role="status" className="empty:sr-only" data-aviso-corrigiendo>
         {corrigiendo && (
           <p className="cuerpo flex items-center gap-2 text-texto">
-            <Cargando /> {T.corrigiendo}
+            <Cargando /> {esperaLarga ? T.corrigiendo : CARGANDO.corrigiendoTrabajo}
           </p>
         )}
       </div>
