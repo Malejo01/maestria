@@ -390,7 +390,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         })
 
         toast({
-          title: data.copiado ? 'Guardado como copia' : 'Cuestionario guardado',
+          title: data.copiado ? 'Guardado como copia' : 'Tarea guardada',
           description: data.copiado
             ? `El original quedó intacto con los intentos ya rendidos. ${data.reasignadas} asignación(es) ahora usan la versión nueva.`
             : `${normalizado.questions.length} preguntas.`,
@@ -618,7 +618,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       variant="outline"
                       className="min-h-11 h-auto whitespace-normal text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
-                      title="Quitar esta pregunta del cuestionario"
+                      title="Quitar esta pregunta de la tarea"
                       aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -776,14 +776,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <Dialog open={conflicto !== null} onOpenChange={(open) => !open && setConflicto(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Este cuestionario ya fue rendido</DialogTitle>
+            <DialogTitle>Esta tarea ya fue rendida</DialogTitle>
             <DialogDescription>
               {conflicto && (
                 <>
                   <strong>
                     {conflicto.totalStudents} alumno{conflicto.totalStudents === 1 ? '' : 's'}
                   </strong>{' '}
-                  ya lo rindieron, con {conflicto.totalAttempts} intento
+                  ya la rindieron, con {conflicto.totalAttempts} intento
                   {conflicto.totalAttempts === 1 ? '' : 's'} en total.
                 </>
               )}

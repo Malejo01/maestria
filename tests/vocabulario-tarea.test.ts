@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import * as textos from '@/lib/textos'
+
+/**
+ * Guardia de LS457: lo que la docente guarda, borra, importa, abre o revisa se
+ * llama «tarea», no «cuestionario». Mira todos los textos de `lib/textos.ts` y
+ * los textos escritos a mano en los componentes de la docente, y falla si
+ * aparece «cuestionario» fuera de las excepciones de abajo.
+ *
+ * Las excepciones son las de LS430: **generar** (el botón, el paso, la revisión
+ * mientras se arma y la cuota de generación) y los **diagnósticos** siguen
+ * diciendo «cuestionario», porque así se llaman en pantalla. También quedan los
+ * textos que ve el alumno y los de la API (que cubre LS430).
+ */
+const RAIZ = process.cwd()
+
+/** Rutas de `lib/textos.ts` (o el principio de una ruta) que siguen diciendo «cuestionario», con el motivo. */
+export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
+  // Generar
+  'PRIMEROS_PASOS.pasos.cuestionario': 'El paso «Armá y revisá un cuestionario» es el de generar, y nombra el botón «Generar cuestionario».',
+  'WIZARD_TEMARIO.comoDas': 'Cuenta cómo MaestrIA arma («genera») los cuestionarios de la materia.',
+  'PLAN.limite.tituloCuestionarios': 'Es la cuota de generación: «Generaste 3 de 10 cuestionarios».',
+  'PLAN.limite.detalleCuestionarios': 'Es la cuota de generación.',
+  'PLAN.vencimiento.noPuede': '«Generar cuestionarios»: la acción que se corta con el plan vencido.',
+  'PRECIOS.aulaCursoDetalle': 'La cuota mensual de generación («60 cuestionarios por mes»).',
+  'DISTINTIVO_DEL_PLAN': 'Cuota de generación del plan.',
+  'REPARTO': 'Cuota de generación: cada práctica gasta un cuestionario generado.',
+  'MIS_MATERIAS.crearCuestionario': 'El botón de la materia que lleva a generar.',
+  'AREA_DE_LA_MATERIA.modoMixto': 'Es una opción del generador: el modo del cuestionario que se genera.',
+  'PROGRAMA_PENDIENTE.bloqueo.generar': 'Es el aviso al generar sin programa.',
+  'ERRORES.armarCuestionario': 'El error de generar.',
+  'REVISAR_CUESTIONARIO.titulo': 'Es la pantalla «Revisá tu cuestionario»: la revisión mientras se genera.',
+  'REVISAR_CUESTIONARIO.tituloParcial': 'La misma pantalla, cuando llegaron solo algunas preguntas.',
+  'REVISAR_CUESTIONARIO.armandoTodo': 'Mientras se genera.',
+  'REVISAR_CUESTIONARIO.sinTemas': 'Es el aviso de generar sin haber elegido temas.',
+  'MODO_Y_CANTIDAD': 'El enfoque que se elige al generar.',
+  'AVISOS_EN_VIVO.loteCaido': 'Un tramo de la generación no salió.',
+  'GENERACION_FALLO': 'Es el error de generar.',
+  'ARMAR_TAREA.pasoTemas': 'Es el paso de generar («Armar el cuestionario»).',
+  'TOPES_DOCENTE_TEXTOS.preguntas': 'El tope se muestra al generar y al guardar; LS448 toca esta misma línea: se decide al integrar.',
+  'MAILS_DOCENTE': 'Cita lo que dice la pantalla de generar («Revisá tu cuestionario»).',
+  // Diagnósticos
+  DIAGNOSTICO: 'LS430: los diagnósticos siguen diciendo «cuestionario».',
+  // Lo que ve el alumno o no es de la docente
+  ATAJOS: 'Atajos del alumno al resolver.',
+  AVISOS_ALUMNO: 'Avisos del alumno.',
+  RACHA: 'Lo ve el alumno.',
+  MI_PROGRESO: 'Mi progreso: es del alumno, y cuenta también la práctica, que no es una tarea.',
+  CUESTIONARIO_EMPEZADO: 'Lo ve el alumno al retomar.',
+  CUESTIONARIO_ACCESIBLE: 'Resolver un cuestionario (alumno y vista previa).',
+  CARGANDO: 'Abrir el cuestionario para resolverlo: lo ven alumnos y la docente en vista previa.',
+  PISTA: 'Pistas al resolver (alumno).',
+  AUTODIDACTA: 'Materia personal del alumno.',
+  'REGIONES.intentosDelAlumno': 'Son los intentos del alumno en la ficha; incluyen la práctica, que no es una tarea.',
+  ERRORES_API: 'Los errores de la API los cubre LS430.',
+}
+
+/** Textos escritos a mano en componentes de la docente: archivo → lo que se deja y por qué. */
+export const EXCEPCIONES_DE_COMPONENTES: Record<string, { fragmento: string; motivo: string }[]> = {
+  'components/docente/mis-materias.tsx': [{ fragmento: 'armar el cuestionario', motivo: 'Llega desde «Crear cuestionario»: es generar.' }],
+  'components/classroom-student-dialog.tsx': [
+    { fragmento: 'Cuestionarios resueltos', motivo: 'Los intentos del alumno incluyen la práctica, que no es una tarea.' },
+    { fragmento: 'Cuestionario', motivo: 'Es la columna de ese mismo listado de intentos.' },
+  ],
+}
+
+const ARCHIVOS_DE_LA_DOCENTE = ['components/teacher-quiz-review.tsx', 'components/classroom-student-dialog.tsx']
+const CARPETAS_DE_LA_DOCENTE = ['components/docente']
+
+function archivos(dir: string, salida: string[] = []): string[] {
+  if (!existsSync(dir)) return salida
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n)
+    if (statSync(p).isDirectory()) archivos(p, salida)
+    else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) salida.push(p)
+  }
+  return salida
+}
+
+function recorrer(v: unknown, ruta: string, hallazgos: { ruta: string; texto: string }[], vistos = new Set<unknown>()) {
+  if (typeof v === 'string') {
+    if (/cuestionario/i.test(v)) hallazgos.push({ ruta, texto: v })
+    return
+  }
+  if (typeof v === 'function') {
+    for (const args of [[2, 2, 2], ['x', 2, 2], [2, 'x', 'y'], ['x', 'y', 'z'], [null, 2, 2]]) {
+      try {
+        const r = (v as (...a: unknown[]) => unknown)(...args)
+        if (typeof r === 'string' && /cuestionario/i.test(r)) {
+          hallazgos.push({ ruta, texto: r })
+          return
+        }
+      } catch {
+        // Argumentos que no admite: prueba con otros.
+      }
+    }
+    return
+  }
+  if (!v || typeof v !== 'object' || vistos.has(v)) return
+  vistos.add(v)
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) recorrer(x, ruta ? `${ruta}.${k}` : k, hallazgos, vistos)
+}
+
+const cubierta = (ruta: string) => Object.keys(EXCEPCIONES_DE_TEXTOS).some((e) => ruta === e || ruta.startsWith(`${e}.`))
+
+/** Frases visibles de un componente con «cuestionario»: entre comillas con un espacio o con mayúscula, o texto suelto de JSX. */
+export function frasesDeComponente(fuente: string): { linea: number; texto: string }[] {
+  const salida: { linea: number; texto: string }[] = []
+  fuente.replace(/\r/g, '').split('\n').forEach((l, i) => {
+    const t = l.trim()
+    if (/^(\/\/|\*|\/\*|\{\/\*)/.test(t) || /^import\b/.test(t)) return
+    const re = /(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1|(?<=[\w"'})\]/])>([^<>\n]+)(?=<|$)/g
+    for (let m = re.exec(l); m; m = re.exec(l)) {
+      const s = m[2] ?? (m[3] ?? '').replace(/\{[^{}]*\}/g, ' ')
+      if (/cuestionario/i.test(s) && (/\s/.test(s) || /^[A-ZÁÉÍÓÚ]/.test(s))) salida.push({ linea: i + 1, texto: s })
+    }
+    if (!/[<>{}=:;()]/.test(t) && /cuestionario/i.test(t) && /\s/.test(t)) salida.push({ linea: i + 1, texto: t })
+  })
+  return salida
+}
+
+describe('LS457 · tarea y cuestionario en lo que ve la docente', () => {
+  it('lib/textos.ts: «cuestionario» solo donde hay excepción', () => {
+    const hallazgos: { ruta: string; texto: string }[] = []
+    recorrer(textos, '', hallazgos)
+    const sueltos = hallazgos.filter((h) => !cubierta(h.ruta)).map((h) => `${h.ruta}: «${h.texto.slice(0, 80)}»`)
+    expect(sueltos, `Decí «tarea», o anotá la excepción con su motivo en EXCEPCIONES_DE_TEXTOS:\n${sueltos.join('\n')}`).toEqual([])
+  })
+
+  it('los componentes de la docente: «cuestionario» solo donde hay excepción', () => {
+    const sueltos: string[] = []
+    const lista = [...CARPETAS_DE_LA_DOCENTE.flatMap((c) => archivos(join(RAIZ, c))), ...ARCHIVOS_DE_LA_DOCENTE.map((a) => join(RAIZ, a))]
+    for (const f of lista) {
+      const rel = relative(RAIZ, f).replace(/\\/g, '/')
+      const permitidas = EXCEPCIONES_DE_COMPONENTES[rel] ?? []
+      for (const { linea, texto } of frasesDeComponente(readFileSync(f, 'utf8'))) {
+        if (!permitidas.some((p) => texto.includes(p.fragmento))) sueltos.push(`${rel}:${linea} «${texto.slice(0, 80)}»`)
+      }
+    }
+    expect(sueltos, `Decí «tarea», o anotá la excepción en EXCEPCIONES_DE_COMPONENTES:\n${sueltos.join('\n')}`).toEqual([])
+  })
+
+  it('cada excepción de textos existe y dice por qué', () => {
+    const rutas: string[] = []
+    const juntar = (v: unknown, ruta: string, vistos = new Set<unknown>()) => {
+      rutas.push(ruta)
+      if (!v || typeof v !== 'object' || vistos.has(v)) return
+      vistos.add(v)
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) juntar(x, ruta ? `${ruta}.${k}` : k, vistos)
+    }
+    juntar(textos, '')
+    for (const [ruta, motivo] of Object.entries(EXCEPCIONES_DE_TEXTOS)) {
+      expect(rutas.includes(ruta), `${ruta} ya no existe en textos.ts: sacala de la lista`).toBe(true)
+      expect(motivo.length, ruta).toBeGreaterThan(15)
+    }
+  })
+
+  it('cada excepción de componente sigue haciendo falta y dice por qué', () => {
+    for (const [rel, lista] of Object.entries(EXCEPCIONES_DE_COMPONENTES)) {
+      const frases = frasesDeComponente(readFileSync(join(RAIZ, rel), 'utf8'))
+      for (const e of lista) {
+        expect(frases.some((f) => f.texto.includes(e.fragmento)), `${rel}: «${e.fragmento}» ya no aparece`).toBe(true)
+        expect(e.motivo.length, rel).toBeGreaterThan(15)
+      }
+    }
+  })
+
+  it('el detector de componentes ve las frases y no los identificadores', () => {
+    const f = frasesDeComponente("toast({ title: 'Cuestionario guardado' })\nconst a = teacherSection === 'cuestionarios'\n// Cuestionario en un comentario\n<p>Este cuestionario ya fue rendido</p>")
+    expect(f.map((x) => x.texto)).toEqual(['Cuestionario guardado', 'Este cuestionario ya fue rendido'])
+  })
+})

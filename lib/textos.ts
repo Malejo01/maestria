@@ -282,19 +282,19 @@ export const PRIMEROS_PASOS = {
     },
     asignar: {
       titulo: 'Mandáselo a un grupo',
-      detalle: 'Elegí el cuestionario que aprobaste y mandalo. Tus alumnos lo reciben y lo resuelven desde su celular.',
-      globo: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+      detalle: 'Elegí la tarea que aprobaste y mandala. Tus alumnos la reciben y la resuelven desde su celular.',
+      globo: 'Tocá este botón para mandarle la tarea a tu grupo.',
       /** AT6b · Con modalidad particular no hay grupo: es un alumno. */
       particular: {
         titulo: 'Mandáselo a tu alumno',
-        detalle: 'Elegí el cuestionario que aprobaste y mandáselo. Tu alumno lo recibe y lo resuelve desde su celular.',
-        globo: 'Tocá este botón para mandarle el cuestionario a tu alumno.',
+        detalle: 'Elegí la tarea que aprobaste y mandásela. Tu alumno la recibe y la resuelve desde su celular.',
+        globo: 'Tocá este botón para mandarle la tarea a tu alumno.',
       },
-      sinObjetivo: 'Primero tenés que armar y guardar un cuestionario (paso 3). Cuando lo tengas, acá aparece «Mandar a mi grupo».',
+      sinObjetivo: 'Primero tenés que armar y guardar una tarea (paso 3). Cuando la tengas, acá aparece «Mandar a mi grupo».',
     },
     ficha: {
       titulo: 'Mirá cómo le fue a un alumno',
-      detalle: 'Cuando un alumno resuelva el cuestionario, abrí su ficha: ahí ves en qué acertó y en qué se equivocó.',
+      detalle: 'Cuando un alumno resuelva la tarea, abrí su ficha: ahí ves en qué acertó y en qué se equivocó.',
       globo: 'Tocá el nombre de un alumno para abrir su ficha y ver cómo le fue.',
       sinObjetivo: 'Todavía ningún alumno entró. Cuando resuelva una tarea, tocá su nombre acá para ver cómo le fue.',
     },
@@ -303,7 +303,7 @@ export const PRIMEROS_PASOS = {
   irAlPaso: (numero: number) => `Ir al paso ${numero}`,
   felicitacion: {
     titulo: '¡Listo! Ya hiciste los cinco primeros pasos.',
-    detalle: 'Desde acá sos vos: armá más cuestionarios y mirá cómo le va a cada alumno.',
+    detalle: 'Desde acá sos vos: armá más tareas y mirá cómo le va a cada alumno.',
     boton: 'Gracias',
   },
 } as const
@@ -1339,7 +1339,7 @@ export const ACCIONES_DE_CUESTIONARIO = {
     cargar: (titulo: string) => `Cargar los resultados de ${titulo} desde el papel`,
   },
   menu: (titulo: string) => `Qué hacer con ${titulo}`,
-  noSeAbrio: 'No se pudo abrir el cuestionario',
+  noSeAbrio: 'No se pudo abrir la tarea',
 } as const
 
 /** L1: la ruta que monta la revisión de una tarea fuera de Mis tareas. */
@@ -1638,7 +1638,7 @@ export const BUZON = {
   preguntaSinCuestionario: (id: string) => `Pregunta ${id} (sin contexto: el reporte es de antes)`,
   laPregunta: 'La pregunta, como está guardada',
   respuestaCorrecta: 'Respuesta correcta',
-  revisar: 'Revisar y editar el cuestionario',
+  revisar: 'Revisar y editar la tarea',
   abrir: 'Ver la pregunta',
   cerrar: 'Ocultar la pregunta',
   // N1: al resolver, un mensaje opcional para quien reportó.
@@ -1777,7 +1777,7 @@ export const AVISOS_DOCENTE = {
   nuevos: (n: number) => (n === 1 ? '1 alumno nuevo' : `${n} alumnos nuevos`),
   nuevosDetalle: (n: number, grupo: string) => `${n === 1 ? 'Entró' : 'Entraron'} a ${grupo}`,
   reportes: (n: number) => (n === 1 ? 'Reportaron un problema' : `Reportaron ${n} problemas`),
-  reportesDetalle: (grupo: string | null) => (grupo ? `En ${grupo}` : 'En un cuestionario tuyo'),
+  reportesDetalle: (grupo: string | null) => (grupo ? `En ${grupo}` : 'En una tarea tuya'),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
 } as const
 
@@ -4050,7 +4050,7 @@ export const IMPORTAR_MOODLE = {
   /** LS273b: una tarea lleva hasta `max` preguntas (el servidor también lo frena). */
   demasiadas: (n: number, max: number) => `Tu archivo trae ${n} preguntas; una tarea lleva hasta ${max}.`,
   titulo: 'Importar preguntas de Moodle',
-  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
+  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a una tarea nueva.',
   materia: 'Materia',
   elegirMateria: 'Elegí la materia',
   noCargoMaterias: 'No pudimos cargar tus materias. Recargá la página y probá de nuevo.',
@@ -4061,7 +4061,7 @@ export const IMPORTAR_MOODLE = {
     `${formato}: ${n === 1 ? '1 pregunta se puede importar' : `${n} preguntas se pueden importar`}${salteadas ? `; ${salteadas === 1 ? '1 no' : `${salteadas} no`}` : ''}.`,
   seImportan: 'Se importan',
   noSeImportan: 'No se importan',
-  tituloDelCuestionario: 'Nombre del cuestionario',
+  tituloDelCuestionario: 'Nombre de la tarea',
   tituloPorDefecto: (categoria: string | null) => `Importadas de Moodle${categoria ? ` · ${categoria}` : ''}`,
   guardar: (n: number) => (n === 1 ? 'Importar 1 pregunta' : `Importar ${n} preguntas`),
   guardando: 'Importando…',
@@ -4075,7 +4075,7 @@ export const IMPORTAR_MOODLE = {
     titulo: 'Adónde van',
     banco: 'A mi banco de preguntas',
     bancoDetalle: 'Quedan guardadas para usarlas cuando armes una tarea. Las que ya tenés no se repiten.',
-    cuestionario: 'A un cuestionario nuevo',
+    cuestionario: 'A una tarea nueva',
     cuestionarioDetalle: 'Se arma una tarea con todas, y también quedan en tu banco.',
   },
   /** «Pregunta 4 («Fracciones 2») · Respuesta larga: motivo». */
@@ -4099,7 +4099,7 @@ export const IMPORTAR_MOODLE = {
       `Listo: ${guardadas === 1 ? 'se guardó 1 pregunta' : `se guardaron ${guardadas} preguntas`} en tu banco${yaEstaban ? ` (${yaEstaban === 1 ? '1 ya estaba' : `${yaEstaban} ya estaban`})` : ''}.`,
     tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
     muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
-    noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
+    noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como tarea nueva.',
     sinMateria: 'Elegí la materia a la que van estas preguntas.',
     materiaAjena: 'Esa materia no existe o no es tuya.',
     noSePudo: 'No se pudo importar al banco. Probá de nuevo.',
@@ -4926,7 +4926,7 @@ export const ERRORES = {
   corregirTipos: 'No pudimos revisar los tipos de pregunta. Probá de nuevo en un momento.',
   guardarReporte: 'No pudimos guardar tu reporte. Probá de nuevo en un momento.',
   guardarCuestionario: {
-    titulo: 'No pudimos guardar el cuestionario',
+    titulo: 'No pudimos guardar la tarea',
     /** Sin motivo útil, queda la frase corta; con uno (por ejemplo un límite del plan), va primero y con su punto. */
     detalle: (motivo?: string) => {
       const corto = 'Seguí en esta pantalla y probá de nuevo: lo que armaste sigue acá.'
@@ -4942,9 +4942,9 @@ export const ERRORES = {
   guiarLectura: { titulo: 'No pudimos guiar la lectura', detalle: 'Probá de nuevo en un momento.' },
   /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
   borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
-  borrarCuestionario: { titulo: 'No pudimos borrar el cuestionario', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  borrarCuestionario: { titulo: 'No pudimos borrar la tarea', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
   /** LS401 · Borrar algo que ya no existe (otra pestaña, otro dispositivo): no es un error, es lo que se quería. */
-  yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Ese cuestionario ya no estaba' },
+  yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Esa tarea ya no estaba' },
   /** LS392 · La segunda lectura de la ficha del alumno (preparación y fecha del examen). */
   leerPreparacion: 'No pudimos traer la preparación de este alumno. Probá de nuevo.',
   reintentar: 'Probar de nuevo',
@@ -4985,7 +4985,7 @@ export const CONFIRMAR = {
   },
   quitarPregunta: {
     titulo: (numero: number) => `¿Quitar la pregunta ${numero}?`,
-    detalle: 'Sale de este cuestionario cuando guardes los cambios. Si después querés una parecida, podés pedirla de nuevo.',
+    detalle: 'Sale de esta tarea cuando guardes los cambios. Si después querés una parecida, podés pedirla de nuevo.',
     si: 'Sí, quitarla',
     no: 'No quitar',
   },
@@ -5073,9 +5073,9 @@ export const BORRADOR = {
   /** AU6c · Un borrador se borra con su nombre. */
   borrar: 'Borrar borrador',
   /** El 409 de asignar, compartir o duplicar un borrador. */
-  noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePuede: 'Esta tarea todavía es un borrador. Revisala y tocá «Listo: guardar» antes de asignarla, compartirla o duplicarla.',
   noSePudoAbrir: 'No pudimos abrir el borrador. Probá de nuevo.',
-  noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
+  noSePudoSaber: 'No pudimos comprobar si la tarea está lista. Probá de nuevo en unos instantes.',
 } as const
 
 export const REVISAR_CUESTIONARIO = {
@@ -5098,7 +5098,7 @@ export const REVISAR_CUESTIONARIO = {
   esperaLlegar: 'Esperá que lleguen las preguntas',
   esperaEnCurso: 'Esperá que termine la pregunta en curso',
   cuantas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
-  tituloGuardado: 'Tu cuestionario está guardado',
+  tituloGuardado: 'Tu tarea está guardada',
   /** BM2f · El nombre de la tarea: se sugiere «{materia} · {tipo principal} · {fecha}» y se puede cambiar. */
   nombreDeLaTarea: 'Nombre de la tarea (opcional)',
   nombreDeLaTareaAyuda: 'Si lo dejás vacío, usamos el sugerido.',
@@ -5117,7 +5117,7 @@ export const REVISAR_CUESTIONARIO = {
   borrar: 'Borrar',
   agregando: 'Agregando…',
   volver: 'Volver',
-  sinBorrador: 'Se guardó como cuestionario listo: tu base todavía no tiene los borradores. Lo que cambies se guarda solo.',
+  sinBorrador: 'Se guardó como tarea lista: tu base todavía no tiene los borradores. Lo que cambies se guarda solo.',
   noSePudoGuardar: 'No pudimos guardar los últimos cambios. Probá de nuevo.',
   noSePudoRehacer: 'No pudimos rehacer la pregunta',
   noSePudoAgregar: 'No pudimos agregar otra pregunta',
