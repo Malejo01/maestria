@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -132,7 +132,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
 
         {isLoading && (
           <p className="cuerpo-s text-texto-suave flex items-center gap-2">
-            <Cargando className="w-4 h-4" /> Cargando ficha...
+            <Cargando className="w-4 h-4" /> {CARGANDO.ficha}
           </p>
         )}
 

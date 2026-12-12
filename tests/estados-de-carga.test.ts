@@ -17,6 +17,12 @@ const RUTAS_PESADAS: Record<string, string> = {
   'app/(app)/history': 'historial',
   'app/(app)/autodidacta': 'materiaPropia',
   'app/admin': 'admin',
+  // LS391
+  'app/(app)/teacher/banco': 'banco',
+  'app/(app)/teacher/tareas/[id]': 'tarea',
+  'app/(app)/teacher/correcciones': 'correcciones',
+  'app/(app)/teacher/institucion': 'institucion',
+  'app/(app)/teacher/calendario': 'calendario',
 }
 
 describe('LS368 · loading.tsx de las rutas pesadas', () => {

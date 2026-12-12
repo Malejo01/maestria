@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+/**
+ * LS391 · (1) cada loading.tsx de las pantallas del docente se dibuja con su nombre accesible; (2) ningún «Cargando…» pelado: todo
+ * texto de carga dice qué se carga, y los textos viven en lib/textos.ts.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, sep } from 'node:path'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { CARGANDO } from '@/lib/textos'
+import CargandoBanco from '@/app/(app)/teacher/banco/loading'
+import CargandoTarea from '@/app/(app)/teacher/tareas/[id]/loading'
+import CargandoCorrecciones from '@/app/(app)/teacher/correcciones/loading'
+import CargandoInstitucion from '@/app/(app)/teacher/institucion/loading'
+import CargandoCalendario from '@/app/(app)/teacher/calendario/loading'
+import CargandoGrupo from '@/app/(app)/teacher/grupos/[id]/loading'
+import CargandoFicha from '@/app/(app)/teacher/alumnos/[userId]/loading'
+
+const RAIZ = join(__dirname, '..')
+
+describe('LS391 · loading.tsx del docente', () => {
+  const casos = [
+    ['banco', CargandoBanco, CARGANDO.banco],
+    ['tarea', CargandoTarea, CARGANDO.tarea],
+    ['correcciones', CargandoCorrecciones, CARGANDO.correcciones],
+    ['institución', CargandoInstitucion, CARGANDO.institucion],
+    ['calendario', CargandoCalendario, CARGANDO.calendario],
+    ['grupo', CargandoGrupo, CARGANDO.grupo],
+    ['ficha del alumno', CargandoFicha, CARGANDO.ficha],
+  ] as const
+  for (const [nombre, Pantalla, texto] of casos) {
+    it(`${nombre}: una región de estado con el nombre «${texto}»`, () => {
+      render(<Pantalla />)
+      const region = screen.getByRole('status')
+      expect(region.textContent).toContain(texto)
+      expect(texto).toMatch(/^Cargando [a-záéíóúñ]+/)
+      expect(texto).not.toMatch(/[Ss]ólo/)
+    })
+  }
+})
+
+function fuentes(dir: string, salida: string[] = []): string[] {
+  for (const n of readdirSync(join(RAIZ, dir))) {
+    const ruta = join(dir, n)
+    if (statSync(join(RAIZ, ruta)).isDirectory()) {
+      if (n === 'node_modules' || n === '.next') continue
+      fuentes(ruta, salida)
+    } else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) salida.push(ruta.split(sep).join('/'))
+  }
+  return salida
+}
+
+/** Un «Cargando…» (o «Cargando...») solo, como texto entero de un string o de un nodo JSX. */
+const PELADO = /(['"`]|>)\s*Cargando(…|\.\.\.)\s*(['"`]|<)/
+
+describe('LS391 · ningún «Cargando…» pelado', () => {
+  it('el detector encuentra los pelados y deja pasar los que dicen qué cargan', () => {
+    expect(PELADO.test("const t = 'Cargando…'")).toBe(true)
+    expect(PELADO.test('<p>Cargando...</p>')).toBe(true)
+    expect(PELADO.test("const t = 'Cargando tus alumnos…'")).toBe(false)
+    expect(PELADO.test('// «Cargando…» era el texto de antes')).toBe(false)
+  })
+
+  it('en app/, components/, lib/ y hooks/ (textos.ts incluido) no queda ninguno', () => {
+    const halladas: string[] = []
+    for (const dir of ['app', 'components', 'lib', 'hooks']) {
+      for (const ruta of fuentes(dir)) {
+        readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+          if (PELADO.test(linea.replace(/«Cargando(…|\.\.\.)»/g, ''))) halladas.push(`${ruta}:${i + 1}`)
+        })
+      }
+    }
+    expect(halladas, 'dí qué se carga: «Cargando tus alumnos…»').toEqual([])
+  })
+
+  it('fuera de lib/textos.ts no hay literales «Cargando …» en la interfaz (salen de CARGANDO / T)', () => {
+    const halladas: string[] = []
+    for (const dir of ['app', 'components']) {
+      for (const ruta of fuentes(dir)) {
+        if (ruta.startsWith('components/ui/')) continue
+        readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+          if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
+          if (/(['"`]|>)\s*Cargando\b/.test(linea) && !/includes\(|katex/i.test(linea)) halladas.push(`${ruta}:${i + 1}`)
+        })
+      }
+    }
+    expect(halladas).toEqual([])
+  })
+})

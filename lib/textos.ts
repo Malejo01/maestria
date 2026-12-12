@@ -2315,7 +2315,7 @@ export const RESULTADOS = {
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',
-  cargando: 'Cargando…',
+  cargando: 'Armando la explicación…',
 } as const
 
 export const MI_PROGRESO = {
@@ -4910,7 +4910,15 @@ export const DOS_POBLACIONES = {
 
 /** AL3: lo que dice (y lee un lector de pantalla) el hueco reservado mientras baja un bloque de la pantalla. */
 export const CARGANDO = {
-  pantalla: 'Cargando…',
+  /** LS391 · Ningún «Cargando…» pelado: todos dicen qué se carga. `pantalla` es el de las rutas que no tienen uno propio. */
+  pantalla: 'Cargando la pantalla…',
+  practica: 'Cargando tu práctica…',
+  cuenta: 'Cargando tu cuenta…',
+  banco: 'Cargando tu banco de preguntas…',
+  tarea: 'Cargando la tarea…',
+  correcciones: 'Cargando las correcciones…',
+  institucion: 'Cargando tu institución…',
+  calendario: 'Cargando el calendario…',
   cuestionario: 'Abriendo el cuestionario…',
   /** LS368 · Los giradores y los esqueletos dicen qué cargan (el lector de pantalla no ve el ícono). */
   panelDelDocente: 'Cargando tu espacio de docente…',
