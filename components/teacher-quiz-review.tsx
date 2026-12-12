@@ -787,7 +787,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
-                  <span title={a.classroomName} className="truncate">{a.classroomName}</span>
+                  <span title={a.classroomName} className="min-w-0 break-words">{a.classroomName}</span>
                   <span className="shrink-0 text-texto-suave">
                     {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
                     {a.attempts === 1 ? '' : 's'}

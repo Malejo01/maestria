@@ -430,8 +430,8 @@ function Fila({
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
     <span className="min-w-0 flex-1 basis-40">
-      <span title={alumno.nombre} className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-      <span title={alumno.contexto} className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+      <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+      <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
       {aviso}
     </span>
   )
@@ -491,8 +491,8 @@ function Fila({
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
         <span className="sr-only">{T.verFichaDe} </span>
-        <span title={alumno.nombre} className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-        <span title={alumno.contexto} className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+        <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+        <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
         {aviso}
         {/* En celular la columna de la fecha no entra junto al botón de quitar:
             baja a un renglón propio, debajo de qué prepara. */}

@@ -133,7 +133,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
               i === activo && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
             )}
           >
-            <span title={alumno.nombre} className="min-w-0 flex-1 basis-40 truncate font-semibold">{alumno.nombre}</span>
+            <span title={alumno.nombre} className="min-w-0 flex-1 basis-40 break-words font-semibold">{alumno.nombre}</span>
             <span className="flex flex-wrap gap-1">
               {etiquetasDe(alumno).map((etiqueta) => (
                 <Insignia key={etiqueta}>{etiqueta}</Insignia>
