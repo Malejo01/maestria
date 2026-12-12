@@ -1129,6 +1129,8 @@ export const WIZARD_TEMARIO = {
     creada: 'Materia creada',
     /** AQ2 · Corto: el aviso no tiene que tapar lo que viene (en el celular va sobre la barra, no sobre los botones de arriba). */
     creadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}. Ya podés armar tareas.`,
+    /** LS449 · Al editar una materia: el mismo formato que al crearla, sin la invitación a armar tareas. */
+    actualizadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}.`,
   },
 } as const
 
@@ -2117,8 +2119,6 @@ export const PAGINA_DEL_GRUPO = {
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
     /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
-    exportacionLista: 'Exportación lista',
-    seDescargo: (archivo: string) => `Se descargó ${archivo}`,
     noSePudoExportar: 'No se pudo exportar',
     noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
@@ -4916,6 +4916,34 @@ export const ERRORES_API = {
   programaNoEncontrado: 'Programa no encontrado',
   noReconocemosLaTareaDeLaLista: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.',
   usuarioNoEncontrado: 'No encontramos tu usuario.',
+} as const
+
+/**
+ * LS449 · Los avisos (toast) que siguen a una acción que salió bien. Cortos, en voseo, con el nombre cuando sirve.
+ * Una acción, un aviso: si la pantalla ya anuncia lo mismo en una región viva o en una línea, no se suma un toast.
+ * Los que ya vivían en su propio bloque (materia guardada, valoración, sugerencia aplicada, etc.) se quedan ahí.
+ */
+export const AVISOS_DE_EXITO = {
+  /** Moodle, desde el panel de tareas, el diálogo de compartir y el de mandar una tarea al grupo. */
+  exportacion: {
+    titulo: 'Exportación lista',
+    archivo: (archivo: string) => `Se descargó ${archivo}`,
+  },
+  /** Unirse a un grupo con el código: el nombre del grupo, sin «Listo» aparte. */
+  unirseAlGrupo: (grupo: string) => `Ya estás en ${grupo}.`,
+  /** Guardar una tarea que se revisa. */
+  tareaGuardada: {
+    titulo: 'Cuestionario guardado',
+    detalle: (preguntas: number) => `${contar(preguntas, 'pregunta', 'preguntas')}.`,
+  },
+  /** Tenía intentos rendidos: se guarda una copia y las tareas ya mandadas pasan a la versión nueva. */
+  tareaGuardadaComoCopia: {
+    titulo: 'Guardado como copia',
+    detalle: (tareasMandadas: number) =>
+      tareasMandadas === 0
+        ? 'El original quedó intacto, con los intentos ya rendidos.'
+        : `El original quedó intacto, con los intentos ya rendidos. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+  },
 } as const
 
 export const ERRORES = {

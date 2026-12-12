@@ -672,7 +672,7 @@ function TeacherSubjectWizardConEstado({
       toast({
         title: isEditing ? A.actualizada : A.creada,
         description: isEditing
-          ? `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad', 'unidades')}.`
+          ? A.actualizadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades'))
           : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
       })
       onOpenChange(false)
