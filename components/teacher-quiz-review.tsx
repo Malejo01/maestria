@@ -55,6 +55,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
 import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 
 /**
  * Revisión y edición de un cuestionario guardado, pregunta por pregunta.
@@ -232,19 +233,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   // Con 20 preguntas editables es fácil perder trabajo. Dos guardas distintas
   // porque son dos salidas distintas: cerrar la pestaña la atrapa el navegador,
   // y volver atrás dentro de la app la atrapamos nosotros.
-  useEffect(() => {
-    if (!sucio) return
-
-    const alSalir = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      // Los navegadores modernos ignoran el texto y muestran el suyo; lo que
-      // importa es que preventDefault dispare el diálogo.
-      e.returnValue = ''
-    }
-
-    window.addEventListener('beforeunload', alSalir)
-    return () => window.removeEventListener('beforeunload', alSalir)
-  }, [sucio])
+  // LS446: el aviso al cerrar la pestaña vive en el hook compartido (que además frena los links de la app).
+  useCambiosSinGuardar(sucio)
 
   const intentarSalir = useCallback(() => {
     if (sucio) {

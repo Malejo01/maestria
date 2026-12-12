@@ -16,7 +16,7 @@ import {
 } from '@/lib/buscar-alumno'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
 import { SubirPrograma, propsDelBotonDeSubir, useSubirPrograma, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
@@ -634,7 +634,7 @@ function Planilla({
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
   return (
-    <Desplazable className="rounded-lg border border-borde bg-superficie-tarjeta">
+    <TablaConScroll etiqueta={P.titulo} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
       <table className="cuerpo-s w-full min-w-[720px] border-collapse text-left">
         <caption className="sr-only">{P.titulo}</caption>
         <thead>
@@ -692,6 +692,6 @@ function Planilla({
           ))}
         </tbody>
       </table>
-    </Desplazable>
+    </TablaConScroll>
   )
 }

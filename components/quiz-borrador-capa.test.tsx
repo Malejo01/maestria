@@ -79,3 +79,14 @@ describe('BorradorDePractica · LS407 · el botón «Reportar»', () => {
     expect(within(dialogo).getByRole('button', { name: 'Cerrar' })).toBeTruthy()
   })
 })
+
+describe('BorradorDePractica · LS477 · Escape', () => {
+  it('Escape no descarta el borrador ni elige por la persona: la capa sigue y el borrador queda guardado', () => {
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    fireEvent.keyDown(capa, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })).toBeTruthy()
+    expect(Object.keys(window.localStorage).some((k) => k.startsWith('maestria:borrador:'))).toBe(true)
+  })
+})

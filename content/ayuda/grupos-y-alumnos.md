@@ -33,7 +33,7 @@ En **Hoy**, la pantalla de inicio, están **Para hoy** (lo urgente, una línea p
 - Una fila por alumno: **Practicó** (con cuántos ejercicios y qué porcentaje bien) o **No practicó**, y qué tema **le falta**.
 - Los **exámenes que se acercan**, si cargaste la fecha, van arriba en **Para hoy**: «A Sofía le quedan 3 días para la mesa».
 - **Copiar resumen**, para pasárselo por WhatsApp a quien quieras.
-- Si nadie practicó, **Copiar el link para WhatsApp** y reenviás la última tarea.
+- Si nadie practicó: si todavía no entraron, **Ver su link** (o **Ver sus links**); si ya entraron, **Copiar el recordatorio para WhatsApp** o **Abrir WhatsApp**.
 
 Sin alumnos, **Esta semana** te explica qué es y te lleva a agregar al primero.
 

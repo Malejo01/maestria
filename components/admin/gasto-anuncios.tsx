@@ -1,7 +1,7 @@
 'use client'
 
 import { formatearPesosConCentavos } from '@/lib/numeros'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
@@ -151,7 +151,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       {cargados.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{L.vacio}</p>
       ) : (
-        <Desplazable etiqueta={L.titulo}>
+        <TablaConScroll etiqueta={L.titulo}>
           <table className="w-full min-w-[40rem] text-left">
             <caption className="sr-only">{L.titulo}</caption>
             <thead>
@@ -187,7 +187,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
               })}
             </tbody>
           </table>
-        </Desplazable>
+        </TablaConScroll>
       )}
       {/* LS444 · Quitar un gasto no se deshace: pide confirmación con el canal y la semana; el foco empieza en «Cancelar». */}
       <ConfirmarAccion

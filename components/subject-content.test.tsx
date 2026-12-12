@@ -25,7 +25,7 @@ vi.mock('@/lib/store', () => ({
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
-vi.mock('./quiz-mode-dialog', () => ({
+vi.mock('./quiz-mode-dialog-perezoso', () => ({
   QuizModeDialog: ({ open, onSelectMode }: { open: boolean; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void }) =>
     open ? (
       <div>

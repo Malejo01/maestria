@@ -57,3 +57,15 @@ describe('parseOptionalPositiveInt', () => {
     }
   })
 })
+
+describe('LS476 · una fecha con hora y sin zona es hora de Argentina, no la del servidor', () => {
+  it('«2026-12-15T23:30:00» es 23:30 de Argentina (02:30Z del día siguiente), con o sin segundos y fracción', () => {
+    expect(parseOptionalDate('2026-12-15T23:30:00')?.toISOString()).toBe('2026-12-16T02:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30')?.toISOString()).toBe('2026-12-16T02:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00.500')?.toISOString()).toBe('2026-12-16T02:30:00.500Z')
+  })
+  it('lo que ya trae zona no cambia', () => {
+    expect(parseOptionalDate('2026-12-15T23:30:00Z')?.toISOString()).toBe('2026-12-15T23:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00+01:00')?.toISOString()).toBe('2026-12-15T22:30:00.000Z')
+  })
+})

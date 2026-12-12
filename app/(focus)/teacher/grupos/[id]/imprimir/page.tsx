@@ -7,7 +7,7 @@ import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imp
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
 
-export const metadata = { title: TIT.imprimir }
+export const metadata = { title: TIT.imprimirInforme }
 
 export const dynamic = 'force-dynamic'
 

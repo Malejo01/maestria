@@ -12,7 +12,7 @@ Cuando un grupo rindió un diagnóstico, MaestrIA puede armar **una práctica po
 1. En la página del grupo, abrí la pestaña **Diagnósticos**. El botón aparece en el diagnóstico en cuanto alguien lo rindió.
 2. Tocá **Mandar la práctica por nivel**. Ves la propuesta: qué práctica va a cada unidad, a cuántos alumnos y con qué temas a reforzar.
 3. Podés **destildar** a los alumnos que no querés que la reciban. Los que no necesitan práctica (todo en 60 % o más) y los que no rindieron el diagnóstico se avisan aparte.
-4. Tocá **Armar las prácticas**. Cada práctica espera tu revisión.
+4. Tocá **Armar la práctica** (si es una sola) o **Armar las 3 prácticas** (con el número que corresponda). Cada práctica espera tu revisión.
 5. En **Revisá y aprobá**, abrís cada una y la aprobás. **Hasta que la aprobás, no le llega a ningún alumno.** Al aprobarla se manda sólo a quienes la necesitan.
 
 ## Cuánto cuenta

@@ -39,12 +39,18 @@ export default async function FichaAlumnoPage({ params }: { params: Promise<{ us
   const userId = idDeTextoDeRuta(crudo)
   if (userId === null) notFound()
   let inicial = null
+  // LS458 · Que no exista y que sea de otro docente es lo mismo (la lectura da null): la 404 de siempre. Un fallo de lectura no: la pantalla lo pide de nuevo.
+  let noEsDeEstaDocente = false
   try {
     const docente = await getTeacherViewer()
-    if (docente) inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
+    if (docente) {
+      inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
+      noEsDeEstaDocente = inicial === null
+    }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
   }
+  if (noEsDeEstaDocente) notFound()
   const { modalidad, inicio } = await modalidadEInicioDelDocente()
   return <FichaAlumno userId={userId} inicial={inicial ?? undefined} modalidad={modalidad} inicio={inicio} />
 }

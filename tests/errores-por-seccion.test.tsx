@@ -39,6 +39,13 @@ describe.each(SECCIONES)('LS390 · error.tsx de %s', (seccion, Pantalla, inicio)
     expect(container.querySelectorAll('h1')).toHaveLength(1)
   })
 
+  it('el foco va al título al aparecer (LS475)', () => {
+    const { container } = render(<Pantalla error={fallo()} reset={vi.fn()} />)
+    const h1 = container.querySelector('h1')
+    expect(document.activeElement).toBe(h1)
+    expect(h1?.getAttribute('tabindex')).toBe('-1')
+  })
+
   it('«Probar de nuevo» llama a reset', () => {
     const reset = vi.fn()
     render(<Pantalla error={fallo()} reset={reset} />)

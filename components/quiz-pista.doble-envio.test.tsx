@@ -27,4 +27,24 @@ describe('QuizPista · doble clic', () => {
     })
     expect(f).toHaveBeenCalledTimes(1)
   })
+
+  it('con la pista de la 1 en vuelo, en la 2 el botón está habilitado (la traba es por pregunta)', async () => {
+    const f = vi.fn(() => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', f)
+    const q2 = { ...pregunta, id: 'q2' } as Question
+    const { rerender } = render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
+    await act(async () => {
+      screen.getByRole('button', { name: /Pedir una pista/ }).click()
+    })
+    expect((screen.getByRole('button', { name: /Pensando|pensando/ }) as HTMLButtonElement).disabled).toBe(true)
+    rerender(<QuizPista question={q2} contexto={tarea} respondida={false} />)
+    const boton = screen.getByRole('button', { name: /Pedir una pista/ }) as HTMLButtonElement
+    expect(boton.disabled).toBe(false)
+    await act(async () => {
+      boton.click()
+      boton.click()
+    })
+    // La 1 sigue en vuelo; la 2 mandó uno solo (el doble clic en la misma pregunta se ignora).
+    expect(f).toHaveBeenCalledTimes(2)
+  })
 })

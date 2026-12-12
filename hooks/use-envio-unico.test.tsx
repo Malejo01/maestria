@@ -61,4 +61,31 @@ describe('useEnvioUnico', () => {
     })
     expect(corrio).toBe(true)
   })
+
+  it('con una clave por pregunta, un envío en vuelo de la 1 no traba a la 2 (LS454b)', async () => {
+    const { result, rerender } = renderHook(({ clave }) => useEnvioUnico(clave), { initialProps: { clave: 'q1' } })
+    const p = pedido()
+    let primero!: Promise<string | undefined>
+    act(() => {
+      primero = result.current.enviar(() => p.promesa)
+    })
+    expect(result.current.ocupado).toBe(true)
+    rerender({ clave: 'q2' })
+    expect(result.current.ocupado).toBe(false)
+    let llamadas = 0
+    await act(async () => {
+      await result.current.enviar(async () => {
+        llamadas += 1
+        return 'x'
+      })
+    })
+    expect(llamadas).toBe(1)
+    rerender({ clave: 'q1' })
+    expect(result.current.ocupado).toBe(true)
+    await act(async () => {
+      p.resolver('ok')
+      await primero
+    })
+    expect(result.current.ocupado).toBe(false)
+  })
 })
