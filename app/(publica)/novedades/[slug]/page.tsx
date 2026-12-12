@@ -35,7 +35,7 @@ export default async function NovedadPage({ params }: { params: Promise<{ slug: 
           <h1 className="titulo-l text-texto">{n.titulo}</h1>
           {n.resumen && <p className="cuerpo-s text-texto-suave">{n.resumen}</p>}
         </header>
-        <ExplicacionMarkdown content={n.markdown} />
+        <ExplicacionMarkdown content={n.markdown} nivelBase={2} />
       </article>
     </div>
   )
