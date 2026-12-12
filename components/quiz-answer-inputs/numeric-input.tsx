@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { corregirNumerica, leerRespuesta, textoDelMotivo } from '@/lib/fraccion'
@@ -62,6 +62,10 @@ interface NumericInputProps {
  * de enviar cuando no puede interpretar nada.
  */
 export function NumericInput({ question, value, submitted, onChange, isCorrect, disabled = false }: NumericInputProps) {
+  // LS438: dos respuestas numéricas en la misma pantalla (la revisión del docente) no pueden repetir el id que el campo señala.
+  const idUnico = useId()
+  const idAyuda = `${idUnico}-ayuda`
+  const idError = `${idUnico}-error`
   /**
    * El texto crudo es la fuente de verdad de este componente, y no se
    * sincroniza nunca desde `value`: el padre sólo conoce el número ya
@@ -123,7 +127,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         // El placeholder no es una etiqueta: el campo se nombra con el mismo texto.
         aria-label={textoDelCampo}
         aria-invalid={noSeEntiende}
-        aria-describedby={noSeEntiende ? 'numeric-input-error' : !hasText && !submitted ? 'numeric-input-ayuda' : undefined}
+        aria-describedby={noSeEntiende ? idError : !hasText && !submitted ? idAyuda : undefined}
         className={cn(
           'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-bold text-center transition-all',
           !submitted && !noSeEntiende && 'border-borde focus:border-accion',
@@ -156,7 +160,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
       )}
 
       {!submitted && !hasText && (
-        <p id="numeric-input-ayuda" className="text-center nota text-texto-suave">
+        <p id={idAyuda} className="text-center nota text-texto-suave">
           {factoriza ? (
             TECLADO_MATEMATICO.factorizacion.ayuda
           ) : esFraccion ? (
@@ -176,13 +180,13 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
       {/* El aviso llega ANTES de enviar, que es todo el punto: con el input
           viejo el alumno se quedaba mirando un botón deshabilitado y sin causa. */}
       {!submitted && noSeEntiende && factoriza && (
-        <p id="numeric-input-error" className="text-center cuerpo-s text-flojo">
+        <p id={idError} className="text-center cuerpo-s text-flojo">
           {textoDeFactorizacion('ilegible', question.correctAnswer)}
         </p>
       )}
 
       {!submitted && noSeEntiende && !factoriza && (
-        <p id="numeric-input-error" className="text-center cuerpo-s text-flojo">
+        <p id={idError} className="text-center cuerpo-s text-flojo">
           No entendimos ese número. Podés escribirlo con coma (<code>3,5</code>), con punto
           (<code>3.5</code>) o como fracción (<code>7/2</code>)
           {question.admiteMixto ? <>; el número mixto, con un espacio (<code>1 1/2</code>)</> : null}.
