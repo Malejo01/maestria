@@ -62,6 +62,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const disparadores = useRef(new Map<number, HTMLButtonElement>())
   const lista = useRef<HTMLElement>(null)
   const devolverFoco = useRef<number | 'lista' | null>(null)
+  // LS359: un segundo clic en «Sí, dejar de compartir» no manda otro DELETE.
+  const [revocando, setRevocando] = useState(false)
   useEffect(() => {
     if (porRevocar !== null || devolverFoco.current === null) return
     const destino = devolverFoco.current === 'lista' ? lista.current : (disparadores.current.get(devolverFoco.current) ?? lista.current)
@@ -122,8 +124,11 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   }
 
   async function revocar(id: number) {
+    if (revocando) return
+    setRevocando(true)
     setErrorAlRevocar(null)
     const respuesta = await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
+    setRevocando(false)
     devolverFoco.current = 'error' in respuesta ? id : 'lista'
     setPorRevocar(null)
     if ('error' in respuesta) setErrorAlRevocar(CONFIRMAR.revocarInforme.fallo)
@@ -276,7 +281,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                           <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
                             {CONFIRMAR.revocarInforme.no}
                           </Boton>
-                          <Boton onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
+                          <Boton disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
                         </div>
                       </div>
                     )}
