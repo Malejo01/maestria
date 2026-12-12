@@ -4939,6 +4939,20 @@ export const DOS_POBLACIONES = {
 export const CARGANDO = {
   pantalla: 'Cargando…',
   cuestionario: 'Abriendo el cuestionario…',
+  /** LS368 · Los giradores y los esqueletos dicen qué cargan (el lector de pantalla no ve el ícono). */
+  panelDelDocente: 'Cargando tu espacio de docente…',
+  grupo: 'Cargando el grupo…',
+  ficha: 'Cargando la ficha del alumno…',
+  historial: 'Cargando tu progreso…',
+  intentos: 'Cargando tus intentos…',
+  materiaPropia: 'Cargando tu materia…',
+  admin: 'Cargando el panel de administración…',
+  carrerasYMaterias: 'Cargando las opciones…',
+  diagnosticos: 'Cargando los diagnósticos…',
+  resumenDePago: 'Calculando el resumen del pago…',
+  /** La espera corta de las preguntas; a los pocos segundos pasa a decir cuánto puede tardar. */
+  armandoPreguntas: 'Armando tus preguntas…',
+  corrigiendoTrabajo: 'Corrigiendo tu trabajo…',
 } as const
 
 /** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
