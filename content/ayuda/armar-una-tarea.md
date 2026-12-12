@@ -7,7 +7,7 @@ accionTexto: Armar una tarea
 ---
 ## Paso a paso
 
-1. En **Tareas**, tocá **Armar**. También podés armarla desde la ficha de un alumno (**Asignarle una tarea**) o desde **Esta semana**, donde te sugerimos una tarea corta para quien no practica o se tropieza con un tema.
+1. En **Tareas**, tocá **Armar**. También podés armarla desde la ficha de un alumno (**Mandarle una tarea**) o desde **Esta semana**, donde te sugerimos una tarea corta para quien no practica o se tropieza con un tema.
 2. Elegí la materia y los temas. Las preguntas salen sólo de esos temas.
 3. Elegí los tipos de pregunta. En **Más tipos (como en Moodle)** están emparejamiento, ordenamiento, completar huecos, varias correctas y calculada.
 4. Elegí el modo (teórico, práctico o mixto) y cuántas preguntas.
