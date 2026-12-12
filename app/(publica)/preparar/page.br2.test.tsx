@@ -237,7 +237,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     fireEvent.click(noSe)
     expect(noSe.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/91'))
     const [url, init] = pedido.mock.calls[0]
     expect(url).toBe('/api/autodidacta/programa')
     expect(JSON.parse(init.body)).toEqual({ programa: SLUG, fechaExamen: null, compartir: false })
@@ -251,7 +251,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(noSe.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/91'))
     expect(JSON.parse(pedido.mock.calls[0][1].body)).toEqual({ programa: SLUG, fechaExamen: FECHA_VALIDA, compartir: true })
   })
 
@@ -275,7 +275,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     fireEvent.click(boton)
     expect(pedido).toHaveBeenCalledTimes(1)
     resolver({ data: { id: 5 } })
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/5'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/5'))
   })
 })
 

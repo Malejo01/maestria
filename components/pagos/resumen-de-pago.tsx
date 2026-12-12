@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
@@ -30,6 +31,8 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   // BO2: el pase de alumno pide la declaración al pagar (no al entrar a «Me preparo solo»).
   const [declaro, setDeclaro] = useState(false)
   const pideDeclaracion = pedido.plan === 'pase_alumno'
+  // LS377 · Volver atrás desde Mercado Pago devuelve la página con «Yendo…» puesto: se destraba.
+  useAlVolverDelCache(() => setPagando(false))
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`

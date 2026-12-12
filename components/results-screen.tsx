@@ -33,7 +33,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
-import { nuevoClientAttemptId } from '@/lib/guardado-pendiente'
+import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -112,7 +112,7 @@ export function ResultsScreen() {
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
   const { cola, viewerId } = usePendientesDeGuardado()
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
-  const [clientAttemptId] = useState(() => nuevoClientAttemptId())
+  const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
 
@@ -125,6 +125,8 @@ export function ResultsScreen() {
     if ((!isSignedIn && !isAulaQuiz) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
+    // LS377 · Pantalla montada de nuevo (volvió atrás) con un resultado que ya se mandó: no se manda otra vez.
+    if (cola.estado(clientAttemptId)) return
 
     const quedoEscrito = cola.encolar(clientAttemptId, {
       subject: config.subjectName,

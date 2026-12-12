@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
@@ -81,5 +81,21 @@ describe('PaseConCodigo · BI4', () => {
     pedirJson.mockResolvedValueOnce({ error: 'Ese código ya se usó todas las veces que se podía.' })
     fireEvent.click(screen.getByRole('button', { name: 'Activar mi pase' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/ya se usó todas las veces/)
+  })
+})
+
+describe('PaseConCodigo · LS377 · volver atrás', () => {
+  it('si la página vuelve del caché con «Activando…» puesto, el botón se destraba', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    const boton = await screen.findByRole('button', { name: 'Activar mi pase' })
+    pedirJson.mockReturnValueOnce(new Promise(() => {})) // el canje no responde: la página «se fue»
+    fireEvent.click(boton)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Activando/ })).toBeTruthy())
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    })
+    expect((screen.getByRole('button', { name: 'Activar mi pase' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

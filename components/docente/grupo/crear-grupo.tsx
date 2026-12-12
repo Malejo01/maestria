@@ -63,6 +63,10 @@ export function CrearGrupo({
       return
     }
     router.push(rutaDelGrupoNuevo(Number(respuesta.data.classroom.id)))
+    // LS377 · Al volver atrás esta pantalla puede salir tal como quedó: sin el diálogo abierto, el nombre cargado ni el «creando» puesto.
+    setAbierto(false)
+    setNombre('')
+    setCreando(false)
   }
 
   // AC1: el docente particular no abre cursos. Se ve sólo la nota que lo explica, sin un botón que no se puede usar.

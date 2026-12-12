@@ -13,13 +13,15 @@ const inicial = {
 } as unknown as ResultadoVistaDelGrupo
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }) }))
+const replace = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn: vi.fn() }))
 
 const cuerpos: unknown[] = []
 beforeEach(() => {
   cuerpos.length = 0
   push.mockClear()
+  replace.mockClear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
       cuerpos.push(JSON.parse(String(init.body)))
@@ -263,5 +265,16 @@ describe('LinkDeGrupo · LS90c · la región viva existe antes del error', () =>
     render(<LinkDeGrupo codigo="x" />)
     expect(region()!.querySelector('h1')?.textContent).toBe(GRUPO.codigoInvalido)
     expect(screen.queryAllByRole('alert')).toHaveLength(0)
+  })
+})
+
+describe('LinkDeGrupo · LS377 · volver atrás después de entrar', () => {
+  it('al entrar va a «Mis aulas» con `replace`: «atrás» no devuelve al botón de entrar del grupo', async () => {
+    render(<LinkDeGrupo codigo="ABC234" />)
+    const campo = (await screen.findByLabelText(GRUPO.nombre.etiqueta)) as HTMLInputElement
+    await userEvent.type(campo, 'Valen Pérez')
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/aulas'))
+    expect(push).not.toHaveBeenCalledWith('/aulas')
   })
 })
