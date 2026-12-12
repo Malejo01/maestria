@@ -249,6 +249,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
+    // LS359: el botón se apaga con `isJoining`, pero Enter en el campo llega acá igual.
+    if (isJoining) return
     const code = normalizeJoinCode(joinCode)
     if (!isValidJoinCode(code)) {
       toast({ title: 'Código incompleto', description: 'Tiene que tener 6 caracteres.' })

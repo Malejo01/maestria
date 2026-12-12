@@ -173,6 +173,19 @@ describe('MisAlumnos — quitar a quien todavía no entró pregunta antes (AG5)'
     fireEvent.click(await screen.findByRole('button', { name: CONFIRMAR.quitarInvitacion.si }))
     expect((await screen.findByRole('alert')).textContent).toBe(CONFIRMAR.quitarInvitacion.fallo)
   })
+
+  it('LS359 · un doble clic en «Sí, quitarlo» manda un solo DELETE', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const f = simular(true)
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: MIS_ALUMNOS.quitar('Lola Pendiente') }))
+    const si = await screen.findByRole('button', { name: CONFIRMAR.quitarInvitacion.si })
+    fireEvent.click(si)
+    fireEvent.click(si)
+    await waitFor(() => expect(borrados(f)).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(borrados(f)).toHaveLength(1)
+  })
 })
 
 describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {

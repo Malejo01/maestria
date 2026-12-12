@@ -48,6 +48,8 @@ export function CrearGrupo({
   const todas = materias.map(materiaDePrograma)
 
   async function crear() {
+    // LS359: el botón se apaga con `creando`, pero Enter en el nombre llega acá igual.
+    if (creando) return
     if (!elegida) return setError(T.faltaMateria)
     if (!nombre.trim()) return setError(T.faltaNombre)
     setCreando(true)
