@@ -282,7 +282,7 @@ function ShareQuizDialogConEstado({
               <label htmlFor={`${id}-mensaje`} className={ETIQUETA}>
                 {T.lista.mensaje}
               </label>
-              <textarea
+              <textarea autoComplete="off"
                 id={`${id}-mensaje`}
                 value={mensaje}
                 onChange={(evento) => setMensaje(evento.target.value)}

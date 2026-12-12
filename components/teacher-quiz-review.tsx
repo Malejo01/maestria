@@ -687,7 +687,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             </DialogDescription>
           </DialogHeader>
 
-          <Textarea
+          <Textarea autoComplete="off"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Por ejemplo: el enunciado es ambiguo, o dos opciones son correctas."
@@ -1022,7 +1022,7 @@ export function EditorDePregunta({
   return (
     <div className="space-y-3">
       <Campo label="Enunciado">
-        <Textarea
+        <Textarea autoComplete="off"
           value={question.question}
           rows={3}
           onChange={(e) => onChange({ question: e.target.value } as Partial<Question>)}
@@ -1041,7 +1041,7 @@ export function EditorDePregunta({
                   onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
                   aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
-                <Input
+                <Input autoComplete="off"
                   value={opcion}
                   onChange={(e) => {
                     const options = [...question.options]
@@ -1072,7 +1072,7 @@ export function EditorDePregunta({
                   }}
                   aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
-                <Input
+                <Input autoComplete="off"
                   value={opcion}
                   onChange={(e) => {
                     const options = [...question.options]
@@ -1092,7 +1092,7 @@ export function EditorDePregunta({
             <div className="space-y-2">
               {question.pairs.map((par, i) => (
                 <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <Input
+                  <Input autoComplete="off"
                     value={par.left}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.izquierda(i + 1)}
                     onChange={(e) => {
@@ -1101,7 +1101,7 @@ export function EditorDePregunta({
                     }}
                   />
                   <span aria-hidden="true">→</span>
-                  <Input
+                  <Input autoComplete="off"
                     value={par.right}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.derecha(i + 1)}
                     onChange={(e) => {
@@ -1114,7 +1114,7 @@ export function EditorDePregunta({
             </div>
           </Campo>
           <Campo label={TIPOS_MOODLE_TEXTOS.emparejamiento.distractoresEditor}>
-            <Textarea
+            <Textarea autoComplete="off"
               rows={2}
               value={(question.distractors ?? []).join('\n')}
               onChange={(e) => onChange({ distractors: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } as Partial<Question>)}
@@ -1125,7 +1125,7 @@ export function EditorDePregunta({
 
       {question.type === 'ordering' && (
         <Campo label={TIPOS_MOODLE_TEXTOS.ordenamiento.editor}>
-          <Textarea
+          <Textarea autoComplete="off"
             rows={5}
             value={question.items.join('\n')}
             onChange={(e) => onChange({ items: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } as Partial<Question>)}
@@ -1140,7 +1140,7 @@ export function EditorDePregunta({
       {question.type === 'missing_word' && (
         <>
           <Campo label={TIPOS_MOODLE_TEXTOS.palabraFaltante.editorTexto}>
-            <Textarea rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
+            <Textarea autoComplete="off" rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
           <Campo label="Opciones — marcá la correcta">
             <div className="space-y-2">
@@ -1153,7 +1153,7 @@ export function EditorDePregunta({
                     onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
                     aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                   />
-                  <Input
+                  <Input autoComplete="off"
                     value={opcion}
                     onChange={(e) => {
                       const options = [...question.options]
@@ -1171,10 +1171,10 @@ export function EditorDePregunta({
       {(question.type === 'gapselect' || question.type === 'ddwtos') && (
         <>
           <Campo label={TIPOS_MOODLE_TEXTOS.huecos.editorTexto}>
-            <Textarea rows={4} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
+            <Textarea autoComplete="off" rows={4} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
           <Campo label={TIPOS_MOODLE_TEXTOS.huecos.editorPalabras}>
-            <Textarea
+            <Textarea autoComplete="off"
               rows={5}
               value={question.choices.join('\n')}
               onChange={(e) => onChange({ choices: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } as Partial<Question>)}
@@ -1250,7 +1250,7 @@ export function EditorDePregunta({
 
       {question.type === 'short_answer' && (
         <Campo label="Respuestas aceptadas — una por línea">
-          <Textarea
+          <Textarea autoComplete="off"
             rows={3}
             value={question.acceptedAnswers.join('\n')}
             onChange={(e) =>
@@ -1263,7 +1263,7 @@ export function EditorDePregunta({
       )}
 
       <Campo label="Explicación">
-        <Textarea
+        <Textarea autoComplete="off"
           rows={2}
           value={question.explanation}
           onChange={(e) => onChange({ explanation: e.target.value } as Partial<Question>)}
@@ -1316,7 +1316,7 @@ function EditorDeRubrica({
   return (
     <div className="space-y-2">
       <Campo label={ENSAYO.rubrica.titulo}>
-        <Textarea rows={5} value={texto} onChange={(e) => aplicar(e.target.value)} aria-describedby={`rubrica-ayuda-${question.id}`} />
+        <Textarea autoComplete="off" rows={5} value={texto} onChange={(e) => aplicar(e.target.value)} aria-describedby={`rubrica-ayuda-${question.id}`} />
       </Campo>
       <p id={`rubrica-ayuda-${question.id}`} className="nota text-texto-suave">
         {fueraDeRango ? ENSAYO.rubrica.faltan : ENSAYO.rubrica.ayuda}
@@ -1359,10 +1359,10 @@ function EditorDeCalculada({
   return (
     <div className="space-y-3">
       <Campo label={TIPOS_MOODLE_TEXTOS.calculada.editorPlantilla}>
-        <Textarea rows={3} value={borrador.plantilla} onChange={(e) => aplicar({ ...borrador, plantilla: e.target.value })} />
+        <Textarea autoComplete="off" rows={3} value={borrador.plantilla} onChange={(e) => aplicar({ ...borrador, plantilla: e.target.value })} />
       </Campo>
       <Campo label={TIPOS_MOODLE_TEXTOS.calculada.editorFormula}>
-        <Input value={borrador.formula} onChange={(e) => aplicar({ ...borrador, formula: e.target.value })} className="font-mono" />
+        <Input autoComplete="off" value={borrador.formula} onChange={(e) => aplicar({ ...borrador, formula: e.target.value })} className="font-mono" />
       </Campo>
       {borrador.variables.map((v, i) => (
         <Campo key={v.name} label={TIPOS_MOODLE_TEXTOS.calculada.editorRango(v.name)}>
@@ -1416,7 +1416,7 @@ function CampoNumerico({
     fraccion ? `${fraccion.numerador}/${fraccion.denominador}` : valor === null ? '' : formatearNumero(valor),
   )
   return (
-    <Input
+    <Input autoComplete="off"
       type="text"
       inputMode="decimal"
       aria-label={nombre}

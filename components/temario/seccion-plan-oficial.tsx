@@ -100,7 +100,7 @@ export function SeccionPlanOficial({
         )}
 
         {browseMateria && (
-          <Campo
+          <Campo autoComplete="off"
             id="wizard-buscar-tema"
             type="search"
             etiqueta={T.buscar}

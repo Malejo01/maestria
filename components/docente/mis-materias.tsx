@@ -322,21 +322,21 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   Mostrar solo mis materias
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
-                  <input
+                  <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nombre"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
-                  <input
+                  <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nivel"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
-                  <input
+                  <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por carrera"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}

@@ -128,7 +128,7 @@ export function CrearGrupo({
             <label htmlFor={idNombre} className="nota font-semibold text-texto-suave">
               {T.nombre}
             </label>
-            <input
+            <input autoComplete="off"
               id={idNombre}
               value={nombre}
               onChange={(evento) => setNombre(evento.target.value)}

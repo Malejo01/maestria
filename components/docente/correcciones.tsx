@@ -130,7 +130,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
             </fieldset>
             <label className="block space-y-1">
               <span className="nota text-texto-suave">{T.devolucionDelCriterio}</span>
-              <textarea
+              <textarea autoComplete="off"
                 className={CAMPO}
                 rows={2}
                 value={b.devoluciones[i]}
@@ -144,7 +144,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.nota}</span>
-          <input
+          <input autoComplete="off"
             className={`${CAMPO} h-11`}
             inputMode="decimal"
             value={b.nota}
@@ -156,7 +156,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         </label>
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.devolucionGeneral}</span>
-          <textarea className={CAMPO} rows={3} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
+          <textarea autoComplete="off" className={CAMPO} rows={3} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
         </label>
       </div>
 

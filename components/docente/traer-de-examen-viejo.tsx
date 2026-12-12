@@ -247,13 +247,13 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
       )}
       <label className="block space-y-1">
         <span className="nota text-texto-suave">{T.campos.enunciado}</span>
-        <textarea className={CAMPO} rows={3} value={b.enunciado} onChange={(e) => onCambiar({ enunciado: e.target.value })} />
+        <textarea autoComplete="off" className={CAMPO} rows={3} value={b.enunciado} onChange={(e) => onCambiar({ enunciado: e.target.value })} />
       </label>
       {b.tipo === 'multiple_choice' && (
         <>
           <label className="block space-y-1">
             <span className="nota text-texto-suave">{T.campos.opciones}</span>
-            <textarea className={CAMPO} rows={4} value={b.opciones} onChange={(e) => onCambiar({ opciones: e.target.value })} />
+            <textarea autoComplete="off" className={CAMPO} rows={4} value={b.opciones} onChange={(e) => onCambiar({ opciones: e.target.value })} />
           </label>
           <label className="block space-y-1">
             <span className="nota text-texto-suave">{T.campos.correcta}</span>
@@ -279,18 +279,18 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
       {b.tipo === 'numeric' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.numero}</span>
-          <input className={CAMPO} inputMode="decimal" value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
+          <input autoComplete="off" className={CAMPO} inputMode="decimal" value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
         </label>
       )}
       {b.tipo === 'short_answer' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.respuesta}</span>
-          <textarea className={CAMPO} rows={2} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
+          <textarea autoComplete="off" className={CAMPO} rows={2} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
         </label>
       )}
       <label className="block space-y-1">
         <span className="nota text-texto-suave">{T.campos.explicacion}</span>
-        <textarea className={CAMPO} rows={2} value={b.explicacion} onChange={(e) => onCambiar({ explicacion: e.target.value })} />
+        <textarea autoComplete="off" className={CAMPO} rows={2} value={b.explicacion} onChange={(e) => onCambiar({ explicacion: e.target.value })} />
       </label>
       <label className="block space-y-1">
         <span className="nota text-texto-suave">{T.campos.tema}</span>

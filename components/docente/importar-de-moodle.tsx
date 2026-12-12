@@ -281,7 +281,7 @@ export function ImportarDeMoodle() {
             <div className="space-y-3">
               <label className="block space-y-1">
                 <span className="cuerpo-s font-semibold text-texto">{T.tituloDelCuestionario}</span>
-                <input className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
+                <input autoComplete="off" className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
               </label>
               <Boton disabled={!materiaId || estado === 'guardando'} onClick={() => void guardar()}>
                 {estado === 'guardando' ? T.guardando : T.guardar(resultado.preguntas.length)}

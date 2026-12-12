@@ -544,7 +544,7 @@ export function ProgramFileImport({
             {T.guia.explicacion}
           </p>
 
-          <Campo
+          <Campo autoComplete="off"
             id="guia-unidad"
             etiqueta={T.guia.unidad}
             placeholder={T.guia.unidad}
@@ -553,14 +553,14 @@ export function ProgramFileImport({
           />
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <Campo
+            <Campo autoComplete="off"
               id="guia-tema-1"
               etiqueta={T.guia.tema1}
               placeholder={T.guia.tema1}
               value={guideTopicOne}
               onChange={(event) => setGuideTopicOne(event.target.value)}
             />
-            <Campo
+            <Campo autoComplete="off"
               id="guia-tema-2"
               etiqueta={T.guia.tema2}
               placeholder={T.guia.tema2}
@@ -569,7 +569,7 @@ export function ProgramFileImport({
             />
           </div>
 
-          <Campo
+          <Campo autoComplete="off"
             id="guia-nota"
             multilinea
             etiqueta={T.guia.notaEtiqueta}

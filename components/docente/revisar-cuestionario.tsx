@@ -232,7 +232,7 @@ export function RevisarCuestionario({
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
         {nombreDeLaTarea && !guardado && !sinNinguna && (
-          <Campo
+          <Campo autoComplete="off"
             id="nombre-de-la-tarea"
             etiqueta={T.nombreDeLaTarea}
             ayuda={T.nombreDeLaTareaAyuda}

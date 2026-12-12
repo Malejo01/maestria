@@ -248,7 +248,7 @@ export function ArmarDiagnostico({
 
                 <label className="flex flex-col gap-1">
                   <span className="nota font-semibold text-texto-suave">{T.tituloPropio}</span>
-                  <input
+                  <input autoComplete="off"
                     value={titulo}
                     onChange={(evento) => setTitulo(evento.target.value)}
                     maxLength={80}

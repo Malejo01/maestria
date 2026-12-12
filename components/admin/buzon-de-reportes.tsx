@@ -208,7 +208,7 @@ export function BuzonDeReportes() {
                     <label htmlFor={`mensaje-${r.id}`} className="nota font-semibold text-texto">
                       {T.mensajeEtiqueta}
                     </label>
-                    <textarea
+                    <textarea autoComplete="off"
                       id={`mensaje-${r.id}`}
                       value={mensaje}
                       onChange={(e) => setMensaje(e.target.value)}

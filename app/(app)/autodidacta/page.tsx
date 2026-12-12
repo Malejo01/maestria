@@ -286,7 +286,7 @@ function NuevaMateria() {
       {leido && <LoLeido unidades={leido.units} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
-        <input className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
+        <input autoComplete="off" className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
       </label>
       <div className="space-y-1">
         <label htmlFor={idFecha} className="cuerpo-s block font-semibold text-texto">

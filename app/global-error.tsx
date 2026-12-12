@@ -19,7 +19,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   }, [error])
 
   return (
-    <html lang="es">
+    <html lang="es-AR">
       <body
         style={{
           minHeight: '100vh',

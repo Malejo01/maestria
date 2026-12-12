@@ -27,7 +27,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
   const conBarra = abierta || llevaBarra(question)
   return (
     <div className="space-y-3">
-      <textarea
+      <textarea autoComplete="off"
         ref={campo}
         value={value}
         onChange={(event) => onChange(event.target.value)}

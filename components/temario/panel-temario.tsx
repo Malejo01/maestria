@@ -69,7 +69,7 @@ export function PanelTemario({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="cuerpo-s w-5 shrink-0 font-semibold text-texto-suave">{unitIndex + 1}.</span>
-                <Campo
+                <Campo autoComplete="off"
                   id={`wizard-unidad-${unit.id}`}
                   etiqueta={T.nombreUnidad}
                   ocultarEtiqueta
@@ -139,7 +139,7 @@ export function PanelTemario({
               </ul>
 
               <div className="flex items-center gap-2 pl-7">
-                <Campo
+                <Campo autoComplete="off"
                   id={`wizard-tema-${unit.id}`}
                   etiqueta={T.escribirTema}
                   ocultarEtiqueta

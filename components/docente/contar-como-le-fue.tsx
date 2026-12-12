@@ -54,7 +54,7 @@ export function ContarComoLeFue({ mensaje, telefono = null, etiqueta, para }: { 
             <label htmlFor={`${id}-mensaje`} className="nota mb-2 block font-semibold text-texto-suave">
               {T.mensaje}
             </label>
-            <textarea
+            <textarea autoComplete="off"
               id={`${id}-mensaje`}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}

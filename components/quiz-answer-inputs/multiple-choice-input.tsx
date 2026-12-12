@@ -119,7 +119,7 @@ export function MultipleChoiceInput({
                   {badgeContent}
                 </button>
                 <span className="flex-1 min-w-0 pt-2.5">
-                  <input
+                  <input autoComplete="off"
                     value={optionValue}
                     onChange={(event) => onEditOption?.(index, event.target.value)}
                     className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"

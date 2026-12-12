@@ -33,7 +33,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
           </ul>
         </div>
       )}
-      <textarea
+      <textarea autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value.slice(0, LARGO_MAXIMO_RESPUESTA))}
         disabled={submitted || disabled}

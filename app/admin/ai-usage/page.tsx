@@ -81,8 +81,8 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
               <tr className="border-b border-borde text-left etiqueta uppercase text-texto-suave">
                 <th scope="col" className="px-4 py-2 font-medium">Nombre</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Llamadas</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens in</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens out</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de entrada</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de salida</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Errores</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Costo</th>
               </tr>

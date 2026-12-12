@@ -948,7 +948,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
                     <span className="nota font-semibold text-texto-suave">Pregunta / Enunciado</span>
-                    <textarea
+                    <textarea autoComplete="off"
                       className="w-full min-h-28 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={questionDraft}
                       onChange={(event) => setQuestionDraft(event.target.value)}
@@ -959,7 +959,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   </p>
                   <label className="block space-y-1.5">
                     <span className="nota font-semibold text-texto-suave">Explicación</span>
-                    <textarea
+                    <textarea autoComplete="off"
                       className="w-full min-h-20 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={explanationDraft}
                       onChange={(event) => setExplanationDraft(event.target.value)}

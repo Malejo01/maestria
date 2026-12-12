@@ -362,7 +362,7 @@ export function FeedbackButton() {
                     {REPORTAR.sobreLaPregunta(context.questionIndex + 1, context.quizTitle)}
                   </p>
                 )}
-                <Textarea
+                <Textarea autoComplete="off"
                   ref={textareaRef}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
