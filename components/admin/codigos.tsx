@@ -61,11 +61,11 @@ export function CrearCodigo() {
     <form onSubmit={crear} className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.codigo}</span>
-        <input className={`${CAMPO} uppercase`} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-SIL" required maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <input className={`${CAMPO} uppercase`} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-SIL" required maxLength={40} enterKeyHint="next" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.porcentaje}</span>
-        <input type="number" min={1} max={100} className={`${CAMPO} w-20`} value={porcentaje} onChange={(e) => setPorcentaje(Number(e.target.value))} />
+        <input type="number" inputMode="numeric" min={1} max={100} className={`${CAMPO} w-20`} value={porcentaje} onChange={(e) => setPorcentaje(Number(e.target.value))} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.aplica}</span>
@@ -89,11 +89,11 @@ export function CrearCodigo() {
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.meses}</span>
-        <input type="number" min={1} max={36} className={`${CAMPO} w-20`} value={meses} onChange={(e) => setMeses(e.target.value)} placeholder="—" />
+        <input type="number" inputMode="numeric" min={1} max={36} className={`${CAMPO} w-20`} value={meses} onChange={(e) => setMeses(e.target.value)} placeholder="—" />
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.usos}</span>
-        <input type="number" min={1} max={1000} className={`${CAMPO} w-20`} value={usos} onChange={(e) => setUsos(Math.max(1, Number(e.target.value) || 1))} />
+        <input type="number" inputMode="numeric" min={1} max={1000} className={`${CAMPO} w-20`} value={usos} onChange={(e) => setUsos(Math.max(1, Number(e.target.value) || 1))} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.vence}</span>
@@ -105,7 +105,7 @@ export function CrearCodigo() {
       </label>
       <label className="flex min-w-48 flex-1 flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.nota}</span>
-        <input className={CAMPO} value={nota} maxLength={300} onChange={(e) => setNota(e.target.value)} placeholder={T.campos.notaEjemplo} />
+        <input className={CAMPO} value={nota} maxLength={300} enterKeyHint="done" onChange={(e) => setNota(e.target.value)} placeholder={T.campos.notaEjemplo} />
       </label>
       <Boton type="submit" disabled={enviando}>
         {enviando ? T.creando : T.crearBoton}

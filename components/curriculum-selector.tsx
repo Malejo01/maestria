@@ -854,6 +854,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 </label>
                 <input
                   id={idCarrera}
+                  autoCapitalize="words"
                   type="text"
                   value={carrera}
                   onChange={(e) => setCarrera(e.target.value)}

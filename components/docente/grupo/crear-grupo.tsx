@@ -136,6 +136,7 @@ export function CrearGrupo({
             </label>
             <input
               id={idNombre}
+              enterKeyHint="go"
               value={nombre}
               onChange={(evento) => setNombre(evento.target.value)}
               onKeyDown={(evento) => {
