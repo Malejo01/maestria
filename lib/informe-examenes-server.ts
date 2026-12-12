@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
@@ -8,7 +9,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  * Sin esas columnas o tablas, vacío.
  */
 const faltaLaColumna = (e: unknown) => esFaltaDeMigracion(e)
-const dia = (v: unknown) => (v ? new Date(String(v)).toISOString().slice(0, 10) : null)
+const dia = (v: unknown) => fechaDeColumna(v)
 
 export async function examenesDelAlumno(teacherId: string, alumnoId: string): Promise<{ fecha: string | null; materia: string | null }[]> {
   try {

@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { diasHastaElExamen, examenYaPaso } from '@/lib/autodidacta'
 import { debeMostrarseLaEncuesta, type FilaDeOpinion, type Momento, type OpinionNueva, type Recomendaria } from '@/lib/opiniones'
@@ -20,7 +21,7 @@ async function esSuya(userId: string, materiaId: number): Promise<boolean> {
 async function correspondeElMomento(userId: string, materiaId: number, momento: Momento, ahora: Date): Promise<boolean> {
   if (momento === 'post_examen') {
     const [m] = (await sql`SELECT fecha_examen FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId}`) as { fecha_examen: string | null }[]
-    const dias = m?.fecha_examen ? diasHastaElExamen(ahora, new Date(String(m.fecha_examen)).toISOString().slice(0, 10)) : null
+    const dias = fechaDeColumna(m?.fecha_examen) ? diasHastaElExamen(ahora, fechaDeColumna(m?.fecha_examen) as string) : null
     return examenYaPaso(dias)
   }
   const [r] = (await sql`SELECT COUNT(*)::int AS n FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${materiaId} AND tipo = 'practica'`) as { n: number }[]

@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { z } from 'zod'
 import { FICHA_PEDAGOGICA } from '@/lib/textos'
 import { diaEnAR } from '@/lib/fecha-ar'
@@ -148,10 +149,7 @@ export function fichaDesdeFila(fila: Record<string, unknown>): DatosFicha {
  * Se guarda y se muestra como AAAA-MM-DD, sin pasar por la zona horaria.
  */
 export function fechaComoTexto(valor: unknown): string | null {
-  if (!valor) return null
-  if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? null : valor.toISOString().slice(0, 10)
-  const texto = String(valor)
-  return /^\d{4}-\d{2}-\d{2}/.test(texto) ? texto.slice(0, 10) : null
+  return fechaDeColumna(valor) // LS361: una sola lectura de las columnas DATE
 }
 
 // ─── "Rinde en 12 días" ───────────────────────────────────────────────────────
