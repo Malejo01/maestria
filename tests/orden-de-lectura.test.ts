@@ -42,10 +42,10 @@ const PIES_DE_DIALOGO: string[] = [
   "components/docente/grupo/planilla-del-grupo.tsx",
   "components/docente/grupo/tareas-del-grupo.tsx",
   "components/docente/mis-alumnos.tsx",
-  "components/docente/mis-grupos.tsx",
   "components/docente/quitar-alumnos.tsx",
   "components/docente/seccion-diagnostico.tsx",
   "components/quiz-borrador.tsx",
+  "components/sistema/aviso-de-cambios-sin-guardar.tsx",
   "components/quiz-engine.tsx",
   "components/ui/alert-dialog.tsx",
   "components/ui/dialog.tsx"
