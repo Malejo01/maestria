@@ -644,7 +644,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>

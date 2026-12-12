@@ -34,7 +34,7 @@ import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -457,7 +457,7 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer">
+              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
                 {T.verLink}
               </a>
             </Boton>

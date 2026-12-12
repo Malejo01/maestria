@@ -6058,6 +6058,13 @@ export const ALUMNOS_DEL_PROGRAMA = {
  * Regla WCAG 2.5.3: si el control muestra un texto, ese texto va al principio del nombre.
  */
 export const ETIQUETAS_ACCESIBLES = {
+  /**
+   * LS373 · Un botón o enlace repetido en una lista («Reabrir», «Borrar», «Cerrar»…) dice sobre qué actúa. Empieza igual que el texto
+   * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
+   */
+  conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
+  deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */
   irAlInicio: 'MaestrIA, ir al inicio',
   /** Logo suelto de la ayuda pública: el texto visible del logo es «MaestrIA». */
