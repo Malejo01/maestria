@@ -84,12 +84,23 @@ function atrapaElError(llamada: ts.CallExpression): 'si' | 'mudo' | 'no' {
   return 'no'
 }
 
-export function hallazgosDeFetch(ruta: string, fuente: string): Hallazgo[] {
+/** ¿La llamada devuelve el `Response` crudo (`return fetch(...)`, `=> fetch(...)`, `return await fetch(...)`)? Entonces quien la llama mira `.ok` y atrapa el error. */
+function devuelveElResponse(llamada: ts.CallExpression): boolean {
+  let n: ts.Node = llamada
+  while (n.parent && (ts.isAwaitExpression(n.parent) || ts.isParenthesizedExpression(n.parent))) n = n.parent
+  const p = n.parent
+  if (!p) return false
+  if (ts.isReturnStatement(p)) return true
+  // `() => fetch(...)` devuelve el Response a quien llama a esa función; pero un callback de `.then(() => fetch(...))` no: ahí manda la cadena.
+  return ts.isArrowFunction(p) && p.body === n && !(p.parent && ts.isCallExpression(p.parent) && p.parent.arguments.includes(p))
+}
+
+export function hallazgosDeFetch(ruta: string, fuente: string, opciones: { ignorarLaDirectiva?: boolean } = {}): Hallazgo[] {
   const sf = ts.createSourceFile(ruta, fuente, ts.ScriptTarget.Latest, true, ruta.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-  if (!esUseClient(sf)) return []
+  if (!opciones.ignorarLaDirectiva && !esUseClient(sf)) return []
   const salida: Hallazgo[] = []
   const ir = (n: ts.Node): void => {
-    if (ts.isCallExpression(n) && esFetch(n)) {
+    if (ts.isCallExpression(n) && esFetch(n) && !devuelveElResponse(n)) {
       const f = funcionDe(n)
       // Un fetch en un callback (`.then(async () => …)`): la función que cuenta para `.ok` es la que contiene todo el pedido.
       let contenedora = f
@@ -104,6 +115,31 @@ export function hallazgosDeFetch(ruta: string, fuente: string): Hallazgo[] {
       if (sinOk || sinCatch || catchMudo) {
         salida.push({ ruta, linea: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1, funcion: nombreDe(f), sinOk, sinCatch, catchMudo, texto: n.getText().slice(0, 80).replace(/\s+/g, ' ') })
       }
+    }
+    ts.forEachChild(n, ir)
+  }
+  ir(sf)
+  return salida
+}
+
+/** ¿El archivo tiene la directiva `'use client'`? */
+export function esArchivoCliente(ruta: string, fuente: string): boolean {
+  return esUseClient(ts.createSourceFile(ruta, fuente, ts.ScriptTarget.Latest, true, ruta.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS))
+}
+
+/** Los módulos que este archivo importa de verdad (sin `import type`), como especificadores sin resolver. */
+export function importsDe(ruta: string, fuente: string): string[] {
+  const sf = ts.createSourceFile(ruta, fuente, ts.ScriptTarget.Latest, true, ruta.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const salida: string[] = []
+  const ir = (n: ts.Node): void => {
+    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier)) {
+      const c = n.importClause
+      const soloTipos = c?.isTypeOnly || (c && !c.name && c.namedBindings && ts.isNamedImports(c.namedBindings) && c.namedBindings.elements.length > 0 && c.namedBindings.elements.every((e) => e.isTypeOnly))
+      if (!soloTipos) salida.push(n.moduleSpecifier.text)
+    } else if (ts.isExportDeclaration(n) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) && !n.isTypeOnly) {
+      salida.push(n.moduleSpecifier.text)
+    } else if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword && n.arguments[0] && ts.isStringLiteral(n.arguments[0])) {
+      salida.push(n.arguments[0].text) // import('...') dinámico
     }
     ts.forEachChild(n, ir)
   }

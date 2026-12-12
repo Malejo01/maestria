@@ -38,3 +38,22 @@ Textos nuevos en `ERRORES` de `lib/textos.ts` (voseo): `borrarMateria`, `borrarC
 ## Verificación
 
 `npx vitest run tests/fetch-del-cliente-con-manejo components/docente/use-panel-docente components/docente/ficha-alumno tests/sistema tests/textos`: verdes (68 + 13 + 21 en las corridas parciales); `tsc` y eslint limpios.
+
+## LS399 · La guardia también recorre los helpers sin `'use client'`
+
+El límite de la primera versión: un helper de `lib/` o `hooks/` que hace `fetch` pero no declara `'use client'` no se miraba, aunque corra en el navegador. Ahora la guardia (`tests/fetch-del-cliente-con-manejo.test.ts`) arma el **grafo de imports** con el compilador de TS (`importsDe` en `tests/lib/fetch-sin-manejo.ts`): desde cada client component sigue los imports (`@/…` y relativos, incluidos `export … from` y `import()` dinámicos; sin los `import type`) de forma transitiva por los módulos sin `'use client'`. No entra en otro client component (ése ya se mira por su cuenta), ni en `app/api/`, ni en los tests. Los módulos alcanzados pasan por el mismo analizador con `ignorarLaDirectiva`.
+
+**Un helper que devuelve el `Response` crudo** (`return fetch(...)`, `return await fetch(...)`, `(u) => fetch(u)`) se cuenta como manejado en quien lo llama. Un callback de `.then(() => fetch(...))` no: ahí manda la cadena, y vuelve a exigirse el `catch`. Con esa regla, dos excepciones de la tanda anterior (el pasamanos de `use-pendientes-de-guardado.ts`) dejaron de hacer falta y se sacaron de la lista.
+
+**Resultado:** el grafo alcanza más de 50 módulos sin directiva. Aparecieron **4 hallazgos** y ninguno resultó un error real; los cuatro quedan en la lista de excepciones con su motivo:
+
+- `lib/pedir-json.ts` · `leerCompartida`: es el corazón de `pedirJson`; el pedido compartido lleva `.then(ok, olvidar)` y el error le llega a cada llamador, que lo convierte en un error tipado.
+- `lib/consentimiento-cookies.ts` · `avisarConsentimientoAlServidor`: documentado «nunca tira»; la elección ya quedó en la cookie y sin sesión el servidor da 401 a propósito.
+- `lib/latido-en-vivo.ts` · `enviarLatido`: latido «se manda y se olvida» (AO1), no cambia nada de lo que ve el alumno.
+- `lib/guardar-preguntas.ts` · `patch`: devuelve `{ res, data }`; `guardarPreguntas` mira `res.status`/`res.ok` y todo va en su `try/catch`, que devuelve `{ ok: false, error }` para que el diálogo lo muestre.
+
+Tests nuevos (6): el grafo alcanza helpers (`lib/pedir-json.ts` entre ellos) y no entra en la API ni en los tests; las tres formas de devolver el `Response`; un helper que se queda con la respuesta sin mirarla se marca; el callback de `.then` no cuenta; y un archivo sin directiva, sin pedir que se ignore, no se mira.
+
+Límites que quedan: no se sigue una referencia indirecta (`fetchImpl = fetch` pasado como parámetro, como en `lib/guardado-pendiente.ts`, que no se tocó); no se miran `XMLHttpRequest` ni `navigator.sendBeacon`; y un módulo sin directiva que solo importa un servidor-solo no entra en el grafo (no corre en el navegador).
+
+Verificación: `npx vitest run tests/fetch-del-cliente-con-manejo`: 13 verdes; `tsc` y eslint limpios.
