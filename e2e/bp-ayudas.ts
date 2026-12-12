@@ -38,16 +38,39 @@ export async function contestar(page: Page) {
   else await campo.fill('1')
 }
 
-/** Diagnóstico y simulacro: sin devolución hasta el final. Termina cuando aprieta «Terminar». Devuelve cuántas respondió. */
+/** Lo que se vio cuando el campo quedó vacío después de escribir (LS445): para decidir si es del spec o de la app. */
+export const campoVacio: { pregunta: number; campos: number; foco: string; dialogos: number; mismoNodo: boolean }[] = []
+
+/**
+ * Diagnóstico y simulacro: sin devolución hasta el final. Termina cuando aprieta «Terminar». Devuelve cuántas respondió.
+ * LS445: «contestar» y que el botón se habilite van juntos en un `toPass`: si el campo quedó vacío (la pregunta se montó de
+ * nuevo o se escribió sobre la anterior mientras se corregía), vuelve a escribir en vez de esperar a un botón que no se habilita.
+ */
 export async function responderSinDevolucion(page: Page, tope = 25): Promise<number> {
   for (let i = 1; i <= tope; i++) {
-    await contestar(page)
     const terminar = page.getByRole('button', { name: 'Terminar', exact: true })
+    const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true })
+    let intento = 0
+    await expect(async () => {
+      intento++
+      await contestar(page)
+      try {
+        await expect(terminar.or(siguiente).first()).toBeEnabled({ timeout: 4_000 })
+      } catch (e) {
+        campoVacio.push(await page.evaluate((n) => {
+          const campos = document.querySelectorAll('input[inputmode="decimal"], input[inputmode="text"], textarea')
+          const a = document.activeElement
+          return { pregunta: n, campos: campos.length, foco: a ? `${a.tagName}${a.getAttribute('aria-label') ? `[${a.getAttribute('aria-label')}]` : ''}` : 'ninguno', dialogos: document.querySelectorAll('[role="dialog"]').length, mismoNodo: false }
+        }, i))
+        throw e
+      }
+    }).toPass({ timeout: ESPERA, intervals: [500, 1_000, 2_000] })
     if (await terminar.isVisible().catch(() => false)) {
       await terminar.click({ timeout: ESPERA })
       return i
     }
-    await page.getByRole('button', { name: 'Siguiente', exact: true }).click({ timeout: ESPERA })
+    await siguiente.click({ timeout: ESPERA })
+    void intento
   }
   throw new Error(`No apareció «Terminar» en ${tope} preguntas`)
 }
