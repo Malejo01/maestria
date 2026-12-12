@@ -56,6 +56,19 @@ export function escaparHtml(valor: string): string {
  * LS287 · El asunto es una sola línea y tiene tope: lleva texto de otra persona (el tema, el nombre de un alumno) y un
  * salto de línea ahí es un encabezado colado en el mail.
  */
+/** LS374 · El largo hasta el que un cliente de mail muestra el asunto entero (más allá se corta, y lo que sigue al nombre del tema se pierde). */
+export const LARGO_DEL_ASUNTO = 78
+
+/** LS374 · El asunto con el tema acortado para que entre en `LARGO_DEL_ASUNTO`: el nombre de la materia o del tema lo escribe el docente y puede ser larguísimo. */
+function asuntoConTemaCorto(armar: (tema: string | null) => string, tema: string | null): string {
+  const limpio = tema ? tema.replace(/\s+/g, ' ').trim() : ''
+  const entero = asuntoDeUnaLinea(armar(limpio || null))
+  if (!limpio || entero.length <= LARGO_DEL_ASUNTO) return entero
+  const lugar = LARGO_DEL_ASUNTO - (armar('.').length - 1) // lo que queda para el tema una vez puesto el resto del asunto
+  if (lugar < 8) return asuntoDeUnaLinea(armar(null))
+  return asuntoDeUnaLinea(armar(`${limpio.slice(0, lugar - 1).trimEnd()}…`))
+}
+
 export function asuntoDeUnaLinea(asunto: string): string {
   const limpio = asunto.replace(/\s+/g, ' ').trim()
   return limpio.length > 150 ? `${limpio.slice(0, 149).trimEnd()}…` : limpio
@@ -125,7 +138,7 @@ function contenidoDe(datos: DatosDeMail): Contenido {
       const parrafos = [T.practico.linea(datos.alumno, tema, datos.aciertos, datos.total)]
       if (datos.otros && datos.otros > 0) parrafos.push(T.practico.otros(datos.otros))
       return {
-        asunto: T.practico.asunto(datos.alumno, tema),
+        asunto: asuntoConTemaCorto((t) => T.practico.asunto(datos.alumno, t), tema),
         preheader: T.practico.preheader,
         parrafos,
         destacado: datos.leCuesta?.trim() ? T.practico.leCuesta(datos.leCuesta.trim()) : null,
@@ -156,6 +169,8 @@ const TIPO_DE_LETRA = "font-family:system-ui,-apple-system,'Segoe UI',Roboto,san
 
 export function armarMail(datos: DatosDeMail, enlaces: { urlDeBaja: string }): Plantilla {
   const c = contenidoDe(datos)
+  // LS374 · Cada párrafo es UNA línea: un nombre con un salto de línea no puede armar, en el texto plano, una línea que parezca otra cosa («Entrá: https://...»).
+  c.parrafos = c.parrafos.map((p) => p.replace(/\s+/g, ' ').trim())
   const saludo = T.saludo(primerNombre(datos.nombre))
   const boton = { texto: c.boton, url: datos.urlDelBoton }
 

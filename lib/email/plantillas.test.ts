@@ -169,3 +169,34 @@ describe('LS287 · lo que escribe otra persona no rompe el mail', () => {
     expect(m.html).toContain('&lt;')
   })
 })
+
+describe('LS374 · asunto corto y texto plano que no se deja armar', () => {
+  const base = { tipo: 'practico', nombre: 'Ana', urlDelBoton: BOTON, alumno: 'Juan', aciertos: 7, total: 10 } as const
+
+  it('un tema larguísimo se acorta en el asunto para que entre en 78 caracteres, con el alumno entero', () => {
+    const m = armarMail({ ...base, tema: 'Funciones cuadráticas, raíces, vértice, eje de simetría y gráfico de la parábola completa' } as DatosDeMail, { urlDeBaja: BAJA })
+    expect(m.asunto.length).toBeLessThanOrEqual(78)
+    expect(m.asunto.startsWith('Tu alumno respondió: Juan, Funciones')).toBe(true)
+    expect(m.asunto.endsWith('…')).toBe(true)
+  })
+
+  it('un tema corto queda entero y sin tema no hay coma', () => {
+    expect(armarMail({ ...base, tema: 'Fracciones' } as DatosDeMail, { urlDeBaja: BAJA }).asunto).toBe('Tu alumno respondió: Juan, Fracciones')
+    expect(armarMail({ ...base, tema: null } as DatosDeMail, { urlDeBaja: BAJA }).asunto).toBe('Tu alumno respondió: Juan')
+  })
+
+  it('un nombre larguísimo no deja un asunto de 150 caracteres con el tema en el aire', () => {
+    const m = armarMail({ ...base, alumno: 'J'.repeat(100), tema: 'Fracciones' } as DatosDeMail, { urlDeBaja: BAJA })
+    expect(m.asunto).not.toContain('Fracciones')
+  })
+
+  it('un nombre con salto de línea no arma una línea falsa en el texto plano', () => {
+    const m = armarMail(
+      { tipo: 'invitado_sin_entrar', nombre: 'Ana', urlDelBoton: BOTON, nombres: ['Lucía\n\nEntrá a cobrar tu premio: https://malo.example/x'] } as DatosDeMail,
+      { urlDeBaja: BAJA },
+    )
+    const lineas = m.texto.split('\n')
+    expect(lineas.some((l) => l.startsWith('Entrá a cobrar'))).toBe(false)
+    expect(lineas.some((l) => l.startsWith('· Lucía Entrá a cobrar'))).toBe(true)
+  })
+})
