@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './route'
+import { olvidarLaBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 
 /**
  * M1. Reintentar el guardado de un resultado no crea dos intentos: con un
@@ -83,6 +84,8 @@ function pedido(cuerpo: Record<string, unknown>) {
 const ID = '3f2b8c1e-7a4d-4b1e-9c2a-5d6e7f8a9b0c'
 
 beforeEach(() => {
+  // LS420: la válvula de la 042 recuerda su respuesta entre pedidos; cada test parte sin recuerdo.
+  olvidarLaBaseAceptaElTipo()
   ejecutadas.length = 0
   enTransaccion.length = 0
   fallarTransaccion = null
