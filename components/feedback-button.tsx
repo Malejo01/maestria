@@ -92,6 +92,7 @@ export function FeedbackButton() {
 
   const triggerRef = useRef<HTMLButtonElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const cerrarGraciasRef = useRef<HTMLButtonElement>(null)
 
   const open = context !== null
 
@@ -239,6 +240,11 @@ export function FeedbackButton() {
     if (open) textareaRef.current?.focus()
   }, [open])
 
+  // LS400 · Al enviar, el formulario (con el foco adentro) se reemplaza por el «Gracias»: el foco pasa a su botón, no a <body>.
+  useEffect(() => {
+    if (open && status === 'sent') cerrarGraciasRef.current?.focus()
+  }, [open, status])
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (status === 'sending' || !context) return
@@ -351,6 +357,7 @@ export function FeedbackButton() {
                   <p className="nota text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
                 </div>
                 <button
+                  ref={cerrarGraciasRef}
                   type="button"
                   onClick={close}
                   className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"

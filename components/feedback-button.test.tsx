@@ -212,3 +212,32 @@ describe('LS412 · el error del reporte es del campo', () => {
     expect(document.activeElement).toBe(campo)
   })
 })
+
+describe('LS400 · el foco en el panel de reportar', () => {
+  const abrir = () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    disparador().focus()
+    fireEvent.click(disparador())
+  }
+
+  it('al abrir, el foco entra en el campo; Escape cierra y vuelve al botón que lo abrió', () => {
+    abrir()
+    expect(document.activeElement).toBe(screen.getByLabelText('Descripción del problema'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(disparador())
+  })
+
+  it('al enviar, el foco pasa al botón «Cerrar» del «Gracias» (no se pierde en <body>) y cerrar lo devuelve al botón', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    abrir()
+    fireEvent.change(screen.getByLabelText('Descripción del problema'), { target: { value: 'Se trabó' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }))
+    })
+    const cerrar = screen.getByText('Cerrar', { selector: 'button' })
+    expect(document.activeElement).toBe(cerrar)
+    fireEvent.click(cerrar)
+    expect(document.activeElement).toBe(disparador())
+  })
+})
