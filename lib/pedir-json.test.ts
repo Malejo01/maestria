@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ERRORES } from '@/lib/textos'
+import { ERRORES, ERRORES_API } from '@/lib/textos'
 import { pedirJson } from './pedir-json'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -258,8 +258,8 @@ describe('fetchCompartido · el envoltorio de la sesión vencida (LS44)', () => 
 
 describe('pedirJson · LS267b · 404', () => {
   it('un 404 trae `noEncontrado: true` junto con el mensaje', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Cuestionario no encontrado' }), { status: 404 })))
-    expect(await pedirJson('/x-404')).toEqual({ error: 'Cuestionario no encontrado', noEncontrado: true })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: ERRORES_API.tareaNoEncontrada }), { status: 404 })))
+    expect(await pedirJson('/x-404')).toEqual({ error: ERRORES_API.tareaNoEncontrada, noEncontrado: true })
   })
   it('los demás errores no lo traen', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 })))
