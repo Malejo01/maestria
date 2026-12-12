@@ -70,7 +70,7 @@ function giradoresSinNombre(ruta: string): number[] {
 const EN_BOTONES: Record<string, number> = {
   'app/(entrada)/sign-in/[[...sign-in]]/ingreso-cliente.tsx': 1,
   'components/feedback-button.tsx': 1,
-  'components/quiz-engine.tsx': 4,
+  'components/quiz-engine.tsx': 1,
   'components/results-screen.tsx': 1,
   'components/teacher-quiz-review.tsx': 3,
   'components/teacher-subject-wizard.tsx': 1,
