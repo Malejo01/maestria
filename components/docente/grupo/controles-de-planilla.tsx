@@ -123,7 +123,7 @@ export function BarraDePlanilla({
             aria-pressed={estado.filtro === f.id}
             onClick={() => onCambiar({ ...estado, filtro: f.id })}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               estado.filtro === f.id
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',

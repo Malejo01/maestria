@@ -113,7 +113,7 @@ export function Campanita({
               <button
                 type="button"
                 onClick={marcarTodo}
-                className="nota inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
+                className="nota inline-flex min-h-11 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
               >
                 <CheckCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {AVISOS.marcarTodo}

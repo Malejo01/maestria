@@ -1039,6 +1039,7 @@ export function EditorDePregunta({
                   name={`correcta-${question.id}`}
                   checked={question.correctAnswer === i}
                   onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                  className="size-5 shrink-0 accent-accion"
                   aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
@@ -1151,6 +1152,7 @@ export function EditorDePregunta({
                     name={`correcta-${question.id}`}
                     checked={question.correctAnswer === i}
                     onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                    className="size-5 shrink-0 accent-accion"
                     aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                   />
                   <Input
