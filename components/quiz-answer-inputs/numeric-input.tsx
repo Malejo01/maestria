@@ -8,7 +8,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formatearNumero, respuestaNumerica } from '@/lib/numeros'
 import { esFactorizacion, factorizacionEnLatex, leerProducto, textoDeFactorizacion, type MotivoDeFactorizacion } from '@/lib/factorizacion'
 import { llevaBarra } from '@/lib/notacion-matematica'
-import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, RESPUESTA_NUMERICA as RN, TECLADO_MATEMATICO } from '@/lib/textos'
 import dynamic from 'next/dynamic'
 
 /**
@@ -154,7 +154,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           formas que se transforman — fracciones, LaTeX, porcentajes. */}
       {!submitted && !factoriza && parsed !== null && !(esFraccion && lectura?.fraccion) && (usaPuntoDeMiles || formatearNumero(parsed) !== raw.trim()) && (
         <p className="text-center cuerpo-s text-texto-suave">
-          Leímos: <strong className="text-texto">{formatearNumero(parsed)}</strong>
+          {RN.leimos} <strong className="text-texto">{formatearNumero(parsed)}</strong>
           {usaPuntoDeMiles ? ' (el punto separa los miles)' : ''}
         </p>
       )}
@@ -165,13 +165,13 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
             TECLADO_MATEMATICO.factorizacion.ayuda
           ) : esFraccion ? (
             <>
-              Escribí la fracción con la barra: <code>3/4</code>
-              {question.admiteMixto ? <>, o el número mixto con un espacio: <code>1 1/2</code></> : null}.
+              {RN.fraccionConBarra} <code>3/4</code>
+              {question.admiteMixto ? <>{RN.oMixto} <code>1 1/2</code></> : null}.
             </>
           ) : (
             <>
-              Decimales con coma o con punto: <code>0,75</code> o <code>0.75</code>. El punto con tres cifras
-              después cuenta como miles: <code>1.500</code> es mil quinientos.
+              {RN.decimales} <code>0,75</code> o <code>0.75</code>{RN.puntoMiles}{' '}
+              <code>1.500</code> {RN.esMilQuinientos}
             </>
           )}
         </p>
@@ -187,16 +187,15 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
 
       {!submitted && noSeEntiende && !factoriza && (
         <p id={idError} className="text-center cuerpo-s text-flojo">
-          No entendimos ese número. Podés escribirlo con coma (<code>3,5</code>), con punto
-          (<code>3.5</code>) o como fracción (<code>7/2</code>)
-          {question.admiteMixto ? <>; el número mixto, con un espacio (<code>1 1/2</code>)</> : null}.
+          {RN.noEntendimos}<code>3,5</code>{RN.conPunto}<code>3.5</code>{RN.comoFraccion}<code>7/2</code>)
+          {question.admiteMixto ? <>{RN.mixto}<code>1 1/2</code>)</> : null}.
         </p>
       )}
 
       {submitted && isCorrect === false && (
         <Card className="p-3 rounded-lg border border-logrado/30 bg-logrado-fondo text-center">
           <span className="cuerpo-s font-semibold text-logrado">
-            Respuesta correcta:{' '}
+            {RN.respuestaCorrecta}{' '}
             <LaTeXRenderer
               content={
                 factoriza

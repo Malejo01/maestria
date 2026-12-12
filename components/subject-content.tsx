@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, TEXTOS_SUELTOS } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
@@ -614,7 +614,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             ) : (
               <div className="text-right">
                 <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
-                <div className="text-texto-sobre-accion nota">completado</div>
+                <div className="text-texto-sobre-accion nota">{ETM.completado}</div>
               </div>
             )}
           </div>
@@ -650,15 +650,15 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className="text-center">
           <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full cuerpo-s font-semibold border-2 border-logrado">
             <Check className="w-4 h-4" />
-            {selectedTopics.length} tema{selectedTopics.length !== 1 ? 's' : ''} seleccionado{selectedTopics.length !== 1 ? 's' : ''}
+            {ETM.temasSeleccionados(selectedTopics.length)}
           </span>
         </div>
       )}
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
-        <p className="cuerpo-s text-texto-suave">Elegí los temas que quieras incluir.</p>
+        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">{ETM.titulo}</h3>
+        <p className="cuerpo-s text-texto-suave">{ETM.detalle}</p>
       </div>
 
       <div className="space-y-6">
@@ -858,7 +858,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
-              <span>Generar cuestionario</span>
+              <span>{TEXTOS_SUELTOS.generarCuestionario}</span>
               <span className="nota font-medium opacity-90">
                 {selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'

@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES, ESPERANDO } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, REPORTAR, REPORTAR_PANEL, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -335,8 +335,8 @@ export function FeedbackButton() {
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
               <div>
-                <h2 id={`${panelId}-titulo`} className="cuerpo-s font-bold text-texto">Reportar un problema</h2>
-                <p id={`${panelId}-detalle`} className="nota text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
+                <h2 id={`${panelId}-titulo`} className="cuerpo-s font-bold text-texto">{REPORTAR_PANEL.titulo}</h2>
+                <p id={`${panelId}-detalle`} className="nota text-texto-suave">{REPORTAR_PANEL.detalle}</p>
               </div>
               <button
                 type="button"
@@ -354,8 +354,8 @@ export function FeedbackButton() {
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="cuerpo-s font-bold text-texto">Gracias. Quedó registrado.</p>
-                  <p className="nota text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
+                  <p className="cuerpo-s font-bold text-texto">{REPORTAR_PANEL.gracias}</p>
+                  <p className="nota text-texto-suave">{REPORTAR_PANEL.graciasDetalle}</p>
                 </div>
                 <button
                   ref={cerrarGraciasRef}
@@ -363,7 +363,7 @@ export function FeedbackButton() {
                   onClick={close}
                   className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"
                 >
-                  Cerrar
+                  {REPORTAR_PANEL.cerrar}
                 </button>
               </div>
             ) : (
@@ -381,7 +381,7 @@ export function FeedbackButton() {
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={4000}
                   rows={4}
-                  placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
+                  placeholder={REPORTAR_PANEL.ejemplo}
                   aria-label={ETIQUETAS_ACCESIBLES.descripcionDelProblema}
                   aria-required="true"
                   {...propsDeError(idDelCampo, errorMessage)}
@@ -390,8 +390,8 @@ export function FeedbackButton() {
 
                 {/* Transparencia: lo que se adjunta se muestra antes de enviar. */}
                 <p className="nota text-texto-suave">
-                  Se adjunta automáticamente la página en la que estás
-                  {context?.questionId ? ' y el identificador de la pregunta actual' : ''}, más tu usuario y tu rol.
+                  {REPORTAR_PANEL.seAdjunta}
+                  {context?.questionId ? ' y el identificador de la pregunta actual' : ''}{REPORTAR_PANEL.seAdjuntaCierre}
                 </p>
 
                 {errorMessage && (

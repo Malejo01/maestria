@@ -3,7 +3,7 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -567,11 +567,11 @@ export function ResultsScreen() {
             {!sinNota && (
               <>
                 <p className="text-xl font-bold text-texto">
-                  {results.correct} de {results.total} correctas
+                  {PR.correctasDeTotal(results.correct, results.total)}
                 </p>
                 {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
                 <p className="cuerpo-s text-texto font-medium">
-                  {Math.round(results.percentage)}% de aciertos
+                  {PR.porcentajeDeAciertos(Math.round(results.percentage))}
                 </p>
               </>
             )}
@@ -617,9 +617,9 @@ export function ResultsScreen() {
                 <CheckCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
               </span>
               <span className="titulo-l text-logrado">{results.correct}</span>
-              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Correctas</span>
+              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">{PR.correctas}</span>
               <span className="mt-2 flex items-center gap-1 text-logrado">
-                <span className="nota font-semibold">Ver</span>
+                <span className="nota font-semibold">{PR.ver}</span>
                 {showCorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
               </span>
             </span>
@@ -641,9 +641,9 @@ export function ResultsScreen() {
               </span>
               <span className={cn('titulo-l', sinNota ? 'text-texto' : 'text-flojo')}>{results.incorrectAnswers.length}</span>
               {/* P8: gris suave sobre el tinte de error no llegaba a 4,5:1. */}
-              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Incorrectas</span>
+              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">{PR.incorrectas}</span>
               <span className={cn('mt-2 flex items-center gap-1', sinNota ? 'text-accion' : 'text-flojo')}>
-                <span className="nota font-semibold">Ver</span>
+                <span className="nota font-semibold">{PR.ver}</span>
                 {showIncorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
               </span>
             </span>
@@ -655,7 +655,7 @@ export function ResultsScreen() {
           <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3">
             <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
-              Respuestas Correctas
+              {PR.respuestasCorrectas}
             </h2>
             {results.correctAnswers.map((answer, i) => (
               <Card key={answer.questionId} className="p-4 border-2 border-logrado/30 bg-logrado-fondo">
@@ -669,7 +669,7 @@ export function ResultsScreen() {
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
                       <p className="nota text-texto mt-1" title={answer.topicName}>
-                        Tema: {temaCortoParaAlumno(answer.topicName)}
+                        {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>
                   </div>
@@ -703,7 +703,7 @@ export function ResultsScreen() {
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
                       <p className="nota text-texto mt-1" title={answer.topicName}>
-                        Tema: {temaCortoParaAlumno(answer.topicName)}
+                        {PR.tema(temaCortoParaAlumno(answer.topicName))}
                       </p>
                     </div>
                   </div>
@@ -711,12 +711,12 @@ export function ResultsScreen() {
                   <div className="ml-8 space-y-2">
                     <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
                       <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-texto')}>
-                        Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
+                        {PR.tuRespuestaDos} <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
                     <div className="p-2 bg-logrado-fondo rounded-lg border border-logrado/20">
                       <p className="cuerpo-s text-logrado font-semibold">
-                        Correcta: <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
+                        {PR.correcta} <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                       </p>
                     </div>
                   </div>
@@ -813,7 +813,7 @@ export function ResultsScreen() {
               ) : (
                 <>
                   <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
-                  <span>Tomar revancha de todo el cuestionario</span>
+                  <span>{PR.revanchaDeTodo}</span>
                 </>
               )}
             </Button>
@@ -836,7 +836,7 @@ export function ResultsScreen() {
                 ) : (
                   <>
                     <RotateCcw className="w-4 h-4" />
-                    <span>Volver a intentar</span>
+                    <span>{PR.volverAIntentar}</span>
                   </>
                 )}
               </Button>
@@ -852,7 +852,7 @@ export function ResultsScreen() {
                 className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-texto border-accion/30 text-xs sm:text-sm hover:bg-accion-tenue hover:text-texto dark:bg-transparent dark:hover:bg-accion-tenue"
               >
                 <History className="w-4 h-4" />
-                <span>Historial</span>
+                <span>{PR.historial}</span>
               </Button>
             )}
 
@@ -867,7 +867,7 @@ export function ResultsScreen() {
               )}
             >
               <Home className="w-4 h-4" />
-              <span>Continuar</span>
+              <span>{PR.continuar}</span>
             </Button>
             )}
           </div>

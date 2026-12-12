@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -123,11 +123,11 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               <BadgeCheck className="w-4 h-4 text-logrado" aria-label={ETIQUETAS_ACCESIBLES.cuentaVerificada} />
             ) : (
               <Badge variant="outline" className="h-5 text-[0.625rem] px-1.5">
-                Entró con su nombre
+                {FAG.entroConSuNombre}
               </Badge>
             )}
           </DialogTitle>
-          <DialogDescription>Actividad de este alumno dentro del grupo.</DialogDescription>
+          <DialogDescription>{FAG.actividad}</DialogDescription>
         </DialogHeader>
 
         {isLoading && (
@@ -143,12 +143,12 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             <Card className="p-4 space-y-3">
               <h3 className="font-semibold cuerpo-s flex items-center gap-2">
                 <Target className="w-4 h-4" />
-                Precisión por tema
+                {FAG.precisionPorTema}
               </h3>
 
               {topics.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">
-                  Todavía no respondió preguntas en este grupo.
+                  {FAG.sinRespuestas}
                 </p>
               ) : (
                 <ul role="list" className="space-y-2">
@@ -181,24 +181,24 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             )}
 
             <Card className="p-4 space-y-2">
-              <h3 className="font-semibold cuerpo-s">Cuestionarios resueltos ({attempts.length})</h3>
+              <h3 className="font-semibold cuerpo-s">{FAG.cuestionariosResueltos(attempts.length)}</h3>
               {/* P4: las prácticas extra de sus tareas, aparte: no cambian la nota de la tarea. */}
               {practicasExtra && (
                 <p className="nota text-texto-suave">{PRACTICA_EXTRA.resumen(practicasExtra.cantidad, practicasExtra.promedio)}</p>
               )}
 
               {attempts.length === 0 ? (
-                <p className="cuerpo-s text-texto-suave">Todavía no resolvió ninguno.</p>
+                <p className="cuerpo-s text-texto-suave">{FAG.sinResueltos}</p>
               ) : (
                 <Desplazable etiqueta={REGIONES.intentosDelAlumno}>
                   <table className="w-full cuerpo-s">
                     <caption className="sr-only">{REGIONES.intentosDelAlumno}</caption>
                     <thead>
                       <tr className="text-left etiqueta uppercase text-texto-suave border-b border-borde">
-                        <th scope="col" className="py-2 pr-3">Cuestionario</th>
-                        <th scope="col" className="py-2 pr-3">Nota</th>
-                        <th scope="col" className="py-2 pr-3">Aciertos</th>
-                        <th scope="col" className="py-2">Fecha</th>
+                        <th scope="col" className="py-2 pr-3">{FAG.cuestionario}</th>
+                        <th scope="col" className="py-2 pr-3">{FAG.nota}</th>
+                        <th scope="col" className="py-2 pr-3">{FAG.aciertos}</th>
+                        <th scope="col" className="py-2">{FAG.fecha}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -207,7 +207,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                           <th scope="row" className="py-2 pr-3 text-left font-normal">
                             <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? 'Práctica libre'}</span>
                             {attempt.attemptNumber ? (
-                              <span className="nota text-texto-suave"> · intento {attempt.attemptNumber}</span>
+                              <span className="nota text-texto-suave">{FAG.intento(attempt.attemptNumber)}</span>
                             ) : null}
                           </th>
                           <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
@@ -229,7 +229,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               <Card className="p-4 space-y-2">
                 <h3 className="font-semibold cuerpo-s flex items-center gap-2">
                   <Lightbulb className="w-4 h-4" />
-                  Errores que detectó MaestrIA
+                  {FAG.errores}
                 </h3>
                 <ul role="list" className="space-y-2">
                   {tips.map((tip, index) => (

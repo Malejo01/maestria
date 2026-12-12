@@ -6390,3 +6390,90 @@ export const TEXTOS_SUELTOS = {
   reintentarCuestionario: 'Reintentar cuestionario',
   generarCuestionario: 'Generar cuestionario',
 } as const
+
+/** LS496 · El panel «Reportar un problema» (botón flotante). */
+export const REPORTAR_PANEL = {
+  titulo: 'Reportar un problema',
+  detalle: 'Lo leemos a mano. No hace falta que des detalles técnicos.',
+  gracias: 'Gracias. Quedó registrado.',
+  graciasDetalle: 'No vas a recibir una respuesta automática, pero lo vamos a leer.',
+  cerrar: 'Cerrar',
+  ejemplo: '¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas.',
+  seAdjunta: 'Se adjunta automáticamente la página en la que estás',
+  seAdjuntaCierre: ', más tu usuario y tu rol.',
+} as const
+
+/**
+ * LS496 · La ayuda y los avisos del campo de respuesta numérica. Las frases se parten donde el código y los ejemplos
+ * (<code>) van en el medio; cada pedazo se escribe tal cual se lee.
+ */
+export const RESPUESTA_NUMERICA = {
+  leimos: 'Leímos:',
+  fraccionConBarra: 'Escribí la fracción con la barra:',
+  oMixto: ', o el número mixto con un espacio:',
+  decimales: 'Decimales con coma o con punto:',
+  puntoMiles: '. El punto con tres cifras después cuenta como miles:',
+  esMilQuinientos: 'es mil quinientos.',
+  noEntendimos: 'No entendimos ese número. Podés escribirlo con coma (',
+  conPunto: '), con punto (',
+  comoFraccion: ') o como fracción (',
+  mixto: '; el número mixto, con un espacio (',
+  respuestaCorrecta: 'Respuesta correcta:',
+} as const
+
+/** LS496 · «Explicar mi error» y el desafío de revancha. */
+export const EXPLICACION_Y_REVANCHA = {
+  pregunta: 'Pregunta:',
+  explicacionDe: 'Explicación de MaestrIA:',
+  tomarRevancha: 'Tomarme la revancha (1 pregunta nueva)',
+  entendidoSeguir: 'Entendido, seguir',
+  creandoDetalle: 'La IA está creando una situación nueva para poner a prueba si dominaste este concepto.',
+  desafio: 'Desafío de Revancha ·',
+  verificar: 'Verificar Revancha',
+  superaste: 'Lo superaste',
+  superasteDetalle: 'Demostraste que superaste la confusión. Este tema ya lo tenés más firme.',
+  volverAlCuestionario: 'Volver al cuestionario',
+  cerca: 'Estuviste muy cerca',
+  cercaDetalle: 'Guardamos este tema en tus tips, dentro de Mi progreso, para que lo repases cuando quieras.',
+} as const
+
+/** LS496 · Elegir temas para generar un cuestionario de una materia. */
+export const ELEGIR_TEMAS_DE_LA_MATERIA = {
+  completado: 'completado',
+  temasSeleccionados: (n: number) => contar(n, 'tema seleccionado', 'temas seleccionados'),
+  titulo: 'Elegir temas para el cuestionario',
+  detalle: 'Elegí los temas que quieras incluir.',
+} as const
+
+/** LS496 · La pantalla de resultados de un cuestionario. */
+export const PANTALLA_DE_RESULTADOS = {
+  correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
+  porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  correctas: 'Correctas',
+  incorrectas: 'Incorrectas',
+  ver: 'Ver',
+  respuestasCorrectas: 'Respuestas Correctas',
+  tema: (tema: string) => `Tema: ${tema}`,
+  tuRespuestaDos: 'Tu respuesta:',
+  correcta: 'Correcta:',
+  revanchaDeTodo: 'Tomar revancha de todo el cuestionario',
+  volverAIntentar: 'Volver a intentar',
+  historial: 'Historial',
+  continuar: 'Continuar',
+} as const
+
+/** LS496 · La ficha de un alumno dentro de un grupo (ventana). */
+export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {
+  entroConSuNombre: 'Entró con su nombre',
+  actividad: 'Actividad de este alumno dentro del grupo.',
+  precisionPorTema: 'Precisión por tema',
+  sinRespuestas: 'Todavía no respondió preguntas en este grupo.',
+  cuestionariosResueltos: (n: number) => `Cuestionarios resueltos (${n})`,
+  sinResueltos: 'Todavía no resolvió ninguno.',
+  cuestionario: 'Cuestionario',
+  nota: 'Nota',
+  aciertos: 'Aciertos',
+  fecha: 'Fecha',
+  intento: (n: number) => ` · intento ${n}`,
+  errores: 'Errores que detectó MaestrIA',
+} as const

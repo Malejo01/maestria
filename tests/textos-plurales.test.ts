@@ -30,6 +30,7 @@ export const EXCEPCIONES: Record<string, string> = {
   'INICIO_DOCENTE.entregaron.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
   'INICIO_DOCENTE.sinPracticar.muchos': 'Va junto a `uno`/`algunos`: solo se usa con muchos alumnos.',
   'AVISO_DE_REPORTE.varios': 'Va junto a `uno`: solo se usa con 2 o más reportes.',
+  'PANTALLA_DE_RESULTADOS.correctasDeTotal': 'LS496: movido sin cambiar la redacción. «1 de 1 correctas» ya se leía así en la pantalla de resultados (un cuestionario de una pregunta); queda anotado para Mauro.',
 }
 
 function recorrer(valor: unknown, ruta: string, salida: [string, (...a: unknown[]) => unknown][], vistos = new Set<unknown>()) {
