@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { diaArgentino } from '@/lib/autodidacta'
 import { claveDeConsentimiento, consentimientoVigente, decideNombreDesde, armarVistaDelPrograma, type AlumnoCrudo, type Consentimiento, type ResultadoCrudo, type UnidadBase, type VistaDelPrograma } from '@/lib/progreso-compartido'
@@ -90,7 +91,7 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
     const alumnos: AlumnoCrudo[] = materias.map((m) => ({
       userId: String(m.user_id),
       nombre: typeof m.name === 'string' ? m.name : null,
-      fechaExamen: m.fecha_examen ? new Date(String(m.fecha_examen)).toISOString().slice(0, 10) : null,
+      fechaExamen: fechaDeColumna(m.fecha_examen),
       archivada: m.status === 'archived',
       consentimiento: consentimientoDe(m),
       diagnosticos: Number(m.n_diagnosticos ?? 0),

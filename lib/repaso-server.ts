@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -103,7 +104,7 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
       WHERE user_id = ${userId} AND subject_name = ${materia} AND personal = TRUE AND status = 'active' AND fecha_examen IS NOT NULL
       ORDER BY id DESC LIMIT 1
     `) as { fecha_examen: string | Date | null }[]
-    return f?.fecha_examen ? diasHastaElExamen(ahora, new Date(f.fecha_examen).toISOString().slice(0, 10)) : null
+    return fechaDeColumna(f?.fecha_examen) ? diasHastaElExamen(ahora, fechaDeColumna(f?.fecha_examen) as string) : null
   } catch {
     return null
   }
