@@ -95,7 +95,7 @@ async function leerTodo(): Promise<{ datos: DatosDeLaRed; completo: boolean }> {
   const [alumnos, programas, tareas] = await Promise.all([
     leer<{ alumnos?: AlumnoBuscable[] }>('/api/teacher/alumnos'),
     leer<{ programs?: Record<string, unknown>[] }>('/api/teacher/programs'),
-    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes'),
+    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes?resumen=1'),
   ])
   const texto = (v: unknown) => (typeof v === 'string' ? v : '')
   const datos: DatosDeLaRed = {

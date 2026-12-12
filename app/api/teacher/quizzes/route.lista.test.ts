@@ -94,4 +94,29 @@ describe('GET /api/teacher/quizzes · LS379 filtros', () => {
     expect(await (await pedir()).json()).toEqual({ quizzes: [] })
     expect(sqlMock).not.toHaveBeenCalled()
   })
+
+  it('LS383 · resumen=1: la misma lista sin las preguntas (y sin pedirlas a la base)', async () => {
+    sqlMock.mockResolvedValue(BASE.map((f) => ({ ...f, questions: null })))
+    const res = await pedir('?resumen=1')
+    const cuerpo = await res.json()
+    expect(cuerpo.quizzes.map((q: { id: number }) => q.id)).toEqual([1, 2, 3, 4])
+    for (const q of cuerpo.quizzes) expect(q).not.toHaveProperty('questions')
+    expect(cuerpo.quizzes[0]).toMatchObject({ id: 1, title: 'T1', question_count: 1, mode: 'teorico' })
+    expect(ultimaConsulta().params).toContain(true)
+    expect(ultimaConsulta().texto).toMatch(/CASE WHEN/)
+  })
+
+  it('LS383 · sin resumen (o con resumen=0) trae las preguntas como siempre', async () => {
+    for (const q of ['', '?resumen=0', '?resumen=si']) {
+      const cuerpo = await (await pedir(q)).json()
+      expect(cuerpo.quizzes[0].questions).toEqual([{ id: 'q' }])
+      expect(ultimaConsulta().params).toContain(false)
+    }
+  })
+
+  it('LS383 · resumen se combina con los filtros', async () => {
+    sqlMock.mockResolvedValue([BASE[0], BASE[2]].map((f) => ({ ...f, questions: null })))
+    expect(await ids(await pedir('?resumen=1&mode=teorico&subject=f%C3%ADs'))).toEqual([1])
+    expect(ultimaConsulta().params).toContain('teorico')
+  })
 })

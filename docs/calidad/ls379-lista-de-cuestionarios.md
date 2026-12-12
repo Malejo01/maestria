@@ -25,3 +25,20 @@ Los consumidores de la lista son cuatro: `use-panel-docente` (Mis tareas), `busc
 2. Para Mis tareas: traer solo `question_count` en la lista y pedir `GET /api/teacher/quizzes/[id]` al probar, ver, exportar o revisar (Mis tareas ya lo hace al revisar y al duplicar). Toca el store y cuatro acciones; es el cambio grande.
 3. Después, paginar la lista (cursor por `created_at, id`).
 4. Un índice `teacher_quizzes (user_id, created_at DESC)` si la consulta se vuelve lenta: es una migración, no la hice.
+
+## LS383 · `?resumen=1` (paso 1 de la propuesta)
+
+`GET /api/teacher/quizzes?resumen=1` devuelve la misma lista (mismos filtros, mismo orden, mismas columnas) sin la clave `questions`; la consulta no lee ese JSON (`CASE WHEN $resumen THEN NULL ELSE questions END`). Sin el parámetro, o con cualquier otro valor, todo igual que antes. No hizo falta `cantidadDePreguntas`: los consumidores ya muestran `question_count`, que viene en la fila.
+
+Consumidores revisados leyendo el código:
+
+| Consumidor | Usa las preguntas | Cambio |
+|---|---|---|
+| `components/caparazon/buscador-de-la-barra.tsx` | No: solo `id`, `title` y `subject_name` | Pide `?resumen=1` |
+| `components/docente/mandar-a-un-alumno.tsx` | No: `TareaGuardada` es `id`, `title`, `teacher_program_id`, `question_count`, `status`, `tipo`, `borrador` | Pide `?resumen=1` |
+| `components/docente/grupo/mandar-tarea-al-grupo.tsx` | **Sí, de rebote**: la tarea elegida pasa a `ShareQuizDialog` y a `exportarParaMoodleAlPedirlo(elegida, …)`, que exporta `quiz.questions` | **No se toca** |
+| `components/docente/use-panel-docente.ts` (Mis tareas) | Sí (probar, ver como alumno, exportar, revisión) | No se toca, como se pidió |
+
+Tests: la ruta con y sin resumen y combinado con los filtros (`app/api/teacher/quizzes/route.lista.test.ts`, ahora 11); el buscador fija que pide `/api/teacher/quizzes?resumen=1` y no la URL sin resumen, y sigue encontrando la tarea (`buscador-de-la-barra.test.tsx`); `mandar-a-un-alumno.test.tsx` fija el mismo pedido y que sigue apareciendo «Mandarle una tarea». Para `mandar-tarea-al-grupo` no hay test nuevo porque no cambia.
+
+Para pasar `mandar-tarea-al-grupo` a resumen: pedir la tarea completa (`GET /api/teacher/quizzes/[id]`) solo al tocar «Exportar a Moodle». Es el paso 2 de la propuesta.
