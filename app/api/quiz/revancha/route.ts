@@ -58,6 +58,8 @@ export async function POST(req: Request) {
     ) {
       return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
     }
+    // LS365: sin una pregunta de verdad no hay revancha que pedirle a la IA (`{}` abría un uso y le mandaba «undefined»).
+    if (typeof originalQuestion !== 'string' || originalQuestion.trim() === '') return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
     const nivel = nivelConocido(nivelCrudo)
     const grado = gradoConocido(gradoCrudo)
 
