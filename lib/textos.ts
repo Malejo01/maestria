@@ -2116,6 +2116,11 @@ export const PAGINA_DEL_GRUPO = {
     cargando: 'Buscando tus tareas…',
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
+    /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
+    exportacionLista: 'Exportación lista',
+    seDescargo: (archivo: string) => `Se descargó ${archivo}`,
+    noSePudoExportar: 'No se pudo exportar',
+    noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
 } as const
 

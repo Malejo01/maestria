@@ -42,3 +42,17 @@ Consumidores revisados leyendo el código:
 Tests: la ruta con y sin resumen y combinado con los filtros (`app/api/teacher/quizzes/route.lista.test.ts`, ahora 11); el buscador fija que pide `/api/teacher/quizzes?resumen=1` y no la URL sin resumen, y sigue encontrando la tarea (`buscador-de-la-barra.test.tsx`); `mandar-a-un-alumno.test.tsx` fija el mismo pedido y que sigue apareciendo «Mandarle una tarea». Para `mandar-tarea-al-grupo` no hay test nuevo porque no cambia.
 
 Para pasar `mandar-tarea-al-grupo` a resumen: pedir la tarea completa (`GET /api/teacher/quizzes/[id]`) solo al tocar «Exportar a Moodle». Es el paso 2 de la propuesta.
+
+## LS385 · «Mandar tarea al grupo» exporta pidiendo la tarea al tocar «Exportar»
+
+`components/docente/grupo/mandar-tarea-al-grupo.tsx`:
+- La lista pasa a `?programId=…&resumen=1` (sin las preguntas).
+- Al tocar «Exportar a Moodle» en el diálogo de mandar, pide `GET /api/teacher/quizzes/[id]`, arma la tarea con `tareaDesdeFila` y la exporta con `exportarParaMoodleAlPedirlo`. Mientras tanto el botón queda deshabilitado y dice «Exportando…» (`isExporting` del diálogo, que ya lo mostraba).
+- Si no se pudo leer la tarea o falla la exportación, aparece un aviso (el mismo `toast` que usa Mis tareas, que es una región accesible) con «No se pudo exportar» y el motivo; no se descarga nada y se puede reintentar. Si sale bien, avisa «Exportación lista · Se descargó …».
+- Textos nuevos en `PAGINA_DEL_GRUPO.elegirTarea` (`lib/textos.ts`).
+
+Otros consumidores que exportan: `tareas-del-grupo` exporta la copia que devuelve `duplicar` (viene completa) y `subject-content` exporta una tarea pendiente que no sale de esta lista; no necesitaron cambio. Mis tareas no se tocó.
+
+No se agregó el chequeo de plan (`puedeExportarAMoodle`) que sí hace Mis tareas: este diálogo no lo hacía antes y agregarlo cambia el comportamiento. Queda anotado por si se quiere igualar.
+
+Tests (`mandar-tarea-al-grupo.test.tsx`, 5 nuevos): la lista pide `resumen=1`; al exportar pide la tarea completa y `convertQuizToMoodleXml` de lo que se exporta contiene las preguntas; mientras pide, el botón queda deshabilitado; si el pedido falla, aviso y sin descarga; si la exportación falla, aviso con el motivo y reintentable.
