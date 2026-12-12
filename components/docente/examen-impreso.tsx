@@ -137,7 +137,7 @@ export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; mate
               <p className="nota uppercase tracking-wider text-texto-suave">{materia}</p>
               <p className="titulo-m">{T.tema(tema)}</p>
             </div>
-            <h1 className="titulo-m mt-1">{titulo}</h1>
+            <h1 className="titulo-m mt-1 break-after-avoid">{titulo}</h1>
             <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
               <span className="font-semibold">{T.alumno}</span>
               <span className="border-b border-borde-fuerte">&nbsp;</span>
@@ -156,14 +156,14 @@ export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; mate
       ))}
 
       <article className="hoja-impresa mt-10 break-before-page border-t-4 border-texto pt-6 text-texto print:mt-0 print:border-t-0 print:pt-0" data-hoja-de-respuestas>
-        <h2 className="titulo-m">{T.hojaDocente}</h2>
+        <h2 className="titulo-m break-after-avoid">{T.hojaDocente}</h2>
         <p className="nota mt-1 text-texto-suave">
           {titulo} · {T.noEntregar}
         </p>
         <div className="mt-4 grid gap-6 sm:grid-cols-2 print:grid-cols-2">
           {temas.map(({ tema, preguntas }) => (
             <section key={tema}>
-              <h3 className="cuerpo font-bold">{T.tema(tema)}</h3>
+              <h3 className="cuerpo font-bold break-after-avoid">{T.tema(tema)}</h3>
               <ol className="mt-2 flex flex-col">
                 {preguntas.map((p) => (
                   <li key={p.numero} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-1.5 last:border-b-0">
