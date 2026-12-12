@@ -1,5 +1,5 @@
 import { formatearPesosConCentavos } from '@/lib/numeros'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { conteoPorPaso, PASOS, type DocenteEnElEmbudo } from '@/lib/embudo'
@@ -126,7 +126,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {porCanal.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{ORIGEN.vacio}</p>
             ) : (
-              <Desplazable etiqueta={ORIGEN.porCanal}>
+              <TablaConScroll etiqueta={ORIGEN.porCanal}>
                 <table className="w-full min-w-[32rem] text-left">
                   <thead>
                     <tr className="nota text-texto-suave">
@@ -153,7 +153,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
                     ))}
                   </tbody>
                 </table>
-              </Desplazable>
+              </TablaConScroll>
             )}
           </section>
 
@@ -230,7 +230,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
           {resumen.total === 0 ? (
             <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
           ) : (
-            <Desplazable etiqueta={M.titulo}>
+            <TablaConScroll etiqueta={M.titulo}>
               <table className="w-full min-w-[32rem] text-left">
                 <caption className="sr-only">{M.titulo}</caption>
                 <thead>
@@ -264,7 +264,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
                   ))}
                 </tbody>
               </table>
-            </Desplazable>
+            </TablaConScroll>
           )}
           <p className="nota text-texto-suave">{M.acciones}</p>
           <p className="nota text-texto-suave" data-bajas>{M.bajas(resumen.bajas)}</p>
@@ -312,7 +312,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
     <section aria-labelledby="embudo-meta" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-meta>
       <h2 id="embudo-meta" className="cuerpo font-bold text-texto">{T.titulo}</h2>
       <p className="nota text-texto-suave">{T.detalle}</p>
-      <Desplazable etiqueta={T.titulo}>
+      <TablaConScroll etiqueta={T.titulo}>
         <table className="w-full min-w-[32rem] text-left">
           <thead>
             <tr className="nota text-texto-suave">
@@ -342,7 +342,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
             ))}
           </tbody>
         </table>
-      </Desplazable>
+      </TablaConScroll>
       {total.docentes === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
       <p className="nota text-texto-suave">{T.visitasSinDato}</p>
     </section>
@@ -362,7 +362,7 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
           {filas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
           ) : (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={H.titulo}>
+            <TablaConScroll etiqueta={H.titulo}>
               <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-left">
                 <caption className="sr-only">{H.titulo}</caption>
                 <thead>
@@ -407,7 +407,7 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaConScroll>
           )}
           <p className="nota text-texto-suave">{H.costosNota}</p>
           <CargarGasto hoy={hoy} cargados={cargados} />

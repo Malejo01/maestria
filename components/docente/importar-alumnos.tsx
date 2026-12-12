@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
@@ -328,7 +329,7 @@ export function ImportarAlumnos({
                         {vista.sinCupo.length > 0 && <li>{T.resumen.sinCupo(vista.sinCupo.length)}</li>}
                       </ul>
 
-                      <div className="max-h-64 overflow-auto rounded-md border border-borde">
+                      <TablaConScroll etiqueta={T.tablaDescripcion} className="max-h-64 overflow-auto rounded-md border border-borde">
                         <table className="w-full border-separate border-spacing-0 cuerpo-s">
                           <caption className="sr-only">{T.tablaDescripcion}</caption>
                           <thead>
@@ -354,7 +355,7 @@ export function ImportarAlumnos({
                             ))}
                           </tbody>
                         </table>
-                      </div>
+                      </TablaConScroll>
                     </>
                   )}
                 </section>

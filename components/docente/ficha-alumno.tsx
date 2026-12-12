@@ -42,7 +42,7 @@ import {
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -449,7 +449,7 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
       {/* `relative`: el texto para lector de pantalla de la celda de temas es
           `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           escapaba del scroll y ensanchaba la página entera a 390 px. */}
-      <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
+      <TablaConScroll className="relative mt-4" etiqueta={T.planilla.regionAria}>
         <table className="cuerpo-s w-full border-collapse text-left sm:min-w-[560px]">
           <thead>
             <tr className="border-b border-borde">
@@ -495,7 +495,7 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
             ))}
           </tbody>
         </table>
-      </Desplazable>
+      </TablaConScroll>
       {hayRepetidos && (
         <button
           type="button"

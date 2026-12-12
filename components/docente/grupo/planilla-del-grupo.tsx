@@ -7,7 +7,7 @@ import { formatearNumero } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ClassroomStudentDialog } from '@/components/classroom-student-dialog'
@@ -220,7 +220,7 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <Desplazable className={cn(C.contenedor, 'overscroll-x-contain')}>
+          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain')}>
             <table className={C.tabla}>
               <caption className="sr-only">{T.titulo}</caption>
               <thead>
@@ -321,7 +321,7 @@ export function PlanillaDelGrupo({
                 ))}
               </tbody>
             </table>
-          </Desplazable>
+          </TablaConScroll>
         </>
       )}
 

@@ -3,6 +3,8 @@
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AlertTriangle, Users } from 'lucide-react'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import { REGIONES } from '@/lib/textos'
 import {
   CHANCE_FLOOR,
   CHANCE_VERDICT_LABEL,
@@ -170,7 +172,9 @@ function UnitSection({
           {/* El piso va dentro de la celda del tipo y no en su propia columna:
               la columna "Lectura" es la que carga el sentido, y en un teléfono
               era justo la que se cortaba. */}
+          <TablaConScroll etiqueta={REGIONES.aciertosPorTipo(unit.unit)}>
           <table className="w-full cuerpo-s border-collapse">
+            <caption className="sr-only">{REGIONES.aciertosPorTipo(unit.unit)}</caption>
             <thead>
               <tr className="nota uppercase tracking-wide text-texto-suave">
                 <th className="text-left font-semibold pb-1">Tipo · piso de azar</th>
@@ -210,6 +214,7 @@ function UnitSection({
               })}
             </tbody>
           </table>
+          </TablaConScroll>
 
           {unit.dispersion && (
             <div className="rounded-lg bg-superficie-base/40 p-3 space-y-2">

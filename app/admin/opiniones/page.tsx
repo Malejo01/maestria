@@ -1,4 +1,4 @@
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { notFound } from 'next/navigation'
 import { Download } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -91,7 +91,7 @@ export default async function OpinionesAdminPage() {
 
           <section className="space-y-3" aria-labelledby="op-materias">
             <h2 id="op-materias" className="titulo-m text-texto">{T.porMateria}</h2>
-            <Desplazable etiqueta={T.porMateria} className="rounded-lg border border-borde bg-superficie-tarjeta">
+            <TablaConScroll etiqueta={T.porMateria} className="rounded-lg border border-borde bg-superficie-tarjeta">
               <table className="w-full min-w-[32rem] text-left cuerpo-s">
                 <thead className="border-b border-borde nota text-texto-suave">
                   <tr>
@@ -115,7 +115,7 @@ export default async function OpinionesAdminPage() {
                   ))}
                 </tbody>
               </table>
-            </Desplazable>
+            </TablaConScroll>
           </section>
 
           <section className="space-y-3" aria-labelledby="op-comentarios">
