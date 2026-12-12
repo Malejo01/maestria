@@ -81,7 +81,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
   }
 
-  let markFailed: (() => Promise<void>) | null = null
+  // LS414: lo que gastó cada llamada, aunque la regeneración termine mal.
+  const usageParts: (AiSdkUsage | undefined)[] = []
+  let markFailed: ((usage?: AiSdkUsage) => Promise<void>) | null = null
 
   try {
     const body = await req.json().catch(() => ({}))
@@ -175,8 +177,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!guard.ok) return guard.response
     markFailed = guard.fail
 
-    const usageParts: (AiSdkUsage | undefined)[] = []
-
     // LS3: la clave nueva pasa por el verificador (uso `verificar_pregunta`, que se anota aparte y no
     // descuenta del tope del docente). `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno` lo apaga.
     let modeloVerificador: ReturnType<typeof modeloPara>['modelo'] | null = null
@@ -246,7 +246,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // el único camino de escritura.
     return NextResponse.json({ question: nueva, ...(resultadoDeRehacer.sinVerificar ? { sinVerificar: true } : {}) })
   } catch (error) {
-    if (markFailed) await markFailed()
+    if (markFailed) await markFailed(sumUsage(...usageParts))
 
     captureRouteFailure(error instanceof Error ? error : new Error(String(error)), {
       endpoint: '/api/teacher/quizzes/[id]/regenerate-question',
