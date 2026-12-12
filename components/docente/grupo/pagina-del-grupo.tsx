@@ -36,7 +36,7 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
     <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.pantalla}
+      {CARGANDO.grupo}
     </p>
   </div>
 )

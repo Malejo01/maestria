@@ -17,6 +17,12 @@ const RUTAS_PESADAS: Record<string, string> = {
   'app/(app)/history': 'historial',
   'app/(app)/autodidacta': 'materiaPropia',
   'app/admin': 'admin',
+  // LS391
+  'app/(app)/teacher/banco': 'banco',
+  'app/(app)/teacher/tareas/[id]': 'tarea',
+  'app/(app)/teacher/correcciones': 'correcciones',
+  'app/(app)/teacher/institucion': 'institucion',
+  'app/(app)/teacher/calendario': 'calendario',
 }
 
 describe('LS368 · loading.tsx de las rutas pesadas', () => {
@@ -64,8 +70,7 @@ function giradoresSinNombre(ruta: string): number[] {
 const EN_BOTONES: Record<string, number> = {
   'app/(entrada)/sign-in/[[...sign-in]]/ingreso-cliente.tsx': 1,
   'components/feedback-button.tsx': 1,
-  'components/quiz-engine.tsx': 4,
-  'components/results-screen.tsx': 1,
+  'components/quiz-engine.tsx': 1,
   'components/teacher-quiz-review.tsx': 3,
   'components/teacher-subject-wizard.tsx': 1,
   'components/cuenta/dialogo-cambiar-de-vista.tsx': 1,

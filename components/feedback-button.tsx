@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -398,7 +398,7 @@ export function FeedbackButton() {
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion cuerpo-s font-bold text-texto-sobre-accion transition-all hover:bg-accion-hover active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {status === 'sending' && <Cargando className="h-4 w-4" />}
-                  {status === 'sending' ? 'Enviando...' : 'Enviar reporte'}
+                  {status === 'sending' ? ESPERANDO.enviando : 'Enviar reporte'}
                 </button>
               </form>
             )}

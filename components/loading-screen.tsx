@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { ESPERA } from '@/lib/textos'
+import { ESPERA, ESPERANDO } from '@/lib/textos'
 import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
 const loadingMessages = [
-  { text: 'Analizando el curriculum...', icon: BookOpen },
-  { text: 'Armando tus preguntas...', icon: Brain },
-  { text: 'Calibrando dificultad...', icon: Zap },
-  { text: 'Preparando opciones...', icon: Sparkles },
-  { text: 'Casi listo...', icon: Brain },
+  { text: ESPERANDO.pantalla.temario, icon: BookOpen },
+  { text: ESPERANDO.pantalla.preguntas, icon: Brain },
+  { text: ESPERANDO.pantalla.dificultad, icon: Zap },
+  { text: ESPERANDO.pantalla.opciones, icon: Sparkles },
+  { text: ESPERANDO.pantalla.casiListo, icon: Brain },
 ]
 
 /** Desde cuántas preguntas el armado puede tardar más de unos segundos. */

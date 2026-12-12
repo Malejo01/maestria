@@ -33,7 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -858,7 +858,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   value={carrera}
                   aria-required="true"
                   onChange={(e) => setCarrera(e.target.value)}
-                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería..."
+                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería…"
                   className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
@@ -873,7 +873,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   type="text"
                   value={anioCarrera}
                   onChange={(e) => setAnioCarrera(e.target.value)}
-                  placeholder="Ej: 1er año, 3er año..."
+                  placeholder="Ej: 1er año, 3er año…"
                   className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
@@ -905,7 +905,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   )}
                 >
                   {uploadLoading ? (
-                    <><Cargando className="w-4 h-4" /><span className="cuerpo-s">Leyendo el archivo...</span></>
+                    <><Cargando className="w-4 h-4" /><span className="cuerpo-s">{ESPERANDO.leyendoArchivo}</span></>
                   ) : uploadedFile && !uploadError ? (
                     <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="cuerpo-s font-medium">{uploadedFile.name}</span></>
                   ) : (
