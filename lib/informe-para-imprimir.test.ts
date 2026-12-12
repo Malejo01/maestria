@@ -6,7 +6,7 @@ describe('O9 · el informe del grupo para imprimir', () => {
   it('el orden y el filtro de la planilla, en palabras (sin nada, nada)', () => {
     expect(descripcionDelEstado(ESTADO_INICIAL)).toBeNull()
     expect(descripcionDelEstado({ orden: 'promedio', dir: 'desc', filtro: 'debajo', busqueda: ' perez ' })).toBe(
-      'Ordenada por promedio, de mayor a menor · Sólo los que están debajo de 6 · Buscando «perez»',
+      'Ordenada por promedio, de mayor a menor · Solo los que están debajo de 6 · Buscando «perez»',
     )
   })
 
