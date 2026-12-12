@@ -87,3 +87,37 @@ describe('usePanelDocente · LS392 · borrar con error', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: ERRORES.borrarMateria.titulo, description: ERRORES.sinConexion }))
   })
 })
+
+describe('usePanelDocente · LS401 · borrar algo que ya no existe (404)', () => {
+  it('un cuestionario que ya no estaba: se saca de la lista, sin error, con un aviso suave', async () => {
+    borrado = () => new Response('{}', { status: 404 })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') return borrado()
+      if (url.startsWith('/api/teacher/programs')) return new Response(JSON.stringify({ programs: [PROGRAMA] }))
+      return new Response(JSON.stringify({ quizzes: [{ id: 77, name: 'Fracciones', subject: 'Matemática', questions: [], question_count: 0, created_at: new Date().toISOString() }], tareas: [] }))
+    }))
+    const { result } = renderHook(() => usePanelDocente())
+    await waitFor(() => expect(useAppStore.getState().teacherQuizzes.some((q) => q.id === 77)).toBe(true))
+    await act(async () => {
+      await result.current.handleDeleteQuiz(77)
+    })
+    expect(toast).toHaveBeenCalledWith({ title: ERRORES.yaNoEstaba.cuestionario })
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
+    expect(useAppStore.getState().teacherQuizzes.some((q) => q.id === 77)).toBe(false)
+  })
+
+  it('una materia que ya no estaba: se saca de la lista, se cierra el diálogo y el aviso es suave', async () => {
+    borrado = () => new Response('{}', { status: 404 })
+    const { result } = renderHook(() => usePanelDocente())
+    await waitFor(() => expect(useAppStore.getState().teacherPrograms).toHaveLength(1))
+    act(() => result.current.handleSubjectChange('teacher-5'))
+    act(() => result.current.setShowDeleteDialog(true))
+    await act(async () => {
+      await result.current.handleDeleteActiveProgram()
+    })
+    expect(toast).toHaveBeenCalledWith({ title: ERRORES.yaNoEstaba.materia })
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
+    expect(useAppStore.getState().teacherPrograms).toHaveLength(0)
+    expect(result.current.showDeleteDialog).toBe(false)
+  })
+})

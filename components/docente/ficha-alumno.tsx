@@ -281,14 +281,17 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             </p>
           )}
           <span id="ficha-prepara" className="block" />
-          {errorDePreparacion && (
-            <div role="alert" className="mt-3 flex max-w-md flex-wrap items-center gap-2">
-              <p className="cuerpo-s text-flojo">{ERRORES.leerPreparacion}</p>
-              <Boton variante="secundario" onClick={() => setVersionFicha((v) => v + 1)}>
-                {ERRORES.reintentar}
-              </Boton>
-            </div>
-          )}
+          {/* LS401 · La región viva está SIEMPRE montada (vacía no ocupa lugar: `empty:sr-only`) y el aviso entra adentro: una región que nace con el texto no se anuncia (LS90c). */}
+          <div role="status" className="empty:sr-only" data-aviso-de-preparacion>
+            {errorDePreparacion && (
+              <div className="mt-3 flex max-w-md flex-wrap items-center gap-2">
+                <p className="cuerpo-s text-flojo">{ERRORES.leerPreparacion}</p>
+                <Boton variante="secundario" onClick={() => setVersionFicha((v) => v + 1)}>
+                  {ERRORES.reintentar}
+                </Boton>
+              </div>
+            )}
+          </div>
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
             preparacion.grupos.map((grupo, i) => {
