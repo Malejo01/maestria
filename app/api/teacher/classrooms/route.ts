@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -95,10 +96,16 @@ export async function POST(req: Request) {
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
     const teacherProgramId = Number(body?.teacherProgramId)
-    const name = String(body?.name ?? '').trim()
+    // LS404: texto y sin caracteres de control. El vacío y el largo los siguen diciendo los mensajes de abajo.
+    const nombreLeido = leerCampo(body?.name, { max: Infinity })
+    const name = nombreLeido.ok ? nombreLeido.valor : ''
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
       return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+    }
+
+    if (!nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
     }
 
     if (!name) {

@@ -13,6 +13,7 @@ import type { TemaDeAlumno } from '@/lib/alumnos-docente'
 import { separar } from '@/lib/dos-poblaciones'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { tokenConForma } from '@/lib/token-con-forma'
+import { sinControles } from '@/lib/texto-de-campo'
 export { tokenConForma }
 
 export const DIAS_DEL_LINK = 30
@@ -55,8 +56,7 @@ export function nombreCorto(nombre: string): string {
 
 /** Los próximos pasos que escribió el docente, limpios y con tope. */
 export function limpiarProximosPasos(texto: unknown): string {
-  return String(texto ?? '')
-    .replace(/\r\n/g, '\n')
+  return sinControles(String(texto ?? '').replace(/\r\n/g, '\n'), true)
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()

@@ -6216,6 +6216,14 @@ export const ETIQUETAS_ACCESIBLES = {
   cerrarAviso: 'Cerrar aviso',
 } as const
 
+/** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */
+export const TEXTO_DE_CAMPO = {
+  controles: 'Ese texto tiene caracteres que no se pueden guardar. Escribilo de nuevo.',
+  largo: (max: number) => `Puede tener hasta ${max} caracteres.`,
+  vacio: 'Este campo no puede quedar vacío.',
+  tipo: 'Ese campo tiene que ser un texto.',
+} as const
+
 /** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
 export const TOPES_DOCENTE_TEXTOS = {
   preguntas: (max: number) => `Un cuestionario lleva hasta ${max} preguntas.`,

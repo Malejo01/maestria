@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -45,11 +46,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
 
-    const name = body?.name === undefined ? classroom.name : String(body.name).trim()
+    // LS404: si viene, tiene que ser texto y sin caracteres de control (antes un objeto se guardaba como «[object Object]»).
+    // LS404b: el nombre guardado se puede reenviar igual aunque traiga controles de antes.
+    const mismoNombre = typeof body?.name === 'string' && body.name.trim() === String(classroom.name).trim()
+    const nombreLeido = body?.name === undefined || mismoNombre ? ({ ok: true, valor: String(classroom.name) } as const) : leerCampo(body.name, { max: Infinity })
+    if (!nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
+    }
+    const name = nombreLeido.valor
     if (!name) {
       return NextResponse.json({ error: 'El nombre del aula no puede quedar vacío' }, { status: 400 })
     }
-    if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
+    if (!mismoNombre && name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
     }
 
