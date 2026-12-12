@@ -23,7 +23,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener tus aulas' },
+      { error: 'No pudimos obtener tus grupos. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

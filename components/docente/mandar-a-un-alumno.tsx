@@ -115,7 +115,7 @@ export function MandarAUnAlumno({
         setTareaId(null)
       }
       try {
-        const res = await fetchCompartido('/api/teacher/quizzes')
+        const res = await fetchCompartido('/api/teacher/quizzes?resumen=1')
         const datos = await res.json().catch(() => null)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         if (!vigente()) return

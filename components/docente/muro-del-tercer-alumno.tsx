@@ -1,5 +1,6 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -10,7 +11,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
-import { ALUMNOS_POR_BLOQUE, formatearPesos } from '@/lib/planes'
+import { ALUMNOS_POR_BLOQUE } from '@/lib/planes'
 import { MURO as T, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 

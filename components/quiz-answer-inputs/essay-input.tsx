@@ -33,12 +33,13 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
           </ul>
         </div>
       )}
-      <textarea autoComplete="off"
+      <textarea
         value={value}
         onChange={(event) => onChange(event.target.value.slice(0, LARGO_MAXIMO_RESPUESTA))}
         disabled={submitted || disabled}
         placeholder={ENSAYO.placeholder}
         aria-label={etiqueta ?? ENSAYO.tuRespuesta}
+        autoComplete="off"
         rows={9}
         maxLength={LARGO_MAXIMO_RESPUESTA}
         className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion"

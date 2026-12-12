@@ -1,9 +1,10 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { formatearPesos, type OpcionDePago } from '@/lib/planes'
+import { type OpcionDePago } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 

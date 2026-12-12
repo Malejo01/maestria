@@ -5,6 +5,7 @@ import { esAreaId, esCaracter } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { captureRouteFailure } from '@/lib/observability'
 import type { PedagogyProfile, ProgramUnit } from '@/lib/types'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,18 +20,18 @@ export const dynamic = 'force-dynamic'
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const docente = await getTeacherViewer()
-  if (!docente) return NextResponse.json({ error: 'Sólo docentes' }, { status: 403 })
+  if (!docente) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { id } = await params
   const programId = Number(id)
-  if (!Number.isInteger(programId) || programId <= 0) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!Number.isInteger(programId) || programId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
 
   const body = (await req.json().catch(() => null)) as { area?: unknown; unidadId?: unknown; caracter?: unknown } | null
   const cambiaArea = body?.area !== undefined
   const cambiaUnidad = typeof body?.unidadId === 'string'
-  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: 'Área inválida' }, { status: 400 })
+  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: 'No reconocemos esa área. Elegí otra y probá de nuevo.' }, { status: 400 })
   if (cambiaUnidad && body?.caracter !== null && !esCaracter(body?.caracter)) {
-    return NextResponse.json({ error: 'Carácter inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noEntendimosEso }, { status: 400 })
   }
   if (!cambiaArea && !cambiaUnidad) return NextResponse.json({ error: 'Nada para cambiar' }, { status: 400 })
 
@@ -40,7 +41,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       WHERE id = ${programId} AND user_id = ${docente.id} AND status = 'active'
     `) as { subject_name: string; pedagogy_profile: PedagogyProfile | null; units: ProgramUnit[] | null }[]
     const programa = filas[0]
-    if (!programa) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    if (!programa) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
 
     let perfil = { ...(programa.pedagogy_profile ?? {}) } as PedagogyProfile
     let unidades = Array.isArray(programa.units) ? programa.units : []
@@ -75,6 +76,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ pedagogyProfile: completo.perfil, units: completo.unidades })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]/area', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
   }
 }

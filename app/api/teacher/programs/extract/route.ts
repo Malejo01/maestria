@@ -34,8 +34,9 @@ import {
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
-import { sumUsage } from '@/lib/ai-usage'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
@@ -366,6 +367,8 @@ ${clippedText}`,
     let parsedProgram: ParsedProgram
     let extractionMethod: 'ai' | 'heuristic' = 'ai'
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage, finishReason } = await generateObject({
         model: modeloPara('extraer_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -381,6 +384,7 @@ ${clippedText}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(Math.min(TIEMPO_MAXIMO_DEL_MODELO_MS, Math.max(1_000, hasta - Date.now()))),
       })
+      gastado = usage
 
       if (finishReason === 'length') {
         // Pasó el esquema pero el modelo se quedó sin lugar: puede faltar el
@@ -415,8 +419,8 @@ ${clippedText}`,
           uso: 'extraer_programa',
         })
       }
-      // El intento fallido igual se facturó.
-      await guard.fail()
+      // El intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico posible: la imagen o el escaneo sólo los
       // lee el modelo.
       if (modo === 'archivo') {
@@ -507,7 +511,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -520,8 +524,11 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria; y un cuerpo que no es un formulario es un 400, no un 500.
+    if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+    const formData = await req.formData().catch(() => null)
+    const subido = formData?.get('file') ?? null
+    const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
       return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })
@@ -594,7 +601,7 @@ export async function POST(req: Request) {
             // Si la base falla, el aviso de error al cliente igual tiene que salir.
             await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
-            else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
+            else avisar({ etapa: 'error', error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.', status: 500 })
           } finally {
             pararLatido()
             cerrado = true
@@ -626,7 +633,7 @@ export async function POST(req: Request) {
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo procesar el archivo',
+        error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

@@ -62,7 +62,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const firma = await firmar(contenidoFirmado(viewer.id, id, consignas, emitidoEn))
         return NextResponse.json({ consignas, firma, emitidoEn })
       } catch (error) {
-        if (!cerrado) await guard.fail()
+        if (!cerrado) await guard.fail(sumUsage(...usos))
         throw error
       }
     }
@@ -88,7 +88,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await guardarResultado(viewer.id, id, 'practica', porTema, null)
       return NextResponse.json({ correcciones, porTema })
     } catch (error) {
-      if (!cerrado) await guard.fail()
+      if (!cerrado) await guard.fail(sumUsage(...usos))
       throw error
     }
   } catch (error) {

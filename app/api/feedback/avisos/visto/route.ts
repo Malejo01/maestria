@@ -3,6 +3,7 @@ import { getViewer } from '@/lib/auth-session'
 import { idsDesdeElCuerpo } from '@/lib/avisos-de-reporte'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarAvisosVistos } from '@/lib/reportes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,15 +14,15 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
 
   const ids = idsDesdeElCuerpo(await req.json().catch(() => null))
-  if (ids.length === 0) return NextResponse.json({ error: 'Faltan los ids' }, { status: 400 })
+  if (ids.length === 0) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     return NextResponse.json({ marcados: await marcarAvisosVistos(viewer.id, ids) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/feedback/avisos/visto', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
   }
 }

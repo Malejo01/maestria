@@ -19,3 +19,21 @@ describe('ToastClose', () => {
     expect(screen.getByRole('button', { name: 'Cerrar aviso' })).toBeTruthy()
   })
 })
+
+/** LS405 · En el celular no hay hover: la «x» tiene que verse siempre. Con mouse queda oculta hasta el hover o el foco. */
+describe('ToastClose · sin hover', () => {
+  it('se muestra siempre en dispositivos sin hover y sigue oculta por defecto con mouse', () => {
+    render(
+      <ToastProvider>
+        <Toast open>
+          <ToastClose />
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>,
+    )
+    const clases = screen.getByRole('button', { name: 'Cerrar aviso' }).className
+    expect(clases).toMatch(/(^|\s)opacity-0(\s|$)/)
+    expect(clases).toContain('[@media(hover:none)]:opacity-100')
+    expect(clases).toContain('group-hover:opacity-100')
+  })
+})

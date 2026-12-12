@@ -106,13 +106,15 @@ export function BarraDePlanilla({
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave"
           strokeWidth={TRAZO_ICONO}
         />
-        <input autoComplete="off"
+        <input
           id={id}
           type="search"
           value={estado.busqueda}
           onChange={(evento) => onCambiar({ ...estado, busqueda: evento.target.value })}
           placeholder={T.buscar}
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          autoComplete="off"
+          enterKeyHint="search"
+          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
       </div>
       <div role="group" aria-label={T.filtros.etiqueta} className="flex flex-wrap gap-2">
@@ -123,7 +125,7 @@ export function BarraDePlanilla({
             aria-pressed={estado.filtro === f.id}
             onClick={() => onCambiar({ ...estado, filtro: f.id })}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               estado.filtro === f.id
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',

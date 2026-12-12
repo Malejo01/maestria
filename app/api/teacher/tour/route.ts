@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 /**
  * Marca de "este docente ya vio el tour de bienvenida" (migración 020).
@@ -19,7 +20,7 @@ import { captureRouteFailure } from '@/lib/observability'
 export async function GET() {
   const viewer = await getTeacherViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   }
 
   try {
@@ -36,7 +37,7 @@ export async function GET() {
     // mostrárselo a alguien nuevo, que igual tiene los tres caminos a la vista
     // en el wizard.
     return NextResponse.json(
-      { error: 'No se pudo leer el estado del tour' },
+      { error: 'No pudimos leer el estado del tour. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -45,7 +46,7 @@ export async function GET() {
 export async function POST() {
   const viewer = await getTeacherViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   }
 
   try {
@@ -61,14 +62,14 @@ export async function POST() {
     `) as { teacher_tour_seen_at: string | null }[]
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ seenAt: rows[0].teacher_tour_seen_at })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/tour', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el estado del tour' },
+      { error: 'No pudimos guardar el estado del tour. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

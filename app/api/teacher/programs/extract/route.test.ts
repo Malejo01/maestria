@@ -463,3 +463,21 @@ describe('/api/teacher/programs/extract — LS240b: latido mientras espera al mo
     expect(res.status).toBe(200)
   })
 })
+
+describe('/api/teacher/programs/extract — LS381: el peso se mira antes de leer el pedido', () => {
+  it('un pedido que declara más de 5 MB (más el formulario) da 413 sin leerlo ni abrir el modelo', async () => {
+    const req = new Request('http://localhost/api/teacher/programs/extract', {
+      method: 'POST',
+      body: 'x',
+      headers: { 'content-length': String(6 * 1024 * 1024) },
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(413)
+    expect(generateObject).not.toHaveBeenCalled()
+  })
+
+  it('un cuerpo que no es un formulario (JSON) da 400 «falta subir un archivo»', async () => {
+    const res = await POST(new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
+    expect(res.status).toBe(400)
+  })
+})

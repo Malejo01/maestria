@@ -1,3 +1,4 @@
+import { sinControles } from '@/lib/texto-de-campo'
 /**
  * Ronda W · W5 — La respuesta larga (ensayo) con corrección asistida.
  *
@@ -118,8 +119,8 @@ export function ensayoValido(q: { question?: unknown; rubrica?: unknown }): bool
 
 /** El texto del alumno, limpio y con tope. */
 export function limpiarRespuesta(texto: unknown): string {
-  return String(texto ?? '')
-    .replace(/\r\n/g, '\n')
+  // LS404: sin caracteres de control (se conservan el salto de línea y la tabulación de un texto de varias líneas).
+  return sinControles(String(texto ?? '').replace(/\r\n/g, '\n'), true)
     .trim()
     .slice(0, LARGO_MAXIMO_RESPUESTA)
 }

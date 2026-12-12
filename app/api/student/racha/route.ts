@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerRacha, migrarRachaDelNavegador } from '@/lib/racha-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,23 +19,23 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   try {
     return NextResponse.json({ racha: (await leerRacha(viewer.id))?.racha ?? null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/racha', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer la racha' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer la racha. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { delNavegador?: unknown } | null
   try {
     return NextResponse.json({ racha: await migrarRachaDelNavegador(viewer.id, cuerpo?.delNavegador) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/racha', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar la racha' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar la racha. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

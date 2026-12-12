@@ -7,7 +7,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoIndividual, bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE, REPARTO } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, REPARTO, ERRORES_API } from '@/lib/textos'
 import { generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
@@ -16,6 +16,8 @@ import { guardarPracticaParaAprobar, leerReparto, liberarGeneracion, parametrosD
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
+/** LS424: lo que se le da a la generación entera (`maxDuration` menos 10 s para guardar y responder). Corta lo que siga en vuelo y no abre reintentos sin margen. */
+const PLAZO_DE_GENERACION_MS = 110_000
 
 const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) })
 
@@ -30,19 +32,22 @@ const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_M
  * vuelve a gastar.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
+  const inicio = Date.now()
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
-  let marcarFalla: (() => Promise<void>) | null = null
+  // LS414: lo que gastó la generación aunque falle (un corte por `length` gasta lo mismo que una que sale bien).
+  const usos: (AiSdkUsage | undefined)[] = []
+  let marcarFalla: ((usage?: AiSdkUsage) => Promise<void>) | null = null
   let reservada: number | null = null
   try {
     const guardado = await leerReparto(teacher.id, reparto)
     if (!guardado || guardado.classroomId !== Number(id) || guardado.deshechoEl) {
-      return NextResponse.json({ error: 'Ese reparto no es tuyo' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.repartoNoEsTuyo }, { status: 404 })
     }
     const practica = guardado.practicas.find((p) => p.id === pedido.data.practicaId)
     if (!practica) return NextResponse.json({ error: 'Esa práctica no es de este reparto' }, { status: 404 })
@@ -79,8 +84,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     marcarFalla = guard.fail
 
-    const usos: (AiSdkUsage | undefined)[] = []
-    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo, plazoMs: Math.max(0, PLAZO_DE_GENERACION_MS - (Date.now() - inicio)) })
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
 
@@ -97,11 +101,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const quizId = await guardarPracticaParaAprobar({ teacherId: teacher.id, practicaId: practica.id, grupo, plan, preguntas })
     return NextResponse.json({ quizId, preguntas: preguntas.length, descartadas: fuera.length })
   } catch (error) {
-    if (marcarFalla) await marcarFalla()
+    if (marcarFalla) await marcarFalla(sumUsage(...usos))
     if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo generar esta práctica' },
+      { error: 'No pudimos generar esta práctica. Probá de nuevo en un momento.' },
       { status: 502 },
     )
   }

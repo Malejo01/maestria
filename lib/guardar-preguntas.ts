@@ -1,5 +1,7 @@
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import type { Question, TeacherQuiz } from '@/lib/types'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES } from '@/lib/textos'
 
 /**
  * N2 · Guardar las preguntas corregidas de un cuestionario desde *Mis tareas*.
@@ -33,7 +35,7 @@ export async function guardarPreguntas(quiz: TeacherQuiz, questions: Question[])
 
     const bloqueo = res.status === 402 ? leerBloqueo(data) : null
     if (bloqueo) return { ok: false, bloqueo }
-    if (!res.ok || !data?.quiz) return { ok: false, error: typeof data?.error === 'string' ? data.error : `HTTP ${res.status}` }
+    if (!res.ok || !data?.quiz) return { ok: false, error: typeof data?.error === 'string' ? data.error : ERRORES.guardarCuestionario.titulo }
 
     const guardado = data.quiz as Record<string, unknown>
     const delServidor = (guardado.questions as Question[]) ?? questions
@@ -44,6 +46,6 @@ export async function guardarPreguntas(quiz: TeacherQuiz, questions: Question[])
       reasignadas: Number(data.reasignadas ?? 0),
     }
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : 'Error de red' }
+    return { ok: false, error: textoDelError(error, ERRORES.sinConexion) }
   }
 }

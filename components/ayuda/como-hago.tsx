@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -33,14 +33,20 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
   const router = useRouter()
   const reducido = useReducedMotion()
   const idPregunta = useId()
+  const idAviso = `${idPregunta}-aviso`
+  const campo = useRef<HTMLInputElement>(null)
   const [pregunta, setPregunta] = useState('')
   const [estado, setEstado] = useState<Estado>({ tipo: 'quieta' })
   const [aviso, setAviso] = useState<string | null>(null)
 
   async function preguntar() {
     const texto = pregunta.replace(/\s+/g, ' ').trim()
-    if (!texto) return setAviso(T.preguntaVacia)
-    if (texto.length > MAX) return setAviso(T.preguntaLarga(MAX))
+    // LS358: la pregunta vacía o larga es un error del campo: el foco vuelve a él.
+    if (!texto || texto.length > MAX) {
+      setAviso(!texto ? T.preguntaVacia : T.preguntaLarga(MAX))
+      campo.current?.focus()
+      return
+    }
     setAviso(null)
     setEstado({ tipo: 'buscando' })
     try {
@@ -93,13 +99,20 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
+            ref={campo}
             id={idPregunta}
             value={pregunta}
             maxLength={MAX}
-            onChange={(evento) => setPregunta(evento.target.value)}
+            aria-invalid={aviso !== null}
+            aria-describedby={aviso ? idAviso : undefined}
+            onChange={(evento) => {
+              setPregunta(evento.target.value)
+              if (aviso) setAviso(null)
+            }}
             placeholder={T.placeholder}
             autoComplete="off"
-            className="h-12 min-h-12 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave sm:flex-1"
+            enterKeyHint="search"
+            className="h-12 min-h-12 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave sm:flex-1"
           />
           <Boton type="submit" disabled={buscando}>
             {buscando ? <Cargando /> : null}
@@ -107,7 +120,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
           </Boton>
         </div>
         {aviso && (
-          <p className="nota text-flojo" role="alert">
+          <p id={idAviso} className="nota text-flojo" role="alert">
             {aviso}
           </p>
         )}

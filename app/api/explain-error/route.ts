@@ -9,9 +9,10 @@ import { getSession } from '@/lib/auth-session'
 import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
+import { ERRORES_API } from '@/lib/textos'
 export async function POST(req: Request) {
   const cuerpoLeido = await leerCuerpoJson(req)
   if (!cuerpoLeido) return pedidoIlegible()
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
     !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
   ) {
-    return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),
@@ -109,8 +110,9 @@ export async function POST(req: Request) {
           await cerrarComoFallida(guard)
         }
       },
-      onError: async () => {
-        await guard.fail()
+      onError: async ({ error }) => {
+        // LS414: si el error trae lo que gastó el modelo, queda anotado.
+        await guard.fail(usoDelError(error))
       },
       // Si el alumno corta (cierra el modal, cambia de pregunta), la fila no queda en «pending»:
       // se cierra con lo que alcanzó a usar el modelo, o como fallida si no hay nada.
@@ -178,7 +180,7 @@ export async function POST(req: Request) {
   // `.catch` en vez de try/catch: sólo hace falta marcar la fila como fallida
   // y dejar que el error siga su curso.
   const generation = await generateText(pedido).catch(async (error) => {
-    await guard.fail()
+    await guard.fail(usoDelError(error))
     throw error
   })
 

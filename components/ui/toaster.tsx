@@ -1,6 +1,7 @@
 'use client'
 
 import { useToast } from '@/hooks/use-toast'
+import { duracionDelAviso } from '@/lib/duracion-del-aviso'
 import {
   Toast,
   ToastClose,
@@ -17,7 +18,7 @@ export function Toaster() {
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
-          <Toast key={id} {...props}>
+          <Toast key={id} {...props} duration={duracionDelAviso({ title, description, ...props })}>
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
@@ -30,7 +31,7 @@ export function Toaster() {
         )
       })}
       {/* AQ2: en el celular el aviso va abajo, sobre la barra y el botón «¿Algo no anduvo?» (arriba tapaba «+ Alumno»); en escritorio, sobre ese botón. */}
-      <ToastViewport className="max-sm:bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom)+3.5rem)] max-sm:top-auto sm:bottom-16" />
+      <ToastViewport className="print:hidden max-sm:bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom)+3.5rem)] max-sm:top-auto sm:bottom-16" />
     </ToastProvider>
   )
 }

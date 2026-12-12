@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aFormula, armarGrafico, descripcionDelGrafico, evaluarEn, limpiarGrafico, pasoDeMarcas, svgDelGrafico, temasDeFunciones } from './grafico'
+import { aFormula, armarGrafico, descripcionDelGrafico, formatear, evaluarEn, limpiarGrafico, pasoDeMarcas, svgDelGrafico, temasDeFunciones } from './grafico'
 
 describe('aFormula: como se escribe → el evaluador seguro', () => {
   const vale = (e: string, x: number) => evaluarEn(aFormula(e), x)
@@ -77,5 +77,17 @@ describe('lo accesible y lo exportable', () => {
     expect(temasDeFunciones(['Función cuadrática'])).toBe(true)
     expect(temasDeFunciones(['Límites y continuidad'])).toBe(true)
     expect(temasDeFunciones(['Fracciones equivalentes'])).toBe(false)
+  })
+})
+
+describe('LS366 · formatear, los números del gráfico', () => {
+  it('coma decimal, hasta dos decimales y sin ceros de más', () => {
+    expect(formatear(2.5)).toBe('2,5')
+    expect(formatear(3)).toBe('3')
+    expect(formatear(0.3333333)).toBe('0,33')
+    expect(formatear(-1.256)).toBe('-1,26')
+    expect(formatear(-0.001)).toBe('0')
+    expect(formatear(12345.5)).toBe('12345,5') // sin punto de miles: «12.345» se leería como decimal en Moodle
+    expect(formatear(1000000)).toBe('1000000')
   })
 })

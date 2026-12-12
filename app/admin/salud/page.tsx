@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
@@ -20,7 +21,6 @@ export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.salud) }
 export const dynamic = 'force-dynamic'
 
 const usd = (v: number) => formatearUsd(v, 4)
-const pesos = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 
 function Dato({ etiqueta, valor, atencion = false }: { etiqueta: string; valor: string; atencion?: boolean }) {
   return (
@@ -110,7 +110,7 @@ export default async function SaludPage() {
               <li key={p.id} className="rounded-lg border border-flojo bg-superficie-tarjeta p-3">
                 <p className="cuerpo-s font-semibold text-texto">{T.pagos.fila(p.id, p.docente)}</p>
                 <p className="nota text-texto-suave">
-                  {T.pagos.motivo[p.motivo]} · {pesos(p.monto)}
+                  {T.pagos.motivo[p.motivo]} · {formatearPesos(p.monto)}
                 </p>
               </li>
             ))}

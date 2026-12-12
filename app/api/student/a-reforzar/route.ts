@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { migrarDebilesDelNavegador } from '@/lib/a-reforzar-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,12 +14,12 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { debiles?: unknown } | null
   try {
     return NextResponse.json({ migrados: await migrarDebilesDelNavegador(viewer.id, cuerpo?.debiles) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/a-reforzar', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
   }
 }

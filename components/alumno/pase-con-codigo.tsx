@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { almacenLocal, almacenSesion, leerCodigo, olvidarCodigo } from '@/lib/codigo-del-link'
 import { pedirJson } from '@/lib/pedir-json'
 import type { ResumenDelPago } from '@/lib/pagos-server'
@@ -23,6 +24,8 @@ export function PaseConCodigo({ materiaId, textoDelPase, examenVencido = false }
   const [cubre, setCubre] = useState<Cubre>(null)
   const [activando, setActivando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS377 · Volver atrás desde el pago devuelve la página con «Activando…» puesto: se destraba.
+  useAlVolverDelCache(() => setActivando(false))
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar

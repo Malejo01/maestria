@@ -7,6 +7,7 @@ import { sugerirCorreccion } from '@/lib/ensayo-ia'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,9 +18,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ answerId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const id = Number((await params).answerId)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noEntendimosLaRespuesta }, { status: 400 })
 
   let ensayo
   try {
@@ -29,7 +30,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
     if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', status: 409, operation: 'ensayoDelDocente' })
     return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
   }
-  if (!ensayo) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })
+  if (!ensayo) return NextResponse.json({ error: ERRORES_API.respuestaNoEncontrada }, { status: 404 })
   if (ensayo.rubrica.length === 0) return NextResponse.json({ error: 'La pregunta no tiene rúbrica' }, { status: 422 })
 
   const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'ensayo' })
@@ -42,8 +43,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
     await guardarSugerencia(teacher.id, id, sugerencia)
     return NextResponse.json({ sugerencia })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(usage)
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', fallback: 'none' })
-    return NextResponse.json({ error: 'No se pudo sugerir la corrección' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos sugerir la corrección. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

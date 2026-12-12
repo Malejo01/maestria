@@ -15,7 +15,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { ESTADOS_DE_REPORTE, numeroDePregunta, siguienteEstado, type EstadoDeReporte } from '@/lib/reportes'
 import type { ReporteParaLeer } from '@/lib/reportes-server'
 import { rutaDeRevision } from '@/lib/tarea-docente'
-import { BUZON as T } from '@/lib/textos'
+import { BUZON as T, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -101,7 +101,7 @@ export function BuzonDeReportes() {
               setReportes(null)
             }}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               filtro === f
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
@@ -160,7 +160,7 @@ export function BuzonDeReportes() {
 
                 <div className="flex flex-wrap gap-2">
                   {r.pregunta && (
-                    <Boton variante="secundario" aria-expanded={abierto === r.id} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
+                    <Boton variante="secundario" aria-expanded={abierto === r.id} aria-label={ETIQUETAS_ACCESIBLES.conContexto(abierto === r.id ? T.cerrar : T.abrir, quien)} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
                       <ChevronDown
                         aria-hidden="true"
                         className={cn('transition-transform', abierto === r.id && 'rotate-180')}

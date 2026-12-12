@@ -30,6 +30,8 @@ export function TraerDeExamenViejo() {
   const [temas, setTemas] = useState<string[]>([])
   const [resultados, setResultados] = useState<ResultadoDeAceptar[]>([])
   const [error, setError] = useState<string | null>(null)
+  // LS434 · Tras un «Guardar» que se frenó por un campo mal, ese campo se marca (el aviso de arriba dice cuál pregunta).
+  const [marcar, setMarcar] = useState(false)
   const [falloMaterias, setFalloMaterias] = useState(false)
 
   useEffect(() => {
@@ -69,10 +71,11 @@ export function TraerDeExamenViejo() {
   async function guardar() {
     const elegidas = items.filter((x) => x.incluir)
     const preguntas: Record<string, unknown>[] = []
+    setMarcar(false)
     for (const x of elegidas) {
-      if (x.borrador.tipo === 'short_answer' && !x.borrador.respuesta.trim()) return setError(`${T.pregunta(x.candidata.numero)}: ${T.respuestaVacia}`)
+      if (x.borrador.tipo === 'short_answer' && !x.borrador.respuesta.trim()) return (setMarcar(true), setError(`${T.pregunta(x.candidata.numero)}: ${T.respuestaVacia}`))
       const p = preguntaDeBorrador(x.borrador, x.candidata.pregunta)
-      if (!p) return setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`)
+      if (!p) return (setMarcar(true), setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`))
       preguntas.push(p)
     }
     setError(null)
@@ -144,7 +147,7 @@ export function TraerDeExamenViejo() {
           {items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)}
         </p>
         {items.map((x, i) => (
-          <Tarjeta key={x.candidata.numero} item={x} temas={temas} onCambiar={(c) => cambiar(i, c)} onIncluir={(v) => setItems((xs) => xs.map((y, j) => (j === i ? { ...y, incluir: v } : y)))} />
+          <Tarjeta key={x.candidata.numero} item={x} temas={temas} marcar={marcar} onCambiar={(c) => cambiar(i, c)} onIncluir={(v) => setItems((xs) => xs.map((y, j) => (j === i ? { ...y, incluir: v } : y)))} />
         ))}
         {salteadas.length > 0 && (
           <section className="space-y-2">
@@ -223,7 +226,7 @@ export function TraerDeExamenViejo() {
   )
 }
 
-function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: string[]; onCambiar: (c: Partial<Borrador>) => void; onIncluir: (v: boolean) => void }) {
+function Tarjeta({ item, temas, marcar, onCambiar, onIncluir }: { item: Item; temas: string[]; marcar: boolean; onCambiar: (c: Partial<Borrador>) => void; onIncluir: (v: boolean) => void }) {
   const { borrador: b, candidata: c } = item
   const n = c.numero
   const opciones = b.opciones.split('\n').filter((o) => o.trim())
@@ -279,13 +282,13 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
       {b.tipo === 'numeric' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.numero}</span>
-          <input autoComplete="off" className={CAMPO} inputMode="decimal" value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
+          <input autoComplete="off" className={CAMPO} inputMode="decimal" aria-invalid={marcar && item.incluir && preguntaDeBorrador(b, c.pregunta) === null} value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
         </label>
       )}
       {b.tipo === 'short_answer' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.respuesta}</span>
-          <textarea autoComplete="off" className={CAMPO} rows={2} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
+          <textarea autoComplete="off" className={CAMPO} rows={2} aria-invalid={marcar && item.incluir && !b.respuesta.trim()} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
         </label>
       )}
       <label className="block space-y-1">

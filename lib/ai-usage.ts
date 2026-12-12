@@ -321,7 +321,8 @@ export async function registrarLlamadaDeVerificador(params: {
 }): Promise<void> {
   const inputTokens = params.usage?.inputTokens ?? null
   const outputTokens = params.usage?.outputTokens ?? null
-  const cost = params.ok && inputTokens != null && outputTokens != null ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
+  // LS414b: una llamada que falló pero gastó (corte por `length`) también se cobra; sin tokens, queda sin costo.
+  const cost = inputTokens != null && outputTokens != null && (params.ok || inputTokens + outputTokens > 0) ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
   try {
     await sql`
       INSERT INTO ai_usage_log (user_id, is_guest, endpoint, model, status, input_tokens, output_tokens, estimated_cost_usd, created_at)
@@ -340,6 +341,35 @@ export interface AiSdkUsage {
   inputTokens?: number
   outputTokens?: number
   totalTokens?: number
+}
+
+/**
+ * LS409 · El `usage` que el SDK adjunta a un error de generación (`NoObjectGeneratedError` lo trae): una llamada que
+ * falla por `length` gasta los mismos tokens que una que sale bien, y tiene que quedar anotada. `undefined` si el
+ * error no trae uso (una caída de red, un 429): ahí no se gastó nada que contar.
+ */
+export function usoDelError(error: unknown): AiSdkUsage | undefined {
+  const u = (error as { usage?: unknown } | null | undefined)?.usage
+  if (!u || typeof u !== 'object') return undefined
+  const { inputTokens, outputTokens, totalTokens } = u as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+  if (num(inputTokens) === undefined && num(outputTokens) === undefined) return undefined
+  return { inputTokens: num(inputTokens), outputTokens: num(outputTokens), totalTokens: num(totalTokens) }
+}
+
+/**
+ * LS414 · Corre una llamada al modelo y, si lanza con un `usage` adjunto (un corte por `length` gasta lo mismo que una
+ * respuesta buena), lo entrega a `alUso` ANTES de relanzar. En el éxito no llama a `alUso`: lo anota quien llama con el
+ * `usage` de la respuesta, así cada llamada queda anotada una sola vez.
+ */
+export async function conUsoAunqueFalle<T>(llamada: () => PromiseLike<T> | T, alUso?: (usage: AiSdkUsage | undefined) => void): Promise<T> {
+  try {
+    return await llamada()
+  } catch (error) {
+    const uso = usoDelError(error)
+    if (uso) alUso?.(uso)
+    throw error
+  }
 }
 
 /**
@@ -398,11 +428,27 @@ export async function finishAiUsage(
  * Marca la llamada como fallida. La fila se conserva y sigue contando contra el
  * límite: el intento igual se facturó del lado de Google.
  */
-export async function failAiUsage(usageId: number | null): Promise<void> {
+export async function failAiUsage(usageId: number | null, params?: { model: string; usage?: AiSdkUsage | null }): Promise<void> {
   if (usageId == null) return
 
+  // LS414: una llamada que falló pero gastó tokens (corte por `length`) los deja anotados; sin uso, queda como siempre.
+  const inputTokens = params?.usage?.inputTokens ?? null
+  const outputTokens = params?.usage?.outputTokens ?? null
+  const conGasto = params != null && ((inputTokens ?? 0) > 0 || (outputTokens ?? 0) > 0)
   try {
-    await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId}`
+    if (conGasto) {
+      const cost = inputTokens != null && outputTokens != null ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
+      await sql`
+        UPDATE ai_usage_log
+        SET status = 'error',
+            input_tokens = ${inputTokens},
+            output_tokens = ${outputTokens},
+            estimated_cost_usd = ${cost}
+        WHERE id = ${usageId} AND status = 'pending'
+      `
+    } else {
+      await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId} AND status = 'pending'`
+    }
   } catch (error) {
     console.error('[ai-usage] no se pudo marcar la fila como fallida', errorParaLog(error))
   }

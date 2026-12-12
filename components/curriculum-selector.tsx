@@ -1,6 +1,6 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -33,7 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -608,7 +608,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               /* Acá el error NO deja al alumno sin salida: abajo sigue el botón
                  de subir el programa propio, que es el camino que existía antes
@@ -671,7 +671,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los años"
@@ -707,7 +707,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <p className="text-texto-suave cuerpo-s mb-8">Seleccioná la materia para ver los ejes y temas.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="las materias"
@@ -744,7 +744,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <p className="text-texto-suave cuerpo-s mb-6">Elegí uno o más temas. Podés seleccionar ejes completos.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los temas"
@@ -850,14 +850,15 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               {/* Carrera */}
               <div>
                 <label htmlFor={idCarrera} className="block cuerpo-s font-semibold text-texto mb-1.5">
-                  Nombre de la carrera <span className="text-flojo">*</span>
+                  Nombre de la carrera <span className="text-flojo" aria-hidden="true">*</span>
                 </label>
                 <input autoComplete="off"
                   id={idCarrera}
                   type="text"
                   value={carrera}
+                  aria-required="true"
                   onChange={(e) => setCarrera(e.target.value)}
-                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería..."
+                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería…"
                   className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
@@ -872,7 +873,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   type="text"
                   value={anioCarrera}
                   onChange={(e) => setAnioCarrera(e.target.value)}
-                  placeholder="Ej: 1er año, 3er año..."
+                  placeholder="Ej: 1er año, 3er año…"
                   className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
@@ -904,7 +905,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   )}
                 >
                   {uploadLoading ? (
-                    <><Cargando className="w-4 h-4" /><span className="cuerpo-s">Leyendo el archivo...</span></>
+                    <><Cargando className="w-4 h-4" /><span className="cuerpo-s">{ESPERANDO.leyendoArchivo}</span></>
                   ) : uploadedFile && !uploadError ? (
                     <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="cuerpo-s font-medium">{uploadedFile.name}</span></>
                   ) : (

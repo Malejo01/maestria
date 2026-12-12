@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -18,6 +18,7 @@ import { SubjectContent } from '@/components/subject-content'
 import { useAppStore } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
@@ -84,6 +85,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [activeId, setActiveId] = useState<number | null>(null)
   const [joinCode, setJoinCode] = useState('')
   const [isJoining, setIsJoining] = useState(false)
+  // LS412 · El «código incompleto» es del campo: se dice junto a él (antes era un aviso que se va solo), con foco en el campo.
+  const [errorDelCodigo, setErrorDelCodigo] = useState<string | null>(null)
+  const campoDelCodigo = useRef<HTMLInputElement>(null)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
   // LS110 · El traspaso salió y todavía no volvió: el tope de la espera no lo corta (con el servidor lento se pintaba un cartel de «sin grupo» que dejaba de ser verdad segundos después).
@@ -249,11 +253,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
+    // LS359: el botón se apaga con `isJoining`, pero Enter en el campo llega acá igual.
+    if (isJoining) return
     const code = normalizeJoinCode(joinCode)
     if (!isValidJoinCode(code)) {
-      toast({ title: 'Código incompleto', description: 'Tiene que tener 6 caracteres.' })
+      setErrorDelCodigo(ENTRADA.codigo.incompleto(6))
+      campoDelCodigo.current?.focus()
       return
     }
+    setErrorDelCodigo(null)
 
     setIsJoining(true)
     try {
@@ -589,21 +597,37 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         </label>
         <div className="flex max-w-sm gap-2">
           <input
+            ref={campoDelCodigo}
             id="join-code"
             placeholder={T.sumarme.ejemplo}
             value={joinCode}
-            onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+            {...propsDeError('join-code', errorDelCodigo)}
+            onChange={(event) => {
+              setJoinCode(event.target.value.toUpperCase())
+              setErrorDelCodigo(null)
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') handleJoin()
             }}
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="go"
             maxLength={12}
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
           <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
             {isJoining && <Cargando />}
             {T.sumarme.boton}
           </Boton>
+        </div>
+        {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}
+        <div role="status" className="empty:sr-only">
+          {errorDelCodigo && (
+            <p id={idDelError('join-code')} className="nota mt-2 text-flojo">
+              {errorDelCodigo}
+            </p>
+          )}
         </div>
       </section>
       )}

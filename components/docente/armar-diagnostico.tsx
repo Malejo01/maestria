@@ -225,7 +225,7 @@ export function ArmarDiagnostico({
                               value={opcion}
                               checked={modo === opcion}
                               onChange={() => setModo(opcion)}
-                              className="size-4 accent-accion"
+                              className="size-5 accent-accion"
                             />
                             <span className="cuerpo-s font-bold text-texto">{textos.titulo}</span>
                           </span>

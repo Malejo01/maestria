@@ -50,6 +50,8 @@ export function CompartirPrograma({ slug, nombre, base, codigos = null }: { slug
           aria-describedby={idAyuda}
           maxLength={40}
           autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           className="cuerpo-s min-h-11 w-full max-w-xs rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 uppercase text-texto"
         />
         <p id={idAyuda} className="nota text-texto-suave">

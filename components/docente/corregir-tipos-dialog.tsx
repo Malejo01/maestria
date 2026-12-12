@@ -153,7 +153,7 @@ export function CorregirTiposDialog({
                   {p.despues ? (
                     <Checkbox
                       id={`corregir-${p.indice}`}
-                      className="mt-1"
+                      className="mt-0.5 size-5"
                       checked={elegidas.has(p.indice)}
                       onCheckedChange={(v) =>
                         setElegidas((prev) => {

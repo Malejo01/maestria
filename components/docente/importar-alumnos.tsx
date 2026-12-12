@@ -11,6 +11,7 @@ import { type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 export interface GrupoParaImportar {
   id: number
@@ -63,6 +64,7 @@ export function ImportarAlumnos({
   const [texto, setTexto] = useState('')
   const [archivo, setArchivo] = useState<string | null>(null)
   const [avisoDeArchivo, setAvisoDeArchivo] = useState<string | null>(null)
+  const campoDelArchivo = useRef<HTMLInputElement>(null)
   const [lectura, setLectura] = useState<LecturaDelGrupo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
@@ -127,11 +129,13 @@ export function ImportarAlumnos({
     if (esArchivoDeExcel(archivoElegido.name)) {
       setArchivo(null)
       setAvisoDeArchivo(T.excel)
+      campoDelArchivo.current?.focus()
       return
     }
     if (archivoElegido.size > TOPE_DE_ARCHIVO) {
       setArchivo(null)
       setAvisoDeArchivo(T.archivoGrande)
+      campoDelArchivo.current?.focus()
       return
     }
     try {
@@ -140,6 +144,7 @@ export function ImportarAlumnos({
       setArchivo(archivoElegido.name)
     } catch {
       setAvisoDeArchivo(T.archivoIlegible)
+      campoDelArchivo.current?.focus()
     }
   }
 
@@ -242,7 +247,7 @@ export function ImportarAlumnos({
                   }}
                   aria-describedby={`${id}-ayuda`}
                   placeholder={T.pegar.ejemplo}
-                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave"
                 />
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}
@@ -260,6 +265,7 @@ export function ImportarAlumnos({
                 </span>
                 {/* El selector nativo sale en inglés: el input se oculta y la etiqueta hace de botón (el foco se ve en la etiqueta). */}
                 <input
+                  ref={campoDelArchivo}
                   id={`${id}-archivo`}
                   type="file"
                   accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain"
@@ -268,7 +274,7 @@ export function ImportarAlumnos({
                     e.target.value = ''
                   }}
                   disabled={importando}
-                  aria-describedby={`${id}-subir`}
+                  {...propsDeError(`${id}-archivo`, avisoDeArchivo, `${id}-subir`)}
                   className="peer sr-only"
                 />
                 <label
@@ -279,7 +285,7 @@ export function ImportarAlumnos({
                 </label>
                 {archivo && <p className="nota text-texto-suave">{T.archivo(archivo)}</p>}
                 {avisoDeArchivo && (
-                  <p className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
+                  <p id={idDelError(`${id}-archivo`)} className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
                     {avisoDeArchivo}
                   </p>
                 )}

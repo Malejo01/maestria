@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -8,6 +9,7 @@ import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/cl
 import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden ver grupos' }, { status: 403 })
   }
 
   try {
@@ -70,7 +72,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener las aulas' },
+      { error: 'No pudimos obtener los grupos. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -81,7 +83,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden crear aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden crear grupos' }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -95,14 +97,20 @@ export async function POST(req: Request) {
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
     const teacherProgramId = Number(body?.teacherProgramId)
-    const name = String(body?.name ?? '').trim()
+    // LS404: texto y sin caracteres de control. El vacío y el largo los siguen diciendo los mensajes de abajo.
+    const nombreLeido = leerCampo(body?.name, { max: Infinity })
+    const name = nombreLeido.ok ? nombreLeido.valor : ''
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
+    }
+
+    if (!nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
     }
 
     if (!name) {
-      return NextResponse.json({ error: 'Poné un nombre al aula (por ejemplo "3° A turno mañana")' }, { status: 400 })
+      return NextResponse.json({ error: 'Poné un nombre al grupo (por ejemplo "3° A turno mañana")' }, { status: 400 })
     }
     if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
@@ -116,7 +124,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'La materia no pertenece a este docente' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
     }
 
     const joinCode = await createUniqueJoinCode()
@@ -140,7 +148,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el aula' },
+      { error: 'No pudimos crear el grupo. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

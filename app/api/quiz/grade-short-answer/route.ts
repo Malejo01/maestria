@@ -1,11 +1,11 @@
-import { ERRORES_DE_RUTA } from '@/lib/textos'
+import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, NoObjectGeneratedError } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure } from '@/lib/observability'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
   const grado = gradoConocido(cuerpo.grado)
 
   if (typeof question !== 'string' || !Array.isArray(acceptedAnswers) || typeof studentAnswer !== 'string') {
-    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
   // AL0: lo que escribe el alumno tiene tope; lo demás también, por las dudas.
   if (
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     acceptedAnswers.length > 30 ||
     acceptedAnswers.some((a: unknown) => typeof a !== 'string' || a.length > 1000)
   ) {
-    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   // Corrección determinista ANTES del guard, y por lo tanto antes de abrir la
@@ -199,7 +199,8 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
     await guard.finish(sumUsage(firstAttemptUsage, result.usage))
     return Response.json(result.object)
   } catch (error) {
-    await guard.fail()
+    // LS414: el primer intento (si cortó) y el que acaba de fallar gastaron igual.
+    await guard.fail(sumUsage(firstAttemptUsage, usoDelError(error)))
     // Sin fallback: si la IA no corrige, el alumno se queda sin nota en esa
     // pregunta. Es el que más directo impacta en lo que ve un estudiante.
     captureAiSchemaFailure(error, {

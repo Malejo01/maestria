@@ -59,7 +59,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
         <article className="hoja-impresa flex flex-col gap-6 text-texto">
           <header>
             <p className="nota text-texto-suave">{materia}</p>
-            <h1 className="titulo-l">{T.titulo(nombre)}</h1>
+            <h1 className="titulo-l break-after-avoid">{T.titulo(nombre)}</h1>
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
@@ -68,7 +68,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </header>
 
           <section className="flex flex-col gap-2">
-            <h2 className="titulo-m">{T.planilla}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.planilla}</h2>
             {filtro && <p className="nota text-texto-suave">{filtro}</p>}
             {planilla.length <= 1 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinAlumnos}</p>
@@ -78,7 +78,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.temas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.temas}</h2>
             {informe.topics.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
@@ -87,7 +87,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.tareas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.tareas}</h2>
             {tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length).length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
@@ -108,9 +108,9 @@ function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
     <div className="overflow-x-auto print:overflow-visible">
-      <table className="nota w-full border-collapse text-left">
+      <table className="cuerpo-s w-full border-collapse text-left">
         <caption className="sr-only">{etiqueta}</caption>
-        <thead>
+        <thead className="table-header-group">
           <tr>
             {encabezado.map((c) => (
               <th key={c} scope="col" className="border-b-2 border-texto px-2 py-1 font-bold">

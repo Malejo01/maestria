@@ -35,6 +35,7 @@ import {
 import {
   dailyBudgetUsd,
   anotarGeneracion,
+  estimateCostUsd,
   failAiUsage,
   finishAiUsage,
   guestDailyBudgetUsd,
@@ -58,7 +59,7 @@ export interface AiGuardGranted {
   /** Cierra la fila de uso con los tokens reales. Idempotente: la fila se cierra una sola vez (LS240b); la segunda llamada, a `finish` o a `fail`, no hace nada. */
   finish: (usage?: AiSdkUsage | null) => Promise<void>
   /** Marca el intento como fallido; la fila igual cuenta contra el límite. Idempotente y no pisa una fila ya cerrada (LS240b). */
-  fail: () => Promise<void>
+  fail: (usage?: AiSdkUsage | null) => Promise<void>
   /** Y1: cuántas preguntas devolvió el modelo y cuántas descartaron los validadores (sin la 049, nada). */
   anotarGeneracion?: (cuentas: { crudas: number; descartadas: number }) => Promise<void>
   /**
@@ -124,9 +125,9 @@ async function dailySpendCached(): Promise<DailySpend> {
  * LS259: marca la fila como fallida sin que un problema de la base tape la respuesta.
  * Para los catch y los callbacks donde ya no se puede (o no conviene) propagar el error de `fail`.
  */
-export async function cerrarComoFallida(guard: { fail: () => Promise<void> }): Promise<void> {
+export async function cerrarComoFallida(guard: { fail: (usage?: AiSdkUsage | null) => Promise<void> }, usage?: AiSdkUsage | null): Promise<void> {
   try {
-    await guard.fail()
+    await guard.fail(usage)
   } catch (error) {
     // LS318: no se relanza (el cierre nunca tumba la respuesta), pero una fila de uso que queda «pending» falsea el gasto del día:
     // se avisa. Sólo el nombre y el código del error (errorParaLog), nunca el objeto: puede arrastrar el pedido.
@@ -302,11 +303,21 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
         throw e
       }
     },
-    fail: async () => {
+    fail: async (usage) => {
       if (cerrada) return
       cerrada = true
       try {
-        await failAiUsage(usageId)
+        let gasto = usage
+        if (gasto && delRespaldo.usado) {
+          // Lo que ya cerraron las filas del respaldo no se cuenta dos veces (igual que en `finish`).
+          const entrada = Math.max(0, (gasto.inputTokens ?? 0) - delRespaldo.inputTokens)
+          const salida = Math.max(0, (gasto.outputTokens ?? 0) - delRespaldo.outputTokens)
+          gasto = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
+        }
+        if (gasto) {
+          await failAiUsage(usageId, { model, usage: gasto })
+          sumarAlGasto(gasto.inputTokens != null && gasto.outputTokens != null ? estimateCostUsd(model, gasto.inputTokens, gasto.outputTokens) : null)
+        } else await failAiUsage(usageId)
       } catch (e) {
         cerrada = false
         throw e

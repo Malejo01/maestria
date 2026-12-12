@@ -6,6 +6,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { validarCarga } from '@/lib/diagnostico-impreso'
 import { cantidadDePreguntas, guardarCarga, leerParaImprimir, leerParaImprimirGrupo } from '@/lib/diagnostico-impreso-server'
 import { faltaLa027, type Destino } from '@/lib/fichas-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,24 +24,24 @@ function destinoDe(alumno: unknown, invitacion: unknown): Destino | null {
  */
 export async function GET(req: Request, { params }: { params: Promise<{ quizId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const quizId = Number((await params).quizId)
   const busqueda = new URL(req.url).searchParams
   const destino = destinoDe(busqueda.get('alumno'), busqueda.get('invitacion'))
   // L4: la hoja de un grupo entero, sin nombre.
   const grupo = Number(busqueda.get('grupo'))
   const deGrupo = esIdDeLaBase(grupo)
-  if (!esIdDeLaBase(quizId) || (!destino && !deGrupo)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(quizId) || (!destino && !deGrupo)) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     const datos = destino ? await leerParaImprimir(teacher.id, quizId, destino) : await leerParaImprimirGrupo(teacher.id, quizId, grupo)
     if (!datos) return NextResponse.json({ error: 'Ese cuestionario no es de este alumno' }, { status: 404 })
     return NextResponse.json(datos)
   } catch (error) {
-    if (faltaLa027(error)) return NextResponse.json({ error: 'El diagnóstico todavía no está disponible.' }, { status: 409 })
+    if (faltaLa027(error)) return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/impreso/[quizId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el cuestionario' },
+      { error: 'No pudimos leer el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -60,12 +61,12 @@ const cargaSchema = z.object({
  */
 export async function POST(req: Request, { params }: { params: Promise<{ quizId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const quizId = Number((await params).quizId)
   const cuerpo = cargaSchema.safeParse(await req.json().catch(() => null))
   const destino = cuerpo.success ? destinoDe(cuerpo.data.alumno, cuerpo.data.invitacion) : null
   if (!esIdDeLaBase(quizId) || !cuerpo.success || !destino) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   try {
@@ -77,10 +78,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ quizId:
     if (!guardada) return NextResponse.json({ error: 'Ese cuestionario no es de este alumno' }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
-    if (faltaLa027(error)) return NextResponse.json({ error: 'El diagnóstico todavía no está disponible.' }, { status: 409 })
+    if (faltaLa027(error)) return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/impreso/[quizId]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarElCambio },
       { status: 500 },
     )
   }

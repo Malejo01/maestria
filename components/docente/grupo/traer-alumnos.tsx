@@ -143,10 +143,10 @@ export function TraerAlumnos({
           {miembros && miembros.length > 0 && (
             <div className="flex flex-col gap-2">
               <div className="flex gap-2">
-                <Boton variante="secundario" className="min-h-9" onClick={() => setElegidos(new Set(traibles.map((m) => m.user_id)))}>
+                <Boton variante="secundario" className="min-h-11" onClick={() => setElegidos(new Set(traibles.map((m) => m.user_id)))}>
                   {T.todos}
                 </Boton>
-                <Boton variante="secundario" className="min-h-9" onClick={() => setElegidos(new Set())}>
+                <Boton variante="secundario" className="min-h-11" onClick={() => setElegidos(new Set())}>
                   {T.ninguno}
                 </Boton>
               </div>
@@ -158,6 +158,7 @@ export function TraerAlumnos({
                     <li key={m.user_id} className="flex min-h-11 items-center gap-3">
                       <Checkbox
                         id={id}
+                        className="size-5"
                         disabled={esta}
                         checked={esta || elegidos.has(m.user_id)}
                         onCheckedChange={(v) =>

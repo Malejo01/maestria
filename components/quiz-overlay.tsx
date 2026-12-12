@@ -6,6 +6,7 @@ import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { aprueba } from '@/lib/answer-grading'
+import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -22,6 +23,8 @@ export function QuizOverlay() {
   const removeWeakPoint = useAppStore((state) => state.removeWeakPoint)
   // Un ref y no estado: sólo recuerda qué intento ya sumó a las estadísticas, nada se dibuja con él (y no re-corre el efecto).
   const statsUpdatedForQuizId = useRef<string | null>(null)
+  // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
+  useDevolverElFoco(activeView === 'loading' || activeView === 'quiz' || activeView === 'results')
 
   useEffect(() => {
     // A teacher preview must never move streaks, averages or weak points.

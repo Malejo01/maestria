@@ -6,13 +6,16 @@ import { captureRouteFailure } from '@/lib/observability'
 import { grupoDe, temasDificilesDe } from '@/lib/diagnostico-server'
 import { faltaLa027, guardarFicha, leerFicha, type Destino } from '@/lib/fichas-server'
 import { sumarTemasDificiles } from '@/lib/fichas'
+import { ERRORES_API } from '@/lib/textos'
+import { textoSeguro } from '@/lib/texto-de-campo'
 
 export const dynamic = 'force-dynamic'
 
 const schema = z.object({
   alumno: idDeTextoSchema.optional(),
   invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
-  temas: z.array(z.string().min(1)).min(1).max(200),
+  // LS404: el mismo tope que tiene un tema en la ficha (200), recortado y sin caracteres de control.
+  temas: z.array(textoSeguro({ max: 200, obligatorio: true })).min(1).max(200),
 })
 
 /**
@@ -25,7 +28,7 @@ const schema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const datos = schema.safeParse(await req.json().catch(() => null))
   const destino: Destino | null = !datos.success
     ? null
@@ -34,20 +37,20 @@ export async function POST(req: Request) {
       : datos.data.invitacion
         ? { invitacionId: datos.data.invitacion }
         : null
-  if (!datos.success || !destino) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!datos.success || !destino) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     const leida = await leerFicha(teacher.id, destino)
-    if (!leida) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
-    if (!leida.disponible) return NextResponse.json({ error: 'La ficha todavía no está disponible.' }, { status: 409 })
+    if (!leida) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
+    if (!leida.disponible) return NextResponse.json({ error: ERRORES_API.fichaNoDisponible }, { status: 409 })
     const grupo = await grupoDe(teacher.id, destino, (await temasDificilesDe(teacher.id, destino)).materiaId)
-    if (!grupo) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
 
     const ficha = sumarTemasDificiles(leida.ficha, grupo.materiaId, datos.data.temas)
     await guardarFicha(teacher.id, destino, leida.nombre, ficha)
     return NextResponse.json({ temasDificiles: ficha.temasDificiles })
   } catch (error) {
-    if (faltaLa027(error)) return NextResponse.json({ error: 'La ficha todavía no está disponible.' }, { status: 409 })
+    if (faltaLa027(error)) return NextResponse.json({ error: ERRORES_API.fichaNoDisponible }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/marcar-temas', operation: 'POST' })
     return NextResponse.json(
       { error: 'No pudimos marcar los temas. Probá de nuevo en un momento.' },

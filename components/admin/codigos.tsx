@@ -61,7 +61,7 @@ export function CrearCodigo() {
     <form onSubmit={crear} className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.codigo}</span>
-        <input autoComplete="off" className={`${CAMPO} uppercase`} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-SIL" required maxLength={40} />
+        <input className={`${CAMPO} uppercase`} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-SIL" required maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.porcentaje}</span>

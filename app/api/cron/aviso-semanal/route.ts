@@ -22,7 +22,15 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: 'No autorizado', configurado: Boolean(secreto) }, { status: 401 })
   }
   try {
-    return NextResponse.json({ ok: true, ...(await correrAvisoSemanal()) })
+    const resultado = await correrAvisoSemanal()
+    // LS375: un corte por tiempo deja docentes sin avisar esta semana: que se vea en Sentry, no solo en el JSON que nadie lee.
+    if (resultado.cortadoPorTiempo) {
+      captureRouteFailure(new Error(`El aviso semanal se cortó por tiempo: quedaron ${resultado.sinProcesar} de ${resultado.docentes} docentes sin procesar`), {
+        endpoint: '/api/cron/aviso-semanal',
+        operation: 'cortadoPorTiempo',
+      })
+    }
+    return NextResponse.json({ ok: true, ...resultado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/aviso-semanal', operation: 'GET' })
     return NextResponse.json({ ok: false, error: 'No se pudo armar el aviso' }, { status: 500 })

@@ -1,3 +1,4 @@
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
@@ -29,6 +30,7 @@ import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
+import { ERRORES_API } from '@/lib/textos'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -359,7 +361,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -375,7 +377,7 @@ export async function POST(req: Request) {
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
     const pedidoValido = guideRequestSchema.safeParse(body)
-    if (!pedidoValido.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+    if (!pedidoValido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
@@ -490,6 +492,8 @@ Contexto de seccion curricular:
 ${section.slice(0, 12000)}`,
           }
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage } = await generateObject({
         model: modeloPara('guia_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -502,6 +506,7 @@ ${section.slice(0, 12000)}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(TIEMPO_MAXIMO_DEL_MODELO_MS),
       })
+      gastado = usage
 
       parsed = continuationSchema.parse(object)
       parsed = { ...parsed, units: granularizarUnidades(parsed.units) }
@@ -516,8 +521,8 @@ ${section.slice(0, 12000)}`,
           uso: 'guia_programa',
         })
       }
-      // El heurístico no llama al modelo; el intento fallido igual se facturó.
-      await guard.fail()
+      // El heurístico no llama al modelo; el intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico: la imagen o el escaneo sólo los lee el modelo.
       if (modo === 'archivo') {
         // BA3: si la IA no responde, se le dice qué pasa (no «no se pudo leer»).
@@ -564,7 +569,7 @@ ${section.slice(0, 12000)}`,
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo generar la guia de autocompletado',
+        error: 'No pudimos generar la guia de autocompletado. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

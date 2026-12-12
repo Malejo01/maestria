@@ -1,6 +1,7 @@
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { z } from 'zod'
 import { FICHA_PEDAGOGICA } from '@/lib/textos'
+import { textoSeguro } from '@/lib/texto-de-campo'
 import { diaEnAR } from '@/lib/fecha-ar'
 import type { ProgramUnit } from '@/lib/types'
 
@@ -64,10 +65,11 @@ export const LARGO = {
   nombre: 80,
 } as const
 
-const texto = (max: number) => z.string().trim().max(max).default('')
+/** LS404: texto recortado, con tope y sin caracteres de control. Los campos largos admiten saltos de línea. */
+const texto = (max: number, variasLineas = false) => textoSeguro({ max, variasLineas }).default('')
 
 export const fichaSchema = z.object({
-  nombre: z.string().trim().min(1).max(LARGO.nombre),
+  nombre: textoSeguro({ max: LARGO.nombre, obligatorio: true }),
   edad: z.number().int().min(1).max(119).nullable().default(null),
   anioCursa: texto(LARGO.corto),
   institucion: texto(LARGO.corto),
@@ -78,9 +80,9 @@ export const fichaSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable()
     .default(null),
-  comoEvalua: texto(LARGO.largo),
-  temasDificiles: z.array(z.string().min(1).max(200)).max(200).default([]),
-  observaciones: texto(LARGO.largo),
+  comoEvalua: texto(LARGO.largo, true),
+  temasDificiles: z.array(textoSeguro({ max: 200, obligatorio: true })).max(200).default([]),
+  observaciones: texto(LARGO.largo, true),
   contacto: texto(LARGO.corto),
   responsable: texto(LARGO.corto),
 })

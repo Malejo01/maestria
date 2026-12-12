@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic'
 import { BookOpen, Zap } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { Cargando } from '@/components/sistema/cargando'
+import { CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -23,7 +23,7 @@ import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { ResumenDelProgreso } from '@/components/alumno/progreso/resumen-del-progreso'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import type { TemaDominado } from '@/lib/a-reforzar'
-import { MI_PROGRESO } from '@/lib/textos'
+import { CARGANDO, MI_PROGRESO } from '@/lib/textos'
 import { pedirJson } from '@/lib/pedir-json'
 import { computeHistoryStats } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
@@ -64,7 +64,7 @@ const DEFAULT_SUBJECT_ICON: SubjectIconName = 'book-open'
 /** «Mi progreso» de quien tiene cuenta. La página (server) decide antes si es invitado o si falta sesión. */
 export default function HistorialCliente({ soloMaterias = false }: { soloMaterias?: boolean } = {}) {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center py-24"><Cargando className="size-8 text-accion" /></div>}>
+    <Suspense fallback={<CargandoConNombre etiqueta={CARGANDO.historial} className="py-24" />}>
       <HistoryPageContent soloMaterias={soloMaterias} />
     </Suspense>
   )
@@ -476,9 +476,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Cargando className="size-8 text-accion" />
-      </div>
+      <CargandoConNombre etiqueta={CARGANDO.historial} className="py-24" />
     )
   }
 
@@ -542,6 +540,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
               </span>
               <h2 className="titulo-m text-texto">{MI_PROGRESO.sinPendientes.titulo}</h2>
               <p className="cuerpo-s mx-auto mt-1 max-w-sm text-texto-suave">{MI_PROGRESO.sinPendientes.detalle}</p>
+              {/* LS425 · Un vacío ofrece el primer paso a un toque. */}
+              <Boton asChild className="mt-4">
+                <Link href="/">{MI_PROGRESO.empezar}</Link>
+              </Boton>
             </div>
           )}
           <YaLoDominas dominados={dominados} />
@@ -549,9 +551,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
         <TabsContent value="historial" className="flex flex-col gap-5 pt-4">
           {loading ? (
-            <div className="flex items-center justify-center py-24">
-              <Cargando className="size-8 text-accion" />
-            </div>
+            <CargandoConNombre etiqueta={CARGANDO.intentos} className="py-24" />
           ) : historyError ? (
             <CargaFallida que={MI_PROGRESO.queCargamos} detalle={historyError} onReintentar={() => window.location.reload()} />
           ) : (

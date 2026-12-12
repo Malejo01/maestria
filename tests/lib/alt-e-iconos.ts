@@ -7,6 +7,10 @@
  *    `aria-labelledby` o un `<title>` adentro).
  *  - Íconos de `lucide-react`: la librería les pone `aria-hidden` sola si no tienen nombre. Lo que se busca acá es el ícono que parece
  *    informar algo y está solo: sin texto en su contenedor, sin nombre propio ni del contenedor, sin un ancestro que lo oculte.
+ *  - LS415: un `<button>`/`<a>`/`<Link>`/`<Button>`/`<Boton>` cuyo único contenido son íconos (lucide o `<svg>`) lleva `aria-label` o
+ *    `aria-labelledby`; `title` solo no alcanza (los lectores no lo anuncian siempre y en el celular no existe). Con un `<span className="sr-only">`
+ *    el control ya no es «solo ícono». Un ícono de lucide con `aria-label`/`title` junto a texto visible repite el nombre: va `aria-hidden`
+ *    (lucide 0.564 lo pone solo si el ícono no tiene ninguna prop de accesibilidad).
  */
 import ts from 'typescript'
 
@@ -17,6 +21,8 @@ export type Motivo =
   | 'svg-sin-nombre'
   | 'svg-con-spread'
   | 'icono-suelto'
+  | 'control-solo-icono-sin-nombre'
+  | 'icono-con-nombre-junto-a-texto'
 
 export type Hallazgo = { ruta: string; linea: number; tag: string; motivo: Motivo; texto: string }
 
@@ -68,6 +74,9 @@ function textosDeHijos(nodo: ts.Node): string[] {
   return salida
 }
 
+
+const CONTROLES = new Set(['button', 'a', 'Link', 'Button', 'Boton'])
+
 export function analizar(fuente: string, ruta: string): Hallazgo[] {
   const sf = ts.createSourceFile(ruta, fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 
@@ -100,6 +109,25 @@ export function analizar(fuente: string, ruta: string): Hallazgo[] {
     if (a) {
       const tag = a.tagName.getText()
       const { map, spread } = attrs(a)
+      if (CONTROLES.has(tag) && ts.isJsxElement(n) && !spread) {
+        const hijos = n.children.filter((h) => !(ts.isJsxText(h) && !h.getText().trim()))
+        const esIcono = (h: ts.JsxChild) => {
+          const ap = ts.isJsxElement(h) ? h.openingElement : ts.isJsxSelfClosingElement(h) ? h : null
+          if (!ap) return false
+          const t = ap.tagName.getText()
+          return t === 'svg' || lucide.has(t)
+        }
+        if (hijos.length > 0 && hijos.every(esIcono) && !map.has('aria-label') && !map.has('aria-labelledby')) poner(a, 'control-solo-icono-sin-nombre')
+        if (hijos.some((h) => ts.isJsxText(h))) {
+          for (const h of hijos) {
+            const ap = ts.isJsxSelfClosingElement(h) ? h : ts.isJsxElement(h) ? h.openingElement : null
+            if (ap && lucide.has(ap.tagName.getText())) {
+              const at = attrs(ap).map
+              if ((at.has('aria-label') || at.has('title')) && !at.has('aria-hidden')) poner(ap, 'icono-con-nombre-junto-a-texto')
+            }
+          }
+        }
+      }
       if (tag === 'img' || tag === 'Image') {
         const alt = map.get('alt')
         if (alt === undefined) poner(a, 'img-sin-alt')

@@ -1,13 +1,13 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
+import { CargandoConNombre } from '@/components/sistema/cargando'
 import { CargaFallida } from '@/components/carga-fallida'
 
 
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCargaInicial } from '@/lib/use-carga-inicial'
-import { DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
+import { CARGANDO, DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
@@ -76,9 +76,7 @@ export function DiagnosticoDelDiezDeAgosto() {
       </div>
 
       {loading && (
-        <div className="flex items-center justify-center py-24">
-          <Cargando className="w-8 h-8 text-accion" />
-        </div>
+        <CargandoConNombre etiqueta={CARGANDO.diagnosticos} className="py-24" />
       )}
 
       {programas.length > 0 && (

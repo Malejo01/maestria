@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
+import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
   almacenDelNavegador,
@@ -126,10 +127,10 @@ export function RetomarCuestionario({
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
       <p className="cuerpo text-texto-suave">{T.detalle}</p>
       <div className="flex flex-col gap-2">
-        <Boton onClick={onSeguir} className="h-14 text-base">
+        <Boton onClick={onSeguir} className="min-h-14 h-auto whitespace-normal text-base">
           {T.seguir}
         </Boton>
-        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="h-12">
+        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
           {T.empezarDeNuevo}
         </Boton>
       </div>
@@ -181,10 +182,20 @@ export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void
   }, [revision, viewerId])
 
   const borrador = revision?.borrador
+  const visible = Boolean(borrador && viewerId && !cerrado)
+
+  // LS400 · Es una capa a pantalla completa: modal de verdad. El foco entra en ella, el fondo queda inerte (Tab no llega
+  // a lo que está tapado) y se anuncia como diálogo.
+  const capa = useRef<HTMLDivElement>(null)
+  useFondoInerte(capa, visible)
+  useEffect(() => {
+    if (visible) capa.current?.focus({ preventScroll: true })
+  }, [visible])
+
   if (!borrador || !viewerId || cerrado) return null
 
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
         titulo={CUESTIONARIO_EMPEZADO.practica(borrador.config.subjectName || borrador.config.subject)}

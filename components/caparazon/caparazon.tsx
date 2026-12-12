@@ -126,7 +126,7 @@ function Marco({
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}
-      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta">
+      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta print:hidden">
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
@@ -236,7 +236,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
       aria-label={NAVEGACION.etiquetaNavInferior}
       data-barra-inferior
       style={{ gridTemplateColumns: `repeat(${entradas.length}, minmax(0, 1fr))` }}
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] print:hidden md:hidden"
     >
       {entradas.map((entrada) => {
         const Icono = ICONO_NAV[entrada.icono]
@@ -247,7 +247,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             href={entrada.href}
             aria-current={esActiva ? 'page' : undefined}
             className={cn(
-              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-[14px]',
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727]',
               esActiva ? 'text-texto' : 'text-texto-suave',
             )}
           >

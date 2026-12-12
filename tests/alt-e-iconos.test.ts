@@ -121,4 +121,23 @@ describe('el analizador de alt (autotest)', () => {
     expect(motivos(i + 'const a = <div><span>{ok ? <Check /> : <Check />}</span><p>Listo</p></div>')).toEqual([])
     expect(motivos('const a = <span><Check /></span>')).toEqual([])
   })
+  it('LS415 · un botón o enlace solo-ícono lleva aria-label (title no alcanza); con un sr-only o con texto ya tiene nombre', () => {
+    const imp = "import { X, Check } from 'lucide-react'\n"
+    expect(motivos(imp + 'const a = <button title="Cerrar"><X /></button>')).toEqual(['control-solo-icono-sin-nombre'])
+    expect(motivos(imp + 'const a = <a href="/x"><X /></a>')).toContain('control-solo-icono-sin-nombre')
+    expect(motivos(imp + 'const a = <Boton><svg /></Boton>')).toContain('control-solo-icono-sin-nombre')
+    expect(motivos(imp + 'const a = <button aria-label="Cerrar"><X /></button>')).toEqual([])
+    expect(motivos(imp + 'const a = <button aria-labelledby="t"><X /></button>')).toEqual([])
+    expect(motivos(imp + 'const a = <button><X /><span className="sr-only">Cerrar</span></button>')).toEqual([])
+    expect(motivos(imp + 'const a = <button><X /> Cerrar</button>')).toEqual([])
+    expect(motivos(imp + 'const a = <button {...props}><X /></button>')).not.toContain('control-solo-icono-sin-nombre')
+  })
+
+  it('LS415 · un ícono con aria-label o title junto a texto visible repite el nombre: va aria-hidden', () => {
+    const imp = "import { X, Check } from 'lucide-react'\n"
+    expect(motivos(imp + 'const a = <button><Check aria-label="Listo" /> Guardar</button>')).toEqual(['icono-con-nombre-junto-a-texto'])
+    expect(motivos(imp + 'const a = <button><Check title="Listo" /> Guardar</button>')).toEqual(['icono-con-nombre-junto-a-texto'])
+    expect(motivos(imp + 'const a = <button><Check aria-hidden="true" /> Guardar</button>')).toEqual([])
+    expect(motivos(imp + 'const a = <button><Check /> Guardar</button>')).toEqual([])
+  })
 })

@@ -5,7 +5,7 @@ import { ClipboardCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { TeacherQuizReview } from '@/components/teacher-quiz-review'
+import { TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
@@ -40,6 +40,8 @@ export function AprobarPractica({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
+  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function abrir() {
@@ -55,12 +57,15 @@ export function AprobarPractica({
   }
 
   async function mandar(aprobado: TeacherQuiz) {
+    if (mandando) return
+    setMandando(true)
     setError(null)
     const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/grupos/${grupoId}/reparto/${repartoId}/aprobar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ practicaId }),
     })
+    setMandando(false)
     if ('error' in respuesta) {
       // Quedó aprobada pero no se mandó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
@@ -100,6 +105,7 @@ export function AprobarPractica({
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}
               onAprobarYMandar={mandar}
+              mandando={mandando}
             />
           )}
         </DialogContent>
