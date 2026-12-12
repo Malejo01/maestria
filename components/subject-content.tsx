@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
@@ -506,7 +506,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     try {
       setIsExportingMoodle(true)
       const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
-      toast({ title: 'Exportación lista', description: `Se descargó ${fileName}` })
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
       setShowShareDialog(false)
     } catch (error) {
       toast({

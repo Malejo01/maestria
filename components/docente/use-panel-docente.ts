@@ -5,7 +5,7 @@ import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
@@ -492,7 +492,7 @@ export function usePanelDocente() {
     try {
       setExportingQuizId(quiz.id)
       const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
-      toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
     } catch (error) {
       toast({
         title: 'No pudimos exportar',
