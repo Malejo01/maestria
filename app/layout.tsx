@@ -85,7 +85,7 @@ export default function RootLayout({
     // tipográficos se resuelven en :root. `suppressHydrationWarning` es por
     // data-theme, que el script de abajo puede cambiar antes de hidratar.
     <html
-      lang="es"
+      lang="es-AR"
       data-theme="claro"
       className={`${jakarta.variable} ${inter.variable} bg-background`}
       suppressHydrationWarning

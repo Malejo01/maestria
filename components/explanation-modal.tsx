@@ -150,8 +150,11 @@ export function ExplanationModal({
    * instrucción con efecto es el `await fetch`, así que no escribe estado antes
    * de ceder el control.
    */
+  // LS454: el pedido de la revancha gasta una llamada de IA; la traba va en una ref, en el mismo evento del clic.
+  const pidiendoRevancha = useRef(false)
   const requestRevancha = useCallback(async () => {
-    if (!allowRevancha) return
+    if (!allowRevancha || pidiendoRevancha.current) return
+    pidiendoRevancha.current = true
     try {
       const res = await fetch('/api/quiz/revancha', {
         method: 'POST',
@@ -188,6 +191,8 @@ export function ExplanationModal({
         title: 'No pudimos armar la revancha',
         description: isCutoff ? err.message : 'Probá de nuevo en un rato.',
       })
+    } finally {
+      pidiendoRevancha.current = false
     }
   }, [allowRevancha, question, userAnswer, correctAnswer, topic, topicName, subject, nivel, grado, explanation, toast])
 

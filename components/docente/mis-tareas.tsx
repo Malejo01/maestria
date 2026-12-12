@@ -21,6 +21,7 @@ import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T } from '@/lib/textos'
 
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -89,6 +90,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
   /** La tarea que está pidiendo confirmación para borrarse, o null. */
   const [borrando, setBorrando] = useState<number | null>(null)
+  const aBorrar = teacherQuizzes.find((q) => q.id === borrando)
+  const tituloBorrando = aBorrar ? tituloEnLista(aBorrar) : ''
 
   // W2: duplicar una tarea (sin generar) y abrir el envío con la copia.
   const [duplicando, setDuplicando] = useState<number | null>(null)
@@ -340,63 +343,25 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                       <div className="flex flex-wrap gap-2">
                         {quiz.borrador ? (
-                          <>
-                            {/* Borrar no se deshace: pide confirmación en el lugar. */}
-                            {borrando === quiz.id ? (
-                              <>
-                                <Boton
-                                  variante="secundario"
-                                  className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
-                                  onClick={() => {
-                                    setBorrando(null)
-                                    void handleDeleteQuiz(quiz.id)
-                                  }}
-                                >
-                                  {T.confirmarBorrado}
-                                </Boton>
-                                <Boton variante="secundario" onClick={() => setBorrando(null)}>
-                                  {T.noBorrar}
-                                </Boton>
-                              </>
-                            ) : (
-                              <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
-                                {BORRADOR.borrar}
-                              </Boton>
-                            )}
-                          </>
+                          /* Borrar no se deshace: pide confirmación con el nombre (ConfirmarAccion, al final). */
+                          <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
+                            {BORRADOR.borrar}
+                          </Boton>
                         ) : (
-                          borrando === quiz.id ? (
-                            <>
-                              <Boton
-                                variante="secundario"
-                                className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
-                                onClick={() => {
-                                  setBorrando(null)
-                                  void handleDeleteQuiz(quiz.id)
-                                }}
-                              >
-                                {T.confirmarBorrado}
-                              </Boton>
-                              <Boton variante="secundario" onClick={() => setBorrando(null)}>
-                                {T.noBorrar}
-                              </Boton>
-                            </>
-                          ) : (
-                            <>
-                              {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
-                              <MasAccionesDeTarea
-                                quiz={quiz}
-                                onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
-                                duplicando={duplicando === quiz.id}
-                                exportando={exportingQuizId === quiz.id}
-                                onVerComoAlumno={() => handlePreviewQuiz(quiz)}
-                                onDuplicar={() => void duplicarYMandar(quiz.id)}
-                                onProbar={() => handleRunQuiz(quiz)}
-                                onExportar={(formato) => handleExportQuiz(quiz, formato)}
-                                onBorrar={() => setBorrando(quiz.id)}
-                              />
-                            </>
-                          )
+                          <>
+                            {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
+                            <MasAccionesDeTarea
+                              quiz={quiz}
+                              onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
+                              duplicando={duplicando === quiz.id}
+                              exportando={exportingQuizId === quiz.id}
+                              onVerComoAlumno={() => handlePreviewQuiz(quiz)}
+                              onDuplicar={() => void duplicarYMandar(quiz.id)}
+                              onProbar={() => handleRunQuiz(quiz)}
+                              onExportar={(formato) => handleExportQuiz(quiz, formato)}
+                              onBorrar={() => setBorrando(quiz.id)}
+                            />
+                          </>
                         )}
                       </div>
                     </li>
@@ -460,6 +425,21 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
         />
       )}
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
+
+      {/* LS444 · Borrar una tarea no se deshace: se pregunta con su nombre y el foco empieza en «No borrar». */}
+      <ConfirmarAccion
+        abierto={borrando !== null}
+        titulo={T.borrarDialogo.titulo(tituloBorrando)}
+        detalle={T.borrarDialogo.detalle}
+        textoConfirmar={T.confirmarBorrado}
+        textoCancelar={T.noBorrar}
+        alCancelar={() => setBorrando(null)}
+        alConfirmar={() => {
+          const id = borrando
+          setBorrando(null)
+          if (id !== null) void handleDeleteQuiz(id)
+        }}
+      />
 
       <ShareQuizDialog
         open={Boolean(sharingQuiz)}

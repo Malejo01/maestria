@@ -278,15 +278,23 @@ export function ImportarDeMoodle() {
               )}
             </div>
           ) : (
-            <div className="space-y-3">
+            // LS452 · Un formulario: Enter en el título guarda, igual que el botón.
+            <form
+              className="space-y-3"
+              onSubmit={(evento) => {
+                evento.preventDefault()
+                if (!materiaId || estado === 'guardando') return
+                void guardar()
+              }}
+            >
               <label className="block space-y-1">
                 <span className="cuerpo-s font-semibold text-texto">{T.tituloDelCuestionario}</span>
-                <input className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
+                <input autoComplete="off" className={CAMPO} value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
               </label>
-              <Boton disabled={!materiaId || estado === 'guardando'} onClick={() => void guardar()}>
+              <Boton type="submit" disabled={!materiaId || estado === 'guardando'}>
                 {estado === 'guardando' ? T.guardando : T.guardar(resultado.preguntas.length)}
               </Boton>
-            </div>
+            </form>
           )}
         </div>
       )}

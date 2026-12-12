@@ -14,7 +14,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 const T = PAGINA_DEL_GRUPO.elegirTarea
@@ -56,7 +56,7 @@ export function MandarTareaAlGrupo({
         return
       }
       const archivo = await exportarParaMoodleAlPedirlo(tareaDesdeFila(respuesta.data.quiz), formato)
-      toast({ title: T.exportacionLista, description: T.seDescargo(archivo) })
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(archivo) })
     } catch (error) {
       toast({ title: T.noSePudoExportar, description: textoDelError(error, T.noSeLeyoLaTarea) })
     } finally {

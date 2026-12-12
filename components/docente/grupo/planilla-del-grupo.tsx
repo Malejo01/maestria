@@ -139,7 +139,8 @@ export function PlanillaDelGrupo({
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/members/${alumno.memberId}`, { method: 'DELETE' })
     setOcupado(false)
     setPorQuitar(null)
-    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : null)
+    // LS444 · Al terminar se avisa con el nombre; el foco lo rescata el marco si la fila que lo tenía ya no está.
+    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : CONFIRMAR.quitarAlumno.listo(alumno.displayName))
     alCambiar()
   }
 
@@ -335,7 +336,7 @@ export function PlanillaDelGrupo({
             <Boton variante="secundario" autoFocus onClick={() => setPorQuitar(null)}>
               {CONFIRMAR.quitarAlumno.no}
             </Boton>
-            <Boton disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
+            <Boton variante="destructivo" disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
               {CONFIRMAR.quitarAlumno.si}
             </Boton>
           </div>

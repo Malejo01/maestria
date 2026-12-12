@@ -18,7 +18,7 @@ describe('ContarComoLeFue (BM2b)', () => {
     const campo = screen.getByLabelText(D.mensaje) as HTMLTextAreaElement
     expect(campo.value).toBe(MENSAJE)
     expect(screen.getByRole('button', { name: D.copiar })).toBeTruthy()
-    expect(screen.getByRole('link', { name: D.abrir })).toBeTruthy()
+    expect(screen.getByRole('link', { name: new RegExp(`^${D.abrir}`) })).toBeTruthy()
   })
 
   it('lo que se edita es lo que se copia y lo que va a WhatsApp', async () => {
@@ -30,6 +30,6 @@ describe('ContarComoLeFue (BM2b)', () => {
     await usuario.type(campo, 'Mensaje nuevo')
     await usuario.click(screen.getByRole('button', { name: D.copiar }))
     expect(await navigator.clipboard.readText()).toBe('Mensaje nuevo')
-    expect(screen.getByRole('link', { name: D.abrir }).getAttribute('href')).toBe('https://wa.me/5491155551234?text=Mensaje%20nuevo')
+    expect(screen.getByRole('link', { name: new RegExp(`^${D.abrir}`) }).getAttribute('href')).toBe('https://wa.me/5491155551234?text=Mensaje%20nuevo')
   })
 })

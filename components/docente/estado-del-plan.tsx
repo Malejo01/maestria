@@ -10,11 +10,12 @@ import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { DIAS_DE_AVISO } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 const T = PLAN.vencimiento
 
 const fechaCorta = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+  fechaCompletaAR(iso)
 
 /** Qué mostrar arriba del panel según el plan: nada, el aviso de días o la pantalla de vencido. */
 export function queMostrar(datos: PlanDelPanel | null): 'nada' | 'por-vencer' | 'vencido' {

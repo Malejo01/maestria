@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -114,10 +115,11 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
 
       <label className="flex flex-col gap-1">
         <span className="nota font-semibold text-texto">{T.nota}</span>
-        <textarea className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
+        <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
           setNota(e.target.value)
           setMensaje('')
         }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
+        <ContadorDeCaracteres largo={nota.length} max={LARGO_NOTA} />
         <span id={`${nombreDelGrupo}-ayuda`} className="nota text-texto-suave">
           {T.notaAyuda}
         </span>

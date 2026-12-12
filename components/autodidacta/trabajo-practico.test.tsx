@@ -35,7 +35,7 @@ describe('BI3 · TrabajoPractico', () => {
   it('pide las consignas una sola vez y muestra un campo por consigna', async () => {
     const f = simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones', 'Proporcionalidad']} alTerminar={alTerminar} />)
-    expect(screen.getByRole('status').textContent).toContain(T.armando)
+    expect(document.querySelector('[data-aviso-armando]')?.textContent).toContain(T.armando)
     await screen.findAllByRole('textbox')
     expect(screen.getAllByRole('textbox')).toHaveLength(2)
     expect(new Set(screen.getAllByRole('textbox').map((t) => t.getAttribute('aria-label'))).size).toBe(2)
@@ -62,7 +62,7 @@ describe('BI3 · TrabajoPractico', () => {
     const campos = await screen.findAllByRole('textbox')
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.corrigiendo))
+    await waitFor(() => expect(document.querySelector('[data-aviso-corrigiendo]')?.textContent).toContain(T.corrigiendo))
     soltar()
     const h = await screen.findByText(T.devolucionTitulo)
     await waitFor(() => expect(document.activeElement).toBe(h))

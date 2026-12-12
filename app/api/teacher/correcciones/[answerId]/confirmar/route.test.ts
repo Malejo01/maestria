@@ -65,3 +65,20 @@ describe('POST /api/teacher/correcciones/[answerId]/confirmar (LS266)', () => {
     expect(m.confirmadas[0][2]).toMatchObject({ nota: 7.3, devolucion: 'Bien' })
   })
 })
+
+describe('LS413 · las devoluciones tienen tope y se avisa', () => {
+  it('una devolución general o de un criterio de más de 600 caracteres: 400 con el tope y no confirma', async () => {
+    for (const cuerpo of [
+      { nota: 7, devolucion: 'a'.repeat(601), criterios: [] },
+      { nota: 7, devolucion: 'ok', criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(601) }] },
+    ]) {
+      const res = await confirmar(cuerpo)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toContain('600')
+    }
+    expect(m.confirmadas).toHaveLength(0)
+  })
+  it('de 600 justos pasa', async () => {
+    expect((await confirmar({ nota: 7, devolucion: 'a'.repeat(600), criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(600) }] })).status).toBe(200)
+  })
+})

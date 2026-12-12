@@ -33,6 +33,8 @@ export function CampoDeUnaLinea({ value, onChange, onKeyDown, className = '', ..
 
   return (
     <textarea
+      // Enter no hace un renglón nuevo acá (no manda nada): la tecla del teclado dice «Listo». Quien lo use puede pisarlo.
+      enterKeyHint="done"
       {...resto}
       ref={ref}
       rows={1}

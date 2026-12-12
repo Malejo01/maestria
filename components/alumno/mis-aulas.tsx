@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -283,7 +283,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         throw new Error(data?.error || 'No pudimos sumarte al aula')
       }
 
-      toast({ title: 'Listo', description: `Ya estás en ${data.classroomName}.` })
+      toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
       setJoinCode('')
       // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
       olvidarLectura('/api/student/classrooms')
@@ -595,7 +595,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
           {T.sumarme.etiqueta}
         </label>
-        <div className="flex max-w-sm gap-2">
+        {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
+        <form
+          className="flex max-w-sm gap-2"
+          onSubmit={(evento) => {
+            evento.preventDefault()
+            void handleJoin()
+          }}
+        >
           <input
             ref={campoDelCodigo}
             id="join-code"
@@ -606,9 +613,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               setJoinCode(event.target.value.toUpperCase())
               setErrorDelCodigo(null)
             }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') handleJoin()
-            }}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -616,11 +620,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             maxLength={12}
             className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
-          <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
+          <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
             {T.sumarme.boton}
           </Boton>
-        </div>
+        </form>
         {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}
         <div role="status" className="empty:sr-only">
           {errorDelCodigo && (

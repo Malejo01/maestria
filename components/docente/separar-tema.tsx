@@ -86,14 +86,23 @@ export function SepararTema({
   }
 
   return (
-    <div className="w-full space-y-2 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" data-separar-tema="">
+    // LS452 · Un formulario: Enter en un tema guarda (como el botón), no queda sin hacer nada.
+    <form
+      className="w-full space-y-2 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3"
+      data-separar-tema=""
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (estado === 'guardando' || pedazos.filter((p) => p.trim()).length < 2) return
+        void guardar()
+      }}
+    >
       <p className="cuerpo-s font-semibold text-texto">{T.titulo}</p>
       <p className="nota text-texto-suave">{T.detalle}</p>
       {viaIA && <p className="nota text-texto-suave">{T.conIA}</p>}
       <ol role="list" className="space-y-1.5">
         {pedazos.map((p, i) => (
           <li key={i} className="flex items-center gap-2">
-            <input
+            <input autoComplete="off"
               aria-label={T.temaN(i + 1)}
               className="h-10 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
               value={p}
@@ -112,7 +121,7 @@ export function SepararTema({
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <Boton onClick={guardar} disabled={estado === 'guardando' || pedazos.filter((p) => p.trim()).length < 2}>
+        <Boton type="submit" disabled={estado === 'guardando' || pedazos.filter((p) => p.trim()).length < 2}>
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
         <Boton variante="secundario" onClick={() => setPedazos(null)}>
@@ -124,6 +133,6 @@ export function SepararTema({
           {error}
         </p>
       )}
-    </div>
+    </form>
   )
 }

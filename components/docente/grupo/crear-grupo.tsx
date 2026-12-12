@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
+import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
 import { pedirJson } from '@/lib/pedir-json'
 import { CREAR_GRUPO as T, MODALIDAD } from '@/lib/textos'
 import Link from 'next/link'
@@ -157,10 +159,12 @@ export function CrearGrupo({
             <label htmlFor={idNombre} className="nota font-semibold text-texto-suave">
               {T.nombre}
             </label>
-            <input
+            <input autoComplete="off"
               ref={campoNombre}
               id={idNombre}
+              enterKeyHint="go"
               value={nombre}
+              maxLength={LARGO_MAXIMO_NOMBRE_DE_GRUPO}
               aria-required="true"
               {...propsDeError(idNombre, campoConError === 'nombre' ? error : null)}
               onChange={(evento) => {
@@ -171,11 +175,12 @@ export function CrearGrupo({
                 }
               }}
               onKeyDown={(evento) => {
-                if (evento.key === 'Enter') void crear()
+                if (evento.key === 'Enter' && !evento.nativeEvent.isComposing) void crear()
               }}
               placeholder={T.ejemplo}
               className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
             />
+            <ContadorDeCaracteres largo={nombre.length} max={LARGO_MAXIMO_NOMBRE_DE_GRUPO} />
           </div>
 
           {error && (

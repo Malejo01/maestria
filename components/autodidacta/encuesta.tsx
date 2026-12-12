@@ -110,7 +110,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
               </div>
             </fieldset>
           )}
-          <Campo
+          <Campo autoComplete="off"
             id={`${id}-comentario`}
             multilinea
             rows={3}

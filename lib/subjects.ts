@@ -22,17 +22,6 @@ function rowToMeta(row: Record<string, unknown>): SubjectMeta {
   }
 }
 
-export async function resolveSubjectMeta(nameOrSlug: string): Promise<SubjectMeta | null> {
-  const slug = slugifySubject(nameOrSlug)
-  const rows = (await sql`
-    SELECT display_name, icon_name, color_name, nivel, source
-    FROM subjects
-    WHERE slug = ${slug}
-    LIMIT 1
-  `) as Record<string, unknown>[]
-  return rows.length > 0 ? rowToMeta(rows[0]) : null
-}
-
 /**
  * Batch lookup keyed by the ORIGINAL name/string passed in (not the slug),
  * so callers can map results straight back onto the strings they already have

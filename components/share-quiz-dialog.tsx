@@ -27,6 +27,7 @@ import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 interface Grupo {
   id: number
@@ -294,7 +295,7 @@ function ShareQuizDialogConEstado({
               <label htmlFor={`${id}-mensaje`} className={ETIQUETA}>
                 {T.lista.mensaje}
               </label>
-              <textarea
+              <textarea autoComplete="off"
                 id={`${id}-mensaje`}
                 value={mensaje}
                 onChange={(evento) => setMensaje(evento.target.value)}
@@ -317,10 +318,10 @@ function ShareQuizDialogConEstado({
                   </span>
                 </Boton>
                 <Boton variante="secundario" asChild>
-                  <a href={linkDeWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer">
+                  <EnlaceExterno href={linkDeWhatsApp(mensaje)} conIcono={false}>
                     <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     {T.lista.abrirWhatsApp}
-                  </a>
+                  </EnlaceExterno>
                 </Boton>
               </div>
             </div>

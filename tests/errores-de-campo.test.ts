@@ -19,6 +19,8 @@ export function cumpleErroresDeCampo(fuente: string): boolean {
   const tieneError = /role="alert"|text-flojo/.test(fuente)
   if (!esFormulario || !tieneCampo || !tieneError) return true
   if (/<Campo\b/.test(fuente)) return true
+  // propsDeError (lib/campo-con-error) pone aria-invalid y aria-describedby juntos.
+  if (/propsDeError\(/.test(fuente)) return true
   return /aria-invalid/.test(fuente) && /aria-describedby/.test(fuente)
 }
 
@@ -26,8 +28,9 @@ const EXCEPCIONES: Record<string, string> = {
   'components/admin/acreditar-plan.tsx': 'Herramienta interna del admin: el resultado del envío (ok o error del servidor) es de todo el formulario, no de un campo.',
   'components/admin/codigos.tsx': 'Herramienta interna del admin: el error del servidor es de todo el formulario, no de un campo.',
   'components/docente/compartir-informe.tsx': 'El error de armar o revocar un informe es de la acción (servidor), no del cuadro de «próximos pasos», que es opcional.',
-  'components/docente/ficha-alumno.tsx': 'El cuadro de «contexto» sólo falla si no se puede guardar (red o servidor): no hay validación del texto, que es opcional.',
   'components/admin/subir-programas.tsx': 'Los errores son una lista de archivos que no se pudieron subir (un aviso por archivo), no de un campo.',
+  'components/docente/separar-tema.tsx': 'LS452 lo volvió formulario para que Enter guarde: el error es del guardado o de pedir la propuesta (servidor), no de un tema en particular.',
+  'components/docente/importar-de-moodle.tsx': 'LS452 volvió formulario el título para que Enter guarde: los errores son de leer el archivo o de guardar (servidor), y el título es opcional.',
   'app/admin/embudo/page.tsx': 'Formulario de filtros por GET: el rojo es una etiqueta de estado del embudo, no un error de campo.',
 }
 

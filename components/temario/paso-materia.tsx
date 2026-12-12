@@ -1,7 +1,9 @@
 'use client'
 
 import { Campo, Etiqueta } from '@/components/sistema/campo'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { Opcion } from '@/components/sistema/opcion'
+import { TOPES_DOCENTE } from '@/lib/topes-docente'
 import { NOMBRE_DE_ICONO, SUBJECT_ICON_OPTIONS } from '@/lib/subject-appearance'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import { WIZARD_TEMARIO } from '@/lib/textos'
@@ -35,13 +37,15 @@ export function PasoMateria({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <Campo
+        <Campo autoComplete="off"
           id="wizard-subject-name"
           etiqueta={T.nombre}
           placeholder={T.ejemplo}
           value={subjectName}
+          maxLength={TOPES_DOCENTE.nombreDeMateria}
           onChange={(event) => onNombre(event.target.value)}
         />
+        <ContadorDeCaracteres largo={subjectName.length} max={TOPES_DOCENTE.nombreDeMateria} />
 
         {curriculumSubjects.length > 0 && (
           <div className="flex flex-col gap-2">

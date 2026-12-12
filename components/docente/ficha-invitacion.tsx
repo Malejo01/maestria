@@ -21,6 +21,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { useSearchParams } from 'next/navigation'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -180,9 +181,9 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
         </div>
         {datos.grupo && (
           <Boton variante="secundario" className="shrink-0" asChild>
-            <a href={`/aula/${datos.grupo.codigo}`} target="_blank" rel="noopener noreferrer">
+            <EnlaceExterno href={`/aula/${datos.grupo.codigo}`}>
               {T.verLink}
-            </a>
+            </EnlaceExterno>
           </Boton>
         )}
       </header>

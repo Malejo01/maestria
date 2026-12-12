@@ -38,3 +38,11 @@ describe('validarAlta · LS404', () => {
     expect(validarAlta({ ...base, preparacion: { tipo: 'mesa', otro: 'a\u0000b', fecha: null } }, ctx).ok).toBe(true)
   })
 })
+
+describe('validarAlta · LS413', () => {
+  it('el nombre de una materia nueva de más de 80 caracteres es un error en materia (antes se cortaba sin avisar)', () => {
+    const largo = errores({ ...base, materia: { tipo: 'nueva', nombre: 'a'.repeat(81) } })
+    expect(largo).toHaveProperty('materia')
+    expect(errores({ ...base, materia: { tipo: 'nueva', nombre: 'a'.repeat(80) } })).toBeNull()
+  })
+})

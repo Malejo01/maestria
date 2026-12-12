@@ -7,7 +7,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCargaInicial } from '@/lib/use-carga-inicial'
-import { CARGANDO, DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
+import { CARGANDO, contar, DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
@@ -69,7 +69,7 @@ export function DiagnosticoDelDiezDeAgosto() {
         </h1>
         {report && (
           <p className="cuerpo-s text-texto-suave mt-1">
-            {report.students} alumnos · {report.attempts} cuestionarios. Sin nombres: esto es para
+            {contar(report.students, 'alumno', 'alumnos')} · {contar(report.attempts, 'cuestionario', 'cuestionarios')}. Sin nombres: esto es para
             planificar el curso.
           </p>
         )}

@@ -234,7 +234,7 @@ export function ImportarAlumnos({
                 <label htmlFor={`${id}-lista`} className="nota font-semibold text-texto-suave">
                   {T.pegar.etiqueta}
                 </label>
-                <textarea
+                <textarea autoComplete="off"
                   id={`${id}-lista`}
                   rows={5}
                   value={texto}

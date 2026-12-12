@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Cargando } from '@/components/sistema/cargando'
 import {
   AlertDialog,
@@ -41,6 +43,9 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   const [ultimoNombre, setUltimoNombre] = useState('')
   const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
   const botonCancelar = useRef<HTMLButtonElement>(null)
+  // LS444 · Revocar una invitación no se deshace (el link deja de abrir): se confirma, con la fecha en que se creó.
+  const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
+  const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
 
   async function revocar(id: number) {
     setOcupado(`inv-${id}`)
@@ -53,11 +58,13 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         return
       }
       if (!res.ok) throw new Error(String(res.status))
+      setAvisoDeRevocada(g.pendientes.revocarDialogo.listo)
       router.refresh()
     } catch {
       setFallo('revocar')
     } finally {
       setOcupado(null)
+      setPorRevocar(null)
     }
   }
 
@@ -101,7 +108,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
                 </div>
-                <Boton variante="secundario" disabled={ocupado !== null} onClick={() => revocar(inv.id)}>
+                <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorRevocar({ id: inv.id, creada: inv.creada })}>
                   {ocupado === `inv-${inv.id}` ? g.pendientes.revocando : g.pendientes.revocar}
                 </Boton>
               </li>
@@ -131,6 +138,19 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         </ul>
       </section>
 
+      <Anuncio texto={avisoDeRevocada} />
+      <ConfirmarAccion
+        abierto={porRevocar !== null}
+        titulo={g.pendientes.revocarDialogo.titulo(porRevocar?.creada ?? '')}
+        detalle={g.pendientes.revocarDialogo.detalle}
+        textoConfirmar={g.pendientes.revocarDialogo.si}
+        textoCancelar={g.pendientes.revocarDialogo.no}
+        textoOcupado={g.pendientes.revocando}
+        ocupado={ocupado !== null}
+        alCancelar={() => setPorRevocar(null)}
+        alConfirmar={() => porRevocar && void revocar(porRevocar.id)}
+      />
+
       <AlertDialog open={porQuitar !== null} onOpenChange={(abierto) => !abierto && ocupado === null && setPorQuitar(null)}>
         <AlertDialogContent
           className="rounded-lg border-borde"
@@ -154,7 +174,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
           )}
           <AlertDialogFooter>
             <Boton ref={botonCancelar} variante="secundario" disabled={ocupado !== null} onClick={() => setPorQuitar(null)}>{g.confirmar.cancelar}</Boton>
-            <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" disabled={ocupado !== null} onClick={quitar}>
+            <Boton variante="destructivo" disabled={ocupado !== null} onClick={quitar}>
               {ocupado !== null && <Cargando />}
               {ocupado !== null ? g.confirmar.quitando : g.confirmar.confirmar}
             </Boton>

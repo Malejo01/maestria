@@ -4,11 +4,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
-import { NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
+import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { ENSAYO } from '@/lib/textos'
 
@@ -134,12 +135,14 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
             </fieldset>
             <label className="block space-y-1">
               <span className="nota text-texto-suave">{T.devolucionDelCriterio}</span>
-              <textarea
+              <textarea autoComplete="off"
                 className={CAMPO}
                 rows={2}
+                maxLength={LARGO_MAXIMO_DEVOLUCION}
                 value={b.devoluciones[i]}
                 onChange={(e) => setB((prev) => ({ ...prev, devoluciones: prev.devoluciones.map((x, j) => (j === i ? e.target.value : x)) }))}
               />
+              <ContadorDeCaracteres largo={b.devoluciones[i].length} max={LARGO_MAXIMO_DEVOLUCION} />
             </label>
           </li>
         ))}
@@ -148,7 +151,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.nota}</span>
-          <input
+          <input autoComplete="off"
             className={`${CAMPO} h-11`}
             inputMode="decimal"
             id={idNota}
@@ -167,7 +170,8 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         </label>
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.devolucionGeneral}</span>
-          <textarea className={CAMPO} rows={3} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
+          <textarea autoComplete="off" className={CAMPO} rows={3} maxLength={LARGO_MAXIMO_DEVOLUCION} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
+          <ContadorDeCaracteres largo={b.devolucion.length} max={LARGO_MAXIMO_DEVOLUCION} />
         </label>
       </div>
 

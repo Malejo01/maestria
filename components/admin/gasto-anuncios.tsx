@@ -5,11 +5,13 @@ import { Desplazable } from '@/components/sistema/desplazable'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { CAMPANA_MAX, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 
 const T = EMBUDO_HITOS.gasto
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
@@ -85,11 +87,11 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.campana}</span>
-          <input className={`${CAMPO} uppercase`} value={campana} onChange={(e) => setCampana(e.target.value)} placeholder={T.campanaAyuda} maxLength={CAMPANA_MAX} />
+          <input className={`${CAMPO} uppercase`} value={campana} onChange={(e) => setCampana(e.target.value)} placeholder={T.campanaAyuda} maxLength={CAMPANA_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.monto}</span>
-          <input type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
+          <input autoComplete="off" type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} enterKeyHint="done" required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
         </label>
         <Boton type="submit" disabled={enviando}>
           {enviando ? T.guardando : T.guardar}
@@ -140,6 +142,9 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
     router.refresh()
   }
 
+  const porQuitar = cargados.find((g) => `${g.semana}|${g.canal}|${g.campana}` === confirmando)
+  const canalPorQuitar = porQuitar ? (NOMBRE_DEL_CANAL[porQuitar.canal as keyof typeof NOMBRE_DEL_CANAL] ?? porQuitar.canal) : ''
+
   return (
     <section aria-labelledby="gasto-cargado-titulo" className="space-y-2" data-gastos-cargados>
       <h3 id="gasto-cargado-titulo" className="cuerpo font-bold text-texto">{L.titulo}</h3>
@@ -171,22 +176,11 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                     <td className="py-2 pr-3">{g.campana || <span className="text-texto-suave">{L.sinCampana}</span>}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(g.montoArs)}</td>
                     <td className="py-2 pr-3 break-all">{g.cargadoPor ?? '—'}</td>
-                    <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{new Date(g.cargadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}</time></td>
+                    <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{fechaCortaAR(g.cargadoEl)}</time></td>
                     <td className="py-2 text-right">
-                      {confirmando === clave ? (
-                        <span className="inline-flex gap-2">
-                          <Boton type="button" variante="secundario" aria-label={L.confirmarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => quitar(g)}>
-                            {L.confirmar}
-                          </Boton>
-                          <Boton type="button" variante="secundario" onClick={() => setConfirmando(null)}>
-                            {L.cancelar}
-                          </Boton>
-                        </span>
-                      ) : (
-                        <Boton type="button" variante="secundario" aria-disabled={quitando !== null} aria-label={quitando === clave ? undefined : L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => { if (quitando === null) setConfirmando(clave) }}>
-                          {quitando === clave ? L.quitando : L.quitar}
-                        </Boton>
-                      )}
+                      <Boton type="button" variante="secundario" aria-disabled={quitando !== null} aria-label={quitando === clave ? undefined : L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => { if (quitando === null) setConfirmando(clave) }}>
+                        {quitando === clave ? L.quitando : L.quitar}
+                      </Boton>
                     </td>
                   </tr>
                 )
@@ -195,6 +189,16 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
           </table>
         </Desplazable>
       )}
+      {/* LS444 · Quitar un gasto no se deshace: pide confirmación con el canal y la semana; el foco empieza en «Cancelar». */}
+      <ConfirmarAccion
+        abierto={confirmando !== null}
+        titulo={L.confirmarDialogo.titulo(canalPorQuitar, porQuitar ? semanaCorta(porQuitar.semana) : '')}
+        detalle={L.confirmarDialogo.detalle}
+        textoConfirmar={L.confirmar}
+        textoCancelar={L.cancelar}
+        alCancelar={() => setConfirmando(null)}
+        alConfirmar={() => porQuitar && void quitar(porQuitar)}
+      />
       {estado && (
         <p role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>
           {estado.texto}

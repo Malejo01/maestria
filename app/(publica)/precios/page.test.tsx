@@ -207,7 +207,7 @@ describe('/precios · AG7: con sesión de docente se puede pasar a pago', () => 
     resumenDelPlan.mockResolvedValue({ estado: 'gratis', tipo: 'particular' })
     await sinParametros()
     expect(within(oferta()).queryByRole('link', { name: /Elegir este plan|Pagar el mes/ })).toBeNull()
-    const contacto = within(oferta()).getByRole('link', { name: 'Escribinos para pasar a pago' })
+    const contacto = within(oferta()).getByRole('link', { name: /^Escribinos para pasar a pago/ })
     expect(contacto.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5491155555555\?text=/)
     expect(screen.queryByRole('link', { name: 'Empezar gratis' })).toBeNull()
   })

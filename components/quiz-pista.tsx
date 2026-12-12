@@ -9,6 +9,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 import { PISTA } from '@/lib/textos'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 
 type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean } | { tipo: 'oculta' }
 
@@ -41,6 +42,7 @@ export function QuizPista({
 }) {
   const { status } = useSession()
   const sinMovimiento = useReducedMotion()
+  const { enviar, ocupado } = useEnvioUnico()
   const [porPregunta, setPorPregunta] = useState<Record<string, Estado>>({})
   const estado = porPregunta[question.id] ?? { tipo: 'quieto' }
 
@@ -54,54 +56,57 @@ export function QuizPista({
 
   const poner = (e: Estado) => setPorPregunta((prev) => ({ ...prev, [question.id]: e }))
 
-  async function pedir() {
-    poner({ tipo: 'pidiendo' })
-    try {
-      const res = await fetch('/api/quiz/pista', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question,
-          // Sólo lo que decide si hay pista, no toda la configuración del cuestionario.
-          contexto: {
-            assignmentId: contexto?.assignmentId,
-            practicaExtraId: contexto?.practicaExtraId,
-            practicaDeTarea: contexto?.practicaDeTarea,
-            previewOnly: contexto?.previewOnly,
-            devolucion: contexto?.devolucion,
-            limiteMinutos: contexto?.limiteMinutos,
-            autodidacta: contexto?.autodidacta ? { tipo: contexto.autodidacta.tipo } : undefined,
-            tipo: contexto?.tipo,
-            pistasEnTareas: contexto?.pistasEnTareas,
-          },
-          nivel,
-          grado,
-          materia,
-        }),
-      })
-      const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string }
-      // BA3: la IA no responde (los dos proveedores): la pista simplemente no aparece, sin error ni botón.
-      if (body.motivo === 'ia_no_disponible') return poner({ tipo: 'oculta' })
-      if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
-      // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
-      if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
-      if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
-      if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
-      // 401 y 403: «no te toca», insistir no cambia nada.
-      if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })
-      // AS8: «no hay pistas» sólo si el servidor lo dice (diagnóstico o sin la 063); otro 403 muestra lo que mande.
-      if (res.status === 403) return poner({ tipo: 'aviso', texto: body.motivo === 'sin_pistas' ? PISTA.sinPistasEnTareas : body.error || PISTA.error, reintentable: false })
-      poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
-    } catch {
-      poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
-    }
+  function pedir() {
+    // LS454: la traba va en el mismo evento: el botón se apaga recién al volver a dibujar y el segundo clic llega antes.
+    return enviar(async () => {
+      poner({ tipo: 'pidiendo' })
+      try {
+        const res = await fetch('/api/quiz/pista', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            // Sólo lo que decide si hay pista, no toda la configuración del cuestionario.
+            contexto: {
+              assignmentId: contexto?.assignmentId,
+              practicaExtraId: contexto?.practicaExtraId,
+              practicaDeTarea: contexto?.practicaDeTarea,
+              previewOnly: contexto?.previewOnly,
+              devolucion: contexto?.devolucion,
+              limiteMinutos: contexto?.limiteMinutos,
+              autodidacta: contexto?.autodidacta ? { tipo: contexto.autodidacta.tipo } : undefined,
+              tipo: contexto?.tipo,
+              pistasEnTareas: contexto?.pistasEnTareas,
+            },
+            nivel,
+            grado,
+            materia,
+          }),
+        })
+        const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string }
+        // BA3: la IA no responde (los dos proveedores): la pista simplemente no aparece, sin error ni botón.
+        if (body.motivo === 'ia_no_disponible') return poner({ tipo: 'oculta' })
+        if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
+        // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
+        if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
+        if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
+        if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
+        // 401 y 403: «no te toca», insistir no cambia nada.
+        if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })
+        // AS8: «no hay pistas» sólo si el servidor lo dice (diagnóstico o sin la 063); otro 403 muestra lo que mande.
+        if (res.status === 403) return poner({ tipo: 'aviso', texto: body.motivo === 'sin_pistas' ? PISTA.sinPistasEnTareas : body.error || PISTA.error, reintentable: false })
+        poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
+      } catch {
+        poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
+      }
+    })
   }
 
   return (
     <div className="flex flex-col gap-2" data-pista={estado.tipo}>
       {(estado.tipo === 'quieto' || estado.tipo === 'pidiendo' || (estado.tipo === 'aviso' && estado.reintentable)) && (
         <>
-          <Boton variante="secundario" className="self-start" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
+          <Boton variante="secundario" className="self-start" onClick={pedir} disabled={estado.tipo === 'pidiendo' || ocupado}>
             <Lightbulb className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {estado.tipo === 'pidiendo' ? PISTA.pensando : estado.tipo === 'aviso' ? PISTA.probarDeNuevo : PISTA.pedir}
           </Boton>

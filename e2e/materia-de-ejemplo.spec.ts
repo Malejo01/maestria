@@ -81,7 +81,7 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await expect(aviso).toContainText('Antropología Cultural (ejemplo)')
   await page.screenshot({ path: `docs/capturas/ronda-v/v2/aviso-${info.project.name}.png` })
   await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
-  await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
   await expect(aviso).toHaveCount(0, { timeout: 30_000 })
 
   const [quedan] = (await sql`

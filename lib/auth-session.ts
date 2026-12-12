@@ -33,11 +33,6 @@ export function isDocente(role: string | null | undefined): boolean {
   return role === 'DOCENTE'
 }
 
-/** Returns true if the session role is ALUMNO. */
-export function isAlumno(role: string | null | undefined): boolean {
-  return role === 'ALUMNO'
-}
-
 /**
  * Whoever is making the request: a signed-in Google user or a guest student
  * who joined an aula by code. Both map to a row in `users`, so callers can

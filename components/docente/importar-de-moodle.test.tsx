@@ -129,3 +129,20 @@ describe('ImportarDeMoodle · LS273b · el tope de preguntas por tarea', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Un cuestionario lleva hasta 100 preguntas.')
   })
 })
+
+describe('ImportarDeMoodle · LS452 · Enter en el título de la tarea guarda', () => {
+  it('con la materia elegida, Enter en el título manda la tarea una sola vez; sin materia no manda nada', async () => {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    const titulo = (await screen.findByLabelText(T.tituloDelCuestionario)) as HTMLInputElement
+    const llamadas = () => (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls.filter(([u]) => u === '/api/teacher/quizzes').length
+    // Sin materia: Enter no hace nada.
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    expect(llamadas()).toBe(0)
+    fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: '8' } })
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(llamadas()).toBe(1))
+  })
+})

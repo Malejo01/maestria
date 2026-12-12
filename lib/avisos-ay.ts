@@ -15,6 +15,7 @@ import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
 import { diasHasta } from '@/lib/preparacion'
 import { AVISOS_SEGUIMIENTO as T } from '@/lib/textos'
+import { diaDeSemanaLargoDeDiaAR } from '@/lib/fecha-ar'
 
 const MS_HORA = 60 * 60 * 1000
 const MS_DIA = 24 * MS_HORA
@@ -108,7 +109,7 @@ export function avisoDeExamenQueCorresponde(dias: number): 7 | 2 | null {
 export function cuandoRinde(fecha: string, dias: number): string {
   if (dias <= 0) return T.examen.cuando.hoy
   if (dias === 1) return T.examen.cuando.manana
-  const dia = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(`${fecha}T12:00:00-03:00`))
+  const dia = diaDeSemanaLargoDeDiaAR(fecha)
   const [, mes, d] = fecha.split('-')
   return T.examen.cuando.elDia(dias >= DIAS_DEL_PRIMER_AVISO ? `${dia} ${Number(d)}/${Number(mes)}` : dia)
 }

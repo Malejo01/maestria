@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
@@ -123,6 +124,7 @@ export function FichaPedagogica({
             }}
             maxLength={LARGO.nombre}
             autoComplete="off"
+            autoCapitalize="words"
             required
             aria-invalid={estado === 'sin_nombre'}
             aria-describedby={estado === 'sin_nombre' ? `${id}-nombre-ayuda ${id}-estado` : `${id}-nombre-ayuda`}
@@ -216,7 +218,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-evalua`} className={ETIQUETA}>
             {T.campos.comoEvalua.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-evalua`}
             value={ficha.comoEvalua}
             onChange={(evento) => cambiar('comoEvalua', evento.target.value)}
@@ -224,6 +226,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.comoEvalua ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -240,7 +243,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-obs`} className="sr-only">
             {T.campos.observaciones.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-obs`}
             value={ficha.observaciones}
             onChange={(evento) => cambiar('observaciones', evento.target.value)}
@@ -248,6 +251,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.observaciones ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -259,6 +263,7 @@ export function FichaPedagogica({
         <p
           id={`${id}-estado`}
           role="status"
+          data-estado-del-guardado
           className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >
           {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}

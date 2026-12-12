@@ -2,12 +2,15 @@
 
 import { Suspense, useEffect, useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { recuperarFoco } from '@/lib/foco-al-navegar'
+import { instalarRescateDeFoco, recuperarFoco } from '@/lib/foco-al-navegar'
 
 function Interno() {
   const pathname = usePathname()
   const busqueda = useSearchParams().toString()
   const primera = useRef(true)
+
+  // LS444 · Una vez por pantalla montada: si lo que tenía el foco se quita (borrar un ítem), el foco no queda en <body>.
+  useEffect(() => instalarRescateDeFoco(window), [])
 
   useEffect(() => {
     if (primera.current) {
