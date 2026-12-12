@@ -713,7 +713,6 @@ export const FICHA_ALUMNO = {
   queCargamos: 'la ficha',
   /** AR0 · El formulario de la ficha, plegado debajo de lo que más se mira. */
   completarLaFicha: 'Completar la ficha',
-  noEsTuAlumno: 'Ese alumno no está en tus grupos.',
   sinCuenta: 'Entra con su nombre, sin cuenta',
   /** LS170 · La fecha cuenta cualquier intento (tarea o práctica): se llama «actividad», para no contradecir «Sin práctica todavía». */
   ultimaPractica: (cuando: string) => `Última actividad: ${cuando}`,
@@ -2896,6 +2895,8 @@ export const SEPARAR_EN_TEMAS = {
 
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
+  /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
+  queCargamos: 'la materia',
   entrada: 'Me preparo solo para un examen',
   /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
   tengoCodigo: 'Tengo un código de mi profe',

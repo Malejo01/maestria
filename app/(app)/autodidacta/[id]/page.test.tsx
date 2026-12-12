@@ -22,6 +22,7 @@ vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: ({ materiaId, mo
 
 import MateriaAutodidactaPage from './page'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
+import { AUTODIDACTA as T, CARGA_FALLIDA, NO_ENCONTRADA } from '@/lib/textos'
 
 const materia = (nivel: string) => ({
   id: 57,
@@ -473,5 +474,27 @@ describe('/autodidacta/[id] · LS15: «Qué cambió con tu práctica» sobrevive
     expect(await screen.findByText('Qué cambió con tu práctica')).toBeTruthy()
     // La foto se lee una sola vez: ya no queda para la próxima visita.
     expect(window.sessionStorage.getItem('maestria-autodidacta-foto-57')).toBeNull()
+  })
+})
+
+describe('LS458 · la materia que no existe, no es tuya o no cargó', () => {
+  it('404 (no existe o es de otra persona): la 404 de siempre con «Ir al inicio», sin «Reintentar» ni el texto del servidor', async () => {
+    pedirJson.mockResolvedValue({ error: 'No encontramos esa materia.', noEncontrado: true })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('heading', { name: NO_ENCONTRADA.titulo })).toBeTruthy()
+    expect(screen.getByText(NO_ENCONTRADA.detalle)).toBeTruthy()
+    expect((screen.getByRole('link', { name: NO_ENCONTRADA.irAlInicio }) as HTMLAnchorElement).getAttribute('href')).toBe('/autodidacta')
+    expect(screen.queryByRole('button', { name: CARGA_FALLIDA.reintentar })).toBeNull()
+    expect(screen.queryByText('No encontramos esa materia.')).toBeNull()
+  })
+
+  it('un fallo de lectura no es «no existe»: dice que no cargó y «Reintentar» vuelve a pedirla', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'HTTP 500' }).mockResolvedValue({ data: materia('Superior') })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(CARGA_FALLIDA.titulo(T.queCargamos))).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: NO_ENCONTRADA.titulo })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: CARGA_FALLIDA.reintentar }))
+    expect(await screen.findByText('Didáctica de la Matemática')).toBeTruthy()
+    expect(screen.queryByText(CARGA_FALLIDA.titulo(T.queCargamos))).toBeNull()
   })
 })

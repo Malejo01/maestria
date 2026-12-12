@@ -14,6 +14,8 @@ import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
+import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
@@ -48,6 +50,8 @@ export default function MateriaAutodidactaPage() {
   const [usoElInicial, setUsoElInicial] = useState(inicial != null)
   // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
+  // LS458: la materia no existe o es de otra persona (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
+  const [noEncontrada, setNoEncontrada] = useState(false)
   const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
   // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
   const [espera, setEspera] = useState<string | null>(null)
@@ -95,8 +99,12 @@ export default function MateriaAutodidactaPage() {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
-      if ('error' in res) setErrorDeCarga(res.error)
-      else {
+      if ('error' in res) {
+        if (res.noEncontrado) setNoEncontrada(true)
+        else setErrorDeCarga(res.error)
+      } else {
+        setErrorDeCarga(null)
+        setNoEncontrada(false)
         setMateria(res.data)
         const antes = leerFoto(window.sessionStorage, res.data.id)
         // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
@@ -138,7 +146,12 @@ export default function MateriaAutodidactaPage() {
     document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
-  if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
+  if (noEncontrada) return <PaginaNoEncontrada inicio="/autodidacta" />
+  // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
+  if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
+    setErrorDeCarga(null)
+    setVersion((v) => v + 1)
+  }} />
   if (!materia) return <Cargando />
 
   if (trabajo)

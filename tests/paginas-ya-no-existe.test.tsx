@@ -103,6 +103,7 @@ describe('LS354 · ids de texto basura: 404 y no un error de decodificación', (
   })
 
   it('/teacher/alumnos/<id> con un id escapado bien (un id de Google) se lee ya decodificado', async () => {
+    m.leerFichaInicial.mockResolvedValue({ ficha: {} })
     await FichaAlumnoPage(con('userId', 'google%7C123'))
     expect(m.leerFichaInicial).toHaveBeenCalledWith({ id: 'd1', email: 'd@ejemplo.test' }, 'google|123')
   })

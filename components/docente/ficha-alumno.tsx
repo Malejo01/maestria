@@ -11,6 +11,7 @@ import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-prog
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
@@ -71,6 +72,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
   const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
+  // LS458: un alumno que no existe o que no es de esta docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar» ni «no es tu alumno».
+  const [noEncontrado, setNoEncontrado] = useState(false)
   const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
   const [origen, setOrigen] = useState('')
   // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
@@ -91,7 +94,12 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
     try {
       const res = await fetch(`/api/teacher/alumnos/${encodeURIComponent(userId)}`)
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || ERRORES.leerFicha)
+      if (res.status === 404) {
+        setNoEncontrado(true)
+        return
+      }
+      if (!res.ok) throw new Error(data?.error || ERRORES.leerFicha)
+      setNoEncontrado(false)
       setFicha(data.ficha)
       setPreparacion({ hayLa051: Boolean(data.hayLa051), grupos: Array.isArray(data.grupos) ? data.grupos : [] })
       setAhora(new Date())
@@ -165,6 +173,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
     />
   )
 
+  if (noEncontrado && !ficha) return <PaginaNoEncontrada inicio="/teacher" />
   if (error && !ficha) {
     return (
       <div className="flex flex-col gap-3">
