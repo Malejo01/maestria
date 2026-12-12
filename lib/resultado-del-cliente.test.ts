@@ -4,6 +4,19 @@ import { resultadoDelClienteValido } from './resultado-del-cliente'
 const bueno = { subject: 'Matemática', mode: 'practico', topics: [{ id: 't1', name: 'Fracciones' }], totalQuestions: 5, correctAnswers: 3, ungradedAnswers: 0, score: 6, answers: [{ questionId: 'q1' }] }
 const libre = { conTarea: false }
 
+describe('LS365b · topes holgados: un falso 400 pierde el resultado', () => {
+  it('acepta 200 temas (generate-quiz admite hasta 200) y nombres de 1000 caracteres, también en una tarea', () => {
+    const temas = Array.from({ length: 200 }, (_, i) => ({ id: String(i), name: `Tema ${i} `.padEnd(900, 'x') }))
+    const base = { subject: 'Historia', mode: 'mixto', topics: temas, totalQuestions: 10, correctAnswers: 5, score: 5, answers: [] }
+    expect(resultadoDelClienteValido(base, { conTarea: false })).toBe(true)
+    expect(resultadoDelClienteValido(base, { conTarea: true })).toBe(true)
+  })
+  it('sigue frenando lo enorme', () => {
+    const temas = Array.from({ length: 1001 }, (_, i) => String(i))
+    expect(resultadoDelClienteValido({ topics: temas, answers: [] }, { conTarea: true })).toBe(false)
+  })
+})
+
 describe('LS365 · resultadoDelClienteValido', () => {
   it('un resultado normal pasa, en práctica libre y en tarea', () => {
     expect(resultadoDelClienteValido(bueno, libre)).toBe(true)
@@ -23,7 +36,7 @@ describe('LS365 · resultadoDelClienteValido', () => {
   })
 
   it('los textos son cortos y del tipo que van', () => {
-    for (const malo of [{ subject: 'x'.repeat(301) }, { subject: { a: 1 } }, { subject: 5 }, { mode: 'x'.repeat(51) }, { mode: ['a'] }, { topics: 'x'.repeat(301) }, { topics: [{ name: 'x'.repeat(301) }] }, { topics: [5] }, { topics: [null] }, { topics: Array.from({ length: 101 }, () => 'a') }, { topics: [{ name: { a: 1 } }] }]) {
+    for (const malo of [{ subject: 'x'.repeat(1001) }, { subject: { a: 1 } }, { subject: 5 }, { mode: 'x'.repeat(51) }, { mode: ['a'] }, { topics: 'x'.repeat(1001) }, { topics: [{ name: 'x'.repeat(1001) }] }, { topics: [5] }, { topics: [null] }, { topics: Array.from({ length: 1001 }, () => 'a') }, { topics: [{ name: { a: 1 } }] }]) {
       expect(resultadoDelClienteValido({ ...bueno, ...malo } as never, libre), JSON.stringify(malo).slice(0, 60)).toBe(false)
     }
   })
