@@ -112,7 +112,7 @@ export function QuienFalta({
             </>
           )}
           {faltan && (
-            <ul
+            <ul role="list"
               className={cn('nota grid gap-x-6 gap-y-1 text-texto', todos.length > 6 && 'grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]')}
               data-quien-falta-lista
             >

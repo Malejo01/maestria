@@ -468,7 +468,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul role="list" className="flex flex-col gap-3">
               {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
@@ -528,7 +528,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               </p>
             )}
           </div>
-          <ul className="flex flex-col gap-3">
+          <ul role="list" className="flex flex-col gap-3">
             {classrooms.map((classroom) => {
               const abierto = activeId === classroom.id
               const temas = (classroom.unidadesDePractica ?? classroom.units ?? []).flatMap((u) => u.topics)

@@ -94,7 +94,7 @@ export function SubirProgramas() {
         {mensaje}
       </div>
       {fallos.length > 0 && (
-        <ul className="cuerpo-s space-y-1 text-flojo" aria-label={T.subir.titulo}>
+        <ul role="list" className="cuerpo-s space-y-1 text-flojo" aria-label={T.subir.titulo}>
           {fallos.map((f) => (
             <li key={f}>{f}</li>
           ))}

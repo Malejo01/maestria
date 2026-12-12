@@ -117,7 +117,7 @@ export default function AutodidactaPage() {
                 }
               />
             ) : (
-              <ul className="space-y-2">
+              <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
                     <Link
@@ -177,7 +177,7 @@ function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: s
         {T.archivadas.titulo}
       </h2>
       <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {materias.map((m) => (
           <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
             <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>

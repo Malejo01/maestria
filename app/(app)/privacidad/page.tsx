@@ -47,7 +47,7 @@ export default function PrivacidadPage() {
           electrónico</strong>— más el <strong>nivel educativo y el grado o año</strong> que la persona declara al
           configurar su perfil, que usamos para adecuar el vocabulario y la dificultad del material generado.
         </p>
-        <ul>
+        <ul role="list">
           <li>
             <strong>Advertencia sobre menores de edad:</strong> esta vía implica entregar una dirección de correo
             electrónico, que es un dato personal identificante. Si la persona que se registra es menor de edad,
@@ -71,7 +71,7 @@ export default function PrivacidadPage() {
           Los alumnos acceden a las aulas creadas por sus docentes mediante un código, operando como &quot;Invitados&quot;,
           <strong> sin crear ninguna cuenta</strong>.
         </p>
-        <ul>
+        <ul role="list">
           <li><strong>Datos recolectados:</strong> Nombre de pila o seudónimo proporcionado por el alumno, respuestas a los cuestionarios, interacciones con nuestra Inteligencia Artificial (dudas, consultas pedagógicas) y métricas de desempeño.</li>
           <li><strong>Datos excluidos:</strong> No solicitamos correo electrónico, teléfono ni información personal sensible.</li>
           <li><strong>Mecanismo técnico:</strong> La sesión del invitado se sostiene mediante una cookie en el navegador del usuario que contiene un identificador interno <em>firmado criptográficamente</em> (HMAC-SHA256). La firma impide que el identificador sea alterado o falsificado por terceros; no es un mecanismo de cifrado, y la cookie no contiene el nombre del alumno ni ningún otro dato personal. La actividad queda asociada únicamente a ese identificador, al alias elegido y al código del aula.</li>
@@ -131,7 +131,7 @@ export default function PrivacidadPage() {
           a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto (art. 14, inc. 3 de la Ley Nº 25.326).
           Asimismo, tiene derecho a solicitar la rectificación, actualización o supresión de sus datos.
         </p>
-        <ul>
+        <ul role="list">
           <li><strong>Docentes y Alumnos con cuenta propia:</strong> Pueden ejercer sus derechos escribiendo desde la casilla de correo asociada a su cuenta, lo que nos permite verificar su identidad.</li>
           <li><strong>Representantes legales de un menor con cuenta propia:</strong> Pueden solicitar el acceso, la rectificación o la supresión de los datos de su representado por el mismo canal, indicando la casilla de correo con la que se creó la cuenta.</li>
           <li><strong>Alumnos Invitados:</strong> Al no poseer un correo electrónico vinculado en nuestra base de datos que permita verificar de forma unívoca su identidad remotamente, el ejercicio de supresión de datos se realiza a través de su Docente administrador del aula, o bien mediante la eliminación de los datos locales del navegador (cookies).</li>

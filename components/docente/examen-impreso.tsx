@@ -25,7 +25,7 @@ export function Pregunta({ p }: { p: PreguntaDelExamen }) {
         {papel.forma === 'opciones' && (
           <>
             {papel.varias && <p className="nota mb-2 text-texto-suave">{T.variasCorrectas}</p>}
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {papel.opciones.map((o, i) => (
                 <li key={i} className="flex gap-2">
                   <span aria-hidden="true" className={`mt-0.5 inline-block size-4 shrink-0 border border-texto ${papel.varias ? 'rounded-none' : 'rounded-full'}`} />
@@ -41,7 +41,7 @@ export function Pregunta({ p }: { p: PreguntaDelExamen }) {
           <>
             <p className="nota mb-2 text-texto-suave">{T.unir}</p>
             <div className="grid grid-cols-2 gap-6">
-              <ol className="flex flex-col gap-2">
+              <ol role="list" className="flex flex-col gap-2">
                 {papel.izquierda.map((l, i) => (
                   <li key={i} className="flex items-baseline gap-2">
                     <span className="font-semibold">{i + 1}.</span>
@@ -50,7 +50,7 @@ export function Pregunta({ p }: { p: PreguntaDelExamen }) {
                   </li>
                 ))}
               </ol>
-              <ul className="flex flex-col gap-2">
+              <ul role="list" className="flex flex-col gap-2">
                 {papel.derecha.map((d, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="font-semibold">{LETRAS[i]}.</span>
@@ -64,7 +64,7 @@ export function Pregunta({ p }: { p: PreguntaDelExamen }) {
         {papel.forma === 'ordenar' && (
           <>
             <p className="nota mb-2 text-texto-suave">{T.ordenar}</p>
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {papel.pasos.map((paso, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <span aria-hidden="true" className="inline-block size-6 shrink-0 border border-texto" />
@@ -147,7 +147,7 @@ export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; mate
               <span className="border-b border-borde-fuerte">&nbsp;</span>
             </div>
           </header>
-          <ol className="mt-4 flex flex-col">
+          <ol role="list" className="mt-4 flex flex-col">
             {preguntas.map((p) => (
               <Pregunta key={p.numero} p={p} />
             ))}
@@ -164,7 +164,7 @@ export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; mate
           {temas.map(({ tema, preguntas }) => (
             <section key={tema}>
               <h3 className="cuerpo font-bold">{T.tema(tema)}</h3>
-              <ol className="mt-2 flex flex-col">
+              <ol role="list" className="mt-2 flex flex-col">
                 {preguntas.map((p) => (
                   <li key={p.numero} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-1.5 last:border-b-0">
                     <span className="font-bold">{p.numero}.</span>

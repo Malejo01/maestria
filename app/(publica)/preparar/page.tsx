@@ -34,7 +34,7 @@ export default async function PrepararPage({ searchParams }: { searchParams: Pro
         <Logo className="mx-auto" />
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
       </header>
-      <ul className="cuerpo space-y-2 text-texto">
+      <ul role="list" className="cuerpo space-y-2 text-texto">
         {T.lineas.map((linea) => (
           <li key={linea}>{linea}</li>
         ))}

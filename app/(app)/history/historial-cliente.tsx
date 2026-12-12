@@ -605,7 +605,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                     <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center text-texto-suave">{MI_PROGRESO.sinCoincidencias}</p>
                   )
                 ) : (
-                  <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
+                  <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                     {filteredAttempts.slice(0, cuantosIntentos).map((attempt) => (
                       <IntentoDelHistorial
                         key={attempt.id}

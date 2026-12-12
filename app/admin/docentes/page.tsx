@@ -37,7 +37,7 @@ export default async function DocentesAdminPage() {
       {docentes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+        <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {docentes.map((d) => (
             <li key={d.id} className="border-b border-borde last:border-b-0">
               <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="block px-4 py-3 hover:bg-superficie-suave">

@@ -523,7 +523,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         </p>
       )}
 
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {questions.map((q, index) => {
           const origen = origenDe(q)
           const enEdicion = editando === index
@@ -791,7 +791,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </DialogHeader>
 
           {conflicto && conflicto.assignments.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
+            <ul role="list" className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
                   <span title={a.classroomName} className="min-w-0 break-words">{a.classroomName}</span>
@@ -885,7 +885,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       {question.grafico && <GraficoFuncion grafico={question.grafico} alto={180} />}
 
       {question.type === 'multiple_choice' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.options.map((opcion, i) => (
             <li
               key={i}
@@ -906,7 +906,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'multiple_response' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.options.map((opcion, i) => (
             <li
               key={i}
@@ -922,7 +922,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'matching' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.pairs.map((par, i) => (
             <li key={i} className="flex flex-wrap items-start gap-2 rounded-md bg-logrado/10 px-2 py-1">
               <LaTeXRenderer content={par.left} />

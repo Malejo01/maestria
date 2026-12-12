@@ -99,7 +99,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
         <p className="cuerpo-s text-texto-suave">{idsFiltrados !== null ? F.sinResultados : T.vacio}</p>
       ) : (
         <>
-          <ol className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <ol role="list" className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             {PASOS.map((p) => (
               <li key={p} className="flex items-center gap-3">
                 <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
@@ -116,7 +116,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {trabados.length === 0 ? (
               <p className="cuerpo-s px-4 py-3 text-texto-suave">{T.sinTrabados}</p>
             ) : (
-              <ul>{trabados.map((d) => <Fila key={d.id} d={d} />)}</ul>
+              <ul role="list">{trabados.map((d) => <Fila key={d.id} d={d} />)}</ul>
             )}
           </section>
 
@@ -128,6 +128,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             ) : (
               <Desplazable etiqueta={ORIGEN.porCanal}>
                 <table className="w-full min-w-[32rem] text-left">
+                  <caption className="sr-only">{ORIGEN.porCanal}</caption>
                   <thead>
                     <tr className="nota text-texto-suave">
                       <th scope="col" className="py-2 pr-3 font-semibold">{ORIGEN.columnas.canal}</th>
@@ -163,7 +164,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
           {resto.length > 0 && (
             <section className="rounded-lg border border-borde bg-superficie-tarjeta">
               <h2 className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.resto}</h2>
-              <ul>{resto.map((d) => <Fila key={d.id} d={d} />)}</ul>
+              <ul role="list">{resto.map((d) => <Fila key={d.id} d={d} />)}</ul>
             </section>
           )}
         </>
@@ -314,6 +315,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
       <p className="nota text-texto-suave">{T.detalle}</p>
       <Desplazable etiqueta={T.titulo}>
         <table className="w-full min-w-[32rem] text-left">
+          <caption className="sr-only">{T.titulo}</caption>
           <thead>
             <tr className="nota text-texto-suave">
               <th scope="col" className="py-2 pr-3 font-semibold">{T.columnas.anuncio}</th>

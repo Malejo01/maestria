@@ -452,6 +452,7 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
           escapaba del scroll y ensanchaba la página entera a 390 px. */}
       <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
         <table className="cuerpo-s w-full border-collapse text-left sm:min-w-[560px]">
+          <caption className="sr-only">{T.planilla.regionAria}</caption>
           <thead>
             <tr className="border-b border-borde">
               {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
@@ -597,7 +598,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
           {verSinDatos ? T.temas.ocultarSinDatos(sinDatos.length) : T.temas.verSinDatos(sinDatos.length)}
         </button>
         {verSinDatos && (
-          <ul id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
+          <ul role="list" id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
             {sinDatos.map((tema) => (
               <FilaDeTema key={tema.tema} tema={tema} />
             ))}
@@ -606,7 +607,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
       </>
     )}
     {conDatos.length > 0 && (
-      <ul id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
+      <ul role="list" id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
         {conDatos.map((tema) => (
           <FilaDeTema key={tema.tema} tema={tema} />
         ))}

@@ -36,7 +36,7 @@ export function MatchingInput({
   return (
     <div className="space-y-3">
       <p className="cuerpo-s font-semibold text-texto-suave">{T.emparejamiento.consigna}</p>
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {question.pairs.map((par, i) => {
           const elegida = selected[i] ?? null
           const bien = submitted && normal(elegida) === normal(par.right)

@@ -191,7 +191,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
           </h2>
           <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
 
-          <ol className="mt-4 space-y-3">
+          <ol role="list" className="mt-4 space-y-3">
             {PASOS.map((paso, i) => {
               const hecho = estado.hechos[paso]
               const actual = paso === estado.siguiente

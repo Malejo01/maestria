@@ -236,7 +236,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
       {!datos ? null : (
         <>
           {empezaron.length > 0 && (
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {empezaron.map((fila, i) => (
                 <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} primera={i === 0} />
               ))}

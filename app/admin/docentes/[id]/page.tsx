@@ -59,7 +59,7 @@ export default async function DocenteAdminPage({ params }: { params: Promise<{ i
         {materias.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>
         ) : (
-          <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {materias.map((m) => (
               <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-borde px-4 py-3 last:border-b-0">
                 <p className="cuerpo-s font-semibold text-texto">
@@ -82,7 +82,7 @@ export default async function DocenteAdminPage({ params }: { params: Promise<{ i
         {grupos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.sinGrupos}</p>
         ) : (
-          <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {grupos.map((g) => (
               <li key={g.id} className="border-b border-borde px-4 py-3 last:border-b-0">
                 <p className="cuerpo-s font-semibold text-texto">

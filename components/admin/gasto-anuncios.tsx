@@ -145,6 +145,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       ) : (
         <Desplazable etiqueta={L.titulo}>
           <table className="w-full min-w-[40rem] text-left">
+            <caption className="sr-only">{L.titulo}</caption>
             <thead>
               <tr className="nota text-texto-suave">
                 <th scope="col" className="py-2 pr-3 font-semibold">{L.columnas.semana}</th>
