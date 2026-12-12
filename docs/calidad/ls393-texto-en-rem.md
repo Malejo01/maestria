@@ -23,3 +23,23 @@ Ninguno tiene equivalente exacto en las clases del sistema: `.cuerpo`, `.nota`, 
 - Siguen en px las clases tipográficas de `app/tokens.css` (`.titulo-xl` 30, `.titulo-l` 25, `.titulo-m` 20, `.cuerpo-l` 16, `.cuerpo` 15, `.cuerpo-s` 14, `.nota` 12,5, `.etiqueta` 11) y sus interlineados. Pasarlas a rem es un cambio del generador (`tokens.json`), que no se tocó.
 - Quedan también `leading-[14px]`, `leading-5` fijos junto a algunos de estos tamaños: con el texto muy agrandado el interlineado fijo de 14 px podría apretar; no se tocó.
 - Sin migraciones ni variables.
+
+## LS397 · Interlineados fijos
+
+Los `leading-[Npx]` no crecen con el texto: con el tamaño de letra agrandado, 14 px de interlineado sobre una letra de 17 px se pisan los renglones. Se pasaron a proporción sin unidad, que da lo mismo a zoom normal (alto = proporción × tamaño).
+
+| Antes | Ahora | Tamaño al que acompaña | Dónde |
+|---|---|---|---|
+| `leading-[14px]` | `leading-[1.2727]` | 11 px (`text-[0.6875rem]`) | barra inferior del caparazón, `chip-tema` |
+| `leading-[21px]` | `leading-[1.5]` | 14 px (`cuerpo-s`) | cuerpo de `explicacion-markdown` |
+| `leading-[19px]` | `leading-[1.357]` | 14 px (`cuerpo-s`) | encabezados de `explicacion-markdown` (2 usos) |
+| `leading-[21px]` | `leading-[1.4]` | 15 px (`cuerpo`) | encabezado de nivel 1–2 de `explicacion-markdown` |
+
+6 reemplazos en 3 archivos. La guardia `tests/texto-en-rem.test.ts` ahora también rechaza `leading-[Npx]` (con variantes); estaba en rojo con 6 hallazgos y quedó en verde. Los `leading-5`, `leading-tight` y similares ya son relativos o en rem: no se tocaron.
+
+### `h-[Npx]` / `min-h-[Npx]`
+No hay `h-[Npx]` en `app/` ni `components/`. Hay 4 `min-h-[Npx]`: las barras del caparazón (60/68) y del admin (56), el cargador (28) y la tarjeta de materia (170). Son pisos, no alturas fijas: el contenido las agranda si hace falta y no cortan texto, así que quedan. Las alturas fijas de botones con texto se resolvieron en LS384.
+
+### Para Mauro
+Las clases `.cuerpo`, `.nota`, etc. de `tokens.css` traen su interlineado en px (por ejemplo 21 px sobre 14 px). Es el mismo asunto del generador de tokens ya anotado arriba.
+
