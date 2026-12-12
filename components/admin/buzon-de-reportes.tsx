@@ -1,6 +1,6 @@
 'use client'
 
-import { ZONA_AR } from '@/lib/fecha-ar'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -20,7 +20,7 @@ import type { Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA_AR })
+const fecha = (iso: string) => fechaYHoraNumAR(iso)
 
 /** La respuesta correcta de una pregunta guardada, en texto. */
 function correcta(p: Question): string {

@@ -31,6 +31,7 @@ import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useMateriaInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -239,8 +240,8 @@ export default function MateriaAutodidactaPage() {
         {materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
-              ? T.examenFue(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))
-              : `${T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · ${T.faltan(dias)}`}
+              ? T.examenFue(fechaCompletaDeDiaAR(materia.fechaExamen))
+              : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
           </p>
         )}
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-cambiar-de-la-materia>
@@ -310,7 +311,7 @@ export default function MateriaAutodidactaPage() {
       {/* E2: el pase por materia, o lo gratis que queda. */}
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
         {acceso.pase ? (
-          <p className="cuerpo-s text-texto">{T.conPase(new Date(`${acceso.pase}T12:00:00`).toLocaleDateString('es-AR'))}</p>
+          <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
         ) : (
           <>
             <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>

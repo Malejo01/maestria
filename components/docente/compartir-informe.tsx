@@ -12,7 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCortaAR, fechaLargaDeDiaAR, horaAR } from '@/lib/fecha-ar'
 
 interface LinkActivo {
   id: number
@@ -30,9 +30,9 @@ interface ExamenDelInforme {
 
 const fechaLarga = fechaLargaDeDiaAR
 
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
+const hora = (iso: string) => horaAR(iso)
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = (iso: string) => fechaCortaAR(iso)
 
 /**
  * Ronda V · V4 — "Compartir informe" en la ficha: los próximos pasos, el link

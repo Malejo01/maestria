@@ -10,6 +10,7 @@ import { fallanDemasiado, porcentaje, resumenDeGeneraciones } from '@/lib/salud'
 import { ADMIN, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda Y · Y1 — /admin/salud: las generaciones de las últimas 24 h (cuántas
@@ -128,7 +129,7 @@ export default async function SaludPage() {
             ? T.respaldo.noConfigurado(s.respaldo.faltan.join(' y '))
             : s.respaldo.ultimo
               ? T.respaldo.ultimo(
-                  new Date(s.respaldo.ultimo.fecha).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' }),
+                  fechaYHoraNumAR(s.respaldo.ultimo.fecha),
                   `${(s.respaldo.ultimo.bytes / 1024).toLocaleString('es-AR', { maximumFractionDigits: 0 })} KB`,
                   s.respaldo.cantidad,
                 )

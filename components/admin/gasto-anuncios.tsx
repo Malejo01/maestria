@@ -10,6 +10,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 
 const T = EMBUDO_HITOS.gasto
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
@@ -171,7 +172,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                     <td className="py-2 pr-3">{g.campana || <span className="text-texto-suave">{L.sinCampana}</span>}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(g.montoArs)}</td>
                     <td className="py-2 pr-3 break-all">{g.cargadoPor ?? '—'}</td>
-                    <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{new Date(g.cargadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}</time></td>
+                    <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{fechaCortaAR(g.cargadoEl)}</time></td>
                     <td className="py-2 text-right">
                       {confirmando === clave ? (
                         <span className="inline-flex gap-2">

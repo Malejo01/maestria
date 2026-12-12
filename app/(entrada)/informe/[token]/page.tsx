@@ -5,7 +5,7 @@ import { partirTemas } from '@/lib/informe-familia'
 import { leerInformePublico } from '@/lib/informe-familia-server'
 import { INFORME_FAMILIA } from '@/lib/textos'
 import { ImprimirInforme } from './imprimir-informe'
-import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaLargaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda V · V4 — El informe del alumno para él y su familia: sólo lectura,
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 const T = INFORME_FAMILIA.pagina
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = (iso: string) => fechaLargaAR(iso)
 
 const fechaDia = fechaLargaDeDiaAR
 

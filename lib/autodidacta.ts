@@ -9,6 +9,7 @@
 import { AUTODIDACTA } from '@/lib/textos'
 import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
+import { diaDeSemanaCortoDeDiaAR, diaIsoAR } from '@/lib/fecha-ar'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -75,7 +76,7 @@ const MS_POR_DIA = 24 * 60 * 60 * 1000
 
 /** "YYYY-MM-DD" de una fecha en Argentina. */
 export function diaArgentino(fecha: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha)
+  return diaIsoAR(fecha)
 }
 
 /** Días que faltan desde hoy (en Argentina) hasta el examen. 0 = es hoy; negativo = ya pasó. */
@@ -358,9 +359,8 @@ export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string |
 
 /** LS22 · La fecha de una fila del plan en corto y sin cortes: «jue 10/12». */
 export function fechaDeFilaDelPlan(fecha: string): string {
-  const d = new Date(`${fecha}T12:00:00`)
-  const dia = d.toLocaleDateString('es-AR', { weekday: 'short' }).replace(/\.$/, '')
-  return `${dia} ${d.getDate()}/${d.getMonth() + 1}`
+  const [, mes, d] = fecha.split('-')
+  return `${diaDeSemanaCortoDeDiaAR(fecha)} ${Number(d)}/${Number(mes)}`
 }
 
 /**

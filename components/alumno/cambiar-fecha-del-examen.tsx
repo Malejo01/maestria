@@ -8,10 +8,11 @@ import { pedirJson } from '@/lib/pedir-json'
 import type { CorrimientoDelPase } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
-const enTexto = (fecha: string) => new Date(`${fecha}T12:00:00`).toLocaleDateString('es-AR')
+const enTexto = (fecha: string) => fechaCompletaDeDiaAR(fecha)
 
 /** La frase de lo que pasó con el pase (o sólo con la fecha). */
 export function fraseDelCambio(resultado: CorrimientoDelPase, pase: string | null): string {

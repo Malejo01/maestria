@@ -1,6 +1,6 @@
 'use client'
 
-import { ZONA_AR, anioEnAR } from '@/lib/fecha-ar'
+import { anioEnAR, fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaYHoraNumAR } from '@/lib/fecha-ar'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -15,12 +15,12 @@ import type { StudentAssignment } from '@/lib/types'
 function formatDay(value: string): string {
   const fecha = new Date(value)
   const otroAnio = anioEnAR(fecha) !== anioEnAR(new Date())
-  return fecha.toLocaleDateString('es-AR', { ...(otroAnio ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' }), timeZone: ZONA_AR })
+  return otroAnio ? fechaConCeroYAnioAR(fecha) : fechaCortaConCeroAR(fecha)
 }
 
 function formatDate(value: string | null): string {
   if (!value) return ''
-  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA_AR })
+  return fechaYHoraNumAR(value)
 }
 
 /**
