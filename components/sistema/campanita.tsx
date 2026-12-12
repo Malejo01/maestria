@@ -106,7 +106,7 @@ export function Campanita({
             )}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" aria-labelledby={idDelTitulo} className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
+        <PopoverContent align="end" aria-labelledby={idDelTitulo} aria-describedby={undefined} className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
           <div className="flex items-center justify-between gap-2 border-b border-borde px-4 py-2">
             <p id={idDelTitulo} className="cuerpo-s py-1 font-bold text-texto">{AVISOS.titulo}</p>
             {datos?.puedeMarcar && sinLeer > 0 && (
