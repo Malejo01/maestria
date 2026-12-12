@@ -614,7 +614,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             spellCheck={false}
             enterKeyHint="go"
             maxLength={12}
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
+            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
           <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
             {isJoining && <Cargando />}

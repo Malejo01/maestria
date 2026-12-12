@@ -45,7 +45,7 @@ export function ExplicacionMarkdown({ content, tamano = 'normal', nivelBase = 3,
   return (
     <div
       className={`min-w-0 break-words font-[family-name:var(--font-texto)] text-texto ${
-        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[21px]'
+        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[1.5]'
       } ${className}`}
     >
       {bloques.map((bloque, i) => (
@@ -120,7 +120,7 @@ function BloqueMarkdown({ bloque, compacto, primero, nivelBase }: { bloque: Bloq
       // Aire arriba para separar secciones, salvo en lo primero del texto.
       const aire = primero ? '' : compacto ? 'pt-1' : 'pt-2'
       if (bloque.nivel <= 2) {
-        const clases = `${titulo} ${aire} ${compacto ? 'cuerpo-s leading-[19px]' : 'cuerpo leading-[21px]'}`
+        const clases = `${titulo} ${aire} ${compacto ? 'cuerpo-s leading-[1.357]' : 'cuerpo leading-[1.4]'}`
         return nivelBase === 2 ? (
           <h2 className={clases}>
             <EnLinea nodos={bloque.contenido} />
@@ -131,7 +131,7 @@ function BloqueMarkdown({ bloque, compacto, primero, nivelBase }: { bloque: Bloq
           </h3>
         )
       }
-      const clases = `${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[19px]'}`
+      const clases = `${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[1.357]'}`
       return nivelBase === 2 ? (
         <h3 className={clases}>
           <EnLinea nodos={bloque.contenido} />

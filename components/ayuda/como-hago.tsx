@@ -112,7 +112,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
             placeholder={T.placeholder}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-12 min-h-12 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave sm:flex-1"
+            className="h-12 min-h-12 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave sm:flex-1"
           />
           <Boton type="submit" disabled={buscando}>
             {buscando ? <Cargando /> : null}
