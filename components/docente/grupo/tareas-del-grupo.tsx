@@ -3,7 +3,7 @@
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
-import { exportarParaMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -383,7 +383,7 @@ export function TareasDelGrupo({
           }
         }}
         quiz={copia}
-        onExportMoodle={(formato) => copia && exportarParaMoodle(copia, formato)}
+        onExportMoodle={(formato) => copia && void exportarParaMoodleAlPedirlo(copia, formato)}
       />
     </section>
   )
