@@ -6330,3 +6330,9 @@ export const TOPES_DOCENTE_TEXTOS = {
   unidades: (max: number) => `Una materia lleva hasta ${max} unidades.`,
   peso: 'Lo que querés guardar pesa demasiado. Probá con menos contenido.',
 } as const
+
+/** LS450 · Los enlaces que abren otra pestaña lo dicen (lector de pantalla), y a dónde van cuando el texto no alcanza. */
+export const ENLACE_EXTERNO = {
+  aviso: 'se abre en otra pestaña',
+  conDestino: (destino: string) => `${destino}, se abre en otra pestaña`,
+}

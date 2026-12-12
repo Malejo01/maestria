@@ -28,6 +28,7 @@ import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } 
 import type { ResumenDelPlan } from '@/lib/planes'
 import type { UserRole } from '@/lib/types'
 import { fetchCompartido } from '@/lib/pedir-json'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
 
@@ -146,13 +147,13 @@ export function MenuUsuario({
 
           {rol === 'DOCENTE' && !vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
-              <a href="/aulas" target="_blank" rel="noopener noreferrer">
+              <EnlaceExterno href="/aulas" conIcono={false} sinAviso>
                 <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 <span>
                   {CUENTA.verComoAlumno}
                   <span className="nota block text-texto-suave">{CUENTA.verComoAlumnoDetalle}</span>
                 </span>
-              </a>
+              </EnlaceExterno>
             </DropdownMenuItem>
           )}
 

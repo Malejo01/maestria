@@ -7,6 +7,7 @@ import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { REFERIDOS as T } from '@/lib/textos'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 interface DatosDeReferidos {
   activo: boolean
@@ -68,9 +69,9 @@ export function Recomendar() {
           {copiado ? T.copiado : T.copiar}
         </Boton>
         <Boton asChild variante="secundario">
-          <a href={`https://wa.me/?text=${encodeURIComponent(T.mensaje(link))}`} target="_blank" rel="noopener noreferrer">
+          <EnlaceExterno href={`https://wa.me/?text=${encodeURIComponent(T.mensaje(link))}`}>
             {T.compartir}
-          </a>
+          </EnlaceExterno>
         </Boton>
       </div>
       <p className="nota text-texto-suave">{T.resumen(datos.registrados, datos.pagaron, datos.diasGanados)}</p>

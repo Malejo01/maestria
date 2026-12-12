@@ -41,6 +41,7 @@ import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -469,9 +470,9 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
+              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
                 {T.verLink}
-              </a>
+              </EnlaceExterno>
             </Boton>
             <Boton
               variante="icono"

@@ -1,8 +1,6 @@
 import { formatearPesos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
-import { ExternalLink } from 'lucide-react'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
 import { formatearUsd } from '@/lib/gasto-ia'
@@ -11,6 +9,7 @@ import { ADMIN, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 import { fechaYHoraNumAR } from '@/lib/fecha-ar'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
  * Ronda Y · Y1 — /admin/salud: las generaciones de las últimas 24 h (cuántas
@@ -149,17 +148,17 @@ export default async function SaludPage() {
           <ul role="list" className="space-y-2">
             {s.sentry.errores.map((e, i) => (
               <li key={i} className="rounded-lg border border-borde bg-superficie-tarjeta p-3">
-                <a href={e.link} target="_blank" rel="noreferrer" className="cuerpo-s font-semibold text-texto underline-offset-2 hover:underline">
+                <EnlaceExterno href={e.link} conIcono={false} className="cuerpo-s font-semibold text-texto underline-offset-2 hover:underline">
                   {e.titulo}
-                </a>
+                </EnlaceExterno>
                 <p className="nota text-texto-suave">{T.errores.veces(e.veces)}</p>
               </li>
             ))}
           </ul>
         )}
-        <a href={s.sentry.link} target="_blank" rel="noreferrer" className="cuerpo-s inline-flex min-h-11 items-center gap-1 font-semibold text-accion">
-          {T.errores.abrirSentry} <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-        </a>
+        <EnlaceExterno href={s.sentry.link} className="cuerpo-s min-h-11 font-semibold text-accion">
+          {T.errores.abrirSentry}
+        </EnlaceExterno>
       </section>
     </div>
   )

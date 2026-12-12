@@ -8,6 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const T = MENSAJES_WHATSAPP.dialogo
 
@@ -68,9 +69,9 @@ export function ContarComoLeFue({ mensaje, telefono = null, etiqueta, para }: { 
               {copiado === 'si' ? T.copiado : T.copiar}
             </Boton>
             <Boton asChild>
-              <a href={linkDeWhatsAppA(texto, telefono)} target="_blank" rel="noopener noreferrer">
+              <EnlaceExterno href={linkDeWhatsAppA(texto, telefono)}>
                 {T.abrir}
-              </a>
+              </EnlaceExterno>
             </Boton>
             <Boton variante="secundario" onClick={() => setAbierto(false)}>
               {T.cerrar}

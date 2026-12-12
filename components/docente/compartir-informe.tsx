@@ -13,6 +13,7 @@ import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/li
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { fechaCortaAR, fechaLargaDeDiaAR, horaAR } from '@/lib/fecha-ar'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 interface LinkActivo {
   id: number
@@ -192,9 +193,9 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                   {copiado ? T.copiado : T.copiar}
                 </Boton>
                 <Boton asChild variante="secundario">
-                  <a href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} target="_blank" rel="noopener noreferrer" onClick={() => setASalvo(true)}>
+                  <EnlaceExterno href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} onClick={() => setASalvo(true)}>
                     {T.whatsapp}
-                  </a>
+                  </EnlaceExterno>
                 </Boton>
               </div>
               {confirmandoCierre && (
