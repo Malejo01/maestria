@@ -120,7 +120,8 @@ describe('LS455 · teclado del celular', () => {
 
   it('un campo que manda con Enter declara enterKeyHint', () => {
     const conEnter = DE_PANTALLA.filter((c) => c.enter)
-    expect(conEnter.length).toBeGreaterThan(3)
+    // LS452 pasó a <form> varios campos que mandaban con onKeyDown: ahí Enter lo maneja el formulario.
+    expect(conEnter.length).toBeGreaterThan(1)
     const sin = conEnter.filter((c) => !c.a.enterKeyHint).map((c) => c.donde)
     expect(sin, `Enter sin enterKeyHint: ${sin.join(', ')}`).toEqual([])
   })

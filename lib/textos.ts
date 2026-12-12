@@ -638,7 +638,7 @@ export const AGREGAR_ALUMNO = {
     grado: 'Elegí el año.',
     materia: 'Elegí la materia.',
     materiaNombre: 'Escribí el nombre de la materia.',
-    materiaNombreLargo: (max: number) => `El nombre de la materia puede tener hasta ${max} caracteres.`,
+    materiaNombreLargo: (max: number) => `El nombre de la materia puede tener hasta ${contar(max, 'carácter', 'caracteres')}.`,
     preparacionOtro: 'Contanos qué prepara.',
     fecha: 'La fecha no es válida.',
   },
@@ -4982,6 +4982,8 @@ export const AVISOS_DE_EXITO = {
 } as const
 
 export const ERRORES = {
+  /** Título del aviso cuando falla una exportación (LS430: «No pudimos…»). */
+  exportar: 'No pudimos exportar',
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
   generico: ERRORES_GENERICO,
   subirArchivo: 'No pudimos subir el archivo. Probá de nuevo o con otro archivo.',
@@ -6350,8 +6352,8 @@ export const ETIQUETAS_ACCESIBLES = {
 /** LS413: el contador «N de M» bajo un campo con tope (components/sistema/contador-de-caracteres.tsx). */
 export const CONTADOR_DE_CARACTERES = {
   visible: (largo: number, max: number) => `${largo} de ${max}`,
-  cerca: (max: number) => `Te estás acercando al máximo de ${max} caracteres.`,
-  alTope: (max: number) => `Llegaste al máximo de ${max} caracteres.`,
+  cerca: (max: number) => `Te estás acercando al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
+  alTope: (max: number) => `Llegaste al máximo de ${contar(max, 'carácter', 'caracteres')}.`,
 } as const
 
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */

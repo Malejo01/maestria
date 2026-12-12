@@ -495,7 +495,7 @@ export function usePanelDocente() {
       toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
     } catch (error) {
       toast({
-        title: 'No pudimos exportar',
+        title: ERRORES.exportar,
         description: textoDelError(error, ERRORES.generico),
       })
     } finally {
