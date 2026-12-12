@@ -282,13 +282,13 @@ function Tarjeta({ item, temas, marcar, onCambiar, onIncluir }: { item: Item; te
       {b.tipo === 'numeric' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.numero}</span>
-          <input className={CAMPO} inputMode="decimal" aria-required="true" aria-invalid={marcar && item.incluir && preguntaDeBorrador(b, c.pregunta) === null} value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
+          <input className={CAMPO} inputMode="decimal" aria-required={item.incluir} aria-invalid={marcar && item.incluir && preguntaDeBorrador(b, c.pregunta) === null} value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
         </label>
       )}
       {b.tipo === 'short_answer' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.respuesta}</span>
-          <textarea className={CAMPO} rows={2} aria-required="true" aria-invalid={marcar && item.incluir && !b.respuesta.trim()} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
+          <textarea className={CAMPO} rows={2} aria-required={item.incluir} aria-invalid={marcar && item.incluir && !b.respuesta.trim()} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
         </label>
       )}
       <label className="block space-y-1">
