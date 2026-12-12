@@ -7,17 +7,19 @@ accionTexto: Ir a Materias
 ---
 Todo empieza por el programa: las preguntas salen **sólo** de los temas que cargás, así que vale la pena que esté completo.
 
-## Tu arranque
+## Tus primeros pasos
 
-Cuando entrás por primera vez, arriba del panel ves **Tu arranque**: tres pasos para que 2 alumnos practiquen esta semana.
+Cuando entrás por primera vez, arriba del panel ves **Tus primeros pasos**: cinco pasos que se tildan solos a medida que los hacés.
 
-1. **Subí tu programa.** Si preferís que te lo carguemos nosotros, tocá **Pedime que te lo cargue**.
-2. **Revisá y aprobá tu primer cuestionario.** Nada le llega a un alumno sin tu OK.
-3. **Mandáselo a 2 alumnos.** Entran desde el link, con su nombre, sin crear una cuenta.
+1. **Cargá tu temario.**
+2. **Agregá un alumno.**
+3. **Armá y revisá un cuestionario.** Nada le llega a un alumno sin tu OK.
+4. **Mandáselo a un grupo** (o **Mandáselo a tu alumno**, si das clases particulares).
+5. **Mirá cómo le fue a un alumno.**
 
-Si todavía no querés subir nada, en el paso 1 tocá **Probar con una materia de ejemplo**: elegís un área y te armamos una materia con alumnos ficticios para que veas la ficha, el diagnóstico y la planilla. No cuenta para tu plan y la borrás con un botón.
+Cada paso tiene **Mostrame dónde**: te lleva a la pantalla y marca el botón que tenés que tocar. Si cerrás la lista, la volvés a abrir desde el menú de tu cuenta, en **Tus primeros pasos**.
 
-![Tu arranque: tres pasos para que 2 alumnos practiquen esta semana](/ayuda/arranque.png)
+Si todavía no querés subir nada, en el primer paso tocá **Probar con una materia de ejemplo**: elegís un área y te armamos una materia con alumnos ficticios para que veas la ficha, el diagnóstico y la planilla. No cuenta para tu plan y la borrás con **Borrar el ejemplo** (te pide confirmar antes).
 
 ## Cómo se hace
 
