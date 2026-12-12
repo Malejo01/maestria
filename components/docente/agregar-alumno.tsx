@@ -34,6 +34,7 @@ import {
 } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { ErrorDeCampo } from '@/components/docente/error-de-campo'
 
 const L = ONBOARDING_DOCENTE.link
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
@@ -579,15 +580,6 @@ export function AgregarAlumno({
       </DialogContent>
     </Dialog>
     </>
-  )
-}
-
-function ErrorDeCampo({ id, texto }: { id: string; texto?: string }) {
-  if (!texto) return null
-  return (
-    <p id={id} className="nota mt-2 text-flojo" role="alert">
-      {texto}
-    </p>
   )
 }
 

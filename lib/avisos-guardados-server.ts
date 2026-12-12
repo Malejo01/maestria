@@ -5,6 +5,8 @@ import { leerEvidencia } from '@/lib/evidencia-del-muro-server'
 import { cupoGratis } from '@/lib/planes'
 import { captureRouteFailure } from '@/lib/observability'
 import { AVISOS_GUARDADOS as T } from '@/lib/textos'
+import { hoyArgentino } from '@/lib/preparacion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AC1 / AC5 · Los avisos de la campanita que no se deducen de otros datos
@@ -16,7 +18,7 @@ import { AVISOS_GUARDADOS as T } from '@/lib/textos'
  * de esto puede romper el ingreso de un alumno ni la campanita.
  */
 
-const faltaLaTabla = (e: unknown) => ['42P01', '42703'].includes((e as { code?: string })?.code ?? '')
+const faltaLaTabla = (e: unknown) => esFaltaDeMigracion(e)
 const DIAS_A_LA_VISTA = 14
 
 export interface AvisoParaGuardar {
@@ -44,10 +46,8 @@ export async function guardarAviso(a: AvisoParaGuardar): Promise<boolean> {
   }
 }
 
-/** El día de hoy en Argentina, AAAA-MM-DD: la clave de los avisos que van una vez por día. */
-export function diaArgentino(ahora: Date = new Date()): string {
-  return new Date(ahora.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
+/** El día de hoy en Argentina, AAAA-MM-DD: la clave de los avisos que van una vez por día (LS335: es `hoyArgentino`, una sola copia). */
+export const diaArgentino = hoyArgentino
 
 /**
  * AC1 · Un alumno nuevo quiso entrar por el link de un docente particular que

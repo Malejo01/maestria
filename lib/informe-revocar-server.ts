@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * LS328b · Al quitar a un alumno, sus links del informe para la familia (`informes_compartidos`, migración 047) de
@@ -27,7 +28,7 @@ export async function revocarInformesDelQuitado(teacherId: string, userId: strin
     return Array.isArray(filas) ? filas.length : 0
   } catch (error) {
     // Sin la 047 no hay tabla (42P01): no hay nada que revocar.
-    if (['42P01', '42703'].includes((error as { code?: string })?.code ?? '')) return 0
+    if (esFaltaDeMigracion(error)) return 0
     captureRouteFailure(error, { endpoint: 'lib/informe-revocar-server', operation: 'revocarInformesDelQuitado' })
     return 0
   }

@@ -27,6 +27,8 @@ import {
 import { REGLAS_DE_TEMAS, granularizarUnidades } from '@/lib/temas-granulares'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -42,13 +44,6 @@ const continuationSchema = z.object({
 })
 
 type ParsedProgram = z.infer<typeof continuationSchema>
-
-function normalizeLine(line: string): string {
-  return line
-    .replace(/\u00A0/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim()
-}
 
 function extractCurriculumSection(rawText: string): string {
   const lines = rawText.split(/\r?\n/).map(normalizeLine)
@@ -146,10 +141,6 @@ function findAnchorIndex(lines: string[], seeds: string[]): { index: number; sco
   }
 
   return { index: bestIndex, score: bestScore }
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*\d*/i.test(line)
 }
 
 function splitTopicsFromLine(line: string): string[] {
@@ -361,17 +352,6 @@ async function saveGlobalPattern(signature: unknown, confidence: number) {
   }
 }
 
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && rows[0].role === 'DOCENTE'
-}
-
 export async function POST(req: Request) {
   // LS240b: la fila de uso que reservó el guard, para cerrarla en el catch externo si algo salta antes de que se cierre sola.
   let guardAbierto: { fail: () => Promise<void> } | null = null
@@ -383,7 +363,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden usar guiado' }, { status: 403 })
     }

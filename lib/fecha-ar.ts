@@ -29,3 +29,18 @@ export function fechaHoraCortaAR(fecha: Date | string): string {
   const p = Object.fromEntries(FECHA_HORA.formatToParts(fecha_).map((x) => [x.type, x.value]))
   return `${p.day} ${String(p.month).replace('.', '')} · ${p.hour}:${p.minute}`
 }
+
+/** LS335 · «7/12/2026»: día, mes y año en hora de Argentina (las páginas de admin y de reportes tenían cada una la suya). */
+export function fechaCompletaAR(fecha: Date | string): string {
+  return new Date(fecha).toLocaleDateString('es-AR', { timeZone: ZONA_AR })
+}
+
+/** LS335 · «8 de diciembre de 2026», desde un día AAAA-MM-DD (se toma el mediodía para que ninguna zona cambie el día). */
+export function fechaDeDiaAR(ymd: string): string {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_AR })
+}
+
+/** LS335 · «8 de diciembre», desde un día AAAA-MM-DD. */
+export function fechaLargaDeDiaAR(ymd: string): string {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: ZONA_AR })
+}

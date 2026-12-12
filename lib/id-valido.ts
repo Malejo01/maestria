@@ -18,6 +18,15 @@ export function esIdDeLaBase(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= ID_MAXIMO_DE_LA_BASE
 }
 
+/**
+ * LS335 · El id de la base que viene en un segmento de la ruta, o null. A diferencia de `idPositivoDeRuta` no exige
+ * que sean solo dígitos (`Number('1e3')` pasa): es el comportamiento que tenían las copias de cada ruta.
+ */
+export function idDeLaBaseDeRuta(valor: string): number | null {
+  const id = Number(valor)
+  return esIdDeLaBase(id) ? id : null
+}
+
 /** LS298b · Largo máximo de un id de usuario (texto). Los reales miden menos de 40. */
 export const ID_DE_TEXTO_MAXIMO = 200
 

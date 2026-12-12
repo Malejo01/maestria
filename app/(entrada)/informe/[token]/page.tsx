@@ -5,6 +5,7 @@ import { partirTemas } from '@/lib/informe-familia'
 import { leerInformePublico } from '@/lib/informe-familia-server'
 import { INFORME_FAMILIA } from '@/lib/textos'
 import { ImprimirInforme } from './imprimir-informe'
+import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda V · V4 — El informe del alumno para él y su familia: sólo lectura,
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 const T = INFORME_FAMILIA.pagina
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
 
-const fechaDia = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+const fechaDia = fechaLargaDeDiaAR
 
 function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string[]; clase: string; maximo?: number }) {
   const { visibles, resto } = maximo ? partirTemas(temas, maximo) : { visibles: temas, resto: [] as string[] }

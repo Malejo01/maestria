@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
+import { esIdDeLaBase, idDeLaBaseDeRuta, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -24,10 +24,7 @@ const pedidoSchema = z.object({
   excluidos: z.array(z.string().min(1)).max(500).default([]),
 })
 
-function idDelGrupo(valor: string): number | null {
-  const id = Number(valor)
-  return esIdDeLaBase(id) ? id : null
-}
+const idDelGrupo = idDeLaBaseDeRuta
 
 /**
  * GET /api/teacher/grupos/[id]/reparto?diagnosticoId=N

@@ -22,6 +22,11 @@ export function esFaltaDeMigracion(error: unknown): boolean {
   return codigo === '42P01' || codigo === '42703'
 }
 
+/** Falta la tabla (42P01), no la columna. Para las lecturas que solo dependen de la tabla de una migración. */
+export function faltaLaTabla(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === '42P01'
+}
+
 /** Avisa que la válvula `nombre` no pudo preguntar. No lanza nunca. */
 export function avisarFalloDeValvula(nombre: string, error: unknown, ahora: number = Date.now()): void {
   try {

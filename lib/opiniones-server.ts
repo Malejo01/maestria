@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { diasHastaElExamen, examenYaPaso } from '@/lib/autodidacta'
 import { debeMostrarseLaEncuesta, type FilaDeOpinion, type Momento, type OpinionNueva, type Recomendaria } from '@/lib/opiniones'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * BR4 · La base de la encuesta (migración 072).
@@ -8,7 +9,6 @@ import { debeMostrarseLaEncuesta, type FilaDeOpinion, type Momento, type Opinion
  * La válvula: sin la 072 (42P01), `hayEncuestaPendiente` dice false (la tarjeta no aparece),
  * `guardarOpinion` devuelve 'sin_migracion' y `leerOpiniones` también. Nada da 500 por eso.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 /** ¿Es una materia personal activa de este alumno? Ajena o inexistente: false. */
 async function esSuya(userId: string, materiaId: number): Promise<boolean> {

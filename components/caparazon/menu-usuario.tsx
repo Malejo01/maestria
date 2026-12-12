@@ -21,7 +21,8 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MI_CUENTA, MI_INICIO, PRIMEROS_PASOS } from '@/lib/textos'
 import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { Modalidad } from '@/lib/modalidad'
-import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
@@ -236,7 +237,7 @@ export function MenuUsuario({
  * acá no choca con la hidratación.
  */
 function ItemPrimerosPasos() {
-  const [terminada] = useState(() => leerMarcas(almacenLocal()).felicitado)
+  const [terminada] = useState(() => leerMarcas(almacenDelNavegador()).felicitado)
   if (terminada) return null
   return (
     <DropdownMenuItem asChild className={ITEM}>
@@ -244,7 +245,7 @@ function ItemPrimerosPasos() {
         href="/teacher"
         data-menu-primeros-pasos
         onClick={() => {
-          guardarMarcas(almacenLocal(), { cerrado: false })
+          guardarMarcas(almacenDelNavegador(), { cerrado: false })
           window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
         }}
       >

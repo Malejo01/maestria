@@ -13,25 +13,7 @@ import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  if (rows.length === 0) {
-    return false
-  }
-
-  return isTeacherRole(rows[0].role)
-}
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 
 export async function GET(req: Request) {
   const viewer = await getViewer()
@@ -42,7 +24,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ programs: [] })
     }
@@ -135,7 +117,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden crear programas' }, { status: 403 })
     }

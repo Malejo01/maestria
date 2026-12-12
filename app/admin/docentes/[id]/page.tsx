@@ -8,6 +8,7 @@ import { fichaDeDocente } from '@/lib/admin/docentes-server'
 import { CLASE_DEL_PLAN } from '@/lib/admin/portada'
 import { ADMIN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 /**
  * P1 · Un docente: sus materias y sus grupos, sólo lectura. De los alumnos,
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 
 const T = ADMIN.docentes
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : T.nunca)
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : T.nunca)
 
 export default async function DocenteAdminPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getAdminViewer()
