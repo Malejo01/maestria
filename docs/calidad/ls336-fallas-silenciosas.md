@@ -30,3 +30,10 @@ Tests nuevos: `components/weak-points-section.test.tsx` (2), `components/results
 - `docente/grupo/practica-de-invitados.tsx`: si falla la lectura, esconde el interruptor (diseñado como válvula); la docente no ve por qué no está.
 - `admin/*` (`codigos`, `editor-de-programa`): fuera de este ítem (los toca otro equipo).
 - No se tocó ningún cupo, tope ni lógica de servidor.
+
+## LS336b · Los dos casos que quedaban (reintentos)
+
+- `app/(app)/history/historial-cliente.tsx` + `components/alumno/progreso/detalle-del-intento.tsx`: si el detalle de un intento no carga, aviso `role="alert"` con «Reintentar ahora», que lo vuelve a pedir (antes: solo «sin detalles» y `console.error`).
+- `components/docente/grupo/practica-de-invitados.tsx`: si falla la lectura, en vez de esconder el interruptor se muestra el título, el aviso `role="alert"` y «Reintentar ahora». «No disponible» (sin la migración 055) sigue sin dibujar nada: es otra cosa.
+- Texto nuevo para aprobar: `PRACTICA_SIN_CUENTA.docente.noSePudoLeer`: «No pudimos leer si los invitados pueden practicar en este grupo.» (el botón reusa `GUARDADO_DEL_RESULTADO.reintentar`).
+- Tests: uno en `historial-cliente.test.tsx` y uno que reemplaza al viejo «si la lectura falla tampoco dibuja nada» en `practica-de-invitados.test.tsx`.

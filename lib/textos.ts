@@ -4761,6 +4761,8 @@ export const PRACTICA_SIN_CUENTA = {
     activada: 'Los invitados pueden practicar el temario de este grupo.',
     desactivada: 'Los invitados de este grupo sólo hacen las tareas que mandás.',
     errorAlGuardar: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
+    /** LS336b · La lectura de la opción falló: se dice por qué no se ve el interruptor. */
+    noSePudoLeer: 'No pudimos leer si los invitados pueden practicar en este grupo.',
   },
 } as const
 
