@@ -86,8 +86,10 @@ export function filtrarPorTipo<T extends Pick<TeacherQuiz, 'tipo'>>(tareas: T[],
  * A dónde vuelve la revisión de una tarea: sólo a una pantalla del docente.
  * Llega por la URL (`?volver=`), así que cualquiera la puede escribir.
  */
-export function destinoDeVuelta(volver: string | null | undefined): string {
-  if (!volver || !volver.startsWith('/teacher')) return '/teacher'
+export function destinoDeVuelta(crudo: string | string[] | null | undefined): string {
+  // LS360: `?volver=a&volver=b` llega como array (y a mano puede venir cualquier cosa): vale el primero si es texto.
+  const volver = Array.isArray(crudo) ? crudo[0] : crudo
+  if (typeof volver !== 'string' || !volver.startsWith('/teacher')) return '/teacher'
   if (/[\u0000-\u001f\u007f\\]/.test(volver)) return '/teacher'
   return volver
 }

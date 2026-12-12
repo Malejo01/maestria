@@ -52,3 +52,23 @@ describe('LS354 · idDeTextoDeRuta', () => {
     expect(idDeTextoDeRuta('x'.repeat(201))).toBeNull()
   })
 })
+
+describe('LS360 · ids de parámetros de búsqueda', () => {
+  it('idPositivoDeConsulta: el primero si es array, y solo enteros de la base', async () => {
+    const { idPositivoDeConsulta } = await import('./id-valido')
+    expect(idPositivoDeConsulta('12')).toBe(12)
+    expect(idPositivoDeConsulta(['7', 'x'])).toBe(7)
+    for (const malo of ['abc', 'NaN', '-3', '0', '1.5', '1e3', '99999999999', '', undefined, null, 5, ['x']]) expect(idPositivoDeConsulta(malo), String(malo)).toBeNull()
+  })
+
+  it('consultaDeDestino: alumno, grupo o invitación; uno presente pero basura no cae al siguiente', async () => {
+    const { consultaDeDestino } = await import('./id-valido')
+    expect(consultaDeDestino({ alumno: 'google|1' })).toBe('alumno=google%7C1')
+    expect(consultaDeDestino({ invitacion: '4' })).toBe('invitacion=4')
+    expect(consultaDeDestino({ grupo: '3' })).toBeNull()
+    expect(consultaDeDestino({ grupo: '3' }, { conGrupo: true })).toBe('grupo=3')
+    expect(consultaDeDestino({ alumno: 'a\u0000b', invitacion: '4' })).toBeNull()
+    expect(consultaDeDestino({ grupo: 'abc', invitacion: '4' }, { conGrupo: true })).toBeNull()
+    expect(consultaDeDestino({})).toBeNull()
+  })
+})
