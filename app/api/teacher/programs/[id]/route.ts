@@ -132,14 +132,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // nivel/grado/jurisdiccion are only overwritten when the caller sends them,
     // so a partial PATCH from an older client can't wipe them.
     const nivel = body?.nivel === undefined ? parseNivel(existingProgram.nivel) : parseNivel(body.nivel)
-    const jurisdiccionLeida = body?.jurisdiccion === undefined || body.jurisdiccion === null ? null : leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion })
+    // LS404b: la jurisdicción guardada se puede reenviar igual (el asistente la manda siempre), como el nombre.
+    const mismaJurisdiccion = typeof body?.jurisdiccion === 'string' && existingProgram.jurisdiccion != null && body.jurisdiccion.trim() === String(existingProgram.jurisdiccion).trim()
+    const jurisdiccionLeida = body?.jurisdiccion === undefined || body.jurisdiccion === null || mismaJurisdiccion ? null : leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion })
     if (jurisdiccionLeida && !jurisdiccionLeida.ok) {
       return NextResponse.json({ error: mensajeDeCampo(jurisdiccionLeida.motivo, TOPES_DOCENTE.jurisdiccion) }, { status: 400 })
     }
     const jurisdiccion =
       body?.jurisdiccion === undefined
         ? (existingProgram.jurisdiccion as string | null)
-        : jurisdiccionLeida?.valor || null
+        : mismaJurisdiccion
+          ? (existingProgram.jurisdiccion as string | null)
+          : jurisdiccionLeida?.valor || null
     // Re-resolved even when the client didn't send grado: editing a program
     // created before this normalization existed is what repairs its "6".
     const grado = await resolveGradoForNivel(

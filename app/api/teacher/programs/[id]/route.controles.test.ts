@@ -13,6 +13,7 @@ import { PATCH } from './route'
 const unidades = [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema' }] }]
 const perfil = { level: 'Superior', degree: 'Psicología', academicYear: '1º', complexity: 'media', assessmentStyle: 'mixto' }
 let nombreGuardado = 'Psicología'
+let jurisdiccionGuardada = 'Salta'
 const actualizaciones = () => sqlMock.mock.calls.filter(([p]) => (p as TemplateStringsArray).join('?').includes('UPDATE teacher_programs') && (p as TemplateStringsArray).join('?').includes('subject_name ='))
 const params = { params: Promise.resolve({ id: '18' }) }
 const editar = (cuerpo: Record<string, unknown>) => PATCH(new Request('http://x', { method: 'PATCH', body: JSON.stringify(cuerpo) }), params)
@@ -20,10 +21,11 @@ const editar = (cuerpo: Record<string, unknown>) => PATCH(new Request('http://x'
 beforeEach(() => {
   vi.clearAllMocks()
   nombreGuardado = 'Psicología'
+  jurisdiccionGuardada = 'Salta'
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('FROM users')) return [{ role: 'DOCENTE' }]
-    const fila = { id: 18, user_id: 'd1', subject_name: nombreGuardado, icon_name: 'book-open', color_name: 'teal', pedagogy_profile: perfil, units: unidades, nivel: 'Superior', grado: '1º', jurisdiccion: 'Salta', created_from: 'manual' }
+    const fila = { id: 18, user_id: 'd1', subject_name: nombreGuardado, icon_name: 'book-open', color_name: 'teal', pedagogy_profile: perfil, units: unidades, nivel: 'Superior', grado: '1º', jurisdiccion: jurisdiccionGuardada, created_from: 'manual' }
     if (q.includes('FROM teacher_programs') || q.includes('UPDATE teacher_programs')) return [fila]
     return []
   })
@@ -47,5 +49,11 @@ describe('PATCH /api/teacher/programs/[id] · LS404', () => {
     expect((await editar({ subjectName: 'Psicología II' })).status).toBe(200)
     expect((await editar({ jurisdiccion: 'Sal\u0000ta' })).status).toBe(400)
     expect((await editar({ jurisdiccion: 'a'.repeat(200) })).status).toBe(400)
+  })
+  it('LS404b · una jurisdicción vieja con controles o larga puede reenviarse igual (el asistente la manda siempre)', async () => {
+    jurisdiccionGuardada = 'Sal\u0007ta'
+    expect((await editar({ subjectName: 'Psicología II', jurisdiccion: 'Sal\u0007ta' })).status).toBe(200)
+    jurisdiccionGuardada = 'a'.repeat(200)
+    expect((await editar({ jurisdiccion: 'a'.repeat(200) })).status).toBe(200)
   })
 })

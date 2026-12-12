@@ -60,4 +60,13 @@ describe('LS404 · el nombre del grupo no lleva caracteres de control', () => {
     expect((await crear('   ')).status).toBe(400)
     expect((await renombrar('   ')).status).toBe(400)
   })
+  it('LS404b · el nombre guardado (aunque traiga controles o sea largo) se puede reenviar con otro cambio', async () => {
+    const { getOwnedClassroom } = await import('@/lib/classrooms-server')
+    const largo = 'G'.repeat(200)
+    for (const viejo of ['3.º\u0007A', largo]) {
+      vi.mocked(getOwnedClassroom).mockResolvedValueOnce({ id: 5, name: viejo, status: 'open', join_code: 'ABC234', teacher_program_id: 3 } as never)
+      const res = await PATCH(new Request('http://x/api/teacher/classrooms/5', { ...json({ name: viejo, status: 'closed' }), method: 'PATCH' }), { params: Promise.resolve({ id: '5' }) })
+      expect(res.status).toBe(200)
+    }
+  })
 })
