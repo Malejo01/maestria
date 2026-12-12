@@ -29,3 +29,16 @@ Pantallas para imprimir revisadas: la tarea (`/teacher/tareas/[id]/imprimir`, `E
 | `components/ui/toast*` (Toaster, vendored) | No lleva `print:hidden`: un aviso que esté en pantalla justo al imprimir saldría en el papel. Es de corta vida. |
 | Informe de la familia, fecha | Sale solo la vigencia en el pie; si se quiere la fecha de emisión arriba, hay que decidir cuál. |
 | Impresión desde Safari/Firefox | Se revisó la fuente, no se imprimió en cada navegador; `beforeprint`/`afterprint` existen en los tres. |
+
+## LS387 · lo que había quedado dudoso
+
+| Dudoso de LS376 | Qué se hizo |
+|---|---|
+| El `Toaster` (avisos emergentes) salía en papel | `components/ui/toaster.tsx`: el `ToastViewport` lleva `print:hidden`. Se compuso desde el wrapper; `components/ui/toast.tsx` (vendored) no se tocó. |
+| `print:bg-white` en el informe de la familia era un blanco de Tailwind, no un token | `app/(entrada)/informe/[token]/page.tsx`: las tres apariciones pasan a `print:bg-superficie-tarjeta` (el blanco del modo claro; `ImpresionEnClaro` fuerza ese modo al imprimir). |
+| Otros flotantes | Revisados `fixed` y `sticky`. Ya ocultos: botón «¿Algo no anduvo?» y aviso de cookies. Agregado `print:hidden` a: barra superior y barra inferior del celular (`components/caparazon/caparazon.tsx`), fondo y caja de `Dialog` y `AlertDialog` (`components/ui/dialog.tsx`, `alert-dialog.tsx`: un diálogo abierto tapaba la hoja con su fondo oscuro) y la barra de resumen de `diagnostico-impreso.tsx` (pantalla de carga). |
+| Sin cambio | Avisos en línea (sesión vencida, instalar la app, aviso urgente) no flotan: son parte del flujo y quedan donde estén. El cuestionario a pantalla completa (`quiz-overlay`) y el recorrido guiado no se tocaron: no son hojas imprimibles. |
+
+Guardia: `tests/impresion.test.ts` suma tres pruebas: el informe de la familia sin `print:bg-*` literal, los flotantes con `print:hidden` (toaster, barras del caparazón, feedback, cookies, diálogos, sticky de carga) y que todo `fixed` de los componentes globales montados lleve `print:hidden`.
+
+Dudoso que sigue: no se imprimió en cada navegador; el recorrido guiado (`recorrido.tsx`, `fixed`) sigue sin `print:hidden` a propósito, porque solo vive mientras se hace el recorrido.

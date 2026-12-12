@@ -59,10 +59,43 @@ describe('impresión (LS376)', () => {
 
   it('el informe de la familia oculta su botón y la caja de fondo, y el marco de la entrada oculta su barra y su pie', () => {
     const pagina = leer('app/(entrada)/informe/[token]/page.tsx')
-    expect(pagina).toContain('print:border-0 print:bg-white')
+    expect(pagina).toContain('print:border-0 print:bg-superficie-tarjeta')
+    // LS387: el fondo de la hoja sale de un token, no del blanco de Tailwind.
+    expect(pagina).not.toMatch(/print:bg-(white|black|\[)/)
     expect(leer('app/(entrada)/informe/[token]/imprimir-informe.tsx')).toContain('print:hidden')
     const marco = leer('components/entrada/marco-de-entrada.tsx')
     expect(marco.match(/print:hidden/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+  })
+
+  it('LS387: ningun elemento flotante sale en el papel (avisos, ayuda, cookies, barra inferior, dialogos)', () => {
+    const clases = (rel: string, ancla: string) => {
+      const codigo = leer(rel)
+      const i = codigo.indexOf(ancla)
+      expect(i, `${rel}: no encuentro «${ancla}»`).toBeGreaterThan(-1)
+      return codigo.slice(i, i + 700)
+    }
+    expect(clases('components/ui/toaster.tsx', '<ToastViewport')).toMatch(/^[^>]*print:hidden/)
+    expect(clases('components/caparazon/caparazon.tsx', 'data-barra-inferior')).toMatch(/print:hidden/)
+    expect(clases('components/caparazon/caparazon.tsx', '<header ref={barra}')).toMatch(/^[^>]*print:hidden/)
+    expect(leer('components/feedback-button.tsx')).toContain('print:hidden')
+    expect(leer('components/publico/aviso-de-cookies.tsx')).toContain('print:hidden')
+    for (const rel of ['components/ui/dialog.tsx', 'components/ui/alert-dialog.tsx']) {
+      const codigo = leer(rel)
+      // El fondo oscuro y la caja: los dos.
+      expect(codigo.match(/print:hidden/g)?.length ?? 0, rel).toBeGreaterThanOrEqual(2)
+    }
+    expect(clases('components/docente/diagnostico-impreso.tsx', 'sticky bottom-20')).toMatch(/^[^"]*print:hidden/)
+  })
+
+  it('LS387: todo fixed del caparazon y de los componentes globales ya montados lleva print:hidden', () => {
+    for (const rel of ['components/caparazon/caparazon.tsx', 'components/ui/toaster.tsx', 'components/feedback-button.tsx', 'components/publico/aviso-de-cookies.tsx']) {
+      const codigo = leer(rel)
+      for (const linea of codigo.split('\n')) {
+        if (/className=/.test(linea) && /\bfixed\b/.test(linea) && !/focus:fixed/.test(linea)) {
+          expect(linea, `${rel}: un fixed sin print:hidden saldria en el papel`).toContain('print:hidden')
+        }
+      }
+    }
   })
 
   it('la hoja sale siempre en modo claro: el layout raíz monta ImpresionEnClaro', () => {
