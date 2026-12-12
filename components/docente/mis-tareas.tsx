@@ -283,7 +283,15 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   />
                 )}
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
-                  <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
+                  <EstadoVacio
+                    nivel="p"
+                    titulo={T.sinDelTipo}
+                    accion={
+                      <Boton variante="secundario" onClick={() => setTipo('todas')}>
+                        {T.verTodas}
+                      </Boton>
+                    }
+                  />
                 )}
                 <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {visibles.map((quiz) => (

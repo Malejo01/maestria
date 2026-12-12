@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import { MisAulas } from './mis-aulas'
 
 /** BK7 · `?codigo=1` lleva el foco al campo del código cuando la pantalla terminó de cargar. */
@@ -81,5 +82,17 @@ describe('MisAulas · LS412 · código incompleto', () => {
     fireEvent.change(campo, { target: { value: 'ABC' } })
     expect(campo.getAttribute('aria-invalid')).toBeNull()
     expect(document.getElementById('join-code-error')).toBeNull()
+  })
+})
+
+describe('MisAulas · LS425 · «Mis tareas» vacío', () => {
+  it('sin ningún grupo: dice qué pasa y «Sumarme» lleva al campo del código', async () => {
+    consulta.actual = ''
+    render(<MisAulas />)
+    expect(screen.queryByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeNull() // cargando no es vacío
+    expect(await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeTruthy()
+    expect(screen.getByText(MIS_TAREAS_ALUMNO.sinGrupo.detalle)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }))
+    expect(document.activeElement).toBe(document.getElementById('join-code'))
   })
 })

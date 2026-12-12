@@ -1320,6 +1320,8 @@ export const MIS_TAREAS = {
   diagnostico: 'Diagnóstico',
   tipos: { etiqueta: 'Qué mostrar', todas: 'Todas', tarea: 'Tareas', diagnostico: 'Diagnósticos' },
   sinDelTipo: 'No hay ninguna de este tipo con este filtro.',
+  /** LS425 · La acción del vacío del filtro: sacarlo. */
+  verTodas: 'Ver todas',
 } as const
 
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
