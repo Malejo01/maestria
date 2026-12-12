@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
-import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -265,10 +265,10 @@ export function MisGrupos({
                     <p className="nota text-texto-suave">{T.resumen(g.join_code, g.member_count, g.assignment_count)}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Boton variante="secundario" disabled={ocupado === g.id} onClick={() => void cambiarEstado(g, 'open')}>
+                    <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, g.name)} disabled={ocupado === g.id} onClick={() => void cambiarEstado(g, 'open')}>
                       {T.reabrir}
                     </Boton>
-                    <Boton variante="secundario" disabled={ocupado === g.id} onClick={() => setBorrando(g)}>
+                    <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.borrar, g.name)} disabled={ocupado === g.id} onClick={() => setBorrando(g)}>
                       {T.borrar}
                     </Boton>
                   </div>

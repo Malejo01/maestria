@@ -345,7 +345,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
 
   it('"Editar" abre el editor de esa pregunta', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
     expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
     expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
   })
