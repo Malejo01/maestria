@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { hayVideo } from '@/components/profes/hay-video'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -6,7 +7,7 @@ import { Logo } from '@/components/sistema/logo'
 import { TarjetaDeEjemplo } from '@/components/profes/tarjeta-de-ejemplo'
 import { VideoDelReel } from '@/components/profes/video-del-reel'
 import { EmpezarProfes } from '@/components/entrada/empezar-profes'
-import { ALUMNOS_POR_BLOQUE, cupoGratis, formatearPesos, precioMensual } from '@/lib/planes'
+import { ALUMNOS_POR_BLOQUE, cupoGratis, precioMensual } from '@/lib/planes'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { PROFES as T } from '@/lib/textos'
 

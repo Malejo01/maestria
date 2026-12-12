@@ -115,17 +115,6 @@ export function linkDePago(tipo: TipoDePago, nivel: NivelPlan, env: Entorno = pr
   return url && /^https:\/\//.test(url) ? url : null
 }
 
-const formatoPesos = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
-/** "$ 20.000": siempre pesos argentinos, en es-AR. */
-export function formatearPesos(monto: number): string {
-  return formatoPesos.format(monto)
-}
-
 export interface OpcionDePago {
   nivel: NivelPlan
   cupo: number
