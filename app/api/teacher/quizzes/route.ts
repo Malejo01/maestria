@@ -147,7 +147,7 @@ export async function POST(req: Request) {
     }
     const pedagogyContext = contextoLeido?.valor || null
 
-    if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
+    if (!esIdDeLaBase(teacherProgramId)) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 

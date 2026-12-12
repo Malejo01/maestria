@@ -1,0 +1,161 @@
+{
+  "persona": "martin",
+  "fuente": "ai_usage_log (estimated_cost_usd), usuarios stg-bp-martin-% y los alumnos de su grupo",
+  "totalUsd": 0.0657,
+  "topeUsd": 0.4,
+  "llamadas": 15,
+  "pendientes": 0,
+  "sinPrecio": 0,
+  "soloClaude": true,
+  "porEndpoint": {
+    "program_extraction": {
+      "llamadas": 1,
+      "usd": 0.0009
+    },
+    "quiz_generation": {
+      "llamadas": 2,
+      "usd": 0.0314
+    },
+    "verificar_pregunta": {
+      "llamadas": 12,
+      "usd": 0.0335
+    }
+  },
+  "detalle": [
+    {
+      "endpoint": "program_extraction",
+      "modelo": "claude-haiku-5-5",
+      "estado": "ok",
+      "tokensEntrada": 4442,
+      "tokensSalida": 1000,
+      "usd": 0.000944,
+      "a": "2026-12-12T07:55:32.788Z"
+    },
+    {
+      "endpoint": "quiz_generation",
+      "modelo": "claude-haiku-5-5",
+      "estado": "ok",
+      "tokensEntrada": 104080,
+      "tokensSalida": 26597,
+      "usd": 0.023707,
+      "a": "2026-12-12T07:56:20.495Z"
+    },
+    {
+      "endpoint": "quiz_generation",
+      "modelo": "claude-haiku-5-5",
+      "estado": "ok",
+      "tokensEntrada": 50442,
+      "tokensSalida": 5395,
+      "usd": 0.007742,
+      "a": "2026-12-12T07:58:51.913Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1203,
+      "tokensSalida": 79,
+      "usd": 0.003196,
+      "a": "2026-12-12T07:59:01.821Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 975,
+      "tokensSalida": 71,
+      "usd": 0.00266,
+      "a": "2026-12-12T07:59:01.989Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 708,
+      "tokensSalida": 99,
+      "usd": 0.002406,
+      "a": "2026-12-12T07:59:02.078Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 871,
+      "tokensSalida": 114,
+      "usd": 0.002882,
+      "a": "2026-12-12T07:59:02.111Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 883,
+      "tokensSalida": 107,
+      "usd": 0.002836,
+      "a": "2026-12-12T07:59:02.172Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 821,
+      "tokensSalida": 78,
+      "usd": 0.002422,
+      "a": "2026-12-12T07:59:02.201Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1167,
+      "tokensSalida": 84,
+      "usd": 0.003174,
+      "a": "2026-12-12T07:59:02.213Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1165,
+      "tokensSalida": 76,
+      "usd": 0.00309,
+      "a": "2026-12-12T07:59:02.274Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 828,
+      "tokensSalida": 123,
+      "usd": 0.002886,
+      "a": "2026-12-12T07:59:02.286Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 546,
+      "tokensSalida": 76,
+      "usd": 0.001852,
+      "a": "2026-12-12T07:59:02.392Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1195,
+      "tokensSalida": 91,
+      "usd": 0.0033,
+      "a": "2026-12-12T07:59:08.985Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 865,
+      "tokensSalida": 92,
+      "usd": 0.00265,
+      "a": "2026-12-12T07:59:09.134Z"
+    }
+  ]
+}

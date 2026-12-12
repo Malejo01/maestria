@@ -17,7 +17,7 @@ import { Check, ChevronDown, ChevronUp, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
-import { QuizModeDialog } from './quiz-mode-dialog'
+import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
@@ -620,6 +620,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           </div>
           {rolConocido && !esDocente && (
             <Progress
+              aria-hidden="true"
               value={progressPercentage}
               className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
             />

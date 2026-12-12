@@ -34,6 +34,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
         disabled={submitted || disabled}
         placeholder={CAMPO_DE_RESPUESTA.corta.placeholder}
         aria-label={CAMPO_DE_RESPUESTA.corta.nombre}
+        aria-required="true"
         autoComplete="off"
         rows={3}
         className={cn(

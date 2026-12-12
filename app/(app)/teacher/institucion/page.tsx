@@ -28,8 +28,10 @@ export default async function InstitucionPage() {
   const vista = await vistaDeCoordinacion(viewer.id)
   if (!vista) notFound()
   const fecha = (d: Date) => fechaLargaAR(d)
-  const pendientes = (await invitacionesPendientes(viewer.id)) ?? []
-  const docentes = (await docentesDeLaInstitucion(viewer.id)) ?? []
+  // LS489: después de comprobar que es coordinadora, las dos listas se leen juntas.
+  const [pendientesLeidas, docentesLeidos] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id)])
+  const pendientes = pendientesLeidas ?? []
+  const docentes = docentesLeidos ?? []
 
   const c = T.coordinacion
   return (

@@ -5,6 +5,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,7 @@ export async function DELETE(
   const classroomId = Number(id)
   const parsedMemberId = Number(memberId)
 
-  if (!Number.isFinite(classroomId) || classroomId <= 0 || !Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
+  if (!esIdDeLaBase(classroomId) || !esIdDeLaBase(parsedMemberId)) {
     return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 

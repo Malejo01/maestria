@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { parseOptionalDate, parseOptionalPositiveInt } from './classrooms-server'
 
 /**
@@ -55,5 +55,42 @@ describe('parseOptionalPositiveInt', () => {
     for (const v of [0, -1, 1.5, '1.5', '1e3', '0x10', ' 5 ', true, [3], {}, 1001, 2 ** 31, 1e15, Infinity, NaN]) {
       expect(parseOptionalPositiveInt(v), JSON.stringify(v)).toBeUndefined()
     }
+  })
+})
+
+describe('LS476 · una fecha con hora y sin zona es hora de Argentina, no la del servidor', () => {
+  it('«2026-12-15T23:30:00» es 23:30 de Argentina (02:30Z del día siguiente), con o sin segundos y fracción', () => {
+    expect(parseOptionalDate('2026-12-15T23:30:00')?.toISOString()).toBe('2026-12-16T02:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30')?.toISOString()).toBe('2026-12-16T02:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00.500')?.toISOString()).toBe('2026-12-16T02:30:00.500Z')
+  })
+  it('lo que ya trae zona no cambia', () => {
+    expect(parseOptionalDate('2026-12-15T23:30:00Z')?.toISOString()).toBe('2026-12-15T23:30:00.000Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00+01:00')?.toISOString()).toBe('2026-12-15T22:30:00.000Z')
+  })
+})
+
+describe('LS482 · la hora sin zona no depende de la zona del proceso', () => {
+  const original = process.env.TZ
+  afterEach(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+
+  // Sin el arreglo de LS476, `new Date('2026-12-15T23:30:00')` da un instante distinto en cada zona; con él, siempre es hora de Argentina.
+  it.each(['UTC', 'America/Argentina/Buenos_Aires', 'Asia/Tokyo', 'America/Los_Angeles'])('en %s da el mismo instante absoluto', (zona) => {
+    process.env.TZ = zona
+    expect(parseOptionalDate('2026-12-15T23:30:00')?.getTime()).toBe(Date.UTC(2026, 11, 16, 2, 30, 0))
+    expect(parseOptionalDate('2026-12-15T23:30')?.getTime()).toBe(Date.UTC(2026, 11, 16, 2, 30, 0))
+    // Lo que ya trae zona no cambia, en ninguna.
+    expect(parseOptionalDate('2026-12-15T23:30:00Z')?.getTime()).toBe(Date.UTC(2026, 11, 15, 23, 30, 0))
+    expect(parseOptionalDate('2026-12-15T23:30:00-03:00')?.getTime()).toBe(Date.UTC(2026, 11, 16, 2, 30, 0))
+    expect(parseOptionalDate('2026-12-15T23:30:00.250+01:00')?.getTime()).toBe(Date.UTC(2026, 11, 15, 22, 30, 0, 250))
+  })
+
+  it('una fracción de 6 (o más) dígitos con el -03:00 agregado la parsea V8: se queda en milisegundos', () => {
+    expect(parseOptionalDate('2026-12-15T23:30:00.123456')?.toISOString()).toBe('2026-12-16T02:30:00.123Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00.123456789')?.toISOString()).toBe('2026-12-16T02:30:00.123Z')
+    expect(parseOptionalDate('2026-12-15T23:30:00.123456Z')?.toISOString()).toBe('2026-12-15T23:30:00.123Z')
   })
 })

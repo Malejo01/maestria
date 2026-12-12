@@ -20,6 +20,7 @@ import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import { ENTRADA, GRUPO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
@@ -137,8 +138,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
       router.replace('/aulas')
-    } catch {
-      setError(GRUPO.noPudimosSumarte)
+    } catch (error) {
+      // LS483: sin red (o un pedido que se cortó por tiempo) lo dice; una respuesta ilegible sigue siendo «No pudimos sumarte».
+      setError(textoDelError(error, GRUPO.noPudimosSumarte))
     } finally {
       setIsJoining(false)
     }
@@ -267,6 +269,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     setGuestName(evento.target.value)
                     setErrorNombre(false)
                   }}
+                  aria-required="true"
                   aria-invalid={errorNombre || undefined}
                   aria-describedby={errorNombre ? `${idNombre}-error` : undefined}
                   placeholder={GRUPO.nombre.ejemplo}

@@ -15,6 +15,7 @@ import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -77,7 +78,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const quizId = Number(id)
-  if (!Number.isFinite(quizId) || quizId <= 0) {
+  if (!esIdDeLaBase(quizId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
   }
 

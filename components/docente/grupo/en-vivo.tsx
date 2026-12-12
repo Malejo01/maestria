@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Lightbulb, X } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { abiertaVigente, contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -221,6 +223,21 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
 
   const empezaron = useMemo(() => (datos?.alumnos ?? []).filter((a) => a.estado !== 'sin_empezar'), [datos])
   const rindiendo = contarRindiendo(empezaron, ahora)
+  // LS481 · Quién empezó o terminó, dicho una vez cuando el refresco lo trae. Con los mismos datos el texto no se toca; el primer
+  // pedido no anuncia nada (la pantalla recién se abrió y el resumen de arriba ya dice cómo está).
+  const quienes = datos ? { empezaron: empezaron.map((a) => ({ id: a.userId, nombre: a.nombre })), terminaron: empezaron.filter((a) => a.estado === 'termino').map((a) => a.userId) } : null
+  const anuncio = useAnuncioDeCambio(quienes, {
+    igual: (a, b) => a.empezaron.length === b.empezaron.length && a.terminaron.length === b.terminaron.length && a.terminaron.every((id, i) => id === b.terminaron[i]),
+    cambio: (antes, ahoraSon) => {
+      // LS487 · Un nombre vacío no da « terminó.»: se dice «Un alumno».
+      const dicho = (nombre: string | undefined) => (nombre?.trim() ? nombre : T.anuncio.sinNombre)
+      const nuevosTerminaron = ahoraSon.terminaron.filter((id) => !antes.terminaron.includes(id)).map((id) => dicho(ahoraSon.empezaron.find((a) => a.id === id)?.nombre))
+      const nuevos = ahoraSon.empezaron.filter((a) => !antes.empezaron.some((p) => p.id === a.id)).map((a) => dicho(a.nombre))
+      // Si en el mismo refresco uno termina y otro empieza, se dicen las dos cosas en un solo texto.
+      const partes = [...(nuevosTerminaron.length > 0 ? [T.anuncio.termino(nuevosTerminaron)] : []), ...(nuevos.length > 0 ? [T.anuncio.empezo(nuevos)] : [])]
+      return partes.length > 0 ? partes.join(' ') : null
+    },
+  })
 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
@@ -233,6 +250,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
       <p role="status" className={datos ? 'nota font-semibold text-texto' : 'nota text-texto-suave'}>
         {!datos ? (falla ? T.noActualiza : buscandoAlumno ? T.buscandoAlumno : T.cargando) : rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
       </p>
+      <Anuncio texto={anuncio} data-en-vivo-anuncio="" />
       {!datos ? null : (
         <>
           {empezaron.length > 0 && (

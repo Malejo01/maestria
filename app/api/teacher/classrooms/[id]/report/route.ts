@@ -9,6 +9,7 @@ import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,7 +83,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
@@ -95,7 +96,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // AD3a: las tareas para varios alumnos tampoco cuentan para el promedio del grupo (como las individuales).
     const deLista = await tareasConLista(classroomId)
 
-    const [studentRows, topicRows, studentTopicRows, assignmentRows] = await Promise.all([
+    // LS489: después de comprobar que el grupo es del docente, todas las lecturas van juntas. Los invitados que faltan conservan su
+    // propio manejo de error (si falla, el conteo vuelve a ser el de los que entraron).
+    const [studentRows, topicRows, studentTopicRows, assignmentRows, extras, invitados] = await Promise.all([
       sql`
         SELECT m.id AS member_id,
                m.user_id,
@@ -212,16 +215,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         GROUP BY a.id, q.title, q.question_count, to_jsonb(q) ->> 'tipo', dm.display_name, di.nombre
         ORDER BY a.created_at DESC
       `,
+      practicasExtraDelGrupo(classroomId),
+      // AT3: los invitados que todavía no entraron faltan en toda tarea del grupo entero (no en las de destinatarios).
+      invitadosSinEntrarDelGrupo(teacher.id, classroomId).catch((error) => {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'invitados' })
+        return []
+      }),
     ])
 
     const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
-    const extras = await practicasExtraDelGrupo(classroomId)
-    // AT3: los invitados que todavía no entraron faltan en toda tarea del grupo entero (no en las de destinatarios).
-    // Si la lectura falla, el conteo vuelve a ser sólo el de los que entraron.
-    const invitados = await invitadosSinEntrarDelGrupo(teacher.id, classroomId).catch((error) => {
-      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'invitados' })
-      return []
-    })
 
     // Per-student topic accuracy, grouped so each student carries only their
     // own weak spots instead of the whole matrix.

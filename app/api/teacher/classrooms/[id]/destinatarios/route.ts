@@ -8,6 +8,7 @@ import { claveDeInvitacion, claveDeMiembro, type AlumnoElegible } from '@/lib/el
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isInteger(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 

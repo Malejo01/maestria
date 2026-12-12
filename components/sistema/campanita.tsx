@@ -12,6 +12,7 @@ import { agruparPorDia, contarNoLeidos } from '@/lib/avisos/armar'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { publicarSinLeer, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { pedirJson } from '@/lib/pedir-json'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { AVISOS } from '@/lib/textos'
 
 /**
@@ -66,6 +67,8 @@ export function Campanita({
   const avisos = datos?.avisos ?? []
   const sinLeer = contarNoLeidos(avisos)
   const ahora = new Date()
+  // LS481 · El contador se anuncia cuando CAMBIA, no al cargar ni en cada vuelta a la pestaña con el mismo número.
+  const anuncioDelContador = useAnuncioDeCambio(datos ? sinLeer : null, { cambio: (_antes, nuevo) => AVISOS.contador(nuevo) })
 
   // AG3 · Comparte el conteo con «Para hoy» y se abre cuando éste lo pide (el foco vuelve al botón al cerrar).
   const cargado = datos !== null
@@ -144,7 +147,7 @@ export function Campanita({
       </Popover>
       {/* El contador para lectores de pantalla: se anuncia cuando cambia, sin robar el foco. */}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {datos ? AVISOS.contador(sinLeer) : ''}
+        {anuncioDelContador}
       </span>
     </>
   )

@@ -1,5 +1,5 @@
 import { formatearPesos } from '@/lib/numeros'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
@@ -70,7 +70,7 @@ export default async function SaludPage() {
           <Dato etiqueta={T.ia.mes} valor={usd(s.ia.mesUsd)} />
         </div>
         {s.ia.porEndpoint.length > 0 && (
-          <Desplazable etiqueta={T.ia.porEndpoint} className="rounded-lg border border-borde bg-superficie-tarjeta">
+          <TablaConScroll etiqueta={T.ia.porEndpoint} className="rounded-lg border border-borde bg-superficie-tarjeta">
             <table className="w-full min-w-[28rem] text-left cuerpo-s">
               <caption className="sr-only">{T.ia.porEndpoint}</caption>
               <thead className="border-b border-borde text-texto-suave">
@@ -92,7 +92,7 @@ export default async function SaludPage() {
                 ))}
               </tbody>
             </table>
-          </Desplazable>
+          </TablaConScroll>
         )}
       </section>
 

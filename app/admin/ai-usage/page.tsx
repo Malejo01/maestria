@@ -4,6 +4,7 @@ import { readAiUsageReport, type GroupedSpendRow } from '@/lib/ai-usage'
 import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
 import { formatearUsd } from '@/lib/gasto-ia'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -69,12 +70,7 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
       {rows.length === 0 ? (
         <p className="px-4 py-6 cuerpo-s text-texto-suave">{emptyLabel}</p>
       ) : (
-        <div
-          role="region"
-          tabIndex={0}
-          aria-label={COSTO_DE_IA_TABLAS.region(title)}
-          className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-        >
+        <TablaConScroll etiqueta={COSTO_DE_IA_TABLAS.region(title)}>
           <table className="w-full cuerpo-s">
             <caption className="sr-only">{title}</caption>
             <thead>
@@ -108,7 +104,7 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaConScroll>
       )}
     </section>
   )
@@ -192,7 +188,7 @@ export default async function AiUsagePage() {
                 <span className="w-14 shrink-0 nota text-texto-suave">
                   {dayLabel(day.day, day.daysAgo)}
                 </span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
+                <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span
                     className="block h-full rounded-full bg-texto/70"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}

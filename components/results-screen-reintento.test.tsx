@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null }))
 // El diálogo de modos se reemplaza por un botón que elige «mixto»: lo que se prueba es lo que pasa con la respuesta.
-vi.mock('@/components/quiz-mode-dialog', () => ({
+vi.mock('@/components/quiz-mode-dialog-perezoso', () => ({
   QuizModeDialog: ({ onSelectMode }: { onSelectMode: (modo: string) => void }) => (
     <button type="button" onClick={() => onSelectMode('mixto')}>
       elegir modo de prueba

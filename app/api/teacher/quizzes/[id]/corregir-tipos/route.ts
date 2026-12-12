@@ -12,6 +12,7 @@ import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
 import type { AlRespaldo } from '@/lib/modelos-ia'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden corregir preguntas' }, { status: 403 })
 
   const quizId = Number((await params).id)
-  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
+  if (!esIdDeLaBase(quizId)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
 
   // LS414: lo que gastó cada reescritura, aunque la ruta termine mal.
   const usos: (AiSdkUsage | undefined)[] = []

@@ -5,7 +5,7 @@ import { Cargando } from '@/components/sistema/cargando'
 
 import { useCallback, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO, FICHA_DEL_ALUMNO_EN_EL_GRUPO as FAG } from '@/lib/textos'
@@ -190,7 +190,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               {attempts.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">{FAG.sinResueltos}</p>
               ) : (
-                <Desplazable etiqueta={REGIONES.intentosDelAlumno}>
+                <TablaConScroll etiqueta={REGIONES.intentosDelAlumno}>
                   <table className="w-full cuerpo-s">
                     <caption className="sr-only">{REGIONES.intentosDelAlumno}</caption>
                     <thead>
@@ -221,7 +221,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                       ))}
                     </tbody>
                   </table>
-                </Desplazable>
+                </TablaConScroll>
               )}
             </Card>
 

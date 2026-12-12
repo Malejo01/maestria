@@ -24,6 +24,14 @@ describe('manejadoresSinGuardia', () => {
     expect(sin(`async function a() { setGuardando(false); ${POST} }`)).toEqual(['a'])
     expect(sin(`async function a() { setMensaje('listo'); ${POST} }`)).toEqual(['a'])
   })
+  it('soltar no es trabar: ref.current = false (o null, undefined, 0) y setX(\'\') no cuentan', () => {
+    expect(sin(`async function a() { enCurso.current = false; ${POST} }`)).toEqual(['a'])
+    expect(sin(`async function a() { enCurso.current = null; ${POST} }`)).toEqual(['a'])
+    expect(sin(`async function a() { enCurso.current = undefined; ${POST} }`)).toEqual(['a'])
+    expect(sin(`async function a() { setEstado(''); ${POST} }`)).toEqual(['a'])
+    expect(sin('async function a() { setEstado(""); ' + POST + ' }')).toEqual(['a'])
+    expect(sin(`async function a() { enCurso.current = true; ${POST} }`)).toEqual([])
+  })
   it('lo que se traba DESPUÉS del primer await no cuenta (otro clic ya pasó)', () => {
     expect(sin(`async function a() { await algo(); setGuardando(true); ${POST} }`)).toEqual(['a'])
   })

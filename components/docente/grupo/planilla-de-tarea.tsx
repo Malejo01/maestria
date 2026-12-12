@@ -20,6 +20,7 @@ import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDe
 import { EnVivo } from './en-vivo'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -138,7 +139,7 @@ export function PlanillaDeTarea({
         </Boton>
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
-      <EnVivo grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
+      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
@@ -155,7 +156,7 @@ export function PlanillaDeTarea({
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>
-          <div className={C.contenedor}>
+          <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
             <table className={cn(C.tabla, 'min-w-[520px]')}>
               <caption className="sr-only">{T.titulo(titulo)}</caption>
               <thead>
@@ -204,7 +205,7 @@ export function PlanillaDeTarea({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TablaConScroll>
         </>
       )}
     </div>

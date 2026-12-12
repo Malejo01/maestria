@@ -103,6 +103,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
             id={idPregunta}
             value={pregunta}
             maxLength={MAX}
+            aria-required="true"
             aria-invalid={aviso !== null}
             aria-describedby={aviso ? idAviso : undefined}
             onChange={(evento) => {

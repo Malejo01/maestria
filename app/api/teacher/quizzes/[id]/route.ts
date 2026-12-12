@@ -9,6 +9,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -56,7 +57,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
+    if (!esIdDeLaBase(quizId)) {
       return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
@@ -96,7 +97,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
+    if (!esIdDeLaBase(quizId)) {
       return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
@@ -273,7 +274,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
+    if (!esIdDeLaBase(quizId)) {
       return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
@@ -310,7 +311,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
+    if (!esIdDeLaBase(quizId)) {
       return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 

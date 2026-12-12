@@ -283,6 +283,7 @@ function QuizModeDialogConEstado({
                     mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
                   aria-label={MODO_Y_CANTIDAD.cantidad}
+                  aria-required="true"
                   aria-invalid={mostrarError || undefined}
                   aria-describedby={idDelRango}
                 />

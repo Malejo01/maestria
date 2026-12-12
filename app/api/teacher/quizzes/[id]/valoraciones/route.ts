@@ -6,6 +6,7 @@ import { leerValoracion } from '@/lib/valoraciones'
 import { borrarValoracion, faltaLaTabla, guardarValoracion, valoracionesDelCuestionario } from '@/lib/valoraciones-server'
 import type { Question } from '@/lib/types'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 async function cuestionarioPropio(id: string, docenteId: string) {
   const quizId = Number(id)
-  if (!Number.isInteger(quizId) || quizId <= 0) return null
+  if (!esIdDeLaBase(quizId)) return null
   const filas = (await sql`
     SELECT id, teacher_program_id, questions FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${docenteId} LIMIT 1
   `) as { id: number; teacher_program_id: number | null; questions: Question[] }[]

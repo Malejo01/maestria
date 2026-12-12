@@ -226,15 +226,33 @@ export function FeedbackButton() {
     if (!open) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        close()
-      }
+      if (event.key !== 'Escape') return
+      // LS477 · Si hay un diálogo modal de Radix encima, ese Escape es suyo: el panel no es modal y se queda.
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return
+      event.stopPropagation()
+      close()
     }
 
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open, close])
+
+  // LS477 · WCAG 1.4.13: el rótulo que se despliega al pasar el puntero o al enfocar (y la píldora de la primera vez) se descarta
+  // con Escape sin mover el mouse. Sigue ahí mientras el puntero esté encima: sólo Escape o salir lo achican. Un Escape que descartó
+  // algo se consume (el cuestionario no abre «¿Salís?»); sin nada que descartar, no se toca.
+  const hayRotulo = (pildora || sobre) && !open
+  useEffect(() => {
+    if (!hayRotulo) return
+    const alEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setPildora(false)
+      setSobre(false)
+    }
+    document.addEventListener('keydown', alEscape)
+    return () => document.removeEventListener('keydown', alEscape)
+  }, [hayRotulo])
 
   useEffect(() => {
     if (open) textareaRef.current?.focus()

@@ -246,3 +246,28 @@ describe('Ronda T · F2: una respuesta de varias correctas (y la válvula de la 
     expect(JSON.parse(String(fila.valores[8]))).toMatchObject({ tipo: 'multiple_response', selectedText: 'A) Se aprende' })
   })
 })
+
+describe('LS480b · una tarea con un id que no puede existir no se guarda como práctica suelta', () => {
+  beforeEach(() => {
+    ejecutadas.length = 0
+    enTransaccion.length = 0
+    responder = () => []
+    fallarTransaccion = null
+  })
+
+  it.each([1.5, 99_999_999_999, 3_000_000_000])('assignmentId %s → 400 «no reconocemos la tarea», sin guardar nada', async (assignmentId) => {
+    const respuesta = await POST(pedido({ assignmentId }))
+    expect(respuesta.status).toBe(400)
+    const { ERRORES_API } = await import('@/lib/textos')
+    expect((await respuesta.json()).error).toBe(ERRORES_API.noReconocemosLaTarea)
+    expect(enTransaccion).toEqual([])
+    expect(ejecutadas.some((c) => /insert/i.test(c.texto))).toBe(false)
+  })
+
+  it.each([0, -1, null, ''])('assignmentId %s sigue siendo práctica suelta (no 400 por la tarea)', async (assignmentId) => {
+    const respuesta = await POST(pedido({ assignmentId }))
+    const cuerpo = await respuesta.json().catch(() => ({}))
+    const { ERRORES_API } = await import('@/lib/textos')
+    expect(cuerpo.error).not.toBe(ERRORES_API.noReconocemosLaTarea)
+  })
+})

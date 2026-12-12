@@ -126,6 +126,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         placeholder={textoDelCampo}
         // El placeholder no es una etiqueta: el campo se nombra con el mismo texto.
         aria-label={textoDelCampo}
+        aria-required="true"
         aria-invalid={noSeEntiende}
         aria-describedby={noSeEntiende ? idError : !hasText && !submitted ? idAyuda : undefined}
         className={cn(

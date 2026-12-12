@@ -142,7 +142,9 @@ export function parseOptionalDate(value: unknown): Date | null | undefined {
   if (calendario.getUTCFullYear() !== anio || calendario.getUTCMonth() !== mes - 1 || calendario.getUTCDate() !== dia) return undefined
   if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)) return undefined
 
-  const parsed = new Date(value)
+  // LS476: con hora y sin zona, `new Date` la lee en la zona del servidor (UTC en Vercel: 23:30 pasaría a ser 20:30 de Argentina). Es hora de Argentina.
+  const sinZona = m[4] !== undefined && !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  const parsed = new Date(sinZona ? `${value}-03:00` : value)
   return Number.isNaN(parsed.getTime()) ? undefined : parsed
 }
 

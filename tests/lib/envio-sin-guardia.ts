@@ -5,7 +5,8 @@
  * Un manejador `async` está protegido si, ANTES de su primer `await`, hace una de estas cosas (en el mismo evento, no en un efecto):
  *  - marca un estado de «en curso»: `setX(true)`, `setX('guardando')`, `setX(id)`, o `ref.current = …`;
  *  - o pasa por `enviar(…)` / `correr(…)` (hooks/use-envio-unico.ts), que traba con una ref.
- * Un `setError(null)` o un `setMensaje('')` no cuentan: limpian un aviso, no traban nada.
+ * Un `setError(null)` o un `setMensaje('')` no cuentan: limpian un aviso, no traban nada. Tampoco `ref.current = false` ni `setX('')`:
+ * sueltan o vacían, no traban.
  *
  * Lo que no se ve (límites): que el botón esté de verdad `disabled={…}` con ese estado (eso lo prueba cada test de doble clic), y los
  * manejadores que mandan por otra función (se miran donde está el `fetch` o el `pedirJson`).
@@ -16,6 +17,17 @@ export type SinGuardia = { ruta: string; linea: number; funcion: string }
 
 const METODOS_QUE_ESCRIBEN = /method:\s*['"](POST|PUT|PATCH|DELETE)['"]/
 const SETTER_DE_AVISO = /^set(Error|Mensaje|Aviso|Texto|Fallo|Toast|Copiado|Resultado)/
+
+/** Lo que suelta o limpia en vez de trabar: false, null, undefined, 0 o un texto vacío. */
+function esVacio(a: ts.Expression): boolean {
+  return (
+    a.kind === ts.SyntaxKind.NullKeyword ||
+    a.kind === ts.SyntaxKind.FalseKeyword ||
+    (ts.isIdentifier(a) && a.text === 'undefined') ||
+    ((ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) && a.text === '') ||
+    (ts.isNumericLiteral(a) && Number(a.text) === 0)
+  )
+}
 
 const esAsync = (n: ts.FunctionLikeDeclaration) => Boolean(ts.getCombinedModifierFlags(n) & ts.ModifierFlags.Async)
 
@@ -45,11 +57,11 @@ function trabaAntesDelAwait(f: ts.FunctionLikeDeclaration): boolean {
       if (ts.isIdentifier(e) && /^(enviar|correr)$/.test(e.text)) trabo = true
       if (ts.isIdentifier(e) && /^set[A-Z]/.test(e.text) && !SETTER_DE_AVISO.test(e.text) && n.arguments.length === 1) {
         const a = n.arguments[0]
-        const nulo = a.kind === ts.SyntaxKind.NullKeyword || a.kind === ts.SyntaxKind.FalseKeyword || (ts.isIdentifier(a) && a.text === 'undefined')
+        const nulo = esVacio(a)
         if (!nulo) trabo = true
       }
     }
-    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(n.left) && n.left.name.text === 'current') trabo = true
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(n.left) && n.left.name.text === 'current' && !esVacio(n.right)) trabo = true
     ts.forEachChild(n, mirar)
   }
   if (f.body) ts.forEachChild(f.body, mirar)

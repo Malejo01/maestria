@@ -8,8 +8,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { AVISOS_DE_EXITO, ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { Anuncio } from '@/components/sistema/anuncio'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
+import { AVISOS_DE_EXITO, ENTRADA, ERRORES, ETIQUETAS_ACCESIBLES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -84,7 +87,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [joinCode, setJoinCode] = useState('')
-  const [isJoining, setIsJoining] = useState(false)
+  // LS454b: la traba es una ref que se pone en el mismo evento (dos submits en el mismo tick mandan uno solo); `isJoining` es el espejo para dibujar.
+  const { enviar, ocupado: isJoining } = useEnvioUnico()
   // LS412 · El «código incompleto» es del campo: se dice junto a él (antes era un aviso que se va solo), con foco en el campo.
   const [errorDelCodigo, setErrorDelCodigo] = useState<string | null>(null)
   const campoDelCodigo = useRef<HTMLInputElement>(null)
@@ -125,10 +129,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
   }, [esperaTraspaso])
 
+  const yaTieneDatos = useRef(Boolean(inicial))
   const load = useCallback(async (v?: Vigencia) => {
     const lectura = ++ultimaLectura.current
     const esLaUltima = () => lectura === ultimaLectura.current
-    setIsLoading(true)
+    // LS481 · Releer al volver a la pestaña o al salir de un cuestionario no tapa la lista con «Buscando tus tareas…» (ni lo anuncia):
+    // el cartel de carga es sólo para la primera lectura. La lista se actualiza en su lugar.
+    if (!yaTieneDatos.current) setIsLoading(true)
     setLoadError(null)
     // "Falló la consulta" y "no estás en ninguna aula" tienen que verse
     // distintos: el catch viejo pintaba el 500 como lista vacía (§6a).
@@ -140,9 +147,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if ('error' in res) {
       setClassrooms([])
       setLoadError(res.error)
+      // LS481b · Con el error a la vista, «Reintentar» vuelve a mostrar el cartel de carga (no el vacío «todavía no estás en ningún grupo»).
+      yaTieneDatos.current = false
     } else {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)
+      yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
@@ -253,8 +263,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
-    // LS359: el botón se apaga con `isJoining`, pero Enter en el campo llega acá igual.
-    if (isJoining) return
     const code = normalizeJoinCode(joinCode)
     if (!isValidJoinCode(code)) {
       setErrorDelCodigo(ENTRADA.codigo.incompleto(6))
@@ -263,37 +271,36 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     setErrorDelCodigo(null)
 
-    setIsJoining(true)
-    try {
-      const response = await fetch('/api/classrooms/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      })
-      const data = await response.json()
+    return enviar(async () => {
+      try {
+        const response = await fetch('/api/classrooms/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        })
+        const data = await response.json()
 
-      if (!response.ok) {
-        // A brand-new guest needs to give a name; that flow lives on the join page.
-        if (data?.needsName) {
-          // Recarga completa a propósito: la página de unirse arma la sesión de invitado en el servidor.
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.href = `/aula/${code}`
-          return
+        if (!response.ok) {
+          // A brand-new guest needs to give a name; that flow lives on the join page.
+          if (data?.needsName) {
+            // Recarga completa a propósito: la página de unirse arma la sesión de invitado en el servidor.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.href = `/aula/${code}`
+            return
+          }
+          throw new Error(data?.error || 'No pudimos sumarte al aula')
         }
-        throw new Error(data?.error || 'No pudimos sumarte al aula')
-      }
 
-      toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
-      setJoinCode('')
-      // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
-      olvidarLectura('/api/student/classrooms')
-      await load()
-      setActiveId(Number(data.classroomId))
-    } catch (error) {
-      toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
-    } finally {
-      setIsJoining(false)
-    }
+        toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
+        setJoinCode('')
+        // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
+        olvidarLectura('/api/student/classrooms')
+        await load()
+        setActiveId(Number(data.classroomId))
+      } catch (error) {
+        toast({ title: ERRORES.sumarte, description: textoDelError(error, ERRORES.generico) })
+      }
+    })
   }
 
   const handleStartAssignment = async (assignmentId: number, classroom: StudentClassroom) => {
@@ -395,9 +402,27 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
+  // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
+  // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
+  // recién sumado (unirse, el traspaso del invitado) no se anuncian como «tareas nuevas», y una que cierra mientras llega otra
+  // no esconde la nueva. Con el error a la vista no hay valor (`null`): al volver la lista no se cuentan como nuevas las de antes.
+  const tareasPorGrupo = isLoading || loadError ? null : classrooms.map((c) => ({ grupo: c.id, tareas: c.assignments.map((a) => a.id) }))
+  const anuncioDeTareaNueva = useAnuncioDeCambio(tareasPorGrupo, {
+    igual: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    cambio: (antes, ahora) => {
+      const conocidas = new Map(antes.map((g) => [g.grupo, new Set(g.tareas)]))
+      const nuevas = ahora.reduce((total, g) => {
+        const previas = conocidas.get(g.grupo)
+        return previas ? total + g.tareas.filter((id) => !previas.has(id)).length : total
+      }, 0)
+      return nuevas > 0 ? T.tareasNuevas(nuevas) : null
+    },
+  })
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
+      <Anuncio texto={anuncioDeTareaNueva} />
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
       {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
@@ -565,7 +590,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                         )}
                         {!sinCupo && (
                           <div>
-                            <Boton variante="secundario" aria-expanded={abierto} onClick={() => setActiveId(abierto ? null : classroom.id)}>
+                            <Boton
+                              variante="secundario"
+                              aria-expanded={abierto}
+                              aria-label={ETIQUETAS_ACCESIBLES.conContexto(abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas, nombreDe(classroom))}
+                              onClick={() => setActiveId(abierto ? null : classroom.id)}
+                            >
                               {abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas}
                             </Boton>
                           </div>
@@ -608,6 +638,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             id="join-code"
             placeholder={T.sumarme.ejemplo}
             value={joinCode}
+            aria-required="true"
             {...propsDeError('join-code', errorDelCodigo)}
             onChange={(event) => {
               setJoinCode(event.target.value.toUpperCase())

@@ -153,7 +153,7 @@ export function EditarGuardada({
         {tipo === 'numeric' && (
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{T.respuestaCorrecta}</span>
-            <input autoComplete="off" className={CAMPO} inputMode="decimal" maxLength={30} aria-invalid={numeroMalo} value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <input autoComplete="off" className={CAMPO} inputMode="decimal" maxLength={30} aria-required="true" aria-invalid={numeroMalo} value={numero} onChange={(e) => setNumero(e.target.value)} />
             {numeroMalo && (
               <span className="nota text-flojo" role="alert">
                 {T.numeroInvalido}

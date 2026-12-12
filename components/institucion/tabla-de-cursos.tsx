@@ -1,4 +1,4 @@
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EyeOff } from 'lucide-react'
 import { resumenDeOcultos, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
 import { INSTITUCION as T, REGIONES } from '@/lib/textos'
@@ -45,7 +45,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
           </details>
         </div>
       )}
-      <Desplazable etiqueta={REGIONES.cursosDeLaInstitucion} className="rounded-lg border border-borde bg-superficie-tarjeta">
+      <TablaConScroll etiqueta={REGIONES.cursosDeLaInstitucion} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
         <table className="cuerpo-s w-full text-left">
           <caption className="sr-only">{REGIONES.cursosDeLaInstitucion}</caption>
           <thead>
@@ -96,7 +96,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
             </tfoot>
           )}
         </table>
-      </Desplazable>
+      </TablaConScroll>
     </>
   )
 }

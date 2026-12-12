@@ -6,7 +6,7 @@ import { armarTareaImpresa } from '@/lib/tarea-impresa'
 import { TareaImpresa } from '@/components/docente/tarea-impresa'
 import { TITULOS as TIT } from '@/lib/textos'
 
-export const metadata = { title: TIT.imprimir }
+export const metadata = { title: TIT.imprimirTarea }
 
 export const dynamic = 'force-dynamic'
 
