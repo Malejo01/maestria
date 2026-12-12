@@ -59,7 +59,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
         <article className="hoja-impresa flex flex-col gap-6 text-texto">
           <header>
             <p className="nota text-texto-suave">{materia}</p>
-            <h1 className="titulo-l">{T.titulo(nombre)}</h1>
+            <h1 className="titulo-l break-after-avoid">{T.titulo(nombre)}</h1>
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
@@ -108,9 +108,9 @@ function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
     <div className="overflow-x-auto print:overflow-visible">
-      <table className="nota w-full border-collapse text-left">
+      <table className="cuerpo-s w-full border-collapse text-left">
         <caption className="sr-only">{etiqueta}</caption>
-        <thead>
+        <thead className="table-header-group">
           <tr>
             {encabezado.map((c) => (
               <th key={c} scope="col" className="border-b-2 border-texto px-2 py-1 font-bold">
