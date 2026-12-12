@@ -68,7 +68,8 @@ export function camposDelCuerpo(fuente: string): string[] {
   return [...campos]
 }
 
-const TIPOS_EQUIVOCADOS: unknown[] = [12345, { a: 1 }, ['x'], true, -1, '']
+// 1.5 y 99999999999: números que no son un entero de la base (int4) en un campo que la ruta usa como número o como id.
+const TIPOS_EQUIVOCADOS: unknown[] = [12345, { a: 1 }, ['x'], true, -1, '', 1.5, 99999999999]
 
 const CUERPOS_NO_OBJETO = ['{', '', 'null', '[]', '5', '"texto"', 'true', '[1,2]', '{"a":']
 const IDS_MALOS = ['abc', '-1', '0', '1.5', '99999999999999999999', '%00']
@@ -97,7 +98,6 @@ const conEscritura = todas.filter((r) => /export (?:async function|const) (?:POS
 /** Rutas que no leen un cuerpo propio (reciben un formulario del proveedor o un webhook firmado): se prueban solo con ids. */
 const SIN_CUERPO_PROPIO: Record<string, string> = {}
 
-const estados = new Map<number, number>()
 
 async function llamar(ruta: string, metodo: string, req: Request, params: Record<string, string>) {
   const modulo = (await import(/* @vite-ignore */ `@/${ruta.replace(/\.ts$/, '')}`)) as Record<string, (r: Request, c: unknown) => Promise<Response>>
@@ -123,7 +123,6 @@ async function controlar(ruta: string, metodo: string, req: Request, params: Rec
     const llego = base.valores.filter((v) => esIdMalo(v) || (typeof v === 'string' && v === idMalo[1]))
     expect(llego, `${metodo} ${ruta} (${que}) dejó pasar un id malo a la base`).toEqual([])
   }
-  estados.set(res.status, (estados.get(res.status) ?? 0) + 1)
   // 503 = la válvula de una migración que no corrió (la base simulada no tiene las tablas): respuesta pensada, con texto amable.
   if (res.status !== 503) expect(res.status, `${metodo} ${ruta} (${que}) → ${res.status} ${texto.slice(0, 120)}`).toBeLessThan(500)
   expect(pareceTecnico(texto), `${metodo} ${ruta} (${que}) muestra un texto técnico: ${texto.slice(0, 160)}`).toBe(false)
@@ -145,6 +144,12 @@ describe('LS480 · rutas que escriben, frente a un pedido inválido', () => {
         for (const tipo of TIPOS_EQUIVOCADOS) {
           const objeto = Object.fromEntries(campos.map((c) => [c, tipo]))
           await controlar(ruta, metodo, pedido(metodo, JSON.stringify(objeto)), buenos, `todos los campos = ${JSON.stringify(tipo)}`)
+          // LS487 · Un número que no es entero (1.5) o que no entra en un int4 no puede llegar a la base: la ruta lo corta o lo ignora.
+          // (La regresión de save-result de LS480b era un 200 que guardaba el intento como práctica suelta: no es un 500, solo esto la ve.)
+          if (tipo === 1.5 || tipo === 99999999999) {
+            const llegaron = base.valores.filter((v) => v === tipo || v === String(tipo))
+            expect(llegaron, `${metodo} ${ruta}: el campo numérico ${tipo} llegó a la base`).toEqual([])
+          }
         }
       }
       for (const nombre of nombresDeParametros) {
@@ -155,10 +160,21 @@ describe('LS480 · rutas que escriben, frente a un pedido inválido', () => {
 })
 
 describe('LS480 · el recorrido de verdad llegó a las rutas', () => {
-  it('la mayoría de los pedidos inválidos terminó en un 400', () => {
-    const total = [...estados.values()].reduce((a, b) => a + b, 0)
-    expect(total).toBeGreaterThan(2000)
-    expect((estados.get(400) ?? 0) / total).toBeGreaterThan(0.4)
+  // LS487 · Calcula lo suyo (no depende de que otros tests hayan llenado `estados`): corre con -t y con orden aleatorio.
+  it('la mayoría de los pedidos inválidos termina en un 400', async () => {
+    const muestra = conEscritura.slice(0, 40)
+    const propios = new Map<number, number>()
+    for (const ruta of muestra) {
+      const fuente = leerFuente(join(RAIZ, ruta))
+      const buenos = Object.fromEntries([...ruta.matchAll(/\[([^\]]+)\]/g)].map((m) => [m[1], '1']))
+      for (const metodo of METODOS.filter((m) => new RegExp(`export (?:async function|const) ${m}\\b`).test(fuente))) {
+        const res = await llamar(ruta, metodo, pedido(metodo, '{'), buenos)
+        propios.set(res.status, (propios.get(res.status) ?? 0) + 1)
+      }
+    }
+    const total = [...propios.values()].reduce((a, b) => a + b, 0)
+    expect(total).toBeGreaterThan(30)
+    expect((propios.get(400) ?? 0) / total).toBeGreaterThan(0.4)
   })
 })
 

@@ -229,10 +229,13 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   const anuncio = useAnuncioDeCambio(quienes, {
     igual: (a, b) => a.empezaron.length === b.empezaron.length && a.terminaron.length === b.terminaron.length && a.terminaron.every((id, i) => id === b.terminaron[i]),
     cambio: (antes, ahoraSon) => {
-      const nuevosTerminaron = ahoraSon.terminaron.filter((id) => !antes.terminaron.includes(id)).map((id) => ahoraSon.empezaron.find((a) => a.id === id)?.nombre ?? '')
-      if (nuevosTerminaron.length > 0) return T.anuncio.termino(nuevosTerminaron)
-      const nuevos = ahoraSon.empezaron.filter((a) => !antes.empezaron.some((p) => p.id === a.id)).map((a) => a.nombre)
-      return nuevos.length > 0 ? T.anuncio.empezo(nuevos) : null
+      // LS487 · Un nombre vacío no da « terminó.»: se dice «Un alumno».
+      const dicho = (nombre: string | undefined) => (nombre?.trim() ? nombre : T.anuncio.sinNombre)
+      const nuevosTerminaron = ahoraSon.terminaron.filter((id) => !antes.terminaron.includes(id)).map((id) => dicho(ahoraSon.empezaron.find((a) => a.id === id)?.nombre))
+      const nuevos = ahoraSon.empezaron.filter((a) => !antes.empezaron.some((p) => p.id === a.id)).map((a) => dicho(a.nombre))
+      // Si en el mismo refresco uno termina y otro empieza, se dicen las dos cosas en un solo texto.
+      const partes = [...(nuevosTerminaron.length > 0 ? [T.anuncio.termino(nuevosTerminaron)] : []), ...(nuevos.length > 0 ? [T.anuncio.empezo(nuevos)] : [])]
+      return partes.length > 0 ? partes.join(' ') : null
     },
   })
 
