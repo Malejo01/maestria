@@ -72,9 +72,13 @@ export async function GET(req: Request) {
       ? null
       : new Date(Math.min(Math.max(createdAfterTime, 0), Date.UTC(9999, 11, 31, 23, 59, 59))).toISOString()
     const programa = hasProgramFilter ? programId : null
+    // LS383: `?resumen=1` es la misma lista sin `questions` (la base ni las lee): para quien solo muestra título y cantidad.
+    const resumen = searchParams.get('resumen') === '1'
 
     const rows = (await sql`
-      SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
+      SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count,
+             CASE WHEN ${resumen}::boolean THEN NULL ELSE questions END AS questions,
+             pedagogy_context, created_at, updated_at,
              to_jsonb(q) ->> 'tipo' AS tipo,
              to_jsonb(q) ->> 'borrador' AS borrador
       FROM teacher_quizzes q
@@ -85,9 +89,14 @@ export async function GET(req: Request) {
       ORDER BY created_at DESC
     `) as TeacherQuizRow[]
 
-    const filteredRows = rows.filter(
-      (quiz) => subjectFilter.length === 0 || (quiz.subject_name || '').toLowerCase().includes(subjectFilter),
-    )
+    const filteredRows = rows
+      .filter((quiz) => subjectFilter.length === 0 || (quiz.subject_name || '').toLowerCase().includes(subjectFilter))
+      .map((quiz) => {
+        if (!resumen) return quiz
+        const { questions: _sinPreguntas, ...sinPreguntas } = quiz
+        void _sinPreguntas
+        return sinPreguntas
+      })
 
     return NextResponse.json({ quizzes: filteredRows })
   } catch (error) {
