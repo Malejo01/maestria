@@ -13,6 +13,7 @@ export function GastoDeIA({ filas, hoy }: { filas: FilaDeGastoPorDia[]; hoy: str
       <p className="cuerpo-s text-texto-suave">{T.panel.detalle}</p>
       <Desplazable etiqueta={T.panel.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <table className="w-full min-w-[34rem] border-collapse text-left">
+          <caption className="sr-only">{T.panel.titulo}</caption>
           <thead>
             <tr className="nota text-texto-suave">
               <th scope="col" className="py-2 pr-3 font-semibold">{T.panel.columnas.dia}</th>

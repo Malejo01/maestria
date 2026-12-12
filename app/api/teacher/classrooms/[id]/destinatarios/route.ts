@@ -31,7 +31,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
 
     if (!(await tieneLa052())) return NextResponse.json({ disponible: false, permitido: false, alumnos: [] })
 

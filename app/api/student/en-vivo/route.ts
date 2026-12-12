@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
 
   const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown } | null
   const assignmentId = Number(cuerpo?.assignmentId)
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     if (!tarea.ok) return NextResponse.json({ error: tarea.error }, { status: tarea.status })
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
-    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtroCuestionario }, { status: 404 })
+    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
 
     if (cuerpo.evento === 'responde' && (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion))) {
       return NextResponse.json({ error: 'Falta la respuesta' }, { status: 400 })

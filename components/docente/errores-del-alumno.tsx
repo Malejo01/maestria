@@ -83,7 +83,7 @@ export function ErroresDelAlumno({
   return (
     <>
       {grupoId !== null && <p className="nota mt-1 text-texto-suave">{T.ayudaSuperar}</p>}
-      <ul className="mt-4 flex flex-col gap-3">
+      <ul role="list" className="mt-4 flex flex-col gap-3">
         {grupos.map((grupo) => {
           const item = grupo.item
           const superado = superados.has(item.id)

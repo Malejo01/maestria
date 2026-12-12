@@ -85,7 +85,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         {SECCIONES_ADMIN.filter((s) => s.id !== 'inicio').map((s) => (
           <li key={s.id}>
             <Link

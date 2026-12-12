@@ -37,7 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       SELECT 1 FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${teacher.id} LIMIT 1
     `
     if (propio.length === 0) {
-      return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ impact: await getQuizImpact(quizId) })
@@ -49,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json(
       {
-        error: 'No pudimos consultar el estado del cuestionario. Probá de nuevo en un momento.',
+        error: 'No pudimos consultar el estado de la tarea. Probá de nuevo en un momento.',
       },
       { status: 500 },
     )

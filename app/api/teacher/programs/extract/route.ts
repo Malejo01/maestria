@@ -34,7 +34,7 @@ import {
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
-import { sumUsage } from '@/lib/ai-usage'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
@@ -367,6 +367,8 @@ ${clippedText}`,
     let parsedProgram: ParsedProgram
     let extractionMethod: 'ai' | 'heuristic' = 'ai'
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage, finishReason } = await generateObject({
         model: modeloPara('extraer_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -382,6 +384,7 @@ ${clippedText}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(Math.min(TIEMPO_MAXIMO_DEL_MODELO_MS, Math.max(1_000, hasta - Date.now()))),
       })
+      gastado = usage
 
       if (finishReason === 'length') {
         // Pasó el esquema pero el modelo se quedó sin lugar: puede faltar el
@@ -416,8 +419,8 @@ ${clippedText}`,
           uso: 'extraer_programa',
         })
       }
-      // El intento fallido igual se facturó.
-      await guard.fail()
+      // El intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico posible: la imagen o el escaneo sólo los
       // lee el modelo.
       if (modo === 'archivo') {

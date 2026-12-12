@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   try {
     const quiz = await cuestionarioPropio((await params).id, teacher.id)
-    if (!quiz) return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+    if (!quiz) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     return NextResponse.json({ valoraciones: await valoracionesDelCuestionario(teacher.id, Number(quiz.id)) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/valoraciones', operation: 'GET' })
@@ -45,7 +45,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (!v) return NextResponse.json({ error: 'Si tocás el pulgar hacia abajo, contanos el motivo.' }, { status: 400 })
   try {
     const quiz = await cuestionarioPropio((await params).id, teacher.id)
-    if (!quiz) return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+    if (!quiz) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     const preguntas = Array.isArray(quiz.questions) ? quiz.questions : []
     if (v.indice >= preguntas.length) return NextResponse.json({ error: 'Esa pregunta no existe' }, { status: 400 })
     await guardarValoracion(teacher.id, { id: Number(quiz.id), teacherProgramId: quiz.teacher_program_id === null ? null : Number(quiz.teacher_program_id) }, v, String(preguntas[v.indice]?.question ?? ''))
@@ -65,7 +65,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   if (!Number.isInteger(indice) || indice < 0 || indice > 999) return NextResponse.json({ error: ERRORES_API.noEntendimosEso }, { status: 400 })
   try {
     const quiz = await cuestionarioPropio((await params).id, teacher.id)
-    if (!quiz) return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
+    if (!quiz) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     await borrarValoracion(teacher.id, Number(quiz.id), indice)
     return NextResponse.json({ ok: true })
   } catch (error) {

@@ -111,7 +111,7 @@ function Lista({ titulo, items, icono }: { titulo: string; items: readonly strin
   return (
     <div>
       <p className="etiqueta mb-2 text-texto-suave">{titulo}</p>
-      <ul className="space-y-1.5">
+      <ul role="list" className="space-y-1.5">
         {items.map((item) => (
           <li key={item} className="flex gap-2 cuerpo-s text-texto">
             <Icono

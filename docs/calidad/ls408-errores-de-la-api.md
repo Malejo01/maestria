@@ -80,3 +80,25 @@ Rama `ls/ls417-errores-centralizados`. `lib/textos.ts` tiene un bloque `ERRORES_
 - Quedaron literales los que se repiten menos de 3 veces y las rutas exentas (`cron/`, `admin/`, `diagnostic-report`).
 - Guardia (`tests/errores-de-la-api.test.ts`): un literal idéntico a una constante de `ERRORES_API` en una ruta falla; las constantes no se repiten entre sí ni tienen tecnicismos.
 - Verde: `app/api` completo, la guardia y `sesion-vencida-solo-del-proxy` (149 archivos); `tsc` y eslint sin hallazgos.
+
+## LS430 · Vocabulario y «solo docentes»
+
+Rama `ls/ls430-vocabulario-de-la-api`. 49 textos de error de las rutas y 4 constantes de `ERRORES_API` pasaron al vocabulario de la interfaz.
+
+| Antes | Después |
+|---|---|
+| «aula» / «aulas» | «grupo» / «grupos» («Poné un nombre al grupo…», «No pudimos obtener tus grupos…», «Entrá al grupo con tu código para resolver la tarea.», «El grupo de origen y el de destino son el mismo»…) |
+| «cuestionario» (tareas guardadas y mandadas) | «tarea» («Tarea no encontrada», «Esa tarea no es válida.», «Esta tarea es para otro alumno.», «No encontramos esa tarea en tus grupos.», «Falta aprobar la tarea antes de mandarla»…) |
+| «programa» (la materia del docente) | «materia» («No pudimos crear la materia…», «Solo docentes pueden editar materias», «Ese reparto no corresponde a la materia») |
+
+Claves de `ERRORES_API` que cambian de nombre: `cuestionarioNoEncontrado` → `tareaNoEncontrada`, `cuestionarioNoValido` → `tareaNoValida`, `preguntaDeOtroCuestionario` → `preguntaDeOtraTarea`, `entraAlAulaParaResolver` → `entraAlGrupoParaResolver`; `aulaNoEncontrada` y `programaNoEncontrado` se fueron (las rutas usan `grupoNoEncontrado` y `materiaNoEncontrada`, que ya existían).
+
+**Excepciones, con motivo** (la guardia las conoce): `generate-quiz` (lo que se genera se llama «cuestionario», como el botón «Crear cuestionario»), `teacher/diagnosticos/` (el diagnóstico arma «cuestionarios» y la pantalla los llama así; ahí sí pasó «programa» → «materia»), `teacher/programs/extract` («programa» es el documento que se sube) y `autodidacta/` («programa compartido»). `admin/` y `cron/` no se tocaron.
+
+**«Solo para docentes…»:** `getTeacherViewer` devuelve `null` tanto sin sesión como con sesión de alumno, y ninguna ruta mira por separado: distinguir exigiría leer la sesión de nuevo, **no se hizo** (anotado). Pero el **proxy sí sabe el rol** (`ALUMNO` en la sesión) y es el que corta a un alumno en `/api/teacher/*` con un 403 («Acceso denegado: Los alumnos no tienen permitido el acceso a endpoints de docente.», técnico y sin salida). Ahora responde `ERRORES_API.soloDocentesConSesionDeAlumno`: «Esta parte es para docentes. Volvé a tu inicio.» El genérico `soloDocentes` («Entrá con tu cuenta de docente.») queda para las rutas, donde ya hay un docente en juego o no hay sesión.
+
+**«No se pudo exportar» → «No pudimos exportar»** (`PAGINA_DEL_GRUPO…noSePudoExportar` y el toast de `use-panel-docente.ts`).
+
+Guardia (`tests/errores-de-la-api.test.ts`): ningún texto de error (ruta o constante) con «aula», «cuestionario» o «programa» fuera de las excepciones; y el texto del proxy. Se actualizaron tres aserciones (`mandar-tarea-al-grupo.test.tsx`, `diagnosticos/[id]/cuestionarios/route.test.ts`, `members/[memberId]/route.test.ts`).
+
+Verde: `app/api`, `lib`, las guardias, `components/docente/grupo` y `use-panel-docente` (616 archivos, 6928 tests, con 4 rojos corregidos después; la corrida final de lo tocado: 42 archivos, 375 verdes). `tsc` y eslint sin hallazgos.

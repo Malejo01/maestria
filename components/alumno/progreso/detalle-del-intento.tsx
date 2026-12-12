@@ -58,7 +58,7 @@ export function DetalleDelIntento({
   if (!respuestas) return <p className="cuerpo-s py-2 text-center text-texto-suave">{MI_PROGRESO.sinDetalles}</p>
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol role="list" className="flex flex-col gap-3">
       {respuestas.map((respuesta, i) => (
         <li key={respuesta.id}>
           {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (

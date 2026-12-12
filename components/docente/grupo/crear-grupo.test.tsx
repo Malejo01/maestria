@@ -85,3 +85,35 @@ describe('LS359 · doble envío', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('CrearGrupo · LS412 · errores de formulario', () => {
+  it('sin nombre: el error queda unido al campo (aria-invalid + aria-describedby), el foco va al campo y se limpia al escribir', () => {
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    const campo = screen.getByRole('textbox') as HTMLInputElement
+    expect(campo.getAttribute('aria-required')).toBe('true')
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe(CREAR_GRUPO.faltaNombre)
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(campo.getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(campo)
+    fireEvent.change(campo, { target: { value: '4.º A' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('sin materia elegida: el aviso describe al grupo de materias y el foco va a la primera', () => {
+    const dos = [...materias, { id: 2, subjectName: 'Física' }] as unknown as TeacherProgram[]
+    render(<CrearGrupo materias={dos} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe(CREAR_GRUPO.faltaMateria)
+    expect(screen.getByRole('group').getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Matemática/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Física/ }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

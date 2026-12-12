@@ -49,7 +49,7 @@ export default async function MiCuentaPage() {
         <p className="cuerpo-s text-texto-suave">{viewer.email ? `${viewer.email}. ${T.detalle}` : T.detalle}</p>
       </header>
 
-      <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+      <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
         {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
           <li key={href}>
             <Link

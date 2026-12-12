@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
   }
 
   const { id } = await params
@@ -67,7 +67,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos ese cuestionario en tus aulas.' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos esa tarea en tus grupos.' }, { status: 404 })
     }
 
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
@@ -76,7 +76,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // L0: una asignación individual de otra persona no se abre, aunque el
     // alumno sea del mismo grupo y tenga el id.
     if (!visibleParaAlumno(destinatarioDeFila(row), viewer.id)) {
-      return NextResponse.json({ error: 'Este cuestionario es para otro alumno.' }, { status: 403 })
+      return NextResponse.json({ error: 'Esta tarea es para otro alumno.' }, { status: 403 })
     }
 
     const attemptsUsed = Number(row.attempts_used ?? 0)
@@ -126,7 +126,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos abrir el cuestionario. Probá de nuevo en un momento.' },
+      { error: 'No pudimos abrir la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

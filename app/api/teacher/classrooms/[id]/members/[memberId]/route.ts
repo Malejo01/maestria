@@ -36,7 +36,7 @@ export async function DELETE(
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     const updated = await sql`

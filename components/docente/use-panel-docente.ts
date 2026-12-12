@@ -4,6 +4,7 @@ import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import { ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
@@ -492,8 +493,8 @@ export function usePanelDocente() {
       toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
     } catch (error) {
       toast({
-        title: 'No se pudo exportar',
-        description: error instanceof Error ? error.message : 'Error desconocido al exportar a Moodle.',
+        title: 'No pudimos exportar',
+        description: textoDelError(error, ERRORES.generico),
       })
     } finally {
       setExportingQuizId(null)

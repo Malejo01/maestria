@@ -123,7 +123,7 @@ export function BuzonDeReportes() {
       ) : reportes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul role="list" className="flex flex-col gap-3">
           {reportes.map((r) => {
             const d = r.dondeQuedo
             const numero = numeroDePregunta(d.preguntaIndice)
@@ -151,7 +151,7 @@ export function BuzonDeReportes() {
                   </span>
                 </div>
                 <p className="cuerpo whitespace-pre-wrap break-words text-texto">{r.texto}</p>
-                <ul className="nota flex flex-col gap-0.5 text-texto-suave">
+                <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
                   {r.ruta && <li>{T.ruta(r.ruta)}</li>}
                   {d.grupo && <li>{T.grupo(d.grupo)}</li>}
                   {d.cuestionario && numero !== null && <li>{T.pregunta(numero, d.cuestionario)}</li>}
@@ -257,7 +257,7 @@ export function BuzonDeReportes() {
                     <p className="nota font-semibold text-texto-suave">{T.laPregunta}</p>
                     <LaTeXRenderer content={r.pregunta.question} className="cuerpo-s text-texto" />
                     {r.pregunta.type === 'multiple_choice' && (
-                      <ol className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
+                      <ol role="list" className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
                         {r.pregunta.options.map((o, i) => (
                           <li key={i}>
                             <LaTeXRenderer content={o} />
