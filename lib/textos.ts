@@ -898,6 +898,8 @@ export const DIAGNOSTICO = {
     generando: (n: number, total: number) => `Generando ${n} de ${total}…`,
     /** BM2h: cada cuestionario tarda; se dice cuánto para que no parezca colgado. */
     tardaHasta: 'Suele tardar hasta 1 minuto',
+    /** LS353 · La materia no tiene temas: no hay de dónde armar el diagnóstico. */
+    sinTemas: 'Esta materia todavía no tiene temas cargados, así que no hay de dónde armar el diagnóstico. Cargá el temario y volvé a probar.',
     /** L1: ya quedó guardado; no hace falta un botón de guardar. Sin nombre, es del grupo. */
     listo: (nombre: string | null) =>
       nombre ? `Listo. Quedaron armados para ${nombre}, falta que los apruebes.` : 'Listo. Quedaron armados, falta que los apruebes.',
@@ -2698,6 +2700,8 @@ export const EMBUDO = {
 
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
+  /** LS353 · El detalle de una materia sin unidades. */
+  temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
   /** AG4 · Sin materias: qué es, para qué sirve y el primer paso. */
   vacio: {
     titulo: 'Todavía no cargaste ninguna materia',
@@ -5872,6 +5876,8 @@ export const MENSAJE_DE_PROGRESO = {
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',
+  /** LS353 · La materia no tiene unidades cargadas. */
+  sinUnidades: 'Tu materia todavía no tiene unidades cargadas. Cuando las tenga, acá ves cómo vas en cada una.',
   detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
   niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
   ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
