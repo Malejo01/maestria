@@ -107,6 +107,7 @@ export function AprobarDiagnostico({
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}
               onAprobarYMandar={mandar}
+              mandando={mandando}
             />
           )}
         </DialogContent>
