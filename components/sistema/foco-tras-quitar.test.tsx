@@ -113,6 +113,45 @@ describe('LS468 · el foco después de quitar el control tocado', () => {
   })
 })
 
+describe('LS502 · la lista entera se reemplaza por un estado vacío', () => {
+  function Pantalla() {
+    const [hay, setHay] = useState(true)
+    return (
+      <main id="contenido">
+        <FocoTrasQuitar />
+        <div className="pagina">
+          {hay ? (
+            <div className="lista">
+              <ul>
+                <li>
+                  Alumno
+                  <button type="button" onClick={() => setHay(false)}>
+                    Quitar al único
+                  </button>
+                </li>
+              </ul>
+            </div>
+          ) : (
+            <div className="vacio">
+              <h2>Todavía no tenés alumnos</h2>
+              <button type="button">Agregar alumno</button>
+            </div>
+          )}
+          <div className="ayuda">
+            <a href="#ayuda">¿Cómo funciona esto?</a>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
+  it('al quitar la última fila el foco va al encabezado del estado vacío, no al link de otro bloque', async () => {
+    render(<Pantalla />)
+    await clic('Quitar al único')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Todavía no tenés alumnos' }))
+  })
+})
+
 describe('LS468b · solo actúa si el control quitado tenía el foco', () => {
   let sacar: () => void = () => {}
   function Filas() {
