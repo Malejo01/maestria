@@ -68,7 +68,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </header>
 
           <section className="flex flex-col gap-2">
-            <h2 className="titulo-m">{T.planilla}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.planilla}</h2>
             {filtro && <p className="nota text-texto-suave">{filtro}</p>}
             {planilla.length <= 1 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinAlumnos}</p>
@@ -78,7 +78,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.temas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.temas}</h2>
             {informe.topics.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
@@ -87,7 +87,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.tareas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.tareas}</h2>
             {tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length).length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
