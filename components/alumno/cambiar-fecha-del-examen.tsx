@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -46,6 +46,8 @@ export function CambiarFechaDelExamen({
 }) {
   const reducir = useReducedMotion()
   const enfocado = useRef(false)
+  const campo = useRef<HTMLInputElement | null>(null)
+  const idError = useId()
   const [abierto, setAbierto] = useState(abierta)
   const [fecha, setFecha] = useState(abierta ? '' : (fechaExamen ?? ''))
   const [guardando, setGuardando] = useState(false)
@@ -64,6 +66,8 @@ export function CambiarFechaDelExamen({
     setGuardando(false)
     if ('error' in res) {
       setError(errorParaMostrar(res))
+      // LS358: el foco vuelve al campo con el error.
+      campo.current?.focus()
       return
     }
     setMensaje(fraseDelCambio(res.data.resultado, res.data.pase))
@@ -106,7 +110,10 @@ export function CambiarFechaDelExamen({
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
                 required
+                aria-invalid={error !== null}
+                aria-describedby={error ? idError : undefined}
                 ref={(el) => {
+                  campo.current = el
                   if (el && abierta && !enfocado.current) {
                     enfocado.current = true
                     el.focus()
@@ -124,7 +131,7 @@ export function CambiarFechaDelExamen({
               </Boton>
             </div>
             {error && (
-              <p role="alert" className="cuerpo-s text-flojo">
+              <p id={idError} role="alert" className="cuerpo-s text-flojo">
                 {error}
               </p>
             )}
