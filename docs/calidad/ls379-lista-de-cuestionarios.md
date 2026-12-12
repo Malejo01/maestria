@@ -56,3 +56,30 @@ Otros consumidores que exportan: `tareas-del-grupo` exporta la copia que devuelv
 No se agregó el chequeo de plan (`puedeExportarAMoodle`) que sí hace Mis tareas: este diálogo no lo hacía antes y agregarlo cambia el comportamiento. Queda anotado por si se quiere igualar.
 
 Tests (`mandar-tarea-al-grupo.test.tsx`, 5 nuevos): la lista pide `resumen=1`; al exportar pide la tarea completa y `convertQuizToMoodleXml` de lo que se exporta contiene las preguntas; mientras pide, el botón queda deshabilitado; si el pedido falla, aviso y sin descarga; si la exportación falla, aviso con el motivo y reintentable.
+
+## LS394 · Mis tareas con `?resumen=1`: NO se hizo (se frenó antes de tocar código)
+
+Pedido: que Mis tareas pida la lista sin preguntas y que probar, ver como alumno, exportar y la revisión en vivo pidan la tarea completa al tocarlos. Al revisar todo lo que lee `questions` de lo que guarda `tareaDesdeFila` en el store (`teacherQuizzes`) apareció más de lo previsto; con una lista sin preguntas varios de estos usos quedarían trabajando con `[]` en silencio. Por eso no cambié nada: prefiero no dejar el cambio a medias.
+
+### Lo que lee `quiz.questions` de la lista (Mis tareas y el panel)
+
+| Uso | Dónde | Qué pasaría con la lista vacía |
+|---|---|---|
+| **Aviso «N preguntas con el tipo mal» en cada tarjeta** (`contarMarcadas(quiz.questions)` y el botón «Corregir tipos») | `mis-tareas.tsx:311-313` | Se calcula al dibujar, sin tocar nada. Desaparecería para todas las tareas. Su criterio (`problemaDeTipo`) es lógica de JavaScript sobre cada pregunta: no se puede pasar a SQL con `jsonb_array_length`. Hace falta decidir cómo se muestra |
+| Abrir **Corregir tipos** | `mis-tareas.tsx:422` (`corrigiendo.questions`) | Diálogo vacío |
+| **Revisar / «Seguir revisando» / Mandar a una tarea sin aprobar** | `revisandoQuiz` y `retomando` → `TeacherQuizReview`, que arma su estado inicial con `quiz.questions` (`teacher-quiz-review.tsx:133-134`) | Un editor sin preguntas; guardar podría **pisar las preguntas de la tarea con `[]`** |
+| Probar y Ver como alumno | `use-panel-docente.ts:468,472` | Cuestionario sin preguntas |
+| Exportar a Moodle | `handleExportQuiz` (`use-panel-docente.ts`), `onExportMoodle` de `mis-tareas.tsx:461` | Archivo vacío (la exportación falla con «no tiene preguntas», pero el error llega tarde) |
+| Revisión en vivo con un borrador | `enVivoDesdeBorrador(fuente.quiz)` (`revision-en-vivo.tsx:75`) | Revisión sin preguntas |
+| `alProbar` desde `subject-content.tsx` | `quiz.questions` | Recibe la tarea recién generada (completa): no depende de la lista |
+
+Más: el store mezcla filas completas (las que devuelven duplicar, crear, guardar) con las de la lista; `setTeacherQuizzes([copia, ...teacherQuizzes])` y `updateTeacherQuiz` las ponen juntas. Un componente no puede saber si `questions` está vacía porque la tarea no tiene preguntas o porque vino de la lista resumida.
+
+### Qué haría falta (varios ítems, no uno)
+
+1. **Decidir el aviso de tipos** (el más importante): o la lista trae un contador calculado en el servidor con la misma regla (`problemaDeTipo` está en TypeScript: habría que llamarla en la ruta sobre las preguntas, con lo cual la ruta sigue leyendo el JSON aunque no lo mande), o el aviso se pasa a mostrarse solo al abrir la tarea. Ambas cambian lo que se ve o el costo de la consulta.
+2. Una única función `tareaCompleta(id)` (pide `GET /[id]`, con estado de carga, aviso accesible y reintento) y que **cada** acción de la tabla anterior la use: probar, ver, exportar, corregir tipos, revisar, seguir revisando, mandar a una tarea sin aprobar y revisión en vivo.
+3. Marcar las filas de la lista como «resumen» (por ejemplo `questions: null` en vez de `[]` en `tareaDesdeFila` cuando llega `resumen`), para que ninguna pantalla pueda confundirlas con una tarea sin preguntas, y un test de guardia que falle si algo lee `questions` de una fila resumida.
+4. Recién ahí `?resumen=1` en `use-panel-docente.ts`.
+
+Recomendación: partir en LS394a (el aviso de tipos, con decisión de Mauro), LS394b (la función `tareaCompleta` y las ocho acciones, con tests por acción) y LS394c (el pedido con resumen y la guardia). Hoy el beneficio es la carga de la lista de un docente con muchas tareas; el riesgo del cambio a medias es perder preguntas al guardar.
