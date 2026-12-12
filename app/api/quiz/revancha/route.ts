@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { buildEducationSystemPrompt } from '@/lib/education-context'
 import { inferirArea } from '@/lib/inferir-area'
 import { guardAiCall } from '@/lib/ai-guard'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { conUsoAunqueFalle, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
@@ -28,7 +28,9 @@ const repairJson: RepairTextFunction = async ({ text }) => {
 export async function POST(req: Request) {
   // El catch de abajo también atrapa errores previos al guard (body inválido),
   // cuando todavía no hay fila que marcar — de ahí la referencia opcional.
-  let markFailed: (() => Promise<void>) | null = null
+  // LS414: lo que gastó cada llamada, aunque la generación termine mal.
+  const usageParts: (AiSdkUsage | undefined)[] = []
+  let markFailed: ((usage?: AiSdkUsage) => Promise<void>) | null = null
 
   try {
     const cuerpoLeido = await leerCuerpoJson(req)
@@ -69,7 +71,6 @@ export async function POST(req: Request) {
 
     // El camino de fallback vuelve a llamar al modelo, así que el costo son las
     // dos llamadas aunque el límite cuente una sola revancha.
-    const usageParts: (AiSdkUsage | undefined)[] = []
 
     const educationPrompt = buildEducationSystemPrompt({
       nivel,
@@ -102,7 +103,7 @@ OBJETIVO PEDAGÓGICO:
     const userPrompt = `Genera 1 pregunta de revancha para ${subject || 'la materia'} - Tema: ${topicName || topic || 'General'}.`
 
     try {
-      const { object, usage } = await generateObject({
+      const { object, usage } = await conUsoAunqueFalle(() => generateObject({
         model: modeloPara('revancha', { alRespaldo: guard.alRespaldo }).modelo,
         schema: singleQuestionSchema,
         schemaName: 'revanchaQuestion',
@@ -112,7 +113,7 @@ OBJETIVO PEDAGÓGICO:
         prompt: userPrompt,
         maxOutputTokens: 2000,
         temperature: 0.4,
-      })
+      }), (u) => usageParts.push(u))
       usageParts.push(usage)
       await guard.finish(sumUsage(...usageParts))
 
@@ -136,15 +137,14 @@ OBJETIVO PEDAGÓGICO:
         subject,
       })
       console.warn('[revancha] Primary parse failed, using generateText fallback:', errorParaLog(primaryErr))
-      // Los tokens de la llamada que falló se pierden (el SDK lanza sin
-      // devolver usage), así que el costo de este camino queda subestimado.
-      const { text, usage } = await generateText({
+      // LS414: los tokens de la llamada que falló (el SDK los trae en el error) ya quedaron en `usageParts`.
+      const { text, usage } = await conUsoAunqueFalle(() => generateText({
         model: modeloPara('revancha', { alRespaldo: guard.alRespaldo }).modelo,
         system: systemPrompt,
         prompt: userPrompt,
         maxOutputTokens: 2000,
         temperature: 0.3,
-      })
+      }), (u) => usageParts.push(u))
       usageParts.push(usage)
 
       const cleaned = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
@@ -167,7 +167,7 @@ OBJETIVO PEDAGÓGICO:
       })
     }
   } catch (error) {
-    await markFailed?.()
+    await markFailed?.(sumUsage(...usageParts))
     captureRouteFailure(error, {
       endpoint: '/api/quiz/revancha',
       status: 500,

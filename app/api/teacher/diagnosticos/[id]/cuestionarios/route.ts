@@ -44,7 +44,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 
-  let marcarFalla: (() => Promise<void>) | null = null
+  // LS414: lo que gastó la generación aunque falle (un corte por `length` gasta lo mismo que una que sale bien).
+  const usos: (AiSdkUsage | undefined)[] = []
+  let marcarFalla: ((usage?: AiSdkUsage) => Promise<void>) | null = null
   try {
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
     if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
@@ -65,7 +67,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!guard.ok) return guard.response
     marcarFalla = guard.fail
 
-    const usos: (AiSdkUsage | undefined)[] = []
     const parametros = await parametrosDeGeneracion(teacher.id, grupo, cuestionario)
     // AU6b · B2: si la IA devuelve algo que no se puede leer, UN reintento automático
     // en el servidor antes de devolver el error (suele salir a la segunda).
@@ -110,7 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     })
     return NextResponse.json({ quizId, preguntas: preguntas.length, descartadas: fuera.length })
   } catch (error) {
-    if (marcarFalla) await marcarFalla()
+    if (marcarFalla) await marcarFalla(sumUsage(...usos))
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
       { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario' },

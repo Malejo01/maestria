@@ -357,6 +357,21 @@ export function usoDelError(error: unknown): AiSdkUsage | undefined {
 }
 
 /**
+ * LS414 · Corre una llamada al modelo y, si lanza con un `usage` adjunto (un corte por `length` gasta lo mismo que una
+ * respuesta buena), lo entrega a `alUso` ANTES de relanzar. En el éxito no llama a `alUso`: lo anota quien llama con el
+ * `usage` de la respuesta, así cada llamada queda anotada una sola vez.
+ */
+export async function conUsoAunqueFalle<T>(llamada: () => PromiseLike<T> | T, alUso?: (usage: AiSdkUsage | undefined) => void): Promise<T> {
+  try {
+    return await llamada()
+  } catch (error) {
+    const uso = usoDelError(error)
+    if (uso) alUso?.(uso)
+    throw error
+  }
+}
+
+/**
  * Acumulador para los handlers que hacen varias llamadas por request (
  * generate-quiz reintenta hasta tres veces y el modo mixto genera dos tandas).
  * El rate limit cuenta la request, pero el costo tiene que sumar todo lo que
@@ -412,11 +427,27 @@ export async function finishAiUsage(
  * Marca la llamada como fallida. La fila se conserva y sigue contando contra el
  * límite: el intento igual se facturó del lado de Google.
  */
-export async function failAiUsage(usageId: number | null): Promise<void> {
+export async function failAiUsage(usageId: number | null, params?: { model: string; usage?: AiSdkUsage | null }): Promise<void> {
   if (usageId == null) return
 
+  // LS414: una llamada que falló pero gastó tokens (corte por `length`) los deja anotados; sin uso, queda como siempre.
+  const inputTokens = params?.usage?.inputTokens ?? null
+  const outputTokens = params?.usage?.outputTokens ?? null
+  const conGasto = params != null && ((inputTokens ?? 0) > 0 || (outputTokens ?? 0) > 0)
   try {
-    await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId}`
+    if (conGasto) {
+      const cost = inputTokens != null && outputTokens != null ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
+      await sql`
+        UPDATE ai_usage_log
+        SET status = 'error',
+            input_tokens = ${inputTokens},
+            output_tokens = ${outputTokens},
+            estimated_cost_usd = ${cost}
+        WHERE id = ${usageId}
+      `
+    } else {
+      await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId}`
+    }
   } catch (error) {
     console.error('[ai-usage] no se pudo marcar la fila como fallida', errorParaLog(error))
   }

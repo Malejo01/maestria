@@ -1,3 +1,4 @@
+import type { AiSdkUsage } from '@/lib/ai-usage'
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -47,12 +48,14 @@ export async function POST(req: Request) {
   const guard = await guardAiCall({ bucket: 'extraccion_examen', uso: 'extraer_preguntas', actor: 'docente' })
   if (!guard.ok) return guard.response
 
+  // LS414: lo que gastó la llamada al modelo, haya salido bien o no.
+  let gastado: AiSdkUsage | undefined
   try {
     const temas = temasDeLasUnidades(materia.units)
-    const llamar = llamadaDeExtraccion(modeloPara('extraer_preguntas', { alRespaldo: guard.alRespaldo }).modelo)
+    const llamar = llamadaDeExtraccion(modeloPara('extraer_preguntas', { alRespaldo: guard.alRespaldo }).modelo, (u) => (gastado = u))
     const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar })
     if (!r.ok) {
-      await guard.fail()
+      await guard.fail(gastado)
       const [mensaje, estado] = r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
       return NextResponse.json({ error: mensaje }, { status: estado })
     }
@@ -60,7 +63,7 @@ export async function POST(req: Request) {
     const { candidatas, salteadas } = candidatasDe(r.salida, temas)
     return NextResponse.json({ candidatas, salteadas, temas })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(gastado)
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/examen-viejo/leer', operation: 'POST' })
     return NextResponse.json({ error: T.errores.fallo }, { status: 502 })
   }

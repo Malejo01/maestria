@@ -116,7 +116,7 @@ export async function POST(req: Request) {
       })
       // El fallback heurístico no llama al modelo, pero el intento que falló sí
       // se facturó: la fila queda como error y sigue contando.
-      await guard.fail()
+      await guard.fail(leido.usage)
       // Sin texto no hay respaldo heurístico: si el modelo no leyó nada útil, el aviso claro.
       if (modo === 'archivo') return noSePudoLeer()
       parsed = parseHeuristic(text)

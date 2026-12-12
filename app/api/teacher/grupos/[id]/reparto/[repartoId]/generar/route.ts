@@ -37,7 +37,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
   if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
 
-  let marcarFalla: (() => Promise<void>) | null = null
+  // LS414: lo que gastó la generación aunque falle (un corte por `length` gasta lo mismo que una que sale bien).
+  const usos: (AiSdkUsage | undefined)[] = []
+  let marcarFalla: ((usage?: AiSdkUsage) => Promise<void>) | null = null
   let reservada: number | null = null
   try {
     const guardado = await leerReparto(teacher.id, reparto)
@@ -79,7 +81,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     marcarFalla = guard.fail
 
-    const usos: (AiSdkUsage | undefined)[] = []
     const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
@@ -97,7 +98,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const quizId = await guardarPracticaParaAprobar({ teacherId: teacher.id, practicaId: practica.id, grupo, plan, preguntas })
     return NextResponse.json({ quizId, preguntas: preguntas.length, descartadas: fuera.length })
   } catch (error) {
-    if (marcarFalla) await marcarFalla()
+    if (marcarFalla) await marcarFalla(sumUsage(...usos))
     if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
     return NextResponse.json(

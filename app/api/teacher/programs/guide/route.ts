@@ -1,3 +1,4 @@
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
@@ -490,6 +491,8 @@ Contexto de seccion curricular:
 ${section.slice(0, 12000)}`,
           }
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage } = await generateObject({
         model: modeloPara('guia_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -502,6 +505,7 @@ ${section.slice(0, 12000)}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(TIEMPO_MAXIMO_DEL_MODELO_MS),
       })
+      gastado = usage
 
       parsed = continuationSchema.parse(object)
       parsed = { ...parsed, units: granularizarUnidades(parsed.units) }
@@ -516,8 +520,8 @@ ${section.slice(0, 12000)}`,
           uso: 'guia_programa',
         })
       }
-      // El heurístico no llama al modelo; el intento fallido igual se facturó.
-      await guard.fail()
+      // El heurístico no llama al modelo; el intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico: la imagen o el escaneo sólo los lee el modelo.
       if (modo === 'archivo') {
         // BA3: si la IA no responde, se le dice qué pasa (no «no se pudo leer»).
