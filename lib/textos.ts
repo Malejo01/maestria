@@ -5828,6 +5828,17 @@ export const NO_ENCONTRADA = {
   tituloPestana: 'Página no encontrada',
 } as const
 
+/**
+ * LS390 · Cuando una pantalla se rompe al dibujarse (un error de render): la pantalla de error de cada sección, dentro de su
+ * marco (la barra sigue). Sin detalles técnicos: el error va a Sentry, no a la pantalla.
+ */
+export const ERROR_DE_SECCION = {
+  titulo: 'Algo se rompió de nuestro lado',
+  detalle: 'Ya nos llegó el aviso. Probá de nuevo; si sigue igual, volvé al inicio y seguí desde ahí.',
+  probarDeNuevo: 'Probar de nuevo',
+  irAlInicio: 'Ir al inicio',
+} as const
+
 /** BD15 · La pestaña del grupo que se está mirando, en el título del navegador («Lengua · Tareas · MaestrIA»). */
 export const TITULOS_PESTANAS_DEL_GRUPO = {
   alumnos: 'Alumnos',
