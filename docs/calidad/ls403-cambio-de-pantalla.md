@@ -33,3 +33,27 @@ Consecuencias para la app:
 - Mover el foco a `main` hace que el lector lea el nombre de la región además del título que anuncia Next; es el patrón habitual, pero cuesta una lectura más.
 - Los cambios de pestaña dentro de una misma ruta (`?seccion=`, pestañas del grupo) siguen el título de `generateMetadata` con `searchParams`; no se probó en un lector real.
 - No se miró en el navegador ni con un lector de pantalla.
+
+## LS406 · El foco en las otras secciones
+
+Rama `ls/ls406-foco-en-otras-secciones` (sobre `ls/ls403-cambio-de-pantalla`).
+
+`FocoAlNavegar` estaba solo en el caparazón (`(app)` y `(publica)`). Ahora está en todas las secciones; en cada una se confirmó dónde cae el foco:
+
+| Sección | Antes | Ahora |
+|---|---|---|
+| `(app)`, `(publica)` | `<main id="contenido" tabIndex={-1}>` del caparazón | igual |
+| `(entrada)` y `(aula)` (comparten `MarcoDeEntrada`) | `<main>` sin `id` | `<main id="contenido" tabIndex={-1}>` con `outline-none`, y `<FocoAlNavegar />` en el marco |
+| `(focus)` | `<div className="min-h-screen">`, sin landmark propio (algunas hojas traen su `<main>`) | el mismo `div` con `id="contenido"` y `tabIndex={-1}` |
+| `/admin` | `<div className="min-w-0 flex-1">`; cada página trae su `<main>` | el mismo `div` con `id="contenido"` y `tabIndex={-1}` |
+
+No cambia nada visible: `outline-none` como el del caparazón (un elemento que solo recibe foco por código no necesita anillo). Los `id` son únicos: cada ruta pasa por un solo marco. `FocoAlNavegar` ahora trae su propio `Suspense` (`useSearchParams` lo pide en las pantallas estáticas de la entrada, como `sin-conexion`).
+
+### Guardia
+
+`tests/cambio-de-pantalla.test.ts`: las seis secciones existen (si aparece una nueva, el test lo avisa); cada una monta `<FocoAlNavegar />` y tiene su `#contenido` con `tabIndex={-1}`, o figura en `EXCEPCIONES` con el motivo (hoy vacía).
+
+### Para decidir
+
+- En `(focus)` y `/admin` el foco va a un `div`, no a un landmark: el lector no anuncia nada al recibirlo (solo el título de Next). Si preferís que anuncie «principal», habría que pasar el `<main>` de cada página al layout, que toca muchas páginas.
+- No se probó en navegador ni con lector.

@@ -1,14 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { recuperarFoco } from '@/lib/foco-al-navegar'
 
-/**
- * LS403 · Después de cambiar de pantalla, si el foco se perdió (el enlace que se apretó ya no existe), lo lleva al contenido.
- * No hace nada en la primera carga ni cuando el foco sigue en un elemento que existe. No dibuja nada.
- */
-export function FocoAlNavegar() {
+function Interno() {
   const pathname = usePathname()
   const busqueda = useSearchParams().toString()
   const primera = useRef(true)
@@ -26,4 +22,18 @@ export function FocoAlNavegar() {
   }, [pathname, busqueda])
 
   return null
+}
+
+/**
+ * LS403 · Después de cambiar de pantalla, si el foco se perdió (el enlace que se apretó ya no existe), lo lleva al contenido
+ * (`#contenido`, con `tabIndex={-1}`). No hace nada en la primera carga ni cuando el foco sigue en un elemento que existe. No
+ * dibuja nada. LS406 · Lo montan todos los layouts de sección; el `Suspense` es por `useSearchParams` (las pantallas estáticas
+ * de la entrada lo piden).
+ */
+export function FocoAlNavegar() {
+  return (
+    <Suspense fallback={null}>
+      <Interno />
+    </Suspense>
+  )
 }

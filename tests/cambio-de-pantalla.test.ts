@@ -95,3 +95,41 @@ describe('LS403 · el foco después de navegar', () => {
     expect(existsSync(join(RAIZ, 'lib/foco-al-navegar.ts'))).toBe(true)
   })
 })
+
+describe('LS406 · todo layout de sección monta el foco al navegar', () => {
+  /** Secciones sin `FocoAlNavegar`, con el motivo. Hoy ninguna: toda sección navega con el router del cliente. */
+  const EXCEPCIONES: Record<string, string> = {}
+
+  /** El layout de cada sección: los hijos directos de `app/` (grupos de rutas y `admin`) que tienen `layout.tsx`. */
+  const secciones = readdirSync(APP)
+    .filter((n) => statSync(join(APP, n)).isDirectory() && existsSync(join(APP, n, 'layout.tsx')))
+    .map((n) => `app/${n}/layout.tsx`)
+
+  it('encuentra las seis secciones que hay hoy', () => {
+    expect(secciones.sort()).toEqual(['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx'])
+  })
+
+  /** Lo que arma la sección: su layout y los componentes de marco que usa (el caparazón o el marco de entrada). */
+  const marco = (layout: string) => {
+    const fuente = leer(layout)
+    const extra = /<Caparazon\b/.test(fuente) ? leer('components/caparazon/caparazon.tsx') : /<MarcoDeEntrada\b/.test(fuente) ? leer('components/entrada/marco-de-entrada.tsx') : ''
+    return `${fuente}\n${extra}`
+  }
+
+  for (const layout of ['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx']) {
+    it(`${layout} monta <FocoAlNavegar /> y tiene un elemento #contenido con tabIndex -1 (o tiene su excepción)`, () => {
+      if (layout in EXCEPCIONES) return
+      const fuente = marco(layout)
+      expect(fuente, `${layout}: sin FocoAlNavegar`).toContain('<FocoAlNavegar />')
+      expect(fuente, `${layout}: sin #contenido enfocable`).toMatch(/id="contenido"[^>]*tabIndex=\{-1\}|tabIndex=\{-1\}[^>]*id="contenido"|id="contenido"[\s\S]{0,300}tabIndex=\{-1\}/)
+    })
+  }
+
+  it('la lista de excepciones no tiene sobrantes', () => {
+    for (const layout of Object.keys(EXCEPCIONES)) expect(secciones, `${layout} ya no existe`).toContain(layout)
+  })
+
+  it('FocoAlNavegar lleva su propio Suspense (useSearchParams en pantallas estáticas)', () => {
+    expect(leer('components/caparazon/foco-al-navegar.tsx')).toContain('<Suspense fallback={null}>')
+  })
+})
