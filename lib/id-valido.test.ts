@@ -39,3 +39,16 @@ describe('esIdDeTexto (LS298b)', () => {
     expect(idDeTextoSchema.safeParse('u\u00001').success).toBe(false)
   })
 })
+
+describe('LS354 · idDeTextoDeRuta', () => {
+  it('decodifica un id escapado bien y rechaza la basura', async () => {
+    const { idDeTextoDeRuta } = await import('./id-valido')
+    expect(idDeTextoDeRuta('google%7C123')).toBe('google|123')
+    expect(idDeTextoDeRuta('abc')).toBe('abc')
+    expect(idDeTextoDeRuta('%E0%A4%A')).toBeNull()
+    expect(idDeTextoDeRuta('%')).toBeNull()
+    expect(idDeTextoDeRuta('a%00b')).toBeNull()
+    expect(idDeTextoDeRuta('')).toBeNull()
+    expect(idDeTextoDeRuta('x'.repeat(201))).toBeNull()
+  })
+})
