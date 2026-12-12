@@ -81,7 +81,7 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
       setFirmadas({ firma: String(res.data.firma ?? ''), emitidoEn: Number(res.data.emitidoEn ?? 0) })
       setEtapa('respondiendo')
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `post`, `temas` y `tipoDeTrabajo` son los de ese primer dibujo
   }, [])
 
   // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.

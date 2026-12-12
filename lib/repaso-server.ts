@@ -41,7 +41,7 @@ async function quizzesRindibles(userId: string, quizIds: number[], ahora: Date):
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
       WHERE a.teacher_quiz_id = ANY(${quizIds})
-    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any
+    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
     const conLista = await conDestinatarios(filas)
     const tareas: TareaDelAlumno[] = conLista.map((f) => ({
       fila: f,

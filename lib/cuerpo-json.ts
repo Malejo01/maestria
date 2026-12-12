@@ -15,7 +15,7 @@ export const PEDIDO_ILEGIBLE = 'No pudimos leer el pedido. Probá de nuevo.'
  * (un arreglo, un número o un texto suelto tampoco sirven). El tipo es laxo a
  * propósito: cada ruta valida los campos que usa.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- el tipo es laxo a propósito (arriba): cada ruta valida los campos que usa; `unknown` la obligaría a castear en las ~100 rutas
 export async function leerCuerpoJson(req: Request): Promise<any> {
   const cuerpo: unknown = await req.json().catch(() => null)
   return typeof cuerpo === 'object' && cuerpo !== null && !Array.isArray(cuerpo) ? cuerpo : null

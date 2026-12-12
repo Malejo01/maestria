@@ -20,7 +20,7 @@ export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { 
 
   useEffect(() => {
     // El almacenamiento sólo existe en el navegador: se decide después de montar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar: leerlo en render rompe la hidratación
     setAbierto(debeMostrarPrimeraVez(almacenDelNavegador(), usuarioId))
   }, [usuarioId])
 
