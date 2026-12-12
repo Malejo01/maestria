@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ExternalLink } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -19,6 +19,7 @@ import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
  * AB5 · «Esta semana» en el panel: una frase («3 de tus 4 alumnos practicaron
@@ -185,10 +186,9 @@ export function EstaSemana({
                 <span aria-live="polite">{copiado === 'link' ? T.copiado : T.recordar}</span>
               </Boton>
               <Boton asChild variante="secundario" className="gap-1.5">
-                <a href={linkDeWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer">
+                <EnlaceExterno href={linkDeWhatsApp(mensaje)}>
                   {T.abrirWhatsApp}
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                </a>
+                </EnlaceExterno>
               </Boton>
             </>
           ) : resumen.nadie && datos.programaPendiente ? (

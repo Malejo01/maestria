@@ -2,7 +2,7 @@ import { formatearPesos } from '@/lib/numeros'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Check, ExternalLink, ShieldCheck } from 'lucide-react'
+import { Check, ShieldCheck } from 'lucide-react'
 import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -36,6 +36,7 @@ import { resumenDelPlan } from '@/lib/planes-server'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { pixelParaVisitante } from '@/lib/pixel-visitante'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /** AB3: lo que dice la vista previa de WhatsApp: la oferta Particular, sin la prueba. */
 const descripcion = () => {
@@ -242,9 +243,9 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
           <div data-sin-cobro>
             {contacto ? (
               <Boton asChild>
-                <a href={contacto} target="_blank" rel="noopener noreferrer">
+                <EnlaceExterno href={contacto} destino="WhatsApp">
                   {O.escribinos}
-                </a>
+                </EnlaceExterno>
               </Boton>
             ) : (
               <p className="cuerpo-s text-texto-suave">{O.sinCobro}</p>
@@ -405,10 +406,9 @@ function CaminoAula({ porCurso, miPlan }: { porCurso: number; miPlan: ResumenDel
         <p className="cuerpo-s mt-1 text-texto">{T.institucionDetalle}</p>
         {whatsapp && (
           <Boton asChild variante="secundario" className="mt-3 gap-1.5">
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            <EnlaceExterno href={whatsapp} destino="WhatsApp">
               {T.hablemos}
-              <ExternalLink className="h-4 w-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            </a>
+            </EnlaceExterno>
           </Boton>
         )}
       </div>
