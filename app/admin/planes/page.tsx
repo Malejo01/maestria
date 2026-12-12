@@ -12,6 +12,7 @@ import { DISTINTIVO_DEL_PLAN } from '@/lib/textos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarDocentesConPlan, type DocenteEnPlanes } from '@/lib/planes-server'
 import type { EstadoPlan } from '@/lib/planes'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * G4: /admin/planes. La lista de docentes con sus alumnos, nivel, estado,
@@ -21,6 +22,8 @@ import type { EstadoPlan } from '@/lib/planes'
  * Como /admin/ai-usage: fuera del grupo (app), sólo para ADMIN_EMAILS (al
  * resto, 404), y con un link pelado para volver.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.planes) }
+
 export const dynamic = 'force-dynamic'
 
 const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {

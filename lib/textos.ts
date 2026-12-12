@@ -5849,6 +5849,14 @@ export const TITULOS = {
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',
+  /** LS364 · Páginas que no tenían título propio. */
+  pagar: 'Pagar',
+  pagoRecibido: 'Gracias por tu pago',
+  materiaPropia: 'Mi materia',
+  /** Páginas de /admin que no son una sección de la barra. */
+  adminPrograma: 'Programa',
+  adminAlumnosDelPrograma: 'Alumnos del programa',
+  adminDocente: 'Docente',
 } as const
 
 /** BF3 · El filtro de /admin/embudo por campaña y por anuncio (UTM). */

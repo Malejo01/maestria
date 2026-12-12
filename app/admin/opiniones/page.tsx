@@ -8,11 +8,14 @@ import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
 import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * BR4 · /admin/opiniones: el promedio por pregunta y por materia, los comentarios con fecha y materia
  * (el nombre solo si el alumno aceptó compartir: BR3 reemplaza `NUNCA_EL_NOMBRE`) y el CSV. Solo ADMIN_EMAILS.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.opiniones) }
+
 export const dynamic = 'force-dynamic'
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))

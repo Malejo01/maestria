@@ -3,6 +3,9 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { listarCodigos } from '@/lib/codigos-descuento-server'
 import { CrearCodigo, DesactivarCodigo } from '@/components/admin/codigos'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.codigos) }
 
 export const dynamic = 'force-dynamic'
 

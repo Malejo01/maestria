@@ -8,6 +8,9 @@ import { SubirProgramas } from '@/components/admin/subir-programas'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.programas) }
 
 export const dynamic = 'force-dynamic'
 

@@ -8,12 +8,15 @@ import { formatearUsd } from '@/lib/gasto-ia'
 import { fallanDemasiado, porcentaje, resumenDeGeneraciones } from '@/lib/salud'
 import { ADMIN, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * Ronda Y · Y1 — /admin/salud: las generaciones de las últimas 24 h (cuántas
  * fallan y cuánto descartan los validadores), el gasto de IA del día y del
  * mes, los pagos para revisar y los errores recientes de Sentry. Sólo lee.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.salud) }
+
 export const dynamic = 'force-dynamic'
 
 const usd = (v: number) => formatearUsd(v, 4)
