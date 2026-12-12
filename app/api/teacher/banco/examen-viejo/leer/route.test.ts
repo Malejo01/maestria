@@ -12,6 +12,7 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/extraer-preguntas-server', () => ({ leerExamen, llamadaDeExtraccion: () => vi.fn() }))
 
 import { POST } from './route'
+import { docxConBomba } from '@/tests/docx-bomba'
 
 const pedido = (archivo: File | null, materiaId: string | null = '7') => {
   const f = new FormData()
@@ -80,5 +81,34 @@ describe('POST /api/teacher/banco/examen-viejo/leer (BB1)', () => {
     leerExamen.mockResolvedValue({ ok: false, motivo: 'sin_respuesta' })
     expect((await POST(pedido(examen()))).status).toBe(502)
     expect(guard.fail).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('POST /api/teacher/banco/examen-viejo/leer — LS381', () => {
+  it('un pedido que declara más de 4 MB (más el formulario) da 413 sin leerlo ni abrir el guard', async () => {
+    const res = await POST(new Request('http://localhost/x', { method: 'POST', body: 'x', headers: { 'content-length': String(6 * 1024 * 1024) } }))
+    expect(res.status).toBe(413)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['vacío', new File([], 'examen.pdf', { type: 'application/pdf' })],
+    ['un .docx que en realidad es texto', new File(['hola, esto no es un zip'], 'examen.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })],
+    ['un .docx que empieza con PK pero no es un zip de verdad', new File([new Uint8Array([0x50, 0x4b, 3, 4, 9, 9, 9, 9, 9, 9])], 'examen.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })],
+    ['un .png que es un PDF', new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3])], 'examen.png', { type: 'image/png' })],
+  ])('%s: se corta antes del cupo y de la IA', async (_n, archivo) => {
+    const res = await POST(pedido(archivo))
+    expect([400, 415, 422]).toContain(res.status)
+    expect(guardAiCall).not.toHaveBeenCalled()
+    expect(leerExamen).not.toHaveBeenCalled()
+  })
+})
+
+describe('LS381 · una bomba de compresión en el examen', () => {
+  it('un .docx con tamaño descomprimido de gigas da 422 antes del cupo y de la IA', async () => {
+    const res = await POST(pedido(new File([new Uint8Array(docxConBomba())], 'bomba.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })))
+    expect(res.status).toBe(422)
+    expect(guardAiCall).not.toHaveBeenCalled()
+    expect(leerExamen).not.toHaveBeenCalled()
   })
 })
