@@ -31,6 +31,20 @@ El `truncate` solo corta lo visual: ningún dato quedó sin su texto completo pa
 - `tests/zoom-y-reflujo.test.ts` (la guardia de LS384) sigue verde.
 - 123 archivos, 958 verdes (`components/{sistema,docente,temario,caparazon,alumno,teacher-quiz-review}`, `sistema-de-diseno`, los dos nuevos), `--maxWorkers=2`. `tsc` y eslint sin hallazgos.
 
+## Capturas a 390 px (LS398b) — el ANTES
+
+Sacadas desde la carpeta principal contra :3000 con el código de `loop4/integracion`, que todavía no tiene LS398: muestran **el antes**, como referencia. El después se ve cuando entre al lote. Datos ficticios (docente y alumno «Maximiliano Bartolomé de los Santos Fernández Echeverría», alumna «Anastasia Guadalupe Villanueva de la Concepción Ortiz», una materia larga; el paso del temario con materias larguísimas simuladas por `page.route`, sin tocar la base). Los usuarios de staging se borran al terminar. Están en `docs/capturas/ls398/`; las saca `e2e/ls398-captura.spec.ts` (temporal, sin commitear en la carpeta principal), que sirve para repetirlas.
+
+| Archivo | Qué se ve (antes) |
+|---|---|
+| `01-menu-de-usuario-390.png` | el nombre del docente queda cortado con «…»; el correo se ve entero porque es corto |
+| `02-mis-alumnos-390.png` | el nombre del alumno y la materia (contexto) cortados con «…» |
+| `03a-confirmar-quitar-390.png` | el diálogo ya muestra el nombre completo en el título; detrás, la fila cortada |
+| `03-quitar-alumnos-390.png` | la fila con el nombre cortado |
+| `04-paso-de-materia-390.png` | las materias largas cortadas con «…» en una sola línea |
+
+No se capturó la lista de «Quitar alumnos» (`ListaQuitados`): solo aparece con alumnos que ya entraron y fueron quitados, y no se sembró uno. Lo mismo vale para el historial del alumno y los avisos.
+
 ## No se hizo
 
-- Capturas a 390 px en `docs/capturas/ls398/`: no las saqué (necesitan sesión y datos de staging con nombres largos). Convendría mirar a 390 px el menú de usuario, «Mis alumnos», «Quitar alumnos» y el paso de materia del temario.
+- Mirar el después: hay que repetir las capturas con LS398 cargado.
