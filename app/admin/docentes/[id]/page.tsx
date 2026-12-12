@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { idDeTextoDeRuta } from '@/lib/id-valido'
 import { getAdminViewer } from '@/lib/auth-session'
 import { fichaDeDocente } from '@/lib/admin/docentes-server'
 import { CLASE_DEL_PLAN } from '@/lib/admin/portada'
@@ -23,7 +24,9 @@ export default async function DocenteAdminPage({ params }: { params: Promise<{ i
   if (!admin) notFound()
 
   const { id } = await params
-  const ficha = await fichaDeDocente(decodeURIComponent(id))
+  const docenteId = idDeTextoDeRuta(id)
+  if (docenteId === null) notFound()
+  const ficha = await fichaDeDocente(docenteId)
   if (!ficha) notFound()
   const { docente, materias, grupos } = ficha
 

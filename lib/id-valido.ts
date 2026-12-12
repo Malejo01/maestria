@@ -38,5 +38,20 @@ export function esIdDeTexto(valor: unknown): valor is string {
   return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_DE_TEXTO_MAXIMO && !/[\u0000-\u001f\u007f]/.test(valor)
 }
 
+/**
+ * LS354 · El id de usuario que viaja en la URL de una página (`/teacher/alumnos/<id>`), ya decodificado, o null si es basura:
+ * un `%` mal escapado (`decodeURIComponent` lanza URIError y la página daba 500), un NUL o un largo absurdo. La página llama a
+ * `notFound()` con el null.
+ */
+export function idDeTextoDeRuta(crudo: string): string | null {
+  let valor: string
+  try {
+    valor = decodeURIComponent(crudo)
+  } catch {
+    return null
+  }
+  return esIdDeTexto(valor) ? valor : null
+}
+
 /** El mismo chequeo para un esquema zod de cuerpo. */
 export const idDeTextoSchema = z.string().refine(esIdDeTexto, 'Id inválido')

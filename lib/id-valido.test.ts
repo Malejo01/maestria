@@ -40,6 +40,19 @@ describe('esIdDeTexto (LS298b)', () => {
   })
 })
 
+describe('LS354 · idDeTextoDeRuta', () => {
+  it('decodifica un id escapado bien y rechaza la basura', async () => {
+    const { idDeTextoDeRuta } = await import('./id-valido')
+    expect(idDeTextoDeRuta('google%7C123')).toBe('google|123')
+    expect(idDeTextoDeRuta('abc')).toBe('abc')
+    expect(idDeTextoDeRuta('%E0%A4%A')).toBeNull()
+    expect(idDeTextoDeRuta('%')).toBeNull()
+    expect(idDeTextoDeRuta('a%00b')).toBeNull()
+    expect(idDeTextoDeRuta('')).toBeNull()
+    expect(idDeTextoDeRuta('x'.repeat(201))).toBeNull()
+  })
+})
+
 describe('idDeLaBaseDeRuta (LS335)', () => {
   it('un entero positivo que entra en un int4', () => {
     expect(idDeLaBaseDeRuta('7')).toBe(7)

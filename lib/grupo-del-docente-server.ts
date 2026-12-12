@@ -1,4 +1,5 @@
 import { getTeacherViewer } from '@/lib/auth-session'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { getOwnedClassroom, type OwnedClassroomRow } from '@/lib/classrooms-server'
 
 /**
@@ -7,8 +8,8 @@ import { getOwnedClassroom, type OwnedClassroomRow } from '@/lib/classrooms-serv
  * y la página responde 404—: la página no confirma que el grupo existe.
  */
 export async function grupoDelDocente(idCrudo: string): Promise<OwnedClassroomRow | null> {
-  const id = Number(idCrudo)
-  if (!Number.isInteger(id) || id <= 0) return null
+  const id = idPositivoDeRuta(idCrudo)
+  if (id === null) return null
   const docente = await getTeacherViewer()
   if (!docente) return null
   return getOwnedClassroom(id, docente.id)
