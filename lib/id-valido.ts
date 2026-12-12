@@ -53,5 +53,39 @@ export function idDeTextoDeRuta(crudo: string): string | null {
   return esIdDeTexto(valor) ? valor : null
 }
 
+/** LS360 · `?a=1&a=2` llega como array: vale el primero. */
+const primeroDeLaConsulta = (valor: unknown): unknown => (Array.isArray(valor) ? valor[0] : valor)
+
+/** LS360 · Un id numérico de un parámetro de búsqueda (`?invitacion=`, `?grupo=`, `?pago=`), o null si es basura (letras, NaN, negativo, decimal, fuera de int4, vacío). */
+export function idPositivoDeConsulta(valor: unknown): number | null {
+  const v = primeroDeLaConsulta(valor)
+  return typeof v === 'string' ? idPositivoDeRuta(v) : null
+}
+
+/** LS360 · Un id de texto de un parámetro de búsqueda (`?alumno=`): ya viene decodificado; null si es basura. */
+export function idDeTextoDeConsulta(valor: unknown): string | null {
+  const v = primeroDeLaConsulta(valor)
+  return esIdDeTexto(v) ? v : null
+}
+
+/**
+ * LS360 · A quién se refiere la URL de cargar o imprimir un diagnóstico, como consulta para la API (`alumno=…`, `grupo=N` o
+ * `invitacion=N`), o null si no nombra a nadie válido. Manda el primero que viene (alumno, luego grupo, luego invitación): uno
+ * presente pero basura no cae al siguiente. Antes, sin nada válido, viajaba `invitacion=NaN` al cliente.
+ */
+export function consultaDeDestino(q: { alumno?: unknown; invitacion?: unknown; grupo?: unknown }, opciones: { conGrupo?: boolean } = {}): string | null {
+  const presente = (v: unknown) => primeroDeLaConsulta(v) !== undefined && primeroDeLaConsulta(v) !== ''
+  if (presente(q.alumno)) {
+    const alumno = idDeTextoDeConsulta(q.alumno)
+    return alumno === null ? null : `alumno=${encodeURIComponent(alumno)}`
+  }
+  if (opciones.conGrupo && presente(q.grupo)) {
+    const grupo = idPositivoDeConsulta(q.grupo)
+    return grupo === null ? null : `grupo=${grupo}`
+  }
+  const invitacion = idPositivoDeConsulta(q.invitacion)
+  return invitacion === null ? null : `invitacion=${invitacion}`
+}
+
 /** El mismo chequeo para un esquema zod de cuerpo. */
 export const idDeTextoSchema = z.string().refine(esIdDeTexto, 'Id inválido')

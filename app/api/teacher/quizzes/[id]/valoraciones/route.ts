@@ -60,7 +60,8 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const indice = Number(new URL(req.url).searchParams.get('indice'))
-  if (!Number.isInteger(indice) || indice < 0) return NextResponse.json({ error: 'Índice inválido' }, { status: 400 })
+  // LS360: una pregunta es de 0 a 99 (tope de 100 por cuestionario); lo demás no entra al entero de la base.
+  if (!Number.isInteger(indice) || indice < 0 || indice > 999) return NextResponse.json({ error: 'Índice inválido' }, { status: 400 })
   try {
     const quiz = await cuestionarioPropio((await params).id, teacher.id)
     if (!quiz) return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })

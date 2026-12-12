@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { idPositivoDeRuta } from '@/lib/id-valido'
+import { consultaDeDestino, idPositivoDeRuta } from '@/lib/id-valido'
 import { CargarImpreso } from '@/components/docente/diagnostico-impreso'
 import { TITULOS as TIT } from '@/lib/textos'
 
@@ -16,7 +16,7 @@ export default async function Pagina({
   const { quizId: crudo } = await params
   const quizId = idPositivoDeRuta(crudo)
   if (quizId === null) notFound()
-  const { alumno, invitacion } = await searchParams
-  const consulta = alumno ? `alumno=${encodeURIComponent(alumno)}` : `invitacion=${Number(invitacion)}`
+  const consulta = consultaDeDestino(await searchParams)
+  if (consulta === null) notFound()
   return <CargarImpreso quizId={quizId} consulta={consulta} />
 }
