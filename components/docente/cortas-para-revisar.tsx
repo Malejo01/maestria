@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -118,6 +119,7 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
           setNota(e.target.value)
           setMensaje('')
         }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
+        <ContadorDeCaracteres largo={nota.length} max={LARGO_NOTA} />
         <span id={`${nombreDelGrupo}-ayuda`} className="nota text-texto-suave">
           {T.notaAyuda}
         </span>

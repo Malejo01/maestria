@@ -638,6 +638,7 @@ export const AGREGAR_ALUMNO = {
     grado: 'Elegí el año.',
     materia: 'Elegí la materia.',
     materiaNombre: 'Escribí el nombre de la materia.',
+    materiaNombreLargo: (max: number) => `El nombre de la materia puede tener hasta ${max} caracteres.`,
     preparacionOtro: 'Contanos qué prepara.',
     fecha: 'La fecha no es válida.',
   },
@@ -6316,6 +6317,13 @@ export const ETIQUETAS_ACCESIBLES = {
   },
   /** LS348 · botón de la «x» de un aviso emergente (solo tiene el ícono). */
   cerrarAviso: 'Cerrar aviso',
+} as const
+
+/** LS413: el contador «N de M» bajo un campo con tope (components/sistema/contador-de-caracteres.tsx). */
+export const CONTADOR_DE_CARACTERES = {
+  visible: (largo: number, max: number) => `${largo} de ${max}`,
+  cerca: (max: number) => `Te estás acercando al máximo de ${max} caracteres.`,
+  alTope: (max: number) => `Llegaste al máximo de ${max} caracteres.`,
 } as const
 
 /** LS404: lo que dice el servidor cuando un texto de un campo no se puede guardar (lib/texto-de-campo.ts). */

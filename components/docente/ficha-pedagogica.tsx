@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
@@ -224,6 +225,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.comoEvalua ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -248,6 +250,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.observaciones ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -259,6 +262,7 @@ export function FichaPedagogica({
         <p
           id={`${id}-estado`}
           role="status"
+          data-estado-del-guardado
           className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >
           {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}

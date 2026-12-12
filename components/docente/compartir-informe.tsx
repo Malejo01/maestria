@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -229,6 +230,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                   placeholder={T.proximosPasosAyuda}
                   onChange={(e) => setPasos(e.target.value)}
                 />
+                <ContadorDeCaracteres largo={pasos.length} max={LARGO_MAXIMO_PROXIMOS_PASOS} />
               </label>
               {/* AO7: de dónde sale el examen que lleva el informe. */}
               <p className="nota text-texto-suave" data-examen-del-informe>

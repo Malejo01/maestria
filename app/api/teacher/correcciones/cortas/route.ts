@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cortaDeLaDocente, cortasParaRevisar, revisarCorta } from '@/lib/cortas-revisadas-server'
-import { esValoracion, limpiarNota } from '@/lib/cortas-revisadas'
+import { esValoracion, LARGO_NOTA, limpiarNota } from '@/lib/cortas-revisadas'
+import { mensajeDeCampo } from '@/lib/texto-de-campo'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
 
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
   const id = Number(cuerpo?.respuestaId)
   if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noEntendimosLaRespuesta }, { status: 400 })
   if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: 'No pudimos entender esa valoración. Probá de nuevo.' }, { status: 400 })
+  // LS413: una nota más larga que el tope se avisa; antes se cortaba sin decirlo.
+  if (typeof cuerpo?.nota === 'string' && cuerpo.nota.trim().length > LARGO_NOTA) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_NOTA) }, { status: 400 })
   try {
     const corta = await cortaDeLaDocente(teacher.id, id)
     if (!corta) return NextResponse.json({ error: ERRORES_API.respuestaNoEncontrada }, { status: 404 })
