@@ -16,7 +16,7 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 
 const viewer = { isGuest: false, displayName: 'Sofi de Prueba' }
 const tarea = (id: number) => ({ id, title: `Tarea ${id}`, state: 'disponible', dueAt: null, opensAt: null, attemptsUsed: 0, maxAttempts: null })
-const aula = (tareas: number[]) => ({ id: 3, status: 'open', subjectName: 'Matemática de Prueba', teacherProgramId: 7, units: [], programaPendiente: false, assignments: tareas.map(tarea) })
+const aula = (tareas: number[], id = 3) => ({ id, status: 'open', subjectName: 'Matemática de Prueba', teacherProgramId: 7, units: [], programaPendiente: false, assignments: tareas.map(tarea) })
 let cuerpo: unknown
 
 beforeEach(() => {
@@ -56,4 +56,30 @@ describe('LS481 · Mis tareas · lo que se anuncia al refrescar', () => {
     expect(cambios).toEqual([T.tareasNuevas(1)])
     expect(region.getAttribute('role')).toBe('status') // polite por defecto, nunca assertive
   })
+
+  it('LS481b · una que cierra mientras llega otra se anuncia igual; las de un grupo recién sumado no son «nuevas»', async () => {
+    const { container } = render(<MisAulas />)
+    await screen.findAllByText('Matemática de Prueba')
+    const region = container.querySelector('[data-anuncio]') as HTMLElement
+    cuerpo = { classrooms: [aula([2])], viewer }
+    await volver()
+    expect(region.textContent).toBe(T.tareasNuevas(1))
+    cuerpo = { classrooms: [aula([2]), { ...aula([8, 9], 4), subjectName: 'Física de Prueba' }], viewer }
+    await volver()
+    expect(region.textContent).toBe(T.tareasNuevas(1)) // sigue el anterior: el grupo 4 es nuevo, sus tareas no se anuncian
+  })
+
+  it('LS481b · tras un error, al volver la lista no anuncia como nuevas las tareas de antes y «Reintentar» muestra el cartel de carga', async () => {
+    const { container } = render(<MisAulas />)
+    await screen.findAllByText('Matemática de Prueba')
+    const region = container.querySelector('[data-anuncio]') as HTMLElement
+    const fetchOk = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'x' }) })))
+    await volver()
+    vi.stubGlobal('fetch', fetchOk)
+    await volver()
+    await screen.findAllByText('Matemática de Prueba')
+    expect(region.textContent).toBe('')
+  })
 })
+

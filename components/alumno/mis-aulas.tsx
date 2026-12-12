@@ -145,6 +145,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if ('error' in res) {
       setClassrooms([])
       setLoadError(res.error)
+      // LS481b · Con el error a la vista, «Reintentar» vuelve a mostrar el cartel de carga (no el vacío «todavía no estás en ningún grupo»).
+      yaTieneDatos.current = false
     } else {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)
@@ -402,9 +404,20 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
-  const cantidadDeTareas = isLoading ? null : classrooms.reduce((total, c) => total + c.assignments.length, 0)
-  const anuncioDeTareaNueva = useAnuncioDeCambio(cantidadDeTareas, {
-    cambio: (antes, ahora) => (ahora > antes ? T.tareasNuevas(ahora - antes) : null),
+  // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo
+  // recién sumado (unirse, el traspaso del invitado) no se anuncian como «tareas nuevas», y una que cierra mientras llega otra
+  // no esconde la nueva. Con el error a la vista no hay valor (`null`): al volver la lista no se cuentan como nuevas las de antes.
+  const tareasPorGrupo = isLoading || loadError ? null : classrooms.map((c) => ({ grupo: c.id, tareas: c.assignments.map((a) => a.id) }))
+  const anuncioDeTareaNueva = useAnuncioDeCambio(tareasPorGrupo, {
+    igual: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    cambio: (antes, ahora) => {
+      const conocidas = new Map(antes.map((g) => [g.grupo, new Set(g.tareas)]))
+      const nuevas = ahora.reduce((total, g) => {
+        const previas = conocidas.get(g.grupo)
+        return previas ? total + g.tareas.filter((id) => !previas.has(id)).length : total
+      }, 0)
+      return nuevas > 0 ? T.tareasNuevas(nuevas) : null
+    },
   })
 
   return (
