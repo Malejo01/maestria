@@ -336,7 +336,7 @@ export function ExplanationModal({
               <Button
                 variant="ghost"
                 onClick={handleCloseAll}
-                className="w-full h-11 rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
+                className="w-full min-h-11 h-auto whitespace-normal rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
               >
                 Entendido, seguir
               </Button>
@@ -445,7 +445,7 @@ export function ExplanationModal({
             </div>
             <Button
               onClick={handleCloseAll}
-              className="w-full h-12 rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
+              className="w-full min-h-12 h-auto whitespace-normal rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
             >
               Entendido, seguir
             </Button>

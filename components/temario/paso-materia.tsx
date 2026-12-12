@@ -57,7 +57,7 @@ export function PasoMateria({
                   {/* Nombres como «Espacio Institucional de Tutoría y Espacios de Definición
                       Institucional» son más largos que la tarjeta: min-w-0 + truncate para
                       que el chip se achique en vez de salirse del borde. */}
-                  <span className="min-w-0 truncate">{materia}</span>
+                  <span title={materia} className="min-w-0 truncate">{materia}</span>
                 </Opcion>
               ))}
             </div>

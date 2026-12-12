@@ -285,7 +285,7 @@ describe('Invitado: en todas las rutas que lo aceptan, solo ve lo suyo', () => {
   })
 
   it('un invitado no se hace pasar por otro grupo: practicar con el programa de un grupo ajeno es 403', async () => {
-    const res = await generar(json('/api/generate-quiz', { teacherProgramId: 2, topics: [{ id: 't', name: 'Tema' }], subject: 'Mate', numQuestions: 3 }))
+    const res = await generar(json('/api/generate-quiz', { teacherProgramId: 2, topics: [{ id: 't', name: 'Tema' }], subject: 'Mate', mode: 'practico', numQuestions: 3 }))
     expect(res.status).toBe(403)
     expect((await res.json()).rechazadaPorGrupo).toBeTruthy()
   })

@@ -55,6 +55,8 @@ function simularRed(extra?: (url: string) => Response | undefined) {
 }
 const parches = () => llamadas.filter((l) => l.init?.method === 'PATCH')
 const cuerpo = (l: { init?: RequestInit }) => JSON.parse(String(l.init?.body))
+// LS373: los botones de cada tarea suman «: título» a su texto; el visible va primero.
+const empieza = (texto: string) => new RegExp(`^${texto}`)
 
 function dibujar(tareas: TareaDelInforme[], alCambiar = vi.fn()) {
   render(<TareasDelGrupo grupoId={4} tareas={tareas} alCambiar={alCambiar} />)
@@ -72,7 +74,7 @@ afterEach(async () => {
 describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('«Cerrar tarea» pregunta antes y no manda nada hasta confirmar', async () => {
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByText(T.cerrarDialogo.titulo('Tarea de prueba 10'))).toBeTruthy()
     expect(parches()).toHaveLength(0)
@@ -83,7 +85,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('confirmar manda PATCH a la tarea con dueAt ≈ ahora, avisa y deja «Deshacer»', async () => {
     const { alCambiar } = dibujar([tarea(10)])
     const antes = Date.now()
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
 
     await waitFor(() => expect(parches()).toHaveLength(1))
@@ -99,7 +101,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('«Deshacer» restaura la fecha límite que tenía antes', async () => {
     const previa = new Date(Date.now() + 5 * 86_400_000).toISOString()
     dibujar([tarea(10, { dueAt: previa })])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
 
@@ -110,7 +112,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
 
   it('«Deshacer» de una tarea que no tenía fecha manda dueAt null', async () => {
     dibujar([tarea(10, { dueAt: null })])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await rapido().click(await screen.findByRole('button', { name: T.deshacer }))
     await waitFor(() => expect(parches()).toHaveLength(2))
@@ -120,19 +122,19 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('una tarea con la fecha ya pasada muestra el chip «Cerrada» y «Reabrir», no «Cerrar tarea»', () => {
     dibujar([tarea(10, { dueAt: new Date(Date.now() - 86_400_000).toISOString() })])
     expect(screen.getByText(T.cerrada)).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.reabrir })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: T.cerrar })).toBeNull()
+    expect(screen.getByRole('button', { name: empieza(T.reabrir) })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: empieza(T.cerrar) })).toBeNull()
   })
 
   it('una tarea con fecha a futuro NO está cerrada', () => {
     dibujar([tarea(10, { dueAt: new Date(Date.now() + 86_400_000).toISOString() })])
     expect(screen.queryByText(T.cerrada)).toBeNull()
-    expect(screen.getByRole('button', { name: T.cerrar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.cerrar) })).toBeTruthy()
   })
 
   it('«Reabrir» manda dueAt null y avisa', async () => {
     dibujar([tarea(10, { dueAt: new Date(Date.now() - 86_400_000).toISOString() })])
-    await rapido().click(screen.getByRole('button', { name: T.reabrir }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.reabrir) }))
     await waitFor(() => expect(parches()).toHaveLength(1))
     expect(parches()[0].url).toBe('/api/teacher/classrooms/4/assignments/10')
     expect(cuerpo(parches()[0])).toEqual({ dueAt: null })
@@ -142,7 +144,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('si el servidor falla, avisa el error, no dice que cerró y no ofrece deshacer', async () => {
     simularRed(() => new Response(JSON.stringify({ error: 'Falló de prueba' }), { status: 500 }))
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     expect(await screen.findByText('Falló de prueba')).toBeTruthy()
     expect(screen.queryByText(T.cerroAviso('Tarea de prueba 10'))).toBeNull()
@@ -152,7 +154,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
   it('cerrar una tarea no toca a las otras', async () => {
     dibujar([tarea(10), tarea(11)])
     const tarjeta = screen.getByText('Tarea de prueba 11').closest('li')!
-    await rapido().click(within(tarjeta).getByRole('button', { name: T.cerrar }))
+    await rapido().click(within(tarjeta).getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await waitFor(() => expect(parches()).toHaveLength(1))
     expect(parches()[0].url).toBe('/api/teacher/classrooms/4/assignments/11')
@@ -199,40 +201,40 @@ describe('TareasDelGrupo — lo que no se puede cerrar (AF1, revisión)', () => 
 
   it('un diagnóstico no ofrece «Cerrar tarea» y dice desde dónde se cierra', () => {
     dibujar([tarea(10, { tipo: 'diagnostico' })])
-    expect(screen.queryByRole('button', { name: T.cerrar })).toBeNull()
-    expect(screen.queryByRole('button', { name: T.reabrir })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.cerrar) })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.reabrir) })).toBeNull()
     expect(screen.getByText(T.seCierraDesdeDiagnosticos)).toBeTruthy()
   })
 
   it('un diagnóstico con la fecha ya pasada tampoco ofrece «Reabrir»', () => {
     dibujar([tarea(10, { tipo: 'diagnostico', dueAt: pasado() })])
-    expect(screen.queryByRole('button', { name: T.reabrir })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.reabrir) })).toBeNull()
     expect(screen.getByText(T.cerrada)).toBeTruthy()
   })
 
   it('una tarea común no muestra el aviso de los diagnósticos', () => {
     dibujar([tarea(10, { tipo: 'tarea' }), tarea(11)])
     expect(screen.queryByText(T.seCierraDesdeDiagnosticos)).toBeNull()
-    expect(screen.getAllByRole('button', { name: T.cerrar })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: empieza(T.cerrar) })).toHaveLength(2)
   })
 
   it('una tarea programada (opensAt a futuro) no ofrece «Cerrar tarea»', () => {
     dibujar([tarea(10, { opensAt: futuro() })])
-    expect(screen.queryByRole('button', { name: T.cerrar })).toBeNull()
-    expect(screen.queryByRole('button', { name: T.reabrir })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.cerrar) })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.reabrir) })).toBeNull()
     // Se puede quitar del grupo.
-    expect(screen.getByRole('button', { name: T.quitar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.quitar) })).toBeTruthy()
   })
 
   it('una tarea que ya abrió sí se puede cerrar', () => {
     dibujar([tarea(10, { opensAt: pasado() })])
-    expect(screen.getByRole('button', { name: T.cerrar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.cerrar) })).toBeTruthy()
   })
 
   it('el 400 de «la fecha límite tiene que ser posterior a la de apertura» tiene texto propio', async () => {
     simularRed(() => new Response(JSON.stringify({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: 'cierre_antes_de_apertura' }), { status: 400 }))
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     expect(await screen.findByText(T.noSePudoCerrarAntesDeAbrir)).toBeTruthy()
     expect(screen.queryByText(T.cerroAviso('Tarea de prueba 10'))).toBeNull()
@@ -246,22 +248,22 @@ describe('TareasDelGrupo — el reloj (AF1, revisión)', () => {
     vi.useFakeTimers()
     dibujar([tarea(10, { dueAt: new Date(Date.now() + 30_000).toISOString() })])
     expect(screen.queryByText(T.cerrada)).toBeNull()
-    expect(screen.getByRole('button', { name: T.cerrar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.cerrar) })).toBeTruthy()
     act(() => {
       vi.advanceTimersByTime(61_000)
     })
     expect(screen.getByText(T.cerrada)).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.reabrir })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.reabrir) })).toBeTruthy()
   })
 
   it('una tarea programada que abre mientras la pantalla está abierta pasa a poder cerrarse', () => {
     vi.useFakeTimers()
     dibujar([tarea(10, { opensAt: new Date(Date.now() + 30_000).toISOString() })])
-    expect(screen.queryByRole('button', { name: T.cerrar })).toBeNull()
+    expect(screen.queryByRole('button', { name: empieza(T.cerrar) })).toBeNull()
     act(() => {
       vi.advanceTimersByTime(61_000)
     })
-    expect(screen.getByRole('button', { name: T.cerrar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.cerrar) })).toBeTruthy()
   })
 })
 
@@ -271,7 +273,7 @@ describe('TareasDelGrupo — errores sin mensaje del servidor (AF1)', () => {
   it('cerrar con un 500 sin mensaje muestra el texto propio, no «HTTP 500»', async () => {
     simularRed(sinMensaje)
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     expect(await screen.findByText(T.noSePudoCerrar)).toBeTruthy()
     expect(screen.queryByText(/HTTP 500/)).toBeNull()
@@ -280,7 +282,7 @@ describe('TareasDelGrupo — errores sin mensaje del servidor (AF1)', () => {
   it('reabrir con un 500 sin mensaje muestra el texto propio', async () => {
     simularRed(sinMensaje)
     dibujar([tarea(10, { dueAt: new Date(Date.now() - 86_400_000).toISOString() })])
-    await rapido().click(screen.getByRole('button', { name: T.reabrir }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.reabrir) }))
     expect(await screen.findByText(T.noSePudoCerrar)).toBeTruthy()
     expect(screen.queryByText(/HTTP 500/)).toBeNull()
   })
@@ -288,7 +290,7 @@ describe('TareasDelGrupo — errores sin mensaje del servidor (AF1)', () => {
   it('quitar con un 500 sin mensaje muestra «noSePudoQuitar» (tras confirmar)', async () => {
     simularRed(sinMensaje)
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.quitar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.quitar) }))
     await rapido().click(await screen.findByRole('button', { name: T.quitarDialogo.confirmar }))
     expect(await screen.findByText(T.noSePudoQuitar)).toBeTruthy()
     expect(screen.queryByText(/HTTP 500/)).toBeNull()
@@ -297,7 +299,7 @@ describe('TareasDelGrupo — errores sin mensaje del servidor (AF1)', () => {
   it('un error con mensaje del servidor se muestra tal cual', async () => {
     simularRed(() => new Response(JSON.stringify({ error: 'Mensaje de prueba' }), { status: 500 }))
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.quitar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.quitar) }))
     await rapido().click(await screen.findByRole('button', { name: T.quitarDialogo.confirmar }))
     expect(await screen.findByText('Mensaje de prueba')).toBeTruthy()
   })
@@ -308,14 +310,14 @@ describe('TareasDelGrupo — quitar una tarea pregunta antes (AF1)', () => {
 
   it('«Quitar del grupo» abre la confirmación y no manda nada todavía', async () => {
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.quitar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.quitar) }))
     expect(await screen.findByText(T.quitarDialogo.titulo('Tarea de prueba 10'))).toBeTruthy()
     expect(borrados()).toHaveLength(0)
   })
 
   it('«No quitar» cierra sin mandar nada', async () => {
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.quitar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.quitar) }))
     await rapido().click(await screen.findByRole('button', { name: T.quitarDialogo.cancelar }))
     await waitFor(() => expect(screen.queryByText(T.quitarDialogo.titulo('Tarea de prueba 10'))).toBeNull())
     expect(borrados()).toHaveLength(0)
@@ -324,7 +326,7 @@ describe('TareasDelGrupo — quitar una tarea pregunta antes (AF1)', () => {
   it('«Sí, quitarla» manda el DELETE de ESA tarea y avisa al padre', async () => {
     const { alCambiar } = dibujar([tarea(10), tarea(11)])
     const tarjeta = screen.getByText('Tarea de prueba 11').closest('li')!
-    await rapido().click(within(tarjeta).getByRole('button', { name: T.quitar }))
+    await rapido().click(within(tarjeta).getByRole('button', { name: empieza(T.quitar) }))
     await rapido().click(await screen.findByRole('button', { name: T.quitarDialogo.confirmar }))
     await waitFor(() => expect(borrados()).toHaveLength(1))
     expect(borrados()[0].url).toBe('/api/teacher/classrooms/4/assignments/11')
@@ -333,7 +335,7 @@ describe('TareasDelGrupo — quitar una tarea pregunta antes (AF1)', () => {
 
   it('el foco inicial del diálogo cae en «No quitar», no en la acción destructiva', async () => {
     dibujar([tarea(10)])
-    await rapido().click(screen.getByRole('button', { name: T.quitar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.quitar) }))
     const cancelar = await screen.findByRole('button', { name: T.quitarDialogo.cancelar })
     await waitFor(() => expect(document.activeElement).toBe(cancelar))
   })
@@ -364,7 +366,7 @@ describe('TareasDelGrupo — la presentación nueva (AF1)', () => {
 
   it('«Duplicar» y «Quitar del grupo» siguen estando', () => {
     dibujar([tarea(10, { teacherQuizId: 3 })])
-    expect(screen.getByRole('button', { name: T.quitar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: empieza(T.quitar) })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Duplicar/ })).toBeTruthy()
   })
 })
@@ -385,8 +387,8 @@ describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
 
   it('en una tarea abierta el botón dice «Ver cómo van»; en una cerrada, «Ver quién la hizo»', () => {
     dibujar([tarea(10), tarea(11, { dueAt: '2020-01-01T10:00:00.000Z' })])
-    expect(screen.getAllByRole('button', { name: T.verComoVan })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: T.verQuienes })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: empieza(T.verComoVan) })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: empieza(T.verQuienes) })).toHaveLength(1)
   })
 
   it('con alguien rindiendo, la tarjeta de la tarea abierta muestra «● 1 rindiendo ahora»; la cerrada no lo busca', async () => {
@@ -424,7 +426,7 @@ describe('TareasDelGrupo — LS118 · el aviso se anuncia en una región que ya 
     const region = document.querySelector('[data-anuncio]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
-    await rapido().click(screen.getByRole('button', { name: T.cerrar }))
+    await rapido().click(screen.getByRole('button', { name: empieza(T.cerrar) }))
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await waitFor(() => expect(region.textContent).toBe(T.cerroAviso('Tarea de prueba 10')))
     expect(document.querySelector('[data-anuncio]')).toBe(region)

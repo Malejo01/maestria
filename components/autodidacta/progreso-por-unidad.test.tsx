@@ -60,7 +60,8 @@ describe('BI2 · «Practicar este tema»', () => {
   it('BI7d: la espera sale debajo del botón del tema apretado', () => {
     render(<TemasAReforzar temas={['Fracciones', 'Decimales']} puedePracticar ocupado onPracticar={() => {}} temaEnEspera="Decimales" />)
     const estado = screen.getByRole('status')
-    expect(estado.textContent).toContain('Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.')
+    // LS368: al empezar, el texto corto; el aviso de «hasta medio minuto» llega recién después de unos segundos (hooks/use-espera-larga.test.tsx).
+    expect(estado.textContent).toContain('Armando tus preguntas…')
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
   it('cada tema a reforzar tiene su botón y practica ese tema', () => {

@@ -16,7 +16,6 @@ const RAIZ = path.resolve(__dirname, '..').replace(/\\/g, '/')
 /** Las rutas que siguen sin test, con el motivo. */
 export const SIN_TEST: Record<string, string> = {
   'app/api/auth/[...nextauth]/route.ts': 'solo reexporta los handlers de NextAuth (`export const { GET, POST } = handlers`): no tiene lógica propia que probar',
-  'app/api/teacher/programs/cleanup-temp/route.ts': 'borra archivos temporales vencidos con un secreto de cron; sin test a propósito (decisión del lead en LS308)',
 }
 
 /** Las importaciones de un test: `from '…'`, `import('…')`, `require('…')`. Un `vi.mock('…')` no es una importación. */

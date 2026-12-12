@@ -48,6 +48,8 @@ export function CrearGrupo({
   const todas = materias.map(materiaDePrograma)
 
   async function crear() {
+    // LS359: el botón se apaga con `creando`, pero Enter en el nombre llega acá igual.
+    if (creando) return
     if (!elegida) return setError(T.faltaMateria)
     if (!nombre.trim()) return setError(T.faltaNombre)
     setCreando(true)
@@ -140,7 +142,7 @@ export function CrearGrupo({
                 if (evento.key === 'Enter') void crear()
               }}
               placeholder={T.ejemplo}
-              className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+              className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave"
             />
           </div>
 

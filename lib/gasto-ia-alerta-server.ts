@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { destinatarioPermitido } from '@/lib/ingreso-email'
 import { emailDisponible } from '@/lib/ingreso-email'
-import { produccionRealAhora } from '@/lib/email/enviar-server'
+import { ESPERA_MAXIMA_A_RESEND_MS, produccionRealAhora } from '@/lib/email/enviar-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { urlDelSitio } from '@/lib/sitio'
 import { tieneLa054 } from '@/lib/email/preferencias-server'
@@ -60,6 +60,7 @@ export async function correrLaAlertaDeGasto(ahora: Date, env: Env = process.env,
       try {
         const res = await fetchFn('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(ESPERA_MAXIMA_A_RESEND_MS), // LS375: un Resend que no contesta no cuelga el cron hasta el límite de la función
           headers: { Authorization: `Bearer ${env.AUTH_RESEND_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `${u.id}:alerta_gasto:${clave}` },
           body: JSON.stringify({ from: env.AUTH_EMAIL_FROM, to: [u.email], subject: mail.asunto, text: mail.texto, html: mail.html }),
         })

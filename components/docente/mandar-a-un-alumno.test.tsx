@@ -252,3 +252,12 @@ describe('LS229d · el servidor dice que la tarea sigue sin aprobar (409)', () =
     expect(screen.queryByText(REVISA_Y_APROBA.faltaAprobar.titulo)).toBeNull()
   })
 })
+
+describe('LS383 · la lista de tareas se pide sin las preguntas', () => {
+  it('pide /api/teacher/quizzes?resumen=1 y sigue mostrando «Mandarle una tarea»', async () => {
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    await waitFor(() => expect(llamadas.some((l) => l.url === '/api/teacher/quizzes?resumen=1')).toBe(true))
+    expect(llamadas.some((l) => l.url === '/api/teacher/quizzes')).toBe(false)
+    expect(await screen.findByRole('button', { name: T.ficha.boton })).toBeTruthy()
+  })
+})

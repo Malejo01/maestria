@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ gasto: vi.fn(), usuarios: [] as { id: string; email: string }[], reservar: vi.fn(), cerrar: vi.fn(), tiene054: true, acepta: true, produccion: true }))
 vi.mock('@/lib/db', () => ({ sql: vi.fn(async () => m.usuarios) }))
 vi.mock('@/lib/gasto-ia-server', () => ({ gastoDeAyer: m.gasto, diaDeAyer: () => '2026-12-06' }))
-vi.mock('@/lib/email/enviar-server', () => ({ produccionRealAhora: async () => m.produccion }))
+vi.mock('@/lib/email/enviar-server', () => ({ produccionRealAhora: async () => m.produccion, ESPERA_MAXIMA_A_RESEND_MS: 20_000 }))
 vi.mock('@/lib/email/registro-server', () => ({ reservarEnvio: m.reservar, cerrarEnvio: m.cerrar }))
 vi.mock('@/lib/email/preferencias-server', () => ({ tieneLa054: async () => m.tiene054 }))
 vi.mock('@/lib/email/tipos-server', () => ({ elCheckAceptaElTipo: async () => m.acepta }))
@@ -48,6 +48,11 @@ describe('la alerta diaria de gasto', () => {
     const cuerpo = JSON.parse((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
     expect(cuerpo.to).toEqual(['admin@x.test'])
     expect(m.cerrar).toHaveBeenCalledWith(10, { estado: 'enviado', resendId: 'r1' })
+  })
+  it('LS375 · la llamada a Resend lleva un corte de tiempo (un Resend que no contesta no cuelga el cron)', async () => {
+    const f = fetchOk()
+    await correrLaAlertaDeGasto(ahora, ENV, f)
+    expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
   })
   it('uno por día: si la reserva dice que ya se mandó, no vuelve a mandar', async () => {
     m.reservar.mockResolvedValue(null)

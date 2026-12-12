@@ -5,10 +5,11 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { candidatasDe, firmaCoincide, MIMES_DEL_EXAMEN, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
 import { leerExamen, llamadaDeExtraccion } from '@/lib/extraer-preguntas-server'
-import { normalizarMimeDePrograma } from '@/lib/lectura-programa-server'
+import { MIME_DOCX, normalizarMimeDePrograma, revisarZip } from '@/lib/lectura-programa'
 import { modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 
 export const runtime = 'nodejs'
 export const maxDuration = 90
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
   const docente = await getTeacherViewer()
   if (!docente) return NextResponse.json({ error: T.errores.soloDocentes }, { status: 403 })
 
+  // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria.
+  if (pedidoDeclaraMasDe(req, PESO_MAXIMO_EXAMEN_BYTES)) return NextResponse.json({ error: T.errores.pesa }, { status: 413 })
   const form = await req.formData().catch(() => null)
   const archivo = form?.get('archivo')
   const materiaId = Number(form?.get('materiaId'))
@@ -33,6 +36,8 @@ export async function POST(req: Request) {
   // Lo ilegible se corta antes del cupo y de la IA: los primeros bytes tienen que ser los del tipo que dice ser.
   const bytes = Buffer.from(await archivo.arrayBuffer())
   if (!firmaCoincide(bytes.subarray(0, 8), mimeType)) return NextResponse.json({ error: T.errores.ilegible }, { status: 422 })
+  // LS381: un Word es un zip, y «PK» al principio lo dice cualquier zip (o una bomba): se mira su directorio ANTES del cupo.
+  if (mimeType === MIME_DOCX && !revisarZip(bytes).ok) return NextResponse.json({ error: T.errores.ilegible }, { status: 422 })
 
   const [materia] = (await sql`
     SELECT id, units FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${docente.id} LIMIT 1

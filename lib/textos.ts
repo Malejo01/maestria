@@ -797,8 +797,8 @@ export const FICHA_ALUMNO = {
     practicaLibre: 'Práctica libre',
     /** BM2e · Una fila por tarea; el botón abre cada intento. */
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
-    intentos: (n: number) => `${n} intentos`,
-    verTodo: (n: number) => `Ver todo (${n} intentos)`,
+    intentos: (n: number) => contar(n, 'intento', 'intentos'),
+    verTodo: (n: number) => `Ver todo (${contar(n, 'intento', 'intentos')})`,
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
@@ -1160,7 +1160,7 @@ export const LECTURA_DE_ARCHIVO = {
     pocosDatosTitulo: 'Faltan datos',
     pocosDatos: 'Para guiar, completá 1 unidad y al menos 2 temas.',
     vistaPreviaTitulo: 'Vista previa lista',
-    vistaPrevia: (unidades: number, temas: number) => `${unidades} unidades y ${temas} temas listos para revisar.`,
+    vistaPrevia: (unidades: number, temas: number) => `${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')} listos para revisar.`,
     noGuioTitulo: 'No pudimos guiar la lectura',
     errorDesconocido: 'Probá de nuevo en un momento.',
     revisarFormato: 'revisá el formato',
@@ -1185,7 +1185,7 @@ export const LECTURA_DE_ARCHIVO = {
     analizando: 'Leyendo el documento…',
     actualizar: 'Actualizar vista previa con correcciones',
     generar: 'Generar vista previa guiada',
-    resumen: (unidades: number, temas: number) => `Vista previa: ${unidades} unidades y ${temas} temas. Revisala antes de aplicar.`,
+    resumen: (unidades: number, temas: number) => `Vista previa: ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}. Revisala antes de aplicar.`,
     previa: 'Vista previa antes de aplicar',
     unidadMarcada: 'Unidad marcada como incorrecta',
     unidadMal: 'Esta unidad está mal',
@@ -2116,6 +2116,11 @@ export const PAGINA_DEL_GRUPO = {
     cargando: 'Buscando tus tareas…',
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
+    /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
+    exportacionLista: 'Exportación lista',
+    seDescargo: (archivo: string) => `Se descargó ${archivo}`,
+    noSePudoExportar: 'No se pudo exportar',
+    noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
 } as const
 
@@ -2261,9 +2266,12 @@ export const MIS_TAREAS_ALUMNO = {
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
     /** BE6 · Aviso fijo mientras se arma la práctica de un tema. */
-    armandoAviso: (n: number) => `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
+    armandoAviso: (n: number) =>
+      n === 1
+        ? 'Armando tu pregunta y revisando que la respuesta esté bien. Tarda unos segundos.'
+        : `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
     /** BE6 · Llegaron menos preguntas que las pedidas. */
-    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${n} preguntas de ${pedidas}: las demás no pasaron la revisión.`,
+    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${contar(n, 'pregunta', 'preguntas')} de ${pedidas}: las demás no pasaron la revisión.`,
     /** BE6 · No llegó ninguna. */
     ningunaBuena: 'No pudimos armar preguntas buenas para este tema. Probá con otro o de nuevo en un rato.',
     noSePudo: 'No pudimos armar la práctica',
@@ -3444,6 +3452,7 @@ export const PROGRAMAS_ADMIN = {
     noExiste: 'Ese programa no existe.',
     sinArchivos: 'No llegó ningún archivo.',
     demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
+    pedidoGrande: 'Los archivos pesan demasiado juntos. Subí menos por vez (cada programa, hasta 5 MB).',
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
     cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
@@ -4936,6 +4945,20 @@ export const DOS_POBLACIONES = {
 export const CARGANDO = {
   pantalla: 'Cargando…',
   cuestionario: 'Abriendo el cuestionario…',
+  /** LS368 · Los giradores y los esqueletos dicen qué cargan (el lector de pantalla no ve el ícono). */
+  panelDelDocente: 'Cargando tu espacio de docente…',
+  grupo: 'Cargando el grupo…',
+  ficha: 'Cargando la ficha del alumno…',
+  historial: 'Cargando tu progreso…',
+  intentos: 'Cargando tus intentos…',
+  materiaPropia: 'Cargando tu materia…',
+  admin: 'Cargando el panel de administración…',
+  carrerasYMaterias: 'Cargando las opciones…',
+  diagnosticos: 'Cargando los diagnósticos…',
+  resumenDePago: 'Calculando el resumen del pago…',
+  /** La espera corta de las preguntas; a los pocos segundos pasa a decir cuánto puede tardar. */
+  armandoPreguntas: 'Armando tus preguntas…',
+  corrigiendoTrabajo: 'Corrigiendo tu trabajo…',
 } as const
 
 /** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
@@ -5805,6 +5828,17 @@ export const NO_ENCONTRADA = {
   tituloPestana: 'Página no encontrada',
 } as const
 
+/**
+ * LS390 · Cuando una pantalla se rompe al dibujarse (un error de render): la pantalla de error de cada sección, dentro de su
+ * marco (la barra sigue). Sin detalles técnicos: el error va a Sentry, no a la pantalla.
+ */
+export const ERROR_DE_SECCION = {
+  titulo: 'Algo se rompió de nuestro lado',
+  detalle: 'Ya nos llegó el aviso. Probá de nuevo; si sigue igual, volvé al inicio y seguí desde ahí.',
+  probarDeNuevo: 'Probar de nuevo',
+  irAlInicio: 'Ir al inicio',
+} as const
+
 /** BD15 · La pestaña del grupo que se está mirando, en el título del navegador («Lengua · Tareas · MaestrIA»). */
 export const TITULOS_PESTANAS_DEL_GRUPO = {
   alumnos: 'Alumnos',
@@ -6066,6 +6100,13 @@ export const ALUMNOS_DEL_PROGRAMA = {
  * Regla WCAG 2.5.3: si el control muestra un texto, ese texto va al principio del nombre.
  */
 export const ETIQUETAS_ACCESIBLES = {
+  /**
+   * LS373 · Un botón o enlace repetido en una lista («Reabrir», «Borrar», «Cerrar»…) dice sobre qué actúa. Empieza igual que el texto
+   * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
+   */
+  conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
+  deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */
   irAlInicio: 'MaestrIA, ir al inicio',
   /** Logo suelto de la ayuda pública: el texto visible del logo es «MaestrIA». */

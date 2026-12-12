@@ -41,6 +41,8 @@ export function AprobarDiagnostico({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
+  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function abrir() {
@@ -57,12 +59,15 @@ export function AprobarDiagnostico({
   }
 
   async function mandar(aprobado: TeacherQuiz) {
+    if (mandando) return
+    setMandando(true)
     setError(null)
     const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/diagnosticos/${diagnosticoId}/aprobar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ quizId: aprobado.id }),
     })
+    setMandando(false)
     if ('error' in respuesta) {
       // Quedó aprobado pero no se asignó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
@@ -102,6 +107,7 @@ export function AprobarDiagnostico({
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}
               onAprobarYMandar={mandar}
+              mandando={mandando}
             />
           )}
         </DialogContent>

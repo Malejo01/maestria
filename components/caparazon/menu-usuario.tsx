@@ -106,7 +106,7 @@ export function MenuUsuario({
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
-            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion hover:border-borde-fuerte"
+            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion-hover hover:border-borde-fuerte"
           >
             <span aria-hidden="true">{inicial}</span>
             <DistintivoPlan distintivo={enElAvatar.distintivo} punto={enElAvatar.punto} caer={caer} />
@@ -124,8 +124,8 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
               <Link href="/cuenta" data-menu-mi-cuenta>
                 <span className="min-w-0 flex-1">
-                  <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-                  {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+                  <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+                  {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
                   <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
                   <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {MI_CUENTA.enMenuDetalle}</span>
                 </span>
@@ -134,8 +134,8 @@ export function MenuUsuario({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuLabel className="px-3 pb-3 font-normal">
-              <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-              {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+              <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+              {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
               <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
             </DropdownMenuLabel>
           )}

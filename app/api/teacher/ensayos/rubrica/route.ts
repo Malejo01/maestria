@@ -13,7 +13,8 @@ export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const body = (await req.json().catch(() => null)) as { consigna?: unknown; guia?: unknown; materia?: unknown } | null
-  const consigna = String(body?.consigna ?? '').trim().slice(0, 2000)
+  // LS365: solo texto: `String({})` daba «[object Object]», que pasaba el mínimo y llegaba a la IA.
+  const consigna = (typeof body?.consigna === 'string' ? body.consigna : '').trim().slice(0, 2000)
   if (consigna.length < 10) return NextResponse.json({ error: 'Falta la consigna' }, { status: 400 })
 
   const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'rubrica_ensayo' })

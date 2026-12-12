@@ -30,7 +30,7 @@ export function Toaster() {
         )
       })}
       {/* AQ2: en el celular el aviso va abajo, sobre la barra y el botón «¿Algo no anduvo?» (arriba tapaba «+ Alumno»); en escritorio, sobre ese botón. */}
-      <ToastViewport className="max-sm:bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom)+3.5rem)] max-sm:top-auto sm:bottom-16" />
+      <ToastViewport className="print:hidden max-sm:bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom)+3.5rem)] max-sm:top-auto sm:bottom-16" />
     </ToastProvider>
   )
 }

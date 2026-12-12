@@ -23,7 +23,7 @@ let respuestaDeLaIA: { status?: number; cuerpo: unknown } = { cuerpo: {} }
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url === '/api/teacher/alumnos') return Response.json(ALUMNOS)
   if (url === '/api/teacher/programs') return Response.json(PROGRAMAS)
-  if (url === '/api/teacher/quizzes') return Response.json(TAREAS)
+  if (url === '/api/teacher/quizzes?resumen=1') return Response.json(TAREAS)
   if (url === '/api/ayuda/como-hago' && init?.method === 'POST') return Response.json(respuestaDeLaIA.cuerpo, { status: respuestaDeLaIA.status ?? 200 })
   return new Response('{}', { status: 404 })
 })
@@ -74,7 +74,9 @@ describe('«¿Qué querés hacer?» en la barra (AT1)', () => {
     await escribir('MONICA')
     await screen.findByRole('option', { name: /Mónica Pérez/ })
     const pedidos = fetchMock.mock.calls.map(([url]) => url)
-    expect(pedidos).toEqual(expect.arrayContaining(['/api/teacher/alumnos', '/api/teacher/programs', '/api/teacher/quizzes']))
+    expect(pedidos).toEqual(expect.arrayContaining(['/api/teacher/alumnos', '/api/teacher/programs', '/api/teacher/quizzes?resumen=1']))
+    // LS383: la lista del buscador no necesita las preguntas de cada tarea.
+    expect(pedidos).not.toContain('/api/teacher/quizzes')
   })
 
   it('busca a la vez alumnos, tareas, materias y ayuda, cada grupo con su título', async () => {

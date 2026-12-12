@@ -36,6 +36,7 @@ import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
 import { sumUsage } from '@/lib/ai-usage'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
@@ -520,8 +521,11 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria; y un cuerpo que no es un formulario es un 400, no un 500.
+    if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+    const formData = await req.formData().catch(() => null)
+    const subido = formData?.get('file') ?? null
+    const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
       return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })

@@ -1,17 +1,17 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
-import { formatearPesos } from '@/lib/planes'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
-import { PAGAR as T } from '@/lib/textos'
+import { CARGANDO, PAGAR as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
@@ -91,7 +91,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
   return (
     <div className="space-y-4" data-resumen-de-pago="">
-      {!resumen && !error && <Cargando />}
+      {!resumen && !error && <CargandoConNombre etiqueta={CARGANDO.resumenDePago} visible className="justify-start" />}
 
       {cobro && (
         <dl className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -125,7 +125,20 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           {T.tenesUnCodigo}
         </label>
         <div className="flex gap-2">
-          <input id="codigo" className={CAMPO} value={codigo} maxLength={40} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-…" />
+          <input
+            id="codigo"
+            className={CAMPO}
+            value={codigo}
+            maxLength={40}
+            onChange={(e) => setCodigo(e.target.value)}
+            placeholder="FUNDADORA-…"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={resumen?.codigo?.ok === false}
+            aria-describedby={resumen?.codigo ? 'codigo-resultado' : undefined}
+          />
           <Boton type="submit" variante="secundario">
             {T.aplicar}
           </Boton>
@@ -133,7 +146,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. */}
         <div role="status" className="empty:sr-only">
           {resumen?.codigo && (
-            <p className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
+            <p id="codigo-resultado" className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
               {resumen.codigo.ok ? T.codigoAplicado(resumen.codigo.texto, resumen.codigo.porcentaje) : resumen.codigo.motivo}
             </p>
           )}

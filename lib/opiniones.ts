@@ -2,6 +2,7 @@
  * BR4 · La encuesta de «Me preparo solo»: la parte pura (validar lo que llega, promediar, armar el CSV).
  * Lo que toca la base vive en lib/opiniones-server.ts.
  */
+import { neutralizarFormula } from '@/lib/csv-seguro'
 export const MOMENTOS = ['segunda_practica', 'post_examen'] as const
 export type Momento = (typeof MOMENTOS)[number]
 export const RECOMENDARIA = ['si', 'tal_vez', 'no'] as const
@@ -132,7 +133,7 @@ export function resumirOpiniones(filas: FilaDeOpinion[]): ResumenDeOpiniones {
 export function celdaCsv(valor: string | number | null): string {
   if (valor === null) return ''
   let s = String(valor)
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+  s = neutralizarFormula(s)
   return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
