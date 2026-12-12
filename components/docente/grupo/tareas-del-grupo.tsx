@@ -328,7 +328,7 @@ export function TareasDelGrupo({
             <Boton variante="secundario" autoFocus disabled={ocupada !== null} onClick={() => setPorQuitar(null)}>
               {T.quitarDialogo.cancelar}
             </Boton>
-            <Boton disabled={ocupada !== null} onClick={() => porQuitar && void quitar(porQuitar)}>
+            <Boton variante="destructivo" disabled={ocupada !== null} onClick={() => porQuitar && void quitar(porQuitar)}>
               {ocupada !== null && <Cargando />}
               {ocupada !== null ? T.quitarDialogo.quitando : T.quitarDialogo.confirmar}
             </Boton>

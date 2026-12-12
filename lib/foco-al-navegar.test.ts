@@ -47,3 +47,66 @@ describe('LS403 · foco después de navegar', () => {
     expect(recuperarFoco(document)).toBe(false)
   })
 })
+
+import { vi } from 'vitest'
+import { focoAlEncabezado, instalarRescateDeFoco } from '@/lib/foco-al-navegar'
+
+describe('LS444 · rescate del foco', () => {
+  it('focoAlEncabezado va al h1 del contenido, y si no hay, al contenido', () => {
+    document.body.innerHTML = '<main id="contenido" tabindex="-1"><h1>Título</h1><button>x</button></main>'
+    expect(focoAlEncabezado(document)).toBe(true)
+    expect(document.activeElement?.tagName).toBe('H1')
+    document.body.innerHTML = '<main id="contenido" tabindex="-1"><p>sin título</p></main>'
+    focoAlEncabezado(document)
+    expect(document.activeElement?.id).toBe('contenido')
+    document.body.innerHTML = '<p>sin contenido</p>'
+    expect(focoAlEncabezado(document)).toBe(false)
+  })
+
+  describe('con el rescate instalado', () => {
+    afterEach(() => vi.useRealTimers())
+
+    function armar() {
+      vi.useFakeTimers()
+      document.body.innerHTML = '<main id="contenido" tabindex="-1"><h1>Grupos</h1><ul><li><button id="a">A</button></li><li><button id="b">B</button></li></ul></main>'
+      return instalarRescateDeFoco(window as unknown as Window & typeof globalThis)
+    }
+
+    it('el ítem enfocado se quita: el foco pasa al encabezado, no a <body>', async () => {
+      const desinstalar = armar()
+      document.getElementById('a')!.focus()
+      document.getElementById('a')!.closest('li')!.remove()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement?.tagName).toBe('H1')
+      desinstalar()
+    })
+
+    it('si el foco sigue en un elemento que existe, no lo toca', async () => {
+      const desinstalar = armar()
+      document.getElementById('b')!.focus()
+      document.getElementById('a')!.closest('li')!.remove()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement?.id).toBe('b')
+      desinstalar()
+    })
+
+    it('si otro elemento recibió el foco entre medio (Radix lo devolvió), no lo pisa', async () => {
+      const desinstalar = armar()
+      document.getElementById('a')!.focus()
+      document.getElementById('a')!.closest('li')!.remove()
+      document.getElementById('b')!.focus()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement?.id).toBe('b')
+      desinstalar()
+    })
+
+    it('desinstalado, no hace nada', async () => {
+      const desinstalar = armar()
+      document.getElementById('a')!.focus()
+      desinstalar()
+      document.getElementById('a')!.closest('li')!.remove()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement).toBe(document.body)
+    })
+  })
+})

@@ -1315,6 +1315,11 @@ export const MIS_TAREAS = {
   masAria: (titulo: string) => `Más acciones de ${titulo}`,
   confirmarBorrado: 'Sí, borrarla',
   noBorrar: 'No borrar',
+  /** LS444 · Borrar una tarea: dice cuál y qué se pierde. */
+  borrarDialogo: {
+    titulo: (nombre: string) => `¿Borrar la tarea "${nombre}"?`,
+    detalle: 'Se borra con sus preguntas. Si ya la mandaste a un grupo, ahí sigue. No se puede deshacer.',
+  },
   nota: (nota: string) => `Nota ${nota}`,
   /** L1: los cuestionarios del diagnóstico, marcados y filtrables. */
   diagnostico: 'Diagnóstico',
@@ -1558,6 +1563,8 @@ export const MIS_GRUPOS = {
     materia: 'La materia no se borra: si la volvés a usar, se arma un grupo nuevo.',
     cancelar: 'No borrar',
     confirmar: 'Sí, borrar el grupo',
+    /** LS444 · Aviso al terminar. */
+    listo: (grupo: string) => `Listo, borraste el grupo ${grupo}.`,
   },
   seguimiento: {
     titulo: (n: number) => (n === 1 ? 'Diagnóstico o práctica del grupo (1)' : `Diagnósticos y prácticas del grupo (${n})`),
@@ -2712,6 +2719,13 @@ export const EMBUDO = {
 
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
+  /** LS444 · Borrar una materia: dice cuál (antes: «Esta seguro que desea eliminar esta materia?»). */
+  borrarDialogo: {
+    titulo: (materia: string) => `¿Borrar la materia ${materia}?`,
+    detalle: 'Se borra con su temario. No se puede deshacer.',
+    confirmar: 'Sí, borrarla',
+    cancelar: 'No borrar',
+  },
   /** LS353 · El detalle de una materia sin unidades. */
   temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
   /** AG4 · Sin materias: qué es, para qué sirve y el primer paso. */
@@ -3404,7 +3418,8 @@ export const PROGRAMAS_ADMIN = {
     archivar: 'Archivar',
     /** BR9 · El aviso bajo «Guardar cambios» con el programa publicado, y el diálogo de «Archivar». Salen de BR2: la materia del alumno es una copia. */
     guardarPublicado: 'Los alumnos que ya entraron conservan su copia del temario. Los cambios valen para quienes entren desde ahora.',
-    archivarTitulo: '¿Archivar este programa?',
+    /** LS444 · Dice cuál programa se archiva. */
+    archivarTitulo: (nombre: string) => `¿Archivar el programa "${nombre}"?`,
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
@@ -3711,6 +3726,8 @@ export const MATERIA_DE_EJEMPLO = {
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
   cancelar: 'Cancelar',
+  /** LS444 · El título del diálogo dice qué materia se borra. */
+  borrarDialogo: { titulo: (materia: string) => `¿Borrar la materia de ejemplo "${materia}"?` },
   /** LS336 · El borrado falló en el servidor: la confirmación sigue abierta. */
   noSeBorro: 'No se pudo borrar el ejemplo. Probá de nuevo.',
 } as const
@@ -3997,6 +4014,11 @@ export const BANCO_GUARDADAS = {
   borrarAria: (texto: string) => `Sacar del banco: ${texto.slice(0, 60)}`,
   confirmarBorrar: 'Sí, sacarla',
   noBorrar: 'No, dejarla',
+  /** LS444 · Sacar del banco: dice cuál pregunta. */
+  confirmarDialogo: {
+    titulo: (texto: string) => `¿Sacar del banco "${texto}"?`,
+    detalle: 'La pregunta deja de estar en tu banco. Las tareas que ya la usan no cambian. No se puede deshacer.',
+  },
   borrada: 'Pregunta sacada del banco.',
   editarTitulo: 'Editar la pregunta guardada',
   editarAviso: 'Cambia solo la copia de tu banco. Las tareas que ya armaste o mandaste con esta pregunta quedan como están.',
@@ -4943,6 +4965,8 @@ export const ERRORES = {
   /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
   borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
   borrarCuestionario: { titulo: 'No pudimos borrar el cuestionario', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  /** LS444 · Al terminar de borrar se avisa con el nombre (el aviso se lee en voz alta). */
+  borrada: { materia: (nombre: string) => `Listo, borraste la materia ${nombre}.`, tarea: (nombre: string) => `Listo, borraste la tarea ${nombre}.` },
   /** LS401 · Borrar algo que ya no existe (otra pestaña, otro dispositivo): no es un error, es lo que se quería. */
   yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Ese cuestionario ya no estaba' },
   /** LS392 · La segunda lectura de la ficha del alumno (preparación y fecha del examen). */
@@ -4956,6 +4980,9 @@ export const ERRORES = {
  */
 export const CONFIRMAR = {
   revocarInforme: {
+    /** LS444 · Dice de quién es el informe que deja de abrirse. */
+    titulo: (nombre: string) => `¿Dejar de compartir el informe de ${nombre}?`,
+    listo: (nombre: string) => `Listo, dejaste de compartir el informe de ${nombre}.`,
     pregunta: 'Si lo dejás de compartir, la familia ya no va a poder abrir el informe con ese link. Podés armar uno nuevo cuando quieras.',
     si: 'Sí, dejar de compartir',
     no: 'No, dejarlo',
@@ -4974,6 +5001,8 @@ export const CONFIRMAR = {
       'Deja de ver las tareas del grupo y no aparece más en la planilla. Sus respuestas anteriores se conservan, y si vuelve a entrar con el código, vuelve a estar.',
     si: 'Sí, quitarlo del grupo',
     no: 'No quitar',
+    /** LS444 · Aviso al terminar. */
+    listo: (nombre: string) => `Listo, quitaste a ${nombre} del grupo.`,
     fallo: 'No pudimos quitarlo del grupo. Probá de nuevo.',
   },
   quitarInvitacion: {
@@ -4981,6 +5010,8 @@ export const CONFIRMAR = {
     detalle: 'Todavía no entró. El link que le diste deja de funcionar: si quiere entrar, vas a tener que agregarlo de nuevo.',
     si: 'Sí, quitarlo',
     no: 'No quitar',
+    /** LS444 · Aviso al terminar. */
+    listo: (nombre: string) => `Listo, quitaste a ${nombre}.`,
     fallo: 'No pudimos quitarlo. Probá de nuevo.',
   },
   quitarPregunta: {
@@ -5621,6 +5652,14 @@ export const INSTITUCION = {
       vencida: 'Vencida',
       revocar: 'Revocar',
       revocando: 'Revocando…',
+      /** LS444 · Revocar pide confirmación y avisa al terminar. */
+      revocarDialogo: {
+        titulo: (creada: string) => `¿Revocar la invitación creada el ${creada}?`,
+        detalle: 'El link deja de funcionar: si alguien todavía lo quiere usar, vas a tener que invitarlo de nuevo.',
+        si: 'Sí, revocarla',
+        no: 'No revocar',
+        listo: 'Listo, revocaste la invitación.',
+      },
       error: 'No pudimos revocarla. Probá de nuevo en un rato.',
     },
     docentes: {
@@ -5755,6 +5794,11 @@ export const EMBUDO_HITOS = {
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
       confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
+      /** LS444 · Diálogo de confirmación: dice qué gasto se quita. */
+      confirmarDialogo: {
+        titulo: (canal: string, semana: string) => `¿Quitar el gasto de ${canal}, semana del ${semana}?`,
+        detalle: 'Deja de contar en el costo por alta. Si te equivocaste, lo cargás de nuevo.',
+      },
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',

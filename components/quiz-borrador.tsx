@@ -140,10 +140,11 @@ export function RetomarCuestionario({
           <DialogTitle className="text-texto">{T.confirmar.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.confirmar.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setConfirmando(false)}>
+            <Boton variante="secundario" autoFocus onClick={() => setConfirmando(false)}>
               {T.confirmar.no}
             </Boton>
             <Boton
+              variante="destructivo"
               onClick={() => {
                 setConfirmando(false)
                 onEmpezarDeNuevo()

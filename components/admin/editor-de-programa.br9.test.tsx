@@ -80,7 +80,7 @@ describe('BR9 · el editor de un programa publicado', () => {
 
     fireEvent.click(screen.getByRole('button', { name: T.estado.archivar }))
     const dialogo = await screen.findByRole('alertdialog')
-    expect(within(dialogo).getByText(T.estado.archivarTitulo)).toBeTruthy()
+    expect(within(dialogo).getByText(T.estado.archivarTitulo('Materia ficticia'))).toBeTruthy()
     // Dice lo que pasa con quien ya entró (la materia es una copia) y con el link.
     expect(dialogo.textContent).toContain('Quienes ya entraron siguen con su materia')
     expect(dialogo.textContent).toContain('Este link ya no está activo')

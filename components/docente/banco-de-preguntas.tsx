@@ -5,6 +5,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -181,6 +182,8 @@ export function ListaDelBanco({
     setF((x) => filtrosDentroDeLasFacetas(x, datos.facetas))
   }, [datos, cargando])
   const ancho = useAncho()
+  const laQueSeSaca = (datos?.preguntas ?? []).find((p) => p.guardadaId === sacando)
+  const textoDeLaQueSeSaca = laQueSeSaca ? formulaATexto(String(laQueSeSaca.pregunta.question)).slice(0, 60) : ''
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
 
   const filtros = (
@@ -293,25 +296,12 @@ export function ListaDelBanco({
               )}
               {conAcciones && p.guardadaId !== undefined && (
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  {sacando === p.guardadaId ? (
-                    <>
-                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" disabled={borrandoGuardada} aria-busy={borrandoGuardada} onClick={() => void sacar(p.guardadaId!)}>
-                        {G.confirmarBorrar}
-                      </Boton>
-                      <Boton variante="secundario" onClick={() => setSacando(null)}>
-                        {G.noBorrar}
-                      </Boton>
-                    </>
-                  ) : (
-                    <>
-                      <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
-                        {G.editar}
-                      </Boton>
-                      <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
-                        {G.borrar}
-                      </Boton>
-                    </>
-                  )}
+                    <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
+                      {G.editar}
+                    </Boton>
+                    <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
+                      {G.borrar}
+                    </Boton>
                 </div>
               )}
               {p.valoracion !== 'sin' &&
@@ -324,6 +314,17 @@ export function ListaDelBanco({
           )
         })}
       </ul>
+      {/* LS444 · Sacar del banco no se deshace: pide confirmación con la pregunta y el foco empieza en «No, dejarla». */}
+      <ConfirmarAccion
+        abierto={sacando !== null}
+        titulo={G.confirmarDialogo.titulo(textoDeLaQueSeSaca)}
+        detalle={G.confirmarDialogo.detalle}
+        textoConfirmar={G.confirmarBorrar}
+        textoCancelar={G.noBorrar}
+        ocupado={borrandoGuardada}
+        alCancelar={() => setSacando(null)}
+        alConfirmar={() => sacando !== null && void sacar(sacando)}
+      />
       {editando?.guardadaId !== undefined && (
         <EditarGuardada
           id={editando.guardadaId}

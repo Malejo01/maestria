@@ -390,7 +390,7 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
       <AlertDialog open={pidiendoArchivar} onOpenChange={setPidiendoArchivar}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{T.estado.archivarTitulo}</AlertDialogTitle>
+            <AlertDialogTitle>{T.estado.archivarTitulo(nombreGuardado)}</AlertDialogTitle>
             <AlertDialogDescription>{T.estado.archivarDetalle}</AlertDialogDescription>
             {hayCambiosSinGuardar && (
               <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
@@ -400,7 +400,9 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{T.estado.archivarCancelar}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => enviar({ estado: 'archivado' }, true)}>{T.estado.archivarConfirmar}</AlertDialogAction>
+            <AlertDialogAction asChild>
+              <Boton variante="destructivo" onClick={() => enviar({ estado: 'archivado' }, true)}>{T.estado.archivarConfirmar}</Boton>
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

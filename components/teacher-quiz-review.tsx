@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Boton } from '@/components/sistema/boton'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -833,11 +834,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           </DialogHeader>
 
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={() => setSalidaPendiente(false)}>
+            <Button variant="outline" autoFocus onClick={() => setSalidaPendiente(false)}>
               Seguir editando
             </Button>
-            <Button
-              variant="destructive"
+            <Boton
+              variante="destructivo"
               onClick={() => {
                 setSalidaPendiente(false)
                 onClose()
@@ -845,7 +846,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             >
               <X className="mr-1 h-4 w-4" />
               Salir sin guardar
-            </Button>
+            </Boton>
           </div>
         </DialogContent>
       </Dialog>
@@ -860,15 +861,15 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             <Button variant="outline" autoFocus onClick={() => setPorQuitar(null)}>
               {CONFIRMAR.quitarPregunta.no}
             </Button>
-            <Button
-              variant="destructive"
+            <Boton
+              variante="destructivo"
               onClick={() => {
                 if (porQuitar !== null) eliminar(porQuitar)
                 setPorQuitar(null)
               }}
             >
               {CONFIRMAR.quitarPregunta.si}
-            </Button>
+            </Boton>
           </div>
         </DialogContent>
       </Dialog>

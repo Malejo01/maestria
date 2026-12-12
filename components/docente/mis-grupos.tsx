@@ -9,12 +9,13 @@ import { ConfirmarCerrarGrupo } from '@/components/docente/grupo/confirmar-cerra
 import { TarjetaDeGrupo } from '@/components/docente/tarjeta-de-grupo'
 import { AccesoAlDiagnosticoDeAgosto } from '@/components/docente/acceso-diagnostico-agosto'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import Link from 'next/link'
 import { Cargando } from '@/components/sistema/cargando'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CLASES_DE_CAMPO } from '@/components/sistema/campo'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -104,12 +105,16 @@ export function MisGrupos({
     alCambiar?.()
   }
 
+  // LS444 · Al terminar se avisa por voz con el nombre del grupo borrado.
+  const [avisoDeBorrado, setAvisoDeBorrado] = useState<string | null>(null)
+
   async function borrar(grupo: GrupoDelDocente) {
     setOcupado(grupo.id)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupo.id}`, { method: 'DELETE' })
     setOcupado(null)
     setBorrando(null)
     if ('error' in respuesta) setError(errorParaMostrar(respuesta))
+    else setAvisoDeBorrado(T.borrarDialogo.listo(grupo.name))
     await leer()
     alCambiar?.()
   }
@@ -295,24 +300,20 @@ export function MisGrupos({
         }}
       />
 
-      <Dialog open={Boolean(borrando)} onOpenChange={(abierto) => !abierto && setBorrando(null)}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[460px]">
-          <DialogTitle className="text-texto">{T.borrarDialogo.titulo(borrando?.name ?? '')}</DialogTitle>
-          <DialogDescription className="text-texto-suave">
-            {borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
-          </DialogDescription>
-          <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setBorrando(null)}>
-              {T.borrarDialogo.cancelar}
-            </Boton>
-            <Boton disabled={ocupado !== null} onClick={() => borrando && void borrar(borrando)}>
-              {ocupado !== null ? <Cargando /> : null}
-              {v(T.borrarDialogo.confirmar)}
-            </Boton>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Anuncio texto={avisoDeBorrado} />
+      {/* LS444 · Borrar un grupo no se deshace: nombra el grupo y el foco empieza en «No borrar». */}
+      <ConfirmarAccion
+        abierto={Boolean(borrando)}
+        titulo={T.borrarDialogo.titulo(borrando?.name ?? '')}
+        detalle={borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
+        textoConfirmar={v(T.borrarDialogo.confirmar)}
+        textoCancelar={T.borrarDialogo.cancelar}
+        ocupado={ocupado !== null}
+        alCancelar={() => setBorrando(null)}
+        alConfirmar={() => borrando && void borrar(borrando)}
+      >
+        <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>
+      </ConfirmarAccion>
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } from 'lucide-react'
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
@@ -615,22 +615,17 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent onCloseAutoFocus={devolverElFoco}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Esta seguro que desea eliminar esta materia?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Una vez realizada esta accion no puede volverse atras.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-flojo text-texto-sobre-accion hover:bg-flojo/90" onClick={handleDeleteActiveProgram}>
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* LS444 · Borrar una materia no se deshace: nombra la materia y el foco empieza en «No borrar». */}
+      <ConfirmarAccion
+        abierto={showDeleteDialog}
+        titulo={MIS_MATERIAS.borrarDialogo.titulo(activeTeacherProgram?.subjectName ?? '')}
+        detalle={MIS_MATERIAS.borrarDialogo.detalle}
+        textoConfirmar={MIS_MATERIAS.borrarDialogo.confirmar}
+        textoCancelar={MIS_MATERIAS.borrarDialogo.cancelar}
+        alCancelar={() => setShowDeleteDialog(false)}
+        alConfirmar={() => void handleDeleteActiveProgram()}
+        alCerrarFoco={devolverElFoco}
+      />
 
       <TeacherOnboardingModal
         open={showOnboardingModal}

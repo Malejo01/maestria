@@ -340,8 +340,7 @@ export function RevisarCuestionario({
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
                       </Boton>
                       <Boton
-                        variante="secundario"
-                        className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                        variante="destructivo"
                         aria-label={T.aria.borrar(item.indice)}
                         onClick={() => onBorrar(item.id)}
                       >

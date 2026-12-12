@@ -59,6 +59,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   // AG5: dejar de compartir no se deshace (el link deja de abrir), así que primero se pregunta.
   const [porRevocar, setPorRevocar] = useState<number | null>(null)
   const [errorAlRevocar, setErrorAlRevocar] = useState<string | null>(null)
+  // LS444 · Al terminar se avisa por voz: el foco vuelve a la lista, que es donde quedó el cambio.
+  const [seRevoco, setSeRevoco] = useState(false)
   // El foco vuelve al botón que abrió la confirmación (o, si el link ya no está, a la lista).
   const disparadores = useRef(new Map<number, HTMLButtonElement>())
   const lista = useRef<HTMLElement>(null)
@@ -128,11 +130,13 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
     if (revocando) return
     setRevocando(true)
     setErrorAlRevocar(null)
+    setSeRevoco(false)
     const respuesta = await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
     setRevocando(false)
     devolverFoco.current = 'error' in respuesta ? id : 'lista'
     setPorRevocar(null)
     if ('error' in respuesta) setErrorAlRevocar(CONFIRMAR.revocarInforme.fallo)
+    else setSeRevoco(true)
     void leer()
   }
 
@@ -175,7 +179,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
         >
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
-          <Anuncio texto={link ? T.listo : null} />
+          <Anuncio texto={seRevoco ? CONFIRMAR.revocarInforme.listo(nombreCorto(nombre)) : link ? T.listo : null} />
           {link ? (
             <div className="space-y-3" data-link-del-informe>
               <p className="cuerpo-s text-texto" aria-hidden="true">
@@ -277,12 +281,13 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                     )}
                     {porRevocar === a.id && (
                       <div role="alertdialog" aria-label={T.revocar} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
+                        <p className="nota font-semibold text-texto">{CONFIRMAR.revocarInforme.titulo(nombreCorto(nombre))}</p>
                         <p className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
                         <div className="flex flex-wrap gap-2">
                           <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
                             {CONFIRMAR.revocarInforme.no}
                           </Boton>
-                          <Boton disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
+                          <Boton variante="destructivo" disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
                         </div>
                       </div>
                     )}
