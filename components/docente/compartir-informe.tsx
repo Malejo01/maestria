@@ -12,6 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 
 interface LinkActivo {
   id: number
@@ -27,7 +28,7 @@ interface ExamenDelInforme {
   materia: string | null
 }
 
-const fechaLarga = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+const fechaLarga = fechaLargaDeDiaAR
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
 

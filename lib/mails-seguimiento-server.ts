@@ -16,6 +16,7 @@ import type { ResumenDeTipo } from '@/lib/mails-bienvenida'
 import { captureRouteFailure } from '@/lib/observability'
 import { hoyArgentino } from '@/lib/preparacion'
 import { urlDelSitio } from '@/lib/sitio'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AY2 y AY3 · Los mails opcionales de seguimiento, del lado del servidor. Los
@@ -35,7 +36,7 @@ export interface ResumenDeSeguimiento {
 
 const vacio = (): ResumenDeTipo => ({ enviados: 0, omitidos: 0, errores: 0 })
 
-function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
+export function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
   if (resultado.estado === 'enviado') r.enviados++
   else if (resultado.estado === 'error') r.errores++
   else r.omitidos++
@@ -83,7 +84,7 @@ async function docentesConFichaConExamenEnUnHito(ahora: Date): Promise<string[]>
   try {
     return ids((await sql`SELECT DISTINCT teacher_id FROM fichas_alumno WHERE fecha_examen::text = ANY(${[dia(7), dia(2)]}::text[])`) as Fila[])
   } catch (error) {
-    if (!['42703', '42P01'].includes((error as { code?: string })?.code ?? '')) throw error
+    if (!esFaltaDeMigracion(error)) throw error
     return []
   }
 }

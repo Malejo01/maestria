@@ -18,6 +18,7 @@
  */
 import { LARGO_MAXIMO_RESPUESTA, limpiarRespuesta, type Nivel } from '@/lib/ensayo'
 import type { ResultadoDeTema } from '@/lib/autodidacta'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const MINIMO_CONSIGNAS = 2
 export const MAXIMO_CONSIGNAS = 4
@@ -123,13 +124,7 @@ export interface CorreccionDeConsigna {
   sugerencia: string
 }
 
-const normal = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+const normal = sinTildesYEspacios
 
 const recortar = (v: unknown, max = LARGO_MAXIMO_TEXTO) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 

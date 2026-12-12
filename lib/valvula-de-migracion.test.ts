@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 
-import { avisarFalloDeValvula, esFaltaDeMigracion, olvidarAvisosDeValvulas } from './valvula-de-migracion'
+import { avisarFalloDeValvula, esFaltaDeMigracion, faltaLaTabla, olvidarAvisosDeValvulas } from './valvula-de-migracion'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -51,5 +51,12 @@ describe('avisarFalloDeValvula', () => {
       throw new Error('sentry caído')
     })
     expect(() => avisarFalloDeValvula('x', new Error('t'))).not.toThrow()
+  })
+})
+
+describe('faltaLaTabla (LS335b)', () => {
+  it('solo la tabla (42P01): la columna (42703) y lo demás no', () => {
+    expect(faltaLaTabla({ code: '42P01' })).toBe(true)
+    for (const e of [{ code: '42703' }, { code: '23505' }, {}, null, undefined, 'x']) expect(faltaLaTabla(e)).toBe(false)
   })
 })

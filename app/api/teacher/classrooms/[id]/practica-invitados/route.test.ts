@@ -68,3 +68,16 @@ describe('AG8 · la opción «Práctica de invitados» del grupo', () => {
     expect(fijarPracticaDeInvitados).not.toHaveBeenCalled()
   })
 })
+
+describe('LS298c · ids que no entran en un int4', () => {
+  it.each(['2147483648', '99999999999'])('GET y PATCH con el grupo %s: 400, sin ir a la base', async (id) => {
+    expect((await GET(new Request('http://x'), params(id))).status).toBe(400)
+    expect((await PATCH(patch({ activa: true }), params(id))).status).toBe(400)
+    expect(getOwnedClassroom).not.toHaveBeenCalled()
+  })
+
+  it('el id más grande que existe (2147483647) sigue llegando a la consulta', async () => {
+    await GET(new Request('http://x'), params('2147483647'))
+    expect(getOwnedClassroom).toHaveBeenCalledWith(2147483647, 'doc1')
+  })
+})

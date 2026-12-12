@@ -3,8 +3,10 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getViewer } from '@/lib/auth-session'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { reportePropio } from '@/lib/reportes-server'
 import { REPORTE_PROPIO as T, TITULOS as TIT } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 export const metadata = { title: TIT.reporte }
 
@@ -16,14 +18,14 @@ export const metadata = { title: TIT.reporte }
  */
 export const dynamic = 'force-dynamic'
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaCompletaAR
 
 export default async function ReportePropioPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) notFound()
   const { id } = await params
-  const numero = Number(id)
-  if (!Number.isInteger(numero) || numero <= 0) notFound()
+  const numero = idPositivoDeRuta(id)
+  if (numero === null) notFound()
   const reporte = await reportePropio(viewer.id, numero)
   if (!reporte) notFound()
 

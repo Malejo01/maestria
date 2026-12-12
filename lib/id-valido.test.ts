@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta } from './id-valido'
+import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta, idDeLaBaseDeRuta } from './id-valido'
 
 describe('idPositivoDeRuta', () => {
   it('acepta enteros positivos', () => {
@@ -37,5 +37,28 @@ describe('esIdDeTexto (LS298b)', () => {
   it('el esquema zod usa el mismo criterio', () => {
     expect(idDeTextoSchema.safeParse('u1').success).toBe(true)
     expect(idDeTextoSchema.safeParse('u\u00001').success).toBe(false)
+  })
+})
+
+describe('LS354 · idDeTextoDeRuta', () => {
+  it('decodifica un id escapado bien y rechaza la basura', async () => {
+    const { idDeTextoDeRuta } = await import('./id-valido')
+    expect(idDeTextoDeRuta('google%7C123')).toBe('google|123')
+    expect(idDeTextoDeRuta('abc')).toBe('abc')
+    expect(idDeTextoDeRuta('%E0%A4%A')).toBeNull()
+    expect(idDeTextoDeRuta('%')).toBeNull()
+    expect(idDeTextoDeRuta('a%00b')).toBeNull()
+    expect(idDeTextoDeRuta('')).toBeNull()
+    expect(idDeTextoDeRuta('x'.repeat(201))).toBeNull()
+  })
+})
+
+describe('idDeLaBaseDeRuta (LS335)', () => {
+  it('un entero positivo que entra en un int4', () => {
+    expect(idDeLaBaseDeRuta('7')).toBe(7)
+    expect(idDeLaBaseDeRuta('2147483647')).toBe(2147483647)
+  })
+  it('lo demás es null', () => {
+    for (const v of ['0', '-3', '1.5', 'abc', '', '2147483648', 'NaN']) expect(idDeLaBaseDeRuta(v)).toBeNull()
   })
 })

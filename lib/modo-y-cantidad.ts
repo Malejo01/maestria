@@ -1,4 +1,5 @@
 import { MODO_Y_CANTIDAD } from '@/lib/textos'
+import { almacenDelNavegador, type Almacen } from '@/lib/almacen-local'
 
 export type ModoDeCuestionario = 'teorico' | 'practico' | 'mixto'
 
@@ -46,16 +47,6 @@ export function modoVecino(actual: ModoDeCuestionario | null, paso: 1 | -1): Mod
   if (!actual) return paso === 1 ? MODOS[0] : MODOS[MODOS.length - 1]
   const i = MODOS.indexOf(actual)
   return MODOS[(i + paso + MODOS.length) % MODOS.length]
-}
-
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
-
-function almacenDelNavegador(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }
 
 /** El último modo que usó el alumno; ninguno si no hay o si el almacenamiento falla. */

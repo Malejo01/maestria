@@ -6,6 +6,7 @@ import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { leerNovedad, leerNovedades } from '@/lib/novedades-server'
 import { NOVEDADES as T } from '@/lib/textos'
+import { fechaDeDiaAR } from '@/lib/fecha-ar'
 
 /** Ronda Y · Y3 — Una novedad (content/novedades/<slug>.md). */
 export async function generateStaticParams() {
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return n ? { title: `${n.titulo} · ${T.titulo}`, description: n.resumen } : { title: T.titulo }
 }
 
-const fecha = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaDeDiaAR
 
 export default async function NovedadPage({ params }: { params: Promise<{ slug: string }> }) {
   const n = await leerNovedad((await params).slug)
@@ -35,7 +36,7 @@ export default async function NovedadPage({ params }: { params: Promise<{ slug: 
           <h1 className="titulo-l text-texto">{n.titulo}</h1>
           {n.resumen && <p className="cuerpo-s text-texto-suave">{n.resumen}</p>}
         </header>
-        <ExplicacionMarkdown content={n.markdown} />
+        <ExplicacionMarkdown content={n.markdown} nivelBase={2} />
       </article>
     </div>
   )

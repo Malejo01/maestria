@@ -56,9 +56,9 @@ describe('B2 · el estado del plan en el avatar: los 6 estados', () => {
     expect(e.accion?.texto).toBe('Pasate a un plan')
   })
 
-  it('vencido: punto ámbar, "Tu plan venció · tus alumnos sólo pueden ver" y Renovar', () => {
+  it('vencido: punto ámbar, "Tu plan venció · tus alumnos solo pueden ver" y Renovar', () => {
     const e = estadoEnElAvatar({ ...base, estado: 'vencido' })
-    expect(e).toMatchObject({ distintivo: null, punto: true, titulo: 'Tu plan venció', detalle: 'Tus alumnos sólo pueden ver' })
+    expect(e).toMatchObject({ distintivo: null, punto: true, titulo: 'Tu plan venció', detalle: 'Tus alumnos solo pueden ver' })
     expect(e.accion?.texto).toBe('Renovar')
   })
 

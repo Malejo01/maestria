@@ -7,6 +7,7 @@ import { MINIMO_PARA_PROMEDIO, nombreVisible, resumirOpiniones, type FilaDeOpini
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
@@ -21,7 +22,7 @@ const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es
 /** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
 const promedioDe = (promedio: number | null, n: number) =>
   n === 0 ? T.sinDato : n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n)
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaCompletaAR
 
 export default async function OpinionesAdminPage() {
   const admin = await getAdminViewer()

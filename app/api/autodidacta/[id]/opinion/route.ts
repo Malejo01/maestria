@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase } from '@/lib/id-valido'
+import { idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { esMomento, opinionValida } from '@/lib/opiniones'
 import { guardarOpinion, hayEncuestaPendiente } from '@/lib/opiniones-server'
@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic'
  * Solo la dueña de la materia; ajena: 404.
  */
 async function leerId(params: Promise<{ id: string }>) {
-  const id = Number((await params).id)
-  return esIdDeLaBase(id) ? id : null
+  return idDeLaBaseDeRuta((await params).id)
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {

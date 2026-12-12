@@ -69,7 +69,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
                     <p className="etiqueta uppercase text-flojo">
                       {tipItem.subject || MI_PROGRESO.tips.materiaGeneral}
                     </p>
-                    <h4 className="cuerpo mt-0.5 leading-snug text-texto">{tipItem.topicName}</h4>
+                    <span className="block cuerpo mt-0.5 leading-snug text-texto">{tipItem.topicName}</span>
                   </div>
                   <p className="nota font-medium text-texto">{MI_PROGRESO.tips.tocarParaVer}</p>
                 </Card>

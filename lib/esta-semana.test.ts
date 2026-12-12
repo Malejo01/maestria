@@ -26,7 +26,7 @@ const alumno = (nombre: string, parcial: Partial<AlumnoDeLaSemana> = {}): Alumno
   temaMasFlojo: null,
   ...parcial,
 })
-const AHORA = new Date('2026-11-27T15:00:00')
+const AHORA = new Date('2026-11-27T15:00:00-03:00')
 
 describe('resumenDeLaSemana (AB5)', () => {
   it('sin alumnos: lo dice y no inventa nada', () => {
@@ -312,5 +312,13 @@ describe('LS153 · «nadie practicó»: no es lo mismo que no hayan entrado a qu
     const r = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true }), alumno('Cami')])
     expect(r.frase).toBe('Nadie practicó todavía: 2 de tus 3 alumnos todavía no entraron.')
     expect(r.nadie).toBe(true)
+  })
+})
+
+describe('LS350 · el texto para copiar usa los días de Argentina', () => {
+  it('a las 22:30 de Argentina (01:30 UTC del día siguiente) el rango termina ese mismo día', () => {
+    const ahora = new Date('2026-11-28T01:30:00.000Z')
+    const r = { frase: 'x', total: 0, conActividad: 0, filas: [] } as unknown as Parameters<typeof textoParaCopiar>[0]
+    expect(textoParaCopiar(r, ahora).split('\n')[0]).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)')
   })
 })

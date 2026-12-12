@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { debeMostrarPrimeraVez, localAlmacen, marcarPrimeraVezVista } from '@/lib/primera-vez'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { debeMostrarPrimeraVez, marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
 /**
@@ -20,11 +21,11 @@ export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { 
   useEffect(() => {
     // El almacenamiento sólo existe en el navegador: se decide después de montar.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAbierto(debeMostrarPrimeraVez(localAlmacen(), usuarioId))
+    setAbierto(debeMostrarPrimeraVez(almacenDelNavegador(), usuarioId))
   }, [usuarioId])
 
   function cerrar() {
-    marcarPrimeraVezVista(localAlmacen(), usuarioId)
+    marcarPrimeraVezVista(almacenDelNavegador(), usuarioId)
     setAbierto(false)
   }
 

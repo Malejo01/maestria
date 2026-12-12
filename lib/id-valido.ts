@@ -18,6 +18,15 @@ export function esIdDeLaBase(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= ID_MAXIMO_DE_LA_BASE
 }
 
+/**
+ * LS335 · El id de la base que viene en un segmento de la ruta, o null. A diferencia de `idPositivoDeRuta` no exige
+ * que sean solo dígitos (`Number('1e3')` pasa): es el comportamiento que tenían las copias de cada ruta.
+ */
+export function idDeLaBaseDeRuta(valor: string): number | null {
+  const id = Number(valor)
+  return esIdDeLaBase(id) ? id : null
+}
+
 /** LS298b · Largo máximo de un id de usuario (texto). Los reales miden menos de 40. */
 export const ID_DE_TEXTO_MAXIMO = 200
 
@@ -27,6 +36,21 @@ export const ID_DE_TEXTO_MAXIMO = 200
  */
 export function esIdDeTexto(valor: unknown): valor is string {
   return typeof valor === 'string' && valor.length > 0 && valor.length <= ID_DE_TEXTO_MAXIMO && !/[\u0000-\u001f\u007f]/.test(valor)
+}
+
+/**
+ * LS354 · El id de usuario que viaja en la URL de una página (`/teacher/alumnos/<id>`), ya decodificado, o null si es basura:
+ * un `%` mal escapado (`decodeURIComponent` lanza URIError y la página daba 500), un NUL o un largo absurdo. La página llama a
+ * `notFound()` con el null.
+ */
+export function idDeTextoDeRuta(crudo: string): string | null {
+  let valor: string
+  try {
+    valor = decodeURIComponent(crudo)
+  } catch {
+    return null
+  }
+  return esIdDeTexto(valor) ? valor : null
 }
 
 /** El mismo chequeo para un esquema zod de cuerpo. */

@@ -541,6 +541,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
                 <div className="space-y-2">
                   <p className="nota font-semibold text-texto-suave">Temario completo</p>
+                  {activeTeacherProgram.units.length === 0 && <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.temarioVacio}</p>}
                   {activeTeacherProgram.units.map((unit, index) => (
                     <div key={unit.id} className="rounded-lg border border-borde p-3 space-y-2">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">

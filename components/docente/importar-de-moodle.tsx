@@ -40,6 +40,7 @@ export function ImportarDeMoodle() {
   const [titulo, setTitulo] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
+  const [falloMaterias, setFalloMaterias] = useState(false)
   // BB2: directo al banco (si la 061 está) o como cuestionario nuevo, como siempre.
   const [bancoDisponible, setBancoDisponible] = useState(false)
   const [destino, setDestino] = useState<'banco' | 'cuestionario'>('cuestionario')
@@ -49,7 +50,8 @@ export function ImportarDeMoodle() {
 
   useEffect(() => {
     void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string; nivel?: string | null; grado?: string | null }[] }>('/api/teacher/programs').then((res) => {
-      if ('error' in res) return
+      // LS336: si la lista no cargó se avisa (antes el selector quedaba vacío sin decir nada).
+      if ('error' in res) return setFalloMaterias(true)
       const lista = opcionesDeMaterias(res.data.programs ?? [])
       setMaterias(lista)
       if (lista.length === 1) setMateriaId(String(lista[0].id))
@@ -181,6 +183,11 @@ export function ImportarDeMoodle() {
       {region}
       {estado !== 'listo' && (
     <div className="flex flex-col gap-5">
+      {falloMaterias && (
+        <p className="cuerpo-s text-flojo" role="alert">
+          {T.noCargoMaterias}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>

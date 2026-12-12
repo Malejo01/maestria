@@ -1,3 +1,4 @@
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { notFound } from 'next/navigation'
 import { AcreditarPlan } from '@/components/admin/acreditar-plan'
 import { MarcarFundadora } from '@/components/admin/marcar-fundadora'
@@ -33,7 +34,7 @@ const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {
   vencido: { texto: 'Vencido', clase: 'text-flojo' },
 }
 
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR') : '—')
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : '—')
 
 export default async function PlanesAdminPage() {
   const admin = await getAdminViewer()

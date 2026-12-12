@@ -7,6 +7,7 @@ import { armarMail } from '@/lib/email/plantillas'
 import { captureRouteFailure } from '@/lib/observability'
 import { resumenDelPlan } from '@/lib/planes-server'
 import { urlDelSitio } from '@/lib/sitio'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 import {
   clavePractico,
   diaAnterior,
@@ -45,7 +46,6 @@ interface Docente {
   email: string | null
 }
 
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 async function hayDestinoDePrueba(): Promise<boolean> {
   if (process.env.MAESTRIA_MAILS_DESTINO_PRUEBA?.trim().toLowerCase() !== DESTINATARIO_DE_PRUEBA) return false

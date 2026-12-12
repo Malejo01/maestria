@@ -51,13 +51,24 @@ export function esVistaPreviaDeGrupo(metodo: string, pathname: string): boolean 
   return metodo.toUpperCase() === 'GET' && (pathname === '/api/classrooms/join' || /^\/aula\/[^/]+/.test(pathname))
 }
 
+/**
+ * LS349 · El informe para la familia (`/informe/<token>`) es la otra lectura pública que arma una página pesada (la ficha entera
+ * del alumno): quien tiene el link lo puede recargar a mano, pero no mil veces por minuto. Mismo número por IP que la vista previa
+ * del grupo (300 por hora), contador propio y el texto de «vas muy rápido» (no hay códigos de por medio).
+ */
+export function esInformeDeFamilia(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && /^\/informe\/[^/]+/.test(pathname)
+}
+
 const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
 /** Misma regla, otro contador (el `grupo` separa las cuentas). */
 const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
+const REGLA_INFORME: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'informe', mensaje: TOPES.vasMuyRapido }
 
 /** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
 export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
   if (esVistaPreviaDeGrupo(metodo, pathname)) return REGLA_VISTA_PREVIA
+  if (esInformeDeFamilia(metodo, pathname)) return REGLA_INFORME
   if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
   if (!esDe(pathname, '/api')) return null
   if (EXENTAS.some((p) => esDe(pathname, p))) return null
