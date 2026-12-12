@@ -3,7 +3,7 @@ import { consultaDeDestino, idPositivoDeRuta } from '@/lib/id-valido'
 import { ImprimirDiagnostico } from '@/components/docente/diagnostico-impreso'
 import { TITULOS as TIT } from '@/lib/textos'
 
-export const metadata = { title: TIT.imprimir }
+export const metadata = { title: TIT.imprimirDiagnostico }
 
 /** J7: la versión para imprimir de un cuestionario del diagnóstico. Va en (focus): sin la barra de la app, que no tiene que salir en el papel. */
 export default async function Pagina({
