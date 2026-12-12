@@ -117,6 +117,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // AE4: el editor de «Qué prepara» espera a saber si hay ficha pedagógica (su fecha vieja
   // es el respaldo) para dibujarse una sola vez y no perder lo que se tipea.
   const [pedagogicaLeida, setPedagogicaLeida] = useState(Boolean(inicial?.pedagogica))
+  const [errorDePreparacion, setErrorDePreparacion] = useState(false)
   const pedagogicaDelServidor = useRef(Boolean(inicial?.pedagogica))
 
   useEffect(() => {
@@ -125,17 +126,24 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       return
     }
     let vigente = true
+    setErrorDePreparacion(false)
     fetch(`/api/teacher/fichas?alumno=${encodeURIComponent(userId)}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        // LS392: un error del servidor ya no se toma por «no hay ficha»: el editor de la preparación esperaba a leerla (su fecha vieja es el
+        // respaldo) y, abierto sin ella, un «Guardar» pisaba lo que había. Ahora se avisa y se puede reintentar.
+        if (res.status === 404) return null
+        if (!res.ok) throw new Error(`ficha ${res.status}`)
+        return res.json()
+      })
       .then((datos: FichaLeida | null) => {
         if (vigente && datos) {
           setPedagogica(datos)
           setLecturaFicha((n) => n + 1)
         }
-      })
-      .catch(() => {})
-      .finally(() => {
         if (vigente) setPedagogicaLeida(true)
+      })
+      .catch(() => {
+        if (vigente) setErrorDePreparacion(true)
       })
     return () => {
       vigente = false
@@ -273,6 +281,17 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             </p>
           )}
           <span id="ficha-prepara" className="block" />
+          {/* LS401 · La región viva está SIEMPRE montada (vacía no ocupa lugar: `empty:sr-only`) y el aviso entra adentro: una región que nace con el texto no se anuncia (LS90c). */}
+          <div role="status" className="empty:sr-only" data-aviso-de-preparacion>
+            {errorDePreparacion && (
+              <div className="mt-3 flex max-w-md flex-wrap items-center gap-2">
+                <p className="cuerpo-s text-flojo">{ERRORES.leerPreparacion}</p>
+                <Boton variante="secundario" onClick={() => setVersionFicha((v) => v + 1)}>
+                  {ERRORES.reintentar}
+                </Boton>
+              </div>
+            )}
+          </div>
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
             preparacion.grupos.map((grupo, i) => {
