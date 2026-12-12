@@ -8,6 +8,9 @@ import { repartirEnLlamadas } from '../lib/reparto-en-llamadas'
  * y tiempos. Plan y costos: docs/tandas/tanda-bp-2026-12-10.md.
  */
 
+/** Con IA real, cada paso que espera la verificación de una pregunta puede tardar más de 2 minutos. */
+const ESPERA = process.env.BP_IA_REAL === '1' ? 150_000 : 20_000
+
 /** Anota los errores de consola y las respuestas 5xx de la página. */
 export function vigilar(page: Page) {
   const consola: string[] = []
@@ -101,7 +104,7 @@ export async function contestar(page: Page) {
   const opciones = page.getByRole('radio')
   const respuestaCorta = page.getByRole('textbox', { name: /Escribí tu respuesta/ })
   const campo = respuestaCorta.or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
-  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 30_000 })
+  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: Math.max(30_000, ESPERA) })
   if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
   else {
     // El campo se vuelve a montar un instante después de aparecer la pregunta y puede perder lo escrito: se reintenta hasta que «Siguiente» quede habilitado.
@@ -116,18 +119,41 @@ export async function contestar(page: Page) {
   }
 }
 
-/** Diagnóstico y simulacro: sin devolución hasta el final. Termina cuando aprieta «Terminar». Devuelve cuántas respondió. */
+/** Lo que se vio cuando el campo quedó vacío después de escribir (LS445): para decidir si es del spec o de la app. */
+export const campoVacio: { pregunta: number; campos: number; foco: string; dialogos: number; mismoNodo: boolean }[] = []
+
+/**
+ * Diagnóstico y simulacro: sin devolución hasta el final. Termina cuando aprieta «Terminar». Devuelve cuántas respondió.
+ * LS445: «contestar» y que el botón se habilite van juntos en un `toPass`: si el campo quedó vacío (la pregunta se montó de
+ * nuevo o se escribió sobre la anterior mientras se corregía), vuelve a escribir en vez de esperar a un botón que no se habilita.
+ */
 export async function responderSinDevolucion(page: Page, tope = 25): Promise<number> {
   for (let i = 1; i <= tope; i++) {
-    await contestar(page)
     const terminar = page.getByRole('button', { name: 'Terminar', exact: true })
+    const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true })
+    let intento = 0
+    await expect(async () => {
+      intento++
+      await contestar(page)
+      try {
+        await expect(terminar.or(siguiente).first()).toBeEnabled({ timeout: 4_000 })
+      } catch (e) {
+        campoVacio.push(await page.evaluate((n) => {
+          const campos = document.querySelectorAll('input[inputmode="decimal"], input[inputmode="text"], textarea')
+          const a = document.activeElement
+          return { pregunta: n, campos: campos.length, foco: a ? `${a.tagName}${a.getAttribute('aria-label') ? `[${a.getAttribute('aria-label')}]` : ''}` : 'ninguno', dialogos: document.querySelectorAll('[role="dialog"]').length, mismoNodo: false }
+        }, i))
+        throw e
+      }
+    }).toPass({ timeout: ESPERA, intervals: [500, 1_000, 2_000] })
     if (await terminar.isVisible().catch(() => false)) {
-      await terminar.click()
+      await terminar.click({ timeout: ESPERA })
       return i
     }
     const antes = await contador(page).textContent().catch(() => null)
-    await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+    await siguiente.click({ timeout: ESPERA })
     await esperarOtraPregunta(page, antes)
+    void intento
   }
   throw new Error(`No apareció «Terminar» en ${tope} preguntas`)
 }
@@ -136,16 +162,16 @@ export async function responderSinDevolucion(page: Page, tope = 25): Promise<num
 export async function responderConDevolucion(page: Page, tope = 25): Promise<number> {
   for (let i = 1; i <= tope; i++) {
     await contestar(page)
-    await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
+    await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click({ timeout: ESPERA })
     const resultados = page.getByRole('button', { name: 'Ver resultados', exact: true })
     const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true })
-    await resultados.or(siguiente).first().waitFor({ state: 'visible', timeout: 90_000 })
+    await resultados.or(siguiente).first().waitFor({ state: 'visible', timeout: Math.max(90_000, ESPERA) })
     if (await resultados.isVisible().catch(() => false)) {
-      await resultados.click()
+      await resultados.click({ timeout: ESPERA })
       return i
     }
     const antes = await contador(page).textContent().catch(() => null)
-    await siguiente.click()
+    await siguiente.click({ timeout: ESPERA })
     await esperarOtraPregunta(page, antes)
   }
   throw new Error(`No apareció «Ver resultados» en ${tope} preguntas`)

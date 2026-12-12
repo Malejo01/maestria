@@ -1,0 +1,16 @@
+{
+  "persona": "Agus",
+  "ancho": 390,
+  "iaReal": false,
+  "segundosDelLinkALaMateria": 4.8,
+  "segundosHastaLaPrimeraPreguntaDelDiagnostico": 0.6,
+  "preguntasDelDiagnostico": 20,
+  "segundosHastaLaPrimeraPreguntaDeLaPractica": 2.2,
+  "preguntasDeLaPractica": 10,
+  "segundosHastaLasConsignas": 13.8,
+  "segundosHastaLaDevolucionDelTP": 8.2,
+  "clicsDesdeElLinkHastaAhora": 85,
+  "segundosTotales": 66.8,
+  "erroresDeConsola": [],
+  "respuestas5xx": []
+}

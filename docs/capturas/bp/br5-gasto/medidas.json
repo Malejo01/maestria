@@ -1,0 +1,13 @@
+{
+  "iaReal": false,
+  "porPersona": [
+    {
+      "persona": "Agus",
+      "endpoint": "autodidacta",
+      "modelo": "claude-haiku-5-5",
+      "llamadas": 2,
+      "usd": 0.0022
+    }
+  ],
+  "totalUsd": 0.0022
+}
