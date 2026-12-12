@@ -496,6 +496,21 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 })
 
+describe('TeacherQuizReview · LS371b, «Aprobar todas y mandar» en curso', () => {
+  afterEach(() => cleanup())
+  const uno: TeacherQuiz = { ...quiz, questions: [pregunta()], questionCount: 1 }
+
+  it('con `mandando` el botón queda apagado y ocupado; sin eso, habilitado', () => {
+    const { rerender } = render(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    const boton = () => screen.getByRole('button', { name: /Aprobar todas y mandar/ }) as HTMLButtonElement
+    expect(boton().disabled).toBe(false)
+    expect(boton().getAttribute('aria-busy')).toBe('false')
+    rerender(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} mandando />)
+    expect(boton().disabled).toBe(true)
+    expect(boton().getAttribute('aria-busy')).toBe('true')
+  })
+})
+
 describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
