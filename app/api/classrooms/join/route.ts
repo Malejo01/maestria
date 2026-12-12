@@ -22,6 +22,7 @@ import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR } from '@/lib/planes'
+import { nombreDePersonaLimpio } from '@/lib/texto-de-campo'
 import {
   invitacionPorNombre,
   usarInvitacion,
@@ -68,7 +69,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'No pudimos leer el pedido.' }, { status: 400 })
     }
     const code = normalizeJoinCode(body?.code ?? '')
-    const requestedName = String(body?.displayName ?? '').trim().slice(0, 80)
+    // LS404: el nombre se guarda sin caracteres de control (y lo que no es texto cuenta como vacío), con el mismo tope de 80 de la pantalla.
+    const requestedName = nombreDePersonaLimpio(body?.displayName, 80)
     const invitacionPedida = esIdDeLaBase(body?.invitacionId) ? Number(body.invitacionId) : null
 
     if (!isValidJoinCode(code)) {

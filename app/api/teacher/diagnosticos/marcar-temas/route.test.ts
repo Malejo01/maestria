@@ -92,3 +92,17 @@ describe('POST /api/teacher/diagnosticos/marcar-temas', () => {
     expect((await pedir({ alumno: 'u1', temas: ['a'] })).status).toBe(500)
   })
 })
+
+describe('POST /api/teacher/diagnosticos/marcar-temas · LS404', () => {
+  it('un tema con un carácter de control, de sólo espacios o de más de 200 caracteres: 400 y no escribe', async () => {
+    for (const tema of ['Frac\u0000ciones', 'Frac\nciones', '   ', 'a'.repeat(201), 5]) {
+      expect((await pedir({ alumno: 'u1', temas: [tema] })).status, JSON.stringify(tema)).toBe(400)
+    }
+    expect(m.guardar).not.toHaveBeenCalled()
+  })
+  it('un tema normal, con espacios en los bordes, llega recortado', async () => {
+    expect((await pedir({ alumno: 'u1', temas: ['  Fracciones equivalentes '] })).status).toBe(200)
+    expect(m.sumar.mock.calls[0][2]).toEqual(['Fracciones equivalentes'])
+  })
+})
+

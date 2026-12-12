@@ -6,7 +6,8 @@ import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 import { BORRADOR, ERRORES_API } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -121,6 +122,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
       }
       if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
+      // LS404: sin caracteres de control. Un título viejo que ya los traía se puede reenviar igual (el autoguardado no se rompe).
+      const leido = leerCampo(body.title, { max: Infinity })
+      if (!leido.ok && body.title.trim() !== String(existing.title ?? '').trim()) {
+        return NextResponse.json({ error: mensajeDeCampo(leido.motivo, TOPES_DOCENTE.titulo) }, { status: 400 })
+      }
     }
     const title = typeof body?.title === 'string' ? body.title.trim() : String(existing.title)
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)

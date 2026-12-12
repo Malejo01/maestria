@@ -7,13 +7,15 @@ import { grupoDe, temasDificilesDe } from '@/lib/diagnostico-server'
 import { faltaLa027, guardarFicha, leerFicha, type Destino } from '@/lib/fichas-server'
 import { sumarTemasDificiles } from '@/lib/fichas'
 import { ERRORES_API } from '@/lib/textos'
+import { textoSeguro } from '@/lib/texto-de-campo'
 
 export const dynamic = 'force-dynamic'
 
 const schema = z.object({
   alumno: idDeTextoSchema.optional(),
   invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
-  temas: z.array(z.string().min(1)).min(1).max(200),
+  // LS404: el mismo tope que tiene un tema en la ficha (200), recortado y sin caracteres de control.
+  temas: z.array(textoSeguro({ max: 200, obligatorio: true })).min(1).max(200),
 })
 
 /**

@@ -112,3 +112,26 @@ describe('fichaDesdeFila', () => {
     expect(fechaComoTexto('mañana')).toBeNull()
   })
 })
+
+describe('LS404 · fichaSchema sin caracteres de control', () => {
+  it('rechaza un control en el nombre y en cada campo de texto', () => {
+    expect(fichaSchema.safeParse({ nombre: 'So\u0000fía' }).success).toBe(false)
+    for (const campo of ['anioCursa', 'institucion', 'orientacion', 'contacto', 'responsable'] as const) {
+      expect(fichaSchema.safeParse({ nombre: 'Sofía', [campo]: 'a\u0007b' }).success, campo).toBe(false)
+      expect(fichaSchema.safeParse({ nombre: 'Sofía', [campo]: 'a\nb' }).success, `${campo} (una línea)`).toBe(false)
+    }
+  })
+  it('los campos largos admiten saltos de línea pero no otros controles', () => {
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', comoEvalua: 'Parcial\ny final', observaciones: 'Uno\r\ndos' }).success).toBe(true)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', comoEvalua: 'Par\u0000cial' }).success).toBe(false)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', observaciones: 'a\u007Fb' }).success).toBe(false)
+  })
+  it('un tema difícil que es sólo espacios o tiene controles no vale; uno normal se recorta', () => {
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', temasDificiles: ['   '] }).success).toBe(false)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', temasDificiles: ['Der\u0000ivadas'] }).success).toBe(false)
+    expect(fichaSchema.parse({ nombre: 'Sofía', temasDificiles: ['  Derivadas '] }).temasDificiles).toEqual(['Derivadas'])
+  })
+  it('un nombre de sólo espacios sigue sin valer', () => {
+    expect(fichaSchema.safeParse({ nombre: '   ' }).success).toBe(false)
+  })
+})

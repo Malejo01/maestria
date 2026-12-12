@@ -6,8 +6,9 @@ import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { ERRORES_API } from '@/lib/textos'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -124,8 +125,13 @@ export async function POST(req: Request) {
     if (!body) return pedidoIlegible()
 
     const teacherProgramId = Number(body?.teacherProgramId)
-    const title = String(body?.title ?? '').trim()
-    const subjectName = String(body?.subjectName ?? '').trim()
+    // LS404: título y materia, texto y sin caracteres de control (el vacío y el largo siguen más abajo).
+    const tituloLeido = leerCampo(body?.title, { max: Infinity })
+    const materiaLeida = leerCampo(body?.subjectName, { max: Infinity })
+    if (!tituloLeido.ok) return NextResponse.json({ error: mensajeDeCampo(tituloLeido.motivo, TOPES_DOCENTE.titulo) }, { status: 400 })
+    if (!materiaLeida.ok) return NextResponse.json({ error: mensajeDeCampo(materiaLeida.motivo, TOPES_DOCENTE.nombreDeMateria) }, { status: 400 })
+    const title = tituloLeido.valor
+    const subjectName = materiaLeida.valor
     const mode = body?.mode === 'practico'
       ? 'practico'
       : body?.mode === 'mixto'
@@ -134,7 +140,12 @@ export async function POST(req: Request) {
     const status = (body?.status === 'pending_share' ? 'pending_share' : 'saved') as TeacherQuizStatus
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : []
     const questions = (Array.isArray(body?.questions) ? body.questions : []) as Question[]
-    const pedagogyContext = body?.pedagogyContext ? String(body.pedagogyContext) : null
+    // LS404: el contexto pedagógico lo arma la pantalla (varias líneas): con tope y sin controles; si no, 400.
+    const contextoLeido = body?.pedagogyContext ? leerCampo(body.pedagogyContext, { max: TOPES_DOCENTE.contextoPedagogico, variasLineas: true }) : null
+    if (contextoLeido && !contextoLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(contextoLeido.motivo, TOPES_DOCENTE.contextoPedagogico) }, { status: 400 })
+    }
+    const pedagogyContext = contextoLeido?.valor || null
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })

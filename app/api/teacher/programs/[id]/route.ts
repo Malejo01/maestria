@@ -7,7 +7,8 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
 import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
-import { CODIGO_TOPE, errorDeTopesDePrograma } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDePrograma, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { identificadorCorto, leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
@@ -116,19 +117,34 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
 
-    const subjectName = body?.subjectName ? String(body.subjectName).trim() : String(existingProgram.subject_name)
-    const iconName = (body?.iconName ? String(body.iconName) : String(existingProgram.icon_name)) as SubjectIconName
-    const colorName = (body?.colorName ? String(body.colorName) : String(existingProgram.color_name)) as SubjectColorName
+    // LS404: el nombre, texto y sin caracteres de control. Un nombre viejo que ya los traía se puede reenviar igual.
+    const nombreViejo = String(existingProgram.subject_name)
+    const mismoNombre = typeof body?.subjectName === 'string' && body.subjectName.trim() === nombreViejo.trim()
+    const nombreLeido = body?.subjectName && !mismoNombre ? leerCampo(body.subjectName, { max: Infinity }) : null
+    if (nombreLeido && !nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, TOPES_DOCENTE.nombreDeMateria) }, { status: 400 })
+    }
+    const subjectName = nombreLeido?.ok ? nombreLeido.valor : body?.subjectName ? body.subjectName.trim() : nombreViejo
+    const iconName = identificadorCorto(body?.iconName, String(existingProgram.icon_name)) as SubjectIconName
+    const colorName = identificadorCorto(body?.colorName, String(existingProgram.color_name)) as SubjectColorName
     const units = (Array.isArray(body?.units) ? body.units : existingProgram.units) as ProgramUnit[]
     const pedagogyProfile = (body?.pedagogyProfile || existingProgram.pedagogy_profile) as PedagogyProfile
 
     // nivel/grado/jurisdiccion are only overwritten when the caller sends them,
     // so a partial PATCH from an older client can't wipe them.
     const nivel = body?.nivel === undefined ? parseNivel(existingProgram.nivel) : parseNivel(body.nivel)
+    // LS404b: la jurisdicción guardada se puede reenviar igual (el asistente la manda siempre), como el nombre.
+    const mismaJurisdiccion = typeof body?.jurisdiccion === 'string' && existingProgram.jurisdiccion != null && body.jurisdiccion.trim() === String(existingProgram.jurisdiccion).trim()
+    const jurisdiccionLeida = body?.jurisdiccion === undefined || body.jurisdiccion === null || mismaJurisdiccion ? null : leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion })
+    if (jurisdiccionLeida && !jurisdiccionLeida.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(jurisdiccionLeida.motivo, TOPES_DOCENTE.jurisdiccion) }, { status: 400 })
+    }
     const jurisdiccion =
       body?.jurisdiccion === undefined
         ? (existingProgram.jurisdiccion as string | null)
-        : String(body.jurisdiccion).trim() || null
+        : mismaJurisdiccion
+          ? (existingProgram.jurisdiccion as string | null)
+          : jurisdiccionLeida?.valor || null
     // Re-resolved even when the client didn't send grado: editing a program
     // created before this normalization existed is what repairs its "6".
     const grado = await resolveGradoForNivel(

@@ -1,4 +1,5 @@
 import { errorParaLog } from '@/lib/log-seguro'
+import { textoSeguro } from '@/lib/texto-de-campo'
 import { esIdDeLaBase, idDeTextoSchema } from '@/lib/id-valido'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -20,7 +21,7 @@ export const maxDuration = 120
 const pedidoSchema = z.object({
   unidadId: z.string().nullable(),
   // L4: el docente puede cambiar el título antes de generar ("Práctica parcial").
-  titulo: z.string().trim().max(80).optional(),
+  titulo: textoSeguro({ max: 80 }).optional(),
   temas: z.array(z.object({ id: idDeTextoSchema, preguntas: z.number().int().min(1) })).min(1).max(60),
 })
 

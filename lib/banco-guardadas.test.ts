@@ -98,3 +98,34 @@ describe('editar en el banco no cambia las tareas ya armadas', () => {
     expect((tarea[0].options as string[])).not.toBe(guardada.options)
   })
 })
+
+describe('LS404 · aplicarEdicion sin caracteres de control', () => {
+  const original = { type: 'multiple_choice', question: '¿Cuánto es 2+2?', options: ['3', '4'], correctAnswer: 1, explanation: 'Suma', topicName: 'Suma', topic: 'Suma' }
+  it('rechaza un control en el enunciado, la explicación y las opciones', () => {
+    expect(aplicarEdicion(original, { enunciado: '¿Cuánto\u0000 es?' })).toBeNull()
+    expect(aplicarEdicion(original, { explicacion: 'Se suma\u007F' })).toBeNull()
+    expect(aplicarEdicion(original, { opciones: ['3', '4\u0000'] })).toBeNull()
+    expect(aplicarEdicion(original, { opciones: ['3', '4\n5'] })).toBeNull()
+  })
+  it('el enunciado y la explicación admiten saltos de línea; las opciones, no', () => {
+    expect(aplicarEdicion(original, { enunciado: 'Primera línea\nSegunda' })).not.toBeNull()
+    expect(aplicarEdicion(original, { explicacion: 'Paso 1\nPaso 2' })).not.toBeNull()
+  })
+  it('las respuestas aceptadas de una respuesta corta no llevan controles', () => {
+    const corta = validarPregunta({ type: 'short_answer', question: '¿Capital de Francia?', acceptedAnswers: ['París'], explanation: '' })!
+    expect(aplicarEdicion(corta, { correcta: ['Pa\u0000rís'] })).toBeNull()
+    expect(aplicarEdicion(corta, { correcta: ['París', 'Paris'] })).not.toBeNull()
+  })
+})
+
+describe('LS404 · validarPregunta saca los caracteres de control', () => {
+  it('limpia el enunciado, las opciones y la explicación, y deja los saltos de línea', () => {
+    const q = validarPregunta({ type: 'multiple_choice', question: 'Línea 1\nLínea\u0000 2', options: ['3\u0007', '4'], correctAnswer: 1, explanation: 'Se\u007F suma' })!
+    expect(q.question).toBe('Línea 1\nLínea 2')
+    expect(q.options).toEqual(['3', '4'])
+    expect(q.explanation).toBe('Se suma')
+  })
+  it('un enunciado que era sólo controles es una pregunta inválida', () => {
+    expect(validarPregunta({ type: 'true_false', question: '\u0000\u0007', correctAnswer: true })).toBeNull()
+  })
+})
