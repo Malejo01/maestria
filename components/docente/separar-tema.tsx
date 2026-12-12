@@ -93,7 +93,7 @@ export function SepararTema({
       <ol role="list" className="space-y-1.5">
         {pedazos.map((p, i) => (
           <li key={i} className="flex items-center gap-2">
-            <input
+            <input autoComplete="off"
               aria-label={T.temaN(i + 1)}
               className="h-10 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
               value={p}

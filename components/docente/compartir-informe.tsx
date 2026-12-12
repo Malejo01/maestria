@@ -223,7 +223,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
             <form onSubmit={armar} className="space-y-3">
               <label className="block space-y-1">
                 <span className="cuerpo-s font-semibold text-texto">{T.proximosPasos}</span>
-                <textarea
+                <textarea autoComplete="off"
                   className="min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 cuerpo-s text-texto"
                   value={pasos}
                   maxLength={LARGO_MAXIMO_PROXIMOS_PASOS}

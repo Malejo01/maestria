@@ -310,7 +310,7 @@ function NuevaMateria() {
       {leido && <LoLeido unidades={leido.units} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
-        <input
+        <input autoComplete="off"
           ref={campoNombre}
           id={idNombre}
           className={CAMPO}

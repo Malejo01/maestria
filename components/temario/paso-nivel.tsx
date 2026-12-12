@@ -106,7 +106,7 @@ export function PasoNivel({
 
           {!isLoadingGrades && grades.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinAnios}</p>}
 
-          <Campo
+          <Campo autoComplete="off"
             id="wizard-grado"
             etiqueta={grades.length > 0 ? T.escribirlo : T.escribirloSolo}
             placeholder={T.ejemploAnio}

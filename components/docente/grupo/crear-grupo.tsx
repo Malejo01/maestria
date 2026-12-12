@@ -159,7 +159,7 @@ export function CrearGrupo({
             <label htmlFor={idNombre} className="nota font-semibold text-texto-suave">
               {T.nombre}
             </label>
-            <input
+            <input autoComplete="off"
               ref={campoNombre}
               id={idNombre}
               value={nombre}

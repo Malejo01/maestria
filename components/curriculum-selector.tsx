@@ -852,7 +852,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <label htmlFor={idCarrera} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   Nombre de la carrera <span className="text-flojo" aria-hidden="true">*</span>
                 </label>
-                <input
+                <input autoComplete="off"
                   id={idCarrera}
                   type="text"
                   value={carrera}
@@ -868,7 +868,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <label htmlFor={idAnio} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   Año de la carrera
                 </label>
-                <input
+                <input autoComplete="off"
                   id={idAnio}
                   type="text"
                   value={anioCarrera}

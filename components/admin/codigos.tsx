@@ -105,7 +105,7 @@ export function CrearCodigo() {
       </label>
       <label className="flex min-w-48 flex-1 flex-col gap-1">
         <span className="nota text-texto-suave">{T.campos.nota}</span>
-        <input className={CAMPO} value={nota} maxLength={300} onChange={(e) => setNota(e.target.value)} placeholder={T.campos.notaEjemplo} />
+        <input autoComplete="off" className={CAMPO} value={nota} maxLength={300} onChange={(e) => setNota(e.target.value)} placeholder={T.campos.notaEjemplo} />
       </label>
       <Boton type="submit" disabled={enviando}>
         {enviando ? T.creando : T.crearBoton}

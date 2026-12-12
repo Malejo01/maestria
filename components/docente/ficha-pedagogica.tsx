@@ -217,7 +217,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-evalua`} className={ETIQUETA}>
             {T.campos.comoEvalua.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-evalua`}
             value={ficha.comoEvalua}
             onChange={(evento) => cambiar('comoEvalua', evento.target.value)}
@@ -242,7 +242,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-obs`} className="sr-only">
             {T.campos.observaciones.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-obs`}
             value={ficha.observaciones}
             onChange={(evento) => cambiar('observaciones', evento.target.value)}

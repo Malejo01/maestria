@@ -115,7 +115,7 @@ export function AcreditarPlan({
       )}
       <label className="flex min-w-48 flex-1 flex-col gap-1">
         <span className="nota text-texto-suave">Con qué pagó</span>
-        <input
+        <input autoComplete="off"
           className={CAMPO}
           value={nota}
           maxLength={300}

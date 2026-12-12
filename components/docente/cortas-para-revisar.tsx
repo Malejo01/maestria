@@ -115,7 +115,7 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
 
       <label className="flex flex-col gap-1">
         <span className="nota font-semibold text-texto">{T.nota}</span>
-        <textarea className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
+        <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
           setNota(e.target.value)
           setMensaje('')
         }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
