@@ -4,6 +4,7 @@ import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { FocoAlNavegar } from './foco-al-navegar'
 import { signIn } from 'next-auth/react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
@@ -125,6 +126,7 @@ function Marco({
         {NAVEGACION.saltar}
       </a>
       {quien && !quien.esInvitado && <SesionAlDia />}
+      <FocoAlNavegar />
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}

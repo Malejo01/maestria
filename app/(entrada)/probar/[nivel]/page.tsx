@@ -1,9 +1,13 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CuestionarioDeMuestra } from '@/components/muestra/cuestionario-de-muestra'
 import { NIVELES_DE_MUESTRA, nivelDeSegmento, segmentoDeNivel } from '@/lib/muestra'
 import { TITULOS as TIT } from '@/lib/textos'
 
-export const metadata = { title: TIT.probar }
+export async function generateMetadata({ params }: { params: Promise<{ nivel: string }> }): Promise<Metadata> {
+  const nivel = nivelDeSegmento((await params).nivel)
+  return { title: nivel ? TIT.probarNivel(nivel) : TIT.probar }
+}
 
 export function generateStaticParams() {
   return NIVELES_DE_MUESTRA.map((nivel) => ({ nivel: segmentoDeNivel(nivel) }))

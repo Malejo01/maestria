@@ -5846,6 +5846,8 @@ export const TITULOS = {
   autodidacta: 'Me preparo solo para un examen',
   unirseAUnGrupo: 'Unirte a un grupo',
   probar: 'Probar sin cuenta',
+  /** LS403 · El cuestionario de muestra de un nivel: su título cambia al elegir el nivel, así el lector de pantalla anuncia el cambio. */
+  probarNivel: (nivel: string) => `Probar sin cuenta · ${nivel}`,
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',
