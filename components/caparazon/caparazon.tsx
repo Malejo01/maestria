@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { FocoAlNavegar } from './foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
+import { AvisoDeCambiosSinGuardar } from '@/components/sistema/aviso-de-cambios-sin-guardar'
 import { signIn } from 'next-auth/react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
@@ -123,6 +124,7 @@ function Marco({
       <SaltarAlContenido />
       {quien && !quien.esInvitado && <SesionAlDia />}
       <FocoAlNavegar />
+      <AvisoDeCambiosSinGuardar />
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}

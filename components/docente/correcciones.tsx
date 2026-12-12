@@ -6,6 +6,7 @@ import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { pedirJson } from '@/lib/pedir-json'
 import { NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
@@ -41,6 +42,9 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
+  const [inicial] = useState(() => JSON.stringify(b))
+  useCambiosSinGuardar(estado !== 'confirmando' && JSON.stringify(b) !== inicial)
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))

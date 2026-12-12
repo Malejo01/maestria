@@ -1,5 +1,7 @@
 'use client'
 
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -56,6 +58,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [activos, setActivos] = useState<LinkActivo[]>([])
   const [examen, setExamen] = useState<ExamenDelInforme | null>(null)
   const url = `/api/teacher/alumnos/${encodeURIComponent(userId)}/informes`
+  // LS446 · Con el diálogo abierto, algo escrito en «próximos pasos» y el link todavía sin armar: cerrar la pestaña lo pierde.
+  useCambiosSinGuardar(abierto && !link && !armando && pasos.trim() !== '')
   // AG5: dejar de compartir no se deshace (el link deja de abrir), así que primero se pregunta.
   const [porRevocar, setPorRevocar] = useState<number | null>(null)
   const [errorAlRevocar, setErrorAlRevocar] = useState<string | null>(null)

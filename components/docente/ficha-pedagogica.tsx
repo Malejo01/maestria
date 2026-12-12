@@ -1,5 +1,7 @@
 'use client'
 
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
@@ -43,6 +45,9 @@ export function FichaPedagogica({
   const [nombre, setNombre] = useState(nombreInicial)
   const [ficha, setFicha] = useState<DatosFicha>(inicial)
   const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_nombre'>('quieto')
+  // LS446 · La ficha no se autoguarda: lo escrito desde la última vez que se guardó (o desde que se abrió) se avisa al irse.
+  const [guardada, setGuardada] = useState(() => JSON.stringify([nombreInicial, inicial]))
+  useCambiosSinGuardar(estado !== 'guardando' && JSON.stringify([nombre, ficha]) !== guardada)
 
   function cambiar<K extends keyof DatosFicha>(campo: K, valor: DatosFicha[K]) {
     setFicha((actual) => ({ ...actual, [campo]: valor }))
@@ -67,6 +72,7 @@ export function FichaPedagogica({
         body: JSON.stringify({ nombre, ...ficha }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setGuardada(JSON.stringify([nombre, ficha]))
       setEstado('guardado')
       alGuardar?.(nombre.trim())
     } catch {
