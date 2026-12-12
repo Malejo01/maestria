@@ -47,6 +47,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
       )}
       <Desplazable etiqueta={REGIONES.cursosDeLaInstitucion} className="rounded-lg border border-borde bg-superficie-tarjeta">
         <table className="cuerpo-s w-full text-left">
+          <caption className="sr-only">{REGIONES.cursosDeLaInstitucion}</caption>
           <thead>
             <tr className="border-b border-borde text-texto-suave">
               {Object.entries(c.columnasAgregadas).map(([clave, nombre]) => (

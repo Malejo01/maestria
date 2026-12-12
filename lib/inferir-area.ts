@@ -1,5 +1,6 @@
 // Relativo: lo importa scripts/qa/areas-de-programas.ts, que corre bajo tsx.
 import { PERFILES, type AreaId, type Caracter } from './areas'
+import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
 
 /**
  * Ronda T · A2 — El área de una materia, sin IA.
@@ -60,12 +61,7 @@ const CUANTITATIVO =
 const CONCEPTUAL =
   /\b(didactic|ensenanza|aprendizaje|transposicion|obstaculo|planificacion|secuencia|evaluacion de los aprendizajes|historia de la|epistemolog|curriculum|intervencion docente|errores de los alumnos)/
 
-function sinTildes(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-}
+const sinTildes = sinTildesEnMinuscula
 
 /** Parte "X en Y" / "X para Y" / "X aplicada a Y": X es la materia, Y el contexto. */
 export function separarMateriaDeContexto(materia: string): { nucleo: string; contexto: string } {

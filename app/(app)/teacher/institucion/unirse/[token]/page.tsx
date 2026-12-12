@@ -9,7 +9,7 @@ import { INSTITUCION as T, TITULOS as TIT } from '@/lib/textos'
 export const dynamic = 'force-dynamic'
 
 // El token viaja en la URL: que no salga en el encabezado Referer si la página enlaza afuera.
-export const metadata = { title: TIT.invitacion, referrer: 'no-referrer' as const }
+export const metadata = { title: TIT.invitacion, robots: { index: false, follow: false }, referrer: 'no-referrer' as const }
 
 /**
  * BC2 · La invitación por link. Sin MAESTRIA_INSTITUCIONES=1, 404. Para ver a qué institución
@@ -34,7 +34,7 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
           <AceptarInvitacion token={token} />
         </>
       ) : (
-        <EstadoVacio titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
+        <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
       )}
     </div>
   )

@@ -10,7 +10,7 @@ import { LinksPorCanal } from '@/components/admin/links-por-canal'
 import { urlDelSitio } from '@/lib/sitio'
 import { alertasActuales } from '@/lib/salud-server'
 import { DocentesSobreElTope } from '@/components/admin/docentes-sobre-el-tope'
-import { docentesQuePasaronElTope, topeDeObservacion } from '@/lib/gasto-ia'
+import { docentesQuePasaronElTope, formatearUsd, topeDeObservacion } from '@/lib/gasto-ia'
 import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
 import { TopesPorPlan } from '@/components/admin/topes-por-plan'
 import { leerTopesObservados } from '@/lib/topes-por-plan-server'
@@ -22,7 +22,7 @@ import { leerTopesObservados } from '@/lib/topes-por-plan-server'
  */
 export const dynamic = 'force-dynamic'
 
-const usd = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const usd = (v: number) => formatearUsd(v)
 const num = (v: number | null) => (v === null ? ADMIN.sinDato : v.toLocaleString('es-AR'))
 
 function Numero({ etiqueta, valor, ayuda }: { etiqueta: string; valor: number | null; ayuda?: string }) {
@@ -67,7 +67,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ADMIN.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ADMIN.detalle}</p>
@@ -85,7 +85,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         {SECCIONES_ADMIN.filter((s) => s.id !== 'inicio').map((s) => (
           <li key={s.id}>
             <Link
@@ -108,6 +108,6 @@ export default async function AdminPage() {
 
       {/* V1: los links de difusión, uno por canal. */}
       <LinksPorCanal base={urlDelSitio()} />
-    </main>
+    </div>
   )
 }

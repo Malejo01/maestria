@@ -3,7 +3,7 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -33,7 +33,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
-import { nuevoClientAttemptId } from '@/lib/guardado-pendiente'
+import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -72,6 +72,12 @@ export function ResultsScreen() {
   const isAlumno = session?.user?.role === 'ALUMNO'
   /** Se marca recién con el 200 del servidor (M1). */
   const hasSavedRef = useRef(false)
+  // LS400 · Al llegar a los resultados el foco queda en el título (la pregunta que lo tenía ya no está), no en <body>.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const activo = document.activeElement
+    if (!activo || activo === document.body) titulo.current?.focus({ preventScroll: true })
+  }, [])
   /** El guardado del intento en curso, para esperarlo al salir (K4). */
   const guardadoRef = useRef<Promise<void> | null>(null)
   const router = useRouter()
@@ -112,7 +118,7 @@ export function ResultsScreen() {
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
   const { cola, viewerId } = usePendientesDeGuardado()
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
-  const [clientAttemptId] = useState(() => nuevoClientAttemptId())
+  const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
 
@@ -125,6 +131,8 @@ export function ResultsScreen() {
     if ((!isSignedIn && !isAulaQuiz) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
+    // LS377 · Pantalla montada de nuevo (volvió atrás) con un resultado que ya se mandó: no se manda otra vez.
+    if (cola.estado(clientAttemptId)) return
 
     const quedoEscrito = cola.encolar(clientAttemptId, {
       subject: config.subjectName,
@@ -313,18 +321,29 @@ export function ResultsScreen() {
   // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
   // hijo corre antes que éste y la ref todavía sería null).
   const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
-  useEffect(() => {
+  // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
+  const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
-    if (!ad || autodidactaGuardadoRef.current || answers.length === 0) return
+    if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
+    setFalloAutodidacta(false)
     autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null }),
       keepalive: true,
-    }).catch(() => {})
+    })
+      .then((res) => {
+        if (!res.ok) setFalloAutodidacta(true)
+      })
+      .catch(() => setFalloAutodidacta(true))
     setAutodidactaGuardado(autodidactaGuardadoRef.current)
   }, [config?.autodidacta, answers, results.graded, results.score])
+  useEffect(() => {
+    if (!config?.autodidacta || autodidactaGuardadoRef.current || answers.length === 0) return
+    guardarAutodidacta()
+  }, [config?.autodidacta, answers.length, guardarAutodidacta])
 
   const handleRetry = useCallback(async (mode: 'teorico' | 'practico' | 'mixto') => {
     if (!config) return
@@ -461,7 +480,7 @@ export function ResultsScreen() {
         )}>
           <span>{emotionalInfo.badgeText}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-texto">
+        <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
         <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
@@ -473,6 +492,14 @@ export function ResultsScreen() {
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} />
+        {falloAutodidacta && (
+          <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
+            <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
+            <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+              {GUARDADO_DEL_RESULTADO.reintentar}
+            </button>
+          </div>
+        )}
 
         {/* Score Card */}
         <Card className={cn(
@@ -625,7 +652,7 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3">
             <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
@@ -659,7 +686,7 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3">
             <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-flojo')} />
               {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}
@@ -683,7 +710,7 @@ export function ResultsScreen() {
                   
                   <div className="ml-8 space-y-2">
                     <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
-                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
+                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-texto')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
@@ -781,7 +808,7 @@ export function ResultsScreen() {
               {isRetrying ? (
                 <>
                   <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
-                  <span>Generando Revancha...</span>
+                  <span>{ESPERANDO.generandoRevancha}</span>
                 </>
               ) : (
                 <>
@@ -804,7 +831,7 @@ export function ResultsScreen() {
                 {isRetrying ? (
                   <>
                     <Cargando className="w-4 h-4" />
-                    <span>Generando...</span>
+                    <span>{ESPERANDO.generando}</span>
                   </>
                 ) : (
                   <>
@@ -866,7 +893,8 @@ export function ResultsScreen() {
           question={selectedModalAnswer.questionText}
           userAnswer={answerRecapLine(selectedModalAnswer, 'selected')}
           correctAnswer={answerRecapLine(selectedModalAnswer, 'correct')}
-          explanation={selectedModalExplanation || 'Preparando la explicación...'}
+          explanation={selectedModalExplanation}
+          cargando={!selectedModalExplanation}
           topic={selectedModalAnswer.topic}
           topicName={selectedModalAnswer.topicName}
           subject={config?.subjectName}

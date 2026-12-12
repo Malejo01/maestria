@@ -8,7 +8,7 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -122,7 +122,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             {student?.isVerified ? (
               <BadgeCheck className="w-4 h-4 text-logrado" aria-label={ETIQUETAS_ACCESIBLES.cuentaVerificada} />
             ) : (
-              <Badge variant="outline" className="h-5 text-[10px] px-1.5">
+              <Badge variant="outline" className="h-5 text-[0.625rem] px-1.5">
                 Entró con su nombre
               </Badge>
             )}
@@ -132,7 +132,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
 
         {isLoading && (
           <p className="cuerpo-s text-texto-suave flex items-center gap-2">
-            <Cargando className="w-4 h-4" /> Cargando ficha...
+            <Cargando className="w-4 h-4" /> {CARGANDO.ficha}
           </p>
         )}
 
@@ -151,7 +151,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                   Todavía no respondió preguntas en este grupo.
                 </p>
               ) : (
-                <ul className="space-y-2">
+                <ul role="list" className="space-y-2">
                   {topics.map((topic) => (
                     <li key={topic.topicName} className="space-y-1">
                       <div className="flex items-baseline justify-between gap-2 cuerpo-s">
@@ -170,7 +170,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             {aReforzar.length > 0 && (
               <Card className="p-4 space-y-2" data-a-reforzar="">
                 <h3 className="font-semibold cuerpo-s">{FICHA_A_REFORZAR.titulo(aReforzar.length)}</h3>
-                <ul className="flex flex-wrap gap-2">
+                <ul role="list" className="flex flex-wrap gap-2">
                   {aReforzar.map((t) => (
                     <li key={t.topic} className="nota rounded-full bg-flojo-fondo px-3 py-1 text-texto">
                       {t.topicName}
@@ -192,23 +192,24 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               ) : (
                 <Desplazable etiqueta={REGIONES.intentosDelAlumno}>
                   <table className="w-full cuerpo-s">
+                    <caption className="sr-only">{REGIONES.intentosDelAlumno}</caption>
                     <thead>
                       <tr className="text-left etiqueta uppercase text-texto-suave border-b border-borde">
-                        <th className="py-2 pr-3">Cuestionario</th>
-                        <th className="py-2 pr-3">Nota</th>
-                        <th className="py-2 pr-3">Aciertos</th>
-                        <th className="py-2">Fecha</th>
+                        <th scope="col" className="py-2 pr-3">Cuestionario</th>
+                        <th scope="col" className="py-2 pr-3">Nota</th>
+                        <th scope="col" className="py-2 pr-3">Aciertos</th>
+                        <th scope="col" className="py-2">Fecha</th>
                       </tr>
                     </thead>
                     <tbody>
                       {attempts.map((attempt) => (
                         <tr key={attempt.id} className="border-b border-borde last:border-0">
-                          <td className="py-2 pr-3">
+                          <th scope="row" className="py-2 pr-3 text-left font-normal">
                             <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? 'Práctica libre'}</span>
                             {attempt.attemptNumber ? (
                               <span className="nota text-texto-suave"> · intento {attempt.attemptNumber}</span>
                             ) : null}
-                          </td>
+                          </th>
                           <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
                             {formatScore(attempt.score)}
                           </td>
@@ -230,7 +231,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                   <Lightbulb className="w-4 h-4" />
                   Errores que detectó MaestrIA
                 </h3>
-                <ul className="space-y-2">
+                <ul role="list" className="space-y-2">
                   {tips.map((tip, index) => (
                     <li key={tip.id ?? index} className="cuerpo-s border-l-2 border-borde pl-3 py-0.5">
                       <p className="font-medium">

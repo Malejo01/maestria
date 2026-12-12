@@ -7,18 +7,22 @@ import { MINIMO_PARA_PROMEDIO, nombreVisible, resumirOpiniones, type FilaDeOpini
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * BR4 · /admin/opiniones: el promedio por pregunta y por materia, los comentarios con fecha y materia
  * (el nombre solo si el alumno aceptó compartir: BR3 reemplaza `NUNCA_EL_NOMBRE`) y el CSV. Solo ADMIN_EMAILS.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.opiniones) }
+
 export const dynamic = 'force-dynamic'
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 /** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
 const promedioDe = (promedio: number | null, n: number) =>
   n === 0 ? T.sinDato : n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n)
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaCompletaAR
 
 export default async function OpinionesAdminPage() {
   const admin = await getAdminViewer()
@@ -36,7 +40,7 @@ export default async function OpinionesAdminPage() {
   const comentarios = lista.filter((f) => !f.cerrada && f.comentario)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -89,6 +93,7 @@ export default async function OpinionesAdminPage() {
             <h2 id="op-materias" className="titulo-m text-texto">{T.porMateria}</h2>
             <Desplazable etiqueta={T.porMateria} className="rounded-lg border border-borde bg-superficie-tarjeta">
               <table className="w-full min-w-[32rem] text-left cuerpo-s">
+                <caption className="sr-only">{T.porMateria}</caption>
                 <thead className="border-b border-borde nota text-texto-suave">
                   <tr>
                     <th scope="col" className="p-3">{T.columnas.materia}</th>
@@ -119,7 +124,7 @@ export default async function OpinionesAdminPage() {
             {comentarios.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinComentarios}</p>
             ) : (
-              <ul className="space-y-3">
+              <ul role="list" className="space-y-3">
                 {comentarios.map((f, i) => (
                   <li key={`${f.fecha}-${i}`} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                     <p className="nota text-texto-suave">
@@ -133,6 +138,6 @@ export default async function OpinionesAdminPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   )
 }

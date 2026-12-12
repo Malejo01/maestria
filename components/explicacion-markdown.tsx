@@ -19,6 +19,11 @@ interface ExplicacionMarkdownProps {
    * explicación es una nota al pie de la pregunta y no el centro de la pantalla.
    */
   tamano?: 'normal' | 'compacto'
+  /**
+   * Nivel del encabezado más alto que sale de acá: 3 por defecto (vive bajo el título de una pantalla que ya tiene su h2). En una
+   * página donde el texto cuelga directo del h1 (la guía, las novedades) va 2, para no saltear un nivel.
+   */
+  nivelBase?: 2 | 3
   className?: string
 }
 
@@ -33,18 +38,18 @@ interface ExplicacionMarkdownProps {
  * y el resto en la de Texto. El encabezado más alto que sale de acá es un
  * `<h3>`: estas explicaciones siempre viven debajo de un título de la pantalla.
  */
-export function ExplicacionMarkdown({ content, tamano = 'normal', className = '' }: ExplicacionMarkdownProps) {
+export function ExplicacionMarkdown({ content, tamano = 'normal', nivelBase = 3, className = '' }: ExplicacionMarkdownProps) {
   const bloques = useMemo(() => parsearMarkdown(content), [content])
   const compacto = tamano === 'compacto'
 
   return (
     <div
       className={`min-w-0 break-words font-[family-name:var(--font-texto)] text-texto ${
-        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[21px]'
+        compacto ? 'space-y-2 nota' : 'space-y-3 cuerpo-s leading-[1.5]'
       } ${className}`}
     >
       {bloques.map((bloque, i) => (
-        <BloqueMarkdown key={i} bloque={bloque} compacto={compacto} primero={i === 0} />
+        <BloqueMarkdown key={i} bloque={bloque} compacto={compacto} primero={i === 0} nivelBase={nivelBase} />
       ))}
     </div>
   )
@@ -108,21 +113,31 @@ function Lista({ lista }: { lista: BloqueLista }) {
   )
 }
 
-function BloqueMarkdown({ bloque, compacto, primero }: { bloque: Bloque; compacto: boolean; primero: boolean }) {
+function BloqueMarkdown({ bloque, compacto, primero, nivelBase }: { bloque: Bloque; compacto: boolean; primero: boolean; nivelBase: 2 | 3 }) {
   switch (bloque.tipo) {
     case 'encabezado': {
       const titulo = 'font-[family-name:var(--font-display)] font-extrabold tracking-[-0.02em] text-texto'
       // Aire arriba para separar secciones, salvo en lo primero del texto.
       const aire = primero ? '' : compacto ? 'pt-1' : 'pt-2'
       if (bloque.nivel <= 2) {
-        return (
-          <h3 className={`${titulo} ${aire} ${compacto ? 'cuerpo-s leading-[19px]' : 'cuerpo leading-[21px]'}`}>
+        const clases = `${titulo} ${aire} ${compacto ? 'cuerpo-s leading-[1.357]' : 'cuerpo leading-[1.4]'}`
+        return nivelBase === 2 ? (
+          <h2 className={clases}>
+            <EnLinea nodos={bloque.contenido} />
+          </h2>
+        ) : (
+          <h3 className={clases}>
             <EnLinea nodos={bloque.contenido} />
           </h3>
         )
       }
-      return (
-        <h4 className={`${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[19px]'}`}>
+      const clases = `${titulo} ${aire} ${compacto ? 'nota' : 'cuerpo-s leading-[1.357]'}`
+      return nivelBase === 2 ? (
+        <h3 className={clases}>
+          <EnLinea nodos={bloque.contenido} />
+        </h3>
+      ) : (
+        <h4 className={clases}>
           <EnLinea nodos={bloque.contenido} />
         </h4>
       )

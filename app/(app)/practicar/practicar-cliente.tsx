@@ -173,7 +173,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
       {!listo && (
         <div className="min-h-[70vh]">
           <p role="status" className="cuerpo-s px-4 pt-4 text-center text-texto-suave">
-            {CARGANDO.pantalla}
+            {CARGANDO.practica}
           </p>
         </div>
       )}

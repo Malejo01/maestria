@@ -93,7 +93,7 @@ export function AvisoDePrueba({ plan, onArranco }: Props) {
         </DialogHeader>
         <div className="space-y-3">
           <p className="cuerpo-s font-bold text-texto">{textos.lista}</p>
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {T.novedades.map((novedad) => (
               <li key={novedad} className="flex gap-2 cuerpo-s text-texto">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={1.75} />

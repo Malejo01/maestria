@@ -1,5 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
+import type { sqlDeStaging } from './ayudas'
+import { repartirEnLlamadas } from '../lib/reparto-en-llamadas'
 
 /**
  * BP2 · Ayudas de los recorridos con IA real (`BP_IA_REAL=1`). Mide lo que pide la tanda BP: errores de consola, 5xx
@@ -29,13 +31,92 @@ export function guardarMedidas(persona: string, medidas: Record<string, unknown>
   writeFileSync(`${dir}/medidas.json`, JSON.stringify(medidas, null, 2))
 }
 
+type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
+
+/**
+ * LS426 · El gasto de UNA persona de la corrida, de `ai_usage_log` (solo lectura) filtrado por el prefijo de sus usuarios
+ * (`stg-bp-<persona>-`) y por los alumnos (invitados) de sus grupos, que son quienes practican. Hay que leerlo ANTES de borrar a la persona: el log cae con ella. Nunca lanza: si la base no
+ * contesta, devuelve `{ error }` y la corrida sigue. Va a `docs/capturas/bp/<persona>/gasto.json`.
+ */
+export async function guardarGasto(sql: Sql, persona: string, prefijoDeUsuarios: string, docenteId: string, topeUsd?: number) {
+  try {
+    const filas = (await sql`
+      SELECT endpoint, model, status, input_tokens, output_tokens, estimated_cost_usd::float AS usd, created_at
+      FROM ai_usage_log
+      WHERE user_id LIKE ${prefijoDeUsuarios + '%'}
+         OR user_id IN (SELECT m.user_id FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id WHERE c.teacher_id = ${docenteId})
+      ORDER BY created_at
+    `) as { endpoint: string; model: string; status: string | null; input_tokens: number | null; output_tokens: number | null; usd: number | null; created_at: string }[]
+    const redondear = (n: number) => Math.round(n * 10_000) / 10_000
+    const porEndpoint: Record<string, { llamadas: number; usd: number }> = {}
+    for (const f of filas) {
+      const e = (porEndpoint[f.endpoint] ??= { llamadas: 0, usd: 0 })
+      e.llamadas++
+      e.usd = redondear(e.usd + (f.usd ?? 0))
+    }
+    const totalUsd = redondear(filas.reduce((a, f) => a + (f.usd ?? 0), 0))
+    const dir = `docs/capturas/bp/${persona}`
+    mkdirSync(dir, { recursive: true })
+    const gasto = {
+      persona,
+      fuente: 'ai_usage_log (estimated_cost_usd), usuarios ' + prefijoDeUsuarios + '% y los alumnos de su grupo',
+      totalUsd,
+      ...(topeUsd !== undefined ? { topeUsd } : {}),
+      llamadas: filas.length,
+      pendientes: filas.filter((f) => f.status === 'pending').length,
+      sinPrecio: filas.filter((f) => f.usd == null).length,
+      soloClaude: !filas.some((f) => /gemini/i.test(f.model)),
+      porEndpoint,
+      detalle: filas.map((f) => ({ endpoint: f.endpoint, modelo: f.model, estado: f.status, tokensEntrada: f.input_tokens, tokensSalida: f.output_tokens, usd: f.usd, a: f.created_at })),
+    }
+    writeFileSync(`${dir}/gasto.json`, JSON.stringify(gasto, null, 2))
+    return { totalUsd, llamadas: filas.length }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message.slice(0, 200) : 'no se pudo leer ai_usage_log' }
+  }
+}
+
+/**
+ * LS426 · Cuántas partes tuvo el diagnóstico generado (LS409: más de 12 preguntas se reparten en llamadas parejas) y cuántas
+ * preguntas salieron, del cuestionario más nuevo del docente (solo lectura). Las partes no dejan fila propia en el log: se
+ * derivan de la cantidad con la misma regla que usa la generación.
+ */
+export async function partesDelDiagnostico(sql: Sql, docenteId: string): Promise<{ preguntas: number; partes: number } | { error: string }> {
+  try {
+    const filas = (await sql`
+      SELECT jsonb_array_length(questions)::int AS n FROM teacher_quizzes WHERE user_id = ${docenteId} ORDER BY id DESC LIMIT 1
+    `) as { n: number }[]
+    const preguntas = filas[0]?.n ?? 0
+    return { preguntas, partes: preguntas > 0 ? repartirEnLlamadas(preguntas).length : 0 }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message.slice(0, 200) : 'no se pudo leer el cuestionario' }
+  }
+}
+
+/** «2/5»: la pregunta en la que está. Después de «Siguiente» se espera a que cambie: si no, `contestar` actúa sobre la pregunta que se está yendo. */
+const contador = (page: Page) => page.getByText(/^\d+\/\d+$/).first()
+async function esperarOtraPregunta(page: Page, antes: string | null) {
+  if (antes) await expect(contador(page)).not.toHaveText(antes, { timeout: 30_000 })
+}
+
 /** Pregunta con la IA real: no se sabe de qué tipo es. Elige la primera opción o escribe «1». */
 export async function contestar(page: Page) {
   const opciones = page.getByRole('radio')
-  const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  const respuestaCorta = page.getByRole('textbox', { name: /Escribí tu respuesta/ })
+  const campo = respuestaCorta.or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
   await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: Math.max(30_000, ESPERA) })
   if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
-  else await campo.fill('1')
+  else {
+    // El campo se vuelve a montar un instante después de aparecer la pregunta y puede perder lo escrito: se reintenta hasta que «Siguiente» quede habilitado.
+    const avanzar = page.getByRole('button', { name: /^(Siguiente|Verificar|Terminar)/ }).first()
+    await expect(async () => {
+      if (await respuestaCorta.isVisible().catch(() => false)) {
+        await respuestaCorta.click()
+        await respuestaCorta.pressSequentially('1', { delay: 50 })
+      } else await campo.fill('1')
+      await expect(avanzar).toBeEnabled({ timeout: 2_000 })
+    }).toPass({ timeout: 30_000 })
+  }
 }
 
 /** Lo que se vio cuando el campo quedó vacío después de escribir (LS445): para decidir si es del spec o de la app. */
@@ -69,7 +150,9 @@ export async function responderSinDevolucion(page: Page, tope = 25): Promise<num
       await terminar.click({ timeout: ESPERA })
       return i
     }
+    const antes = await contador(page).textContent().catch(() => null)
     await siguiente.click({ timeout: ESPERA })
+    await esperarOtraPregunta(page, antes)
     void intento
   }
   throw new Error(`No apareció «Terminar» en ${tope} preguntas`)
@@ -87,7 +170,9 @@ export async function responderConDevolucion(page: Page, tope = 25): Promise<num
       await resultados.click({ timeout: ESPERA })
       return i
     }
+    const antes = await contador(page).textContent().catch(() => null)
     await siguiente.click({ timeout: ESPERA })
+    await esperarOtraPregunta(page, antes)
   }
   throw new Error(`No apareció «Ver resultados» en ${tope} preguntas`)
 }
@@ -98,7 +183,8 @@ export const segundos = (desde: number) => Math.round((Date.now() - desde) / 100
 /** Espera a que se vea la primera pregunta y devuelve cuánto tardó. */
 export async function hastaLaPrimeraPregunta(page: Page, desde: number): Promise<number> {
   const opcion = page.getByRole('radio').first()
-  const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  const respuestaCorta = page.getByRole('textbox', { name: /Escribí tu respuesta/ })
+  const campo = respuestaCorta.or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
   await expect(opcion.or(campo).first()).toBeVisible({ timeout: 180_000 })
   return segundos(desde)
 }

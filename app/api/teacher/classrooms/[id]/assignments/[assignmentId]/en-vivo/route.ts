@@ -1,16 +1,12 @@
-import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
+import { etagDe } from '@/lib/etag-del-cuerpo'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
-
-/** La huella del cuerpo: si nada cambió, es la misma y el navegador recibe 304. */
-export function etagDe(cuerpo: string): string {
-  return `"${createHash('sha1').update(cuerpo).digest('base64url')}"`
-}
 
 /** ¿El `If-None-Match` del pedido incluye esta huella (o `*`)? */
 function coincide(cabecera: string | null, etag: string): boolean {
@@ -29,21 +25,21 @@ function coincide(cabecera: string | null, etag: string): boolean {
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
 
   const { id, assignmentId } = await params
   const classroomId = Number(id)
   const tareaId = Number(assignmentId)
   if (!Number.isInteger(classroomId) || classroomId <= 0 || !Number.isInteger(tareaId) || tareaId <= 0) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
-    if (!grupo) return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
     const enVivo = await leerEnVivo(classroomId, tareaId)
-    if (!enVivo) return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    if (!enVivo) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
     const cuerpo = JSON.stringify(enVivo)
     const etag = etagDe(cuerpo)
@@ -52,6 +48,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(cuerpo, { status: 200, headers: { ...cabeceras, 'Content-Type': 'application/json' } })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]/en-vivo', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer el seguimiento en vivo' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer el seguimiento en vivo. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

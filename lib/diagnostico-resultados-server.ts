@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { invitacionDe } from '@/lib/alumnos-docente'
 import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
 import {
@@ -53,7 +54,7 @@ export interface DiagnosticoConResultado extends Omit<DiagnosticoListado, 'cuest
 /** El usuario y la invitación del destino (la invitación de un alumno es la que usó para entrar). */
 async function identidades(teacherId: string, destino: Destino): Promise<{ userId: string | null; invitacionId: number | null }> {
   if ('invitacionId' in destino) return { userId: null, invitacionId: destino.invitacionId }
-  const membresias = (await leerMiembros(teacherId)).filter((m) => m.userId === destino.userId)
+  const membresias = await leerMiembros(teacherId, null, destino.userId)
   const suya = invitacionDe(membresias, await leerInvitaciones(teacherId))
   return { userId: destino.userId, invitacionId: suya?.id ?? null }
 }
@@ -123,11 +124,7 @@ export async function leerResultados(
         ` as unknown as Promise<Fila[]>)
       : Promise.resolve([] as Fila[]),
     userId
-      ? (sql`
-          SELECT topic_name, tip, misconception_type FROM student_misconceptions
-          WHERE user_id = ${userId} AND subject = ${grupo.materia} AND resolved = FALSE
-          ORDER BY created_at DESC
-        ` as unknown as Promise<Fila[]>)
+      ? (leerErroresDelAlumno({ userId, docenteId: teacherId, materias: [grupo.materia], classroomId: grupo.classroomId, soloAbiertos: true, conPista: false }) as unknown as Promise<Fila[]>)
       : Promise.resolve([] as Fila[]),
   ])
 

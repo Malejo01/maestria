@@ -95,7 +95,7 @@ async function leerTodo(): Promise<{ datos: DatosDeLaRed; completo: boolean }> {
   const [alumnos, programas, tareas] = await Promise.all([
     leer<{ alumnos?: AlumnoBuscable[] }>('/api/teacher/alumnos'),
     leer<{ programs?: Record<string, unknown>[] }>('/api/teacher/programs'),
-    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes'),
+    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes?resumen=1'),
   ])
   const texto = (v: unknown) => (typeof v === 'string' ? v : '')
   const datos: DatosDeLaRed = {
@@ -317,6 +317,7 @@ function CajaDeBusqueda({
           type="text"
           role="combobox"
           autoComplete="off"
+          enterKeyHint="search"
           aria-expanded={listaVisible}
           aria-controls={idLista}
           aria-autocomplete="list"
@@ -397,7 +398,7 @@ function CajaDeBusqueda({
         {vacioVisible && (
           <div className="space-y-2 p-3" data-buscador-vacio="">
             <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {ATAJOS_DEL_BUSCADOR.map((atajo) => (
                 <li key={atajo.accionId}>
                   <Boton

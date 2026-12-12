@@ -57,7 +57,8 @@ vi.mock('@/lib/db', () => {
 
 function responder(c: Consulta): unknown[] {
   const t = c.texto
-  if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) return m.tarea ? [m.tarea] : []
+  // LS313: el conteo de intentos viaja en la consulta principal (subselect).
+  if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) return m.tarea ? [{ ...m.tarea, intentos_usados: m.intentosUsados }] : []
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN teacher_quizzes q') && t.includes('SELECT q.questions')) {
     return m.tarea ? [{ questions: m.tarea.questions }] : []
   }

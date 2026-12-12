@@ -1,5 +1,7 @@
 import { BotonModo } from '@/components/sistema/boton-modo'
 import { EnlacesLegales } from '@/components/legal-notice'
+import { FocoAlNavegar } from '@/components/caparazon/foco-al-navegar'
+import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 
 /**
  * Marco de las pantallas de entrada: la raíz, el ingreso y el link de grupo.
@@ -14,10 +16,13 @@ import { EnlacesLegales } from '@/components/legal-notice'
 export function MarcoDeEntrada({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white has-[[data-aviso-legal]]:[&>footer]:hidden">
+      <SaltarAlContenido />
       <div className="flex justify-end px-4 pt-4 print:hidden">
         <BotonModo />
       </div>
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6">{children}</main>
+      <FocoAlNavegar />
+      {/* LS406 · `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla (no cambia nada visible). */}
+      <main id="contenido" tabIndex={-1} className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6 outline-none">{children}</main>
       <footer className="flex justify-center pb-4 pl-4 pr-20 print:hidden">
         <EnlacesLegales />
       </footer>

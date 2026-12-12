@@ -99,7 +99,7 @@ export function Campanita({
             {sinLeer > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[11px] font-bold leading-5 text-texto-sobre-accion"
+                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[0.6875rem] font-bold leading-5 text-texto-sobre-accion"
               >
                 {sinLeer > 9 ? '9+' : sinLeer}
               </span>
@@ -113,7 +113,7 @@ export function Campanita({
               <button
                 type="button"
                 onClick={marcarTodo}
-                className="nota inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
+                className="nota inline-flex min-h-11 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
               >
                 <CheckCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {AVISOS.marcarTodo}
@@ -131,7 +131,7 @@ export function Campanita({
               {agruparPorDia(avisos, ahora).map((g) => (
                 <section key={g.grupo} aria-label={g.titulo}>
                   <h3 className="etiqueta sticky top-0 z-10 bg-superficie-tarjeta px-4 pt-3 pb-1 text-texto-suave">{g.titulo}</h3>
-                  <ul>
+                  <ul role="list">
                     {g.avisos.map((a, i) => (
                       <AvisoItem key={a.clave} aviso={a} ahora={ahora} indice={i} onNavegar={() => setAbierta(false)} />
                     ))}

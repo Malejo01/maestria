@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitacion } from '@/lib/alumnos-docente-server'
 import { leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
 import { guardarPreparacionDeInvitacion, tieneLa051 } from '@/lib/preparacion-server'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { FICHA_PREPARACION, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
-function idDe(valor: string): number | null {
-  const id = Number(valor)
-  return Number.isInteger(id) && id > 0 ? id : null
-}
+const idDe = idDeLaBaseDeRuta
 
 /**
  * GET /api/teacher/alumnos/invitaciones/[id] — AE4: qué prepara y para cuándo
@@ -19,18 +17,18 @@ function idDe(valor: string): number | null {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const invitacionId = idDe((await params).id)
-  if (!invitacionId) return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+  if (!invitacionId) return NextResponse.json({ error: ERRORES_API.noReconocemosLaInvitacion }, { status: 400 })
 
   try {
     const lectura = await leerPreparacionDe(teacher.id, { invitacionId })
-    if (!lectura) return NextResponse.json({ error: 'Esa invitación no existe' }, { status: 404 })
+    if (!lectura) return NextResponse.json({ error: ERRORES_API.invitacionNoExiste }, { status: 404 })
     return NextResponse.json(lectura)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_API.noPudimosCargarLosDatos },
       { status: 500 },
     )
   }
@@ -44,9 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const invitacionId = idDe((await params).id)
-  if (!invitacionId) return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+  if (!invitacionId) return NextResponse.json({ error: ERRORES_API.noReconocemosLaInvitacion }, { status: 400 })
 
   try {
     const cuerpo = (await req.json().catch(() => null)) as { preparacion?: unknown } | null
@@ -56,12 +54,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     if (!(await tieneLa051())) return NextResponse.json({ error: FICHA_PREPARACION.sinActualizar }, { status: 409 })
     const guardada = await guardarPreparacionDeInvitacion(teacher.id, invitacionId, validada.preparacion)
-    if (!guardada) return NextResponse.json({ error: 'Esa invitación no existe' }, { status: 404 })
+    if (!guardada) return NextResponse.json({ error: ERRORES_API.invitacionNoExiste }, { status: 404 })
     return NextResponse.json({ preparacion: validada.preparacion })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo guardar', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_API.noPudimosGuardarElCambio },
       { status: 500 },
     )
   }
@@ -75,21 +73,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
  */
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const invitacionId = Number((await params).id)
-  if (!Number.isInteger(invitacionId) || invitacionId <= 0) {
-    return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+  if (!esIdDeLaBase(invitacionId)) {
+    return NextResponse.json({ error: ERRORES_API.noReconocemosLaInvitacion }, { status: 400 })
   }
 
   try {
     const borrada = await borrarInvitacion(teacher.id, invitacionId)
-    if (!borrada) return NextResponse.json({ error: 'Esa invitación no existe' }, { status: 404 })
+    if (!borrada) return NextResponse.json({ error: ERRORES_API.invitacionNoExiste }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_API.noPudimosQuitarlo },
       { status: 500 },
     )
   }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { generateObject } = vi.hoisted(() => ({ generateObject: vi.fn() }))
+const { generateObject, captureRouteFailure } = vi.hoisted(() => ({ generateObject: vi.fn(), captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 vi.mock('ai', () => ({ generateObject }))
 vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: 'm' }) }))
 
@@ -41,5 +42,16 @@ describe('LS240b · dividirParrafosConIA respeta el plazo', () => {
     })
     await dividirParrafosConIA(Array.from({ length: 5 }, (_, i) => `${PARRAFO} ${i}`), undefined, { hasta: 40_000, ahora: () => t })
     expect(generateObject).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('LS318b · la falla de la IA se avisa una sola vez por llamada', () => {
+  it('cinco párrafos que fallan: un solo aviso, y el resultado sigue siendo válido', async () => {
+    captureRouteFailure.mockClear()
+    generateObject.mockRejectedValue(new Error('IA caída'))
+    const r = await dividirParrafosConIA(Array.from({ length: 5 }, (_, i) => `${PARRAFO} ${i}`))
+    expect(generateObject).toHaveBeenCalledTimes(5)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(r.divisiones.size).toBe(0)
   })
 })

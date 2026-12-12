@@ -1,22 +1,26 @@
+import { formatearPesos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
+import { formatearUsd } from '@/lib/gasto-ia'
 import { fallanDemasiado, porcentaje, resumenDeGeneraciones } from '@/lib/salud'
 import { ADMIN, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * Ronda Y · Y1 — /admin/salud: las generaciones de las últimas 24 h (cuántas
  * fallan y cuánto descartan los validadores), el gasto de IA del día y del
  * mes, los pagos para revisar y los errores recientes de Sentry. Sólo lee.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.salud) }
+
 export const dynamic = 'force-dynamic'
 
-const usd = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const pesos = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
+const usd = (v: number) => formatearUsd(v, 4)
 
 function Dato({ etiqueta, valor, atencion = false }: { etiqueta: string; valor: string; atencion?: boolean }) {
   return (
@@ -35,7 +39,7 @@ export default async function SaludPage() {
   const alertaHora = fallanDemasiado(s.hora)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-salud>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-salud>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -101,12 +105,12 @@ export default async function SaludPage() {
         ) : s.pagos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.pagos.ninguno}</p>
         ) : (
-          <ul className="space-y-2" data-pagos-a-revisar={s.pagos.length}>
+          <ul role="list" className="space-y-2" data-pagos-a-revisar={s.pagos.length}>
             {s.pagos.map((p) => (
               <li key={p.id} className="rounded-lg border border-flojo bg-superficie-tarjeta p-3">
                 <p className="cuerpo-s font-semibold text-texto">{T.pagos.fila(p.id, p.docente)}</p>
                 <p className="nota text-texto-suave">
-                  {T.pagos.motivo[p.motivo]} · {pesos(p.monto)}
+                  {T.pagos.motivo[p.motivo]} · {formatearPesos(p.monto)}
                 </p>
               </li>
             ))}
@@ -141,7 +145,7 @@ export default async function SaludPage() {
         ) : s.sentry.errores.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.errores.ninguno}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {s.sentry.errores.map((e, i) => (
               <li key={i} className="rounded-lg border border-borde bg-superficie-tarjeta p-3">
                 <a href={e.link} target="_blank" rel="noreferrer" className="cuerpo-s font-semibold text-texto underline-offset-2 hover:underline">
@@ -156,6 +160,6 @@ export default async function SaludPage() {
           {T.errores.abrirSentry} <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </a>
       </section>
-    </main>
+    </div>
   )
 }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ERRORES, ERRORES_API } from '@/lib/textos'
 import { pedirJson } from './pedir-json'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -11,6 +12,17 @@ describe('pedirJson · código estable (AQ4)', () => {
   it('sin código, el error queda como siempre', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Mensaje' }), { status: 400 })))
     expect(await pedirJson('/x')).toEqual({ error: 'Mensaje' })
+  })
+})
+
+describe('pedirJson · el mensaje crudo del servidor no llega a la pantalla (LS276a)', () => {
+  it('con `details`, el error es el `error` (el texto para la persona), no el mensaje de la excepción', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'No se pudo guardar', details: 'relation "x" does not exist' }), { status: 500 })))
+    expect(await pedirJson('/x')).toEqual({ error: 'No se pudo guardar' })
+  })
+  it('con solo `details` (sin `error`), cae al texto genérico y no muestra el crudo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: 'connection refused' }), { status: 500 })))
+    expect(await pedirJson('/x')).toEqual({ error: ERRORES.generico })
   })
 })
 
@@ -241,5 +253,16 @@ describe('fetchCompartido · el envoltorio de la sesión vencida (LS44)', () => 
     expect(await (await antes).json()).toEqual({ a: 1 })
     expect(await (await despues).json()).toEqual({ a: 1 })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('pedirJson · LS267b · 404', () => {
+  it('un 404 trae `noEncontrado: true` junto con el mensaje', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: ERRORES_API.tareaNoEncontrada }), { status: 404 })))
+    expect(await pedirJson('/x-404')).toEqual({ error: ERRORES_API.tareaNoEncontrada, noEncontrado: true })
+  })
+  it('los demás errores no lo traen', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 })))
+    expect(await pedirJson('/x-500')).toEqual({ error: 'Se cayó' })
   })
 })

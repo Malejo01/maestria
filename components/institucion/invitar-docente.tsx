@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR } from '@/lib/fecha-ar'
 import { useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { INSTITUCION as T } from '@/lib/textos'
@@ -24,7 +25,7 @@ export function InvitarDocente() {
       const datos = (await res.json()) as { token: string; venceEl: string }
       setLink({
         url: `${window.location.origin}/teacher/institucion/unirse/${datos.token}`,
-        vence: new Date(datos.venceEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }),
+        vence: new Date(datos.venceEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: ZONA_AR }),
       })
       setEstado('quieto')
     } catch {

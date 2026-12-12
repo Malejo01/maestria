@@ -1,7 +1,6 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
-import { Cargando } from '@/components/sistema/cargando'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
@@ -20,7 +19,8 @@ import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
@@ -35,17 +35,9 @@ import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-c
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { RevisionEnVivo } from '@/components/docente/revision-perezosa'
 
-// LS87: la revisión en vivo y el diálogo de mandar sólo los usa el docente, al apretar un botón: no viajan con la pantalla del alumno.
-const RevisionEnVivo = dynamic(() => import('@/components/docente/revision-en-vivo').then((m) => m.RevisionEnVivo), {
-  ssr: false,
-  // Reemplaza la pantalla entera: sin esto, mientras baja queda en blanco.
-  loading: () => (
-    <p role="status" className="flex items-center justify-center gap-2 py-24 cuerpo-s text-texto-suave">
-      <Cargando className="size-5" /> {REVISAR_CUESTIONARIO.abriendo}
-    </p>
-  ),
-})
+// LS87: el diálogo de mandar sólo lo usa el docente, al apretar un botón (la revisión en vivo, con el mismo estado de carga, viene de revision-perezosa).
 const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
 
 interface SubjectContentProps {
@@ -170,6 +162,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     clavesYaCargadas.current = huella
     const pedidas = clavesDelBanco.split(',').length
     void pedirJson<{ preguntas?: PreguntaDelBanco[] }>(`/api/teacher/banco?materia=${encodeURIComponent(String(subject.programId))}&claves=${encodeURIComponent(clavesDelBanco)}`).then((res) => {
+      // LS395: si mientras tanto se pidieron otras preguntas (o se reintentó), esta respuesta ya es vieja: no se suma ni cambia el aviso.
+      if (clavesYaCargadas.current !== huella) return
       const llegaron = 'error' in res ? [] : (res.data.preguntas ?? [])
       if (llegaron.length === 0) {
         setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
@@ -252,8 +246,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
     const createData = await createResponse.json()
     if (!createResponse.ok || !createData?.program?.id) {
-      const details = createData?.details ? ` (${createData.details})` : ''
-      throw new Error(`${createData?.error || 'No se pudo preparar la materia para guardar cuestionarios'}${details}`)
+      throw new Error(createData?.error || 'No se pudo preparar la materia para guardar cuestionarios')
     }
 
     return Number(createData.program.id)
@@ -496,7 +489,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     }
   }
 
-  const handleExportPendingShare = (formato: FormatoMoodle) => {
+  const handleExportPendingShare = async (formato: FormatoMoodle) => {
     if (!pendingSharedQuiz) {
       toast({ title: 'No hay cuestionario para exportar', description: 'Generá o seleccioná un cuestionario primero.' })
       return
@@ -504,7 +497,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
     try {
       setIsExportingMoodle(true)
-      const fileName = exportarParaMoodle(pendingSharedQuiz, formato)
+      const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
       toast({ title: 'Exportación lista', description: `Se descargó ${fileName}` })
       setShowShareDialog(false)
     } catch (error) {
@@ -595,7 +588,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   }
 
   return (
-    <div className="space-y-5 pb-56 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
+    <div className="space-y-5 pb-56 md:pb-28">
       {/* Subject Header Card */}
       <Card className={cn('gap-0 overflow-hidden border-2 py-0', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
@@ -848,7 +841,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
-              'w-full h-16 text-lg font-bold gap-3 rounded-lg transition-all duration-300',
+              'w-full min-h-16 h-auto whitespace-normal text-lg font-bold gap-3 rounded-lg transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
                 : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-borde'

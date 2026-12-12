@@ -1,5 +1,6 @@
 import { avisarSesionVencida, CODIGO_SESION_VENCIDA, esElMismoFetch, registrarAlEscribir } from '@/lib/sesion-vencida'
-import { SESION_VENCIDA } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES, SESION_VENCIDA } from '@/lib/textos'
 
 /**
  * Un fetch de JSON que NO confunde "falló" con "vino vacío".
@@ -12,8 +13,8 @@ import { SESION_VENCIDA } from '@/lib/textos'
  * sea importar, no volver a escribir el chequeo (y para que un `fetch` nuevo
  * que lo esquive se note en code review).
  *
- * El `details` del body viaja en el error a propósito: es el mensaje real del
- * servidor, y perderlo es volver a no saber qué pasó.
+ * LS276a: el error es el `error` del body, el texto para la persona. El `details` (el mensaje crudo de la excepción) ya no viaja:
+ * se ve en el log del servidor y en Sentry, no en pantalla.
  */
 /**
  * BL4b · Lecturas en curso: si dos partes de la pantalla piden la misma URL (GET) mientras la primera
@@ -120,7 +121,7 @@ function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response
 export async function pedirJson<T>(
   url: string,
   init?: RequestInit,
-): Promise<{ data: T } | { error: string; codigo?: string }> {
+): Promise<{ data: T } | { error: string; codigo?: string; noEncontrado?: true }> {
   const escribe = init !== undefined && !!init.method && init.method.toUpperCase() !== 'GET'
   try {
     if (escribe) vaciarLecturas()
@@ -134,20 +135,18 @@ export async function pedirJson<T>(
         avisarSesionVencida()
         return { error: SESION_VENCIDA.titulo, codigo: CODIGO_SESION_VENCIDA }
       }
-      const detalle =
-        typeof body?.details === 'string' && body.details
-          ? body.details
-          : typeof body?.error === 'string' && body.error
-            ? body.error
-            : `HTTP ${res.status}`
+      const detalle = typeof body?.error === 'string' && body.error ? body.error : ERRORES.generico
       // AQ4: un `codigo` estable del servidor (si lo manda) para no reconocer el error por su redacción.
-      return typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
+      // LS267b: un 404 se distingue del resto (la pantalla que carga por id dice «no encontramos» y no «falló la consulta»).
+      const base = typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
+      return res.status === 404 ? { ...base, noEncontrado: true as const } : base
     }
 
     return { data: body as T }
   } catch (err) {
     // Red caída o respuesta ilegible.
-    return { error: err instanceof Error ? err.message : 'No se pudo conectar' }
+    // LS421: nunca el mensaje crudo del navegador («Failed to fetch», «Unexpected token <»): sin conexión, o el genérico.
+    return { error: textoDelError(err, ERRORES.sinConexion) }
   } finally {
     // Un GET que salió durante la escritura pudo volver con datos de antes: al terminar (bien o mal) no queda guardado.
     if (escribe) vaciarLecturas()

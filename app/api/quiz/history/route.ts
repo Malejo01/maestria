@@ -2,10 +2,12 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,7 +65,7 @@ function leerCursor(bruto: string | null): { cuando: string; id: number } | null
   if (!bruto) return null
   const [cuando, id, ...sobra] = bruto.split('|')
   const numero = Number(id)
-  if (sobra.length > 0 || !cuando || !Number.isInteger(numero) || numero <= 0) return null
+  if (sobra.length > 0 || !cuando || !esIdDeLaBase(numero)) return null
   if (cuando === 'infinity') return { cuando, id: numero }
   const m = FECHA_DE_CURSOR.exec(cuando)
   if (!m || Number.isNaN(new Date(`${m[1]}T${m[2]}Z`).getTime())) return null
@@ -77,7 +79,7 @@ export async function GET(req: Request) {
     const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     // Verificar si el usuario existe (user.id = clerk_id)
@@ -158,8 +160,8 @@ export async function GET(req: Request) {
     const intentosDeTemas = (await sql`
       SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
              att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
-             (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-                FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+             (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
@@ -256,7 +258,7 @@ export async function GET(req: Request) {
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
-      { error: 'Error al obtener el historial', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos cargar tu historial. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

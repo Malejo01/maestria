@@ -7,15 +7,19 @@ import { ADMIN, ORIGEN } from '@/lib/textos'
 import { NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { cn } from '@/lib/utils'
 import { CLASE_DEL_PLAN } from '@/lib/admin/portada'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * P1 · /admin/docentes: todos los docentes, con plan, cuánto armaron y su
  * última actividad. De los alumnos, sólo cantidades. Sólo lectura.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.docentes) }
+
 export const dynamic = 'force-dynamic'
 
 const T = ADMIN.docentes
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : T.nunca)
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : T.nunca)
 
 export default async function DocentesAdminPage() {
   const admin = await getAdminViewer()
@@ -24,7 +28,7 @@ export default async function DocentesAdminPage() {
   const docentes = await listarDocentes()
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -33,7 +37,7 @@ export default async function DocentesAdminPage() {
       {docentes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+        <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {docentes.map((d) => (
             <li key={d.id} className="border-b border-borde last:border-b-0">
               <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="block px-4 py-3 hover:bg-superficie-suave">
@@ -82,6 +86,6 @@ export default async function DocentesAdminPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

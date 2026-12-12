@@ -24,7 +24,6 @@ const RUTAS_DE_IA = ['**/api/generate-quiz', '**/api/teacher/programs/extract', 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql
 let materiaA = 0
-let materiaB = 0
 let codigoDelGrupo = ''
 const llamadasDeIA: string[] = []
 
@@ -67,7 +66,7 @@ test.beforeAll(async ({ browser }) => {
   const page = await contexto.newPage()
   await entrarDocente(page, DOCENTE_ID)
   materiaA = await crearMateria(page, MATERIA_A)
-  materiaB = await crearMateria(page, MATERIA_B)
+  await crearMateria(page, MATERIA_B)
   const aula = await page.request.post('/api/teacher/classrooms', { data: { teacherProgramId: materiaA, name: `E2E LS56 Grupo ${SUFIJO}` } })
   expect(aula.ok(), await aula.text()).toBe(true)
   codigoDelGrupo = ((await aula.json()) as { classroom: { join_code: string } }).classroom.join_code

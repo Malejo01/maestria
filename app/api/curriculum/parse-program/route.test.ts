@@ -5,6 +5,7 @@ import { generateObject } from 'ai'
 import { guardAiCall } from '@/lib/ai-guard'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { POST } from './route'
+import { docxConBomba } from '@/tests/docx-bomba'
 
 // LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
 // unos 3 a 5 s y `mammoth` unos 7 s en cargarse, y las pagaba el primer test que las usaba (52 s el de «roto.pdf»
@@ -43,6 +44,14 @@ describe('POST /api/curriculum/parse-program (BI7a)', () => {
     expect(guardia).not.toHaveBeenCalled()
     expect(generar).not.toHaveBeenCalled()
     expect(fail).not.toHaveBeenCalled()
+  })
+
+  it('LS286b · un .docx con tamaño descomprimido de gigas (zip bomb): 422 «no se pudo leer», sin abrir el guard ni la IA', async () => {
+    const res = await POST(pedido(docxConBomba(), 'bomba.docx', MIME_DOCX))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toBe(LECTURA_DE_PROGRAMA.noSePudoLeer)
+    expect(guardia).not.toHaveBeenCalled()
+    expect(generar).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -190,5 +199,19 @@ describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
     const llamada = generar.mock.calls[0][0] as { prompt?: string; messages?: { content: { type: string }[] }[] }
     expect(llamada.prompt).toBeUndefined()
     expect(llamada.messages?.[0].content.map((c) => c.type)).toEqual(['text', 'file'])
+  })
+})
+
+describe('POST /api/curriculum/parse-program — LS381: el peso se mira antes de leer el pedido', () => {
+  it('un pedido que declara más de 5 MB (más el formulario) da 413 sin abrir el guard', async () => {
+    const res = await POST(new Request('http://localhost/api/curriculum/parse-program', { method: 'POST', body: 'x', headers: { 'content-length': String(6 * 1024 * 1024) } }))
+    expect(res.status).toBe(413)
+    expect(guardia).not.toHaveBeenCalled()
+  })
+
+  it('un archivo vacío no pasa la cabecera: 400 sin abrir el guard', async () => {
+    const res = await POST(pedido(Buffer.alloc(0), 'vacio.pdf', 'application/pdf'))
+    expect(res.status).toBe(400)
+    expect(guardia).not.toHaveBeenCalled()
   })
 })

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { guardarResultado, leerMateriaPersonal, registrarUso } from '@/lib/autodidacta-server'
@@ -10,6 +11,7 @@ import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
 import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -31,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: T.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
   const datos = esquema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(id) || id <= 0 || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
 
   try {
     // Sólo el dueño: leerMateriaPersonal es null si no es suya (o no es personal).
@@ -41,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const pedido = datos.data
 
     if (pedido.accion === 'generar') {
-      const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+      const normal = sinTildesYEspacios
       const delPrograma = new Map(temasDelPrograma.map((t) => [normal(t), t]))
       const temas = limpiarTemas(pedido.temas).flatMap((t) => delPrograma.get(normal(t)) ?? [])
       if (temas.length === 0) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
@@ -60,7 +62,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const firma = await firmar(contenidoFirmado(viewer.id, id, consignas, emitidoEn))
         return NextResponse.json({ consignas, firma, emitidoEn })
       } catch (error) {
-        if (!cerrado) await guard.fail()
+        if (!cerrado) await guard.fail(sumUsage(...usos))
         throw error
       }
     }
@@ -86,7 +88,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await guardarResultado(viewer.id, id, 'practica', porTema, null)
       return NextResponse.json({ correcciones, porTema })
     } catch (error) {
-      if (!cerrado) await guard.fail()
+      if (!cerrado) await guard.fail(sumUsage(...usos))
       throw error
     }
   } catch (error) {

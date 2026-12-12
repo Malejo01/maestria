@@ -1,5 +1,6 @@
 'use client'
 
+import { CODIGO_TOPE, TOPES_DOCENTE, recortarTitulo } from '@/lib/topes-docente'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -39,6 +40,7 @@ export function ImportarDeMoodle() {
   const [titulo, setTitulo] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
+  const [falloMaterias, setFalloMaterias] = useState(false)
   // BB2: directo al banco (si la 061 está) o como cuestionario nuevo, como siempre.
   const [bancoDisponible, setBancoDisponible] = useState(false)
   const [destino, setDestino] = useState<'banco' | 'cuestionario'>('cuestionario')
@@ -48,7 +50,8 @@ export function ImportarDeMoodle() {
 
   useEffect(() => {
     void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string; nivel?: string | null; grado?: string | null }[] }>('/api/teacher/programs').then((res) => {
-      if ('error' in res) return
+      // LS336: si la lista no cargó se avisa (antes el selector quedaba vacío sin decir nada).
+      if ('error' in res) return setFalloMaterias(true)
       const lista = opcionesDeMaterias(res.data.programs ?? [])
       setMaterias(lista)
       if (lista.length === 1) setMateriaId(String(lista[0].id))
@@ -108,12 +111,17 @@ export function ImportarDeMoodle() {
     setResultado(r)
     setVistaBanco(null)
     setParaBanco(paraElBanco(r, ETIQUETA_DE_TIPO))
-    setTitulo(T.tituloPorDefecto(r.categoria))
+    setTitulo(recortarTitulo(T.tituloPorDefecto(r.categoria)))
     setEstado('nada')
   }
 
   async function guardar() {
     if (!resultado || !materiaId) return
+    // LS273b: una tarea lleva hasta TOPES_DOCENTE.preguntas; se avisa antes de mandar.
+    if (resultado.preguntas.length > TOPES_DOCENTE.preguntas) {
+      setError(T.demasiadas(resultado.preguntas.length, TOPES_DOCENTE.preguntas))
+      return
+    }
     const materia = materias.find((m) => String(m.id) === materiaId)
     setEstado('guardando')
     setError(null)
@@ -123,7 +131,7 @@ export function ImportarDeMoodle() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherProgramId: Number(materiaId),
-        title: titulo.trim() || T.tituloPorDefecto(resultado.categoria),
+        title: titulo.trim() || recortarTitulo(T.tituloPorDefecto(resultado.categoria)),
         subjectName: materia?.nombre ?? '',
         mode: 'practico',
         status: 'saved',
@@ -133,7 +141,8 @@ export function ImportarDeMoodle() {
       }),
     })
     if ('error' in res) {
-      setError(T.noSePudo)
+      // Un tope del servidor trae su texto (se puede corregir); lo demás, el genérico.
+      setError(res.codigo === CODIGO_TOPE ? res.error : T.noSePudo)
       setEstado('nada')
       return
     }
@@ -174,6 +183,11 @@ export function ImportarDeMoodle() {
       {region}
       {estado !== 'listo' && (
     <div className="flex flex-col gap-5">
+      {falloMaterias && (
+        <p className="cuerpo-s text-flojo" role="alert">
+          {T.noCargoMaterias}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>
@@ -223,7 +237,7 @@ export function ImportarDeMoodle() {
           {resultado.preguntas.length > 0 && (
             <section className="space-y-2">
               <h2 className="cuerpo-s font-bold text-texto">{T.seImportan}</h2>
-              <ol className="max-h-[50vh] space-y-1 overflow-y-auto rounded-md border border-borde p-3">
+              <ol role="list" className="max-h-[50vh] space-y-1 overflow-y-auto rounded-md border border-borde p-3">
                 {resultado.preguntas.map((p) => (
                   <li key={p.id} className="cuerpo-s text-texto" data-importable>
                     <span className="nota mr-2 rounded-sm border border-borde px-1.5 py-0.5 text-texto-suave">{ETIQUETA_DE_TIPO[p.type] ?? p.type}</span>
@@ -236,7 +250,7 @@ export function ImportarDeMoodle() {
           {resultado.salteadas.length > 0 && (
             <section className="space-y-2">
               <h2 className="cuerpo-s font-bold text-texto">{T.noSeImportan}</h2>
-              <ul className="space-y-1 rounded-md border border-borde p-3">
+              <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
                 {resultado.salteadas.map((s, i) => (
                   <li key={`${s.donde}-${i}`} className="cuerpo-s text-texto-suave" data-salteada>
                     <span className="font-semibold text-texto">{T.lugar(s.numero, s.donde, s.tipo)}:</span> {s.motivo}
@@ -308,7 +322,7 @@ function VistaDelBanco({ items, total }: { items: ItemDeVistaPrevia[] | null; to
         .map((g) => (
           <section key={g.marca} className="space-y-2">
             <h2 className="cuerpo-s font-bold text-texto">{g.titulo}</h2>
-            <ul className="space-y-1 rounded-md border border-borde p-3">
+            <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
               {g.lista.map((i) => (
                 <li key={i.numero} className="cuerpo-s text-texto-suave" {...{ [g.marca]: '' }}>
                   <span className="font-semibold text-texto">{T.lugar(i.numero, i.nombre, i.tipo)}:</span> {i.motivo}

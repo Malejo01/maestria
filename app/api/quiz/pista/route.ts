@@ -1,14 +1,16 @@
 import { getViewer } from '@/lib/auth-session'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { liberarPista, registrarPista, tieneLa063, type PistaPedida } from '@/lib/pistas-en-tareas-server'
-import { PISTA } from '@/lib/textos'
-import { captureAiSchemaFailure } from '@/lib/observability'
+import { PISTA, ERRORES_API } from '@/lib/textos'
+import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { registrarLlamadaDeVerificador, type AiSdkUsage } from '@/lib/ai-usage'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import { pensarPista } from '@/lib/pista-ia'
 import type { Question } from '@/lib/types'
+import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimite, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 /**
  * Ronda X · X1 — POST { question, contexto, nivel, grado, materia }: una pista
@@ -28,8 +30,21 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { question?: Question; contexto?: ContextoDePista; nivel?: string; grado?: string; materia?: string } | null
   const q = body?.question
   if (!q || typeof q.question !== 'string' || typeof q.type !== 'string' || q.type === 'essay') {
-    return Response.json({ error: 'Pregunta inválida' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.noReconocemosLaPregunta }, { status: 400 })
   }
+  // LS280: lo que viaja al modelo tiene tope aunque lo mande el cliente (en una tarea la pregunta se vuelve a leer de la
+  // base, pero la materia no). Se corta antes de reservar la pista y de abrir la fila de uso.
+  if (
+    q.question.length > LARGOS_DEL_PEDIDO.enunciado ||
+    JSON.stringify(q).length > LARGOS_DEL_PEDIDO.pregunta ||
+    !opcionesDentroDelLimite((q as { options?: unknown }).options) ||
+    !textoDentroDelLargo(body?.materia, LARGOS_DEL_PEDIDO.tema)
+  ) {
+    return Response.json({ error: ERRORES_API.noReconocemosLaPregunta }, { status: 400 })
+  }
+  // El nivel y el grado, sólo si son de verdad: lo demás se ignora (el modelo usa el nivel por defecto).
+  const nivel = nivelConocido(body?.nivel)
+  const grado = gradoConocido(body?.grado)
   const assignmentId = Number(body?.contexto?.assignmentId)
   const enTarea = Boolean(body?.contexto?.assignmentId)
   let pregunta: Question = q
@@ -37,16 +52,16 @@ export async function POST(req: Request) {
   let quien: { id: string; isGuest: boolean } | null = null
 
   if (enTarea) {
-    if (!Number.isInteger(assignmentId) || assignmentId <= 0) return Response.json({ error: 'Pedido inválido' }, { status: 400 })
+    if (!esIdDeLaBase(assignmentId)) return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const viewer = await getViewer()
-    if (!viewer) return Response.json({ error: 'Entrá al aula con tu código para pedir una pista.' }, { status: 401 })
+    if (!viewer) return Response.json({ error: 'Entrá al grupo con tu código para pedir una pista.' }, { status: 401 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
     if (!tarea.ok) return Response.json({ error: tarea.error }, { status: tarea.status })
     if (tarea.tipo === 'diagnostico') return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const guardada = tarea.preguntas.find((p) => p.id === q.id)
-    if (!guardada || guardada.type === 'essay') return Response.json({ error: 'Esa pregunta no es de este cuestionario.' }, { status: 404 })
+    if (!guardada || guardada.type === 'essay') return Response.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
     pregunta = guardada
     pedida = { userId: viewer.id, assignmentId, intentoClave: tarea.intentosUsados + 1, questionId: guardada.id }
     if (!(await registrarPista(pedida))) return Response.json({ error: PISTA.yaPedida }, { status: 409 })
@@ -63,12 +78,13 @@ export async function POST(req: Request) {
     if (!pedida) return
     try {
       await liberarPista(pedida)
-    } catch {
-      // Devolver el cupo es un favor al alumno: si falla, no tumba la respuesta.
+    } catch (error) {
+      // Devolver el cupo es un favor al alumno: si falla, no tumba la respuesta (LS318: pero se avisa; el alumno se queda sin el cupo).
+      captureRouteFailure(error, { endpoint: '/api/quiz/pista', operation: 'liberar_cupo' })
     }
   }
 
-  const guard = await guardAiCall({ bucket: 'hint', nivel: body?.nivel, uso: 'pista' })
+  const guard = await guardAiCall({ bucket: 'hint', nivel, uso: 'pista' })
   if (!guard.ok) {
     await devolverElCupo()
     return guard.response
@@ -90,7 +106,7 @@ export async function POST(req: Request) {
   }
   try {
     const pista = await pensarPista({
-      question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia,
+      question: pregunta, nivel, grado, materia: body?.materia,
       onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica),
       onUsageChequeo: (u, modeloId, uso) => { if (uso === 'verificar_pregunta') apartados.push({ usage: u, modeloId }) },
     })
@@ -105,14 +121,15 @@ export async function POST(req: Request) {
   } catch (error) {
     try {
       await anotarApartados()
-    } catch {
-      // Anotar es contabilidad: si falla, no tapa el error de fondo.
+    } catch (errorDeAnotar) {
+      // Anotar es contabilidad: si falla, no tapa el error de fondo (LS318: se avisa aparte; el gasto del verificador queda sin anotar).
+      captureRouteFailure(errorDeAnotar, { endpoint: '/api/quiz/pista', operation: 'anotar_apartados' })
     }
     await guard.fail()
     await devolverElCupo()
-    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel: body?.nivel, uso: 'pista' })
+    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel, uso: 'pista' })
     // BA3: la IA no responde: la pista simplemente no aparece (sin error para el alumno).
     if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
-    return Response.json({ error: 'No se pudo pensar una pista.' }, { status: 500 })
+    return Response.json({ error: 'No pudimos pensar una pista. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

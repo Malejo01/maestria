@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
@@ -9,13 +9,15 @@ import { Cargando } from '@/components/sistema/cargando'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
+import { diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
+import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -115,7 +117,7 @@ export default function AutodidactaPage() {
                 }
               />
             ) : (
-              <ul className="space-y-2">
+              <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
                     <Link
@@ -175,7 +177,7 @@ function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: s
         {T.archivadas.titulo}
       </h2>
       <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {materias.map((m) => (
           <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
             <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
@@ -209,7 +211,28 @@ function NuevaMateria() {
   const [leido, setLeido] = useState<Leido | null>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [creando, setCreando] = useState(false)
+  // LS412 · Crear con el nombre vacío ya no es un clic que no hace nada: lo dice junto al campo y le da el foco.
+  const [errorDeNombre, setErrorDeNombre] = useState('')
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const idNombre = useId()
+  const yaCreo = useRef(false)
+  // LS377 · Con «atrás» desde la materia recién creada el navegador puede devolver este formulario tal como quedó (lleno y con «creando»):
+  // se recarga para que muestre la lista al día y un formulario vacío, no uno listo para crear la misma materia otra vez.
+  useAlVolverDelCache(() => {
+    if (yaCreo.current) window.location.reload()
+  })
   const [error, setError] = useState<string | null>(null)
+  // LS270b: el error de la fecha va junto al campo, con foco (patrón de LS154), no perdido abajo del formulario.
+  const [errorDeFecha, setErrorDeFecha] = useState('')
+  const campoFecha = useRef<HTMLInputElement>(null)
+  const idFecha = useId()
+  const idErrorFecha = `${idFecha}-error`
+  const [limites] = useState(() => limitesDeLaFechaDeExamen())
+
+  function avisarFecha(texto: string) {
+    setErrorDeFecha(texto)
+    campoFecha.current?.focus()
+  }
 
   async function leer(archivo: File) {
     setLeyendo(true)
@@ -231,19 +254,30 @@ function NuevaMateria() {
 
   async function crear(e: FormEvent) {
     e.preventDefault()
-    if (!leido || !fecha || !nombre.trim()) return
+    if (!leido || !fecha) return
+    if (!nombre.trim()) {
+      setErrorDeNombre(T.faltaNombre)
+      campoNombre.current?.focus()
+      return
+    }
+    // La misma regla que el servidor: un valor escrito a mano fuera del rango no viaja.
+    if (!fechaDeExamenValida(fecha, new Date())) return avisarFecha(T.fechaInvalida)
     setCreando(true)
     setError(null)
+    setErrorDeFecha('')
     const res = await pedirJson<{ id: number }>('/api/autodidacta/materias', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
-      setError(errorParaMostrar(res))
       setCreando(false)
+      // El servidor rechazó la fecha (por ejemplo, el reloj del aparato estaba mal): se dice junto al campo.
+      if (res.error === T.fechaInvalida) return avisarFecha(T.fechaInvalida)
+      setError(errorParaMostrar(res))
       return
     }
+    yaCreo.current = true
     // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/autodidacta/${res.data.id}`)
@@ -251,7 +285,7 @@ function NuevaMateria() {
 
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
   return (
-    <form onSubmit={crear} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
+    <form onSubmit={crear} noValidate className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
       <h2 id="nueva-materia" className="titulo-m text-texto">
         {T.nueva}
       </h2>
@@ -270,12 +304,53 @@ function NuevaMateria() {
       {leido && <LoLeido unidades={leido.units} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
-        <input className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
+        <input
+          ref={campoNombre}
+          id={idNombre}
+          className={CAMPO}
+          value={nombre}
+          maxLength={120}
+          onChange={(e) => {
+            setNombre(e.target.value)
+            setErrorDeNombre('')
+          }}
+          required
+          aria-required="true"
+          {...propsDeError(idNombre, errorDeNombre)}
+        />
       </label>
-      <label className="block space-y-1">
-        <span className="cuerpo-s font-semibold text-texto">{T.fechaExamen}</span>
-        <input type="date" className={CAMPO} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-      </label>
+      {errorDeNombre && (
+        <p id={idDelError(idNombre)} role="alert" className="nota text-flojo">
+          {errorDeNombre}
+        </p>
+      )}
+      <div className="space-y-1">
+        <label htmlFor={idFecha} className="cuerpo-s block font-semibold text-texto">
+          {T.fechaExamen}
+        </label>
+        <input
+          ref={campoFecha}
+          id={idFecha}
+          type="date"
+          className={CAMPO}
+          value={fecha}
+          min={limites.min}
+          max={limites.max}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setErrorDeFecha('')
+          }}
+          required
+          aria-invalid={errorDeFecha ? true : undefined}
+          aria-describedby={errorDeFecha ? idErrorFecha : undefined}
+        />
+        {/* Como los errores de campo de LS154: aparece con el foco ya puesto en el campo, que lo lee por aria-describedby. */}
+        {errorDeFecha && (
+          <p id={idErrorFecha} role="alert" className="nota text-flojo">
+            {errorDeFecha}
+          </p>
+        )}
+      </div>
       <Boton type="submit" disabled={!leido || !fecha || creando}>
         {creando ? T.creando : T.crear}
       </Boton>

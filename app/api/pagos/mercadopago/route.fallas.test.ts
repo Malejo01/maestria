@@ -35,6 +35,8 @@ type Pago = { id: number; user_id: string; plan: string; forma: string; cantidad
 let pagos: Pago[]
 let respuestaDeMercadoPago: { id: number; status: string; external_reference: string | null; transaction_amount?: number; currency_id?: string }
 let escrituras: string[]
+let planNotas: string | null
+let consultaDeAprobar = ''
 
 const firmar = (dataId: string, secreto = SECRETO) => {
   const ts = '1700000000'
@@ -63,11 +65,14 @@ beforeEach(() => {
   pagos = [{ id: 41, user_id: 'silvana', plan: 'particular', forma: 'mensual', cantidad: 1, monto: 10000, codigo_id: 7, detalle: { dias: 30, fundadora: true, descripcion: 'Plan Particular · 1 bloque · mes' }, estado: 'pendiente', mp_payment_id: null }]
   respuestaDeMercadoPago = { id: 9001, status: 'approved', external_reference: '41', transaction_amount: 10000, currency_id: 'ARS' }
   escrituras = []
+  planNotas = null
+  consultaDeAprobar = ''
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(respuestaDeMercadoPago))))
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes("SET estado = 'aprobado'")) {
       escrituras.push('aprobar')
+      consultaDeAprobar = q
       const p = pagos.find((x) => x.id === v[1] && x.estado !== 'aprobado')
       if (!p) return []
       p.estado = 'aprobado'
@@ -90,7 +95,11 @@ beforeEach(() => {
       if (p) p.estado = String(v[0])
       return []
     }
-    if (q.includes('SELECT plan_vence_el FROM users')) return [{ plan_vence_el: null }]
+    if (q.includes('SELECT mp_payment_id FROM pagos')) {
+      const p = pagos.find((x) => x.id === v[0] && x.estado === 'aprobado')
+      return p ? [{ mp_payment_id: p.mp_payment_id }] : []
+    }
+    if (q.includes('SELECT plan_vence_el')) return [{ plan_vence_el: null, plan_notas: planNotas }]
     return []
   })
 })
@@ -370,5 +379,144 @@ describe('BQ2 · lo que no se puede resolver', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ ok: false })
     expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    // LS274b · y la fila quedó para reintentar, marcada: no «aprobada» sin acreditar.
+    expect(pagos[0].estado).toBe('pendiente')
+    expect((pagos[0].detalle as { revisar?: string }).revisar).toBe('falloAlAcreditar')
+  })
+})
+
+describe('LS274 · si falla la acreditación DESPUÉS de cobrar, el pago no queda «aprobado» sin acreditar', () => {
+  it('acreditarPlan falla: la fila vuelve a «pendiente» marcada para revisar, y el reintento de Mercado Pago sí acredita (una sola vez)', async () => {
+    acreditarPlan.mockRejectedValueOnce(new Error('base caída'))
+    const primera = await POST(pedido('9001'))
+    expect(await primera.json()).toMatchObject({ ok: false })
+    // Antes quedaba «aprobado» para siempre: el reintento daba `ya_estaba` y la persona pagaba sin plan.
+    expect(pagos[0].estado).toBe('pendiente')
+    expect((pagos[0].detalle as { revisar?: string }).revisar).toBe('falloAlAcreditar')
+    expect(captureRouteFailure).toHaveBeenCalled()
+
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(2) // la que falló y la que acreditó: el plan se suma una sola vez
+    expect(acreditaciones()).toMatchObject({ uso: 1, fundadora: 1 })
+
+    const tercera = await POST(pedido('9001'))
+    expect(await tercera.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(2)
+  })
+
+  it('el pase de alumno: si acreditarPase lanza, también queda para reintentar', async () => {
+    pagos[0] = { ...pagos[0], user_id: 'sofia', plan: 'pase_alumno', forma: 'pase', monto: 3000, codigo_id: null, detalle: { dias: 0, fundadora: false, materia: 57 } }
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, transaction_amount: 3000 }
+    acreditarPase.mockRejectedValueOnce(new Error('base caída'))
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    acreditarPase.mockResolvedValue(true)
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ resultado: 'acreditado' })
+    expect(acreditarPase).toHaveBeenCalledTimes(2)
+  })
+
+  it('si el plan YA se acreditó y falla lo que sigue (uso del código, fundadora): no se revierte (el reintento sumaría el plan dos veces) y queda en Sentry', async () => {
+    registrarUso.mockRejectedValueOnce(new Error('base caída'))
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    const repetido = await POST(pedido('9001'))
+    expect(await repetido.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS274b · escritura parcial: el plan ya se escribió (la respuesta se perdió) y el reintento solo aprueba, sin sumar los días dos veces', async () => {
+    const { lineaDeAcreditacion } = await vi.importActual<typeof import('@/lib/planes-server')>('@/lib/planes-server')
+    acreditarPlan.mockImplementationOnce(async (params: Parameters<typeof lineaDeAcreditacion>[0]) => {
+      planNotas = lineaDeAcreditacion({ ...params, ahora: new Date() }) // la base lo confirmó, con la línea real de acreditarPlan...
+      throw new Error('se cortó la respuesta') // ...pero la respuesta no llegó
+    })
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(1) // no se vuelve a acreditar
+    expect(acreditaciones()).toMatchObject({ uso: 1, fundadora: 1 })
+  })
+
+  it('LS274b · la línea de OTRO pago (pago 410) no cuenta como «ya acreditado» del pago 41', async () => {
+    planNotas = '10/12/2026 · Mercado Pago, pago 410 · nivel 1'
+    await POST(pedido('9001'))
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS274b · al aprobar (también tras un reintento) se le saca `revisar` al detalle', async () => {
+    await POST(pedido('9001'))
+    expect(consultaDeAprobar).toContain("- 'revisar'")
+  })
+})
+
+describe('LS369 · avisos fuera de orden y pagos ajenos', () => {
+  const avisos = (operation: string) => captureRouteFailure.mock.calls.filter((c) => (c[1] as { operation?: string })?.operation === operation)
+
+  it('«refunded» o «charged_back» DESPUÉS de acreditar: el plan sigue (decisión pendiente) pero queda un aviso en Sentry', async () => {
+    await POST(pedido('9001'))
+    for (const status of ['refunded', 'charged_back']) {
+      respuestaDeMercadoPago.status = status
+      await POST(pedido('9001'))
+    }
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditaciones().plan).toBe(1)
+    expect(avisos('reembolsoDeUnPagoAcreditado')).toHaveLength(2)
+  })
+
+  it('«refunded» de un pago que nunca se acreditó: no avisa (no hay nada que devolver)', async () => {
+    respuestaDeMercadoPago.status = 'refunded'
+    await POST(pedido('9001'))
+    expect(avisos('reembolsoDeUnPagoAcreditado')).toHaveLength(0)
+  })
+
+  it('«approved» después de «refunded»: manda lo que dice Mercado Pago ahora (la consulta), y acredita una sola vez', async () => {
+    respuestaDeMercadoPago.status = 'refunded'
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('cancelado')
+    expect(acreditaciones()).toEqual(NADA)
+    respuestaDeMercadoPago.status = 'approved'
+    await POST(pedido('9001'))
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditaciones().plan).toBe(1)
+  })
+
+  it('otro pago de Mercado Pago aprobado contra la misma fila ya acreditada: no acredita de nuevo y avisa que cobró dos veces', async () => {
+    await POST(pedido('9001'))
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, id: 9002 }
+    const res = await POST(pedido('9002'))
+    expect(await res.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditaciones().plan).toBe(1)
+    expect(avisos('pagoDuplicado')).toHaveLength(1)
+  })
+
+  it('el aviso repetido del MISMO pago no se toma por un cobro doble', async () => {
+    for (let i = 0; i < 3; i++) await POST(pedido('9001'))
+    expect(avisos('pagoDuplicado')).toHaveLength(0)
+  })
+
+  it.each(['4.1e1', '0x29', ' 41 ', '-41', '41.0', '99999999999', '0', ''])('external_reference «%s» no es un id nuestro: no escribe nada', async (ref) => {
+    respuestaDeMercadoPago.external_reference = ref
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'desconocido' })
+    expect(escrituras).toEqual([])
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('un pago aprobado cuya referencia es de otra fila acredita a esa fila (no a la que figura en el aviso), y solo si el monto coincide', async () => {
+    pagos.push({ ...pagos[0], id: 42, user_id: 'otra-persona', monto: 20000, codigo_id: null, detalle: { dias: 30 } })
+    respuestaDeMercadoPago.external_reference = '42' // el pago de 10000 apunta a la fila de 20000
+    await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual(NADA)
+    expect(pagos.find((x) => x.id === 42)?.estado).toBe('pendiente')
+    expect(pagos.find((x) => x.id === 41)?.estado).toBe('pendiente')
   })
 })

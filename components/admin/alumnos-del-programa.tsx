@@ -45,7 +45,7 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
         {alumnos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.ninguno}</p>
         ) : (
-          <ul className="space-y-3">
+          <ul role="list" className="space-y-3">
             {alumnos.map((a, i) => (
               <li key={`${a.nombre || 'sin-nombre'}-${i}`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <p className="cuerpo font-bold text-texto">{a.nombre || T.sinNombre}</p>
@@ -57,14 +57,14 @@ export function AlumnosDelPrograma({ vista }: { vista: VistaDelPrograma }) {
                     `${T.columnas.resultado}: ${T.resultadoValor[a.comoTeFue ?? 'todaviaNoRindio']}`,
                   ].join(' · ')}
                 </p>
-                <ul className="space-y-1" aria-label={T.columnas.progreso}>
+                <ul role="list" className="space-y-1" aria-label={T.columnas.progreso}>
                   {[...a.progreso].sort((x, y) => ORDEN_DE_NIVEL[x.nivel] - ORDEN_DE_NIVEL[y.nivel]).map((u) => (
                     <li key={u.unidad} className="space-y-1 cuerpo-s">
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-texto">{u.unidad}</span>
                         <span className={`rounded-full border border-borde px-2 nota font-semibold ${CLASE_NIVEL[u.nivel]}`}>{T.nivel[u.nivel]}</span>
                       </p>
-                      <ul className="nota space-y-0.5 pl-4 text-texto-suave">
+                      <ul role="list" className="nota space-y-0.5 pl-4 text-texto-suave">
                         {u.temas.map((t) => (
                           <li key={t.tema}>{`${t.tema} (${T.nivel[t.nivel]})`}</li>
                         ))}

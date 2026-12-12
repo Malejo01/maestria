@@ -1,5 +1,7 @@
 'use client'
 
+import { intentosDelFormulario } from '@/lib/intentos-de-tarea'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
@@ -47,7 +49,7 @@ interface ShareQuizDialogProps {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -93,13 +95,23 @@ function ShareQuizDialogConEstado({
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
+  // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
+  const [errorDeIntentos, setErrorDeIntentos] = useState<string | null>(null)
+  const [enfocarIntentos, setEnfocarIntentos] = useState(0)
+  const campoDeIntentos = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (enfocarIntentos > 0) campoDeIntentos.current?.focus()
+  }, [enfocarIntentos])
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
   const [sinAprobarEnElServidor, setSinAprobarEnElServidor] = useState(false)
-  useEffect(() => {
+  // Al cerrarse, el aviso se olvida (ajustar estado cuando cambia una prop, sin efecto): el diálogo reabierto parte sin él.
+  const [openAnterior, setOpenAnterior] = useState(open)
+  if (open !== openAnterior) {
+    setOpenAnterior(open)
     if (!open) setSinAprobarEnElServidor(false)
-  }, [open])
+  }
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
@@ -167,11 +179,16 @@ function ShareQuizDialogConEstado({
     if (quien.cargando) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
-    const maximo = intentos.trim() ? Number(intentos) : null
-    if (maximo !== null && (!Number.isInteger(maximo) || maximo < 1)) {
-      setError(T.mandar.intentosInvalidos)
+    const validados = intentosDelFormulario(intentos)
+    if (!validados.ok) {
+      setError(null)
+      setErrorDeIntentos(T.mandar.intentosInvalidos)
+      setConOpciones(true)
+      setEnfocarIntentos((n) => n + 1)
       return
     }
+    setErrorDeIntentos(null)
+    const maximo = validados.maximo
 
     setMandando(true)
     setError(null)
@@ -261,7 +278,7 @@ function ShareQuizDialogConEstado({
                 readOnly
                 value={link}
                 onFocus={(evento) => evento.currentTarget.select()}
-                className={`${CAMPO} h-14 bg-superficie-base text-[17px] font-semibold`}
+                className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
               />
               <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
                 {copiado === 'link' ? (
@@ -415,14 +432,23 @@ function ShareQuizDialogConEstado({
                           type="number"
                           min={1}
                           inputMode="numeric"
+                          ref={campoDeIntentos}
                           value={intentos}
-                          onChange={(evento) => setIntentos(evento.target.value)}
-                          aria-describedby={`${id}-intentos-ayuda`}
+                          onChange={(evento) => {
+                            setIntentos(evento.target.value)
+                            setErrorDeIntentos(null)
+                          }}
+                          {...propsDeError(`${id}-intentos`, errorDeIntentos, `${id}-intentos-ayuda`)}
                           className={`${CAMPO} max-w-[10rem]`}
                         />
                         <p id={`${id}-intentos-ayuda`} className="nota mt-1 text-texto-suave">
                           {T.mandar.intentosAyuda}
                         </p>
+                        {errorDeIntentos && (
+                          <p id={idDelError(`${id}-intentos`)} className="nota mt-1 text-flojo" role="alert">
+                            {errorDeIntentos}
+                          </p>
+                        )}
                       </div>
                     </Aparecer>
                   )}

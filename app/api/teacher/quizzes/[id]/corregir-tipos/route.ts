@@ -11,6 +11,7 @@ import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipo
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
 import type { AlRespaldo } from '@/lib/modelos-ia'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,17 +39,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden corregir preguntas' }, { status: 403 })
 
   const quizId = Number((await params).id)
-  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
 
-  let markFailed: (() => Promise<void>) | null = null
+  // LS414: lo que gastó cada reescritura, aunque la ruta termine mal.
+  const usos: (AiSdkUsage | undefined)[] = []
+  let markFailed: ((usage?: AiSdkUsage) => Promise<void>) | null = null
   try {
     const filas = (await sql`
       SELECT id, questions, subject_name, teacher_program_id FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${teacher.id} LIMIT 1
     `) as { id: number; questions: Question[]; subject_name?: string | null; teacher_program_id?: number | null }[]
-    if (!filas[0]) return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+    if (!filas[0]) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
 
     const cuerpo = (await req.json().catch(() => null)) as { questions?: unknown } | null
-    const enPantalla = Array.isArray(cuerpo?.questions) && cuerpo.questions.length <= 200 ? (cuerpo.questions as Question[]) : null
+    // LS289: las preguntas en pantalla tienen tope de cantidad y de peso; si lo pasan se usan las guardadas.
+    const enPantalla = Array.isArray(cuerpo?.questions) && cuerpo.questions.length <= 200 && JSON.stringify(cuerpo.questions).length <= 300_000 ? (cuerpo.questions as Question[]) : null
     const preguntas = enPantalla ?? (Array.isArray(filas[0].questions) ? filas[0].questions : [])
 
     const marcadas = preguntasMarcadas(preguntas)
@@ -56,7 +60,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Sólo si hay algo que la regla no arregla se pasa por el plan y el límite.
     const necesitaIa = marcadas.some(({ indice }) => !correccionPorRegla(preguntas[indice]))
-    const usos: (AiSdkUsage | undefined)[] = []
     let alRespaldo: (AlRespaldo) | undefined
     let finish: ((usage?: AiSdkUsage | null) => Promise<void>) | null = null
     if (necesitaIa) {
@@ -75,7 +78,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (finish) await finish(sumUsage(...usos))
     return NextResponse.json({ propuestas })
   } catch (error) {
-    if (markFailed) await markFailed()
+    if (markFailed) await markFailed(sumUsage(...usos))
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/corregir-tipos', operation: 'POST', uso: 'corregir_tipos' })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible({ banco: true })
     return NextResponse.json({ error: 'No pudimos armar las correcciones. Probá de nuevo en un momento.' }, { status: 502 })

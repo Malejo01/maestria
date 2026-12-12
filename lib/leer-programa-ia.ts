@@ -13,6 +13,8 @@ import { z } from 'zod'
 import { AREA_IDS, CARACTERES } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { granularizarUnidades } from '@/lib/temas-granulares'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 
 export const parsedSchema = z.object({
   units: z
@@ -32,14 +34,6 @@ export const parsedSchema = z.object({
   materia: z.string().nullable().optional().catch(null),
 })
 export type ProgramaLeido = z.infer<typeof parsedSchema>
-
-function normalizeLine(line: string): string {
-  return line.replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim()
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|eje|bloque)\s*\d*/i.test(line)
-}
 
 function splitTopics(line: string): string[] {
   const cleaned = line.replace(/^[\-•*\d\.\)\s]+/, '').trim()
@@ -137,7 +131,7 @@ export async function leerProgramaConModelo({
 }: {
   texto: string
   modelo: LanguageModel
-}): Promise<{ ok: true; parsed: ProgramaLeido; usage: UsoDelSdk } | { ok: false; error: unknown }> {
+}): Promise<{ ok: true; parsed: ProgramaLeido; usage: UsoDelSdk } | { ok: false; error: unknown; /** LS414: lo que gastó la llamada que falló (corte por `length`), si el error lo trae. */ usage?: AiSdkUsage }> {
   try {
     const { object, usage } = await generateObject({
       model: modelo,
@@ -151,7 +145,7 @@ export async function leerProgramaConModelo({
     })
     return { ok: true, parsed: parsedSchema.parse(object), usage }
   } catch (error) {
-    return { ok: false, error }
+    return { ok: false, error, usage: usoDelError(error) }
   }
 }
 
@@ -169,7 +163,7 @@ export async function leerProgramaDeArchivoConModelo({
   buffer: Buffer
   mimeType: string
   modelo: LanguageModel
-}): Promise<{ ok: true; parsed: ProgramaLeido; usage: UsoDelSdk } | { ok: false; error: unknown }> {
+}): Promise<{ ok: true; parsed: ProgramaLeido; usage: UsoDelSdk } | { ok: false; error: unknown; /** LS414: lo que gastó la llamada que falló (corte por `length`), si el error lo trae. */ usage?: AiSdkUsage }> {
   const { parteDelArchivo } = await import('@/lib/lectura-programa-server')
   const { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS } = await import('@/lib/temas-granulares')
   try {
@@ -196,6 +190,6 @@ export async function leerProgramaDeArchivoConModelo({
     })
     return { ok: true, parsed: parsedSchema.parse(object), usage }
   } catch (error) {
-    return { ok: false, error }
+    return { ok: false, error, usage: usoDelError(error) }
   }
 }

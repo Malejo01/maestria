@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
@@ -23,7 +24,7 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { TeacherQuizReview } from '@/components/teacher-quiz-review'
+import { RevisionEnVivo, TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoListaDeTareas } from '@/components/docente/esqueletos'
@@ -36,10 +37,9 @@ import { useToast } from '@/hooks/use-toast'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
+import { BORRADOR, CORREGIR_TIPOS, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
-import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import type { TeacherQuiz } from '@/lib/types'
@@ -283,9 +283,17 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   />
                 )}
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
-                  <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
+                  <EstadoVacio
+                    nivel="p"
+                    titulo={T.sinDelTipo}
+                    accion={
+                      <Boton variante="secundario" onClick={() => setTipo('todas')}>
+                        {T.verTodas}
+                      </Boton>
+                    }
+                  />
                 )}
-                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {visibles.map((quiz) => (
                     <li key={quiz.id} className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
                       <div>
@@ -308,19 +316,24 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                       {/* N2: lo marcado se corrige de una vez, con antes → después. */}
                       {contarMarcadas(quiz.questions) > 0 && (
-                        <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => setCorrigiendo(quiz)}>
+                        <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => setCorrigiendo(quiz)}>
                           {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
                         </Boton>
                       )}
 
                       {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
                       {quiz.borrador ? (
-                        <Boton className="self-start" disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
+                        <Boton className="self-start" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.seguirRevisando, quiz.title)} disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
                           {BORRADOR.seguirRevisando}
                         </Boton>
                       ) : (
                         /* Una sola acción principal por tarea: mandarla. */
-                        <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
+                        <Boton
+                          className="self-start"
+                          data-recorrido="asignar"
+                          aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
+                          onClick={() => mandarOAprobar(quiz)}
+                        >
                           {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
                         </Boton>
                       )}
@@ -346,7 +359,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                                 </Boton>
                               </>
                             ) : (
-                              <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
+                              <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
                                 {BORRADOR.borrar}
                               </Boton>
                             )}
@@ -398,13 +411,13 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     accion={<Boton onClick={() => setTeacherSection('crear')}>{T.sinHechas.armar}</Boton>}
                   />
                 )}
-                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {performedQuizzes.map((attempt) => (
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>
                       <p className="nota text-texto-suave">
                         {notaConEscala(attempt.score as number | string) ? `${T.nota(notaConEscala(attempt.score as number | string))} · ` : ''}
-                        {new Date(String(attempt.completed_at)).toLocaleDateString('es-AR')}
+                        {fechaCompletaAR(String(attempt.completed_at))}
                       </p>
                     </li>
                   ))}

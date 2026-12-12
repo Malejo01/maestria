@@ -20,6 +20,7 @@ import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
+import { ESPERANDO } from '@/lib/textos'
 
 interface ExplanationModalProps {
   open: boolean
@@ -28,6 +29,8 @@ interface ExplanationModalProps {
   correctAnswer: string
   userAnswer: string
   explanation: string
+  /** LS396 · Estado explícito de carga: `true` mientras la explicación se arma, aunque ya haya un texto de reemplazo. Sin esta prop, carga quien no tiene explicación. */
+  cargando?: boolean
   topic?: string
   topicName?: string
   subject?: string
@@ -62,12 +65,7 @@ function CursorDeEscritura() {
 /** Cuántos caracteres se muestran de entrada, antes del primer tick del intervalo. */
 const TYPEWRITER_START = 60
 
-const LOADING_MESSAGES = [
-  "Analizando tu respuesta e identificando el concepto...",
-  "Detectando el posible malentendido o inconveniente...",
-  "Formulando el camino a la solución correcta...",
-  "Afinando los detalles pedagógicos según tu nivel..."
-]
+const LOADING_MESSAGES = ESPERANDO.explicacion
 
 export function ExplanationModal({
   open,
@@ -76,6 +74,7 @@ export function ExplanationModal({
   correctAnswer,
   userAnswer,
   explanation,
+  cargando,
   topic,
   topicName,
   subject,
@@ -102,7 +101,8 @@ export function ExplanationModal({
   const [reveal, setReveal] = useState<{ source: string; length: number }>({ source: '', length: 0 })
   const [loadingMsgIndex, setLoadingMsgIndex] = useState<number>(0)
 
-  const isLoadingExplanation = !explanation || explanation.includes('Cargando')
+  // LS396 · Antes se adivinaba por el texto (`includes('Cargando')`): un texto de reemplazo con otra palabra se mostraba como si fuera la explicación.
+  const isLoadingExplanation = cargando ?? !explanation
 
   // Cycling loading messages
   useEffect(() => {
@@ -306,7 +306,7 @@ export function ExplanationModal({
                     {LOADING_MESSAGES[loadingMsgIndex]}
                   </p>
                   <p className="nota text-texto-suave">
-                    Preparando tu tutoría personalizada según tu grado...
+                    {ESPERANDO.tutoria}
                   </p>
                 </div>
               </div>
@@ -336,7 +336,7 @@ export function ExplanationModal({
               <Button
                 variant="ghost"
                 onClick={handleCloseAll}
-                className="w-full h-11 rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
+                className="w-full min-h-11 h-auto whitespace-normal rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
               >
                 Entendido, seguir
               </Button>
@@ -348,7 +348,7 @@ export function ExplanationModal({
         {revanchaState === 'loading' && (
           <div className="py-12 text-center space-y-4">
             <Cargando className="w-10 h-10 text-flojo mx-auto" />
-            <p className="font-bold text-texto cuerpo">Creando tu desafío de revancha...</p>
+            <p className="font-bold text-texto cuerpo">{ESPERANDO.creandoRevancha}</p>
             <p className="nota text-texto-suave max-w-xs mx-auto">
               La IA está creando una situación nueva para poner a prueba si dominaste este concepto.
             </p>
@@ -357,7 +357,7 @@ export function ExplanationModal({
 
         {/* ── MODE: ACTIVE REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'active' && revanchaQuestion && (
-          <div className="space-y-5 mt-3 fade-in-50">
+          <div className="space-y-5 mt-3">
             <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-lg">
               <p className="nota font-bold text-flojo uppercase tracking-wider mb-1">
                 Desafío de Revancha · {revanchaQuestion.topicName}
@@ -402,7 +402,7 @@ export function ExplanationModal({
 
         {/* ── MODE: SUCCESS ────────────────────────────────────────────────────── */}
         {revanchaState === 'success' && (
-          <div className="py-8 text-center space-y-5 zoom-in-95">
+          <div className="py-8 text-center space-y-5">
             <div className="w-16 h-16 rounded-lg bg-logrado-fondo text-logrado flex items-center justify-center mx-auto border-2 border-logrado">
               <Award className="w-9 h-9" />
             </div>
@@ -433,7 +433,7 @@ export function ExplanationModal({
 
         {/* ── MODE: FAILED REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'failed' && (
-          <div className="py-6 text-center space-y-4 fade-in-50">
+          <div className="py-6 text-center space-y-4">
             <div className="w-12 h-12 rounded-lg bg-flojo-fondo flex items-center justify-center mx-auto">
               <XCircle className="w-7 h-7 text-flojo" />
             </div>
@@ -445,7 +445,7 @@ export function ExplanationModal({
             </div>
             <Button
               onClick={handleCloseAll}
-              className="w-full h-12 rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
+              className="w-full min-h-12 h-auto whitespace-normal rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
             >
               Entendido, seguir
             </Button>

@@ -13,6 +13,7 @@ import {
 import { caracterDeLaUnidad, type UnidadConCaracter } from './area-del-programa'
 import type { QuestionTypeMix } from './question-mix'
 import type { QuestionType } from './types'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * Ronda T · A4 — Lo que el área le aporta a una generación (puro).
@@ -41,12 +42,7 @@ export interface ContextoDeArea {
 }
 
 const normalizar = (texto: unknown) =>
-  String(texto ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  sinTildesYEspacios(String(texto ?? ''))
 
 /**
  * Cuántos de los temas elegidos son de cada unidad. Un tema se reconoce por id

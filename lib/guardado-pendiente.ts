@@ -46,6 +46,23 @@ export function claveDePendiente(viewerId: string, clientAttemptId: string): str
   return `${PREFIJO}${viewerId}:${clientAttemptId}`
 }
 
+const idsPorCorrida = new Map<string, string>()
+
+/**
+ * LS377 · El id del intento es uno por CORRIDA del cuestionario (la fecha de inicio), no uno por pantalla de
+ * resultados: si se sale sin cerrar los resultados y el navegador vuelve atrás, la pantalla se monta de nuevo y
+ * tiene que mandar el MISMO id, no crear un segundo intento. Sin fecha de inicio (la vista previa), uno nuevo.
+ */
+export function idDelIntentoDeLaCorrida(inicioDeLaCorrida: string | null): string {
+  if (!inicioDeLaCorrida) return nuevoClientAttemptId()
+  let id = idsPorCorrida.get(inicioDeLaCorrida)
+  if (!id) {
+    id = nuevoClientAttemptId()
+    idsPorCorrida.set(inicioDeLaCorrida, id)
+  }
+  return id
+}
+
 /** Un UUID; `crypto.randomUUID` falta en contextos no seguros (http en la red local). */
 export function nuevoClientAttemptId(): string {
   const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined

@@ -1,3 +1,4 @@
+import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
 /**
  * AU6b · B3 — Dos opciones con el mismo valor (7/12 y 7/12; 6/8 y 9/12; 0,5 y 50 %)
  * hacen que la pregunta tenga dos correctas. Chequeo determinista, sin IA:
@@ -13,9 +14,7 @@
 /** «2.500» se lee como 2500 (punto de miles, como en castellano); «0.500» y «2.5» son decimales. */
 const SOLO_PUNTO_MILES = /^[1-9]\d{0,2}(?:\.\d{3})+$/
 
-function sinTildes(t: string): string {
-  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
+const sinTildes = sinTildesEnMinuscula
 
 /** `\frac{a}{b}` y variantes a `a/b`; sin dólares ni espacios finos. */
 function aTextoPlano(opcion: string): string {

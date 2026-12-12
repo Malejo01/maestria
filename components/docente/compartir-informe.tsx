@@ -12,6 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 
 interface LinkActivo {
   id: number
@@ -27,7 +28,7 @@ interface ExamenDelInforme {
   materia: string | null
 }
 
-const fechaLarga = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+const fechaLarga = fechaLargaDeDiaAR
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
 
@@ -62,6 +63,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const disparadores = useRef(new Map<number, HTMLButtonElement>())
   const lista = useRef<HTMLElement>(null)
   const devolverFoco = useRef<number | 'lista' | null>(null)
+  // LS359: un segundo clic en «Sí, dejar de compartir» no manda otro DELETE.
+  const [revocando, setRevocando] = useState(false)
   useEffect(() => {
     if (porRevocar !== null || devolverFoco.current === null) return
     const destino = devolverFoco.current === 'lista' ? lista.current : (disparadores.current.get(devolverFoco.current) ?? lista.current)
@@ -122,8 +125,11 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   }
 
   async function revocar(id: number) {
+    if (revocando) return
+    setRevocando(true)
     setErrorAlRevocar(null)
     const respuesta = await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
+    setRevocando(false)
     devolverFoco.current = 'error' in respuesta ? id : 'lista'
     setPorRevocar(null)
     if ('error' in respuesta) setErrorAlRevocar(CONFIRMAR.revocarInforme.fallo)
@@ -247,7 +253,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
             {activos.length === 0 ? (
               <p className="nota text-texto-suave">{T.sinActivos}</p>
             ) : (
-              <ul className="space-y-1">
+              <ul role="list" className="space-y-1">
                 {activos.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="nota min-w-0 break-words text-texto-suave">
@@ -276,7 +282,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                           <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
                             {CONFIRMAR.revocarInforme.no}
                           </Boton>
-                          <Boton onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
+                          <Boton disabled={revocando} aria-busy={revocando} onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
                         </div>
                       </div>
                     )}

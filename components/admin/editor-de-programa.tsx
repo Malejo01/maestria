@@ -207,7 +207,7 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
           </h2>
           <p className="cuerpo-s text-texto-suave">{E.temarioDetalle}</p>
         </div>
-        <ol className="space-y-4">
+        <ol role="list" className="space-y-4">
           {unidades.map((u, i) => (
             <li key={u.clave} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-unidad={i + 1}>
               <div className="flex flex-wrap items-center gap-2">
@@ -257,7 +257,7 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
                   <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 </Boton>
               </div>
-              <ul className="space-y-2">
+              <ul role="list" className="space-y-2">
                 {u.topics.map((t, k) => (
                   <li key={t.clave} className="flex flex-wrap items-center gap-2">
                     <CampoDeUnaLinea

@@ -92,3 +92,40 @@ describe('ImportarDeMoodle · LS118b · la región viva existe antes del «listo
     expect(region.contains(container.querySelector('[data-importado-banco]'))).toBe(true)
   })
 })
+
+describe('ImportarDeMoodle · LS273b · el tope de preguntas por tarea', () => {
+  const pregunta = XML.match(/<question[\s\S]*?<\/question>/)![0]
+  const archivoCon = (n: number) =>
+    new File([`<?xml version="1.0"?><quiz>${pregunta.repeat(n)}</quiz>`], 'q.xml', { type: 'application/xml' })
+  const posts = () => (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.filter(([u, i]) => u === '/api/teacher/quizzes' && i?.method === 'POST')
+
+  async function elegir(n: number) {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [archivoCon(n)] } })
+    await screen.findByRole('combobox', { name: T.materia })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    await screen.findByRole('button', { name: T.guardar(n) })
+    fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: '8' } })
+  }
+
+  it('más de 100 preguntas: avisa cuántas trae y no manda nada', async () => {
+    await elegir(101)
+    fireEvent.click(screen.getByRole('button', { name: T.guardar(101) }))
+    expect((await screen.findByRole('alert')).textContent).toBe(T.demasiadas(101, 100))
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('un 400 de tope del servidor muestra su texto, no el genérico', async () => {
+    const base = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (u === '/api/teacher/quizzes' && i?.method === 'POST') {
+        return new Response(JSON.stringify({ error: 'Un cuestionario lleva hasta 100 preguntas.', codigo: 'tope' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+      }
+      return base(u, i)
+    }))
+    await elegir(2)
+    fireEvent.click(screen.getByRole('button', { name: T.guardar(2) }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Un cuestionario lleva hasta 100 preguntas.')
+  })
+})

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { extraerTextoDePrograma } from './lectura-programa-server'
 import {
   MINIMO_DE_TEXTO,
   mensajeDePesoExcedido,
@@ -9,6 +11,7 @@ import {
   elModeloLoLee,
   esTiempoAgotado,
   quitarMarcasDePagina,
+  revisarZip,
 } from './lectura-programa'
 
 const PDF = 'application/pdf'
@@ -111,3 +114,54 @@ describe('BK1 · cabecera y tipo del programa', () => {
     expect(esFotoDeIphone('x.jpg', 'image/jpeg')).toBe(false)
   })
 })
+
+describe('LS286 · revisarZip (zip bomb en un .docx)', () => {
+  /** Un zip mínimo con SOLO el directorio central (lo único que mira revisarZip): una entrada por tamaño declarado. */
+  function zipDeclarando(entradas: { comprimido: number; descomprimido: number }[]): Uint8Array {
+    const centrales = entradas.map(({ comprimido, descomprimido }) => {
+      const e = new DataView(new ArrayBuffer(46))
+      e.setUint32(0, 0x02014b50, true)
+      e.setUint32(20, comprimido, true)
+      e.setUint32(24, descomprimido, true)
+      return new Uint8Array(e.buffer)
+    })
+    const tamano = centrales.reduce((a, c) => a + c.length, 0)
+    const fin = new DataView(new ArrayBuffer(22))
+    fin.setUint32(0, 0x06054b50, true)
+    fin.setUint16(8, entradas.length, true)
+    fin.setUint16(10, entradas.length, true)
+    fin.setUint32(12, tamano, true)
+    fin.setUint32(16, 0, true)
+    return Uint8Array.from([...centrales.flatMap((c) => [...c]), ...new Uint8Array(fin.buffer)])
+  }
+
+  it('un docx normal (pocos MB descomprimidos) pasa', () => {
+    expect(revisarZip(zipDeclarando([{ comprimido: 20_000, descomprimido: 90_000 }, { comprimido: 2_000_000, descomprimido: 2_100_000 }]))).toEqual({ ok: true })
+  })
+
+  it('una entrada que declara cientos de MB descomprimidos (bomba) se rechaza', () => {
+    const r = revisarZip(zipDeclarando([{ comprimido: 4_000, descomprimido: 900 * 1024 * 1024 }]))
+    expect(r).toMatchObject({ ok: false })
+  })
+
+  it('muchas entradas chicas que sumadas pasan el tope también se rechazan', () => {
+    const entradas = Array.from({ length: 30 }, () => ({ comprimido: 1_000, descomprimido: 10 * 1024 * 1024 }))
+    expect(revisarZip(zipDeclarando(entradas))).toMatchObject({ ok: false })
+  })
+
+  it('un directorio central roto o ausente se rechaza (mammoth no lo habría abierto igual)', () => {
+    expect(revisarZip(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]))).toMatchObject({ ok: false })
+  })
+
+  it('los .docx reales del repo (fixtures) pasan', () => {
+    for (const ruta of ['qa-fixtures/bb1/examen-biologia.docx', 'qa-fixtures/programas-terciario/didactica-de-la-matematica.docx', 'qa-fixtures/programas-terciario/psicologia-educacional.docx']) {
+      expect(revisarZip(new Uint8Array(readFileSync(ruta)))).toEqual({ ok: true })
+    }
+  })
+
+  it('extraerTextoDePrograma no abre una bomba: rechaza antes de llamar a mammoth', async () => {
+    const bomba = Buffer.from(zipDeclarando([{ comprimido: 4_000, descomprimido: 900 * 1024 * 1024 }]))
+    await expect(extraerTextoDePrograma(bomba, DOCX)).rejects.toThrow(/docx no seguro/)
+  })
+})
+

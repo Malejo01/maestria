@@ -10,6 +10,7 @@ import {
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
 import type { Nivel } from '@/lib/types'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * BR1 · La base de los programas compartidos (migración 071).
@@ -17,7 +18,6 @@ import type { Nivel } from '@/lib/types'
  * La válvula: sin la 071 (42P01) todo devuelve 'sin_migracion' (o null al buscar para el alumno) y nada da 500.
  * Los programas reales nunca pasan por el repo: acá solo hay SQL.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
 
 export interface ProgramaEnLista {
@@ -114,11 +114,11 @@ export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido
     let filas: Record<string, unknown>[] = []
     const id = idNumericoValido(clave)
     if (id !== null) {
-      filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
+      filas = (await sql`SELECT id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
     } else if (/^\d+$/.test(clave)) {
       return null // un número que no entra en un id: no existe
     } else if (slugValido(clave)) {
-      filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
+      filas = (await sql`SELECT id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
     }
     return filas[0] ? desdeFila(filas[0]) : null
   } catch (error) {
@@ -127,11 +127,14 @@ export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido
   }
 }
 
-/** Para el alumno (BR2): solo un programa publicado. Cualquier otra cosa, o sin la 071, es null. */
+/**
+ * Para el alumno (BR2): solo un programa publicado. Cualquier otra cosa, o sin la 071, es null.
+ * LS343: sin `creado_por` (el correo de quien lo cargó): este camino es el de la página pública y el del alumno.
+ */
 export async function obtenerPublicadoPorSlug(slug: string): Promise<ProgramaCompartido | null> {
   if (!slugValido(slug)) return null
   try {
-    const filas = (await sql`SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${slug} AND estado = 'publicado'`) as Record<string, unknown>[]
+    const filas = (await sql`SELECT id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version FROM programas_compartidos WHERE slug = ${slug} AND estado = 'publicado'`) as Record<string, unknown>[]
     return filas[0] ? desdeFila(filas[0]) : null
   } catch (error) {
     if (faltaLaTabla(error)) return null
@@ -216,7 +219,7 @@ export async function cambiarEstado(
             publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
             actualizado_el = NOW()
         WHERE id = ${id} AND estado = ${actual.estado}
-        RETURNING *, actualizado_el::text AS version
+        RETURNING id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version
       `) as Record<string, unknown>[]
       return filas[0] ? desdeFila(filas[0]) : 'transicion'
     } catch (error) {

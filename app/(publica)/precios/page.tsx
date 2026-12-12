@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -11,7 +12,6 @@ import {
   NIVELES,
   cupoDeNivel,
   cupoGratis,
-  formatearPesos,
   linkDePago,
   precioMensual,
   precioPase,
@@ -113,7 +113,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
             </h2>
 
             {/* Celular: una tarjeta por nivel pago. */}
-            <ul className="space-y-3 sm:hidden" aria-label={T.planes}>
+            <ul role="list" className="space-y-3 sm:hidden" aria-label={T.planes}>
               {filas.map((fila) => (
                 <li key={fila.nivel} className="rounded-lg border border-borde bg-superficie-base p-4">
                   <div className="flex items-baseline justify-between gap-3">
@@ -168,7 +168,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
             </div>
           </section>
           <PaseTemporada />
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {T.notas(gratis, cupoDeNivel(1)).map((nota) => (
               <li key={nota} className="cuerpo-s text-texto-suave">
                 {nota}
@@ -271,7 +271,7 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
         </p>
       )}
 
-      <ul className="space-y-2 border-t border-borde pt-4">
+      <ul role="list" className="space-y-2 border-t border-borde pt-4">
         <li className="cuerpo-s flex items-start gap-2 text-texto" data-garantia>
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {O.garantia}
@@ -378,7 +378,7 @@ function CaminoAula({ porCurso, miPlan }: { porCurso: number; miPlan: ResumenDel
         {T.aulaTitulo}
         {esMiPlan && <TuPlan />}
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         <li className={cn('rounded-lg border bg-superficie-tarjeta p-4', esMiPlan ? 'border-accion' : 'border-borde')}>
           <h3 className="cuerpo font-bold text-texto">{T.aulaCurso(porCurso)}</h3>
           <p className="cuerpo-l mt-2 font-bold text-texto">

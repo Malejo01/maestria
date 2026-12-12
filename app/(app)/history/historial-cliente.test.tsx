@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
-import { MI_PROGRESO } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
@@ -243,6 +243,29 @@ describe('/history — un intento se abre y se cierra (AF4)', () => {
     await dibujar()
     await userEvent.click(await esperarBotonDe('Álgebra de Prueba'))
     expect(await screen.findByText(MI_PROGRESO.sinDetalles)).toBeTruthy()
+  })
+
+  it('LS336b · el aviso del detalle es un alert con «Reintentar ahora»; reintentar lo pide de nuevo y muestra las respuestas', async () => {
+    let falla = true
+    const pedidos: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        pedidos.push(url)
+        if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(HISTORIAL))
+        if (url.startsWith('/api/quiz/attempt/')) return falla ? new Response('{}', { status: 500 }) : new Response(JSON.stringify(RESPUESTAS))
+        return new Response(JSON.stringify({ subjects: {} }))
+      }),
+    )
+    await dibujar()
+    await userEvent.click(await esperarBotonDe('Álgebra de Prueba'))
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toContain(MI_PROGRESO.sinDetalles)
+    falla = false
+    await userEvent.click(within(aviso).getByRole('button', { name: GUARDADO_DEL_RESULTADO.reintentar }))
+    expect(await screen.findByText('Pregunta bien respondida')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(pedidos.filter((u) => u === '/api/quiz/attempt/a1')).toHaveLength(2)
   })
 })
 
@@ -975,5 +998,17 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     await dibujar()
     const boton = await esperarBotonDe('Álgebra de Prueba')
     await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+  })
+})
+
+describe('/history · LS425 · «Errores que se repiten» sin ninguno', () => {
+  it('dice que no hay y ofrece «Empezar a practicar» a un toque', async () => {
+    simularRed({ attempts: [], mastery: [], totals: [], reinforce: [], dominados: [], aReforzar: [] })
+    await dibujar()
+    await userEvent.click(await screen.findByRole('tab', { name: MI_PROGRESO.pestanas.reforzar(0) }))
+    expect(screen.getByText(MI_PROGRESO.sinPendientes.titulo)).toBeTruthy()
+    expect(screen.getByText(MI_PROGRESO.sinPendientes.detalle)).toBeTruthy()
+    const empezar = screen.getAllByRole('link', { name: MI_PROGRESO.empezar }).at(-1) as HTMLAnchorElement
+    expect(empezar.getAttribute('href')).toBe('/')
   })
 })

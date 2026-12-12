@@ -11,6 +11,7 @@ import { pedagogyProfileToContext, normalizeUnits } from '@/lib/teacher-programs
 import type { CuestionarioPlaneado, ModoDiagnostico } from '@/lib/diagnostico'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import type { PedagogyProfile, ProgramUnit, QuestionType } from '@/lib/types'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * El diagnóstico inicial en el servidor (J4): de qué grupo, crearlo, y armar
@@ -56,8 +57,7 @@ export async function grupoDe(teacherId: string, destino: Destino, materiaDeLaFi
     const invitacion = (await leerInvitaciones(teacherId)).find((i) => i.id === destino.invitacionId)
     candidatos = invitacion ? [{ grupoId: invitacion.grupoId, materiaId: invitacion.materiaId }] : []
   } else {
-    candidatos = (await leerMiembros(teacherId))
-      .filter((m) => m.userId === destino.userId)
+    candidatos = (await leerMiembros(teacherId, null, destino.userId))
       .map((m) => ({ grupoId: m.grupoId, materiaId: m.materiaId }))
   }
   const elegido = candidatos.find((c) => c.materiaId === materiaDeLaFicha) ?? candidatos[0]
@@ -73,7 +73,7 @@ export async function temasDificilesDe(teacherId: string, destino: Destino): Pro
     if ('userId' in destino) {
       filas = (await sql`SELECT * FROM fichas_alumno WHERE teacher_id = ${teacherId} AND user_id = ${destino.userId} LIMIT 1`) as Fila[]
       if (!filas[0]) {
-        const membresias = (await leerMiembros(teacherId)).filter((m) => m.userId === destino.userId)
+        const membresias = await leerMiembros(teacherId, null, destino.userId)
         const suya = invitacionDe(membresias, await leerInvitaciones(teacherId))
         if (suya) {
           filas = (await sql`SELECT * FROM fichas_alumno WHERE teacher_id = ${teacherId} AND invitation_id = ${suya.id} LIMIT 1`) as Fila[]
@@ -239,7 +239,8 @@ export async function tieneLa062(): Promise<boolean> {
   try {
     await sql`SELECT variante FROM teacher_quizzes LIMIT 0`
     con062 = true
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa062', error)
     return false
   }
   return true

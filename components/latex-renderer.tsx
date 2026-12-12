@@ -3,6 +3,7 @@
 import 'katex/dist/katex.min.css'
 import { useEffect, useMemo, useState } from 'react'
 import { comaDecimal } from '@/lib/numeros'
+import { OPCIONES_KATEX } from '@/lib/katex-opciones'
 
 /**
  * O18: KaTeX (~75 KB gzip de JS) se carga recién cuando hay una fórmula que
@@ -139,11 +140,8 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
       }
 
       try {
-        const rendered = katex.renderToString(latexContent, {
-          throwOnError: false,
-          displayMode: isDisplay,
-          strict: false
-        })
+        // LS304: las opciones salen de un solo lugar (con `trust: false`): esto va a un dangerouslySetInnerHTML.
+        const rendered = katex.renderToString(latexContent, { ...OPCIONES_KATEX, displayMode: isDisplay })
         parts.push({ type: 'latex', content: rendered, display: isDisplay })
       } catch {
         parts.push(latexContent)

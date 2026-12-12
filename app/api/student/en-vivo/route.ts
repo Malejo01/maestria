@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { guardarLatido, latidoPermitido, tieneLa060 } from '@/lib/en-vivo-server'
 import { seleccionAcotada } from '@/lib/en-vivo'
 import { seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,15 +27,15 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
 
   const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown } | null
   const assignmentId = Number(cuerpo?.assignmentId)
-  if (!cuerpo || !Number.isInteger(assignmentId) || assignmentId <= 0 || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!cuerpo || !esIdDeLaBase(assignmentId) || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
-  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Demasiados avisos seguidos' }, { status: 429 })
+  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Esperá un momento antes de volver a avisar.' }, { status: 429 })
 
   try {
     if (!(await tieneLa060())) return new Response(null, { status: 204 })
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
     if (!tarea.ok) return NextResponse.json({ error: tarea.error }, { status: tarea.status })
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
-    if (!pregunta) return NextResponse.json({ error: 'Esa pregunta no es de este cuestionario.' }, { status: 404 })
+    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
 
     if (cuerpo.evento === 'responde' && (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion))) {
       return NextResponse.json({ error: 'Falta la respuesta' }, { status: 400 })
@@ -65,6 +67,6 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/en-vivo', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo avisar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos avisar. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -74,7 +74,11 @@ function resolver(expr: ts.Expression, alias: Map<string, string>): string | nul
   if (typeof valor === 'string') return llamada ? null : valor
   if (typeof valor === 'function' && llamada) {
     try {
-      return String((valor as (...a: unknown[]) => unknown)(...Array(valor.length || 1).fill(MUESTRA)))
+      // LS373b: cada argumento que también sale de lib/textos se resuelve (así `conContexto(T.cerrar, nombre)` da
+      // «Cerrar: Ejemplo» y se compara con el texto visible); los demás quedan como muestra.
+      const args = llamada.arguments.map((a) => resolver(a, alias) ?? MUESTRA)
+      while (args.length < (valor.length || 1)) args.push(MUESTRA)
+      return String((valor as (...a: unknown[]) => unknown)(...args))
     } catch {
       return null
     }
@@ -176,6 +180,17 @@ describe('WCAG 2.5.3 · el aria-label empieza por el texto visible', () => {
     expect(normalizar(malo[0].etiqueta).startsWith(normalizar(malo[0].visible))).toBe(false)
     const bueno = casosDeFuente('x.tsx', `const A = () => <a aria-label="MaestrIA: panel de administrador">MaestrIA</a>`)
     expect(normalizar(bueno[0].etiqueta).startsWith(normalizar(bueno[0].visible))).toBe(true)
+  })
+
+  it('LS373b: resuelve los argumentos de conContexto y marca la acción que no coincide con lo visible', () => {
+    const f = (accion: string, visible: string) =>
+      casosDeFuente('x.tsx', `import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'\nconst A = () => <button aria-label={ETIQUETAS_ACCESIBLES.conContexto('${accion}', nombre)}>${visible}</button>`)
+    const bien = f('Borrar', 'Borrar')
+    expect(bien).toHaveLength(1)
+    expect(bien[0].etiqueta).toBe('Borrar: Ejemplo')
+    expect(normalizar(bien[0].etiqueta).startsWith(normalizar(bien[0].visible))).toBe(true)
+    const mal = f('Borrar', 'Reabrir')
+    expect(normalizar(mal[0].etiqueta).startsWith(normalizar(mal[0].visible))).toBe(false)
   })
 
   it('juzga la rama «no ocupado» de cond ? undefined : X contra el texto visible', () => {

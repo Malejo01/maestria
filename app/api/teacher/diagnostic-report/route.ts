@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getAdminViewer } from '@/lib/auth-session'
 import { loadCourseDiagnostic } from '@/lib/diagnostic-report-server'
 import { sql } from '@/lib/db'
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     let programa: ProgramaParaVincular | null = null
     if (pedido) {
       const id = Number(pedido)
-      programa = Number.isInteger(id) && id > 0 ? await programaDelDocente(id, teacher.id) : null
+      programa = esIdDeLaBase(id) ? await programaDelDocente(id, teacher.id) : null
       if (!programa) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
     }
     return NextResponse.json({ report: await loadCourseDiagnostic({ programa }) })
@@ -70,7 +71,6 @@ export async function GET(req: Request) {
     return NextResponse.json(
       {
         error: 'No se pudo armar el reporte del diagnóstico',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )

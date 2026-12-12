@@ -133,6 +133,17 @@ describe('iniciarCheckout · canje', () => {
     expect(liberarUso).toHaveBeenCalledWith(9, 'agus')
   })
 
+  it('LS274b · si falla DESPUÉS de acreditar el pase (registrarUso), el canje sigue: el pase ya está acreditado, va a Sentry y no se cancela ni se libera el uso', async () => {
+    registrarUso.mockRejectedValueOnce(new Error('base caída'))
+    const r = await pedir('INSTITUTO-27')
+    expect(r).toEqual({ ok: true, url: '/autodidacta/57', pagoId: 77, canje: true })
+    expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(actualizaciones.some((q) => /estado = 'cancelado'/.test(q))).toBe(false)
+    expect(actualizaciones.some((q) => /estado = 'aprobado'/.test(q))).toBe(true)
+    expect(liberarUso).not.toHaveBeenCalled()
+  })
+
   it('segundo canje de la misma materia: idempotente, no vuelve a acreditar', async () => {
     reservarUso.mockResolvedValue('ya_estaba')
     previos = [{ id: 70, materia: '57' }]

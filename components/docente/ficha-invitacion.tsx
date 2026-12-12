@@ -63,8 +63,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
     const cuerpo = await respuesta.json().catch(() => ({}) as Record<string, unknown>)
     if (!sigueVigente(v)) return
     if (!respuesta.ok) {
-      const detalle = [cuerpo?.details, cuerpo?.error].find((t): t is string => typeof t === 'string' && t.length > 0)
-      setError(detalle ?? `HTTP ${respuesta.status}`)
+      setError(typeof cuerpo?.error === 'string' && cuerpo.error ? cuerpo.error : ERRORES.generico)
       return
     }
     const leida = cuerpo as unknown as FichaLeida
@@ -136,7 +135,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
       <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:items-start sm:p-6">
         <span
           aria-hidden="true"
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
         >
           {(nombre.trim()[0] ?? '?').toUpperCase()}
         </span>

@@ -11,10 +11,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 /**
  * Lo que se adjunta al reporte, congelado en el momento de abrir el panel.
@@ -74,6 +75,7 @@ export function FeedbackButton() {
   const pathname = usePathname()
   const reduceMotion = useReducedMotion()
   const panelId = useId()
+  const idDelCampo = `${panelId}-descripcion`
 
   const activeView = useAppStore((state) => state.activeView)
   const currentQuiz = useAppStore((state) => state.currentQuiz)
@@ -90,6 +92,7 @@ export function FeedbackButton() {
 
   const triggerRef = useRef<HTMLButtonElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const cerrarGraciasRef = useRef<HTMLButtonElement>(null)
 
   const open = context !== null
 
@@ -237,6 +240,11 @@ export function FeedbackButton() {
     if (open) textareaRef.current?.focus()
   }, [open])
 
+  // LS400 · Al enviar, el formulario (con el foco adentro) se reemplaza por el «Gracias»: el foco pasa a su botón, no a <body>.
+  useEffect(() => {
+    if (open && status === 'sent') cerrarGraciasRef.current?.focus()
+  }, [open, status])
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (status === 'sending' || !context) return
@@ -245,6 +253,8 @@ export function FeedbackButton() {
     if (!text) {
       setStatus('error')
       setErrorMessage('Contanos qué pasó antes de enviar.')
+      // LS412 · El error es del campo: el foco va a él.
+      textareaRef.current?.focus()
       return
     }
 
@@ -347,6 +357,7 @@ export function FeedbackButton() {
                   <p className="nota text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
                 </div>
                 <button
+                  ref={cerrarGraciasRef}
                   type="button"
                   onClick={close}
                   className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"
@@ -364,12 +375,15 @@ export function FeedbackButton() {
                 )}
                 <Textarea
                   ref={textareaRef}
+                  id={idDelCampo}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={4000}
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
                   aria-label={ETIQUETAS_ACCESIBLES.descripcionDelProblema}
+                  aria-required="true"
+                  {...propsDeError(idDelCampo, errorMessage)}
                   className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta text-sm"
                 />
 
@@ -380,7 +394,7 @@ export function FeedbackButton() {
                 </p>
 
                 {errorMessage && (
-                  <p role="alert" className="nota font-medium text-flojo">
+                  <p id={idDelError(idDelCampo)} role="alert" className="nota font-medium text-flojo">
                     {errorMessage}
                   </p>
                 )}
@@ -391,7 +405,7 @@ export function FeedbackButton() {
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion cuerpo-s font-bold text-texto-sobre-accion transition-all hover:bg-accion-hover active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {status === 'sending' && <Cargando className="h-4 w-4" />}
-                  {status === 'sending' ? 'Enviando...' : 'Enviar reporte'}
+                  {status === 'sending' ? ESPERANDO.enviando : 'Enviar reporte'}
                 </button>
               </form>
             )}

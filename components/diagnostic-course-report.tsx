@@ -18,6 +18,7 @@ import {
   type TeachingStrategy,
   type TypeTally,
 } from '@/lib/diagnostic-report'
+import { REGIONES } from '@/lib/textos'
 
 export interface CourseUnitReport {
   unit: string
@@ -77,7 +78,7 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
           <AlertTriangle className="w-5 h-5 text-flojo dark:text-flojo shrink-0 mt-0.5" />
           <div className="space-y-2 nota leading-relaxed">
             <p className="font-bold cuerpo-s text-texto">Qué no dice este reporte</p>
-            <p className="text-texto-suave">
+            <p className="text-texto">
               <strong className="text-texto">
                 Las {report.shortAnswerTotal} respuestas escritas quedaron afuera.
               </strong>{' '}
@@ -85,7 +86,7 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
               llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de
               acá las usa.
             </p>
-            <p className="text-texto-suave">
+            <p className="text-texto">
               <strong className="text-texto">
                 Los porcentajes no son comparables entre sí.
               </strong>{' '}
@@ -95,14 +96,14 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
             </p>
             {/* O6: este renglón es del programa de Sistemas; leído contra otra materia no aplica. */}
             {!report.programa && (
-              <p className="text-texto-suave">
+              <p className="text-texto">
                 <strong className="text-texto">Faltan 5 de las 7 unidades del programa.</strong>{' '}
                 El diagnóstico midió el currículum de Secundario 4to, así que no dice nada sobre
                 lógica, conjuntos, matrices, límites ni derivadas.
               </p>
             )}
             {report.unattributedAttempts > 0 && (
-              <p className="text-texto-suave">
+              <p className="text-texto">
                 {report.unattributedAttempts} de {report.attempts} cuestionarios mezclaban temas de
                 varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.
               </p>
@@ -171,12 +172,13 @@ function UnitSection({
               la columna "Lectura" es la que carga el sentido, y en un teléfono
               era justo la que se cortaba. */}
           <table className="w-full cuerpo-s border-collapse">
+            <caption className="sr-only">{REGIONES.aciertosPorTipo}</caption>
             <thead>
               <tr className="nota uppercase tracking-wide text-texto-suave">
-                <th className="text-left font-semibold pb-1">Tipo · piso de azar</th>
-                <th className="text-right font-semibold pb-1 pr-2">Resp.</th>
-                <th className="text-right font-semibold pb-1 pr-2">Acierto</th>
-                <th className="text-right font-semibold pb-1">Lectura</th>
+                <th scope="col" className="text-left font-semibold pb-1">Tipo · piso de azar</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">Resp.</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">Acierto</th>
+                <th scope="col" className="text-right font-semibold pb-1">Lectura</th>
               </tr>
             </thead>
             <tbody>
@@ -185,12 +187,12 @@ function UnitSection({
                 const verdict = chanceVerdict(type, tally)
                 return (
                   <tr key={type} className="border-t border-borde/60 align-baseline">
-                    <td className="py-1.5 pr-2">
+                    <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                       <span className="text-texto-suave">{QUESTION_TYPE_LABEL[type]}</span>{' '}
                       <span className="nota text-texto-suave tabular-nums whitespace-nowrap">
                         {CHANCE_FLOOR[type] > 0 ? `· ${pct(CHANCE_FLOOR[type])}` : '· sin piso'}
                       </span>
-                    </td>
+                    </th>
                     <td className="py-1.5 text-right tabular-nums text-texto-suave pr-2">
                       {tally.total}
                     </td>

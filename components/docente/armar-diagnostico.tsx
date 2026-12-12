@@ -225,7 +225,7 @@ export function ArmarDiagnostico({
                               value={opcion}
                               checked={modo === opcion}
                               onChange={() => setModo(opcion)}
-                              className="size-4 accent-accion"
+                              className="size-5 accent-accion"
                             />
                             <span className="cuerpo-s font-bold text-texto">{textos.titulo}</span>
                           </span>
@@ -236,11 +236,15 @@ export function ArmarDiagnostico({
                   </div>
                 </fieldset>
 
-                <SelectorDeTemas
-                  unidades={conTemas}
-                  excluidos={temasExcluidos}
-                  alCambiar={setTemasExcluidos}
-                />
+                {conTemas.length === 0 ? (
+                  <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+                ) : (
+                  <SelectorDeTemas
+                    unidades={conTemas}
+                    excluidos={temasExcluidos}
+                    alCambiar={setTemasExcluidos}
+                  />
+                )}
 
                 <label className="flex flex-col gap-1">
                   <span className="nota font-semibold text-texto-suave">{T.tituloPropio}</span>
@@ -286,7 +290,7 @@ export function ArmarDiagnostico({
                   {enCurso >= 0 && <p className="nota mt-1 text-texto-suave">{T.tardaHasta}</p>}
                   {!ocupado && fallados === 0 && <p className="nota mt-1 text-texto-suave">{T.listoDetalle}</p>}
                 </div>
-                <ul className="flex flex-col gap-2">
+                <ul role="list" className="flex flex-col gap-2">
                   {plan.map((c, i) => (
                     <li key={`${c.unidadId}-${i}`} className="cuerpo-s flex items-center gap-3 text-texto">
                       <span className="flex size-5 shrink-0 items-center justify-center">
@@ -379,7 +383,7 @@ function SelectorDeTemas({
     <fieldset>
       <legend className="nota mb-1 font-semibold text-texto-suave">{T.unidades}</legend>
       <p className="nota mb-2 text-texto-suave">{T.unidadesAyuda}</p>
-      <ul className="flex max-h-72 flex-col overflow-y-auto">
+      <ul role="list" className="flex max-h-72 flex-col overflow-y-auto">
         {unidades.map((u) => {
           const ids = u.topics.map((t) => t.id)
           const incluidos = ids.filter((id) => !excluidos.has(id)).length
@@ -420,7 +424,7 @@ function SelectorDeTemas({
                 </button>
               </div>
               {abierta && (
-                <ul className="mb-2 ml-8 flex flex-col">
+                <ul role="list" className="mb-2 ml-8 flex flex-col">
                   {u.topics.map((t) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-x-3">
                       <label className="cuerpo-s flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-texto">

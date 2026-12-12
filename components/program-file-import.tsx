@@ -398,8 +398,7 @@ export function ProgramFileImport({
 
       const data = await response.json()
       if (!response.ok) {
-        const detailMessage = data?.details ? ` (${typeof data.details === 'string' ? data.details : T.avisos.revisarFormato})` : ''
-        throw new Error(`${data?.error || T.avisos.noGuioTitulo}${detailMessage}`)
+        throw new Error(data?.error || T.avisos.noGuioTitulo)
       }
 
       setGuidePreviewUnits(sanitizeSuggestedUnits(data.previewUnits))
@@ -490,7 +489,7 @@ export function ProgramFileImport({
       {/* LS124b: la región viva está siempre montada (vacía no ocupa lugar) y los renglones entran en ella. */}
       <div aria-live="polite" data-progreso-de-lectura="" className="empty:sr-only">
         {pasosVisibles.length > 0 && (
-          <ol aria-label={T.progreso} className="flex flex-col gap-2">
+          <ol role="list" aria-label={T.progreso} className="flex flex-col gap-2">
             {pasosVisibles.map((paso, indice) => {
               const enCurso = isExtracting && indice === pasosVisibles.length - 1
               return (

@@ -14,6 +14,7 @@
  * compartida (el wifi de una escuela con 35 chicos entrando como invitados) tiene que caber.
  */
 import { NextResponse } from 'next/server'
+import { ipDelPedido } from '@/lib/ip-del-pedido'
 import { TOPES } from '@/lib/textos'
 
 export const METODOS_DE_ESCRITURA = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
@@ -40,14 +41,40 @@ const esDe = (pathname: string, prefijo: string) => pathname === prefijo || path
 /** Las altas del docente (cada una crea filas). `POST /api/teacher/alumnos` va de a un alumno por formulario: 600 por hora es ancho para quien carga una lista a mano. */
 const ALTAS_DEL_DOCENTE = [/^\/api\/teacher\/(classrooms|programs|quizzes|alumnos)$/, /^\/api\/teacher\/banco\/(guardadas|importar)$/, /^\/api\/teacher\/grupos\/[^/]+\/importar$/]
 
-/** Qué regla le toca a un pedido, o null si es una lectura o una ruta exenta. */
+/**
+ * LS299 · La vista previa del código de grupo (la página `/aula/<código>` y el GET de la API) es la única LECTURA con
+ * tope: sin él, probar códigos de a miles mostraría el docente y los nombres que sumó de cada grupo que se acierte.
+ * Lleva su PROPIO contador (otra clave) con los mismos números que unirse (300 por hora por IP, mismo texto): así no le
+ * resta cupo a unirse, y un wifi de escuela donde entran muchos alumnos no se traba por mirar la página.
+ */
+export function esVistaPreviaDeGrupo(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && (pathname === '/api/classrooms/join' || /^\/aula\/[^/]+/.test(pathname))
+}
+
+/**
+ * LS349 · El informe para la familia (`/informe/<token>`) es la otra lectura pública que arma una página pesada (la ficha entera
+ * del alumno): quien tiene el link lo puede recargar a mano, pero no mil veces por minuto. Mismo número por IP que la vista previa
+ * del grupo (300 por hora), contador propio y el texto de «vas muy rápido» (no hay códigos de por medio).
+ */
+export function esInformeDeFamilia(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && /^\/informe\/[^/]+/.test(pathname)
+}
+
+const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+/** Misma regla, otro contador (el `grupo` separa las cuentas). */
+const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
+const REGLA_INFORME: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'informe', mensaje: TOPES.vasMuyRapido }
+
+/** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
 export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
+  if (esVistaPreviaDeGrupo(metodo, pathname)) return REGLA_VISTA_PREVIA
+  if (esInformeDeFamilia(metodo, pathname)) return REGLA_INFORME
   if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
   if (!esDe(pathname, '/api')) return null
   if (EXENTAS.some((p) => esDe(pathname, p))) return null
 
   // Probar códigos de grupo a ciegas lo frena `classroom-guest-cap`; acá el tope es ancho para una escuela con varios cursos tras un mismo wifi.
-  if (pathname === '/api/classrooms/join') return { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+  if (pathname === '/api/classrooms/join') return REGLA_UNIRSE
   if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
   // Crear checkouts de pago: un puñado por hora alcanza.
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
@@ -58,14 +85,6 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   return conCuenta
     ? { grupo: 'escrituras', max: 120, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
     : { grupo: 'escrituras-sin-cuenta', max: 300, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
-}
-
-/**
- * La IP del cliente: la primera de `x-forwarded-for` (Vercel) o, si no viene, `x-real-ip`. Sin ninguna, `null`:
- * no se inventa una IP «desconocida» que juntaría a todos en un mismo balde.
- */
-export function ipDelPedido(forwardedFor: string | null | undefined, realIp?: string | null): string | null {
-  return forwardedFor?.split(',')[0]?.trim() || realIp?.trim() || null
 }
 
 /**
@@ -128,6 +147,13 @@ export function responderSiSePaso(
   if (!clave) return null
   const decision = consumirTope(clave, regla, ahora)
   if (decision.ok) return null
+  // LS299: una página (no una API) no se contesta con un JSON, que el navegador mostraría crudo: va el texto.
+  if (!esDe(pedido.pathname, '/api')) {
+    return new NextResponse(regla.mensaje, {
+      status: 429,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(decision.reintentarEnSegundos) },
+    })
+  }
   // NextResponse (y no Response): el proxy le pone cookies (`?ref=`, `?origen=`) a lo que sea que devuelva.
   return NextResponse.json(
     { error: regla.mensaje, codigo: 'tope_de_escrituras', reintentarEnSegundos: decision.reintentarEnSegundos },

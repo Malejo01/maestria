@@ -118,7 +118,7 @@ export function PanelTemario({
                 <p className="nota pl-7 text-texto-suave">{isActive ? T.caenAca : T.sinTemas}</p>
               )}
 
-              <ul className="flex flex-col gap-1 pl-7">
+              <ul role="list" className="flex flex-col gap-1 pl-7">
                 {unit.topics.map((topic) => (
                   <li key={topic.id} className="flex flex-wrap items-center gap-2">
                     {/* Debajo de sm el nombre ocupa el ancho entero y la marca y el botón bajan a

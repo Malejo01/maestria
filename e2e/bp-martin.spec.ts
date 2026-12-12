@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { contestarPreguntaDelArchivo, IA_REAL, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
-import { contestar, guardarMedidas, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
+import { contestar, guardarGasto, guardarMedidas, partesDelDiagnostico, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 
 /**
  * BP2 · Martín (1280), profe de nivel superior, con IA REAL. `ar1-martin` simula la lectura del temario, la generación del
@@ -106,8 +106,15 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
     await armar.getByRole('radio', { name: /Integral/ }).check()
     t = Date.now()
     await armar.getByRole('button', { name: 'Generar', exact: true }).click()
-    await expect(armar.getByText(/^Listo\. Quedaron armados/)).toBeVisible({ timeout: 480_000 })
+    // LS254 · Falla rápido: si la pantalla muestra el error de la generación, no se espera el tope de 480 s.
+    const listo = armar.getByText(/^Listo\. Quedaron armados/)
+    // LS409 · El diálogo dice «Un cuestionario no se pudo generar.» (o «N cuestionarios no se pudieron generar.»): ése es el fallo.
+    const fallo = armar.getByText(/^(Un cuestionario no se pudo generar|\d+ cuestionarios no se pudieron generar)\./)
+    await expect(listo.or(fallo)).toBeVisible({ timeout: 480_000 })
+    expect(await fallo.isVisible(), 'el diagnóstico no se armó: la pantalla dijo que no se pudo generar').toBe(false)
     medidas.segundosDeLaGeneracionDelDiagnostico = segundos(t)
+    // LS426 · Cuántas preguntas salieron y en cuántas llamadas se armaron (LS409), de la base (solo lectura).
+    medidas.diagnostico = await partesDelDiagnostico(sql, DOCENTE_ID)
     await armar.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await expect(armar).toBeHidden()
     await expect(page.getByText(/sin aprobar: todavía no le llegó a nadie/)).toBeVisible({ timeout: 30_000 })
@@ -181,6 +188,9 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
     guardarMedidas('martin', medidas)
     expect(cincoXX, 'respuestas 5xx').toEqual([])
   } finally {
+    // LS426 · El gasto sale de ai_usage_log ANTES de borrar al docente (el log cae con él): docs/capturas/bp/martin/gasto.json.
+    medidas.gasto = await guardarGasto(sql, 'martin', 'stg-bp-martin-', DOCENTE_ID, 0.4)
+    guardarMedidas('martin', medidas)
     await borrarTodo(sql, DOCENTE_ID)
   }
 })

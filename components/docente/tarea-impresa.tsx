@@ -16,7 +16,7 @@ import { TAREA_IMPRESA as T } from '@/lib/textos'
  */
 export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; materia: string; preguntas: PreguntaDelExamen[] }) {
   return (
-    <main className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-tarea-impresa>
+    <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-tarea-impresa>
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <Link href="/teacher?seccion=tareas" className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-texto-suave hover:text-texto">
           <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
@@ -32,7 +32,7 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
       <article className="hoja-impresa text-texto" data-hoja-del-alumno>
         <header className="border-b border-texto pb-3">
           <p className="nota uppercase tracking-wider text-texto-suave">{materia}</p>
-          <h1 className="titulo-m mt-1">{titulo}</h1>
+          <h1 className="titulo-m mt-1 break-after-avoid">{titulo}</h1>
           <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
             <span className="font-semibold">{T.alumno}</span>
             <span className="border-b border-borde-fuerte">&nbsp;</span>
@@ -40,7 +40,7 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
             <span className="border-b border-borde-fuerte">&nbsp;</span>
           </div>
         </header>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {preguntas.map((p) => (
             <Pregunta key={p.numero} p={p} />
           ))}
@@ -48,11 +48,11 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
       </article>
 
       <article className="hoja-impresa mt-10 break-before-page border-t-4 border-texto pt-6 text-texto print:mt-0 print:border-t-0 print:pt-0" data-hoja-de-respuestas>
-        <h2 className="titulo-m">{T.hojaDocente}</h2>
+        <h2 className="titulo-m break-after-avoid">{T.hojaDocente}</h2>
         <p className="nota mt-1 text-texto-suave">
           {titulo} · {T.noEntregar}
         </p>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {preguntas.map((p) => (
             <li key={p.numero} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-1.5 last:border-b-0">
               <span className="font-bold">{p.numero}.</span>
@@ -61,6 +61,6 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
           ))}
         </ol>
       </article>
-    </main>
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anonimizarRespaldo, faltaParaRespaldar, nombreDelRespaldo, pedidoAutorizado, respaldosABorrar, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS } from './respaldo'
+import { anonimizarRespaldo, faltaParaRespaldar, nombreDelRespaldo, pedidoAutorizado, respaldosABorrar, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS, hijasAlcanzadasPorCascade } from './respaldo'
 
 const AHORA = new Date('2026-11-23T06:30:00Z')
 const hace = (dias: number) => new Date(AHORA.getTime() - dias * 86_400_000).toISOString()
@@ -75,5 +75,24 @@ describe('el contenido', () => {
     expect(TABLAS_CRITICAS).not.toContain('verification_tokens')
     expect(TABLAS_CRITICAS.indexOf('users')).toBeLessThan(TABLAS_CRITICAS.indexOf('quiz_attempts'))
     expect(TABLAS_CRITICAS.indexOf('quiz_attempts')).toBeLessThan(TABLAS_CRITICAS.indexOf('quiz_answers'))
+  })
+})
+
+describe('LS305c · qué alcanza un TRUNCATE ... CASCADE', () => {
+  const fks = [
+    { madre: 'users', hija: 'mails_preferencias' },
+    { madre: 'users', hija: 'quiz_attempts' },
+    { madre: 'quiz_attempts', hija: 'quiz_answers' },
+    { madre: 'classroom_assignments', hija: 'respuestas_reveladas' },
+    { madre: 'users', hija: 'users' },
+  ]
+  it('con todas las hijas en la lista, CASCADE no alcanza a nadie más', () => {
+    expect(hijasAlcanzadasPorCascade(fks, ['users', 'mails_preferencias', 'quiz_attempts', 'quiz_answers', 'classroom_assignments', 'respuestas_reveladas'])).toEqual([])
+  })
+  it('un respaldo viejo (sin mails_preferencias): CASCADE vaciaría las bajas sin reponerlas, y se dice', () => {
+    expect(hijasAlcanzadasPorCascade(fks, ['users', 'quiz_attempts', 'quiz_answers'])).toEqual(['mails_preferencias'])
+  })
+  it('sigue por las nietas de lo que alcanza', () => {
+    expect(hijasAlcanzadasPorCascade(fks, ['users'])).toEqual(['mails_preferencias', 'quiz_answers', 'quiz_attempts'])
   })
 })

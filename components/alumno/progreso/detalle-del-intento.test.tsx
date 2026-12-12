@@ -37,3 +37,12 @@ describe('BO3b · el alumno ve que su profe revisó la respuesta', () => {
     expect(screen.queryByText(/Revisada por tu profe/)).toBeNull()
   })
 })
+
+/** LS352 · «Bien» y «Mal» son el nombre de un ícono (`role="img"`): un `aria-label` en un `<svg>` suelto no siempre se lee. */
+describe('LS352 · cada respuesta dice si estuvo bien o mal', () => {
+  it('una correcta es una imagen llamada «Bien»; una incorrecta, «Mal»', () => {
+    render(<DetalleDelIntento respuestas={[corta({ id: '1', is_correct: true }), corta({ id: '2', is_correct: false })]} cargando={false} explicaciones={{}} explicando={null} alExplicar={vi.fn()} />)
+    expect(screen.getByRole('img', { name: 'Bien' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Mal' })).toBeTruthy()
+  })
+})

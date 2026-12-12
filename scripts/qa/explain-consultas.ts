@@ -134,7 +134,8 @@ GROUP BY att.user_id`,
     params: ['docente'],
     sql: `SELECT att.id, att.user_id, att.assignment_id, att.topics, att.correct_answers, att.total_questions, att.ungraded_answers,
        to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
-       (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json) FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+       (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+          FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
 FROM quiz_attempts att
 JOIN classrooms c ON c.id = att.classroom_id
 WHERE c.teacher_id = $1 AND c.status = 'open'`,
@@ -169,15 +170,19 @@ WHERE c.teacher_id = $1 AND c.status = 'open' AND att.user_id = $2
 ORDER BY att.completed_at DESC
 LIMIT 2000`,
   },
+  // LS279c: esta consulta COPIA el SQL de lib/errores-del-alumno-server.ts (leerErroresDelAlumno, con la vista de docente: sin classroomId,
+  // límite 8); la subconsulta de materias reemplaza al `ANY($materias)` del código. Si cambia allá, se actualiza acá.
   {
     id: 'ficha-errores',
     pantalla: 'Ficha del alumno',
-    fuente: 'lib/alumnos-docente-server.ts · leerFichaAlumno (errores abiertos; las materias del docente van en una subconsulta)',
+    fuente: 'lib/errores-del-alumno-server.ts · leerErroresDelAlumno (LS279b: errores abiertos con respuesta del alumno en un grupo del docente; las materias del docente van en una subconsulta)',
     params: ['docente', 'alumno'],
-    sql: `SELECT id, topic_name, misconception_type, tip, created_at
-FROM student_misconceptions
-WHERE user_id = $2 AND subject = ANY(SELECT subject_name FROM teacher_programs WHERE user_id = $1 AND status = 'active') AND resolved = FALSE
-ORDER BY created_at DESC
+    sql: `SELECT m.id, m.topic_name, m.misconception_type, m.tip, m.created_at
+FROM student_misconceptions m
+WHERE m.user_id = $2 AND m.subject = ANY(SELECT subject_name FROM teacher_programs WHERE user_id = $1 AND status = 'active') AND m.resolved = FALSE
+  AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+    WHERE att.user_id = m.user_id AND c.teacher_id = $1 AND ans.topic_name = m.topic_name)
+ORDER BY m.created_at DESC
 LIMIT 8`,
   },
   {
@@ -265,7 +270,8 @@ LIMIT 21`,
     fuente: 'app/api/quiz/history/route.ts (intentos con sus respuestas, para el dominio por tema; sin LIMIT)',
     params: ['alumno'],
     sql: `SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics, att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
-  (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json) FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+  (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
 FROM quiz_attempts att
 LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
 LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
@@ -417,7 +423,7 @@ function armarInforme(resultados: Resultado[], filasDe: Map<string, number>, con
     '',
     '- **Staging no alcanza para decidir índices por el plan**: con unos cientos de intentos el planificador elige seq scan porque es lo más barato. Ninguna consulta pasa de unas decenas de ms ahí (las primeras corridas son en frío). Lo que sí se ve es la *forma*: qué filtra, qué ordena y qué índices existen (`idx_quiz_attempts_user`, `idx_quiz_attempts_classroom`, `idx_quiz_attempts_assignment_user`, `idx_quiz_answers_attempt`, `idx_classrooms_teacher`, `idx_hitos_docente_utm_campana`).',
     '- **Índice agregado (069):** `quiz_attempts (user_id, completed_at DESC)`. `/history` y la ficha piden los últimos N intentos de un alumno; sin él se traen y ordenan todos.',
-    '- **No es cuestión de índice:** `alumnos-temas` (`leerTemas`) trae TODOS los intentos abiertos del docente con un `json_agg` de todas sus respuestas, sin límite ni ventana, y lo usan «Hoy», «Esta semana», «Mis alumnos» y la ficha. Es la que más crece con el uso (en la primera corrida, con la caché fría y 99 intentos del docente, tardó unos 35 ms; en caliente, menos de 1 ms: lo que crece es la lectura de `quiz_answers`, no el cómputo). Si en producción pesa, el arreglo es acotar por fecha o resumir en SQL, no indexar.',
+    '- **No es cuestión de índice:** `alumnos-temas` (`leerTemas`) trae TODOS los intentos abiertos del docente, sin ventana (el acierto de cada tema es de toda la historia). Desde LS320 sus respuestas viajan juntas por tema y acierto (`json_agg` de `{t, c, n}`, una fila por tema y no por pregunta); el recorrido de los intentos sigue siendo el mismo. Lo usan «Hoy», «Esta semana», «Mis alumnos» y la ficha. Es la que más crece con el uso (en la primera corrida, con la caché fría y 99 intentos del docente, tardó unos 35 ms; en caliente, menos de 1 ms: lo que crece es la lectura de `quiz_answers`, no el cómputo). Si en producción pesa, el arreglo es acotar por fecha o resumir en SQL, no indexar.',
     '- **Candidato sin agregar:** un índice que cubra `quiz_answers (quiz_attempt_id) INCLUDE (topic_name, is_correct)` evitaría ir al heap en ese subplan; cuesta escritura en una tabla que sólo crece. Conviene decidirlo con `--solo-explain` en producción antes de crearlo.',
     '- **`progreso_en_vivo` y el embudo:** sin problema de forma (usan `idx_progreso_en_vivo_tarea` y el índice parcial de campaña); el embudo es de uso interno.',
     '',

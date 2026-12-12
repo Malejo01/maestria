@@ -146,14 +146,14 @@ export function CorregirTiposDialog({
         ) : propuestas.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.sinCambios}</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul role="list" className="flex flex-col gap-3">
             {propuestas.map((p) => (
               <li key={p.indice} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3">
                 <div className="flex items-start gap-3">
                   {p.despues ? (
                     <Checkbox
                       id={`corregir-${p.indice}`}
-                      className="mt-1"
+                      className="mt-0.5 size-5"
                       checked={elegidas.has(p.indice)}
                       onCheckedChange={(v) =>
                         setElegidas((prev) => {
@@ -217,7 +217,7 @@ function Version({ etiqueta, pregunta }: { etiqueta: string; pregunta: Question 
       <p className="etiqueta text-texto-suave">{etiqueta}</p>
       <LaTeXRenderer content={pregunta.question} className="cuerpo-s text-texto" />
       {pregunta.type === 'multiple_choice' && (
-        <ol className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
+        <ol role="list" className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
           {pregunta.options.map((o, i) => (
             <li key={i} className={i === pregunta.correctAnswer ? 'font-semibold' : undefined}>
               <LaTeXRenderer content={o} />

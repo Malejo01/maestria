@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { claveDelTope, consumirTope, ipDelPedido, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
+import { claveDelTope, consumirTope, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
 import { TOPES } from './textos'
 
 beforeEach(olvidarTopes)
@@ -64,15 +64,6 @@ describe('BL3 · la clave', () => {
     expect(claveDelTope(regla, { email: 'a@x.com' }, '1.2.3.4')).toBe('escrituras|u:a@x.com')
     expect(claveDelTope(regla, {}, '1.2.3.4')).toBe('escrituras|ip:1.2.3.4')
     expect(claveDelTope(reglaDeTope('POST', '/api/classrooms/join', true)!, { id: 'u1' }, '1.2.3.4')).toBe('unirse|ip:1.2.3.4')
-  })
-  it('la IP es la primera de x-forwarded-for', () => {
-    expect(ipDelPedido('9.9.9.9, 10.0.0.1')).toBe('9.9.9.9')
-    expect(ipDelPedido(null)).toBeNull()
-  })
-  it('sin x-forwarded-for se prueba x-real-ip', () => {
-    expect(ipDelPedido(null, '8.8.4.4')).toBe('8.8.4.4')
-    expect(ipDelPedido('', ' 8.8.4.4 ')).toBe('8.8.4.4')
-    expect(ipDelPedido('9.9.9.9', '8.8.4.4')).toBe('9.9.9.9')
   })
   it('sin ninguna IP no hay clave por IP (null), pero la de cuenta sí', () => {
     expect(claveDelTope(regla, {}, null)).toBeNull()
@@ -154,5 +145,75 @@ describe('BL3 · ajustes del revisor', () => {
     // Pasada la hora, el siguiente pedido barre y la vencida desaparece (vuelve a empezar de cero).
     consumirTope('nueva', regla, 4 * 3_600_000)
     expect(consumirTope('vieja', regla, 4 * 3_600_000 + 1).ok).toBe(true)
+  })
+})
+
+describe('LS299 · la vista previa del código de grupo: mismo número que «unirse», contador propio', () => {
+  it('el GET de la API y la página /aula/<código> llevan 300 por hora por IP, igual que unirse pero en otro contador', () => {
+    const unirse = reglaDeTope('POST', '/api/classrooms/join', false)!
+    for (const [ruta, cuenta] of [['/api/classrooms/join', false], ['/aula/ABC234', false], ['/aula/ABC234', true]] as const) {
+      const r = reglaDeTope('GET', ruta, cuenta)!
+      expect(r, ruta).toMatchObject({ soloPorIp: true, max: unirse.max, ventanaMs: unirse.ventanaMs, mensaje: unirse.mensaje })
+      expect(r.grupo, ruta).not.toBe(unirse.grupo)
+    }
+  })
+
+  it('lo que no es la vista previa sigue sin tope: /aula sola, /aulas, otras lecturas, otros métodos de la página', () => {
+    expect(reglaDeTope('GET', '/aula', false)).toBeNull()
+    expect(reglaDeTope('GET', '/aulas', false)).toBeNull()
+    expect(reglaDeTope('GET', '/aulas/3', false)).toBeNull()
+    expect(reglaDeTope('GET', '/api/student/classrooms', true)).toBeNull()
+    expect(reglaDeTope('GET', '/teacher/grupos/3', true)).toBeNull()
+    expect(reglaDeTope('POST', '/aula/ABC234', false)).toBeNull()
+  })
+
+  it('no comparten la cuenta: 300 vistas no le restan nada a unirse; la vista 301 recibe 429; otra IP no', async () => {
+    const ver = { metodo: 'GET', pathname: '/aula/ABC234', quien: null, forwardedFor: '7.7.7.7' }
+    const unir = { metodo: 'POST', pathname: '/api/classrooms/join', quien: null, forwardedFor: '7.7.7.7' }
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(ver, i)).toBeNull()
+    // Con las 300 vistas gastadas, unirse sigue entero: los 300 de la misma IP pasan.
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(unir, 400 + i)).toBeNull()
+    expect(responderSiSePaso(unir, 800)!.status).toBe(429)
+    const r = responderSiSePaso(ver, 400)!
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+    // La página no es una API: responde un texto, no un JSON que se vería crudo.
+    expect(r.headers.get('content-type')).toContain('text/plain')
+    expect(await r.text()).toBe(TOPES.codigos)
+    expect(responderSiSePaso({ ...ver, forwardedFor: '8.8.8.8' }, 400)).toBeNull()
+  })
+
+  it('el GET de la API, que lo lee el cliente, sigue respondiendo JSON', async () => {
+    const api = { metodo: 'GET', pathname: '/api/classrooms/join', quien: null, forwardedFor: '9.9.9.9' }
+    for (let i = 0; i < 300; i++) responderSiSePaso(api, i)
+    const r = responderSiSePaso(api, 400)!
+    expect(r.status).toBe(429)
+    expect(await r.json()).toMatchObject({ error: TOPES.codigos, codigo: 'tope_de_escrituras' })
+  })
+})
+
+describe('LS349 · el informe para la familia lleva el mismo tope por IP que la vista previa, con su contador y su texto', () => {
+  it('GET /informe/<token> lleva 300 por hora por IP, en otro contador que unirse y la vista previa', () => {
+    const r = reglaDeTope('GET', '/informe/abc_DEF-123', false)!
+    expect(r).toMatchObject({ soloPorIp: true, max: 300, ventanaMs: 3_600_000, mensaje: TOPES.vasMuyRapido })
+    expect(r.grupo).not.toBe(reglaDeTope('POST', '/api/classrooms/join', false)!.grupo)
+    expect(r.grupo).not.toBe(reglaDeTope('GET', '/aula/ABC234', false)!.grupo)
+    expect(reglaDeTope('GET', '/informe/abc', true)!.grupo).toBe(r.grupo)
+  })
+
+  it('lo demás de /informe sigue sin tope: la raíz, otros métodos', () => {
+    expect(reglaDeTope('GET', '/informe', false)).toBeNull()
+    expect(reglaDeTope('GET', '/informes/abc', false)).toBeNull()
+    expect(reglaDeTope('POST', '/informe/abc', false)).toBeNull()
+  })
+
+  it('el pedido 301 desde una misma IP recibe 429 con texto (es una página) y otra IP no', async () => {
+    const ver = { metodo: 'GET', pathname: '/informe/tok123', quien: null, forwardedFor: '5.5.5.5' }
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(ver, i)).toBeNull()
+    const r = responderSiSePaso(ver, 400)!
+    expect(r.status).toBe(429)
+    expect(r.headers.get('content-type')).toContain('text/plain')
+    expect(await r.text()).toBe(TOPES.vasMuyRapido)
+    expect(responderSiSePaso({ ...ver, forwardedFor: '6.6.6.6' }, 400)).toBeNull()
   })
 })

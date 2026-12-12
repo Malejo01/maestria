@@ -8,6 +8,9 @@ import { SubirProgramas } from '@/components/admin/subir-programas'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.programas) }
 
 export const dynamic = 'force-dynamic'
 
@@ -34,7 +37,7 @@ export default async function ProgramasAdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -60,7 +63,7 @@ export default async function ProgramasAdminPage() {
             {programas.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.lista.vacia}</p>
             ) : (
-              <ul className="space-y-3">
+              <ul role="list" className="space-y-3">
                 {programas.map((p) => (
                   <li key={p.id} data-programa={p.slug ?? p.id}>
                     <Link
@@ -101,6 +104,6 @@ export default async function ProgramasAdminPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   )
 }

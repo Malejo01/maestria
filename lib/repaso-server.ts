@@ -1,7 +1,21 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { diasHastaElExamen } from '@/lib/autodidacta'
-import { elegirParaRepasar, practicoHace, VENTANA_DIAS_REPASO, type FilaGuardada } from '@/lib/repaso'
+import { conDestinatarios } from '@/lib/destinatarios-server'
+import {
+  candidatasParaRepasar,
+  cuestionariosRindibles,
+  elegirParaRepasar,
+  MAX_PREGUNTAS_REPASO,
+  practicoHace,
+  preguntaDesdeFila,
+  VENTANA_DIAS_REPASO,
+  type FilaGuardada,
+  type FilaLiviana,
+  type TareaDelAlumno,
+} from '@/lib/repaso'
 import type { Question } from '@/lib/types'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * Ronda X · X2 — Lo guardado del alumno para el repaso espaciado.
@@ -10,10 +24,47 @@ import type { Question } from '@/lib/types'
  * sería ver las respuestas antes de rendirla. De una tarea, sólo lo de las que
  * ya vencieron (las sin fecha de cierre quedan afuera: decisión conservadora).
  */
-async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
+/**
+ * LS294b · De un cuestionario cuya tarea venció en un grupo tampoco se repasa si el alumno todavía lo
+ * puede rendir en otra tarea de cualquiera de sus grupos (la misma regla de «disponible»). Si no se
+ * puede averiguar (null), se deja afuera todo lo que viene de una tarea.
+ */
+async function quizzesRindibles(userId: string, quizIds: number[], ahora: Date): Promise<Set<number> | null> {
+  if (quizIds.length === 0) return new Set()
+  try {
+    const filas = (await sql`
+      SELECT a.id, a.teacher_quiz_id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
+             to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
+             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+             (SELECT COUNT(*)::int FROM quiz_attempts qa WHERE qa.assignment_id = a.id AND qa.user_id = ${userId}) AS intentos_usados
+      FROM classroom_assignments a
+      JOIN classrooms c ON c.id = a.classroom_id
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
+      WHERE a.teacher_quiz_id = ANY(${quizIds})
+    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any
+    const conLista = await conDestinatarios(filas)
+    const tareas: TareaDelAlumno[] = conLista.map((f) => ({
+      fila: f,
+      teacherQuizId: Number(f.teacher_quiz_id),
+      opensAt: f.opens_at ? new Date(f.opens_at).toISOString() : null,
+      dueAt: f.due_at ? new Date(f.due_at).toISOString() : null,
+      maxAttempts: f.max_attempts === null || f.max_attempts === undefined ? null : Number(f.max_attempts),
+      intentosUsados: Number(f.intentos_usados ?? 0),
+      classroomStatus: f.classroom_status === 'closed' ? 'closed' : 'open',
+    }))
+    return cuestionariosRindibles(tareas, userId, ahora)
+  } catch (error) {
+    // null deja afuera todo lo que viene de una tarea (conservador): LS318, y se avisa para que no quede un repaso vacío sin causa.
+    captureRouteFailure(error, { endpoint: 'lib/repaso-server', operation: 'quizzesRindibles' })
+    return null
+  }
+}
+
+async function filasDelAlumno(userId: string, ahora = new Date()): Promise<FilaGuardada[]> {
   const filas = (await sql`
     SELECT a.question_id, a.question_text, a.question_type, a.options, a.correct_answer, a.answer_payload, a.is_correct,
-           a.explanation, a.topic_name, COALESCE(t.completed_at, a.created_at) AS el, t.subject AS materia
+           a.explanation, a.topic_name, COALESCE(t.completed_at, a.created_at) AS el, t.subject AS materia,
+           asg.teacher_quiz_id AS quiz_id
     FROM quiz_answers a
     JOIN quiz_attempts t ON t.id = a.quiz_attempt_id
     LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
@@ -25,14 +76,21 @@ async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
       AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
     ORDER BY a.created_at DESC
     LIMIT 3000
-  `) as (Omit<FilaGuardada, 'el'> & { el: string | Date })[]
-  return filas.map((f) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
+  `) as (Omit<FilaGuardada, 'el'> & { el: string | Date; quiz_id?: number | null })[]
+  return (await sinLoRindible(userId, filas, ahora)).map(({ quiz_id: _quiz, ...f }) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
+}
+
+/** LS294b · Saca lo que viene de un cuestionario que el alumno todavía puede rendir (o si no se puede averiguar, todo lo de una tarea). */
+async function sinLoRindible<F extends { quiz_id?: number | null }>(userId: string, filas: F[], ahora: Date): Promise<F[]> {
+  const quizIds = [...new Set(filas.map((f) => f.quiz_id).filter((q): q is number => q !== null && q !== undefined).map(Number))]
+  const rindibles = await quizzesRindibles(userId, quizIds, ahora)
+  return filas.filter((f) => f.quiz_id === null || f.quiz_id === undefined || (rindibles !== null && !rindibles.has(Number(f.quiz_id))))
 }
 
 /** Lo que toca repasar hoy (de todo, o de una materia del autodidacta). */
 export async function paraRepasarHoy(userId: string, materia?: string, ahora = new Date()): Promise<Question[]> {
   const diasAlExamen = materia ? await diasAlExamenDeLaMateria(userId, materia, ahora) : null
-  return elegirParaRepasar(await filasDelAlumno(userId), ahora, { materia, diasAlExamen })
+  return elegirParaRepasar(await filasDelAlumno(userId, ahora), ahora, { materia, diasAlExamen })
 }
 
 /**
@@ -46,7 +104,7 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
       WHERE user_id = ${userId} AND subject_name = ${materia} AND personal = TRUE AND status = 'active' AND fecha_examen IS NOT NULL
       ORDER BY id DESC LIMIT 1
     `) as { fecha_examen: string | Date | null }[]
-    return f?.fecha_examen ? diasHastaElExamen(ahora, new Date(f.fecha_examen).toISOString().slice(0, 10)) : null
+    return fechaDeColumna(f?.fecha_examen) ? diasHastaElExamen(ahora, fechaDeColumna(f?.fecha_examen) as string) : null
   } catch {
     return null
   }
@@ -54,6 +112,50 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
 
 /** Para la campanita: cuántas tocan hoy, y si practicó en la última semana. */
 export async function repasoParaAvisar(userId: string, ahora = new Date()): Promise<{ cuantas: number; practicoEnLaSemana: boolean }> {
-  const filas = await filasDelAlumno(userId)
-  return { cuantas: elegirParaRepasar(filas, ahora).length, practicoEnLaSemana: practicoHace(filas, ahora) }
+  const filas = await filasLivianasDelAlumno(userId, ahora)
+  const candidatas = candidatasParaRepasar(filas, ahora)
+  return { cuantas: await cuantasSeArman(candidatas.map((f) => f.id)), practicoEnLaSemana: practicoHace(filas, ahora) }
+}
+
+/**
+ * LS315 (P5) · Las mismas filas que `filasDelAlumno` (la misma ventana, la misma regla de diagnósticos y de tareas
+ * vigentes) pero sólo con lo que hace falta para decidir qué toca: sin opciones, respuesta correcta, explicación ni
+ * payload. Si cambia el WHERE de una, cambia el de la otra (lo cuida lib/repaso-server.test.ts).
+ */
+async function filasLivianasDelAlumno(userId: string, ahora: Date): Promise<(FilaLiviana & { id: number })[]> {
+  const filas = (await sql`
+    SELECT a.id, a.question_text, a.is_correct, COALESCE(t.completed_at, a.created_at) AS el, t.subject AS materia,
+           asg.teacher_quiz_id AS quiz_id
+    FROM quiz_answers a
+    JOIN quiz_attempts t ON t.id = a.quiz_attempt_id
+    LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
+    LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+    WHERE t.user_id = ${userId}
+      -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
+      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})
+      AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
+    ORDER BY a.created_at DESC
+    LIMIT 3000
+  `) as { id: number; question_text: string; is_correct: boolean | null; el: string | Date; materia: string | null; quiz_id?: number | null }[]
+  return (await sinLoRindible(userId, filas, ahora)).map(({ quiz_id: _quiz, ...f }) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
+}
+
+/** De las filas elegidas, cuántas se pueden armar como pregunta (hasta el máximo del repaso). Sin elegidas, no hay segunda consulta. */
+async function cuantasSeArman(ids: number[]): Promise<number> {
+  if (ids.length === 0) return 0
+  const filas = (await sql`
+    SELECT a.id, a.question_id, a.question_text, a.question_type, a.options, a.correct_answer, a.answer_payload, a.is_correct,
+           a.explanation, a.topic_name
+    FROM quiz_answers a
+    WHERE a.id = ANY(${ids})
+  `) as (Omit<FilaGuardada, 'el' | 'materia'> & { id: number })[]
+  const porId = new Map(filas.map((f) => [Number(f.id), f]))
+  let armables = 0
+  for (const id of ids) {
+    const f = porId.get(Number(id))
+    if (f && preguntaDesdeFila({ ...f, el: '', materia: '' }) !== null) armables++
+    if (armables >= MAX_PREGUNTAS_REPASO) break
+  }
+  return armables
 }

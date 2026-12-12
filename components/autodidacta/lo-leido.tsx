@@ -14,7 +14,7 @@ export function LoLeido({ unidades }: Props) {
         <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
       </summary>
       <p className="nota mt-2 text-texto-suave">{T.verLoLeidoAyuda}</p>
-      <ul className="mt-2 space-y-3">
+      <ul role="list" className="mt-2 space-y-3">
         {unidades.map((u, i) => (
           <li key={`${i}-${u.name}`} className="min-w-0">
             <p className="cuerpo-s break-words font-semibold text-texto">{u.name}</p>

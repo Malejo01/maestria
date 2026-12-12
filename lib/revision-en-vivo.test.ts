@@ -91,6 +91,17 @@ describe('paraLaPantalla — AS0b', () => {
 })
 
 describe('BM2k · nombreSugeridoDeLaTarea', () => {
+  it('LS273b: nunca pasa de 120 caracteres, ni con materia larga ni con el « (n)» de repetido', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const materia = 'M'.repeat(200)
+    const uno = nombreSugeridoDeLaTarea(materia, ['Tema'], '10/12/2026')
+    expect(uno.length).toBeLessThanOrEqual(120)
+    const dos = nombreSugeridoDeLaTarea(materia, ['Tema'], '10/12/2026', [uno])
+    expect(dos.length).toBeLessThanOrEqual(120)
+    expect(dos).not.toBe(uno)
+    expect(dos).toMatch(/\(2\)$/)
+  })
+
   it('«{materia} · {tema principal} · {día/mes}»: el primer tema, corto', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
     expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Lengua · Figuras retóricas · 10/12')

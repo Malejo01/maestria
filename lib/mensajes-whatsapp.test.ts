@@ -9,7 +9,7 @@ import {
 } from './mensajes-whatsapp'
 
 const LINK = 'https://maestria.example/aula/ABC123'
-const JUEVES = new Date(2026, 11, 10) // jueves 10/12
+const JUEVES = new Date('2026-12-10T12:00:00-03:00') // jueves 10/12, hora de Argentina
 
 describe('mensajeRecordatorio', () => {
   it('con fecha y nombre', () => {

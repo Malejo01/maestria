@@ -27,9 +27,19 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
   const [loadingSubjectId, setLoadingSubjectId] = useState<string | null>(null)
   const [practiceModalSubjectId, setPracticeModalSubjectId] = useState<string | null>(null)
   const [activeSubjectModal, setActiveSubjectModal] = useState<string | null>(null)
+  // LS336: la materia cuya práctica no se pudo armar; el aviso va en su diálogo.
+  const [fallaDeLaMateria, setFallaDeLaMateria] = useState<string | null>(null)
+
+  // LS336: antes volvía al panel sin decir nada. Ahora el diálogo de la materia queda (o se reabre) con el aviso.
+  const avisarQueNoSeArmo = (subjectId: string) => {
+    setFallaDeLaMateria(subjectId)
+    setPracticeModalSubjectId(null)
+    setActiveSubjectModal(subjectId)
+  }
 
   const handlePractice = async (subjectId: string, points: WeakPoint[], mode: 'teorico' | 'practico' | 'mixto') => {
     if (!points || points.length === 0) return
+    setFallaDeLaMateria(null)
 
     const subjectName = subjectId
 
@@ -89,11 +99,11 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           data.questions
         )
       } else {
-        setActiveView('dashboard')
+        avisarQueNoSeArmo(subjectId)
       }
     } catch (error) {
       console.error('Error generating practice quiz:', error)
-      setActiveView('dashboard')
+      avisarQueNoSeArmo(subjectId)
     } finally {
       setLoadingSubjectId(null)
     }
@@ -204,6 +214,11 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               </DialogHeader>
 
               <div className="space-y-4 mt-2">
+                {fallaDeLaMateria === subjectId && (
+                  <p className="cuerpo-s font-semibold text-flojo" role="alert">
+                    {E.noSePudoArmar}
+                  </p>
+                )}
                 <div className="flex items-center justify-between p-3.5 bg-flojo-fondo rounded-lg border border-flojo/60">
                   <span className="nota font-semibold text-flojo dark:text-flojo">
                     Practicar todos los temas de esta materia ({points.length})
@@ -250,6 +265,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center text-texto-suave hover:text-flojo transition-colors"
+                            aria-label={E.sacar}
                             title={E.sacar}
                           >
                             <X className="w-3.5 h-3.5" />

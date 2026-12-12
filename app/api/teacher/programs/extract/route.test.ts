@@ -20,7 +20,14 @@ vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelo: stri
 vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'd1', email: 'd@x.com' } }) }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: async () => null }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => guard }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: async () => guard,
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/observability', () => ({
   captureRouteFailure,
   captureAiSchemaFailure,
@@ -40,6 +47,7 @@ vi.mock('@/lib/lectura-programa', async (original) => {
 })
 
 import { POST } from './route'
+import { docxConBomba } from '@/tests/docx-bomba'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
 
 // LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
@@ -120,6 +128,41 @@ beforeEach(() => {
     partes.join('?').includes('FROM users') ? [{ role: 'DOCENTE' }] : [],
   )
   generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
+})
+
+describe('/api/teacher/programs/extract — LS286b: un .docx con bomba de compresión', () => {
+  it('422 «no se pudo leer» (como un Word roto): el modelo no se llama, el uso se cierra como fallido y el parser queda en Sentry', async () => {
+    const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    const res = await POST(pedido('bomba.docx', DOCX, docxConBomba()))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(guard.fail).toHaveBeenCalled()
+  })
+})
+
+describe('/api/teacher/programs/extract — LS286: los archivos temporales vencidos', () => {
+  it('al guardar el archivo de esta subida se borran los vencidos: nada programa la limpieza, y vencer no borra (24 h)', async () => {
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    const borrar = consultas.findIndex((q) => /DELETE FROM teacher_program_uploads/.test(q) && /expires_at\s*<=\s*NOW\(\)/.test(q))
+    const guardar = consultas.findIndex((q) => /INSERT INTO teacher_program_uploads/.test(q))
+    expect(guardar).toBeGreaterThan(-1)
+    expect(borrar).toBeGreaterThan(-1)
+    expect(borrar).toBeLessThan(guardar)
+  })
+
+  it('si la limpieza falla, el archivo igual se guarda y la lectura responde', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('DELETE FROM teacher_program_uploads')) throw new Error('base caída')
+      return q.includes('FROM users') ? [{ role: 'DOCENTE' }] : []
+    })
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    expect(sqlMock.mock.calls.some((c) => /INSERT INTO teacher_program_uploads/.test((c[0] as TemplateStringsArray).join('?')))).toBe(true)
+  })
 })
 
 describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
@@ -418,5 +461,23 @@ describe('/api/teacher/programs/extract — LS240b: latido mientras espera al mo
   it('sin progreso (JSON) no hay latidos ni timers', async () => {
     const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(200)
+  })
+})
+
+describe('/api/teacher/programs/extract — LS381: el peso se mira antes de leer el pedido', () => {
+  it('un pedido que declara más de 5 MB (más el formulario) da 413 sin leerlo ni abrir el modelo', async () => {
+    const req = new Request('http://localhost/api/teacher/programs/extract', {
+      method: 'POST',
+      body: 'x',
+      headers: { 'content-length': String(6 * 1024 * 1024) },
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(413)
+    expect(generateObject).not.toHaveBeenCalled()
+  })
+
+  it('un cuerpo que no es un formulario (JSON) da 400 «falta subir un archivo»', async () => {
+    const res = await POST(new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
+    expect(res.status).toBe(400)
   })
 })

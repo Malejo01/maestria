@@ -9,13 +9,15 @@ import { captureRouteFailure } from '@/lib/observability'
 import { correspondeLaBienvenida1 } from '@/lib/mails-bienvenida'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET() {
   const viewer = await getViewer()
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -28,7 +30,7 @@ export async function GET() {
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({
@@ -45,7 +47,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos obtener el perfil. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -68,16 +70,17 @@ export async function PATCH(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const parsed = patchSchema.safeParse(body)
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Datos de perfil invalidos', details: parsed.error.flatten() },
+        { error: 'Revisá los datos de tu perfil y probá de nuevo.', details: parsed.error.flatten() },
         { status: 400 }
       )
     }
@@ -119,7 +122,7 @@ export async function PATCH(req: Request) {
         `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
     }
 
     // AI2: el primer mail de bienvenida, sólo si el rol CAMBIA a DOCENTE (o la cuenta
@@ -160,7 +163,7 @@ export async function PATCH(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos actualizar el perfil. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

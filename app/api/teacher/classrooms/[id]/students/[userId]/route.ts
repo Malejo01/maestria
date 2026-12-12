@@ -5,7 +5,9 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarTemaDelAlumno } from '@/lib/a-reforzar-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +44,7 @@ export async function GET(
 ) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
   }
 
   const { id, userId } = await params
@@ -50,13 +52,13 @@ export async function GET(
   const studentId = String(userId ?? '').trim()
 
   if (!Number.isFinite(classroomId) || classroomId <= 0 || !studentId) {
-    return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     const memberRows = (await sql`
@@ -67,7 +69,7 @@ export async function GET(
     `) as FilaDeMiembro[]
 
     if (memberRows.length === 0) {
-      return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
+      return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
     }
 
     const extras = await practicasExtraDelGrupo(classroomId, studentId)
@@ -103,15 +105,8 @@ export async function GET(
       `,
       // Tips the AI wrote for this student, limited to the aula's subject so
       // the teacher sees the reasoning behind the errors in *their* materia.
-      sql`
-        SELECT id, topic_name, misconception_type, resolved, created_at
-        FROM student_misconceptions
-        WHERE user_id = ${studentId} AND subject = ${classroom.subject_name}
-          -- P7: los temas que vinieron del navegador no traen tip: van en "A reforzar", no acá.
-          AND tip <> ''
-        ORDER BY created_at DESC
-        LIMIT 10
-      `,
+      // LS279b: solo los que nacieron en ESTA aula (la vista es de un grupo). P7: los temas del navegador no traen tip: van en "A reforzar".
+      leerErroresDelAlumno({ userId: studentId, docenteId: teacher.id, materias: [classroom.subject_name], classroomId, soloAbiertos: false, conPista: true, limite: 10 }),
     ])
 
     const topics = (topicRows as FilaDeTema[])
@@ -165,7 +160,7 @@ export async function GET(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la ficha del alumno', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos obtener la ficha del alumno. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -179,7 +174,7 @@ export async function GET(
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string; userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { id, userId } = await params
   const classroomId = Number(id)
@@ -187,24 +182,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const cuerpo = (await req.json().catch(() => null)) as { misconceptionId?: unknown; superado?: unknown } | null
   const misconceptionId = Number(cuerpo?.misconceptionId)
   if (!Number.isInteger(classroomId) || classroomId <= 0 || !studentId || !Number.isInteger(misconceptionId) || misconceptionId <= 0 || typeof cuerpo?.superado !== 'boolean') {
-    return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
-    if (!classroom) return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+    if (!classroom) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const miembro = (await sql`
       SELECT 1 FROM classroom_members
       WHERE classroom_id = ${classroomId} AND user_id = ${studentId} AND status = 'active'
       LIMIT 1
     `) as unknown[]
-    if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
+    if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
 
     const ok = await marcarTemaDelAlumno(studentId, misconceptionId, cuerpo.superado, teacher.id, String(classroom.subject_name ?? ''))
     if (!ok) return NextResponse.json({ error: 'Ese tema no es de este alumno' }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
   }
 }

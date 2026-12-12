@@ -111,7 +111,7 @@ export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: Depende
       parsed = leido.parsed
       await guard.finish(leido.usage)
     } else {
-      await guard.fail()
+      await guard.fail(leido.usage)
       if (modo === 'archivo') return noSePudoLeer()
       parsed = parseHeuristic(texto)
       metodo = 'heuristic'

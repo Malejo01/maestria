@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
-import { diaArgentino } from '@/lib/autodidacta'
+import { fechaDeExamenValida, limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -51,8 +51,17 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
   const [compartir, setCompartir] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const [hoy] = useState(() => diaArgentino(new Date()))
+  // LS270b: el error de la fecha va junto al campo (con foco); los demás, en la región de abajo.
+  const [errorDeFecha, setErrorDeFecha] = useState('')
+  // LS333b: el foco al campo de fecha va después de que React lo vuelve a habilitar.
+  // Con requestAnimationFrame podía llegar antes del render (campo todavía deshabilitado) y perderse.
+  const [enfocarFecha, setEnfocarFecha] = useState(0)
+  const [limites] = useState(() => limitesDeLaFechaDeExamen())
+  const idErrorFecha = `${idFecha}-error`
   useRecordarElCodigo(codigo)
+  useEffect(() => {
+    if (enfocarFecha > 0 && !enviando) campoFecha.current?.focus()
+  }, [enfocarFecha, enviando])
 
   async function empezar(evento: FormEvent) {
     evento.preventDefault()
@@ -62,8 +71,15 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
       campoFecha.current?.focus()
       return
     }
+    // La misma regla que el servidor: una fecha escrita a mano fuera del rango no viaja.
+    if (!noSe && !fechaDeExamenValida(fecha, new Date())) {
+      setErrorDeFecha(T.fechaInvalida)
+      campoFecha.current?.focus()
+      return
+    }
     setEnviando(true)
     setError('')
+    setErrorDeFecha('')
     const r = await pedirJson<{ id: number }>('/api/autodidacta/programa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,10 +87,17 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
     })
     if ('error' in r) {
       setEnviando(false)
+      if (r.error === T.fechaInvalida) {
+        setErrorDeFecha(T.fechaInvalida)
+        // El campo estaba deshabilitado mientras se enviaba: el foco va cuando ya se pueda (efecto de abajo).
+        setEnfocarFecha((n) => n + 1)
+        return
+      }
       setError(errorParaMostrar(r, T.noSePudo) ?? '')
       return
     }
-    router.push(`/autodidacta/${r.data.id}`)
+    // LS377 · `replace`: con «atrás» no se vuelve al formulario que ya creó la materia (otra más).
+    router.replace(`/autodidacta/${r.data.id}`)
   }
 
   return (
@@ -88,16 +111,26 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           ref={campoFecha}
           id={idFecha}
           type="date"
-          min={hoy}
+          min={limites.min}
+          max={limites.max}
           value={fecha}
           disabled={enviando}
           onChange={(e) => {
             setFecha(e.target.value)
             setNoSe(false)
             setError('')
+            setErrorDeFecha('')
           }}
+          aria-invalid={errorDeFecha ? true : undefined}
+          aria-describedby={errorDeFecha ? idErrorFecha : undefined}
           className={CAMPO}
         />
+        {/* Como los errores de campo de LS154: aparece con el foco ya puesto en el campo, que lo lee por aria-describedby. */}
+        {errorDeFecha && (
+          <p id={idErrorFecha} role="alert" className="nota text-flojo">
+            {errorDeFecha}
+          </p>
+        )}
         <button
           type="button"
           aria-pressed={noSe}
@@ -106,6 +139,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
             setNoSe((v) => !v)
             setFecha('')
             setError('')
+            setErrorDeFecha('')
           }}
           className={cn(
             'cuerpo-s inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 font-semibold text-texto',

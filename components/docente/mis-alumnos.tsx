@@ -34,7 +34,7 @@ import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -118,9 +118,15 @@ export function MisAlumnos({
   const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
   const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
 
+  // LS359: un doble clic en «Sí, quitarlo» no manda dos DELETE (el segundo daría 404 y un aviso falso).
+  const [quitando, setQuitando] = useState(false)
+
   async function quitar(invitacionId: number) {
+    if (quitando) return
+    setQuitando(true)
     setFallaAlQuitar(false)
     const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    setQuitando(false)
     if (!respuesta?.ok) return setFallaAlQuitar(true)
     setInvitacionAQuitar(null)
     void releerTrasCambio()
@@ -229,7 +235,7 @@ export function MisAlumnos({
               className="max-w-[16rem] shrink-0 px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
               onClick={() => elegirFiltro(opcion.valor)}
             >
-              <span className="truncate">{opcion.texto}</span>
+              <span title={opcion.texto} className="truncate">{opcion.texto}</span>
             </Boton>
           ))}
         </div>
@@ -265,7 +271,7 @@ export function MisAlumnos({
                   {seccion.titulo}
                 </h2>
               )}
-              <ul className="flex flex-col gap-3">
+              <ul role="list" className="flex flex-col gap-3">
                 {seccion.alumnos.map((alumno) => (
                   <li key={alumno.clave}>
                     <Fila
@@ -324,7 +330,7 @@ export function MisAlumnos({
         <div className="mt-1 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <p className="etiqueta uppercase text-texto-suave">{T.resumen.estaSemana}</p>
-            <p className="mt-1 font-titulo text-[27px] font-extrabold leading-8 tracking-[-0.02em] text-texto">
+            <p className="mt-1 font-titulo text-[1.6875rem] font-extrabold leading-8 tracking-[-0.02em] text-texto">
               {resumen.tareasEstaSemana}
             </p>
             <p className="nota text-texto-suave">{T.resumen.tareasEntregadas(resumen.tareasEstaSemana)}</p>
@@ -365,7 +371,7 @@ export function MisAlumnos({
             <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
               {CONFIRMAR.quitarInvitacion.no}
             </Boton>
-            <Boton onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+            <Boton disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
           </div>
         </DialogContent>
       </Dialog>
@@ -401,7 +407,7 @@ function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
     >
       {(nombre.trim()[0] ?? '?').toUpperCase()}
     </span>
@@ -430,8 +436,8 @@ function Fila({
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
     <span className="min-w-0 flex-1 basis-40">
-      <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-      <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+      <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+      <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
       {aviso}
     </span>
   )
@@ -457,7 +463,7 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer">
+              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
                 {T.verLink}
               </a>
             </Boton>
@@ -491,8 +497,8 @@ function Fila({
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
         <span className="sr-only">{T.verFichaDe} </span>
-        <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-        <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+        <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+        <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
         {aviso}
         {/* En celular la columna de la fecha no entra junto al botón de quitar:
             baja a un renglón propio, debajo de qué prepara. */}

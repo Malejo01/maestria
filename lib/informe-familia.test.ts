@@ -172,3 +172,12 @@ describe('AO7 · primerasPalabras', () => {
     expect(primerasPalabras('   ')).toBe('')
   })
 })
+
+describe('LS404 · limpiarProximosPasos sin caracteres de control', () => {
+  it('saca los de control y conserva los saltos de línea', () => {
+    expect(limpiarProximosPasos('Repasar\u0000 la unidad 2\u007F\nPracticar\u001B con la guía')).toBe('Repasar la unidad 2\nPracticar con la guía')
+  })
+  it('lo que queda vacío después de sacarlos queda vacío', () => {
+    expect(limpiarProximosPasos('\u0000\u0007  \u007F')).toBe('')
+  })
+})

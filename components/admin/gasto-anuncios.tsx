@@ -1,10 +1,11 @@
 'use client'
 
+import { formatearPesosConCentavos } from '@/lib/numeros'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
-import { CAMPANA_MAX, formatearPesos, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
+import { CAMPANA_MAX, parsearMonto, semanaCorta, type GastoListado } from '@/lib/embudo-hitos'
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
@@ -22,12 +23,15 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
   const [monto, setMonto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  // LS434 · El monto se valida en el navegador antes de mandar: si no se entiende, el campo queda marcado.
+  const [montoMalo, setMontoMalo] = useState(false)
 
   async function guardar(evento: FormEvent) {
     evento.preventDefault()
     setEnviando(true)
     setEstado(null)
     const montoArs = parsearMonto(monto)
+    setMontoMalo(montoArs === null)
     if (montoArs === null) {
       setEnviando(false)
       setEstado({ tipo: 'error', texto: T.errores.pedido })
@@ -49,7 +53,7 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
       return
     }
     const lunes = 'semana' in res && typeof res.semana === 'string' ? res.semana : semana
-    setEstado({ tipo: 'ok', texto: T.guardado(formatearPesos(montoArs), NOMBRE_DEL_CANAL[canal as keyof typeof NOMBRE_DEL_CANAL] ?? canal, semanaCorta(lunes), 'campana' in res && typeof res.campana === 'string' ? res.campana : '') })
+    setEstado({ tipo: 'ok', texto: T.guardado(formatearPesosConCentavos(montoArs), NOMBRE_DEL_CANAL[canal as keyof typeof NOMBRE_DEL_CANAL] ?? canal, semanaCorta(lunes), 'campana' in res && typeof res.campana === 'string' ? res.campana : '') })
     setMonto('')
     router.refresh()
   }
@@ -85,14 +89,14 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.monto}</span>
-          <input type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => setMonto(e.target.value)} required />
+          <input type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
         </label>
         <Boton type="submit" disabled={enviando}>
           {enviando ? T.guardando : T.guardar}
         </Boton>
       </div>
       {estado && (
-        <p role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>
+        <p id="gasto-estado" role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>
           {estado.texto}
         </p>
       )}
@@ -111,6 +115,8 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
 
   async function quitar(g: GastoListado) {
+    // LS371: un segundo clic en «Sí, quitar» no manda otro DELETE.
+    if (quitando !== null) return
     const clave = `${g.semana}|${g.canal}|${g.campana}`
     setConfirmando(null)
     setQuitando(clave)
@@ -142,6 +148,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       ) : (
         <Desplazable etiqueta={L.titulo}>
           <table className="w-full min-w-[40rem] text-left">
+            <caption className="sr-only">{L.titulo}</caption>
             <thead>
               <tr className="nota text-texto-suave">
                 <th scope="col" className="py-2 pr-3 font-semibold">{L.columnas.semana}</th>
@@ -162,7 +169,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                     <td className="py-2 pr-3 tabular-nums"><time dateTime={g.semana}>{semanaCorta(g.semana)}</time></td>
                     <td className="py-2 pr-3">{canalNombre}</td>
                     <td className="py-2 pr-3">{g.campana || <span className="text-texto-suave">{L.sinCampana}</span>}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(g.montoArs)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(g.montoArs)}</td>
                     <td className="py-2 pr-3 break-all">{g.cargadoPor ?? '—'}</td>
                     <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{new Date(g.cargadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}</time></td>
                     <td className="py-2 text-right">

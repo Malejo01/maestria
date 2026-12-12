@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR } from '@/lib/fecha-ar'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { useCallback, useState } from 'react'
 import { ChevronRight, Lock } from 'lucide-react'
@@ -46,7 +47,7 @@ export function useDiagnosticosDelGrupo(grupoId: number) {
   return { datos, leer }
 }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: ZONA_AR })
 
 /** M3: la pestaña Diagnósticos (lo de L4, que antes vivía plegado en la tarjeta). */
 export function DiagnosticosDelGrupo({
@@ -121,7 +122,7 @@ function SeguimientoDeDiagnostico({
           {T.cerrado}
         </p>
       )}
-      <ul className="flex flex-col">
+      <ul role="list" className="flex flex-col">
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
@@ -147,7 +148,7 @@ function SeguimientoDeDiagnostico({
       ) : (
         <div>
           <h3 className="cuerpo-s font-bold text-texto">{T.porTema}</h3>
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul role="list" className="mt-2 flex flex-col gap-3">
             {d.temas.map((t) => {
               const porcentaje = t.rindieron > 0 ? Math.round((t.acertaron / t.rindieron) * 100) : 0
               return (
@@ -244,7 +245,7 @@ function PorAlumno({
       <p className="nota mt-1 text-texto-suave">{A.resumen(rindieron, rindieron + noRindieron)}</p>
       {quienes.length > 0 && <p className="nota text-texto-suave">{A.desplegar}</p>}
       {quienes.length > 0 && (
-        <ul className="mt-2 flex flex-col">
+        <ul role="list" className="mt-2 flex flex-col">
           {quienes.map((a) => (
             <li key={a.userId} className="border-b border-borde last:border-b-0">
               <details className="group">
@@ -259,7 +260,7 @@ function PorAlumno({
                   {a.estado === 'a_medias' && <span className="nota text-texto-suave">{A.aMedias}</span>}
                   <span className="nota tabular-nums text-texto-suave">{aciertoDeAlumno(a)}</span>
                 </summary>
-                <ul className="mb-3 flex flex-wrap gap-2">
+                <ul role="list" className="mb-3 flex flex-wrap gap-2">
                   {a.temas.map((t) => (
                     <li key={t.temaId}>
                       <ChipTema

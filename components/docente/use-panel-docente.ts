@@ -4,7 +4,8 @@ import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
@@ -13,7 +14,8 @@ import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } fr
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
 import { useSession } from 'next-auth/react'
 import { useToast } from '@/hooks/use-toast'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
@@ -439,7 +441,11 @@ export function usePanelDocente() {
         method: 'DELETE',
       })
 
-      if (!response.ok) {
+      // LS401: un 404 es que ya estaba borrada (otra pestaña, otro dispositivo): se saca de la lista y se cierra el diálogo, con un aviso suave.
+      if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.materia })
+      else if (!response.ok) {
+        // LS392: antes no pasaba nada y el diálogo quedaba abierto, como si el botón no anduviera.
+        toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.borrarMateria.detalle })
         return
       }
 
@@ -448,17 +454,21 @@ export function usePanelDocente() {
       setActiveSubject(null)
       setSelectedSubject(null)
     } catch {
-      // noop
+      toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.sinConexion })
     }
   }
 
   const handleDeleteQuiz = async (quizId: number) => {
     try {
       const response = await fetch(`/api/teacher/quizzes/${quizId}`, { method: 'DELETE' })
-      if (!response.ok) return
+      if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.cuestionario })
+      else if (!response.ok) {
+        toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.borrarCuestionario.detalle })
+        return
+      }
       removeTeacherQuiz(quizId)
     } catch {
-      // noop
+      toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.sinConexion })
     }
   }
 
@@ -479,12 +489,12 @@ export function usePanelDocente() {
     }
     try {
       setExportingQuizId(quiz.id)
-      const fileName = exportarParaMoodle(quiz, formato)
+      const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
       toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
     } catch (error) {
       toast({
-        title: 'No se pudo exportar',
-        description: error instanceof Error ? error.message : 'Error desconocido al exportar a Moodle.',
+        title: 'No pudimos exportar',
+        description: textoDelError(error, ERRORES.generico),
       })
     } finally {
       setExportingQuizId(null)

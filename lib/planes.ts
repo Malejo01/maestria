@@ -85,7 +85,7 @@ export function bloquesDeNivel(nivel: NivelPlan): number | null {
 
 type Entorno = Record<string, string | undefined>
 
-function montoDe(env: Entorno, clave: string): number | null {
+export function montoDe(env: Entorno, clave: string): number | null {
   const crudo = env[clave]?.trim()
   if (!crudo) return null
   const monto = Number(crudo)
@@ -113,17 +113,6 @@ export function linkDePago(tipo: TipoDePago, nivel: NivelPlan, env: Entorno = pr
   if (nivel === 0) return null
   const url = env[`MAESTRIA_LINK_${tipo === 'mensual' ? 'MENSUAL' : 'PASE'}_${nivel}`]?.trim()
   return url && /^https:\/\//.test(url) ? url : null
-}
-
-const formatoPesos = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
-/** "$ 20.000": siempre pesos argentinos, en es-AR. */
-export function formatearPesos(monto: number): string {
-  return formatoPesos.format(monto)
 }
 
 export interface OpcionDePago {
@@ -362,15 +351,6 @@ export function puedeSumarAlumno(
   const cupo = cupoVigente(estado, nivel, env)
   if (cupo === null) return true
   return alumnosActuales < cupo
-}
-
-/**
- * Quitar alumnos se puede en cualquier estado, también en solo lectura: es
- * la forma de volver al plan gratis. Lo único que lo impide es no ser el
- * dueño del grupo.
- */
-export function puedeQuitarAlumno(esDuenoDelGrupo: boolean): boolean {
-  return esDuenoDelGrupo
 }
 
 /**

@@ -1,0 +1,23 @@
+{
+  "compartir-inicial": [],
+  "compartir-tras-si": [
+    "Sí pressed=true tilde=si",
+    "No pressed=false tilde=si",
+    "Sí pressed=false tilde=si",
+    "No pressed=false tilde=si"
+  ],
+  "encuesta-visible": 1,
+  "encuesta-estados": [
+    "1 de 5 pressed=false tilde=no",
+    "2 de 5 pressed=false tilde=no",
+    "3 de 5 pressed=false tilde=no",
+    "4 de 5 pressed=true tilde=si",
+    "5 de 5 pressed=false tilde=no",
+    "Sí pressed=true tilde=si",
+    "Tal vez pressed=false tilde=si",
+    "No pressed=false tilde=si",
+    "Enviar pressed=null tilde=no",
+    "Ahora no pressed=null tilde=no"
+  ],
+  "encuesta": []
+}

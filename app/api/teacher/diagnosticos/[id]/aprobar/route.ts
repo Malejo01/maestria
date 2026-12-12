@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aprobarYAsignar, leerDiagnostico } from '@/lib/diagnostico-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
-const pedidoSchema = z.object({ quizId: z.number().int().positive() })
+const pedidoSchema = z.object({ quizId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) })
 
 /**
  * POST /api/teacher/diagnosticos/[id]/aprobar — { quizId }
@@ -21,16 +23,16 @@ const pedidoSchema = z.object({ quizId: z.number().int().positive() })
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(diagnosticoId) || !pedido.success) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(diagnosticoId) || !pedido.success) {
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   try {
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
-    if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
+    if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const resultado = await aprobarYAsignar({ teacherId: teacher.id, diagnostico, quizId: pedido.data.quizId })
     if (resultado === 'no_es_tuyo') return NextResponse.json({ error: 'Ese cuestionario no es de este diagnóstico' }, { status: 404 })
     if (resultado === 'sin_aprobar') {
@@ -40,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo mandar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos mandar el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

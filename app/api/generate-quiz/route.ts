@@ -12,10 +12,11 @@
  * ahí la generación.
  */
 import { guardAiCall } from '@/lib/ai-guard'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
-import { IA_NO_DISPONIBLE } from '@/lib/textos'
+import { IA_NO_DISPONIBLE, ERRORES_API } from '@/lib/textos'
 import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
@@ -38,14 +39,16 @@ import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { TIPOS_PEDIDOS } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export async function POST(req: Request) {
-  const body = await req.json()
+  const body = await leerCuerpoJson(req)
+  if (!body) return pedidoIlegible({ questions: [] })
 
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.
   const practicaExtraId = Number((body as { practicaExtraId?: unknown } | null)?.practicaExtraId)
-  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId, req.signal)
+  if (esIdDeLaBase(practicaExtraId)) return generarPracticaExtra(practicaExtraId, req.signal)
 
   const resolved = resolveQuizRequest(body)
 
@@ -211,8 +214,8 @@ export async function POST(req: Request) {
     return Response.json({ questions: result.questions, ...(result.avisosDeTipos ? { avisosDeTipos: result.avisosDeTipos } : {}) })
   } catch (error) {
     // La fila queda en 'error' y sigue contando: si Gemini alcanzó a responder
-    // antes de romperse, ese consumo ya se facturó.
-    await guard.fail()
+    // antes de romperse, ese consumo ya se facturó (LS414: y queda anotado).
+    await guard.fail(sumUsage(...usageParts))
 
     captureRouteFailure(error, {
       endpoint: '/api/generate-quiz',
@@ -245,7 +248,6 @@ export async function POST(req: Request) {
       {
         questions: [],
         error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.',
-        details: err.message || 'Error interno al generar el quiz',
       },
       { status: 502 }
     )
@@ -375,7 +377,7 @@ function respuestaEnVivo(ctx: {
  */
 async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSignal) {
   const viewer = await getViewer()
-  if (!viewer) return Response.json({ questions: [], error: 'unauthenticated' }, { status: 401 })
+  if (!viewer) return Response.json({ questions: [], error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
   if (!practica) return Response.json({ questions: [], error: 'Esta práctica ya no está disponible.' }, { status: 404 })
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }
@@ -406,7 +408,7 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
     if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })
     return Response.json({ questions: result.questions })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(sumUsage(...usageParts))
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
     if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })
     return Response.json(

@@ -43,12 +43,12 @@ export function ChipTema({
     <span
       title={titulo && titulo !== tema ? titulo : undefined}
       className={cn(
-        'inline-flex max-w-full items-center rounded-sm px-2 py-1 text-[11px] font-semibold leading-[14px]',
+        'inline-flex max-w-full items-center rounded-sm px-2 py-1 text-[0.6875rem] font-semibold leading-[1.2727]',
         CLASES[estado],
         className,
       )}
     >
-      <span className="truncate">{tema}</span>
+      <span title={tema} className="truncate">{tema}</span>
       {anuncio !== null && <span className="sr-only">: {anuncio ?? CHIP_TEMA[estado]}</span>}
     </span>
   )

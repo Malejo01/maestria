@@ -8,6 +8,7 @@
  */
 import { AUTODIDACTA } from '@/lib/textos'
 import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -34,13 +35,7 @@ export const PREGUNTAS_POR_DIA = 10
 /** El diagnóstico: una pregunta por tema, entre 5 y 20. */
 export const PREGUNTAS_DIAGNOSTICO = { min: 5, max: 20 }
 
-const normal = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+const normal = sinTildesYEspacios
 
 /**
  * El estado de cada tema del programa, sumando todo lo que hizo (diagnóstico,
@@ -235,6 +230,16 @@ export function fechaDeExamenValida(fecha: unknown, hoy: Date): fecha is string 
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== fecha) return false
   const hoyAr = diaArgentino(hoy)
   return fecha >= hoyAr && ms - Date.parse(`${hoyAr}T00:00:00Z`) <= 730 * MS_POR_DIA
+}
+
+/**
+ * Los límites del campo de fecha del examen (`min` y `max` del `<input type="date">`): los mismos que acepta
+ * `fechaDeExamenValida`, en el mismo día de Argentina. LS270b.
+ */
+export function limitesDeLaFechaDeExamen(hoy: Date = new Date()): { min: string; max: string } {
+  const min = diaArgentino(hoy)
+  const max = new Date(Date.parse(`${min}T00:00:00Z`) + 730 * MS_POR_DIA).toISOString().slice(0, 10)
+  return { min, max }
 }
 
 /** El pase vale hasta ese día inclusive (en Argentina). */

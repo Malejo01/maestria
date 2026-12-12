@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { DIAS_MENSUAL, DIAS_PASE, normalizarNivel, precioMensual, precioPase, sumarDias, type NivelPlan } from './planes'
+import { esIdDeLaBase } from './id-valido'
 import { precioAula } from './precios'
 import { precioConDescuento, type QueSePaga, type ResultadoDelCodigo } from './codigos-descuento'
 
@@ -52,7 +53,8 @@ export function leerPedido(cuerpo: unknown): PedidoDePago | null {
   if (plan === 'pase_alumno') {
     // E2: el pase es de una materia personal; sin ella no hay a qué acreditarlo.
     const materia = Number(c.materia)
-    if (cantidad !== 1 || forma !== 'pase' || !Number.isInteger(materia) || materia <= 0) return null
+    // LS360: un id fuera de int4 (`?materia=99999999999`) no puede ser de ninguna materia.
+    if (cantidad !== 1 || forma !== 'pase' || !esIdDeLaBase(materia)) return null
     return { plan, forma, cantidad, materia }
   }
   return { plan, forma, cantidad }

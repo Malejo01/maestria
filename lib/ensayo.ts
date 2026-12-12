@@ -1,3 +1,4 @@
+import { sinControles } from '@/lib/texto-de-campo'
 /**
  * Ronda W · W5 — La respuesta larga (ensayo) con corrección asistida.
  *
@@ -95,7 +96,11 @@ export function sugerenciaValida(cruda: unknown, rubrica: readonly CriterioDeRub
 /** La corrección que confirma el docente: nota entre 0 y 10 y la devolución con tope. */
 export function correccionConfirmada(cruda: unknown, rubrica: readonly CriterioDeRubrica[]): Correccion | null {
   const c = cruda as { criterios?: unknown; nota?: unknown; devolucion?: unknown } | null
-  const nota = Number(c?.nota)
+  // LS266: `Number(null)`, `Number('')`, `Number(false)` y `Number([])` dan 0: sin una nota de verdad (número o texto
+  // numérico) no hay corrección, para que un pedido incompleto no le ponga un 0 que desaprueba a quien rindió.
+  const notaCruda = c?.nota
+  const hayNota = typeof notaCruda === 'number' || (typeof notaCruda === 'string' && notaCruda.trim() !== '')
+  const nota = hayNota ? Number(notaCruda) : Number.NaN
   if (!c || !Number.isFinite(nota) || nota < 0 || nota > 10) return null
   const criterios = Array.isArray(c.criterios)
     ? (c.criterios as { nivel?: unknown; devolucion?: unknown }[]).slice(0, rubrica.length).flatMap((x, i) =>
@@ -114,8 +119,8 @@ export function ensayoValido(q: { question?: unknown; rubrica?: unknown }): bool
 
 /** El texto del alumno, limpio y con tope. */
 export function limpiarRespuesta(texto: unknown): string {
-  return String(texto ?? '')
-    .replace(/\r\n/g, '\n')
+  // LS404: sin caracteres de control (se conservan el salto de línea y la tabulación de un texto de varias líneas).
+  return sinControles(String(texto ?? '').replace(/\r\n/g, '\n'), true)
     .trim()
     .slice(0, LARGO_MAXIMO_RESPUESTA)
 }

@@ -129,6 +129,20 @@ describe('ShareQuizDialog · LS229c: el servidor dice «sin aprobar»', () => {
     expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
   })
+
+  it('abrir → 409 sin aprobar → cerrar → volver a abrir: el aviso no vuelve', async () => {
+    const props = { onOpenChange: () => {}, onExportMoodle: () => {}, quiz: tarea('saved') }
+    const { rerender } = render(<ShareQuizDialog open {...props} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
+
+    rerender(<ShareQuizDialog open={false} {...props} />)
+    rerender(<ShareQuizDialog open {...props} />)
+    expect(await screen.findByRole('button', { name: 'Mandar la tarea' })).toBeTruthy()
+    expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
+  })
 })
 
 /**
@@ -291,5 +305,41 @@ describe('ShareQuizDialog · LS9', () => {
     fireEvent.click(screen.getByText('alternar'))
     await screen.findByRole('button', { name: 'Mandar la tarea' })
     await waitFor(() => expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(2))
+  })
+})
+
+/** LS412 · El error de «intentos» es del campo. */
+describe('ShareQuizDialog · LS412: intentos inválidos', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  it('un 0: el error queda junto al campo (aria-invalid + aria-describedby, que conserva la ayuda), el foco va a él y no se manda nada', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    const campo = (await screen.findByLabelText('Cuántas veces la pueden hacer')) as HTMLInputElement
+    fireEvent.change(campo, { target: { value: '0' } })
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    campo.blur()
+    fireEvent.click(boton)
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
+    const ids = (campo.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(ids.length).toBe(2)
+    expect(document.getElementById(ids[1])?.textContent).toBe('Tiene que ser un número mayor que cero.')
+    expect(document.activeElement).toBe(campo)
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST' && String(init && (init as RequestInit).body).includes('maxAttempts'))).toBe(false)
+    fireEvent.change(campo, { target: { value: '2' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
   })
 })

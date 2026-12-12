@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic'
 import { BookOpen, Zap } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { Cargando } from '@/components/sistema/cargando'
+import { CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -23,7 +23,7 @@ import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { ResumenDelProgreso } from '@/components/alumno/progreso/resumen-del-progreso'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import type { TemaDominado } from '@/lib/a-reforzar'
-import { MI_PROGRESO } from '@/lib/textos'
+import { CARGANDO, MI_PROGRESO } from '@/lib/textos'
 import { pedirJson } from '@/lib/pedir-json'
 import { computeHistoryStats } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
@@ -64,7 +64,7 @@ const DEFAULT_SUBJECT_ICON: SubjectIconName = 'book-open'
 /** «Mi progreso» de quien tiene cuenta. La página (server) decide antes si es invitado o si falta sesión. */
 export default function HistorialCliente({ soloMaterias = false }: { soloMaterias?: boolean } = {}) {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center py-24"><Cargando className="size-8 text-accion" /></div>}>
+    <Suspense fallback={<CargandoConNombre etiqueta={CARGANDO.historial} className="py-24" />}>
       <HistoryPageContent soloMaterias={soloMaterias} />
     </Suspense>
   )
@@ -125,6 +125,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const [expandedAttempt, setExpandedAttempt] = useState<string | null>(null)
   const [attemptDetails, setAttemptDetails] = useState<Record<string, AttemptAnswer[]>>({})
   const [loadingDetails, setLoadingDetails] = useState<string | null>(null)
+  // LS336b: el intento cuyo detalle no se pudo leer (para el aviso con «Reintentar»).
+  const [fallaDelDetalle, setFallaDelDetalle] = useState<string | null>(null)
   const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null)
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('all')
@@ -334,7 +336,12 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
     if (attemptDetails[attemptId]) return
 
+    await cargarDetalle(attemptId)
+  }
+
+  const cargarDetalle = async (attemptId: string) => {
     setLoadingDetails(attemptId)
+    setFallaDelDetalle(null)
     try {
       const response = await fetch(`/api/quiz/attempt/${attemptId}`)
       // Sin esto un 500 guardaba `[]` y el bloque quedaba mudo; con el throw se
@@ -344,6 +351,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       setAttemptDetails(prev => ({ ...prev, [attemptId]: data.answers || [] }))
     } catch (error) {
       console.error('Error fetching attempt details:', error)
+      setFallaDelDetalle(attemptId)
     } finally {
       setLoadingDetails(null)
     }
@@ -468,9 +476,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Cargando className="size-8 text-accion" />
-      </div>
+      <CargandoConNombre etiqueta={CARGANDO.historial} className="py-24" />
     )
   }
 
@@ -534,6 +540,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
               </span>
               <h2 className="titulo-m text-texto">{MI_PROGRESO.sinPendientes.titulo}</h2>
               <p className="cuerpo-s mx-auto mt-1 max-w-sm text-texto-suave">{MI_PROGRESO.sinPendientes.detalle}</p>
+              {/* LS425 · Un vacío ofrece el primer paso a un toque. */}
+              <Boton asChild className="mt-4">
+                <Link href="/">{MI_PROGRESO.empezar}</Link>
+              </Boton>
             </div>
           )}
           <YaLoDominas dominados={dominados} />
@@ -541,9 +551,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
         <TabsContent value="historial" className="flex flex-col gap-5 pt-4">
           {loading ? (
-            <div className="flex items-center justify-center py-24">
-              <Cargando className="size-8 text-accion" />
-            </div>
+            <CargandoConNombre etiqueta={CARGANDO.intentos} className="py-24" />
           ) : historyError ? (
             <CargaFallida que={MI_PROGRESO.queCargamos} detalle={historyError} onReintentar={() => window.location.reload()} />
           ) : (
@@ -601,7 +609,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                     <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center text-texto-suave">{MI_PROGRESO.sinCoincidencias}</p>
                   )
                 ) : (
-                  <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
+                  <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                     {filteredAttempts.slice(0, cuantosIntentos).map((attempt) => (
                       <IntentoDelHistorial
                         key={attempt.id}
@@ -614,6 +622,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                         <DetalleDelIntento
                           respuestas={attemptDetails[attempt.id]}
                           cargando={loadingDetails === attempt.id}
+                          fallo={fallaDelDetalle === attempt.id}
+                          alReintentar={() => void cargarDetalle(attempt.id)}
                           explicaciones={explanations}
                           explicando={loadingExplanation}
                           alExplicar={handleExplainError}

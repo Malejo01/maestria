@@ -1,4 +1,6 @@
 import { sql } from '@/lib/db'
+import { tieneLa052 } from '@/lib/destinatarios-server'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * L0 en el servidor: si está la 028, y el traspaso del destinatario cuando una
@@ -7,8 +9,7 @@ import { sql } from '@/lib/db'
 
 /** Postgres: tabla o columna inexistente. */
 function faltaElEsquema(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42P01' || code === '42703'
+  return esFaltaDeMigracion(error)
 }
 
 /** ¿Están las columnas de la 028? Sin ellas no hay dónde guardar un destinatario individual. */
@@ -47,6 +48,18 @@ export function consultasDeTraspaso(invitacionId: number, userId: string) {
  * no hay nada que llevar.
  */
 export async function traspasarDeInvitadoACuenta(guestId: string, userId: string): Promise<void> {
+  // LS290: las listas de «tarea para varios» (052). Si la fila quedara con el invitado, la tarea seguiría siendo de
+  // varios y la cuenta nueva ya no estaría en la lista: dejaría de verla (y sus datos seguirían con el invitado).
+  if (await tieneLa052()) {
+    await sql.transaction([
+      sql`
+        UPDATE classroom_assignment_alumnos g SET user_id = ${userId}
+        WHERE g.user_id = ${guestId}
+          AND NOT EXISTS (SELECT 1 FROM classroom_assignment_alumnos e WHERE e.assignment_id = g.assignment_id AND e.user_id = ${userId})
+      `,
+      sql`DELETE FROM classroom_assignment_alumnos WHERE user_id = ${guestId}`,
+    ])
+  }
   if (!(await destinatarioDisponible())) return
   await sql.transaction([
     sql`UPDATE classroom_assignments SET solo_user_id = ${userId}, updated_at = NOW() WHERE solo_user_id = ${guestId}`,

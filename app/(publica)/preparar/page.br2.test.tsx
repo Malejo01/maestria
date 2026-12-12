@@ -20,6 +20,12 @@ vi.mock('@/lib/materia-del-programa-server', () => ({ materiaDelProgramaDe: mate
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: pedido }))
 
 import PrepararPage from './page'
+import { limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
+import { PREPARAR } from '@/lib/textos'
+
+/** Una fecha a `dias` días de hoy: los tests no dependen del día en que corren. */
+const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
+const FECHA_VALIDA = enDias(60)
 
 const SLUG = 'abcdefg'
 const PROGRAMA = { id: 7, slug: SLUG, nombre: 'Didáctica General', carrera: 'Profesorado de Primaria', anio: 2, estado: 'publicado' }
@@ -174,6 +180,45 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(pedido).not.toHaveBeenCalled()
   })
 
+  it('LS270b · el campo de fecha lleva min = hoy y max = hoy + 2 años (los límites que acepta el servidor)', async () => {
+    await abrir({ programa: SLUG })
+    const campo = screen.getByLabelText('Fecha del examen') as HTMLInputElement
+    const { min, max } = limitesDeLaFechaDeExamen()
+    expect(campo.min).toBe(min)
+    expect(campo.max).toBe(max)
+  })
+
+  it('LS270b · una fecha escrita fuera del rango no viaja: el error va junto al campo, con foco y aria-describedby', async () => {
+    await abrir({ programa: SLUG })
+    const campo = screen.getByLabelText('Fecha del examen') as HTMLInputElement
+    fireEvent.change(campo, { target: { value: '2099-12-31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.getAttribute('role')).toBe('alert')
+    expect(aviso?.textContent).toBe(PREPARAR.programa.fechaInvalida)
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(campo)
+    expect(pedido).not.toHaveBeenCalled()
+    // Al corregirla, el aviso se va.
+    fireEvent.change(campo, { target: { value: enDias(30) } })
+    expect(campo.getAttribute('aria-describedby')).toBeNull()
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByText(PREPARAR.programa.fechaInvalida)).toBeNull()
+  })
+
+  it('LS270b · si el servidor responde con la fecha inválida, se dice junto al campo y el foco vuelve a él (no falla en silencio)', async () => {
+    pedido.mockResolvedValue({ error: PREPARAR.programa.fechaInvalida })
+    await abrir({ programa: SLUG })
+    const campo = screen.getByLabelText('Fecha del examen') as HTMLInputElement
+    fireEvent.change(campo, { target: { value: enDias(30) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    // LS333: con la suite completa en paralelo, el segundo de espera por defecto no siempre alcanza.
+    await waitFor(() => expect(screen.getByText(PREPARAR.programa.fechaInvalida)).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement).toBe(campo), { timeout: 5000 })
+    expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe(PREPARAR.programa.fechaInvalida)
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it('BR2c · la casilla dice todo lo que ve el profe, como COMPARTIR_PROGRESO.queVe, y lo describe con aria-describedby', async () => {
     await abrir({ programa: SLUG })
     const casilla = screen.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ })
@@ -192,7 +237,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     fireEvent.click(noSe)
     expect(noSe.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/91'))
     const [url, init] = pedido.mock.calls[0]
     expect(url).toBe('/api/autodidacta/programa')
     expect(JSON.parse(init.body)).toEqual({ programa: SLUG, fechaExamen: null, compartir: false })
@@ -202,12 +247,12 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     await abrir({ programa: SLUG })
     const noSe = screen.getByRole('button', { name: 'Todavía no sé' })
     fireEvent.click(noSe)
-    fireEvent.change(screen.getByLabelText('Fecha del examen'), { target: { value: '2027-03-01' } })
+    fireEvent.change(screen.getByLabelText('Fecha del examen'), { target: { value: FECHA_VALIDA } })
     expect(noSe.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
-    expect(JSON.parse(pedido.mock.calls[0][1].body)).toEqual({ programa: SLUG, fechaExamen: '2027-03-01', compartir: true })
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/91'))
+    expect(JSON.parse(pedido.mock.calls[0][1].body)).toEqual({ programa: SLUG, fechaExamen: FECHA_VALIDA, compartir: true })
   })
 
   it('si el servidor falla, lo dice, no navega y deja volver a intentar', async () => {
@@ -230,7 +275,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     fireEvent.click(boton)
     expect(pedido).toHaveBeenCalledTimes(1)
     resolver({ data: { id: 5 } })
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/5'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/5'))
   })
 })
 

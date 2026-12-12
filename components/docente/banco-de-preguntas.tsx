@@ -116,6 +116,8 @@ export function ListaDelBanco({
   const [recarga, setRecarga] = useState(0)
   const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
   const [sacando, setSacando] = useState<number | null>(null)
+  // LS359: el DELETE en curso; un segundo clic en «Sí, sacar» no manda otro (el segundo daría 404 y un aviso falso).
+  const [borrandoGuardada, setBorrandoGuardada] = useState(false)
   const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -150,7 +152,10 @@ export function ListaDelBanco({
   useCargaInicial(cargar, { repetirCon: recarga })
 
   async function sacar(id: number) {
+    if (borrandoGuardada) return
+    setBorrandoGuardada(true)
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
+    setBorrandoGuardada(false)
     setSacando(null)
     if ('error' in r) {
       setAviso(errorParaMostrar(r) ?? '')
@@ -202,7 +207,7 @@ export function ListaDelBanco({
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-0 flex-1 basis-60 space-y-1">
           <span className="nota font-semibold text-texto">{T.buscar}</span>
-          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" />
+          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" autoComplete="off" enterKeyHint="search" />
         </label>
         <label
           className={cn(
@@ -255,7 +260,7 @@ export function ListaDelBanco({
         />
       ))}
 
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {visibles.map((p) => {
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
@@ -290,7 +295,7 @@ export function ListaDelBanco({
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   {sacando === p.guardadaId ? (
                     <>
-                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => void sacar(p.guardadaId!)}>
+                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" disabled={borrandoGuardada} aria-busy={borrandoGuardada} onClick={() => void sacar(p.guardadaId!)}>
                         {G.confirmarBorrar}
                       </Boton>
                       <Boton variante="secundario" onClick={() => setSacando(null)}>

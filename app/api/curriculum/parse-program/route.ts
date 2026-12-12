@@ -15,7 +15,8 @@ import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure 
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
 import { armarRespuestaDelPrograma, leerProgramaConModelo, leerProgramaDeArchivoConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
 
@@ -26,13 +27,17 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
-  const formData = await req.formData()
-  const file = formData.get('file') as File | null
+  // LS381: si el pedido ya declara más de lo que cabe, no se junta en memoria para recién después mirar el tamaño.
+  if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+  // LS365: un cuerpo que no es un formulario (JSON, vacío, otro tipo) hace lanzar a `formData()`: 400, no un error sin atrapar.
+  const formData = await req.formData().catch(() => null)
+  const subido = formData?.get('file') ?? null
+  const file = subido !== null && typeof subido !== 'string' ? subido : null // un campo de texto con ese nombre no es un archivo
 
-  if (!file) return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 })
+  if (!file) return NextResponse.json({ error: 'Falta subir un archivo.' }, { status: 400 })
 
   const mime = normalizarMimeDePrograma(file.name, file.type)
   const validMimes = [
@@ -111,7 +116,7 @@ export async function POST(req: Request) {
       })
       // El fallback heurístico no llama al modelo, pero el intento que falló sí
       // se facturó: la fila queda como error y sigue contando.
-      await guard.fail()
+      await guard.fail(leido.usage)
       // Sin texto no hay respaldo heurístico: si el modelo no leyó nada útil, el aviso claro.
       if (modo === 'archivo') return noSePudoLeer()
       parsed = parseHeuristic(text)
@@ -131,7 +136,7 @@ export async function POST(req: Request) {
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
-      { error: 'Error al procesar el archivo', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer el archivo. Probá con otro o de nuevo en un momento.' },
       { status: 500 }
     )
   }

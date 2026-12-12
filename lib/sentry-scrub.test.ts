@@ -238,3 +238,42 @@ describe('BA4 · segunda vuelta de la revisión', () => {
     expect((e.contexts?.http as { status: number }).status).toBe(503)
   })
 })
+
+describe('LS293 · los links con token no llegan a Sentry', () => {
+  const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+  it('la URL del informe, de la invitación a la institución y de la baja salen sin el token', () => {
+    expect(redactUrl(`https://app.example/informe/${TOKEN}`)).toBe('https://app.example/informe/[token]')
+    expect(redactUrl(`https://app.example/informe/${TOKEN}?x=1`)).not.toContain(TOKEN)
+    expect(redactUrl(`https://app.example/teacher/institucion/unirse/${TOKEN}`)).toBe('https://app.example/teacher/institucion/unirse/[token]')
+    expect(redactUrl(`https://app.example/avisos-mail/baja?t=${TOKEN}`)).not.toContain(TOKEN)
+    expect(redactUrl(`https://app.example/api/avisos-mail/baja?foo=1&t=${TOKEN}`)).not.toContain(TOKEN)
+  })
+
+  it('scrubEvent los saca de la URL del pedido, de la transacción y de las migas y los spans de navegación', () => {
+    const evento = scrubEvent({
+      request: { url: `https://app.example/informe/${TOKEN}`, query_string: `t=${TOKEN}` },
+      transaction: `GET /informe/${TOKEN}`,
+      breadcrumbs: [
+        { message: 'navigation', data: { from: `/informe/${TOKEN}`, to: '/' } },
+        { message: 'fetch', data: { url: `https://app.example/api/avisos-mail/baja?t=${TOKEN}` } },
+      ],
+      spans: [{ description: `GET https://app.example/informe/${TOKEN}`, data: { 'http.url': `https://app.example/informe/${TOKEN}`, url: `/informe/${TOKEN}` } }],
+    } as Parameters<typeof scrubEvent>[0])
+    expect(JSON.stringify(evento)).not.toContain(TOKEN)
+  })
+})
+
+describe('LS290 · el detalle de un error de Postgres no lleva el dato', () => {
+  it('«Key (email)=(…)» y «invalid input syntax … "valor"» salen sin el valor', () => {
+    const textos = [
+      'duplicate key value violates unique constraint "users_email_key" Key (display_name)=(Ana Pérez) already exists.',
+      'invalid input syntax for type integer: "María Gómez"',
+      'invalid input syntax for type uuid: "mi respuesta"',
+    ]
+    for (const t of textos) {
+      const salida = redactTexto(t)
+      expect(salida, t).not.toMatch(/Ana Pérez|María Gómez|mi respuesta/)
+    }
+    expect(redactTexto('invalid input syntax for type integer: "abc"')).toContain('invalid input syntax for type integer')
+  })
+})

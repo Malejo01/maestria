@@ -10,8 +10,8 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { almacenDelNavegador } from '@/lib/almacen-local'
 import {
-  almacenLocal,
   EVENTO_PRIMEROS_PASOS,
   guardarMarcas,
   leerMarcas,
@@ -57,7 +57,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   const [error, setError] = useState<string | null>(null)
   // Lectura perezosa y no un efecto: no se dibuja nada hasta que llega el fetch,
   // así que ni el servidor ni la hidratación ven este valor.
-  const [marcas, setMarcas] = useState<MarcasDeLaLista>(() => leerMarcas(almacenLocal()))
+  const [marcas, setMarcas] = useState<MarcasDeLaLista>(() => leerMarcas(almacenDelNavegador()))
   const [felicitando, setFelicitando] = useState(false)
   const [recienCerrada, setRecienCerrada] = useState(false)
 
@@ -91,7 +91,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   // El menú de la cuenta la reabre («Tus primeros pasos»).
   useEffect(() => {
     const alRetomar = () => {
-      setMarcas(leerMarcas(almacenLocal()))
+      setMarcas(leerMarcas(almacenDelNavegador()))
       setRecienCerrada(false)
     }
     window.addEventListener(EVENTO_PRIMEROS_PASOS, alRetomar)
@@ -105,14 +105,14 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   useEffect(() => {
     if (!estado || completo || marcas.vistaIncompleta) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- espejo en estado de lo que se escribe en localStorage (un sistema externo) al ver la lista con pasos por hacer; es una marca que se anota una vez
-    setMarcas(guardarMarcas(almacenLocal(), { vistaIncompleta: true }))
+    setMarcas(guardarMarcas(almacenDelNavegador(), { vistaIncompleta: true }))
   }, [estado, completo, marcas.vistaIncompleta])
 
   useEffect(() => {
     if (queToca !== 'felicitacion') return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- la felicitación se recuerda aunque `queToca` cambie enseguida (al anotar `felicitado` deja de ser «felicitacion»): no se puede derivar del render, es un disparo único
     setFelicitando(true)
-    setMarcas(guardarMarcas(almacenLocal(), { felicitado: true }))
+    setMarcas(guardarMarcas(almacenDelNavegador(), { felicitado: true }))
   }, [queToca])
 
   const mostrar = felicitando ? 'felicitacion' : queToca
@@ -166,7 +166,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }
 
   function cerrarLista() {
-    setMarcas(guardarMarcas(almacenLocal(), { cerrado: true }))
+    setMarcas(guardarMarcas(almacenDelNavegador(), { cerrado: true }))
     setRecienCerrada(true)
   }
 
@@ -191,7 +191,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
           </h2>
           <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
 
-          <ol className="mt-4 space-y-3">
+          <ol role="list" className="mt-4 space-y-3">
             {PASOS.map((paso, i) => {
               const hecho = estado.hechos[paso]
               const actual = paso === estado.siguiente

@@ -127,14 +127,15 @@ function QuizModeDialogConEstado({
   const sinMovimiento = useReducedMotion()
   const idDelTitulo = useId()
   const idDeFormatos = useId()
+  const idDelRango = useId()
   // El error de cantidad aparece al salir del campo, no mientras se tipea.
   const [cantidadTocada, setCantidadTocada] = useState(false)
   const [formatosAbiertos, setFormatosAbiertos] = useState(false)
   const formatosRef = useRef<HTMLDivElement | null>(null)
   // Al abrir «Formato», la lista se lleva a la vista: en una pantalla baja queda bajo el pliegue.
   useEffect(() => {
-    if (formatosAbiertos) formatosRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-  }, [formatosAbiertos])
+    if (formatosAbiertos) formatosRef.current?.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [formatosAbiertos, sinMovimiento])
   // «Generar» sin modo: el motivo se destaca un momento.
   const [resaltarMotivo, setResaltarMotivo] = useState(false)
   const temporizador = useRef<number | null>(null)
@@ -261,7 +262,7 @@ function QuizModeDialogConEstado({
                   onClick={() => onDecreaseQuestionCount?.()}
                   disabled={isLoading}
                   aria-label={MODO_Y_CANTIDAD.disminuir}
-                  className="h-11 w-11 shrink-0 rounded-full p-0"
+                  className="min-h-11 h-auto whitespace-normal w-11 shrink-0 rounded-full p-0"
                 >
                   <Minus className="h-5 w-5" />
                 </Button>
@@ -282,6 +283,8 @@ function QuizModeDialogConEstado({
                     mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
                   aria-label={MODO_Y_CANTIDAD.cantidad}
+                  aria-invalid={mostrarError || undefined}
+                  aria-describedby={idDelRango}
                 />
                 <Button
                   type="button"
@@ -289,7 +292,7 @@ function QuizModeDialogConEstado({
                   onClick={() => onIncreaseQuestionCount?.()}
                   disabled={isLoading}
                   aria-label={MODO_Y_CANTIDAD.aumentar}
-                  className="h-11 w-11 shrink-0 rounded-full p-0"
+                  className="min-h-11 h-auto whitespace-normal w-11 shrink-0 rounded-full p-0"
                 >
                   <Plus className="h-5 w-5" />
                 </Button>
@@ -314,7 +317,7 @@ function QuizModeDialogConEstado({
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center nota', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
+              <p id={idDelRango} className={cn('text-center nota', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
                 {mostrarError
                   ? MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)
                   : MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)}

@@ -1,7 +1,8 @@
 import { sql } from '@/lib/db'
 import { preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { LARGO_MAXIMO_OTRO, esFechaDeExamenRazonable, esFechaValida, esTipoDePreparacion, type Preparacion } from '@/lib/preparacion'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { FICHA_PREPARACION, TEXTO_DE_CAMPO } from '@/lib/textos'
+import { tieneControles } from '@/lib/texto-de-campo'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -10,6 +11,7 @@ import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import { combinarFichas, type PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { FICHA_VACIA, fichaDesdeContexto, fichaDesdeFila, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Lectura y escritura de la ficha del alumno (J2).
@@ -48,8 +50,7 @@ export interface FichaLeida {
 
 /** 42P01: la tabla no existe. 42703: la columna no existe. La 027 no corrió. */
 export function faltaLa027(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42P01' || code === '42703'
+  return esFaltaDeMigracion(error)
 }
 
 async function leerMaterias(teacherId: string): Promise<MateriaConTemas[]> {
@@ -97,7 +98,7 @@ async function resolver(teacherId: string, destino: Destino): Promise<Resuelto |
     }
   }
 
-  const membresias = (await leerMiembros(teacherId)).filter((m) => m.userId === destino.userId)
+  const membresias = await leerMiembros(teacherId, null, destino.userId)
   if (membresias.length === 0) return null
   const suya = invitacionDe(membresias, invitaciones)
   return {
@@ -397,6 +398,8 @@ export function validarPreparacionDelPedido(
   const otro = typeof c.otro === 'string' ? c.otro.trim() : ''
   if (tipo === 'otro' && !otro) errores.otro = FICHA_PREPARACION.errores.preparacionOtro
   if (tipo === 'otro' && otro.length > LARGO_MAXIMO_OTRO) errores.otro = FICHA_PREPARACION.errores.otroLargo
+  // LS404: sin caracteres de control.
+  if (tipo === 'otro' && otro && tieneControles(otro)) errores.otro = TEXTO_DE_CAMPO.controles
   const fecha = vacio(c.fecha) ? null : esFechaValida(c.fecha) ? c.fecha : undefined
   if (fecha === undefined) errores.fecha = FICHA_PREPARACION.errores.fecha
   else if (fecha && !esFechaDeExamenRazonable(fecha)) errores.fecha = FICHA_PREPARACION.errores.fechaFueraDeRango

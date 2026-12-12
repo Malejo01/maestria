@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { hayVideo } from '@/components/profes/hay-video'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -6,7 +7,7 @@ import { Logo } from '@/components/sistema/logo'
 import { TarjetaDeEjemplo } from '@/components/profes/tarjeta-de-ejemplo'
 import { VideoDelReel } from '@/components/profes/video-del-reel'
 import { EmpezarProfes } from '@/components/entrada/empezar-profes'
-import { ALUMNOS_POR_BLOQUE, cupoGratis, formatearPesos, precioMensual } from '@/lib/planes'
+import { ALUMNOS_POR_BLOQUE, cupoGratis, precioMensual } from '@/lib/planes'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { PROFES as T } from '@/lib/textos'
 
@@ -58,7 +59,7 @@ export default function ProfesPage() {
         <p className="cuerpo-l font-semibold text-texto">{T.bajada}</p>
       </header>
 
-      <ol className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
+      <ol role="list" className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
         {T.puntos.map((punto, i) => (
           <li key={punto} className="flex gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <span
@@ -90,7 +91,7 @@ export default function ProfesPage() {
                 width={ancho}
                 height={alto}
                 sizes="(min-width: 640px) 576px, 100vw"
-                className="h-auto w-full rounded-lg border border-borde"
+                className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
                 loading="lazy"
                 data-captura-profes
               />

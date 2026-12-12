@@ -1,5 +1,5 @@
 import type { FilePart, ImagePart } from 'ai'
-import { esImagen, MIME_DOC, MIME_DOCX, MIME_PDF, normalizarMimeDePrograma } from '@/lib/lectura-programa'
+import { esImagen, MIME_DOC, MIME_DOCX, MIME_PDF, normalizarMimeDePrograma, revisarZip } from '@/lib/lectura-programa'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
 /**
@@ -66,6 +66,9 @@ async function leerPdf(buffer: Buffer): Promise<PdfLeido> {
  * mezcla las columnas; así cada fila llega como `celda | celda | celda`.
  */
 async function leerDocx(buffer: Buffer): Promise<string> {
+  // LS286: una bomba de compresión no llega a mammoth (el llamador lo trata como un Word que no se pudo leer: 422).
+  const zip = revisarZip(buffer)
+  if (!zip.ok) throw new Error(`docx no seguro: ${zip.motivo}`)
   const mammoth = await import('mammoth')
   const result = await mammoth.convertToHtml({ buffer })
   return textoDeHtmlDeWord(result.value || '').trim()

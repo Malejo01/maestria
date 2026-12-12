@@ -100,6 +100,12 @@ interface TeacherQuizReviewProps {
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
   /**
+   * LS371b: quien recibe `onAprobarYMandar` avisa que el envío está en curso.
+   * Apaga «Aprobar todas y mandar» (disabled + aria-busy) para que un segundo
+   * clic no mande dos veces.
+   */
+  mandando?: boolean
+  /**
    * LS162: el título es el h1 solo cuando la revisión es la página entera
    * (/teacher/tareas/[id]/revisar). En «Mis tareas» y en los diálogos ya hay un
    * h1 o un DialogTitle: ahí queda como texto.
@@ -114,7 +120,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, tituloComoPagina = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -294,7 +300,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           toast({
             variant: 'destructive',
             title: 'No pudimos regenerar la pregunta',
-            description: data?.error || `HTTP ${res.status}`,
+            description: data?.error || ERRORES.generico,
           })
           return
         }
@@ -347,7 +353,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           toast({
             variant: 'destructive',
             title: 'No se pudo guardar',
-            description: data?.error || `HTTP ${res.status}`,
+            description: data?.error || ERRORES.generico,
           })
           return null
         }
@@ -463,7 +469,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button
             size="sm"
             className="min-h-11"
-            disabled={guardando || questions.length === 0}
+            disabled={guardando || mandando || questions.length === 0}
+            aria-busy={mandando}
             // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
             onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
@@ -480,7 +487,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
-          <Button size="sm" disabled={guardando} onClick={() => void aprobarTodasYMandar()}>
+          <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
             {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
           </Button>
         </div>
@@ -516,7 +523,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
         </p>
       )}
 
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {questions.map((q, index) => {
           const origen = origenDe(q)
           const enEdicion = editando === index
@@ -536,18 +543,18 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[0.625rem]">
                         {TIPO_LABEL[q.type]}
                       </Badge>
                       <span className="nota text-texto-suave">{q.topicName}</span>
                       {origen === 'editada' && (
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-[0.625rem]">
                           <Pencil className="mr-1 h-2.5 w-2.5" />
                           editada
                         </Badge>
                       )}
                       {origen === 'ai_regenerada' && (
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-[0.625rem]">
                           <Sparkles className="mr-1 h-2.5 w-2.5" />
                           regenerada
                         </Badge>
@@ -566,7 +573,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
@@ -578,7 +585,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -589,7 +596,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant="outline"
                       disabled={regenerando !== null}
                       onClick={() => {
@@ -609,7 +616,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-11 text-flojo hover:text-flojo"
+                      className="min-h-11 h-auto whitespace-normal text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
@@ -644,7 +651,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>
@@ -691,6 +698,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Por ejemplo: el enunciado es ambiguo, o dos opciones son correctas."
+            aria-label={ETIQUETAS_ACCESIBLES.motivoDeRegeneracion}
             rows={3}
           />
 
@@ -783,10 +791,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           </DialogHeader>
 
           {conflicto && conflicto.assignments.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
+            <ul role="list" className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
-                  <span className="truncate">{a.classroomName}</span>
+                  <span title={a.classroomName} className="min-w-0 break-words">{a.classroomName}</span>
                   <span className="shrink-0 text-texto-suave">
                     {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
                     {a.attempts === 1 ? '' : 's'}
@@ -877,7 +885,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       {question.grafico && <GraficoFuncion grafico={question.grafico} alto={180} />}
 
       {question.type === 'multiple_choice' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.options.map((opcion, i) => (
             <li
               key={i}
@@ -890,6 +898,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
                 {String.fromCharCode(65 + i)}.
               </span>
               <LaTeXRenderer content={opcion} />
+              {i === question.correctAnswer && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {i === question.correctAnswer && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}
@@ -897,7 +906,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'multiple_response' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.options.map((opcion, i) => (
             <li
               key={i}
@@ -905,6 +914,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
             >
               <span className="shrink-0 nota text-texto">{String.fromCharCode(65 + i)}.</span>
               <LaTeXRenderer content={opcion} />
+              {question.correctAnswers.includes(i) && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {question.correctAnswers.includes(i) && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}
@@ -912,7 +922,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.type === 'matching' && (
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           {question.pairs.map((par, i) => (
             <li key={i} className="flex flex-wrap items-start gap-2 rounded-md bg-logrado/10 px-2 py-1">
               <LaTeXRenderer content={par.left} />
@@ -1036,6 +1046,7 @@ export function EditorDePregunta({
                   name={`correcta-${question.id}`}
                   checked={question.correctAnswer === i}
                   onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                  className="size-5 shrink-0 accent-accion"
                   aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
@@ -1148,6 +1159,7 @@ export function EditorDePregunta({
                     name={`correcta-${question.id}`}
                     checked={question.correctAnswer === i}
                     onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                    className="size-5 shrink-0 accent-accion"
                     aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                   />
                   <Input
@@ -1367,6 +1379,7 @@ function EditorDeCalculada({
             {(['min', 'max'] as const).map((lado) => (
               <CampoNumerico
                 key={lado}
+                nombre={ETIQUETAS_ACCESIBLES.rangoDeVariable[lado === 'min' ? 'minimo' : 'maximo'](v.name)}
                 valor={v[lado]}
                 onValor={(valor) => {
                   if (valor === null) return
@@ -1397,10 +1410,13 @@ function EditorDeCalculada({
  * Lee igual que el campo del alumno (coma, punto, fracción, miles con punto).
  */
 function CampoNumerico({
+  nombre,
   valor,
   fraccion,
   onValor,
 }: {
+  /** Nombre accesible propio, cuando el <Campo> que lo envuelve rotula a más de un campo. */
+  nombre?: string
   valor: number | null
   fraccion?: Fraccion
   onValor: (valor: number | null, vacio: boolean, fraccion: Fraccion | null) => void
@@ -1412,6 +1428,7 @@ function CampoNumerico({
     <Input
       type="text"
       inputMode="decimal"
+      aria-label={nombre}
       value={texto}
       aria-invalid={texto.trim() !== '' && leerRespuesta(texto) === null}
       onChange={(e) => {

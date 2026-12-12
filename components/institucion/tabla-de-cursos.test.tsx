@@ -23,7 +23,7 @@ describe('TablaDeCursos', () => {
     const { container } = render(<TablaDeCursos vista={{ cursos: [curso(1, null), curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
     expect(container.querySelector('details')).not.toBeNull()
     expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('3 de 6 datos ocultos')
-    expect(container.querySelector('.sr-only')?.textContent).toBe('Oculto por privacidad')
+    expect(container.querySelector('td .sr-only')?.textContent).toBe('Oculto por privacidad')
     expect(container.querySelector('[title]')).toBeNull()
     const fila = container.querySelector('tfoot tr')!
     expect(fila.querySelector('th[colspan="3"]')?.className).toContain('sm:table-cell')

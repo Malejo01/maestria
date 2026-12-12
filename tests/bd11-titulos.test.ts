@@ -64,7 +64,9 @@ function paginas(dir: string, salida: string[] = []): string[] {
 describe('BD11 · las páginas públicas no llevan nombres de personas en el título', () => {
   const publicas = [...paginas('app/(entrada)'), ...paginas('app/(publica)')]
   // Títulos de contenido (guías, novedades, precios), no de personas.
-  const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx']
+  const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx',
+    // LS403 · el título del muestrario sale solo del nivel de la URL (Primario, Secundario, Superior): no hay dato de ninguna persona.
+    'app/(entrada)/probar/[nivel]/page.tsx']
 
   it('(entrada) usa metadata estática; (publica) solo genera la de contenido propio', () => {
     for (const ruta of publicas) {
@@ -77,10 +79,10 @@ describe('BD11 · las páginas públicas no llevan nombres de personas en el tí
     }
   })
 
-  it('los títulos que exigen docente dueño son solo la ficha, el grupo y la revisión de la tarea (BD15)', () => {
+  it('los títulos con datos de la persona son solo la ficha, el grupo, la revisión de la tarea (BD15) y la materia propia de «Me preparo solo» (LS364)', () => {
     const conNombre = paginas('app/(app)').filter((r) => /generateMetadata/.test(readFileSync(r, 'utf8')))
     expect(conNombre.sort()).toEqual(
-      ['app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx', 'app/(app)/teacher/tareas/[id]/revisar/page.tsx'].sort(),
+      ['app/(app)/autodidacta/[id]/layout.tsx', 'app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx', 'app/(app)/teacher/tareas/[id]/revisar/page.tsx'].sort(),
     )
   })
 })

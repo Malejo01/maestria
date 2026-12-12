@@ -54,8 +54,6 @@ export const SUPERIOR_ONLY_DIMENSION: Dimension = 'situacion_profesional'
 
 export type Severity = 'critical' | 'major' | 'minor'
 
-export const SEVERITIES: readonly Severity[] = ['critical', 'major', 'minor'] as const
-
 /** Orden de gravedad, para ordenar findings y para comparar umbrales. */
 const SEVERITY_RANK: Record<Severity, number> = { critical: 0, major: 1, minor: 2 }
 
@@ -94,12 +92,6 @@ export interface Finding {
  */
 export type EvidenceBasis = 'generated' | 'real' | 'synthetic' | 'mixed'
 
-export function evidenceBasisFor(counts: { real: number; synthetic: number }): EvidenceBasis {
-  if (counts.synthetic > 0 && counts.real > 0) return 'mixed'
-  if (counts.synthetic > 0) return 'synthetic'
-  return 'real'
-}
-
 /** Lo que devuelve el modelo. No incluye persona, costo ni timestamp: eso lo pone el runner. */
 export const evaluationSchema = z.object({
   findings: z.array(
@@ -112,8 +104,6 @@ export const evaluationSchema = z.object({
   ),
   summary: z.string(),
 })
-
-export type Evaluation = z.infer<typeof evaluationSchema>
 
 /**
  * Descarta findings que apuntan a preguntas que no existen.

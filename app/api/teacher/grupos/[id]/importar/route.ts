@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -6,7 +7,7 @@ import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/
 import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion, lugarEnElCurso, ocupadosPorNombre, quienFrena } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+import { IMPORTAR_ALUMNOS as T, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ const menorLugar = (a: number | null, b: number | null) => (a === null ? b : b =
 
 const idDe = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return esIdDeLaBase(id) ? id : null
 }
 
 /**
@@ -27,7 +28,7 @@ const idDe = async (params: Promise<{ id: string }>) => {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
   if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
 
@@ -50,7 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'GET' })
-    return NextResponse.json({ error: T.errores.leer, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: T.errores.leer }, { status: 500 })
   }
 }
 
@@ -67,7 +68,7 @@ const cuerpoSchema = z.object({ nombres: z.array(z.string().max(200)).min(1).max
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
   if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
 
@@ -135,6 +136,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limiteFinal : null, frena: huboSinCupo ? frenaFinal : null, topeCurso: huboSinCupo ? topeFinal : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })
-    return NextResponse.json({ error: T.errores.crear, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: T.errores.crear }, { status: 500 })
   }
 }

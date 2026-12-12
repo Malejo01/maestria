@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { leerAutodidacta } from '@/lib/autodidacta-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,11 +18,11 @@ async function alumnoConCuenta() {
 
 export async function GET() {
   const viewer = await alumnoConCuenta()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   try {
     return NextResponse.json(await leerAutodidacta(viewer.id))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })
   }
 }

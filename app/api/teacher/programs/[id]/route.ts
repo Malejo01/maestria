@@ -1,27 +1,18 @@
 ﻿import { getViewer } from '@/lib/auth-session'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
 import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
+import { CODIGO_TOPE, errorDeTopesDePrograma, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { identificadorCorto, leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && isTeacherRole(rows[0].role)
-}
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 async function getTeacherProgram(programId: number, userId: string) {
   const rows = await sql`
@@ -68,30 +59,31 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden consultar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden consultar materias' }, { status: 403 })
     }
 
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const program = await getTeacherProgram(programId, userId)
     if (!program) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ program: await conAreaGuardada(program, userId) })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos obtener la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -102,41 +94,57 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden editar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden editar materias' }, { status: 403 })
     }
 
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const existingProgram = await getTeacherProgram(programId, userId)
     if (!existingProgram) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
 
-    const subjectName = body?.subjectName ? String(body.subjectName).trim() : String(existingProgram.subject_name)
-    const iconName = (body?.iconName ? String(body.iconName) : String(existingProgram.icon_name)) as SubjectIconName
-    const colorName = (body?.colorName ? String(body.colorName) : String(existingProgram.color_name)) as SubjectColorName
+    // LS404: el nombre, texto y sin caracteres de control. Un nombre viejo que ya los traía se puede reenviar igual.
+    const nombreViejo = String(existingProgram.subject_name)
+    const mismoNombre = typeof body?.subjectName === 'string' && body.subjectName.trim() === nombreViejo.trim()
+    const nombreLeido = body?.subjectName && !mismoNombre ? leerCampo(body.subjectName, { max: Infinity }) : null
+    if (nombreLeido && !nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, TOPES_DOCENTE.nombreDeMateria) }, { status: 400 })
+    }
+    const subjectName = nombreLeido?.ok ? nombreLeido.valor : body?.subjectName ? body.subjectName.trim() : nombreViejo
+    const iconName = identificadorCorto(body?.iconName, String(existingProgram.icon_name)) as SubjectIconName
+    const colorName = identificadorCorto(body?.colorName, String(existingProgram.color_name)) as SubjectColorName
     const units = (Array.isArray(body?.units) ? body.units : existingProgram.units) as ProgramUnit[]
     const pedagogyProfile = (body?.pedagogyProfile || existingProgram.pedagogy_profile) as PedagogyProfile
 
     // nivel/grado/jurisdiccion are only overwritten when the caller sends them,
     // so a partial PATCH from an older client can't wipe them.
     const nivel = body?.nivel === undefined ? parseNivel(existingProgram.nivel) : parseNivel(body.nivel)
+    // LS404b: la jurisdicción guardada se puede reenviar igual (el asistente la manda siempre), como el nombre.
+    const mismaJurisdiccion = typeof body?.jurisdiccion === 'string' && existingProgram.jurisdiccion != null && body.jurisdiccion.trim() === String(existingProgram.jurisdiccion).trim()
+    const jurisdiccionLeida = body?.jurisdiccion === undefined || body.jurisdiccion === null || mismaJurisdiccion ? null : leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion })
+    if (jurisdiccionLeida && !jurisdiccionLeida.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(jurisdiccionLeida.motivo, TOPES_DOCENTE.jurisdiccion) }, { status: 400 })
+    }
     const jurisdiccion =
       body?.jurisdiccion === undefined
         ? (existingProgram.jurisdiccion as string | null)
-        : String(body.jurisdiccion).trim() || null
+        : mismaJurisdiccion
+          ? (existingProgram.jurisdiccion as string | null)
+          : jurisdiccionLeida?.valor || null
     // Re-resolved even when the client didn't send grado: editing a program
     // created before this normalization existed is what repairs its "6".
     const grado = await resolveGradoForNivel(
@@ -160,6 +168,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!Array.isArray(units) || units.length === 0) {
       return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
     }
+
+    // LS273b: cada campo se mide sólo si viene, y lo ya guardado que pasa un tope se puede editar mientras no crezca.
+    const unidadesGuardadas = Array.isArray(existingProgram.units) ? (existingProgram.units as unknown[]) : null
+    const excedido = errorDeTopesDePrograma(
+      {
+        subjectName: body?.subjectName ? subjectName : undefined,
+        units: Array.isArray(body?.units) ? units : undefined,
+      },
+      {
+        nombreDeMateria: String(existingProgram.subject_name ?? ''),
+        unidades: unidadesGuardadas?.length,
+        caracteresDeUnidades: JSON.stringify(existingProgram.units ?? null).length,
+      },
+    )
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     // Lo inferido se vuelve a inferir (el nombre pudo cambiar); lo de la IA
@@ -222,8 +245,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json({ program: rows[0] })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos actualizar la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -234,19 +258,19 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden eliminar programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden eliminar materias' }, { status: 403 })
     }
 
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     const deletedRows = await sql`
@@ -256,13 +280,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deletedRows.length === 0) {
-      return NextResponse.json({ error: 'Programa no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos eliminar la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -10,7 +11,7 @@ import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
 import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
 import type { Preparacion } from '@/lib/preparacion'
 import type { Nivel } from '@/lib/types'
-import { AGREGAR_ALUMNO as T } from '@/lib/textos'
+import { AGREGAR_ALUMNO as T, ERRORES_API } from '@/lib/textos'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
@@ -27,7 +28,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   try {
     const [datos, modalidad] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id)])
@@ -39,7 +40,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron leer tus alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer tus alumnos. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -52,12 +53,12 @@ const altaSchema = z.object({
   /** { tipo: 'existente', id } o { tipo: 'nueva', nombre }. */
   materia: z
     .union([
-      z.object({ tipo: z.literal('existente'), id: z.number().int().positive() }),
+      z.object({ tipo: z.literal('existente'), id: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) }),
       z.object({ tipo: z.literal('nueva'), nombre: z.string() }),
     ])
     .nullish(),
   /** Pedidos de antes de AE2: sólo la materia existente. */
-  teacherProgramId: z.number().int().positive().optional(),
+  teacherProgramId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   preparacion: z
     .object({ tipo: z.string().nullish(), otro: z.string().nullish(), fecha: z.string().nullish() })
     .nullish(),
@@ -77,7 +78,7 @@ const altaSchema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   try {
     const cuerpo = altaSchema.safeParse(await req.json().catch(() => null))
@@ -135,7 +136,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo agregar al alumno', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos agregar al alumno. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

@@ -1,7 +1,7 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { z } from 'zod'
@@ -34,9 +34,12 @@ import {
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
-import { sumUsage } from '@/lib/ai-usage'
-import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
 
 export const runtime = 'nodejs'
 // Un escaneo o una foto van enteros al modelo, que tiene 60 s
@@ -67,13 +70,6 @@ const parsedProgramSchema = z.object({
 })
 
 type ParsedProgram = z.infer<typeof parsedProgramSchema>
-
-function normalizeLine(line: string): string {
-  return line
-    .replace(/\u00A0/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim()
-}
 
 function extractCurriculumSection(rawText: string): string {
   const lines = rawText.split(/\r?\n/).map(normalizeLine)
@@ -126,10 +122,6 @@ function extractCurriculumSection(rawText: string): string {
 
   const section = lines.slice(startIndex, endIndex).join('\n').trim()
   return section.length > 0 ? section : rawText.slice(0, 12000)
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*\d*/i.test(line)
 }
 
 function splitTopicsFromLine(line: string): string[] {
@@ -238,17 +230,6 @@ function estimateConfidence(parsed: ParsedProgram, extractionMethod: 'ai' | 'heu
     unitCount,
     topicCount,
   }
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && rows[0].role === 'DOCENTE'
 }
 
 function normalizeUnits(parsed: ParsedProgram) {
@@ -386,6 +367,8 @@ ${clippedText}`,
     let parsedProgram: ParsedProgram
     let extractionMethod: 'ai' | 'heuristic' = 'ai'
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage, finishReason } = await generateObject({
         model: modeloPara('extraer_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -401,6 +384,7 @@ ${clippedText}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(Math.min(TIEMPO_MAXIMO_DEL_MODELO_MS, Math.max(1_000, hasta - Date.now()))),
       })
+      gastado = usage
 
       if (finishReason === 'length') {
         // Pasó el esquema pero el modelo se quedó sin lugar: puede faltar el
@@ -435,8 +419,8 @@ ${clippedText}`,
           uso: 'extraer_programa',
         })
       }
-      // El intento fallido igual se facturó.
-      await guard.fail()
+      // El intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico posible: la imagen o el escaneo sólo los
       // lee el modelo.
       if (modo === 'archivo') {
@@ -450,6 +434,13 @@ ${clippedText}`,
       extractionMethod = 'heuristic'
     }
 
+    // LS286: los archivos vencen a las 24 h pero nada los borraba (el cron de /cleanup-temp no está programado y /api/teacher/*
+    // pide sesión): quedaban para siempre en la base. Cada subida barre los vencidos (hay índice por `expires_at`); si falla, no importa.
+    try {
+      await sql`DELETE FROM teacher_program_uploads WHERE expires_at <= NOW()`
+    } catch (limpiezaError) {
+      console.warn('No se pudieron borrar los archivos temporales vencidos', errorParaLog(limpiezaError))
+    }
     try {
       await sql`
         INSERT INTO teacher_program_uploads (
@@ -520,11 +511,11 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden subir programas' }, { status: 403 })
     }
@@ -533,8 +524,11 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria; y un cuerpo que no es un formulario es un 400, no un 500.
+    if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+    const formData = await req.formData().catch(() => null)
+    const subido = formData?.get('file') ?? null
+    const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
       return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })
@@ -605,11 +599,9 @@ export async function POST(req: Request) {
             })
             // LS240b: sin esto la fila quedaba «pending» para siempre (no pisa un cierre ya hecho).
             // Si la base falla, el aviso de error al cliente igual tiene que salir.
-            try {
-              await guard.fail()
-            } catch {}
+            await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
-            else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
+            else avisar({ etapa: 'error', error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.', status: 500 })
           } finally {
             pararLatido()
             cerrado = true
@@ -636,16 +628,12 @@ export async function POST(req: Request) {
       uso: 'extraer_programa',
     })
     // LS240b: si el guard ya reservó la fila y algo saltó antes de cerrarla, se cierra (idempotente).
-    try {
-      await (guardAbierto as { fail: () => Promise<void> } | null)?.fail()
-    } catch {
-      // el cierre nunca tumba la respuesta
-    }
+    // el cierre nunca tumba la respuesta; si falla, cerrarComoFallida lo avisa (LS318)
+    if (guardAbierto) await cerrarComoFallida(guardAbierto as { fail: () => Promise<void> })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo procesar el archivo',
-        details: error instanceof Error ? error.message : String(error),
+        error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

@@ -19,7 +19,7 @@ import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -298,13 +298,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
               <Button
                 variant={showFilters ? 'default' : 'outline'}
-                className="h-11"
+                className="min-h-11 h-auto whitespace-normal"
                 onClick={() => setShowFilters((prev) => !prev)}
               >
                 <Filter className="w-4 h-4 mr-2" />
@@ -316,7 +316,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
-                  className="h-11"
+                  className="min-h-11 h-auto whitespace-normal"
                   onClick={() => setShowOnlyMySubjects((prev) => !prev)}
                 >
                   Mostrar solo mis materias
@@ -325,23 +325,27 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nombre"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nivel"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por carrera"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.tipoDePreguntas}
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
@@ -353,6 +357,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.creadasDesde}
                     value={teacherProgramFilters.createdAfter}
                     onChange={(event) => setTeacherProgramFilters({ createdAfter: event.target.value })}
                   />
@@ -367,7 +372,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-accion-tenue">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs min-h-11 h-auto whitespace-normal text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>
@@ -385,9 +390,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                       accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
                     />
                   )}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { showCreateQuizAction: true }))}
-                  </div>
+                  {/* LS422 · Las materias se leen como lista (`role="list"` explícito: Safari pierde el rol con `list-style: none`). */}
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
+                  </ul>
                 </>
               )}
             </div>
@@ -415,9 +421,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
 
                 {teacherPrograms.length > 0 && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { alClic: 'elegir' }))}
-                  </div>
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { alClic: 'elegir' })}</li>)}
+                  </ul>
                 )}
               </div>
             )}
@@ -426,7 +432,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="titulo-m truncate">{ARMAR_TAREA.pasoTemas}</h2>
+                    <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
                     <p className="cuerpo-s text-texto-suave">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button
@@ -536,6 +542,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
                 <div className="space-y-2">
                   <p className="nota font-semibold text-texto-suave">Temario completo</p>
+                  {activeTeacherProgram.units.length === 0 && <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.temarioVacio}</p>}
                   {activeTeacherProgram.units.map((unit, index) => (
                     <div key={unit.id} className="rounded-lg border border-borde p-3 space-y-2">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
