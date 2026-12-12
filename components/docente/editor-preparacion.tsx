@@ -13,6 +13,7 @@ import {
 } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO, FICHA_PREPARACION as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { ErrorDeCampo } from '@/components/docente/error-de-campo'
 
 const CAMPO =
   'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
@@ -209,15 +210,6 @@ export function EditorPreparacion({
         </p>
       </div>
     </form>
-  )
-}
-
-function ErrorDeCampo({ id, texto }: { id: string; texto?: string }) {
-  if (!texto) return null
-  return (
-    <p id={id} className="nota mt-2 text-flojo" role="alert">
-      {texto}
-    </p>
   )
 }
 

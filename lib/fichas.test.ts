@@ -11,7 +11,7 @@ import {
   FICHA_VACIA,
 } from './fichas'
 
-const HOY = new Date(2026, 10, 19, 15, 0) // 19/11/2026, hora local
+const HOY = new Date('2026-11-19T15:00:00-03:00') // 19/11/2026, hora de Argentina
 
 describe('avisoDeExamen — "Rinde en 12 días" sólo cuando faltan 21 o menos', () => {
   it('a 12 días', () => {
@@ -32,7 +32,10 @@ describe('avisoDeExamen — "Rinde en 12 días" sólo cuando faltan 21 o menos',
     expect(avisoDeExamen(null, HOY)).toBeNull()
   })
   it('cuenta días calendario, no horas: a las 23:59 sigue siendo el mismo día', () => {
-    expect(diasHastaExamen('2026-11-20', new Date(2026, 10, 19, 23, 59))).toBe(1)
+    expect(diasHastaExamen('2026-11-20', new Date('2026-11-19T23:59:00-03:00'))).toBe(1)
+  })
+  it('LS350 · a las 22:30 de Argentina (01:30 UTC del día siguiente) el examen de mañana sigue a un día', () => {
+    expect(diasHastaExamen('2026-11-20', new Date('2026-11-20T01:30:00.000Z'))).toBe(1)
   })
 })
 

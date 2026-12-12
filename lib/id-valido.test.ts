@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta } from './id-valido'
+import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta, idDeLaBaseDeRuta } from './id-valido'
 
 describe('idPositivoDeRuta', () => {
   it('acepta enteros positivos', () => {
@@ -37,5 +37,48 @@ describe('esIdDeTexto (LS298b)', () => {
   it('el esquema zod usa el mismo criterio', () => {
     expect(idDeTextoSchema.safeParse('u1').success).toBe(true)
     expect(idDeTextoSchema.safeParse('u\u00001').success).toBe(false)
+  })
+})
+
+describe('LS354 · idDeTextoDeRuta', () => {
+  it('decodifica un id escapado bien y rechaza la basura', async () => {
+    const { idDeTextoDeRuta } = await import('./id-valido')
+    expect(idDeTextoDeRuta('google%7C123')).toBe('google|123')
+    expect(idDeTextoDeRuta('abc')).toBe('abc')
+    expect(idDeTextoDeRuta('%E0%A4%A')).toBeNull()
+    expect(idDeTextoDeRuta('%')).toBeNull()
+    expect(idDeTextoDeRuta('a%00b')).toBeNull()
+    expect(idDeTextoDeRuta('')).toBeNull()
+    expect(idDeTextoDeRuta('x'.repeat(201))).toBeNull()
+  })
+})
+
+describe('LS360 · ids de parámetros de búsqueda', () => {
+  it('idPositivoDeConsulta: el primero si es array, y solo enteros de la base', async () => {
+    const { idPositivoDeConsulta } = await import('./id-valido')
+    expect(idPositivoDeConsulta('12')).toBe(12)
+    expect(idPositivoDeConsulta(['7', 'x'])).toBe(7)
+    for (const malo of ['abc', 'NaN', '-3', '0', '1.5', '1e3', '99999999999', '', undefined, null, 5, ['x']]) expect(idPositivoDeConsulta(malo), String(malo)).toBeNull()
+  })
+
+  it('consultaDeDestino: alumno, grupo o invitación; uno presente pero basura no cae al siguiente', async () => {
+    const { consultaDeDestino } = await import('./id-valido')
+    expect(consultaDeDestino({ alumno: 'google|1' })).toBe('alumno=google%7C1')
+    expect(consultaDeDestino({ invitacion: '4' })).toBe('invitacion=4')
+    expect(consultaDeDestino({ grupo: '3' })).toBeNull()
+    expect(consultaDeDestino({ grupo: '3' }, { conGrupo: true })).toBe('grupo=3')
+    expect(consultaDeDestino({ alumno: 'a\u0000b', invitacion: '4' })).toBeNull()
+    expect(consultaDeDestino({ grupo: 'abc', invitacion: '4' }, { conGrupo: true })).toBeNull()
+    expect(consultaDeDestino({})).toBeNull()
+  })
+})
+
+describe('idDeLaBaseDeRuta (LS335)', () => {
+  it('un entero positivo que entra en un int4', () => {
+    expect(idDeLaBaseDeRuta('7')).toBe(7)
+    expect(idDeLaBaseDeRuta('2147483647')).toBe(2147483647)
+  })
+  it('lo demás es null', () => {
+    for (const v of ['0', '-3', '1.5', 'abc', '', '2147483648', 'NaN']) expect(idDeLaBaseDeRuta(v)).toBeNull()
   })
 })

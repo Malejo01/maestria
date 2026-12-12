@@ -1,4 +1,6 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AO6 · Las fechas de examen de UN alumno para el informe público: una
@@ -6,8 +8,8 @@ import { sql } from '@/lib/db'
  * grupo). Primero las del grupo (051); si no hay, la de la ficha (027).
  * Sin esas columnas o tablas, vacío.
  */
-const faltaLaColumna = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
-const dia = (v: unknown) => (v ? new Date(String(v)).toISOString().slice(0, 10) : null)
+const faltaLaColumna = (e: unknown) => esFaltaDeMigracion(e)
+const dia = (v: unknown) => fechaDeColumna(v)
 
 export async function examenesDelAlumno(teacherId: string, alumnoId: string): Promise<{ fecha: string | null; materia: string | null }[]> {
   try {

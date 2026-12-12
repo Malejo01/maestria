@@ -26,13 +26,30 @@ export function guardarMedidas(persona: string, medidas: Record<string, unknown>
   writeFileSync(`${dir}/medidas.json`, JSON.stringify(medidas, null, 2))
 }
 
+/** «2/5»: la pregunta en la que está. Después de «Siguiente» se espera a que cambie: si no, `contestar` actúa sobre la pregunta que se está yendo. */
+const contador = (page: Page) => page.getByText(/^\d+\/\d+$/).first()
+async function esperarOtraPregunta(page: Page, antes: string | null) {
+  if (antes) await expect(contador(page)).not.toHaveText(antes, { timeout: 30_000 })
+}
+
 /** Pregunta con la IA real: no se sabe de qué tipo es. Elige la primera opción o escribe «1». */
 export async function contestar(page: Page) {
   const opciones = page.getByRole('radio')
-  const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  const respuestaCorta = page.getByRole('textbox', { name: /Escribí tu respuesta/ })
+  const campo = respuestaCorta.or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
   await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 30_000 })
   if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
-  else await campo.fill('1')
+  else {
+    // El campo se vuelve a montar un instante después de aparecer la pregunta y puede perder lo escrito: se reintenta hasta que «Siguiente» quede habilitado.
+    const avanzar = page.getByRole('button', { name: /^(Siguiente|Verificar|Terminar)/ }).first()
+    await expect(async () => {
+      if (await respuestaCorta.isVisible().catch(() => false)) {
+        await respuestaCorta.click()
+        await respuestaCorta.pressSequentially('1', { delay: 50 })
+      } else await campo.fill('1')
+      await expect(avanzar).toBeEnabled({ timeout: 2_000 })
+    }).toPass({ timeout: 30_000 })
+  }
 }
 
 /** Diagnóstico y simulacro: sin devolución hasta el final. Termina cuando aprieta «Terminar». Devuelve cuántas respondió. */
@@ -44,7 +61,9 @@ export async function responderSinDevolucion(page: Page, tope = 25): Promise<num
       await terminar.click()
       return i
     }
+    const antes = await contador(page).textContent().catch(() => null)
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+    await esperarOtraPregunta(page, antes)
   }
   throw new Error(`No apareció «Terminar» en ${tope} preguntas`)
 }
@@ -61,7 +80,9 @@ export async function responderConDevolucion(page: Page, tope = 25): Promise<num
       await resultados.click()
       return i
     }
+    const antes = await contador(page).textContent().catch(() => null)
     await siguiente.click()
+    await esperarOtraPregunta(page, antes)
   }
   throw new Error(`No apareció «Ver resultados» en ${tope} preguntas`)
 }
@@ -72,7 +93,8 @@ export const segundos = (desde: number) => Math.round((Date.now() - desde) / 100
 /** Espera a que se vea la primera pregunta y devuelve cuánto tardó. */
 export async function hastaLaPrimeraPregunta(page: Page, desde: number): Promise<number> {
   const opcion = page.getByRole('radio').first()
-  const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  const respuestaCorta = page.getByRole('textbox', { name: /Escribí tu respuesta/ })
+  const campo = respuestaCorta.or(page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea')).first()
   await expect(opcion.or(campo).first()).toBeVisible({ timeout: 180_000 })
   return segundos(desde)
 }

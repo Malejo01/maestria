@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+vi.mock('canvas-confetti', () => ({ default: Object.assign(vi.fn(), { create: () => vi.fn() }) }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
+
+import { ResultsScreen } from './results-screen'
+import { useAppStore } from '@/lib/store'
+import { GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
+import type { Answer, QuizConfig, Question } from '@/lib/types'
+
+/** LS336 · Modo «Me preparo solo»: si el resultado no llega al plan, el alumno lo ve y puede reintentar (antes se tragaba el error). */
+const pregunta: Question = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿1/2 + 1/2?', explanation: 'Un entero.', options: ['0', '1', '2', '3'], correctAnswer: 1 }
+const bien = { questionId: 'q1', type: 'multiple_choice', selectedAnswer: 1, correctAnswer: 1, isCorrect: true, questionText: pregunta.question, topic: 't1', topicName: 'Fracciones', explanation: 'x', options: pregunta.options } as unknown as Answer
+const config = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 1, autodidacta: { programId: 7, tipo: 'practica' } } as QuizConfig
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  act(() => useAppStore.getState().resetQuiz())
+})
+
+describe('ResultsScreen · el resultado del autodidacta no se guarda', () => {
+  it('un 500 deja un aviso (role=alert) con «Reintentar ahora»; reintentar vuelve a mandarlo', async () => {
+    let estado = 500
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/api/autodidacta/7/resultados')) return new Response(JSON.stringify({ error: 'x' }), { status: estado })
+      return new Response('{}', { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => useAppStore.setState({ currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toContain(T.noSeGuardoElAvance)
+    estado = 200
+    fireEvent.click(screen.getByRole('button', { name: T.reintentar }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes('/resultados')).length).toBe(2)
+  })
+
+  it('sin red también avisa', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).includes('/resultados')) throw new TypeError('Failed to fetch')
+      return new Response('{}', { status: 200 })
+    }))
+    act(() => useAppStore.setState({ currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+    expect((await screen.findByRole('alert')).textContent).toContain(T.noSeGuardoElAvance)
+  })
+})

@@ -13,7 +13,8 @@ import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } fr
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
 import { useSession } from 'next-auth/react'
 import { useToast } from '@/hooks/use-toast'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
@@ -479,7 +480,7 @@ export function usePanelDocente() {
     }
     try {
       setExportingQuizId(quiz.id)
-      const fileName = exportarParaMoodle(quiz, formato)
+      const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
       toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
     } catch (error) {
       toast({

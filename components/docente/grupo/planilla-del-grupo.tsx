@@ -41,7 +41,7 @@ export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
   URL.revokeObjectURL(url)
 }
 
-const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
+export const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
 /** Las filas del CSV, en el orden en que se ven. */
 export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {

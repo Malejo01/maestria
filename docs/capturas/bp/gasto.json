@@ -1,0 +1,132 @@
+{
+ "nota": "Gasto de Claude de BP, sacado de ai_usage_log de staging con un vigía de solo lectura (id > 1356). Las filas que seguían en pending (el bug que arregla LS240b/LS253) se estiman a techo: extracción 0,03, generación 0,02, otras 0,01. Los intentos fallidos suman en cada persona. Las filas de personas anteriores a la última lectura se conservaron del vigía.",
+ "tope": 2.0,
+ "gemini": 0,
+ "personas": {
+  "agus": {
+   "llamadas": 235,
+   "usdReal": 0.6825,
+   "filasPending": 1,
+   "usdEstimado": 0.01,
+   "usdTotalConservador": 0.6925,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "program_upload": 3,
+    "autodidacta": 11,
+    "verificar_pregunta": 206,
+    "grading": 15
+   }
+  },
+  "carla": {
+   "llamadas": 12,
+   "usdReal": 0.0338,
+   "filasPending": 0,
+   "usdEstimado": 0.0,
+   "usdTotalConservador": 0.0338,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "program_extraction": 1,
+    "quiz_generation": 1,
+    "verificar_pregunta": 10
+   }
+  },
+  "laura": {
+   "llamadas": 24,
+   "usdReal": 0.0509,
+   "filasPending": 2,
+   "usdEstimado": 0.04,
+   "usdTotalConservador": 0.0909,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "quiz_generation": 2,
+    "verificar_pregunta": 22
+   }
+  },
+  "martin": {
+   "llamadas": 5,
+   "usdReal": 0.0019,
+   "filasPending": 1,
+   "usdEstimado": 0.03,
+   "usdTotalConservador": 0.0319,
+   "modelos": [
+    "claude-haiku-5-5"
+   ],
+   "endpoints": {
+    "program_extraction": 3,
+    "quiz_generation": 2
+   }
+  },
+  "monica": {
+   "llamadas": 68,
+   "usdReal": 0.1737,
+   "filasPending": 5,
+   "usdEstimado": 0.1,
+   "usdTotalConservador": 0.2737,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "quiz_generation": 6,
+    "verificar_pregunta": 62
+   }
+  },
+  "otro:stg-admin-qa": {
+   "llamadas": 3,
+   "usdReal": 0.0018,
+   "filasPending": 0,
+   "usdEstimado": 0.0,
+   "usdTotalConservador": 0.0018,
+   "modelos": [
+    "claude-haiku-5-5"
+   ],
+   "endpoints": {
+    "program_upload": 3
+   }
+  },
+  "sofi": {
+   "llamadas": 58,
+   "usdReal": 0.1394,
+   "filasPending": 0,
+   "usdEstimado": 0.0,
+   "usdTotalConservador": 0.1394,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "autodidacta": 8,
+    "verificar_pregunta": 42,
+    "grading": 8
+   }
+  },
+  "valen": {
+   "llamadas": 8,
+   "usdReal": 0.0039,
+   "filasPending": 2,
+   "usdEstimado": 0.02,
+   "usdTotalConservador": 0.0239,
+   "modelos": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+   ],
+   "endpoints": {
+    "hint": 6,
+    "verificar_pregunta": 1,
+    "grading": 1
+   }
+  }
+ },
+ "totalReal": 1.0879,
+ "totalEstimado": 0.2,
+ "totalConservador": 1.2879
+}

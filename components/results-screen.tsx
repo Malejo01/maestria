@@ -3,7 +3,7 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -313,18 +313,29 @@ export function ResultsScreen() {
   // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
   // hijo corre antes que éste y la ref todavía sería null).
   const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
-  useEffect(() => {
+  // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
+  const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
-    if (!ad || autodidactaGuardadoRef.current || answers.length === 0) return
+    if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
+    setFalloAutodidacta(false)
     autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null }),
       keepalive: true,
-    }).catch(() => {})
+    })
+      .then((res) => {
+        if (!res.ok) setFalloAutodidacta(true)
+      })
+      .catch(() => setFalloAutodidacta(true))
     setAutodidactaGuardado(autodidactaGuardadoRef.current)
   }, [config?.autodidacta, answers, results.graded, results.score])
+  useEffect(() => {
+    if (!config?.autodidacta || autodidactaGuardadoRef.current || answers.length === 0) return
+    guardarAutodidacta()
+  }, [config?.autodidacta, answers.length, guardarAutodidacta])
 
   const handleRetry = useCallback(async (mode: 'teorico' | 'practico' | 'mixto') => {
     if (!config) return
@@ -473,6 +484,14 @@ export function ResultsScreen() {
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} />
+        {falloAutodidacta && (
+          <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
+            <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
+            <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+              {GUARDADO_DEL_RESULTADO.reintentar}
+            </button>
+          </div>
+        )}
 
         {/* Score Card */}
         <Card className={cn(

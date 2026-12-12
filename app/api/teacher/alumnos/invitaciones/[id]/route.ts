@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase } from '@/lib/id-valido'
+import { esIdDeLaBase, idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitacion } from '@/lib/alumnos-docente-server'
@@ -9,10 +9,7 @@ import { FICHA_PREPARACION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
-function idDe(valor: string): number | null {
-  const id = Number(valor)
-  return esIdDeLaBase(id) ? id : null
-}
+const idDe = idDeLaBaseDeRuta
 
 /**
  * GET /api/teacher/alumnos/invitaciones/[id] — AE4: qué prepara y para cuándo

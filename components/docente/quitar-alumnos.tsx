@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { ultimaActividad } from '@/lib/alumnos-docente'
 import { etiquetaPorId, type MateriaConNivel } from '@/lib/etiqueta-materia'
 import { useState } from 'react'
@@ -177,7 +178,7 @@ export function ListaQuitados({
                   <span className="nota block truncate text-texto-suave">
                     {q.materias.map((m) => etiquetaPorId(m, materias)).join(' · ')}
                     {' · '}
-                    {V.quitadoEl(new Date(q.quitadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }))}
+                    {V.quitadoEl(fechaCortaAR(q.quitadoEl))}
                   </span>
                   {aviso?.userId === q.userId && (
                     <span className="nota mt-1 block text-flojo" role="alert">

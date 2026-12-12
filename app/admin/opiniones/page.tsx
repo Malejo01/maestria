@@ -7,18 +7,22 @@ import { MINIMO_PARA_PROMEDIO, nombreVisible, resumirOpiniones, type FilaDeOpini
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { OPINIONES_ADMIN as T } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * BR4 · /admin/opiniones: el promedio por pregunta y por materia, los comentarios con fecha y materia
  * (el nombre solo si el alumno aceptó compartir: BR3 reemplaza `NUNCA_EL_NOMBRE`) y el CSV. Solo ADMIN_EMAILS.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.opiniones) }
+
 export const dynamic = 'force-dynamic'
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 /** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
 const promedioDe = (promedio: number | null, n: number) =>
   n === 0 ? T.sinDato : n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n)
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaCompletaAR
 
 export default async function OpinionesAdminPage() {
   const admin = await getAdminViewer()

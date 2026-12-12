@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BadgeCheck, Download } from 'lucide-react'
-import { formatearNumero } from '@/lib/numeros'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
@@ -19,7 +18,7 @@ import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { EnVivo } from './en-vivo'
-import { descargarCsv } from './planilla-del-grupo'
+import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
@@ -57,8 +56,6 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
     alumno,
   }))
 }
-
-const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
 /**
  * M4: la planilla de UNA tarea —quién la hizo, cuántas veces, con qué nota—,

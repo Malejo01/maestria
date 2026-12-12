@@ -85,7 +85,7 @@ export function bloquesDeNivel(nivel: NivelPlan): number | null {
 
 type Entorno = Record<string, string | undefined>
 
-function montoDe(env: Entorno, clave: string): number | null {
+export function montoDe(env: Entorno, clave: string): number | null {
   const crudo = env[clave]?.trim()
   if (!crudo) return null
   const monto = Number(crudo)

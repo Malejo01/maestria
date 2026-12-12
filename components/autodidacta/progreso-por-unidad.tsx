@@ -71,6 +71,7 @@ export function ProgresoPorUnidad({
         </h2>
         <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
       </div>
+      {grupos.length === 0 && <p className="cuerpo-s text-texto-suave">{P.sinUnidades}</p>}
       {grupos.map((u) => (
         <details key={u.id} className="group rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">

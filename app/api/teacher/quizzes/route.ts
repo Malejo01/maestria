@@ -1,5 +1,6 @@
 ﻿import { leerDocente } from '@/lib/docente-de-quizzes'
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
     const modeFilter = searchParams.get('mode')
     const createdAfter = searchParams.get('createdAfter')
 
-    if (hasProgramFilter && (!Number.isFinite(programId) || programId <= 0)) {
+    if (hasProgramFilter && !esIdDeLaBase(programId)) {
       return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR, anioEnAR } from '@/lib/fecha-ar'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -13,13 +14,13 @@ import type { StudentAssignment } from '@/lib/types'
 /** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». LS47b: con el año («29/11/2025») si es de otro año que el actual. */
 function formatDay(value: string): string {
   const fecha = new Date(value)
-  const otroAnio = fecha.getFullYear() !== new Date().getFullYear()
-  return fecha.toLocaleDateString('es-AR', otroAnio ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' })
+  const otroAnio = anioEnAR(fecha) !== anioEnAR(new Date())
+  return fecha.toLocaleDateString('es-AR', { ...(otroAnio ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' }), timeZone: ZONA_AR })
 }
 
 function formatDate(value: string | null): string {
   if (!value) return ''
-  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA_AR })
 }
 
 /**

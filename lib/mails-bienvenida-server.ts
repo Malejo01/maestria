@@ -3,7 +3,7 @@ import { esDocenteDePrueba } from '@/lib/aviso-semanal'
 import { leerArranque } from '@/lib/arranque-docente-server'
 import { diaArgentino } from '@/lib/avisos-guardados-server'
 import { armarMensaje, linkDeWhatsApp, aQuienSaludar } from '@/lib/compartir-tarea'
-import { enviarMailAlDocente, produccionRealAhora, type ResultadoDeEnvio } from '@/lib/email/enviar-server'
+import { enviarMailAlDocente, produccionRealAhora } from '@/lib/email/enviar-server'
 import { armarMail } from '@/lib/email/plantillas'
 import { DESTINATARIO_DE_PRUEBA } from '@/lib/ingreso-email'
 import {
@@ -19,7 +19,7 @@ import { clavePractico } from '@/lib/mail-practico'
 import { juntarPendientesDelDia } from '@/lib/mail-practico-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { urlDelSitio } from '@/lib/sitio'
-import { correrMailsDeSeguimiento } from '@/lib/mails-seguimiento-server'
+import { correrMailsDeSeguimiento, sumar } from '@/lib/mails-seguimiento-server'
 
 /**
  * Tanda AI · AI2 — La bienvenida en 3 mails, del lado del servidor.
@@ -61,12 +61,6 @@ export async function enviarBienvenida1(userId: string): Promise<void> {
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/mails-bienvenida-server', operation: 'enviarBienvenida1' })
   }
-}
-
-function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
-  if (resultado.estado === 'enviado') r.enviados++
-  else if (resultado.estado === 'error') r.errores++
-  else r.omitidos++
 }
 
 export interface ResumenDeLaCorrida {
