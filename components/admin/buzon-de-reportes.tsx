@@ -101,7 +101,7 @@ export function BuzonDeReportes() {
               setReportes(null)
             }}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               filtro === f
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
