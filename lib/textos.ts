@@ -5971,7 +5971,9 @@ export const TITULOS = {
   /** Ficha de un alumno sin nombre disponible. */
   ficha: 'Alumno',
   grupo: 'Grupo',
-  invitacion: 'Invitación',
+  /** LS469 · La ficha de un alumno que el docente agregó y todavía no entró. */
+  invitacion: 'Alumno invitado',
+  unirseAUnaInstitucion: 'Unirte a una institución',
   progreso: 'Mi progreso',
   progresoPorTema: 'Mi progreso por tema',
   practicar: 'Practicar',
@@ -5983,7 +5985,11 @@ export const TITULOS = {
   diagnostico: 'Diagnóstico',
   cargarDiagnostico: 'Cargar un diagnóstico',
   revisarTarea: 'Revisar una tarea',
-  imprimir: 'Imprimir',
+  /** LS469 · Una por hoja: el título de la pestaña es también el nombre con que el navegador guarda el PDF. */
+  imprimirExamen: 'Imprimir el examen',
+  imprimirTarea: 'Imprimir la tarea',
+  imprimirDiagnostico: 'Imprimir el diagnóstico',
+  imprimirInforme: 'Imprimir el informe del grupo',
   consejos: 'Consejos',
   reporte: 'Tu reporte',
   autodidacta: 'Me preparo solo para un examen',
