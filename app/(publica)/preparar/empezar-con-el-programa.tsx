@@ -96,7 +96,8 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
       setError(errorParaMostrar(r, T.noSePudo) ?? '')
       return
     }
-    router.push(`/autodidacta/${r.data.id}`)
+    // LS377 · `replace`: con «atrás» no se vuelve al formulario que ya creó la materia (otra más).
+    router.replace(`/autodidacta/${r.data.id}`)
   }
 
   return (

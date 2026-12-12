@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CREAR_GRUPO } from '@/lib/textos'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
 import { CREAR_GRUPO as T } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 afterEach(cleanup)
 
 const materias = [{ id: 1, subjectName: 'Matemática' }] as unknown as TeacherProgram[]
@@ -48,6 +50,23 @@ describe('CrearGrupo · AG, la materia viene elegida', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
     expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('button', { name: /Física/ }).getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
+describe('CrearGrupo · LS377 · volver atrás después de crear', () => {
+  it('al crear va al grupo y deja el diálogo cerrado, vacío y sin «creando»: «atrás» no devuelve un formulario listo para crear otro igual', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classroom: { id: 8 } }), { status: 200 })))
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '4.º A' } })
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Se vuelve a abrir (como si «atrás» devolviera la pantalla): el nombre no quedó y el botón no quedó trabado.
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('')
+    expect((screen.getByRole('button', { name: CREAR_GRUPO.crear }) as HTMLButtonElement).disabled).toBe(false)
+    vi.unstubAllGlobals()
   })
 })
 

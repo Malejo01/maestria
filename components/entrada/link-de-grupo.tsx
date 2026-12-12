@@ -135,7 +135,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         return
       }
 
-      router.push('/aulas')
+      // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
+      router.replace('/aulas')
     } catch {
       setError(GRUPO.noPudimosSumarte)
     } finally {
