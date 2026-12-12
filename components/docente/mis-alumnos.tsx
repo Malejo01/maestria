@@ -118,9 +118,15 @@ export function MisAlumnos({
   const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
   const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
 
+  // LS359: un doble clic en «Sí, quitarlo» no manda dos DELETE (el segundo daría 404 y un aviso falso).
+  const [quitando, setQuitando] = useState(false)
+
   async function quitar(invitacionId: number) {
+    if (quitando) return
+    setQuitando(true)
     setFallaAlQuitar(false)
     const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    setQuitando(false)
     if (!respuesta?.ok) return setFallaAlQuitar(true)
     setInvitacionAQuitar(null)
     void releerTrasCambio()
@@ -365,7 +371,7 @@ export function MisAlumnos({
             <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
               {CONFIRMAR.quitarInvitacion.no}
             </Boton>
-            <Boton onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+            <Boton disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
           </div>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CompartirInforme } from './compartir-informe'
 import { CONFIRMAR, INFORME_FAMILIA } from '@/lib/textos'
@@ -69,6 +69,17 @@ describe('CompartirInforme · revocar (AG5)', () => {
     await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.revocar }))
     await usuario.click(screen.getByRole('button', { name: CONFIRMAR.revocarInforme.si }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(CONFIRMAR.revocarInforme.fallo))
+    expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('LS359 · un doble clic en «Sí, dejar de compartir» manda un solo DELETE', async () => {
+    const f = simular({ ok: true })
+    const usuario = await abrir()
+    await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.revocar }))
+    const si = screen.getByRole('button', { name: CONFIRMAR.revocarInforme.si })
+    fireEvent.click(si)
+    fireEvent.click(si)
+    await waitFor(() => expect(screen.queryByText(CONFIRMAR.revocarInforme.pregunta)).toBeNull())
     expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(1)
   })
 })

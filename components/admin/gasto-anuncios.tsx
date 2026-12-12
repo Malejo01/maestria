@@ -111,6 +111,8 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
 
   async function quitar(g: GastoListado) {
+    // LS371: un segundo clic en «Sí, quitar» no manda otro DELETE.
+    if (quitando !== null) return
     const clave = `${g.semana}|${g.canal}|${g.campana}`
     setConfirmando(null)
     setQuitando(clave)
