@@ -4,6 +4,7 @@ import { listarCodigos } from '@/lib/codigos-descuento-server'
 import { CrearCodigo, DesactivarCodigo } from '@/components/admin/codigos'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.codigos) }
 
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
  * la página chequea por su cuenta antes de leer (LS275), como el resto de /admin.
  */
 const fecha = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : null
+  iso ? fechaCompletaAR(iso) : null
 
 export default async function CodigosAdminPage() {
   if (!(await getAdminViewer())) notFound()

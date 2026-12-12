@@ -8,6 +8,7 @@
  *   «Diagnóstico integral · Lengua · 19/11 · 7 preguntas»
  */
 import { ETIQUETA_DE_TAREA as T } from '@/lib/textos'
+import { fechaCortaAR, horaAR } from '@/lib/fecha-ar'
 
 export interface TareaParaEtiquetar {
   titulo: string
@@ -51,8 +52,8 @@ function fechaDe(creada: TareaParaEtiquetar['creada']): Date | null {
 /** Las etiquetas de la lista, en el mismo orden. */
 export function etiquetasDeTareas(tareas: TareaParaEtiquetar[], opciones: OpcionesDeEtiqueta = {}): string[] {
   const zona = opciones.zona ?? ZONA_POR_DEFECTO
-  const dia = (f: Date) => f.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: zona })
-  const hora = (f: Date) => f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona })
+  const dia = (f: Date) => fechaCortaAR(f, zona)
+  const hora = (f: Date) => horaAR(f, zona)
 
   const grupos = new Map<string, number[]>()
   tareas.forEach((t, i) => grupos.set(clave(t.titulo), [...(grupos.get(clave(t.titulo)) ?? []), i]))

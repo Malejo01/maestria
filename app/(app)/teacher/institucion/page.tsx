@@ -9,6 +9,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
 import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
+import { fechaLargaAR } from '@/lib/fecha-ar'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.enCuenta.titulo }
@@ -26,7 +27,7 @@ export default async function InstitucionPage() {
   if (!viewer) notFound()
   const vista = await vistaDeCoordinacion(viewer.id)
   if (!vista) notFound()
-  const fecha = (d: Date) => d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+  const fecha = (d: Date) => fechaLargaAR(d)
   const pendientes = (await invitacionesPendientes(viewer.id)) ?? []
   const docentes = (await docentesDeLaInstitucion(viewer.id)) ?? []
 

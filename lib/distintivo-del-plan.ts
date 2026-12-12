@@ -1,5 +1,6 @@
 import { DIAS_DE_AVISO, bloquesDeNivel, type ResumenDelPlan } from './planes'
 import { DISTINTIVO_DEL_PLAN as T } from './textos'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda T · B2 — El estado del plan en el avatar (puro).
@@ -34,7 +35,7 @@ export interface EstadoEnElAvatar {
 }
 
 const fecha = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }) : null
+  iso ? fechaCortaAR(iso) : null
 
 const PRECIOS = '/precios'
 

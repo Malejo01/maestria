@@ -17,6 +17,7 @@ import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-li
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -129,7 +130,7 @@ export default function AutodidactaPage() {
                           {T.temas(m.temas)}
                           {m.fechaExamen
                             ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
-                              ? ` · ${T.examenFue(new Date(`${m.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))}`
+                              ? ` · ${T.examenFue(fechaCompletaDeDiaAR(m.fechaExamen))}`
                               : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
                             : ''}
                         </span>

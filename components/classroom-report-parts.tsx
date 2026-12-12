@@ -1,6 +1,6 @@
 'use client'
 
-import { ZONA_AR } from '@/lib/fecha-ar'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { notaConEscala, notaSola } from '@/lib/nota'
 import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
@@ -11,7 +11,7 @@ import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
-  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA_AR })
+  return fechaYHoraNumAR(value)
 }
 
 /** La nota con su escala; `conEscala = false` para celdas de tabla cuyo encabezado ya dice «(de 10)». */

@@ -2,10 +2,11 @@
 
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { PLAN } from '@/lib/textos'
+import { fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })
+const fechaCorta = (iso: string) => fechaCortaConCeroAR(iso)
 
 /**
  * El texto del contador, o null si no corresponde mostrar nada.
