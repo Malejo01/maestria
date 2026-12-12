@@ -89,7 +89,7 @@ export function SeccionPlanOficial({
                   onElegirMateria(materia)
                 }}
               >
-                <span title={materia} className="min-w-0 truncate">{materia}</span>
+                <span title={materia} className="min-w-0 line-clamp-2 break-words">{materia}</span>
               </Opcion>
             ))}
           </div>
