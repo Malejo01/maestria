@@ -73,9 +73,9 @@ export function DetalleDelIntento({
             >
               <div className="flex items-start gap-2">
                 {respuesta.is_correct ? (
-                  <CheckCircle aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
+                  <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                 ) : (
-                  <XCircle aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                  <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <p className="cuerpo-s font-semibold text-texto">
