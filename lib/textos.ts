@@ -5798,7 +5798,6 @@ export const EMBUDO_HITOS = {
       noEstaba: 'Ese gasto ya no estaba cargado.',
       confirmar: 'Sí, quitar',
       cancelar: 'Cancelar',
-      confirmarEtiqueta: (semana: string, canal: string) => `Sí, quitar: el gasto de ${canal}, semana del ${semana}`,
       /** LS444 · Diálogo de confirmación: dice qué gasto se quita. */
       confirmarDialogo: {
         titulo: (canal: string, semana: string) => `¿Quitar el gasto de ${canal}, semana del ${semana}?`,

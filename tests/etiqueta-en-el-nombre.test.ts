@@ -80,7 +80,6 @@ const RAIZ = join(__dirname, '..')
 const EXCEPCIONES: Record<string, string> = {
   'components/docente/acciones-de-cuestionario.tsx:94': 'Lo visible (`contenido`) es un ícono o un spinner, sin texto: el nombre es todo el nombre.',
   'components/docente/acciones-de-cuestionario.tsx:99': 'Igual: botón de sólo ícono (`contenido` es un ícono o un spinner).',
-  'components/docente/boton-whatsapp.tsx:63': 'El nombre es `${nombre} (WhatsApp)` con `nombre = para ? de(etiqueta, para) : etiqueta`: siempre contiene la `etiqueta` visible.',
   'components/docente/origen-del-tema.tsx:36': 'El chip visible (`children`) se dibuja con la misma palabra que `estado` (ficha-alumno y temas-del-grupo pasan `CHIP_TEMA[estado]`), que abre el nombre.',
   'components/quiz-answer-inputs/gaps-input.tsx:100': 'Lo visible es la palabra puesta en el hueco (`question.choices[puesta]`) y el nombre la incluye con la misma expresión (escrita con otra forma).',
   'components/quiz-answer-inputs/multiple-choice-input.tsx:111': 'Lo visible es la letra de la opción o un ícono de «correcta» (`badgeContent`); el nombre incluye la letra.',
