@@ -95,6 +95,10 @@ beforeEach(() => {
       if (p) p.estado = String(v[0])
       return []
     }
+    if (q.includes('SELECT mp_payment_id FROM pagos')) {
+      const p = pagos.find((x) => x.id === v[0] && x.estado === 'aprobado')
+      return p ? [{ mp_payment_id: p.mp_payment_id }] : []
+    }
     if (q.includes('SELECT plan_vence_el')) return [{ plan_vence_el: null, plan_notas: planNotas }]
     return []
   })
@@ -450,5 +454,69 @@ describe('LS274 · si falla la acreditación DESPUÉS de cobrar, el pago no qued
   it('LS274b · al aprobar (también tras un reintento) se le saca `revisar` al detalle', async () => {
     await POST(pedido('9001'))
     expect(consultaDeAprobar).toContain("- 'revisar'")
+  })
+})
+
+describe('LS369 · avisos fuera de orden y pagos ajenos', () => {
+  const avisos = (operation: string) => captureRouteFailure.mock.calls.filter((c) => (c[1] as { operation?: string })?.operation === operation)
+
+  it('«refunded» o «charged_back» DESPUÉS de acreditar: el plan sigue (decisión pendiente) pero queda un aviso en Sentry', async () => {
+    await POST(pedido('9001'))
+    for (const status of ['refunded', 'charged_back']) {
+      respuestaDeMercadoPago.status = status
+      await POST(pedido('9001'))
+    }
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditaciones().plan).toBe(1)
+    expect(avisos('reembolsoDeUnPagoAcreditado')).toHaveLength(2)
+  })
+
+  it('«refunded» de un pago que nunca se acreditó: no avisa (no hay nada que devolver)', async () => {
+    respuestaDeMercadoPago.status = 'refunded'
+    await POST(pedido('9001'))
+    expect(avisos('reembolsoDeUnPagoAcreditado')).toHaveLength(0)
+  })
+
+  it('«approved» después de «refunded»: manda lo que dice Mercado Pago ahora (la consulta), y acredita una sola vez', async () => {
+    respuestaDeMercadoPago.status = 'refunded'
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('cancelado')
+    expect(acreditaciones()).toEqual(NADA)
+    respuestaDeMercadoPago.status = 'approved'
+    await POST(pedido('9001'))
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditaciones().plan).toBe(1)
+  })
+
+  it('otro pago de Mercado Pago aprobado contra la misma fila ya acreditada: no acredita de nuevo y avisa que cobró dos veces', async () => {
+    await POST(pedido('9001'))
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, id: 9002 }
+    const res = await POST(pedido('9002'))
+    expect(await res.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditaciones().plan).toBe(1)
+    expect(avisos('pagoDuplicado')).toHaveLength(1)
+  })
+
+  it('el aviso repetido del MISMO pago no se toma por un cobro doble', async () => {
+    for (let i = 0; i < 3; i++) await POST(pedido('9001'))
+    expect(avisos('pagoDuplicado')).toHaveLength(0)
+  })
+
+  it.each(['4.1e1', '0x29', ' 41 ', '-41', '41.0', '99999999999', '0', ''])('external_reference «%s» no es un id nuestro: no escribe nada', async (ref) => {
+    respuestaDeMercadoPago.external_reference = ref
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'desconocido' })
+    expect(escrituras).toEqual([])
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('un pago aprobado cuya referencia es de otra fila acredita a esa fila (no a la que figura en el aviso), y solo si el monto coincide', async () => {
+    pagos.push({ ...pagos[0], id: 42, user_id: 'otra-persona', monto: 20000, codigo_id: null, detalle: { dias: 30 } })
+    respuestaDeMercadoPago.external_reference = '42' // el pago de 10000 apunta a la fila de 20000
+    await POST(pedido('9001'))
+    expect(acreditaciones()).toEqual(NADA)
+    expect(pagos.find((x) => x.id === 42)?.estado).toBe('pendiente')
+    expect(pagos.find((x) => x.id === 41)?.estado).toBe('pendiente')
   })
 })
