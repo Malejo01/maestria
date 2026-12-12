@@ -2014,6 +2014,11 @@ export const PAGINA_DEL_GRUPO = {
       /** LS13 · Se llegó con `?tarea=` desde «Ver en vivo»: se busca al alumno que está rindiendo. */
       buscandoAlumno: 'Buscando al alumno que está rindiendo…',
       noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
+      /** LS481 · Lo que se anuncia (una vez, polite) cuando el refresco trae algo nuevo: quién empezó o terminó. Nunca «actualizado hace N s». */
+      anuncio: {
+        empezo: (nombres: readonly string[]) => (nombres.length === 1 ? `${nombres[0]} empezó.` : `${nombres.length} alumnos empezaron.`),
+        termino: (nombres: readonly string[]) => (nombres.length === 1 ? `${nombres[0]} terminó.` : `${nombres.length} alumnos terminaron.`),
+      },
       nadie: 'Ahora no hay nadie rindiendo. Cuando alguien empiece, lo vas a ver acá sin recargar.',
       /** AO7 · Su último latido es viejo: ya no cuenta como rindiendo. */
       dejoDeResponder: (min: number) => `Dejó de responder hace ${min} min`,
@@ -2177,6 +2182,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 export const MIS_TAREAS_ALUMNO = {
   titulo: 'Mis tareas',
   cargando: 'Buscando tus tareas…',
+  /** LS481 · Lo que se anuncia (una vez, sin robar el foco) cuando llegan tareas mientras la pantalla está abierta. */
+  tareasNuevas: (n: number) => (n === 1 ? 'Te llegó una tarea nueva.' : `Te llegaron ${n} tareas nuevas.`),
   queCargamos: 'tus tareas',
   sinGrupo: {
     titulo: 'Todavía no estás en ningún grupo',
