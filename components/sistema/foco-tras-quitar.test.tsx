@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FocoTrasQuitar } from './foco-tras-quitar'
@@ -110,5 +110,76 @@ describe('LS468 · el foco después de quitar el control tocado', () => {
     })
     await esperar(80)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quitar 2' }))
+  })
+})
+
+describe('LS468b · solo actúa si el control quitado tenía el foco', () => {
+  let sacar: () => void = () => {}
+  function Filas() {
+    const [items, setItems] = useState([0, 1, 2])
+    useEffect(() => {
+      sacar = () => setItems((l) => l.slice(1))
+    }, [])
+    return (
+      <main id="contenido">
+        <FocoTrasQuitar />
+        <button type="button" onClick={() => setItems((l) => l.slice(1))}>
+          Sacar primera
+        </button>
+        <ul>
+          {items.map((n) => (
+            <li key={n}>
+              <button type="button">Ver {n}</button>
+            </li>
+          ))}
+        </ul>
+      </main>
+    )
+  }
+
+  it('«Ver» tocado, clic en un lugar vacío y la fila se va por otro lado: el foco no se mueve', async () => {
+    render(<Filas />)
+    const ver = screen.getByRole('button', { name: 'Ver 0' })
+    ver.focus()
+    fireEvent.click(ver)
+    fireEvent.mouseDown(document.querySelector('ul') as HTMLElement)
+    ;(document.activeElement as HTMLElement).blur()
+    await act(async () => sacar())
+    await esperar(120)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('un ítem de un popup (Radix, role option) no se recuerda: al irse no mueve el foco', async () => {
+    document.body.innerHTML = '<main id="contenido"><div data-radix-popper-content-wrapper><div role="listbox"><div role="option" tabindex="0" id="op">Uno</div></div></div></main>'
+    render(<FocoTrasQuitar />)
+    const op = document.getElementById('op') as HTMLElement
+    op.focus()
+    op.parentElement!.parentElement!.remove()
+    await esperar(120)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('remonte por key: no mueve el foco a un hermano', async () => {
+    function Remonta() {
+      const [k, setK] = useState(0)
+      return (
+        <main id="contenido">
+          <FocoTrasQuitar />
+          <ul>
+            <li key={k}>
+              <button type="button" onClick={() => setK((x) => x + 1)}>
+                Pregunta
+              </button>
+            </li>
+            <li>
+              <button type="button">Hermano</button>
+            </li>
+          </ul>
+        </main>
+      )
+    }
+    render(<Remonta />)
+    await clic('Pregunta')
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Hermano' }))
   })
 })

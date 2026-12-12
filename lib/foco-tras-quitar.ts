@@ -17,7 +17,9 @@ export const ENFOCABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[role="button"]:not([aria-disabled="true"])'
 
 /** Capas que se llevan el foco por su cuenta (Radix las maneja): lo que se toca adentro no cuenta como «el control que se tocó». */
-const CAPAS = '[role="dialog"],[role="alertdialog"],[role="menu"],[data-radix-popper-content-wrapper]'
+const CAPAS = '[role="dialog"],[role="alertdialog"],[role="menu"],[aria-modal="true"],[data-radix-popper-content-wrapper]'
+/** Popups que Radix dibuja aparte (Select, combobox, tooltip, listbox): sus ítems no son «el control que se tocó». */
+const POPUPS = '[data-radix-popper-content-wrapper],[data-radix-portal],[role="listbox"],[role="option"],[role="tooltip"],[role="combobox"]'
 
 export const estaEnUnaCapa = (el: Element): boolean => el.closest(CAPAS) !== null
 
@@ -87,14 +89,36 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
   let ultimo: { el: HTMLElement; ruta: string } | null = null
   let pendiente: { salida: Salida; desde: number } | null = null
   const temporizadores = new Set<number>()
+  const cancelarTemporizadores = () => {
+    for (const id of temporizadores) win.clearTimeout(id)
+    temporizadores.clear()
+  }
 
   const recordar = (el: EventTarget | null) => {
-    if (!(el instanceof HTMLElement) || el === doc.body || estaEnUnaCapa(el)) return
+    if (!(el instanceof HTMLElement) || el === doc.body || estaEnUnaCapa(el) || el.closest(POPUPS)) return
     ultimo = { el, ruta: ruta() }
   }
   const alEnfocar = (e: FocusEvent) => recordar(e.target)
   // Safari y Firefox en Mac no enfocan un botón al tocarlo: el clic también cuenta.
   const alTocar = (e: MouseEvent) => recordar(e.target instanceof Element ? e.target.closest(TOCABLE) : null)
+  // Un toque fuera de todo control (y fuera de las capas) suelta el foco: el control recordado ya no lo tenía.
+  const alPresionar = (e: Event) => {
+    const t = e.target
+    if (!(t instanceof Element) || estaEnUnaCapa(t) || t.closest(POPUPS) || t.closest(TOCABLE)) return
+    ultimo = null
+    pendiente = null
+    cancelarTemporizadores()
+  }
+  // El foco se fue a ninguna parte (body) sin que el control saliera del DOM: ya no lo tenía.
+  const alSoltar = (e: FocusEvent) => {
+    if (e.relatedTarget || !ultimo || e.target !== ultimo.el) return
+    const el = ultimo.el
+    const id = win.setTimeout(() => {
+      temporizadores.delete(id)
+      if (ultimo?.el === el && el.isConnected && doc.activeElement !== el) ultimo = null
+    }, 0)
+    temporizadores.add(id)
+  }
 
   const intentar = () => {
     if (!pendiente) return
@@ -109,16 +133,30 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
   }
 
   const alCambiar = (registros: MutationRecord[]) => {
+    if (!ultimo) return
     for (const r of registros) {
       for (const nodo of r.removedNodes) {
         if (!(nodo instanceof Element) || !ultimo || !nodo.contains(ultimo.el)) continue
+        // Recreado no es quitado: si en el mismo lote entró otro elemento igual en el mismo lugar (cambio de key, Suspense), es un remonte.
+        const recreado = registros.some((o) => o.target === r.target && [...o.addedNodes].some((n) => n instanceof Element && n.tagName === nodo.tagName))
+        if (recreado) {
+          ultimo = null
+          continue
+        }
         if (ultimo.ruta !== ruta()) {
           ultimo = null
           continue
         }
         pendiente = { salida: { quitado: nodo, padre: r.target instanceof Element ? r.target : null, siguiente: r.nextSibling, anterior: r.previousSibling }, desde: Date.now() }
         const actual = pendiente
-        for (const ms of REINTENTOS_MS) {
+        cancelarTemporizadores()
+        // Primero un cuadro de animación: si la pantalla maneja su propio foco (el cuestionario), lo hace antes y acá no se toca.
+        const cuadro = win.setTimeout(() => {
+          temporizadores.delete(cuadro)
+          if (pendiente === actual) intentar()
+        }, 20)
+        temporizadores.add(cuadro)
+        for (const ms of REINTENTOS_MS.slice(1)) {
           const id = win.setTimeout(() => {
             temporizadores.delete(id)
             if (pendiente === actual && Date.now() - actual.desde <= ESPERA_MAXIMA_MS) intentar()
@@ -127,19 +165,24 @@ export function conectarFocoTrasQuitar(doc: Document = document): () => void {
         }
       }
     }
-    // Un diálogo que se desmonta también es un cambio del DOM: es el momento en que el foco queda perdido.
-    if (pendiente) intentar()
+    // Un diálogo que se desmonta también es un cambio del DOM: si ya había una mudanza pendiente, se reintenta ya.
+    if (pendiente && Date.now() - pendiente.desde > 20) intentar()
   }
 
   const observador = new win.MutationObserver(alCambiar)
   observador.observe(doc.body, { childList: true, subtree: true })
   doc.addEventListener('focusin', alEnfocar, true)
   doc.addEventListener('click', alTocar, true)
+  doc.addEventListener('pointerdown', alPresionar, true)
+  doc.addEventListener('mousedown', alPresionar, true)
+  doc.addEventListener('focusout', alSoltar, true)
   return () => {
     observador.disconnect()
     doc.removeEventListener('focusin', alEnfocar, true)
     doc.removeEventListener('click', alTocar, true)
-    for (const id of temporizadores) win.clearTimeout(id)
-    temporizadores.clear()
+    doc.removeEventListener('pointerdown', alPresionar, true)
+    doc.removeEventListener('mousedown', alPresionar, true)
+    doc.removeEventListener('focusout', alSoltar, true)
+    cancelarTemporizadores()
   }
 }
