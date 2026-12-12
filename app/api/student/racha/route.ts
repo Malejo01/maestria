@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({ racha: (await leerRacha(viewer.id))?.racha ?? null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/racha', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer la racha' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer la racha. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
@@ -35,6 +35,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ racha: await migrarRachaDelNavegador(viewer.id, cuerpo?.delNavegador) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/racha', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar la racha' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar la racha. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

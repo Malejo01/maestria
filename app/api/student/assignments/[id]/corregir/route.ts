@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const assignmentId = Number(id)
   if (!esIdDeLaBase(assignmentId)) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
   }
 
   const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown } | null
@@ -89,7 +89,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fueLaPrimera && corregida.feedback ? { feedback: corregida.feedback } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]/corregir', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo corregir la respuesta' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos corregir la respuesta. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

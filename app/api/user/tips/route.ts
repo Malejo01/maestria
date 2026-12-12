@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       !textoDentroDelLargo(misconceptionType, LARGOS_DEL_PEDIDO.tema) ||
       !textoDentroDelLargo(tip, LARGOS_DEL_PEDIDO.contexto) || typeof tip !== 'string'
     ) {
-      return NextResponse.json({ error: 'Campos inválidos' }, { status: 400 })
+      return NextResponse.json({ error: 'No pudimos entender eso. Revisá lo que cargaste y probá de nuevo.' }, { status: 400 })
     }
 
     if (!userId) {

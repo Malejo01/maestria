@@ -19,8 +19,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
   const datos = esquema.safeParse(await req.json().catch(() => null))
-  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
-  if (datos.data.porTema.some((t) => t.correctas > t.total)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
+  if (datos.data.porTema.some((t) => t.correctas > t.total)) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   try {
     const ok = await guardarResultado(viewer.id, id, datos.data.tipo, datos.data.porTema, datos.data.nota)
     if (!ok) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })

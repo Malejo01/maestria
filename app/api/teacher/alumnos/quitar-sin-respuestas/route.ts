@@ -18,10 +18,10 @@ const cuerpoSchema = z.object({ userIds: z.array(idDeTextoSchema).min(1).max(500
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const datos = cuerpoSchema.safeParse(await req.json().catch(() => null))
-  if (!datos.success) return NextResponse.json({ error: 'Lista inválida' }, { status: 400 })
+  if (!datos.success) return NextResponse.json({ error: 'No pudimos entender eso. Revisá lo que cargaste y probá de nuevo.' }, { status: 400 })
 
   try {
     const aQuitar = await filtrarSinRespuestas(teacher.id, [...new Set(datos.data.userIds)])

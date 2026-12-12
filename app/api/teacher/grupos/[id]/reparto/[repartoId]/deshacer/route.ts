@@ -16,10 +16,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
-  if (!esIdDeLaBase(reparto)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto)) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     const guardado = await leerReparto(teacher.id, reparto)
@@ -30,7 +30,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/deshacer', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo deshacer el reparto' },
+      { error: 'No pudimos deshacer el reparto. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

@@ -22,9 +22,9 @@ function idDe(raw: string): number | null {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const classroomId = idDe((await params).id)
-  if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
+  if (!classroomId) return NextResponse.json({ error: 'No reconocemos ese grupo. Elegí otro y probá de nuevo.' }, { status: 400 })
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
@@ -42,9 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 /** PATCH { temas: string[] | null } — fija los temas abiertos de un grupo propio (null = todo el temario). */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const classroomId = idDe((await params).id)
-  if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
+  if (!classroomId) return NextResponse.json({ error: 'No reconocemos ese grupo. Elegí otro y probá de nuevo.' }, { status: 400 })
 
   // LS365: `leerCuerpoJson` también descarta un texto o un número suelto (`'temas' in 123` lanzaba y daba 500).
   const cuerpo = (await leerCuerpoJson(req)) as { temas?: unknown } | null

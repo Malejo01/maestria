@@ -598,7 +598,7 @@ export async function POST(req: Request) {
             // Si la base falla, el aviso de error al cliente igual tiene que salir.
             await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
-            else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
+            else avisar({ etapa: 'error', error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.', status: 500 })
           } finally {
             pararLatido()
             cerrado = true
@@ -630,7 +630,7 @@ export async function POST(req: Request) {
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo procesar el archivo',
+        error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

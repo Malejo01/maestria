@@ -19,18 +19,18 @@ export const dynamic = 'force-dynamic'
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const docente = await getTeacherViewer()
-  if (!docente) return NextResponse.json({ error: 'Sólo docentes' }, { status: 403 })
+  if (!docente) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { id } = await params
   const programId = Number(id)
-  if (!Number.isInteger(programId) || programId <= 0) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!Number.isInteger(programId) || programId <= 0) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
 
   const body = (await req.json().catch(() => null)) as { area?: unknown; unidadId?: unknown; caracter?: unknown } | null
   const cambiaArea = body?.area !== undefined
   const cambiaUnidad = typeof body?.unidadId === 'string'
-  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: 'Área inválida' }, { status: 400 })
+  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: 'No reconocemos esa área. Elegí otra y probá de nuevo.' }, { status: 400 })
   if (cambiaUnidad && body?.caracter !== null && !esCaracter(body?.caracter)) {
-    return NextResponse.json({ error: 'Carácter inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender eso. Revisá lo que cargaste y probá de nuevo.' }, { status: 400 })
   }
   if (!cambiaArea && !cambiaUnidad) return NextResponse.json({ error: 'Nada para cambiar' }, { status: 400 })
 

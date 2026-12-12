@@ -81,7 +81,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el programa' },
+      { error: 'No pudimos obtener el programa. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -230,7 +230,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el programa' },
+      { error: 'No pudimos actualizar el programa. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -270,7 +270,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el programa' },
+      { error: 'No pudimos eliminar el programa. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

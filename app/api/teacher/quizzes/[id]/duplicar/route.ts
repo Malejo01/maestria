@@ -14,9 +14,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.' }, { status: 400 })
   try {
     const [original] = (await sql`
       SELECT id, teacher_program_id, title, subject_name, mode, selected_topics, questions, pedagogy_context
@@ -41,6 +41,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ quiz: copia })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/duplicar', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo duplicar la tarea' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos duplicar la tarea. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

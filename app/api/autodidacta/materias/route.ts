@@ -39,6 +39,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/materias', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo crear la materia' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos crear la materia. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

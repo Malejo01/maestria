@@ -37,11 +37,11 @@ const idDelGrupo = idDeLaBaseDeRuta
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const classroomId = idDelGrupo((await params).id)
   const diagnosticoId = Number(new URL(req.url).searchParams.get('diagnosticoId'))
   if (!classroomId || !esIdDeLaBase(diagnosticoId)) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -62,7 +62,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo armar la propuesta' },
+      { error: 'No pudimos armar la propuesta. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -80,10 +80,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const classroomId = idDelGrupo((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!classroomId || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!classroomId || !pedido.success) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     if (!(await tieneLa053())) return NextResponse.json({ error: REPARTO.errores.sinActualizar }, { status: 409 })
@@ -118,7 +118,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo armar el reparto' },
+      { error: 'No pudimos armar el reparto. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

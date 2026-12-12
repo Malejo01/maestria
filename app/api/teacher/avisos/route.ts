@@ -13,18 +13,18 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   try {
     return NextResponse.json(await avisosDelDocente(teacher.id, { esAdmin: isAdminEmail(teacher.email) }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/avisos', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los avisos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer los avisos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
 export async function POST() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   try {
     await marcarAvisosVistos(teacher.id)
     return NextResponse.json({ ok: true })

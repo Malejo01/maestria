@@ -37,11 +37,11 @@ const pedidoSchema = z.object({
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
   if (!esIdDeLaBase(diagnosticoId) || !pedido.success) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   let marcarFalla: (() => Promise<void>) | null = null

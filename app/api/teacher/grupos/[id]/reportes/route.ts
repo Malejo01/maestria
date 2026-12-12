@@ -12,10 +12,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const docente = await getTeacherViewer()
-  if (!docente) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!docente) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const grupoId = Number((await params).id)
-  if (!esIdDeLaBase(grupoId)) return NextResponse.json({ error: 'Id inválido' }, { status: 400 })
+  if (!esIdDeLaBase(grupoId)) return NextResponse.json({ error: 'No reconocemos lo que elegiste. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     const reportes = await reportesDelGrupo(docente.id, grupoId)
@@ -23,6 +23,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ reportes })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reportes', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los reportes' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer los reportes. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

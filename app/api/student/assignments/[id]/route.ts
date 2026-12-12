@@ -32,7 +32,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const assignmentId = Number(id)
   if (!esIdDeLaBase(assignmentId)) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -125,7 +125,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo abrir el cuestionario' },
+      { error: 'No pudimos abrir el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

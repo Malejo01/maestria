@@ -159,7 +159,7 @@ export async function GET(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la ficha del alumno' },
+      { error: 'No pudimos obtener la ficha del alumno. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -173,7 +173,7 @@ export async function GET(
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string; userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { id, userId } = await params
   const classroomId = Number(id)

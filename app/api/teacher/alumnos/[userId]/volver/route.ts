@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { userId } = await params
   if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no estaba entre los quitados' }, { status: 404 })
@@ -31,7 +31,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/volver', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo volver a sumar' },
+      { error: 'No pudimos volver a sumar. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

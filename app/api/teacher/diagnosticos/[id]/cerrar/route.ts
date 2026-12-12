@@ -15,10 +15,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   if (!esIdDeLaBase(diagnosticoId)) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -29,7 +29,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cerrar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo cerrar el diagnóstico' },
+      { error: 'No pudimos cerrar el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

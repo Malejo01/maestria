@@ -19,7 +19,7 @@ import { captureRouteFailure } from '@/lib/observability'
 export async function GET() {
   const viewer = await getTeacherViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   }
 
   try {
@@ -36,7 +36,7 @@ export async function GET() {
     // mostrárselo a alguien nuevo, que igual tiene los tres caminos a la vista
     // en el wizard.
     return NextResponse.json(
-      { error: 'No se pudo leer el estado del tour' },
+      { error: 'No pudimos leer el estado del tour. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -45,7 +45,7 @@ export async function GET() {
 export async function POST() {
   const viewer = await getTeacherViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   }
 
   try {
@@ -68,7 +68,7 @@ export async function POST() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/tour', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el estado del tour' },
+      { error: 'No pudimos guardar el estado del tour. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

@@ -20,12 +20,12 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isInteger(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -64,6 +64,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer la lista de alumnos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer la lista de alumnos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

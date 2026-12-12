@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+    return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   }
 
   try {
@@ -22,7 +22,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer tu progreso' },
+      { error: 'No pudimos leer tu progreso. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

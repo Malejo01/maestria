@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { userId } = await params
   if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
@@ -39,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la ficha' },
+      { error: 'No pudimos leer la ficha. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -57,7 +57,7 @@ const contextoSchema = z.object({ contexto: z.string().trim().max(LARGO_MAXIMO_C
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { userId } = await params
   if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
@@ -105,7 +105,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
  */
 export async function DELETE(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { userId } = await params
   if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })

@@ -21,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = await leerId(params)
-  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!id) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
   try {
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
@@ -36,9 +36,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = await leerId(params)
-  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!id) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
   const cuerpo = (await req.json().catch(() => null)) as { compartir?: unknown } | null
-  if (typeof cuerpo?.compartir !== 'boolean') return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (typeof cuerpo?.compartir !== 'boolean') return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   try {
     const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
     if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })

@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   return NextResponse.json({ disponible: await tieneLa061() })
 }
 
@@ -27,7 +27,7 @@ const cuerpo = z.object({
 
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const datos = cuerpo.safeParse(await req.json().catch(() => null))
   const pregunta = datos.success ? validarPregunta(datos.data.pregunta) : null
   if (!datos.success || !pregunta) return NextResponse.json({ error: 'La pregunta no es válida.' }, { status: 400 })
@@ -38,6 +38,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: r.id, yaEstaba: r.yaEstaba })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/guardadas', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar en el banco.' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar en el banco. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

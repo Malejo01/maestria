@@ -13,6 +13,6 @@ export async function GET() {
     return NextResponse.json({ temas: await leerProgresoDelAlumno(viewer.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/progreso', operation: 'lectura' })
-    return NextResponse.json({ error: 'No se pudo leer tu progreso.' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer tu progreso. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

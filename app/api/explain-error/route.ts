@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
     !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
   ) {
-    return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+    return Response.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),

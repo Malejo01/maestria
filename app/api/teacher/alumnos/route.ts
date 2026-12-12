@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   try {
     const [datos, modalidad] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id)])
@@ -40,7 +40,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron leer tus alumnos' },
+      { error: 'No pudimos leer tus alumnos. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -78,7 +78,7 @@ const altaSchema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   try {
     const cuerpo = altaSchema.safeParse(await req.json().catch(() => null))
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo agregar al alumno' },
+      { error: 'No pudimos agregar al alumno. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

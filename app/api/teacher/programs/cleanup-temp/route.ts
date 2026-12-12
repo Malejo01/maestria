@@ -6,7 +6,7 @@ import { pedidoAutorizado } from '@/lib/respaldo'
 export async function POST(req: Request) {
   // LS375: la misma comparación de largo fijo (sin cortar en el primer carácter distinto) que usan los cron.
   if (!pedidoAutorizado(req.headers.get('authorization'), process.env.CRON_SECRET?.trim())) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   }
 
   try {

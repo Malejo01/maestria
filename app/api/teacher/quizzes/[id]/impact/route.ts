@@ -28,7 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const quizId = Number(id)
   if (!Number.isFinite(quizId) || quizId <= 0) {
-    return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -48,7 +48,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json(
       {
-        error: 'No se pudo consultar el estado del cuestionario',
+        error: 'No pudimos consultar el estado del cuestionario. Probá de nuevo en un momento.',
       },
       { status: 500 },
     )

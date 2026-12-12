@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const cuerpo = Cuerpo.safeParse(await request.json().catch(() => null))
-  if (!cuerpo.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!cuerpo.success) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   await guardarConsentimientoMeta(viewer.id, cuerpo.data.valor)
   return NextResponse.json({ ok: true })
 }

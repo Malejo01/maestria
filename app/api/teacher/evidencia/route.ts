@@ -14,12 +14,12 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+    return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   }
   try {
     return NextResponse.json({ evidencia: await leerEvidencia(teacher.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/evidencia', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer la práctica de tus alumnos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer la práctica de tus alumnos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

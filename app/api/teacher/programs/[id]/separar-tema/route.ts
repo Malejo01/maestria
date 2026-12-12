@@ -22,11 +22,11 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const docente = await getTeacherViewer()
-  if (!docente) return NextResponse.json({ error: 'Sólo docentes' }, { status: 403 })
+  if (!docente) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const programId = Number((await params).id)
   const cuerpo = (await req.json().catch(() => null)) as { unidadId?: unknown; temaId?: unknown; accion?: unknown; pedazos?: unknown } | null
   if (!Number.isInteger(programId) || programId <= 0 || typeof cuerpo?.unidadId !== 'string' || typeof cuerpo?.temaId !== 'string') {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   try {

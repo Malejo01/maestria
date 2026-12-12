@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const cuerpo = (await req.json().catch(() => null)) as { assignmentId?: unknown; questionId?: unknown; evento?: unknown; seleccion?: unknown } | null
   const assignmentId = Number(cuerpo?.assignmentId)
   if (!cuerpo || !esIdDeLaBase(assignmentId) || typeof cuerpo.questionId !== 'string' || (cuerpo.evento !== 'abre' && cuerpo.evento !== 'responde')) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
 
   if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Esperá un momento antes de volver a avisar.' }, { status: 429 })

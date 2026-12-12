@@ -102,7 +102,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los cuestionarios' },
+      { error: 'No pudimos obtener los cuestionarios. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -167,7 +167,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'La materia no pertenece al docente autenticado' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
     }
 
     const rows = await sql`
@@ -219,7 +219,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el cuestionario' },
+      { error: 'No pudimos guardar el cuestionario. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

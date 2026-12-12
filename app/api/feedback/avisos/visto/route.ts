@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
 
   const ids = idsDesdeElCuerpo(await req.json().catch(() => null))
-  if (ids.length === 0) return NextResponse.json({ error: 'Faltan los ids' }, { status: 400 })
+  if (ids.length === 0) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     return NextResponse.json({ marcados: await marcarAvisosVistos(viewer.id, ids) })

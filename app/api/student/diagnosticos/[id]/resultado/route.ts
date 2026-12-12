@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!viewer) return NextResponse.json({ error: 'Necesitás entrar' }, { status: 401 })
   const asignacionId = Number((await params).id)
   if (!esIdDeLaBase(asignacionId)) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   }
   try {
     const resultado = await leerResultadoParaElAlumno(viewer.id, asignacionId)
@@ -33,6 +33,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ cerrado: true, ...lectura })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/diagnosticos/[id]/resultado', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer el resultado' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer el resultado. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

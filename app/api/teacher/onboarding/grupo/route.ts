@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+    return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     const teacherProgramId = Number(body?.teacherProgramId)
 
     if (!esIdDeLaBase(teacherProgramId)) {
-      return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+      return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
     }
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo preparar el grupo' },
+      { error: 'No pudimos preparar el grupo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

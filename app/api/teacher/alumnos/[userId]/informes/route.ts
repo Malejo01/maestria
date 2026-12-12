@@ -27,7 +27,7 @@ function idDecodificado(valor: string): string | null {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const { userId } = await params
   try {
     if (!(await informesDisponibles())) return NextResponse.json({ disponible: false, links: [] })
@@ -50,7 +50,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
 
 export async function POST(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const { userId } = await params
   const cuerpo = (await req.json().catch(() => null)) as { proximosPasos?: unknown } | null
   try {
@@ -63,6 +63,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
     return NextResponse.json({ link: `${urlDelPedido(req)}/informe/${creado.token}`, venceEl: creado.venceEl })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo armar el link' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos armar el link. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -219,7 +219,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
     // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
-    return NextResponse.json({ error: 'No se pudo entrar al aula' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos entrar al aula. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

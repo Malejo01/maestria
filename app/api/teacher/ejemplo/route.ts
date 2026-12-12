@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   try {
     const disponible = await ejemploDisponible()
     return NextResponse.json({ disponible, ejemplos: disponible ? await ejemplosDelDocente(teacher.id) : [] })
@@ -27,7 +27,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const area = ((await req.json().catch(() => null)) as { area?: unknown } | null)?.area
   if (!esAreaDeEjemplo(area)) return NextResponse.json({ error: 'Elegí un área' }, { status: 400 })
   try {
@@ -36,17 +36,17 @@ export async function POST(req: Request) {
     return NextResponse.json(ejemplo)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/ejemplo', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo crear el ejemplo' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos crear el ejemplo. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
 export async function DELETE() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   try {
     return NextResponse.json({ borradas: await borrarMateriasDeEjemplo(teacher.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/ejemplo', operation: 'DELETE' })
-    return NextResponse.json({ error: 'No se pudo borrar el ejemplo' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos borrar el ejemplo. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

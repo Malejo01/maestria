@@ -78,7 +78,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const quizId = Number(id)
   if (!Number.isFinite(quizId) || quizId <= 0) {
-    return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.' }, { status: 400 })
   }
 
   let markFailed: (() => Promise<void>) | null = null

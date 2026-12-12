@@ -102,7 +102,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los programas' },
+      { error: 'No pudimos obtener los programas. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -244,7 +244,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el programa' },
+      { error: 'No pudimos crear el programa. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

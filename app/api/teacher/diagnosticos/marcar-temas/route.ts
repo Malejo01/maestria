@@ -25,7 +25,7 @@ const schema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const datos = schema.safeParse(await req.json().catch(() => null))
   const destino: Destino | null = !datos.success
     ? null
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       : datos.data.invitacion
         ? { invitacionId: datos.data.invitacion }
         : null
-  if (!datos.success || !destino) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!datos.success || !destino) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     const leida = await leerFicha(teacher.id, destino)

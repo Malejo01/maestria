@@ -46,6 +46,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: PRACTICA_EXTRA.noDisponible, estado: reserva.estado }, { status: 403 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/practica-extra', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo armar la práctica' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos armar la práctica. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

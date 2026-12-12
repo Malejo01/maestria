@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = await leerId(params)
   const momento = new URL(req.url).searchParams.get('momento')
-  if (!id || !esMomento(momento)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!id || !esMomento(momento)) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   try {
     const pendiente = await hayEncuestaPendiente(viewer.id, id, momento)
     if (pendiente === null) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
@@ -37,9 +37,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = await leerId(params)
-  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!id) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
   const opinion = opinionValida(await req.json().catch(() => null))
-  if (!opinion) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!opinion) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
   try {
     const r = await guardarOpinion(viewer.id, id, opinion)
     if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })

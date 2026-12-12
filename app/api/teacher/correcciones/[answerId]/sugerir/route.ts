@@ -17,9 +17,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ answerId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const id = Number((await params).answerId)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'No pudimos entender esa respuesta. Revisala y probá de nuevo.' }, { status: 400 })
 
   let ensayo
   try {
@@ -44,6 +44,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   } catch (error) {
     await guard.fail()
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', fallback: 'none' })
-    return NextResponse.json({ error: 'No se pudo sugerir la corrección' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos sugerir la corrección. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

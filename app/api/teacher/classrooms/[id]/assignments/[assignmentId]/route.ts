@@ -118,7 +118,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la tarea' },
+      { error: 'No pudimos leer la tarea. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -185,7 +185,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar la asignación' },
+      { error: 'No pudimos actualizar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -219,7 +219,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar la asignación' },
+      { error: 'No pudimos quitar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

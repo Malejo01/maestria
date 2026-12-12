@@ -82,7 +82,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -340,7 +340,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo armar el seguimiento' },
+      { error: 'No pudimos armar el seguimiento. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

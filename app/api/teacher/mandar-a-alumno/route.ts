@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get('userId')?.trim() || null
@@ -32,6 +32,6 @@ export async function GET(req: Request) {
     return NextResponse.json(await leerGruposParaMandar(teacher, userId ? { userId } : { invitacionId }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/mandar-a-alumno', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los grupos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer los grupos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

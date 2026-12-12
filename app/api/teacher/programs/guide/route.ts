@@ -375,7 +375,7 @@ export async function POST(req: Request) {
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
     const pedidoValido = guideRequestSchema.safeParse(body)
-    if (!pedidoValido.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+    if (!pedidoValido.success) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
     const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
@@ -564,7 +564,7 @@ ${section.slice(0, 12000)}`,
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo generar la guia de autocompletado',
+        error: 'No pudimos generar la guia de autocompletado. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

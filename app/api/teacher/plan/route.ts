@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   // La válvula está adentro: un error leyendo el plan nunca cierra el panel.
   return NextResponse.json(await planDelPanel(teacher.id, teacher.email))
@@ -29,7 +29,7 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const body = await req.json().catch(() => null)
   if (body?.accion !== 'empezar-prueba') {

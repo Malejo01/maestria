@@ -21,11 +21,11 @@ const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_M
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo mandar la práctica' },
+      { error: 'No pudimos mandar la práctica. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

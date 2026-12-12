@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden corregir preguntas' }, { status: 403 })
 
   const quizId = Number((await params).id)
-  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.' }, { status: 400 })
 
   let markFailed: (() => Promise<void>) | null = null
   try {

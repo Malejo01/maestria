@@ -19,7 +19,7 @@ export async function GET() {
     return NextResponse.json(await avisosDelAlumno(viewer.id, { esInvitado: viewer.isGuest }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/avisos', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los avisos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer los avisos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

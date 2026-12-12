@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
   try {
     const materia = await leerMateriaPersonal(viewer.id, id)
     if (!materia) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
@@ -37,17 +37,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'No reconocemos esa materia. Elegí otra y probá de nuevo.' }, { status: 400 })
   const cuerpo = (await req.json().catch(() => null)) as { fechaExamen?: unknown; nombre?: unknown; archivar?: unknown } | null
   if (cuerpo?.archivar !== undefined) {
-    if (typeof cuerpo.archivar !== 'boolean') return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    if (typeof cuerpo.archivar !== 'boolean') return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
     try {
       const cambio = await archivarMateria(viewer.id, id, cuerpo.archivar)
       if (!cambio) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
       return NextResponse.json(cambio)
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-      return NextResponse.json({ error: 'No se pudo archivar' }, { status: 500 })
+      return NextResponse.json({ error: 'No pudimos archivar. Probá de nuevo en un momento.' }, { status: 500 })
     }
   }
   if (cuerpo?.nombre !== undefined && cuerpo.fechaExamen === undefined) {
@@ -59,7 +59,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(cambio)
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-      return NextResponse.json({ error: 'No se pudo cambiar el nombre' }, { status: 500 })
+      return NextResponse.json({ error: 'No pudimos cambiar el nombre. Probá de nuevo en un momento.' }, { status: 500 })
     }
   }
   const fecha = cuerpo?.fechaExamen
@@ -70,6 +70,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json(cambio)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No se pudo cambiar la fecha' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cambiar la fecha. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

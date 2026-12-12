@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 /** Ronda W · W5 — POST { consigna, guia, materia }: la IA propone de 3 a 5 criterios; el docente los edita. */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: 'No tenés permiso para hacer esto.' }, { status: 401 })
   const body = (await req.json().catch(() => null)) as { consigna?: unknown; guia?: unknown; materia?: unknown } | null
   // LS365: solo texto: `String({})` daba «[object Object]», que pasaba el mínimo y llegaba a la IA.
   const consigna = (typeof body?.consigna === 'string' ? body.consigna : '').trim().slice(0, 2000)
@@ -34,6 +34,6 @@ export async function POST(req: Request) {
   } catch (error) {
     await guard.fail()
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/ensayos/rubrica', fallback: 'none' })
-    return NextResponse.json({ error: 'No se pudieron proponer criterios' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos proponer criterios. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

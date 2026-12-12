@@ -27,7 +27,7 @@ function destinoDe(url: string): Destino | null {
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const destino = destinoDe(req.url)
   if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
@@ -39,7 +39,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la ficha' },
+      { error: 'No pudimos leer la ficha. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
 /** PUT /api/teacher/fichas?alumno=… | ?invitacion=… — la ficha entera, nombre incluido. */
 export async function PUT(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const destino = destinoDe(req.url)
   if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
@@ -72,7 +72,7 @@ export async function PUT(req: Request) {
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'PUT' })
     return NextResponse.json(
-      { error: 'No se pudo guardar la ficha' },
+      { error: 'No pudimos guardar la ficha. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

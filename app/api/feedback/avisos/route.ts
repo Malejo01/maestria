@@ -25,6 +25,6 @@ export async function GET() {
     return NextResponse.json({ avisos: await avisosPendientes(viewer.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/feedback/avisos', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los avisos' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer los avisos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

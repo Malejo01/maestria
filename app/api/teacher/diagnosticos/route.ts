@@ -30,7 +30,7 @@ function destinoDe(params: URLSearchParams | { alumno?: string; invitacion?: num
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const destino = destinoDe(new URL(req.url).searchParams)
   if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
 
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el diagnóstico' },
+      { error: 'No pudimos leer el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -65,11 +65,11 @@ const crearSchema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const datos = crearSchema.safeParse(await req.json().catch(() => null))
   const destino = datos.success ? destinoDe(datos.data) : null
   const grupoId = datos.success ? datos.data.grupo : undefined
-  if (!datos.success || (!destino && !grupoId)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!datos.success || (!destino && !grupoId)) return NextResponse.json({ error: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
 
   try {
     // Si ya no puede generar (plan vencido o tope), que se entere antes de crear nada.
@@ -117,7 +117,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el diagnóstico' },
+      { error: 'No pudimos crear el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

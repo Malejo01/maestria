@@ -167,7 +167,7 @@ export async function POST(req: Request) {
     const hasAssignment = esIdDeLaBase(rawAssignmentId)
     // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
     if (!hasAssignment && Number.isFinite(rawAssignmentId) && rawAssignmentId > 0) {
-      return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+      return NextResponse.json({ error: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.' }, { status: 400 })
     }
 
     let classroomId: number | null = null

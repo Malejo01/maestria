@@ -17,9 +17,9 @@ const idDe = idDeLaBaseDeRuta
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const invitacionId = idDe((await params).id)
-  if (!invitacionId) return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+  if (!invitacionId) return NextResponse.json({ error: 'No reconocemos esa invitación. Pedí un link nuevo.' }, { status: 400 })
 
   try {
     const lectura = await leerPreparacionDe(teacher.id, { invitacionId })
@@ -42,9 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
   const invitacionId = idDe((await params).id)
-  if (!invitacionId) return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+  if (!invitacionId) return NextResponse.json({ error: 'No reconocemos esa invitación. Pedí un link nuevo.' }, { status: 400 })
 
   try {
     const cuerpo = (await req.json().catch(() => null)) as { preparacion?: unknown } | null
@@ -73,11 +73,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
  */
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: 'Esto es solo para docentes. Entrá con tu cuenta de docente.' }, { status: 403 })
 
   const invitacionId = Number((await params).id)
   if (!esIdDeLaBase(invitacionId)) {
-    return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa invitación. Pedí un link nuevo.' }, { status: 400 })
   }
 
   try {

@@ -19,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -32,7 +32,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la lista de alumnos' },
+      { error: 'No pudimos obtener la lista de alumnos. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -60,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -83,7 +83,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const source = await getOwnedClassroom(sourceClassroomId, teacher.id)
     if (!source) {
-      return NextResponse.json({ error: 'El aula de origen no pertenece a este docente' }, { status: 403 })
+      return NextResponse.json({ error: 'Ese grupo de origen no es tuyo.' }, { status: 403 })
     }
 
     // O7: `userIds` elige a quiénes traer (todos, si no viene). Sólo cuentan
@@ -109,7 +109,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudieron copiar los alumnos' },
+      { error: 'No pudimos copiar los alumnos. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
