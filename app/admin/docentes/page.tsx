@@ -28,7 +28,7 @@ export default async function DocentesAdminPage() {
   const docentes = await listarDocentes()
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -86,6 +86,6 @@ export default async function DocentesAdminPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

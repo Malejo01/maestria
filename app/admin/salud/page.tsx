@@ -39,7 +39,7 @@ export default async function SaludPage() {
   const alertaHora = fallanDemasiado(s.hora)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-salud>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-salud>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -160,6 +160,6 @@ export default async function SaludPage() {
           {T.errores.abrirSentry} <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </a>
       </section>
-    </main>
+    </div>
   )
 }

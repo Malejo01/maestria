@@ -64,7 +64,9 @@ function paginas(dir: string, salida: string[] = []): string[] {
 describe('BD11 · las páginas públicas no llevan nombres de personas en el título', () => {
   const publicas = [...paginas('app/(entrada)'), ...paginas('app/(publica)')]
   // Títulos de contenido (guías, novedades, precios), no de personas.
-  const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx']
+  const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx',
+    // LS403 · el título del muestrario sale solo del nivel de la URL (Primario, Secundario, Superior): no hay dato de ninguna persona.
+    'app/(entrada)/probar/[nivel]/page.tsx']
 
   it('(entrada) usa metadata estática; (publica) solo genera la de contenido propio', () => {
     for (const ruta of publicas) {
