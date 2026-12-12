@@ -171,6 +171,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     clavesYaCargadas.current = huella
     const pedidas = clavesDelBanco.split(',').length
     void pedirJson<{ preguntas?: PreguntaDelBanco[] }>(`/api/teacher/banco?materia=${encodeURIComponent(String(subject.programId))}&claves=${encodeURIComponent(clavesDelBanco)}`).then((res) => {
+      // LS395: si mientras tanto se pidieron otras preguntas (o se reintentó), esta respuesta ya es vieja: no se suma ni cambia el aviso.
+      if (clavesYaCargadas.current !== huella) return
       const llegaron = 'error' in res ? [] : (res.data.preguntas ?? [])
       if (llegaron.length === 0) {
         setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
