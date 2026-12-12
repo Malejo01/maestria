@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { NavAdmin } from '@/components/admin/nav-admin'
 import { FocoAlNavegar } from '@/components/caparazon/foco-al-navegar'
+import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 import { getAdminViewer } from '@/lib/auth-session'
 import { TITULOS } from '@/lib/textos'
 
@@ -25,6 +26,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base md:flex-row">
+      <SaltarAlContenido />
       <NavAdmin />
       <FocoAlNavegar />
       {/* LS411 · El único <main> de /admin (las páginas son <div>); `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla. */}

@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { FocoAlNavegar } from './foco-al-navegar'
+import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 import { signIn } from 'next-auth/react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
@@ -118,13 +119,8 @@ function Marco({
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base" inert={cuestionarioAbierto}>
-      {/* AG · «Saltar al contenido»: el primer foco de la página, visible sólo al enfocarlo. */}
-      <a
-        href="#contenido"
-        className="cuerpo-s sr-only rounded-md bg-accion px-4 py-2 font-bold text-texto-sobre-accion focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
-      >
-        {NAVEGACION.saltar}
-      </a>
+      {/* AG · «Saltar al contenido»: el primer foco de la página, visible solo al enfocarlo. */}
+      <SaltarAlContenido />
       {quien && !quien.esInvitado && <SesionAlDia />}
       <FocoAlNavegar />
 

@@ -1,6 +1,7 @@
 import { BotonModo } from '@/components/sistema/boton-modo'
 import { EnlacesLegales } from '@/components/legal-notice'
 import { FocoAlNavegar } from '@/components/caparazon/foco-al-navegar'
+import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
 
 /**
  * Marco de las pantallas de entrada: la raíz, el ingreso y el link de grupo.
@@ -15,6 +16,7 @@ import { FocoAlNavegar } from '@/components/caparazon/foco-al-navegar'
 export function MarcoDeEntrada({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white has-[[data-aviso-legal]]:[&>footer]:hidden">
+      <SaltarAlContenido />
       <div className="flex justify-end px-4 pt-4 print:hidden">
         <BotonModo />
       </div>
