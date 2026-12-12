@@ -87,3 +87,28 @@ describe('LS391 · ningún «Cargando…» pelado', () => {
     expect(halladas).toEqual([])
   })
 })
+
+describe('LS396 · ningún texto de interfaz termina en tres puntos', () => {
+  /** Un literal («...», '...' o texto de JSX) que termina en tres puntos pegados a una letra. Los spreads no pasan: no hay letra antes. */
+  const TRES_PUNTOS = /[A-Za-zÁ-úñ0-9]\.\.\.(['"`]|\s*<|\s*\}\s*<|\s*$)/
+
+  it('el detector encuentra los literales con tres puntos y deja pasar «…» y los spreads', () => {
+    expect(TRES_PUNTOS.test("const t = 'Enviando...'")).toBe(true)
+    expect(TRES_PUNTOS.test('<span>Generando...</span>')).toBe(true)
+    expect(TRES_PUNTOS.test("const t = 'Enviando…'")).toBe(false)
+    expect(TRES_PUNTOS.test('const todos = [...a, ...b]')).toBe(false)
+    expect(TRES_PUNTOS.test('const { a, ...resto } = obj')).toBe(false)
+  })
+
+  it('en app/ y components/ (y en lib/textos.ts) no queda ninguno', () => {
+    const halladas: string[] = []
+    const rutas = [...fuentes('app'), ...fuentes('components').filter((r) => !r.startsWith('components/ui/')), 'lib/textos.ts']
+    for (const ruta of rutas) {
+      readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
+        if (TRES_PUNTOS.test(linea)) halladas.push(`${ruta}:${i + 1}`)
+      })
+    }
+    expect(halladas, 'usá «…» y sacá el texto a lib/textos.ts (ESPERANDO)').toEqual([])
+  })
+})

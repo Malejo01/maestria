@@ -4790,8 +4790,37 @@ const ERRORES_GENERICO = 'Algo salió mal de nuestro lado. Probá de nuevo en un
 
 /** AZ7 · La pantalla de espera mientras se arma el cuestionario. */
 export const ESPERA = {
-  pocas: 'Esto puede tardar unos segundos...',
+  pocas: 'Esto puede tardar unos segundos…',
   muchas: 'Armando tus preguntas. Con muchas puede tardar medio minuto.',
+} as const
+
+/** LS396 · Los textos de espera de los botones y las pantallas: con «…» (un solo carácter), nunca con tres puntos. */
+export const ESPERANDO = {
+  corrigiendo: 'Corrigiendo…',
+  corrigiendoRespuesta: 'Corrigiendo tu respuesta…',
+  analizando: 'Analizando…',
+  generando: 'Generando…',
+  generandoRevancha: 'Generando la revancha…',
+  creandoRevancha: 'Creando tu desafío de revancha…',
+  enviando: 'Enviando…',
+  leyendoArchivo: 'Leyendo el archivo…',
+  preparandoExplicacion: 'Preparando la explicación…',
+  tutoria: 'Preparando tu tutoría personalizada según tu grado…',
+  /** Los que rotan mientras se arma la explicación de un error. */
+  explicacion: [
+    'Analizando tu respuesta e identificando el concepto…',
+    'Detectando el posible malentendido o inconveniente…',
+    'Formulando el camino a la solución correcta…',
+    'Afinando los detalles pedagógicos según tu nivel…',
+  ],
+  /** Los que rotan en la pantalla de espera del cuestionario. */
+  pantalla: {
+    temario: 'Analizando el temario…',
+    preguntas: 'Armando tus preguntas…',
+    dificultad: 'Calibrando dificultad…',
+    opciones: 'Preparando opciones…',
+    casiListo: 'Casi listo…',
+  },
 } as const
 
 /** LS12 · Una pregunta de tarea se corrige con la PRIMERA respuesta de cada intento. */

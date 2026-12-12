@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ESPERANDO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -1013,7 +1013,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {isGradingShortAnswer && (
             <div className="flex items-center gap-2 cuerpo-s text-texto-suave px-1">
               <Cargando className="w-4 h-4" />
-              Corrigiendo tu respuesta...
+              {ESPERANDO.corrigiendoRespuesta}
             </div>
           )}
 
@@ -1181,7 +1181,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   )}
                 >
                   {isGradingShortAnswer ? (
-                    <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> Corrigiendo...</span>
+                    <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
                   ) : (
                     'Verificar'
                   )}
@@ -1244,7 +1244,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   {isLoadingExplanation ? (
                     <>
                       <Cargando className="w-4 h-4 text-accion shrink-0" />
-                      <span className="truncate">Analizando...</span>
+                      <span className="truncate">{ESPERANDO.analizando}</span>
                     </>
                   ) : (
                     <>
@@ -1271,7 +1271,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               )}
             >
               {isGradingShortAnswer ? (
-                <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> Corrigiendo...</span>
+                <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
               ) : alFinal ? (
                 isLastQuestion ? DIAGNOSTICO.alumno.terminar : DIAGNOSTICO.alumno.siguiente
               ) : (

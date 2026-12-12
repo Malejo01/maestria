@@ -34,3 +34,30 @@ Rama `ls/ls391-cargando` (sobre `ls/ls368-mensajes-de-carga`).
 - `components/explanation-modal.tsx:105` detecta la carga con `explanation.includes('Cargando')`: es una heurística sobre el texto, no un texto que se vea. Funcionaba con el viejo; no depende de `RESULTADOS.cargando`, pero conviene reemplazarla por un estado explícito (otro ítem).
 - Quedan textos de espera escritos a mano fuera de `lib/textos.ts` que no empiezan con «Cargando» y no entran en esta guardia: «Corrigiendo...», «Analizando...», «Generando...», «Generando Revancha...», «Creando tu desafío de revancha...», «Enviando...», «Leyendo el archivo...» (`quiz-engine`, `results-screen`, `explanation-modal`, `feedback-button`, `curriculum-selector`). Con tres puntos en vez de «…».
 - No se miró en el navegador.
+
+## LS396 · Los textos de espera con tres puntos y el modal de la explicación
+
+Rama `ls/ls396-textos-de-espera` (sobre `ls/ls391-cargando`).
+
+### Textos de espera a `lib/textos.ts`
+
+Nuevo `ESPERANDO` (con «…», un solo carácter): corrigiendo, «Corrigiendo tu respuesta…», analizando, generando, «Generando la revancha…», «Creando tu desafío de revancha…», enviando, «Leyendo el archivo…», «Preparando la explicación…», la tutoría y las dos listas que rotan (la de la explicación de un error y la de la pantalla de espera del cuestionario). `ESPERA.pocas` también pasa a «…». Cambiados: `quiz-engine`, `results-screen`, `explanation-modal`, `feedback-button`, `curriculum-selector`, `loading-screen`. En los dos `placeholder` de ejemplo de `curriculum-selector` solo se cambió «...» por «…» en su lugar (son ejemplos, no avisos de espera).
+
+Decisiones:
+- «revancha» en minúscula: la interfaz dice «Tomar revancha de todo el cuestionario»; no es un nombre propio.
+- En la pantalla de espera, «Analizando el curriculum…» pasa a «Analizando el temario…»: el vocabulario del producto es «temario».
+
+### Modal de la explicación
+
+`components/explanation-modal.tsx` adivinaba la carga con `explanation.includes('Cargando')`. Ahora tiene la prop `cargando?: boolean`; sin ella, carga quien no tiene explicación. `results-screen` pasa `cargando={!selectedModalExplanation}`. De paso se arregla un defecto: el texto de reemplazo «Preparando la explicación...» no contenía «Cargando», así que el modal lo mostraba como si fuera la explicación en vez de la espera.
+
+### Tests
+
+- `components/explanation-modal.ls396.test.tsx`: con `cargando` y un texto de reemplazo muestra la espera; con `cargando={false}` y un texto que contiene «Cargando» muestra la explicación (los dos fallaban con la heurística vieja); sin la prop, carga solo quien no tiene explicación.
+- `tests/cargando-ls391.test.tsx`: guardia de que ningún literal de `app/`, `components/` (sin `ui/`) y `lib/textos.ts` termina en tres puntos pegados a una letra, con autotest del detector. Los comentarios y los spreads no cuentan.
+- `components/az7-textos.test.tsx` actualizado al nuevo texto.
+
+### Para decidir
+
+- La guardia no mira otros archivos de `lib/` (los prompts de la IA llevan «...» a propósito) ni lo que llega de la IA o la base.
+- No se miró en el navegador.
