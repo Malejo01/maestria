@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * L0 en el servidor: si está la 028, y el traspaso del destinatario cuando una
@@ -8,8 +9,7 @@ import { tieneLa052 } from '@/lib/destinatarios-server'
 
 /** Postgres: tabla o columna inexistente. */
 function faltaElEsquema(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42P01' || code === '42703'
+  return esFaltaDeMigracion(error)
 }
 
 /** ¿Están las columnas de la 028? Sin ellas no hay dónde guardar un destinatario individual. */
