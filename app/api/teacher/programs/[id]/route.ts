@@ -10,21 +10,7 @@ import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/
 import { CODIGO_TOPE, errorDeTopesDePrograma } from '@/lib/topes-docente'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && isTeacherRole(rows[0].role)
-}
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 
 async function getTeacherProgram(programId: number, userId: string) {
   const rows = await sql`
@@ -75,7 +61,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden consultar programas' }, { status: 403 })
     }
@@ -110,7 +96,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden editar programas' }, { status: 403 })
     }
@@ -259,7 +245,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden eliminar programas' }, { status: 403 })
     }

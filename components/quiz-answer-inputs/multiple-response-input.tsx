@@ -5,7 +5,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { cn } from '@/lib/utils'
 import type { MultipleResponseQuestion } from '@/lib/types'
-import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 /**
  * Ronda T · F2 — Opción múltiple con varias correctas: casillas, se marcan
@@ -78,6 +78,8 @@ export function MultipleResponseInput({
                 </span>
                 <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 cuerpo-l font-semibold">
                   <LaTeXRenderer content={opcion} className="text-texto" />
+                  {bien && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
+                  {sobro && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sobraba}</span>}
                   {falto && <span className="nota mt-1 block text-logrado">{T.variasCorrectas.falto}</span>}
                 </span>
               </span>

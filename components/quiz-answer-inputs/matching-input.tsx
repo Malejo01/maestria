@@ -7,7 +7,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { barajarFijo, respuestasDelEmparejamiento } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { MatchingQuestion } from '@/lib/types'
-import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 const normal = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim()
 
@@ -58,7 +58,7 @@ export function MatchingInput({
               </div>
               <select
                 className="cuerpo-s h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto disabled:opacity-90"
-                aria-label={T.emparejamiento.pareja(par.left)}
+                aria-label={`${T.emparejamiento.pareja(par.left)}${bien ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : mal ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''}`}
                 value={elegida ?? ''}
                 disabled={submitted || disabled}
                 data-pareja={i}

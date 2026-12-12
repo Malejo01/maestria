@@ -6,6 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
 const ToastProvider = ToastPrimitives.Provider
 
@@ -81,9 +82,10 @@ const ToastClose = React.forwardRef<
       className,
     )}
     toast-close=""
+    aria-label={ETIQUETAS_ACCESIBLES.cerrarAviso}
     {...props}
   >
-    <X className="h-4 w-4" />
+    <X className="h-4 w-4" aria-hidden="true" />
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = ToastPrimitives.Close.displayName

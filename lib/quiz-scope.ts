@@ -11,6 +11,7 @@
  * temas elegidos; esto hace que todos los llamadores queden igual.
  */
 import type { QuestionType } from '@/lib/quiz-generation'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 interface ScopableUnit {
   name?: unknown
@@ -19,12 +20,7 @@ interface ScopableUnit {
 
 function normalizeTopicName(name: unknown): string {
   if (typeof name !== 'string') return ''
-  return name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sinTildesYEspacios(name)
 }
 
 /**

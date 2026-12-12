@@ -125,6 +125,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const [expandedAttempt, setExpandedAttempt] = useState<string | null>(null)
   const [attemptDetails, setAttemptDetails] = useState<Record<string, AttemptAnswer[]>>({})
   const [loadingDetails, setLoadingDetails] = useState<string | null>(null)
+  // LS336b: el intento cuyo detalle no se pudo leer (para el aviso con «Reintentar»).
+  const [fallaDelDetalle, setFallaDelDetalle] = useState<string | null>(null)
   const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null)
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>('all')
@@ -334,7 +336,12 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
     if (attemptDetails[attemptId]) return
 
+    await cargarDetalle(attemptId)
+  }
+
+  const cargarDetalle = async (attemptId: string) => {
     setLoadingDetails(attemptId)
+    setFallaDelDetalle(null)
     try {
       const response = await fetch(`/api/quiz/attempt/${attemptId}`)
       // Sin esto un 500 guardaba `[]` y el bloque quedaba mudo; con el throw se
@@ -344,6 +351,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       setAttemptDetails(prev => ({ ...prev, [attemptId]: data.answers || [] }))
     } catch (error) {
       console.error('Error fetching attempt details:', error)
+      setFallaDelDetalle(attemptId)
     } finally {
       setLoadingDetails(null)
     }
@@ -614,6 +622,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                         <DetalleDelIntento
                           respuestas={attemptDetails[attempt.id]}
                           cargando={loadingDetails === attempt.id}
+                          fallo={fallaDelDetalle === attempt.id}
+                          alReintentar={() => void cargarDetalle(attempt.id)}
                           explicaciones={explanations}
                           explicando={loadingExplanation}
                           alExplicar={handleExplainError}

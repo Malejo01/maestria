@@ -191,3 +191,29 @@ describe('LS299 · la vista previa del código de grupo: mismo número que «uni
     expect(await r.json()).toMatchObject({ error: TOPES.codigos, codigo: 'tope_de_escrituras' })
   })
 })
+
+describe('LS349 · el informe para la familia lleva el mismo tope por IP que la vista previa, con su contador y su texto', () => {
+  it('GET /informe/<token> lleva 300 por hora por IP, en otro contador que unirse y la vista previa', () => {
+    const r = reglaDeTope('GET', '/informe/abc_DEF-123', false)!
+    expect(r).toMatchObject({ soloPorIp: true, max: 300, ventanaMs: 3_600_000, mensaje: TOPES.vasMuyRapido })
+    expect(r.grupo).not.toBe(reglaDeTope('POST', '/api/classrooms/join', false)!.grupo)
+    expect(r.grupo).not.toBe(reglaDeTope('GET', '/aula/ABC234', false)!.grupo)
+    expect(reglaDeTope('GET', '/informe/abc', true)!.grupo).toBe(r.grupo)
+  })
+
+  it('lo demás de /informe sigue sin tope: la raíz, otros métodos', () => {
+    expect(reglaDeTope('GET', '/informe', false)).toBeNull()
+    expect(reglaDeTope('GET', '/informes/abc', false)).toBeNull()
+    expect(reglaDeTope('POST', '/informe/abc', false)).toBeNull()
+  })
+
+  it('el pedido 301 desde una misma IP recibe 429 con texto (es una página) y otra IP no', async () => {
+    const ver = { metodo: 'GET', pathname: '/informe/tok123', quien: null, forwardedFor: '5.5.5.5' }
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(ver, i)).toBeNull()
+    const r = responderSiSePaso(ver, 400)!
+    expect(r.status).toBe(429)
+    expect(r.headers.get('content-type')).toContain('text/plain')
+    expect(await r.text()).toBe(TOPES.vasMuyRapido)
+    expect(responderSiSePaso({ ...ver, forwardedFor: '6.6.6.6' }, 400)).toBeNull()
+  })
+})

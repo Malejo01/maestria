@@ -236,11 +236,15 @@ export function ArmarDiagnostico({
                   </div>
                 </fieldset>
 
-                <SelectorDeTemas
-                  unidades={conTemas}
-                  excluidos={temasExcluidos}
-                  alCambiar={setTemasExcluidos}
-                />
+                {conTemas.length === 0 ? (
+                  <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+                ) : (
+                  <SelectorDeTemas
+                    unidades={conTemas}
+                    excluidos={temasExcluidos}
+                    alCambiar={setTemasExcluidos}
+                  />
+                )}
 
                 <label className="flex flex-col gap-1">
                   <span className="nota font-semibold text-texto-suave">{T.tituloPropio}</span>
