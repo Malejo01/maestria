@@ -42,7 +42,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ variant
           borderRadius: v.enmascarable ? 0 : Math.round(v.lado * 0.27),
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse (satori) dibuja un <img> común, no el componente de Next */}
         <img src={m} width={ladoM} height={ladoM} alt="" />
       </div>
     ),
