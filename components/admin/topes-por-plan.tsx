@@ -1,11 +1,11 @@
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import type { TopesObservados } from '@/lib/topes-por-plan-server'
 import { USO_TOTAL, type PasosPorGrupoYUso } from '@/lib/topes-por-plan'
 import { TOPES_POR_PLAN as T } from '@/lib/textos'
 
 function Tabla({ titulo, filas }: { titulo: string; filas: PasosPorGrupoYUso[] }) {
   return (
-    <Desplazable etiqueta={titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <TablaConScroll etiqueta={titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <h3 className="titulo-s mb-2 text-texto">{titulo}</h3>
       {filas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
@@ -32,7 +32,7 @@ function Tabla({ titulo, filas }: { titulo: string; filas: PasosPorGrupoYUso[] }
           </tbody>
         </table>
       )}
-    </Desplazable>
+    </TablaConScroll>
   )
 }
 

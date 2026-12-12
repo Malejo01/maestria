@@ -2845,9 +2845,9 @@ export const ADMIN = {
 /** P4: "Practicar otra vez con preguntas nuevas" al terminar una tarea. */
 /** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
 export const REGIONES = {
+  /** LS422/LS460 · La tabla de aciertos por tipo de pregunta del reporte de diagnóstico, de una unidad (región y caption). */
+  aciertosPorTipo: (unidad: string) => `Aciertos por tipo de pregunta: ${unidad}`,
   intentosDelAlumno: 'Cuestionarios que resolvió',
-  /** LS422 · El título (para lector) de la tabla de aciertos por tipo de pregunta del informe del diagnóstico del curso. */
-  aciertosPorTipo: 'Aciertos por tipo de pregunta',
   cursosDeLaInstitucion: 'Cursos de la institución',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
