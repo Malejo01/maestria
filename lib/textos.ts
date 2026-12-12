@@ -6368,3 +6368,14 @@ export const ENLACE_EXTERNO = {
   aviso: 'se abre en otra pestaña',
   conDestino: (destino: string) => `${destino}, se abre en otra pestaña`,
 }
+
+/** LS488 · Textos que estaban escritos dentro de los componentes: la misma redacción, ahora en un solo lugar. */
+export const TEXTOS_SUELTOS = {
+  tuRespuesta: 'Tu respuesta',
+  respuestaCorrecta: 'Respuesta correcta',
+  preparandoTuCuestionario: 'Preparando tu cuestionario',
+  marcarComoCorrecta: 'Marcar como respuesta correcta',
+  campoNoSePudoMostrar: 'No se pudo mostrar el campo de respuesta para esta pregunta. Ya nos avisamos del problema.',
+  reintentarCuestionario: 'Reintentar cuestionario',
+  generarCuestionario: 'Generar cuestionario',
+} as const

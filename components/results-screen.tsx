@@ -3,7 +3,7 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -881,7 +881,7 @@ export function ResultsScreen() {
         onSelectMode={handleRetry}
         rol={session?.user?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         isLoading={isRetrying}
-        title="Reintentar cuestionario"
+        title={TEXTOS_SUELTOS.reintentarCuestionario}
         description="Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos."
         showQuestionCountSelector={false}
       />

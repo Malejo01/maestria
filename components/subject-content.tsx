@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, TEXTOS_SUELTOS } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
@@ -877,7 +877,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
-        title="Generar cuestionario"
+        title={TEXTOS_SUELTOS.generarCuestionario}
         description="Elegí cuántas preguntas querés y sobre qué."
         questionCountValue={questionCountValue}
         onQuestionCountValueChange={setQuestionCountValue}
