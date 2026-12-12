@@ -374,6 +374,7 @@ export function AgregarAlumno({
                   }}
                   placeholder={T.nombre.ejemplo}
                   autoComplete="off"
+                  autoCapitalize="words"
                   maxLength={80}
                   required
                   aria-invalid={Boolean(errores.nombre)}

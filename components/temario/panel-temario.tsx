@@ -150,6 +150,7 @@ export function PanelTemario({
                   id={`wizard-tema-${unit.id}`}
                   etiqueta={T.escribirTema}
                   ocultarEtiqueta
+                  enterKeyHint="done"
                   placeholder={T.escribirTema}
                   value={customTopicDraft[unit.id] ?? ''}
                   onChange={(event) => onBorrador(unit.id, event.target.value)}

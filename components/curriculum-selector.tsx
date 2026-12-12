@@ -854,6 +854,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 </label>
                 <input autoComplete="off"
                   id={idCarrera}
+                  autoCapitalize="words"
                   type="text"
                   value={carrera}
                   aria-required="true"

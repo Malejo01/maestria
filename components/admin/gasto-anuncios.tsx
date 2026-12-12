@@ -87,11 +87,11 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.campana}</span>
-          <input autoComplete="off" className={`${CAMPO} uppercase`} value={campana} onChange={(e) => setCampana(e.target.value)} placeholder={T.campanaAyuda} maxLength={CAMPANA_MAX} />
+          <input className={`${CAMPO} uppercase`} value={campana} onChange={(e) => setCampana(e.target.value)} placeholder={T.campanaAyuda} maxLength={CAMPANA_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.monto}</span>
-          <input autoComplete="off" type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
+          <input autoComplete="off" type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} enterKeyHint="done" required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
         </label>
         <Boton type="submit" disabled={enviando}>
           {enviando ? T.guardando : T.guardar}

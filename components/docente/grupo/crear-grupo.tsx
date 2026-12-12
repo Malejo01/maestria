@@ -162,6 +162,7 @@ export function CrearGrupo({
             <input autoComplete="off"
               ref={campoNombre}
               id={idNombre}
+              enterKeyHint="go"
               value={nombre}
               maxLength={LARGO_MAXIMO_NOMBRE_DE_GRUPO}
               aria-required="true"

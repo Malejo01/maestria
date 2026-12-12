@@ -124,6 +124,7 @@ export function FichaPedagogica({
             }}
             maxLength={LARGO.nombre}
             autoComplete="off"
+            autoCapitalize="words"
             required
             aria-invalid={estado === 'sin_nombre'}
             aria-describedby={estado === 'sin_nombre' ? `${id}-nombre-ayuda ${id}-estado` : `${id}-nombre-ayuda`}

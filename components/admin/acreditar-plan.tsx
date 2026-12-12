@@ -91,6 +91,7 @@ export function AcreditarPlan({
           <span className="nota text-texto-suave">Cursos (hasta 35 c/u)</span>
           <input
             type="number"
+            inputMode="numeric"
             min={1}
             max={50}
             className={`${CAMPO} w-24`}
@@ -119,6 +120,7 @@ export function AcreditarPlan({
           className={CAMPO}
           value={nota}
           maxLength={300}
+          enterKeyHint="done"
           placeholder="MercadoPago, pase, comprobante 123"
           onChange={(e) => setNota(e.target.value)}
         />
