@@ -20,6 +20,24 @@ export function diaEnAR(fecha: Date): number {
   return Date.UTC(anio, mes - 1, dia)
 }
 
+const COMPLETA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'numeric', year: 'numeric' })
+
+/** LS350 · «10/12/2026», en hora de Argentina (para `toLocaleDateString('es-AR')` sin zona, que en el servidor da UTC). */
+export function fechaCompletaAR(fecha: Date | string): string {
+  const f = new Date(fecha)
+  return Number.isNaN(f.getTime()) ? '' : COMPLETA.format(f)
+}
+
+/** LS350 · El año calendario de Argentina. */
+export function anioEnAR(fecha: Date): number {
+  return new Date(diaEnAR(fecha)).getUTCFullYear()
+}
+
+/** LS350 · Día de la semana en Argentina (0 = domingo). */
+export function diaDeLaSemanaEnAR(fecha: Date): number {
+  return new Date(diaEnAR(fecha)).getUTCDay()
+}
+
 const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 /** BE6 · «7 dic · 14:18»: fecha corta y hora de 24 h, en hora de Argentina. */

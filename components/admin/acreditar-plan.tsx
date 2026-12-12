@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
@@ -60,7 +61,7 @@ export function AcreditarPlan({
       setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
-    setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${new Date(res.data.venceEl).toLocaleDateString('es-AR')}.` })
+    setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${fechaCompletaAR(res.data.venceEl)}.` })
     setNota('')
     router.refresh()
   }

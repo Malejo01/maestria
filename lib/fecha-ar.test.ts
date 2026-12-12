@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaEnAR, fechaCortaAR, fechaHoraCortaAR } from './fecha-ar'
+import { anioEnAR, diaDeLaSemanaEnAR, diaEnAR, fechaCompletaAR, fechaCortaAR, fechaHoraCortaAR } from './fecha-ar'
 import { diasDesde, haceCuanto } from './alumnos-docente'
 
 // Datos ficticios. 23:30 en Argentina (UTC-3) del 7/12 es 02:30 UTC del 8/12.
@@ -29,5 +29,18 @@ describe('BE6 · fecha y hora cortas', () => {
   it('con una fecha inválida devuelve vacío', () => {
     expect(fechaHoraCortaAR('no es fecha')).toBe('')
     expect(fechaHoraCortaAR('')).toBe('')
+  })
+})
+
+describe('LS350 · fecha completa, año y día de la semana en Argentina', () => {
+  // 23:30 AR del jueves 31/12/2026 = 02:30 UTC del viernes 1/1/2027.
+  const FIN_DE_ANIO = new Date('2027-01-01T02:30:00.000Z')
+  it('a las 23:30 de Argentina sigue siendo el día, el año y el día de la semana de Argentina', () => {
+    expect(fechaCompletaAR(FIN_DE_ANIO)).toBe('31/12/2026')
+    expect(anioEnAR(FIN_DE_ANIO)).toBe(2026)
+    expect(diaDeLaSemanaEnAR(FIN_DE_ANIO)).toBe(4) // jueves
+  })
+  it('una fecha inválida da vacío', () => {
+    expect(fechaCompletaAR('no es fecha')).toBe('')
   })
 })

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { FICHA_PEDAGOGICA } from '@/lib/textos'
+import { diaEnAR } from '@/lib/fecha-ar'
 import type { ProgramUnit } from '@/lib/types'
 
 /**
@@ -158,11 +159,11 @@ export function fechaComoTexto(valor: unknown): string | null {
 /** Desde cuántos días antes del examen se avisa en la lista de Mis alumnos. */
 export const DIAS_PARA_AVISAR_EXAMEN = 21
 
-/** Días calendario de hoy (en la hora local de quien mira) hasta la fecha del examen. */
+/** Días calendario de hoy (en Argentina) hasta la fecha del examen. */
 export function diasHastaExamen(fecha: string, ahora: Date): number {
   const [anio, mes, dia] = fecha.split('-').map(Number)
   const examen = Date.UTC(anio, mes - 1, dia)
-  const hoy = Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())
+  const hoy = diaEnAR(ahora) // LS350: el día de Argentina, no el del servidor ni el de la zona de quien mira
   return Math.round((examen - hoy) / 86_400_000)
 }
 
