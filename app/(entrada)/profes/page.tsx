@@ -90,7 +90,7 @@ export default function ProfesPage() {
                 width={ancho}
                 height={alto}
                 sizes="(min-width: 640px) 576px, 100vw"
-                className="h-auto w-full rounded-lg border border-borde"
+                className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
                 loading="lazy"
                 data-captura-profes
               />
