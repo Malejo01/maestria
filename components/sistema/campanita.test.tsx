@@ -36,3 +36,32 @@ describe('Campanita · LS60 · el panel abierto tiene nombre', () => {
     expect(panel.hasAttribute('aria-describedby')).toBe(false)
   })
 })
+
+describe('Campanita · LS481 · el contador para lectores de pantalla no hace ruido', () => {
+  const aviso = (n: number) => ({ tipo: 'terminaron', clave: `a${n}`, titulo: `Aviso ${n}`, detalle: 'Detalle', href: '/', fecha: '2026-12-01T10:00:00.000Z', noLeido: true })
+  let cuerpo: { avisos: unknown[]; vistoEl: null; puedeMarcar: boolean }
+
+  it('al cargar y en cada vuelta a la pestaña con el mismo número no anuncia nada; un aviso nuevo se anuncia una vez', async () => {
+    cuerpo = { avisos: [aviso(1)], vistoEl: null, puedeMarcar: true }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo))))
+    const { container } = render(<Campanita endpoint="/api/x" vacio="Nada" vacioDetalle="Detalle" vacioAccion={{ texto: 'Ir', href: '/' }} />)
+    await act(async () => {})
+    const region = container.querySelector('[aria-live="polite"]') as HTMLElement
+    const cambios: string[] = []
+    new MutationObserver(() => cambios.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true })
+    const volver = async () => {
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    }
+    await volver()
+    await volver()
+    expect(region.textContent).toBe('')
+    expect(cambios).toEqual([])
+    cuerpo = { avisos: [aviso(1), aviso(2)], vistoEl: null, puedeMarcar: true }
+    await volver()
+    await volver()
+    expect(region.textContent).toBe(AVISOS.contador(2))
+    expect(cambios).toEqual([AVISOS.contador(2)])
+  })
+})

@@ -9,6 +9,8 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { Anuncio } from '@/components/sistema/anuncio'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { AVISOS_DE_EXITO, ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
@@ -125,10 +127,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
   }, [esperaTraspaso])
 
+  const yaTieneDatos = useRef(Boolean(inicial))
   const load = useCallback(async (v?: Vigencia) => {
     const lectura = ++ultimaLectura.current
     const esLaUltima = () => lectura === ultimaLectura.current
-    setIsLoading(true)
+    // LS481 · Releer al volver a la pestaña o al salir de un cuestionario no tapa la lista con «Buscando tus tareas…» (ni lo anuncia):
+    // el cartel de carga es sólo para la primera lectura. La lista se actualiza en su lugar.
+    if (!yaTieneDatos.current) setIsLoading(true)
     setLoadError(null)
     // "Falló la consulta" y "no estás en ninguna aula" tienen que verse
     // distintos: el catch viejo pintaba el 500 como lista vacía (§6a).
@@ -143,6 +148,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     } else {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)
+      yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
@@ -395,9 +401,16 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
+  // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
+  const cantidadDeTareas = isLoading ? null : classrooms.reduce((total, c) => total + c.assignments.length, 0)
+  const anuncioDeTareaNueva = useAnuncioDeCambio(cantidadDeTareas, {
+    cambio: (antes, ahora) => (ahora > antes ? T.tareasNuevas(ahora - antes) : null),
+  })
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
+      <Anuncio texto={anuncioDeTareaNueva} />
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
       {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
