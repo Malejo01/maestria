@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 import {
   almacenDeSesion,
   avanzarRecorrido,
@@ -128,6 +129,8 @@ function Globo({
   segundosDeEspera: number
 }) {
   const sinMovimiento = useReducedMotion()
+  // LS400 · Al cerrarse el globo (Escape, «Listo»), el foco vuelve a donde estaba antes de que el globo se lo llevara.
+  useDevolverElFoco(true)
   const router = useRouter()
   const idDelTexto = useId()
   const globo = useRef<HTMLDivElement>(null)

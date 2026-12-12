@@ -340,3 +340,20 @@ describe('Recorrido · AT4 y AT5', () => {
     act(() => declararPasosHechos([]))
   })
 })
+
+describe('Recorrido · LS400 · el foco al cerrar', () => {
+  it('Escape cierra y el foco vuelve a donde estaba antes del globo, no a <body>', async () => {
+    boton('alumno')
+    const antes = document.createElement('button')
+    antes.textContent = 'antes'
+    document.body.appendChild(antes)
+    antes.focus()
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    const globo = await screen.findByRole('dialog')
+    expect(document.activeElement).toBe(globo)
+    fireEvent.keyDown(globo, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(antes)
+  })
+})

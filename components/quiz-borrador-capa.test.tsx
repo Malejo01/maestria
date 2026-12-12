@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { BorradorDePractica } from './quiz-borrador'
+import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
+import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
+
+/** LS400 · «Tenés un cuestionario empezado» tapa /practicar a pantalla completa: es una capa modal propia. */
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumno-1' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+
+const config = { subject: 'mat', subjectName: 'Matemática', topics: [], mode: 'practico', questionCount: 2 } as unknown as QuizConfig
+const preguntas = [1, 2].map((n) => ({ id: `q${n}`, type: 'multiple_choice', question: `Enunciado ${n}`, options: ['a', 'b', 'c', 'd'], correctAnswer: 0, explanation: '', topic: 't', topicName: 'Tema' })) as Question[]
+const respuesta = { type: 'multiple_choice', questionId: 'q1', questionText: 'Enunciado 1', isCorrect: true, topic: 't', topicName: 'Tema', explanation: '', options: ['a', 'b', 'c', 'd'], selectedAnswer: 0, correctAnswer: 0 } as Answer
+
+beforeEach(() => {
+  window.localStorage.clear()
+  const b = armarBorrador({ config, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!
+  guardarBorrador(window.localStorage, 'alumno-1', b)
+})
+afterEach(cleanup)
+
+function Pagina() {
+  return (
+    <div>
+      <nav data-testid="barra">
+        <button>Menú</button>
+      </nav>
+      <main data-testid="pagina">
+        <button>Generar otra práctica</button>
+        <BorradorDePractica />
+      </main>
+    </div>
+  )
+}
+
+describe('BorradorDePractica · LS400 · capa modal', () => {
+  it('se anuncia como diálogo modal y el foco entra en ella', () => {
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    expect(capa.getAttribute('aria-modal')).toBe('true')
+    expect(document.activeElement).toBe(capa)
+  })
+
+  it('deja inerte lo que está detrás (barra y resto de la página) y lo devuelve al seguir', () => {
+    render(<Pagina />)
+    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(false)
+  })
+})
