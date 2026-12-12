@@ -84,6 +84,19 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios (AE3)', () => {
     expect(m.guardarYAsignar).not.toHaveBeenCalled()
   })
 
+  it('LS409b: la generación recibe un plazo global de ~110 s (maxDuration 120)', async () => {
+    m.grupoDelDiagnostico.mockResolvedValue({ materia: 'Física', etiqueta: 'Física', unidades: [{ id: 'u1' }], nivel: 'Secundario' })
+    m.validarCuestionario.mockReturnValue({ unidadId: null, temas: [{ id: 't1', nombre: 'T', preguntas: 1 }] })
+    m.guardAiCall.mockResolvedValue({ ok: true, fail: vi.fn(), finish: vi.fn() })
+    m.generateQuiz.mockResolvedValue({ ok: true, questions: [{ id: 'q1' }] })
+    m.separarPorTemasPedidos.mockReturnValue({ dentro: [{ id: 'q1' }], fuera: [] })
+    m.guardarParaAprobar.mockResolvedValue(55)
+    await pedir()
+    const opciones = m.generateQuiz.mock.calls[0][3] as { plazoMs: number }
+    expect(opciones.plazoMs).toBeGreaterThan(100_000)
+    expect(opciones.plazoMs).toBeLessThanOrEqual(110_000)
+  })
+
   it('AD1: si la IA no devuelve preguntas, 409 y no guarda nada', async () => {
     m.grupoDelDiagnostico.mockResolvedValue({ materia: 'Física', unidades: [{ id: 'u1' }], nivel: 'Secundario' })
     m.validarCuestionario.mockReturnValue({ unidadId: null, temas: [{ id: 't1', nombre: 'T', preguntas: 1 }] })
