@@ -244,9 +244,11 @@ export async function POST(req: Request) {
 
     // 1. Verificar/crear usuario en nuestra DB
     // The user is upserted at sign-in time in auth.ts, so this is a safety net.
-    const existingUser = await sql`
-      SELECT id FROM users WHERE id = ${userId}
-    `
+    // LS493 (P3c de LS309): reservar el id del intento (más abajo se explica por qué) no depende del usuario: sale junto con la comprobación.
+    const [existingUser, reservado] = (await Promise.all([
+      sql`SELECT id FROM users WHERE id = ${userId}`,
+      sql`SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id`,
+    ])) as [unknown[], { id: number }[]]
 
     if (existingUser.length === 0) {
       // Fallback: create minimal user row if somehow missing
@@ -282,9 +284,7 @@ export async function POST(req: Request) {
     // con la mitad de las respuestas, y con el reintento idempotente ese
     // intento a medias pasaría por bueno. El id se reserva primero porque las
     // consultas de una transacción del driver HTTP no se pasan resultados.
-    const reservado = (await sql`
-      SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id
-    `) as { id: number }[]
+    // El id se reservó arriba, junto con la comprobación del usuario.
     const quizAttemptId = Number(reservado[0].id)
 
     const consultas = [
