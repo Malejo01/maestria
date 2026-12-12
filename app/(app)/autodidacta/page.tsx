@@ -16,6 +16,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -116,7 +117,7 @@ export default function AutodidactaPage() {
                 }
               />
             ) : (
-              <ul className="space-y-2">
+              <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
                     <Link
@@ -176,7 +177,7 @@ function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: s
         {T.archivadas.titulo}
       </h2>
       <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {materias.map((m) => (
           <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
             <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
@@ -210,6 +211,10 @@ function NuevaMateria() {
   const [leido, setLeido] = useState<Leido | null>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [creando, setCreando] = useState(false)
+  // LS412 · Crear con el nombre vacío ya no es un clic que no hace nada: lo dice junto al campo y le da el foco.
+  const [errorDeNombre, setErrorDeNombre] = useState('')
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const idNombre = useId()
   const yaCreo = useRef(false)
   // LS377 · Con «atrás» desde la materia recién creada el navegador puede devolver este formulario tal como quedó (lleno y con «creando»):
   // se recarga para que muestre la lista al día y un formulario vacío, no uno listo para crear la misma materia otra vez.
@@ -249,7 +254,12 @@ function NuevaMateria() {
 
   async function crear(e: FormEvent) {
     e.preventDefault()
-    if (!leido || !fecha || !nombre.trim()) return
+    if (!leido || !fecha) return
+    if (!nombre.trim()) {
+      setErrorDeNombre(T.faltaNombre)
+      campoNombre.current?.focus()
+      return
+    }
     // La misma regla que el servidor: un valor escrito a mano fuera del rango no viaja.
     if (!fechaDeExamenValida(fecha, new Date())) return avisarFecha(T.fechaInvalida)
     setCreando(true)
@@ -294,8 +304,26 @@ function NuevaMateria() {
       {leido && <LoLeido unidades={leido.units} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
-        <input className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
+        <input
+          ref={campoNombre}
+          id={idNombre}
+          className={CAMPO}
+          value={nombre}
+          maxLength={120}
+          onChange={(e) => {
+            setNombre(e.target.value)
+            setErrorDeNombre('')
+          }}
+          required
+          aria-required="true"
+          {...propsDeError(idNombre, errorDeNombre)}
+        />
       </label>
+      {errorDeNombre && (
+        <p id={idDelError(idNombre)} role="alert" className="nota text-flojo">
+          {errorDeNombre}
+        </p>
+      )}
       <div className="space-y-1">
         <label htmlFor={idFecha} className="cuerpo-s block font-semibold text-texto">
           {T.fechaExamen}

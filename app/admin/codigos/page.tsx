@@ -49,7 +49,7 @@ export default async function CodigosAdminPage() {
           {codigos.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{T.ninguno}</p>
           ) : (
-            <ul className="space-y-3" aria-label={T.titulo}>
+            <ul role="list" className="space-y-3" aria-label={T.titulo}>
               {codigos.map((c) => (
                 <li key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-codigo={c.codigo}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">

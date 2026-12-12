@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ members: await getClassroomMembers(classroomId) })
@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -75,11 +75,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const sourceClassroomId = Number(body?.sourceClassroomId)
 
     if (!Number.isFinite(sourceClassroomId) || sourceClassroomId <= 0) {
-      return NextResponse.json({ error: 'Elegí el aula de origen' }, { status: 400 })
+      return NextResponse.json({ error: 'Elegí el grupo de origen' }, { status: 400 })
     }
 
     if (sourceClassroomId === classroomId) {
-      return NextResponse.json({ error: 'El aula de origen y la de destino son la misma' }, { status: 400 })
+      return NextResponse.json({ error: 'El grupo de origen y el de destino son el mismo' }, { status: 400 })
     }
 
     const source = await getOwnedClassroom(sourceClassroomId, teacher.id)

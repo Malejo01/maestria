@@ -313,7 +313,7 @@ function TemasQueLeCuestan({
       {unidades.map((unidad) => (
         <fieldset key={unidad.id} className="min-w-0">
           <legend className="cuerpo-s mb-2 font-bold text-texto">{unidad.name}</legend>
-          <ul className="flex flex-col">
+          <ul role="list" className="flex flex-col">
             {unidad.topics.map((tema) => (
               <li key={tema.id}>
                 <label

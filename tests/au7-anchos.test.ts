@@ -24,7 +24,7 @@ describe('AU7 · anchos', () => {
   })
 
   it('«Mis tareas»: una sola columna fija en celular y min-w-0 en cada tarjeta', () => {
-    expect(misTareas).toContain('<ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">')
+    expect(misTareas).toContain('<ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">')
     expect(misTareas).toMatch(/<li key=\{quiz\.id\} className="[^"]*min-w-0[^"]*break-words/)
   })
 })

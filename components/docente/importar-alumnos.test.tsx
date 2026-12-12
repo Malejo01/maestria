@@ -121,6 +121,18 @@ describe('ImportarAlumnos', () => {
     await waitFor(() => expect(document.querySelector('[data-aviso-archivo]')?.textContent).toMatch(/Guardalo como CSV desde Excel/))
   })
 
+  it('LS412 · el aviso del archivo queda unido al campo (aria-invalid + aria-describedby, que conserva «Subir») y el foco va a él', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(entrada.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(entrada, { target: { files: [new File(['x'], 'curso.xlsx')] } })
+    await waitFor(() => expect(entrada.getAttribute('aria-invalid')).toBe('true'))
+    const aviso = document.querySelector('[data-aviso-archivo]') as HTMLElement
+    expect(entrada.getAttribute('aria-describedby')?.split(' ')).toContain(aviso.id)
+    expect(entrada.getAttribute('aria-describedby')?.split(' ').length).toBe(2)
+    expect(document.activeElement).toBe(entrada)
+  })
+
   it('un CSV subido llena la lista', async () => {
     await abrir()
     const entrada = document.querySelector('input[type="file"]') as HTMLInputElement

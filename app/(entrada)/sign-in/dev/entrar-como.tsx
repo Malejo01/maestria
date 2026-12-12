@@ -5,7 +5,7 @@ import { DEV_LOGIN_PROVIDER_ID } from '@/lib/dev-login-id'
 
 export function EntrarComo({ usuarios }: { usuarios: { id: string; etiqueta: string; detalle: string }[] }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul role="list" className="flex flex-col gap-2">
       {usuarios.map((usuario) => (
         <li key={usuario.id}>
           <button

@@ -55,8 +55,13 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
     }
 
     if (text.includes("SET status = 'error'")) {
-      const row = state.rows.find((r) => r.id === (values[0] as number))
-      if (row) row.status = 'error'
+      // LS414: con tokens (`fail(usage)`) trae entrada, salida, costo e id; sin ellos, sólo el id.
+      const conGasto = values.length === 4
+      const row = state.rows.find((r) => r.id === (values[conGasto ? 3 : 0] as number))
+      if (row) {
+        row.status = 'error'
+        if (conGasto) row.cost = values[2] as number | null
+      }
       return []
     }
 
@@ -288,6 +293,35 @@ describe('respaldo automático (AH3)', () => {
     await terminar({ ok: false })
     await guard.fail()
     expect(state.rows.map((r) => r.status)).toEqual(['error', 'error'])
+  })
+})
+
+describe('LS414 · fail(usage) anota lo que gastó la llamada que falló', () => {
+  it('con tokens: la fila queda en error pero con su costo', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail({ inputTokens: 1000, outputTokens: 8000 })
+    expect(state.rows[0].status).toBe('error')
+    expect(state.rows[0].cost).toBeGreaterThan(0)
+  })
+
+  it('sin uso, o con uso en cero: la fila queda en error sin costo, como siempre', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail({ inputTokens: 0, outputTokens: 0 })
+    expect(state.rows[0]).toMatchObject({ status: 'error', cost: null })
+  })
+
+  it('no pisa una fila ya cerrada bien: la anotación va una sola vez', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    const costo = state.rows[0].cost
+    await guard.fail({ inputTokens: 1000, outputTokens: 8000 })
+    expect(state.rows[0]).toMatchObject({ status: 'ok', cost: costo })
   })
 })
 

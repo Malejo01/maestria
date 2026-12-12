@@ -175,7 +175,7 @@ function Resultado({
     <article className="flex flex-col gap-4 border-t border-borde pt-4 first:border-t-0 first:pt-0">
       <p className="nota font-semibold text-texto-suave">{T.armado(fechaCorta(d.creadoEl), d.modo)}</p>
 
-      <ul className="flex flex-col">
+      <ul role="list" className="flex flex-col">
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
@@ -205,7 +205,7 @@ function Resultado({
         <>
           <div>
             <h3 className="cuerpo-s font-bold text-texto">{R.porUnidad}</h3>
-            <ul className="mt-2 flex flex-col gap-3">
+            <ul role="list" className="mt-2 flex flex-col gap-3">
               {d.unidades.map((u) => {
                 const porcentaje = u.total > 0 ? Math.round((u.bien / u.total) * 100) : 0
                 return (
@@ -222,7 +222,7 @@ function Resultado({
 
           <div>
             <h3 className="cuerpo-s font-bold text-texto">{R.porTema}</h3>
-            <ul className="mt-2 flex flex-col">
+            <ul role="list" className="mt-2 flex flex-col">
               {d.temas.map((t) => (
                 <li key={t.temaId} className="border-b border-borde py-2 last:border-b-0">
                   <div className="flex items-start justify-between gap-3">

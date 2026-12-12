@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -16,6 +16,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 /** A dónde va el docente después de crear un grupo: a su página, con el link listo. */
 export const rutaDelGrupoNuevo = (id: number) => `/teacher/grupos/${id}?nuevo=1`
@@ -43,6 +44,11 @@ export function CrearGrupo({
   const [nombre, setNombre] = useState('')
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS412 · A qué campo corresponde el error de validación (el del servidor no es de un campo).
+  const [campoConError, setCampoConError] = useState<'materia' | 'nombre' | null>(null)
+  const listaDeMaterias = useRef<HTMLDivElement>(null)
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const idMateriaError = `${idNombre}-materia-error`
   // Con una sola materia viene elegida, aunque la lista haya llegado después de abrir la pantalla.
   const elegida = materiaId ?? (materias.length === 1 ? materias[0].id : null)
   const todas = materias.map(materiaDePrograma)
@@ -50,10 +56,21 @@ export function CrearGrupo({
   async function crear() {
     // LS359: el botón se apaga con `creando`, pero Enter en el nombre llega acá igual.
     if (creando) return
-    if (!elegida) return setError(T.faltaMateria)
-    if (!nombre.trim()) return setError(T.faltaNombre)
+    if (!elegida) {
+      setCampoConError('materia')
+      setError(T.faltaMateria)
+      listaDeMaterias.current?.querySelector('button')?.focus()
+      return
+    }
+    if (!nombre.trim()) {
+      setCampoConError('nombre')
+      setError(T.faltaNombre)
+      campoNombre.current?.focus()
+      return
+    }
     setCreando(true)
     setError(null)
+    setCampoConError(null)
     const respuesta = await pedirJson<{ classroom: { id: number } }>('/api/teacher/classrooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -104,18 +121,24 @@ export function CrearGrupo({
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col gap-2" aria-describedby={campoConError === 'materia' ? idMateriaError : undefined}>
             <legend className="nota mb-2 font-semibold text-texto-suave">{T.materia}</legend>
             {materias.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div ref={listaDeMaterias} className="flex flex-wrap gap-2">
                 {materias.map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     aria-pressed={elegida === m.id}
-                    onClick={() => setMateriaId(m.id)}
+                    onClick={() => {
+                      setMateriaId(m.id)
+                      if (campoConError === 'materia') {
+                        setCampoConError(null)
+                        setError(null)
+                      }
+                    }}
                     className={cn(
                       'cuerpo-s min-h-11 rounded-md border px-3 text-left',
                       elegida === m.id
@@ -135,10 +158,19 @@ export function CrearGrupo({
               {T.nombre}
             </label>
             <input
+              ref={campoNombre}
               id={idNombre}
               enterKeyHint="go"
               value={nombre}
-              onChange={(evento) => setNombre(evento.target.value)}
+              aria-required="true"
+              {...propsDeError(idNombre, campoConError === 'nombre' ? error : null)}
+              onChange={(evento) => {
+                setNombre(evento.target.value)
+                if (campoConError === 'nombre') {
+                  setCampoConError(null)
+                  setError(null)
+                }
+              }}
               onKeyDown={(evento) => {
                 if (evento.key === 'Enter') void crear()
               }}
@@ -148,7 +180,11 @@ export function CrearGrupo({
           </div>
 
           {error && (
-            <p className="nota text-flojo" role="alert">
+            <p
+              id={campoConError === 'materia' ? idMateriaError : campoConError === 'nombre' ? idDelError(idNombre) : undefined}
+              className="nota text-flojo"
+              role="alert"
+            >
               {error}
             </p>
           )}

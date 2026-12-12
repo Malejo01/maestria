@@ -58,7 +58,7 @@ export async function GET(
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     const memberRows = (await sql`
@@ -69,7 +69,7 @@ export async function GET(
     `) as FilaDeMiembro[]
 
     if (memberRows.length === 0) {
-      return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
+      return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
     }
 
     const extras = await practicasExtraDelGrupo(classroomId, studentId)
@@ -187,13 +187,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
-    if (!classroom) return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
+    if (!classroom) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const miembro = (await sql`
       SELECT 1 FROM classroom_members
       WHERE classroom_id = ${classroomId} AND user_id = ${studentId} AND status = 'active'
       LIMIT 1
     `) as unknown[]
-    if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
+    if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en este grupo' }, { status: 404 })
 
     const ok = await marcarTemaDelAlumno(studentId, misconceptionId, cuerpo.superado, teacher.id, String(classroom.subject_name ?? ''))
     if (!ok) return NextResponse.json({ error: 'Ese tema no es de este alumno' }, { status: 404 })

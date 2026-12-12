@@ -23,12 +23,15 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
   const [monto, setMonto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+  // LS434 · El monto se valida en el navegador antes de mandar: si no se entiende, el campo queda marcado.
+  const [montoMalo, setMontoMalo] = useState(false)
 
   async function guardar(evento: FormEvent) {
     evento.preventDefault()
     setEnviando(true)
     setEstado(null)
     const montoArs = parsearMonto(monto)
+    setMontoMalo(montoArs === null)
     if (montoArs === null) {
       setEnviando(false)
       setEstado({ tipo: 'error', texto: T.errores.pedido })
@@ -86,14 +89,14 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
         </label>
         <label className="flex flex-col gap-1">
           <span className="nota text-texto-suave">{T.campos.monto}</span>
-          <input type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => setMonto(e.target.value)} enterKeyHint="done" required />
+          <input type="text" inputMode="decimal" className={`${CAMPO} w-36 text-right tabular-nums`} value={monto} onChange={(e) => { setMonto(e.target.value); setMontoMalo(false) }} enterKeyHint="done" required aria-invalid={montoMalo} aria-describedby={montoMalo ? 'gasto-estado' : undefined} />
         </label>
         <Boton type="submit" disabled={enviando}>
           {enviando ? T.guardando : T.guardar}
         </Boton>
       </div>
       {estado && (
-        <p role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>
+        <p id="gasto-estado" role={estado.tipo === 'error' ? 'alert' : 'status'} className={`nota ${estado.tipo === 'error' ? 'text-flojo' : 'text-logrado'}`}>
           {estado.texto}
         </p>
       )}
@@ -145,6 +148,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       ) : (
         <Desplazable etiqueta={L.titulo}>
           <table className="w-full min-w-[40rem] text-left">
+            <caption className="sr-only">{L.titulo}</caption>
             <thead>
               <tr className="nota text-texto-suave">
                 <th scope="col" className="py-2 pr-3 font-semibold">{L.columnas.semana}</th>

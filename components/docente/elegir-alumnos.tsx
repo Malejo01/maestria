@@ -244,7 +244,7 @@ export function ElegirAlumnos({
               {visibles.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">{T.lista.sinCoincidencias(texto.trim())}</p>
               ) : (
-                <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
+                <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                   {visibles.map((alumno) => (
                     <li key={alumno.clave}>
                       <label className={OPCION}>

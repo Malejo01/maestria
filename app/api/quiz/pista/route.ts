@@ -54,14 +54,14 @@ export async function POST(req: Request) {
   if (enTarea) {
     if (!esIdDeLaBase(assignmentId)) return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const viewer = await getViewer()
-    if (!viewer) return Response.json({ error: 'Entrá al aula con tu código para pedir una pista.' }, { status: 401 })
+    if (!viewer) return Response.json({ error: 'Entrá al grupo con tu código para pedir una pista.' }, { status: 401 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
     if (!tarea.ok) return Response.json({ error: tarea.error }, { status: tarea.status })
     if (tarea.tipo === 'diagnostico') return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const guardada = tarea.preguntas.find((p) => p.id === q.id)
-    if (!guardada || guardada.type === 'essay') return Response.json({ error: ERRORES_API.preguntaDeOtroCuestionario }, { status: 404 })
+    if (!guardada || guardada.type === 'essay') return Response.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
     pregunta = guardada
     pedida = { userId: viewer.id, assignmentId, intentoClave: tarea.intentosUsados + 1, questionId: guardada.id }
     if (!(await registrarPista(pedida))) return Response.json({ error: PISTA.yaPedida }, { status: 409 })

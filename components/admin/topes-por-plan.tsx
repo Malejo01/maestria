@@ -11,6 +11,7 @@ function Tabla({ titulo, filas }: { titulo: string; filas: PasosPorGrupoYUso[] }
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
         <table className="w-full min-w-[28rem] border-collapse text-left">
+          <caption className="sr-only">{titulo}</caption>
           <thead>
             <tr className="nota text-texto-suave">
               <th scope="col" className="py-2 pr-3 font-semibold">{T.columnas.plan}</th>

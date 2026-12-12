@@ -13,6 +13,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
       ) : (
         <Desplazable etiqueta={T.tope.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <table className="w-full min-w-[30rem] border-collapse text-left">
+            <caption className="sr-only">{T.tope.titulo}</caption>
             <thead>
               <tr className="nota text-texto-suave">
                 <th scope="col" className="py-2 pr-3 font-semibold">{T.tope.columnas.docente}</th>

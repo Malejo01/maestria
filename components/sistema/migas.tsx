@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 export function Migas({ migas, className }: { migas: Miga[]; className?: string }) {
   return (
     <nav aria-label={MIGAS.etiqueta} className={cn('self-start', className)}>
-      <ol className="flex flex-wrap items-center gap-x-1">
+      <ol role="list" className="flex flex-wrap items-center gap-x-1">
         {migas.map((miga, i) => (
           <li key={`${miga.etiqueta}-${i}`} className="flex items-center gap-1">
             {i > 0 && <ChevronRight aria-hidden="true" className="size-4 text-texto-suave" strokeWidth={TRAZO_ICONO} />}

@@ -33,7 +33,7 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
             </div>
           )}
           {correccion.criterios.length > 0 && (
-            <ul className="space-y-1 nota">
+            <ul role="list" className="space-y-1 nota">
               {correccion.criterios.map((c, i) => (
                 <li key={i}>
                   <span className="font-semibold text-texto">

@@ -20,7 +20,7 @@ export default function ProbarPage() {
         <h1 className="titulo-l text-balance text-texto">{T.titulo}</h1>
         <p className="cuerpo text-pretty text-texto-suave">{T.bajada}</p>
       </div>
-      <ul className="flex w-full flex-col gap-3">
+      <ul role="list" className="flex w-full flex-col gap-3">
         {NIVELES_DE_MUESTRA.map((nivel) => (
           <li key={nivel}>
             <Link

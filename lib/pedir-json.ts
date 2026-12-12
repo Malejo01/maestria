@@ -1,5 +1,6 @@
 import { avisarSesionVencida, CODIGO_SESION_VENCIDA, esElMismoFetch, registrarAlEscribir } from '@/lib/sesion-vencida'
-import { SESION_VENCIDA } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES, SESION_VENCIDA } from '@/lib/textos'
 
 /**
  * Un fetch de JSON que NO confunde "falló" con "vino vacío".
@@ -134,7 +135,7 @@ export async function pedirJson<T>(
         avisarSesionVencida()
         return { error: SESION_VENCIDA.titulo, codigo: CODIGO_SESION_VENCIDA }
       }
-      const detalle = typeof body?.error === 'string' && body.error ? body.error : `HTTP ${res.status}`
+      const detalle = typeof body?.error === 'string' && body.error ? body.error : ERRORES.generico
       // AQ4: un `codigo` estable del servidor (si lo manda) para no reconocer el error por su redacción.
       // LS267b: un 404 se distingue del resto (la pantalla que carga por id dice «no encontramos» y no «falló la consulta»).
       const base = typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
@@ -144,7 +145,8 @@ export async function pedirJson<T>(
     return { data: body as T }
   } catch (err) {
     // Red caída o respuesta ilegible.
-    return { error: err instanceof Error ? err.message : 'No se pudo conectar' }
+    // LS421: nunca el mensaje crudo del navegador («Failed to fetch», «Unexpected token <»): sin conexión, o el genérico.
+    return { error: textoDelError(err, ERRORES.sinConexion) }
   } finally {
     // Un GET que salió durante la escritura pudo volver con datos de antes: al terminar (bien o mal) no queda guardado.
     if (escribe) vaciarLecturas()

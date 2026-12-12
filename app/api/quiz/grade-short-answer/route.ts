@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure } from '@/lib/observability'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
@@ -199,7 +199,8 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
     await guard.finish(sumUsage(firstAttemptUsage, result.usage))
     return Response.json(result.object)
   } catch (error) {
-    await guard.fail()
+    // LS414: el primer intento (si cortó) y el que acaba de fallar gastaron igual.
+    await guard.fail(sumUsage(firstAttemptUsage, usoDelError(error)))
     // Sin fallback: si la IA no corrige, el alumno se queda sin nota en esa
     // pregunta. Es el que más directo impacta en lo que ve un estudiante.
     captureAiSchemaFailure(error, {

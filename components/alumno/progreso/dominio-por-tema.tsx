@@ -81,7 +81,7 @@ export function DominioPorTema({
               </button>
               {/* Plegada no está en el árbol; por eso aria-controls sólo se pone con la lista abierta. */}
               {abierta && (
-              <ul id={idLista} className="flex flex-col border-t border-borde">
+              <ul role="list" id={idLista} className="flex flex-col border-t border-borde">
                   {lista.map((tema) => (
                     <li key={`${tema.subject}-${tema.topic_id}`} className="flex items-center gap-3 border-b border-borde p-3 last:border-b-0">
                       <span className="cuerpo-s min-w-0 flex-1 break-words text-texto">{tema.topic_name}</span>

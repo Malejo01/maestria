@@ -138,7 +138,7 @@ export function EstaSemana({
         </p>
 
         {!sinExamenes && (datos.examenes?.length ?? 0) > 0 && (
-          <ul aria-label={T.examenes} className="space-y-1" data-examenes>
+          <ul role="list" aria-label={T.examenes} className="space-y-1" data-examenes>
             {(datos.examenes ?? []).map((examen) => (
               <li key={examen.clave} className="cuerpo-s font-semibold text-texto">
                 {examen.frase}
@@ -242,7 +242,7 @@ function DetalleDeAlumnos({ filas, abierto, alAlternar }: { filas: FilaDeLaSeman
         {abierto ? T.ocultarDetalle : T.verDetalle(filas.length)}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
       </button>
-      <ul id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !abierto && 'hidden')}>
+      <ul role="list" id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !abierto && 'hidden')}>
         {filas.map((fila, i) => (
           <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />
         ))}
@@ -254,7 +254,7 @@ function DetalleDeAlumnos({ filas, abierto, alAlternar }: { filas: FilaDeLaSeman
 /** AT2 · Una fila por curso: «3.º B · 12 entregaron · 18 no», con «Ver quién» y «Recordarles». */
 function ListaDeCursos({ cursos }: { cursos: CursoDeLaSemana[] }) {
   return (
-    <ul aria-label={T.cursos.lista} className="divide-y divide-borde rounded-md border border-borde" data-cursos-semana>
+    <ul role="list" aria-label={T.cursos.lista} className="divide-y divide-borde rounded-md border border-borde" data-cursos-semana>
       {cursos.map((curso) => (
         <FilaDeCurso key={curso.grupoId} curso={curso} />
       ))}

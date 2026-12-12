@@ -850,13 +850,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               {/* Carrera */}
               <div>
                 <label htmlFor={idCarrera} className="block cuerpo-s font-semibold text-texto mb-1.5">
-                  Nombre de la carrera <span className="text-flojo">*</span>
+                  Nombre de la carrera <span className="text-flojo" aria-hidden="true">*</span>
                 </label>
                 <input
                   id={idCarrera}
                   autoCapitalize="words"
                   type="text"
                   value={carrera}
+                  aria-required="true"
                   onChange={(e) => setCarrera(e.target.value)}
                   placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería…"
                   className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"

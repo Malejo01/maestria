@@ -37,7 +37,7 @@ export default function TerminosPage() {
           Los <strong>Docentes</strong> son usuarios registrados responsables de la creación y administración de sus &quot;aulas&quot;. 
           El Docente se compromete a:
         </p>
-        <ul>
+        <ul role="list">
           <li>Proporcionar información precisa al registrarse.</li>
           <li>Ser responsable por el contenido base y los temas (tópicos) que seleccione para enseñar mediante la Plataforma.</li>
           <li><strong>Obtener el consentimiento parental:</strong> Garantizar que cuenta con la debida autorización de la Institución Educativa o el consentimiento expreso de los padres/tutores de los menores para invitarlos a participar en el aula de MaestrIA, eximiendo a la Plataforma de cualquier reclamo por omisión de este deber.</li>
@@ -50,7 +50,7 @@ export default function TerminosPage() {
           para el uso escolar y no requiere correo electrónico—, o bien creando una <strong>cuenta propia</strong>
           con autenticación de Google. Los Alumnos se comprometen a:
         </p>
-        <ul>
+        <ul role="list">
           <li>Utilizar la Plataforma exclusivamente para fines educativos.</li>
           <li><strong>No ingresar datos personales:</strong> Se les solicita expresamente no ingresar datos personales sensibles, información de contacto, direcciones, ni datos identificables propios o de terceros en las cajas de texto de respuesta a los cuestionarios o al interactuar con el asistente de IA.</li>
           <li><strong>Contar con autorización para registrarse:</strong> Si el Alumno es menor de edad y opta por crear una cuenta propia en lugar de ingresar como invitado, debe hacerlo con el conocimiento y la autorización de sus padres, tutores o representantes legales, quienes asumen la supervisión de ese uso. La Plataforma no dispone de un mecanismo de verificación de edad.</li>
@@ -62,7 +62,7 @@ export default function TerminosPage() {
         <p>
           Usted acepta no utilizar la Plataforma para:
         </p>
-        <ul>
+        <ul role="list">
           <li>Fines ilícitos, engañosos o malintencionados.</li>
           <li>Ingresar lenguaje ofensivo, discriminatorio o inapropiado en los prompts o campos de respuesta.</li>
           <li>Intentar vulnerar, interferir o sobrecargar la infraestructura tecnológica y de Inteligencia Artificial (abuso de generación de consultas).</li>

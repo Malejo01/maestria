@@ -44,9 +44,9 @@ export async function POST(req: Request) {
     return guard.response
   }
 
+  let usage: AiSdkUsage | undefined
   try {
     const articulos = articulosDeAyuda(await leerGuias())
-    let usage: AiSdkUsage | undefined
     const r = await responderComoHago({ pregunta, articulos, alRespaldo: guard.alRespaldo, onUsage: (u) => (usage = u) })
     await guard.finish(usage)
     return NextResponse.json({
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       sabe: r.sabe,
     })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(usage)
     console.error('[como-hago] falló la consulta', errorParaLog(error))
     return NextResponse.json({ error: COMO_HAGO.error }, { status: 502 })
   }

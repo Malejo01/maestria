@@ -540,6 +540,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
               </span>
               <h2 className="titulo-m text-texto">{MI_PROGRESO.sinPendientes.titulo}</h2>
               <p className="cuerpo-s mx-auto mt-1 max-w-sm text-texto-suave">{MI_PROGRESO.sinPendientes.detalle}</p>
+              {/* LS425 · Un vacío ofrece el primer paso a un toque. */}
+              <Boton asChild className="mt-4">
+                <Link href="/">{MI_PROGRESO.empezar}</Link>
+              </Boton>
             </div>
           )}
           <YaLoDominas dominados={dominados} />
@@ -605,7 +609,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                     <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center text-texto-suave">{MI_PROGRESO.sinCoincidencias}</p>
                   )
                 ) : (
-                  <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
+                  <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                     {filteredAttempts.slice(0, cuantosIntentos).map((attempt) => (
                       <IntentoDelHistorial
                         key={attempt.id}
