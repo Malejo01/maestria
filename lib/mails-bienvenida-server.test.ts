@@ -117,3 +117,39 @@ describe('correrMailsDelDocente', () => {
     expect(mail.boton.url).toMatch(/\/teacher$/)
   })
 })
+
+describe('LS375 · un corte de tiempo antes del límite de la función', () => {
+  it('con el reloj pasado del límite no sigue con más docentes y lo avisa (queda para el día siguiente)', async () => {
+    m.candidatos = [docente(1), docente(2), docente(3)]
+    let ahora = 0
+    const reloj = () => ahora
+    m.enviar.mockImplementation(async () => {
+      ahora += 100_000 // cada mail «tarda» 100 s
+      return { estado: 'enviado' as const }
+    })
+    const r = await correrMailsDelDocente(AHORA, ENV, { reloj, limiteMs: 150_000 })
+    expect(m.enviar).toHaveBeenCalledTimes(2) // el tercero ya no arranca
+    expect(r.cortadoPorTiempo).toBe(true)
+    m.enviar.mockImplementation(async () => ({ estado: 'enviado' as const }))
+  })
+
+  it('sin pasarse del límite, cortadoPorTiempo es false y se procesan todos', async () => {
+    m.candidatos = [docente(1), docente(2)]
+    const r = await correrMailsDelDocente(AHORA, ENV, { reloj: () => 0, limiteMs: 150_000 })
+    expect(m.enviar).toHaveBeenCalledTimes(2)
+    expect(r.cortadoPorTiempo).toBe(false)
+  })
+
+  it('el corte también frena el resumen de «tu alumno practicó»', async () => {
+    m.practicos = [{ user_id: 'doc-9' }, { user_id: 'doc-10' }]
+    m.juntar.mockResolvedValue({ estado: 'enviado' })
+    let ahora = 0
+    m.juntar.mockImplementation(async () => {
+      ahora += 100_000
+      return { estado: 'enviado' }
+    })
+    const r = await correrMailsDelDocente(AHORA, ENV, { reloj: () => ahora, limiteMs: 50_000 })
+    expect(m.juntar).toHaveBeenCalledTimes(1)
+    expect(r.cortadoPorTiempo).toBe(true)
+  })
+})

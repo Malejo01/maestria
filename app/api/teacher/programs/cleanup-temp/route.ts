@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
+import { pedidoAutorizado } from '@/lib/respaldo'
 
 export async function POST(req: Request) {
-  const authHeader = req.headers.get('authorization')
-  const expected = `Bearer ${process.env.CRON_SECRET}`
-
-  if (!process.env.CRON_SECRET || authHeader !== expected) {
+  // LS375: la misma comparación de largo fijo (sin cortar en el primer carácter distinto) que usan los cron.
+  if (!pedidoAutorizado(req.headers.get('authorization'), process.env.CRON_SECRET?.trim())) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   }
 
