@@ -1,5 +1,6 @@
 'use client'
 
+import { useLayoutEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -31,10 +32,35 @@ export function OrderingInput({
 }) {
   const sinMovimiento = useReducedMotion()
   const bloqueado = submitted || disabled
+  const raiz = useRef<HTMLDivElement>(null)
+  // LS355: lo que se anuncia después de mover, y a qué elemento hay que devolverle el foco (al reordenar, el navegador puede soltarlo).
+  const [anuncio, setAnuncio] = useState('')
+  const seguir = useRef<{ indice: number; dir: 'subir' | 'bajar' } | null>(null)
+
+  function mover(lugar: number, dir: 'subir' | 'bajar') {
+    const indice = orden[lugar]
+    const delta = dir === 'subir' ? -1 : 1
+    onChange(moverEnOrden(orden, lugar, delta))
+    setAnuncio(T.ordenamiento.movido(question.items[indice] ?? '', lugar + delta + 1, orden.length))
+    seguir.current = { indice, dir }
+  }
+
+  useLayoutEffect(() => {
+    const destino = seguir.current
+    if (!destino) return
+    seguir.current = null
+    const fila = raiz.current?.querySelector(`[data-elemento-orden="${destino.indice}"]`)
+    const propio = fila?.querySelector<HTMLButtonElement>(`button[data-mover="${destino.dir}"]`)
+    const otro = fila?.querySelector<HTMLButtonElement>(`button[data-mover="${destino.dir === 'subir' ? 'bajar' : 'subir'}"]`)
+    ;(propio && !propio.disabled ? propio : otro)?.focus()
+  }, [orden])
 
   return (
-    <div className="space-y-3">
+    <div ref={raiz} className="space-y-3">
       <p className="cuerpo-s font-semibold text-texto-suave">{T.ordenamiento.consigna}</p>
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
       <ol className="space-y-2" aria-label={T.ordenamiento.lista}>
         {orden.map((indice, lugar) => {
           const bien = submitted && indice === lugar
@@ -74,8 +100,9 @@ export function OrderingInput({
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
                       aria-label={T.ordenamiento.subir(texto)}
+                      data-mover="subir"
                       disabled={lugar === 0}
-                      onClick={() => onChange(moverEnOrden(orden, lugar, -1))}
+                      onClick={() => mover(lugar, 'subir')}
                     >
                       <ArrowUp className="size-5" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     </button>
@@ -83,8 +110,9 @@ export function OrderingInput({
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
                       aria-label={T.ordenamiento.bajar(texto)}
+                      data-mover="bajar"
                       disabled={lugar === orden.length - 1}
-                      onClick={() => onChange(moverEnOrden(orden, lugar, 1))}
+                      onClick={() => mover(lugar, 'bajar')}
                     >
                       <ArrowDown className="size-5" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     </button>

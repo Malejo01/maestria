@@ -3171,6 +3171,8 @@ export const TIPOS_MOODLE_TEXTOS = {
     iba: (lugar: number, texto: string) => `En el lugar ${lugar} iba: ${texto}`,
     editor: 'Elementos en el orden correcto — uno por línea',
     lugar: (n: number) => `Lugar ${n}`,
+    /** LS355 · lo que oye quien usa un lector de pantalla después de mover un elemento. */
+    movido: (texto: string, lugar: number, total: number) => `${texto.slice(0, 60)}: lugar ${lugar} de ${total}`,
   },
   huecos: {
     consignaSeleccionar: 'Elegí la palabra de cada hueco.',
@@ -3180,7 +3182,14 @@ export const TIPOS_MOODLE_TEXTOS = {
     huecoCon: (n: number, palabra: string | null) => (palabra ? `Hueco ${n}: ${palabra}. Tocalo para sacarla.` : `Hueco ${n}: vacío`),
     banco: 'Palabras para poner',
     tocaPalabra: 'Tocá una palabra.',
-    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}".`,
+    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}". Escape para soltarla.`,
+    /** LS355 · anuncios para el lector de pantalla: tomar, poner, sacar y soltar una palabra. */
+    anuncio: {
+      tomaste: (palabra: string) => `Tomaste «${palabra}». Elegí un hueco, o Escape para soltarla.`,
+      puesta: (palabra: string, hueco: number) => `Pusiste «${palabra}» en el hueco ${hueco}.`,
+      sacada: (palabra: string, hueco: number) => `Sacaste «${palabra}» del hueco ${hueco}.`,
+      soltaste: (palabra: string) => `Soltaste «${palabra}».`,
+    },
     correctas: (palabras: string[]) => `Correctas, en orden: ${palabras.join(' · ')}`,
     editorTexto: 'Texto — los huecos como [[1]], [[2]], [[3]]…',
     editorPalabras: 'Palabras — primero la de cada hueco, en orden; después las de más. Una por línea',
