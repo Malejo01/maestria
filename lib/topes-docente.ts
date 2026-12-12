@@ -10,6 +10,10 @@ export const TOPES_DOCENTE = {
   titulo: 120,
   temas: 200,
   nombreDeMateria: 120,
+  /** LS404: la jurisdicción de una materia («Provincia de Buenos Aires»). */
+  jurisdiccion: 120,
+  /** LS404: el contexto pedagógico que la pantalla guarda con un cuestionario (varias líneas). */
+  contextoPedagogico: 20_000,
   unidades: 100,
   /** Largo (en caracteres, no en bytes) del JSON serializado de lo que se guarda. */
   caracteresDelJson: 1_000_000,

@@ -12,7 +12,8 @@ import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } 
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { identificadorCorto, leerCampo, mensajeDeCampo, metadatoLimpio } from '@/lib/texto-de-campo'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 
 export async function GET(req: Request) {
@@ -128,16 +129,24 @@ export async function POST(req: Request) {
 
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
-    const subjectName = String(body?.subjectName ?? '').trim()
+    // LS404: el nombre, texto y sin caracteres de control (el vacío y el largo los dicen los mensajes de más abajo).
+    const nombreLeido = leerCampo(body?.subjectName, { max: Infinity })
+    if (!nombreLeido.ok) return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, TOPES_DOCENTE.nombreDeMateria) }, { status: 400 })
+    const subjectName = nombreLeido.valor
     const units = body?.units as ProgramUnit[]
     const pedagogyProfile = body?.pedagogyProfile as PedagogyProfile
-    const sourceFileName = body?.sourceFileName ? String(body.sourceFileName) : null
-    const sourceMimeType = body?.sourceMimeType ? String(body.sourceMimeType) : null
+    // LS404: metadatos del archivo subido: sin controles y con tope (un nombre de archivo no pasa de 255).
+    const sourceFileName = metadatoLimpio(body?.sourceFileName, 255)
+    const sourceMimeType = metadatoLimpio(body?.sourceMimeType, 100)
     const sourceFileSizeBytes = pesoValido(body?.sourceFileSizeBytes)
-    const iconName = (body?.iconName ? String(body.iconName) : 'book-open') as SubjectIconName
-    const colorName = (body?.colorName ? String(body.colorName) : 'teal') as SubjectColorName
+    const iconName = identificadorCorto(body?.iconName, 'book-open') as SubjectIconName
+    const colorName = identificadorCorto(body?.colorName, 'teal') as SubjectColorName
     const nivel = parseNivel(body?.nivel)
-    const jurisdiccion = body?.jurisdiccion ? String(body.jurisdiccion).trim() : DEFAULT_JURISDICTION
+    const jurisdiccionLeida = body?.jurisdiccion ? leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion }) : null
+    if (jurisdiccionLeida && !jurisdiccionLeida.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(jurisdiccionLeida.motivo, TOPES_DOCENTE.jurisdiccion) }, { status: 400 })
+    }
+    const jurisdiccion = jurisdiccionLeida?.valor || DEFAULT_JURISDICTION
     // Snap "6" / "sexto" to the curriculum's own "6to Año" — grado is a join
     // key, and a mismatched spelling silently empties the topic panel.
     const grado = await resolveGradoForNivel(nivel, body?.grado ?? null, jurisdiccion)

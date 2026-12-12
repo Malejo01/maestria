@@ -1,7 +1,8 @@
 import { sql } from '@/lib/db'
 import { preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { LARGO_MAXIMO_OTRO, esFechaDeExamenRazonable, esFechaValida, esTipoDePreparacion, type Preparacion } from '@/lib/preparacion'
-import { FICHA_PREPARACION } from '@/lib/textos'
+import { FICHA_PREPARACION, TEXTO_DE_CAMPO } from '@/lib/textos'
+import { tieneControles } from '@/lib/texto-de-campo'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -397,6 +398,8 @@ export function validarPreparacionDelPedido(
   const otro = typeof c.otro === 'string' ? c.otro.trim() : ''
   if (tipo === 'otro' && !otro) errores.otro = FICHA_PREPARACION.errores.preparacionOtro
   if (tipo === 'otro' && otro.length > LARGO_MAXIMO_OTRO) errores.otro = FICHA_PREPARACION.errores.otroLargo
+  // LS404: sin caracteres de control.
+  if (tipo === 'otro' && otro && tieneControles(otro)) errores.otro = TEXTO_DE_CAMPO.controles
   const fecha = vacio(c.fecha) ? null : esFechaValida(c.fecha) ? c.fecha : undefined
   if (fecha === undefined) errores.fecha = FICHA_PREPARACION.errores.fecha
   else if (fecha && !esFechaDeExamenRazonable(fecha)) errores.fecha = FICHA_PREPARACION.errores.fechaFueraDeRango

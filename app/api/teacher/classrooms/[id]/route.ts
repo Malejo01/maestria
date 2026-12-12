@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -45,7 +46,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
 
-    const name = body?.name === undefined ? classroom.name : String(body.name).trim()
+    // LS404: si viene, tiene que ser texto y sin caracteres de control (antes un objeto se guardaba como «[object Object]»).
+    const nombreLeido = body?.name === undefined ? ({ ok: true, valor: String(classroom.name) } as const) : leerCampo(body.name, { max: Infinity })
+    if (!nombreLeido.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
+    }
+    const name = nombreLeido.valor
     if (!name) {
       return NextResponse.json({ error: 'El nombre del aula no puede quedar vacío' }, { status: 400 })
     }
