@@ -3,6 +3,7 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { readAiUsageReport, type GroupedSpendRow } from '@/lib/ai-usage'
 import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
+import { formatearUsd } from '@/lib/gasto-ia'
 import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
 
 /**
@@ -20,8 +21,7 @@ import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
  */
 export const dynamic = 'force-dynamic'
 
-const money = (value: number) =>
-  value.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const money = (value: number) => formatearUsd(value)
 
 const compact = (value: number) => value.toLocaleString('es-AR')
 

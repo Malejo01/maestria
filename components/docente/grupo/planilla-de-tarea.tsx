@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BadgeCheck, Download } from 'lucide-react'
+import { formatearNumero } from '@/lib/numeros'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
@@ -57,7 +58,7 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
   }))
 }
 
-const notaCsv = (nota: number | null) => (nota === null ? '' : nota.toFixed(1).replace('.', ','))
+const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
 /**
  * M4: la planilla de UNA tarea —quién la hizo, cuántas veces, con qué nota—,

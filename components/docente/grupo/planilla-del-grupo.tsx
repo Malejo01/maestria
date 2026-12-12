@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
 import Link from 'next/link'
+import { formatearNumero } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -40,7 +41,7 @@ export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
   URL.revokeObjectURL(url)
 }
 
-const notaCsv = (nota: number | null) => (nota === null ? '' : nota.toFixed(1).replace('.', ','))
+const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
 /** Las filas del CSV, en el orden en que se ven. */
 export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
