@@ -141,13 +141,14 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
 
       {/* Grid of Subject Cards */}
       <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-        {entries.map(([subjectId, points]) => {
+        {entries.map(([subjectId, points], indice) => {
           const firstGrado = points[0]?.grado
+          const idTitulo = `punto-debil-${indice}-titulo`
           return (
+            // LS447: la tarjeta entera abre la materia, pero el control es el botón «Ver» (área extendida con `after:inset-0`): se llega con Tab y se activa con Enter o Espacio.
             <Card
               key={subjectId}
-              onClick={() => setActiveSubjectModal(subjectId)}
-              className="p-4 border-2 border-flojo/80 bg-flojo-fondo/70 hover:border-flojo transition-all cursor-pointer group rounded-lg flex items-center justify-between"
+              className="relative p-4 border-2 border-flojo/80 bg-flojo-fondo/70 hover:border-flojo transition-all cursor-pointer group rounded-lg flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo group-hover:scale-105 transition-transform shrink-0">
@@ -155,7 +156,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-texto cuerpo-s group-hover:text-flojo transition-colors">
+                    <h4 id={idTitulo} className="font-bold text-texto cuerpo-s group-hover:text-flojo transition-colors">
                       {subjectId}
                     </h4>
                     {firstGrado && (
@@ -173,7 +174,10 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform"
+                id={`punto-debil-${indice}-ver`}
+                aria-labelledby={`punto-debil-${indice}-ver ${idTitulo}`}
+                onClick={() => setActiveSubjectModal(subjectId)}
+                className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform after:absolute after:inset-0 after:rounded-lg after:content-['']"
               >
                 <span>Ver</span>
                 <ChevronRight className="w-4 h-4" />
