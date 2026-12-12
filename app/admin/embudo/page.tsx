@@ -103,7 +103,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {PASOS.map((p) => (
               <li key={p} className="flex items-center gap-3">
                 <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
+                <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span className="block h-full rounded-full bg-accion" style={{ width: `${(conteo[p] / total) * 100}%` }} />
                 </span>
                 <span className="nota w-8 shrink-0 text-right tabular-nums text-texto">{conteo[p]}</span>
