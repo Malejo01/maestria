@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const subido = formData?.get('file') ?? null
   const file = subido !== null && typeof subido !== 'string' ? subido : null // un campo de texto con ese nombre no es un archivo
 
-  if (!file) return NextResponse.json({ error: 'Falta subir un archivo.' }, { status: 400 })
+  if (!file) return NextResponse.json({ error: ERRORES_API.faltaSubirUnArchivo }, { status: 400 })
 
   const mime = normalizarMimeDePrograma(file.name, file.type)
   const validMimes = [
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
-      { error: 'No pudimos leer el archivo. Probá con otro o de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerElArchivoProba },
       { status: 500 }
     )
   }

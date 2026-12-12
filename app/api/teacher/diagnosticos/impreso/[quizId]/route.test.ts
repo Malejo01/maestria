@@ -1,3 +1,4 @@
+import { ERRORES_API } from '@/lib/textos'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -76,7 +77,7 @@ describe('GET /api/teacher/diagnosticos/impreso/[quizId]', () => {
     m.datos = null
     const res = await leer('4', '?alumno=u1')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('Ese cuestionario no es de este alumno')
+    expect((await res.json()).error).toBe(ERRORES_API.eseCuestionarioNoEsDeEste)
   })
 
   it('camino feliz por alumno: lee con el id de la docente', async () => {
@@ -120,7 +121,7 @@ describe('POST /api/teacher/diagnosticos/impreso/[quizId]', () => {
     m.cantidad = null
     const res = await cargar('4', { alumno: 'u1', respuestas: {} })
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('Ese cuestionario no es tuyo')
+    expect((await res.json()).error).toBe(ERRORES_API.eseCuestionarioNoEsTuyo)
     expect(m.guardar).not.toHaveBeenCalled()
   })
 

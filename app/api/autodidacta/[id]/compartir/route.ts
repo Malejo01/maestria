@@ -43,8 +43,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
     if (r === 'ajena') return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
-    if (r === 'sin_programa') return NextResponse.json({ error: 'Esta materia no viene de un programa compartido' }, { status: 409 })
-    if (r === 'sin_migracion') return NextResponse.json({ error: 'Esta función todavía no está disponible.' }, { status: 409 })
+    if (r === 'sin_programa') return NextResponse.json({ error: ERRORES_API.estaMateriaNoVieneDeUn }, { status: 409 })
+    if (r === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.estaFuncionTodaviaNoEstaDisponible }, { status: 409 })
     return NextResponse.json({ deProgramaCompartido: true, compartir: r.vigente })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'PUT' })

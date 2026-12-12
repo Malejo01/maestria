@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const viewer = await getViewer()
   if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarCorto }, { status: 401 })
   const asignacion = idDe(new URL(req.url).searchParams.get('asignacion'))
-  if (!asignacion) return NextResponse.json({ error: 'Falta la tarea' }, { status: 400 })
+  if (!asignacion) return NextResponse.json({ error: ERRORES_API.faltaLaTarea }, { status: 400 })
   try {
     return NextResponse.json(await leerEstadoDePracticaExtra(viewer.id, asignacion))
   } catch (error) {
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarCorto }, { status: 401 })
   const asignacion = idDe(((await req.json().catch(() => null)) as { asignacion?: unknown } | null)?.asignacion)
-  if (!asignacion) return NextResponse.json({ error: 'Falta la tarea' }, { status: 400 })
+  if (!asignacion) return NextResponse.json({ error: ERRORES_API.faltaLaTarea }, { status: 400 })
   try {
     const reserva = await reservarPracticaExtra(viewer.id, asignacion)
     if (reserva.ok) return NextResponse.json(reserva)
@@ -46,6 +46,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: PRACTICA_EXTRA.noDisponible, estado: reserva.estado }, { status: 403 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/practica-extra', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos armar la práctica. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosArmarLaPracticaProba }, { status: 500 })
   }
 }

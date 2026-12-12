@@ -40,7 +40,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer tus alumnos. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerTusAlumnosProba },
       { status: 500 },
     )
   }
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
 
     const grupo = await asegurarGrupoDe(teacher.id, materiaId)
     if (!grupo) {
-      return NextResponse.json({ error: 'Esa materia no es tuya o ya no existe' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }
 
     const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion)
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos agregar al alumno. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosAgregarAlAlumnoProba },
       { status: 500 },
     )
   }

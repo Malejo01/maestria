@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!docente) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const grupoId = Number((await params).id)
-  if (!esIdDeLaBase(grupoId)) return NextResponse.json({ error: 'No reconocemos lo que elegiste. Recargá la pantalla y probá de nuevo.' }, { status: 400 })
+  if (!esIdDeLaBase(grupoId)) return NextResponse.json({ error: ERRORES_API.noReconocemosLoQueElegisteRecarga }, { status: 400 })
 
   try {
     const reportes = await reportesDelGrupo(docente.id, grupoId)
@@ -24,6 +24,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ reportes })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reportes', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer los reportes. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLosReportesProba }, { status: 500 })
   }
 }

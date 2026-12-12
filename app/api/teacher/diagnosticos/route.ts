@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer el diagnóstico. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerElDiagnosticoProba },
       { status: 500 },
     )
   }
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     // L4: el del grupo no necesita la 028: es como fueron siempre las asignaciones.
     if (!destino) {
       const grupo = await grupoPropio(teacher.id, grupoId!)
-      if (!grupo) return NextResponse.json({ error: 'Ese grupo no es tuyo' }, { status: 404 })
+      if (!grupo) return NextResponse.json({ error: ERRORES_API.eseGrupoNoEsTuyo }, { status: 404 })
       if (aulaSinPrograma(grupo.unidades)) {
         return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
       }
@@ -117,7 +117,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos crear el diagnóstico. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCrearElDiagnosticoProba },
       { status: 500 },
     )
   }

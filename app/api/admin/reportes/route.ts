@@ -3,6 +3,7 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { esEstadoDeReporte } from '@/lib/reportes'
 import { contarNuevos, listarReportes } from '@/lib/reportes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
   try {
     const url = new URL(req.url)
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/reportes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron leer los reportes' },
+      { error: ERRORES_API.noSePudieronLeerLosReportes },
       { status: 500 },
     )
   }

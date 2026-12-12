@@ -517,7 +517,7 @@ export async function POST(req: Request) {
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden subir programas' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenSubirProgramas }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -531,7 +531,7 @@ export async function POST(req: Request) {
     const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
-      return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltaSubirUnArchivo2 }, { status: 400 })
     }
 
     const validTypes = [
@@ -545,7 +545,7 @@ export async function POST(req: Request) {
     const normalizedMimeType = normalizarMimeDePrograma(file.name, file.type)
 
     if (!validTypes.includes(normalizedMimeType)) {
-      return NextResponse.json({ error: 'Solo se aceptan PDF, DOCX, DOC, PNG y JPG' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.soloSeAceptanPdfDocxDoc }, { status: 400 })
     }
 
     if (file.size > PESO_MAXIMO_BYTES) {
@@ -601,7 +601,7 @@ export async function POST(req: Request) {
             // Si la base falla, el aviso de error al cliente igual tiene que salir.
             await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
-            else avisar({ etapa: 'error', error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.', status: 500 })
+            else avisar({ etapa: 'error', error: ERRORES_API.noPudimosProcesarElArchivoProba, status: 500 })
           } finally {
             pararLatido()
             cerrado = true
@@ -633,7 +633,7 @@ export async function POST(req: Request) {
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.',
+        error: ERRORES_API.noPudimosProcesarElArchivoProba,
       },
       { status: 500 }
     )

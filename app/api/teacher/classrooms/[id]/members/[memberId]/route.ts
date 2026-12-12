@@ -23,7 +23,7 @@ export async function DELETE(
 ) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden quitar alumnos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenQuitarAlumnos }, { status: 403 })
   }
 
   const { id, memberId } = await params
@@ -48,7 +48,7 @@ export async function DELETE(
     `
 
     if (updated.length === 0) {
-      return NextResponse.json({ error: 'Ese alumno no está en este grupo.' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstaEnEste }, { status: 404 })
     }
 
     // LS328b: si ya no le queda ningún grupo activo con esta docente, sus links del informe para la familia se revocan.
@@ -60,7 +60,7 @@ export async function DELETE(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members/[memberId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos quitar al alumno. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosQuitarAlAlumnoProba },
       { status: 500 }
     )
   }

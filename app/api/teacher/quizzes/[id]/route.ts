@@ -50,7 +50,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenVerEsteRecurso }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -78,7 +78,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLaTareaProba },
       { status: 500 }
     )
   }
@@ -90,7 +90,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden editar tareas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEditarTareas }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -179,7 +179,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (impact.requiresDecision && strategy !== 'copy') {
         return NextResponse.json(
           {
-            error: 'Esta tarea ya fue rendida. Elegí qué hacer antes de guardar.',
+            error: ERRORES_API.estaTareaYaFueRendidaElegi,
             requiresDecision: true,
             impact,
           },
@@ -255,7 +255,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosActualizarLaTareaProba },
       { status: 500 }
     )
   }
@@ -267,7 +267,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden eliminar tareas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenEliminarTareas }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -292,7 +292,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No pudimos eliminar la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosEliminarLaTareaProba },
       { status: 500 }
     )
   }
@@ -304,7 +304,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden duplicar tareas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenDuplicarTareas }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -318,7 +318,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const body = await req.json().catch(() => ({}))
     const action = String(body?.action || '')
     if (action !== 'duplicate') {
-      return NextResponse.json({ error: 'No reconocemos esa acción.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosEsaAccion }, { status: 400 })
     }
 
     const sourceRows = await sql`
@@ -374,7 +374,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos duplicar la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosDuplicarLaTareaProba },
       { status: 500 }
     )
   }

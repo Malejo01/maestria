@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json({ cortas: await cortasParaRevisar(teacher.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/cortas', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer las respuestas para revisar. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLasRespuestasPara }, { status: 500 })
   }
 }
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const cuerpo = (await req.json().catch(() => null)) as { respuestaId?: unknown; valoracion?: unknown; nota?: unknown } | null
   const id = Number(cuerpo?.respuestaId)
   if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noEntendimosLaRespuesta }, { status: 400 })
-  if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: 'No pudimos entender esa valoración. Probá de nuevo.' }, { status: 400 })
+  if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: ERRORES_API.noPudimosEntenderEsaValoracionProba }, { status: 400 })
   // LS413: una nota más larga que el tope se avisa; antes se cortaba sin decirlo.
   if (typeof cuerpo?.nota === 'string' && cuerpo.nota.trim().length > LARGO_NOTA) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_NOTA) }, { status: 400 })
   try {
@@ -45,6 +45,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, valoracion: cuerpo.valoracion, ...resultado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/cortas', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos guardar la revisión. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarLaRevisionProba }, { status: 500 })
   }
 }

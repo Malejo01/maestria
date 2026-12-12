@@ -39,14 +39,14 @@ export async function POST(req: Request) {
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)
     if (!grupo) {
-      return NextResponse.json({ error: 'Esa materia no es tuya o ya no existe' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }
 
     return NextResponse.json({ grupo })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos preparar el grupo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosPrepararElGrupoProba },
       { status: 500 },
     )
   }

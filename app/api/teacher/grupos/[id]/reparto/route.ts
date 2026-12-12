@@ -62,7 +62,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos armar la propuesta. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosArmarLaPropuestaProba },
       { status: 500 },
     )
   }
@@ -118,7 +118,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos armar el reparto. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosArmarElRepartoProba },
       { status: 500 },
     )
   }

@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   if (enTarea) {
     if (!esIdDeLaBase(assignmentId)) return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     const viewer = await getViewer()
-    if (!viewer) return Response.json({ error: 'Entrá al grupo con tu código para pedir una pista.' }, { status: 401 })
+    if (!viewer) return Response.json({ error: ERRORES_API.entraAlGrupoConTuCodigo }, { status: 401 })
     quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
     await anotarApartados()
     if (!pista) {
       await devolverElCupo()
-      return Response.json({ error: 'Para esta pregunta no hay una pista que no regale la respuesta.' }, { status: 422 })
+      return Response.json({ error: ERRORES_API.paraEstaPreguntaNoHayUna }, { status: 422 })
     }
     return Response.json({ pista, general })
   } catch (error) {
@@ -130,6 +130,6 @@ export async function POST(req: Request) {
     captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel, uso: 'pista' })
     // BA3: la IA no responde: la pista simplemente no aparece (sin error para el alumno).
     if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
-    return Response.json({ error: 'No pudimos pensar una pista. Probá de nuevo en un momento.' }, { status: 500 })
+    return Response.json({ error: ERRORES_API.noPudimosPensarUnaPistaProba }, { status: 500 })
   }
 }

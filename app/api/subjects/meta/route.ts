@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/subjects/meta', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos cargar los datos de las materias. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCargarLosDatosDe },
       { status: 500 }
     )
   }

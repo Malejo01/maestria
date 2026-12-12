@@ -6,6 +6,7 @@ import { getViewer } from '@/lib/auth-session'
 import type { QuestionType } from '@/lib/types'
 import { contextoDesdeElCuerpo } from '@/lib/reportes'
 import { guardarReporte } from '@/lib/reportes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
     const viewer = await getViewer()
     if (!viewer) {
       return NextResponse.json(
-        { error: 'Necesitás una sesión activa para enviar un reporte.' },
+        { error: ERRORES_API.necesitasUnaSesionActivaParaEnviar },
         { status: 401 }
       )
     }
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
     const description = trimTo(body?.description, MAX_DESCRIPTION)
 
     if (!description) {
-      return NextResponse.json({ error: 'Contanos qué pasó antes de enviar.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.contanosQuePasoAntesDeEnviar }, { status: 400 })
     }
 
     const recent = (await sql`
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
 
     if ((recent[0]?.count ?? 0) >= MAX_REPORTS_PER_HOUR) {
       return NextResponse.json(
-        { error: 'Ya enviaste varios reportes en la última hora. Probá de nuevo más tarde.' },
+        { error: ERRORES_API.yaEnviasteVariosReportesEnLa },
         { status: 429 }
       )
     }
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error('[POST /api/feedback] Error:', errorParaLog(error))
     return NextResponse.json(
-      { error: 'No pudimos guardar tu reporte. Intentá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarTuReporteIntenta },
       { status: 500 }
     )
   }

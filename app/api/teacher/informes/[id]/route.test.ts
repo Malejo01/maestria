@@ -1,3 +1,4 @@
+import { ERRORES_API } from '@/lib/textos'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** LS302b · revocar el link de un informe para la familia: sin docente 401; id inválido 400; de otra docente o ya revocado = 404 (el mismo); camino feliz con el id de la docente. */
@@ -30,7 +31,7 @@ describe('DELETE /api/teacher/informes/[id]', () => {
     m.revocar.mockResolvedValue(false)
     const res = await borrar('4')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('Ese link no es tuyo o ya estaba revocado')
+    expect((await res.json()).error).toBe(ERRORES_API.eseLinkNoEsTuyoO)
   })
   it('camino feliz: revoca con el id de la docente', async () => {
     const res = await borrar('4')

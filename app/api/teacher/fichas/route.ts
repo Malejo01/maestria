@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer la ficha. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerLaFichaProba },
       { status: 500 },
     )
   }
@@ -59,7 +59,7 @@ export async function PUT(req: Request) {
 
   const datos = fichaSchema.safeParse(await req.json().catch(() => null))
   if (!datos.success) {
-    return NextResponse.json({ error: 'Revisá los datos: el nombre no puede quedar vacío.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.revisaLosDatosElNombreNo }, { status: 400 })
   }
 
   try {
@@ -73,7 +73,7 @@ export async function PUT(req: Request) {
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'PUT' })
     return NextResponse.json(
-      { error: 'No pudimos guardar la ficha. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarLaFichaProba },
       { status: 500 },
     )
   }

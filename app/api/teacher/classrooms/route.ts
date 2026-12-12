@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver grupos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenVerGrupos }, { status: 403 })
   }
 
   try {
@@ -73,7 +73,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener los grupos. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLosGruposProba },
       { status: 500 }
     )
   }
@@ -84,7 +84,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden crear grupos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenCrearGrupos }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
     }
 
     if (!name) {
-      return NextResponse.json({ error: 'Poné un nombre al grupo (por ejemplo "3° A turno mañana")' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.poneUnNombreAlGrupoPor }, { status: 400 })
     }
     if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuya }, { status: 403 })
     }
 
     const joinCode = await createUniqueJoinCode()
@@ -149,7 +149,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos crear el grupo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCrearElGrupoProba },
       { status: 500 }
     )
   }

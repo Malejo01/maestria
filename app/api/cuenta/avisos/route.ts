@@ -19,19 +19,19 @@ const esquema = z
 
 export async function GET() {
   const viewer = await getTeacherViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar como docente' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarComoDocente }, { status: 401 })
   try {
     if (!(await tieneLa054())) return NextResponse.json({ disponible: false })
     return NextResponse.json({ disponible: true, preferencias: await leerPreferencias(viewer.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cuenta/avisos', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer tus avisos. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusAvisosProba }, { status: 500 })
   }
 }
 
 export async function PATCH(req: Request) {
   const viewer = await getTeacherViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar como docente' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarComoDocente }, { status: 401 })
   const cuerpo = esquema.safeParse(await req.json().catch(() => null))
   if (!cuerpo.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   try {

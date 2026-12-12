@@ -1,3 +1,4 @@
+import { ERRORES_API } from '@/lib/textos'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({ admin: null as unknown, readAiUsageReport: vi.fn() }))
@@ -18,7 +19,7 @@ describe('GET /api/admin/ai-usage', () => {
     m.admin = null
     const r = await GET()
     expect(r.status).toBe(404)
-    expect(await r.json()).toEqual({ error: 'No encontrado' })
+    expect(await r.json()).toEqual({ error: ERRORES_API.noEncontrado })
     expect(m.readAiUsageReport).not.toHaveBeenCalled()
   })
 

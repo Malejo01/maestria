@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ valoraciones: await valoracionesDelCuestionario(teacher.id, Number(quiz.id)) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/valoraciones', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer las valoraciones. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLasValoracionesProba }, { status: 500 })
   }
 }
 
@@ -43,18 +43,18 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const v = leerValoracion(await req.json().catch(() => null))
-  if (!v) return NextResponse.json({ error: 'Si tocás el pulgar hacia abajo, contanos el motivo.' }, { status: 400 })
+  if (!v) return NextResponse.json({ error: ERRORES_API.siTocasElPulgarHaciaAbajo }, { status: 400 })
   try {
     const quiz = await cuestionarioPropio((await params).id, teacher.id)
     if (!quiz) return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     const preguntas = Array.isArray(quiz.questions) ? quiz.questions : []
-    if (v.indice >= preguntas.length) return NextResponse.json({ error: 'Esa pregunta no existe' }, { status: 400 })
+    if (v.indice >= preguntas.length) return NextResponse.json({ error: ERRORES_API.esaPreguntaNoExiste }, { status: 400 })
     await guardarValoracion(teacher.id, { id: Number(quiz.id), teacherProgramId: quiz.teacher_program_id === null ? null : Number(quiz.teacher_program_id) }, v, String(preguntas[v.indice]?.question ?? ''))
     return NextResponse.json({ ok: true })
   } catch (error) {
-    if (faltaLaTabla(error)) return NextResponse.json({ error: 'Las valoraciones todavía no están disponibles.' }, { status: 503 })
+    if (faltaLaTabla(error)) return NextResponse.json({ error: ERRORES_API.lasValoracionesTodaviaNoEstanDisponibles }, { status: 503 })
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/valoraciones', operation: 'PUT' })
-    return NextResponse.json({ error: 'No pudimos guardar la valoración. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarLaValoracionProba }, { status: 500 })
   }
 }
 
@@ -71,6 +71,6 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/valoraciones', operation: 'DELETE' })
-    return NextResponse.json({ error: 'No pudimos sacar la valoración. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosSacarLaValoracionProba }, { status: 500 })
   }
 }

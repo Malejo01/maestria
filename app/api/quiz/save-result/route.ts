@@ -66,13 +66,13 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     LIMIT 1
   `) as AssignmentContextRow[]
 
-  if (rows.length === 0) return { error: 'No encontramos esa tarea en tus grupos.', status: 404 as const }
+  if (rows.length === 0) return { error: ERRORES_API.noEncontramosEsaTareaEnTus, status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
   const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
-    return { error: 'Esta tarea es para otro alumno.', status: 403 as const }
+    return { error: ERRORES_API.estaTareaEsParaOtroAlumno, status: 403 as const }
   }
   const attemptRows = (await sql`
     SELECT COUNT(*)::int AS used FROM quiz_attempts
@@ -220,7 +220,7 @@ export async function POST(req: Request) {
       ])
       // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
       if (preguntas.length === 0) {
-        return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
+        return NextResponse.json({ error: ERRORES_API.noPudimosCorregirEstaTareaVolve }, { status: 400 })
       }
       const recalculado = recalcularIntento(
         preguntas,
@@ -233,7 +233,7 @@ export async function POST(req: Request) {
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
       if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
-        return NextResponse.json({ error: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.' }, { status: 400 })
+        return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
       answers = recalculado.answers
       totalQuestions = recalculado.total
@@ -471,7 +471,7 @@ export async function POST(req: Request) {
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {
         const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
         if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(ganador.intento)
-        return NextResponse.json({ error: 'Ese resultado ya se guardó desde otra cuenta.' }, { status: 409 })
+        return NextResponse.json({ error: ERRORES_API.eseResultadoYaSeGuardoDesde }, { status: 409 })
       }
       throw error
     }
@@ -518,7 +518,7 @@ export async function POST(req: Request) {
     // Sentry sólo por la integración de consola, sin tags para filtrar.
     captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarTuResultadoProba },
       { status: 500 }
     )
   }

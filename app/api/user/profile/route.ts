@@ -47,7 +47,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener el perfil. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerElPerfilProba },
       { status: 500 }
     )
   }
@@ -80,7 +80,7 @@ export async function PATCH(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Revisá los datos de tu perfil y probá de nuevo.', details: parsed.error.flatten() },
+        { error: ERRORES_API.revisaLosDatosDeTuPerfil, details: parsed.error.flatten() },
         { status: 400 }
       )
     }
@@ -163,7 +163,7 @@ export async function PATCH(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No pudimos actualizar el perfil. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosActualizarElPerfilProba },
       { status: 500 }
     )
   }

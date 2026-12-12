@@ -4,6 +4,7 @@ import { nombreVisible, opinionesACsv, resumirOpiniones } from '@/lib/opiniones'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,10 +14,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
   try {
     const filas = await leerOpiniones()
-    if (filas === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 072.' }, { status: 409 })
+    if (filas === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.faltaCorrerLaMigracion072 }, { status: 409 })
     const decide = await decideNombreConsentido()
     if (new URL(req.url).searchParams.get('formato') === 'csv') {
       return new NextResponse(opinionesACsv(filas, decide), {
@@ -29,6 +30,6 @@ export async function GET(req: Request) {
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/opiniones', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer las opiniones' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noSePudieronLeerLasOpiniones }, { status: 500 })
   }
 }

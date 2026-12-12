@@ -30,11 +30,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const body = (await req.json().catch(() => null)) as { area?: unknown; unidadId?: unknown; caracter?: unknown } | null
   const cambiaArea = body?.area !== undefined
   const cambiaUnidad = typeof body?.unidadId === 'string'
-  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: 'No reconocemos esa área. Elegí otra y probá de nuevo.' }, { status: 400 })
+  if (cambiaArea && !esAreaId(body?.area)) return NextResponse.json({ error: ERRORES_API.noReconocemosEsaAreaElegiOtra }, { status: 400 })
   if (cambiaUnidad && body?.caracter !== null && !esCaracter(body?.caracter)) {
     return NextResponse.json({ error: ERRORES_API.noEntendimosEso }, { status: 400 })
   }
-  if (!cambiaArea && !cambiaUnidad) return NextResponse.json({ error: 'Nada para cambiar' }, { status: 400 })
+  if (!cambiaArea && !cambiaUnidad) return NextResponse.json({ error: ERRORES_API.nadaParaCambiar }, { status: 400 })
 
   try {
     const filas = (await sql`
@@ -52,7 +52,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     if (cambiaUnidad) {
       if (!unidades.some((u) => u.id === body?.unidadId)) {
-        return NextResponse.json({ error: 'Unidad no encontrada' }, { status: 404 })
+        return NextResponse.json({ error: ERRORES_API.unidadNoEncontrada }, { status: 404 })
       }
       unidades = unidades.map((u) => {
         if (u.id !== body?.unidadId) return u
