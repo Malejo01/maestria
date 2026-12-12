@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import type { WeakPoint } from '@/lib/types'
-import { QuizModeDialog } from './quiz-mode-dialog'
+import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 
 interface WeakPointsSectionProps {
   weakPoints: WeakPoint[]
