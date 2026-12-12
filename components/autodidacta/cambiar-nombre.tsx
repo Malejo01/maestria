@@ -46,6 +46,7 @@ export function CambiarNombre({
   }, [abierto])
 
   const idAyuda = useId()
+  const idError = useId()
   const corto = valor.trim().length < 2
 
   async function guardar(e: React.FormEvent) {
@@ -60,6 +61,8 @@ export function CambiarNombre({
     setGuardando(false)
     if ('error' in res) {
       setError(errorParaMostrar(res))
+      // LS358: el foco vuelve al campo con el error.
+      input.current?.focus()
       return
     }
     setMensaje(T.nombreCambiado)
@@ -104,7 +107,7 @@ export function CambiarNombre({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.nombreDeLaMateria}</span>
-              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-describedby={corto ? idAyuda : undefined} />
+              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-invalid={error !== null} aria-describedby={[corto ? idAyuda : '', error ? idError : ''].filter(Boolean).join(' ') || undefined} />
             </label>
             {corto && (
               <p id={idAyuda} className="nota text-texto-suave">
@@ -120,7 +123,7 @@ export function CambiarNombre({
               </Boton>
             </div>
             {error && (
-              <p role="alert" className="cuerpo-s text-flojo">
+              <p id={idError} role="alert" className="cuerpo-s text-flojo">
                 {error}
               </p>
             )}
