@@ -26,3 +26,21 @@ Mínimo AA: 24×24 px por objetivo (o 24 px de círculo sin tocar a un vecino). 
 ## Para Mauro
 - La «X» del toast tiene `opacity-0` hasta pasar el mouse o enfocar: en celular no se ve. No se tocó (es de comportamiento, no de tamaño); conviene verlo con una persona.
 - Sin migraciones ni variables.
+
+## LS405 · La «X» y la duración de los avisos
+
+**La «X» en el celular.** `ToastClose` tenía `opacity-0` hasta pasar el mouse o enfocar: sin hover no se veía. Se agregó `[@media(hover:none)]:opacity-100` (clase puntual en `components/ui/toast.tsx`, vendido, anotada): en dispositivos sin hover se ve siempre; con mouse queda como antes (oculta hasta el hover del aviso o el foco).
+
+**Duración.** Radix cierra todo a los 5 s y ya lo pausa con el mouse encima, con el foco adentro y cuando la ventana pierde el foco (no hizo falta tocarlo). Pero un error largo se iba antes de poder leerse. `lib/duracion-del-aviso.ts` calcula, solo para los avisos `destructive`, 1 s por cada 15 caracteres del título y la descripción, con mínimo de 8 s y tope de 30 s; los demás siguen con los 5 s por defecto y una `duration` puesta a mano no se pisa. Se aplica en `components/ui/toaster.tsx` (una prop `duration`), sin tocar los primitivos ni `use-toast`.
+
+| Aviso | Antes | Ahora |
+|---|---|---|
+| Éxito/información | 5 s | 5 s |
+| Error de 30 caracteres | 5 s | 8 s |
+| Error de 180 caracteres | 5 s | 12 s |
+| Error de 300 caracteres | 5 s | 20 s |
+
+Tests: `lib/duracion-del-aviso.test.ts` (6; escritos junto con la función, no se vieron en rojo), `components/ui/toaster.test.tsx` (con reloj simulado: el común se cierra a los 5 s, un error de ~300 caracteres sigue abierto a los 12 s y se cierra después; el segundo habría fallado con los 5 s de Radix) y un caso nuevo en `components/ui/toast.test.tsx` para la «X».
+
+Para mirar en el navegador: en el celular (o con las herramientas del navegador en modo táctil), disparar un error (por ejemplo, enviar un formulario sin red): la «X» se ve y el aviso dura lo suficiente.
+
