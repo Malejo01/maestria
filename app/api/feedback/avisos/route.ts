@@ -4,6 +4,7 @@ import { getViewer } from '@/lib/auth-session'
 import { veAvisos } from '@/lib/avisos-de-reporte'
 import { captureRouteFailure } from '@/lib/observability'
 import { avisosPendientes } from '@/lib/reportes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
 
   if (!veAvisos({ isGuest: viewer.isGuest, esAdmin: !viewer.isGuest && isAdminEmail(viewer.email) })) {
     return NextResponse.json({ avisos: [] })
@@ -25,6 +26,6 @@ export async function GET() {
     return NextResponse.json({ avisos: await avisosPendientes(viewer.id) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/feedback/avisos', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudieron leer los avisos' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLosAvisos }, { status: 500 })
   }
 }

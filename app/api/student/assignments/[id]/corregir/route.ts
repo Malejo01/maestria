@@ -10,6 +10,7 @@ import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
 import { firmarVeredicto } from '@/lib/veredicto-corta'
 import { POST as corregirConIa } from '@/app/api/quiz/grade-short-answer/route'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,13 +36,13 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
   }
 
   const { id } = await params
   const assignmentId = Number(id)
   if (!esIdDeLaBase(assignmentId)) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
   }
 
   const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown } | null
@@ -59,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
-    if (!pregunta) return NextResponse.json({ error: 'Esa pregunta no es de este cuestionario.' }, { status: 404 })
+    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtroCuestionario }, { status: 404 })
     // Sin respuesta (null, hueco vacío, texto en blanco) no se corrige: sólo serviría para ver la clave.
     if (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion)) {
       return NextResponse.json({ error: 'Respondé la pregunta antes de verificarla.' }, { status: 400 })
@@ -89,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fueLaPrimera && corregida.feedback ? { feedback: corregida.feedback } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]/corregir', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo corregir la respuesta' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos corregir la respuesta. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

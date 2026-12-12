@@ -14,7 +14,7 @@ import {
   sinLosExcluidos,
 } from '@/lib/reparto-practica'
 import { crearReparto, proponerDelDiagnostico, tieneLa053, ultimoReparto } from '@/lib/reparto-practica-server'
-import { REPARTO } from '@/lib/textos'
+import { REPARTO, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,17 +37,17 @@ const idDelGrupo = idDeLaBaseDeRuta
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const classroomId = idDelGrupo((await params).id)
   const diagnosticoId = Number(new URL(req.url).searchParams.get('diagnosticoId'))
   if (!classroomId || !esIdDeLaBase(diagnosticoId)) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   try {
     if (!(await diagnosticoDisponible()) || !(await tieneLa053())) return NextResponse.json({ disponible: false })
     const datos = await proponerDelDiagnostico(teacher.id, classroomId, diagnosticoId)
-    if (!datos) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
+    if (!datos) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
     const plan = await resumenDelPlan(teacher.id, teacher.email)
     return NextResponse.json({
@@ -62,7 +62,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo armar la propuesta' },
+      { error: 'No pudimos armar la propuesta. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -80,10 +80,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const classroomId = idDelGrupo((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!classroomId || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!classroomId || !pedido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     if (!(await tieneLa053())) return NextResponse.json({ error: REPARTO.errores.sinActualizar }, { status: 409 })
@@ -91,7 +91,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (bloqueo) return bloqueo
 
     const datos = await proponerDelDiagnostico(teacher.id, classroomId, pedido.data.diagnosticoId)
-    if (!datos) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
+    if (!datos) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     // Un reparto en pie por diagnóstico: un doble clic o un segundo pedido no arma otro.
     if (await ultimoReparto(teacher.id, classroomId, pedido.data.diagnosticoId)) {
       return NextResponse.json({ error: REPARTO.errores.yaHayReparto }, { status: 409 })
@@ -118,7 +118,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo armar el reparto' },
+      { error: 'No pudimos armar el reparto. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

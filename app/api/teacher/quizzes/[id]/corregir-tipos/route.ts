@@ -11,6 +11,7 @@ import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipo
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
 import type { AlRespaldo } from '@/lib/modelos-ia'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,14 +39,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes pueden corregir preguntas' }, { status: 403 })
 
   const quizId = Number((await params).id)
-  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: 'Id de cuestionario inválido' }, { status: 400 })
+  if (!Number.isInteger(quizId) || quizId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
 
   let markFailed: (() => Promise<void>) | null = null
   try {
     const filas = (await sql`
       SELECT id, questions, subject_name, teacher_program_id FROM teacher_quizzes WHERE id = ${quizId} AND user_id = ${teacher.id} LIMIT 1
     `) as { id: number; questions: Question[]; subject_name?: string | null; teacher_program_id?: number | null }[]
-    if (!filas[0]) return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+    if (!filas[0]) return NextResponse.json({ error: ERRORES_API.cuestionarioNoEncontrado }, { status: 404 })
 
     const cuerpo = (await req.json().catch(() => null)) as { questions?: unknown } | null
     // LS289: las preguntas en pantalla tienen tope de cantidad y de peso; si lo pasan se usan las guardadas.

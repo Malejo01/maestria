@@ -18,6 +18,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ preguntas: await paraRepasarHoy(viewer.id, materia) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/repaso', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo armar el repaso' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos armar el repaso. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

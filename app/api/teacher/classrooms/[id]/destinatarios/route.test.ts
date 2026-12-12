@@ -40,7 +40,7 @@ beforeEach(() => {
 })
 
 describe('GET /api/teacher/classrooms/[id]/destinatarios (AS2)', () => {
-  it('sin sesión de docente: 403 (la ruta responde 403 «Solo docentes») y no toca la base', async () => {
+  it('sin sesión de docente: 403 (la ruta responde que es solo para docentes) y no toca la base', async () => {
     getTeacherViewer.mockResolvedValue(null)
     const res = await pedir()
     expect([401, 403]).toContain(res.status)

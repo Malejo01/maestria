@@ -9,6 +9,7 @@ import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/cl
 import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,7 +72,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener las aulas' },
+      { error: 'No pudimos obtener las aulas. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
     const name = nombreLeido.ok ? nombreLeido.valor : ''
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
 
     if (!nombreLeido.ok) {
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'La materia no pertenece a este docente' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
     }
 
     const joinCode = await createUniqueJoinCode()
@@ -147,7 +148,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el aula' },
+      { error: 'No pudimos crear el aula. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

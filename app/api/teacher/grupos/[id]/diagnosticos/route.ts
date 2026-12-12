@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { diagnosticoDisponible } from '@/lib/diagnostico-server'
 import { grupoPropio, leerSeguimientoDelGrupo } from '@/lib/diagnostico-grupo-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,9 +18,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const classroomId = Number((await params).id)
-  if (!esIdDeLaBase(classroomId)) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
+  if (!esIdDeLaBase(classroomId)) return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupo }, { status: 400 })
 
   try {
     if (!(await diagnosticoDisponible())) return NextResponse.json({ disponible: false })
@@ -33,7 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el seguimiento del grupo' },
+      { error: 'No pudimos leer el seguimiento del grupo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

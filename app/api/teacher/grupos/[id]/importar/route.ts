@@ -7,7 +7,7 @@ import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/
 import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion, lugarEnElCurso, ocupadosPorNombre, quienFrena } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+import { IMPORTAR_ALUMNOS as T, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +28,7 @@ const idDe = async (params: Promise<{ id: string }>) => {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
   if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
 
@@ -68,7 +68,7 @@ const cuerpoSchema = z.object({ nombres: z.array(z.string().max(200)).min(1).max
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const grupoId = await idDe(params)
   if (!grupoId) return NextResponse.json({ error: T.errores.grupo }, { status: 400 })
 

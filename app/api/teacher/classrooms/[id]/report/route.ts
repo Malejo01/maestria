@@ -8,6 +8,7 @@ import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
 import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,19 +77,19 @@ function accuracy(correct: number, total: number): number {
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
   }
 
   const { id } = await params
   const classroomId = Number(id)
   if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     // AD3a: las tareas para varios alumnos tampoco cuentan para el promedio del grupo (como las individuales).
@@ -340,7 +341,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo armar el seguimiento' },
+      { error: 'No pudimos armar el seguimiento. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

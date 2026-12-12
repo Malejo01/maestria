@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,13 +30,13 @@ export async function DELETE(
   const parsedMemberId = Number(memberId)
 
   if (!Number.isFinite(classroomId) || classroomId <= 0 || !Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
-    return NextResponse.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.aulaNoEncontrada }, { status: 404 })
     }
 
     const updated = await sql`
@@ -46,7 +47,7 @@ export async function DELETE(
     `
 
     if (updated.length === 0) {
-      return NextResponse.json({ error: 'El alumno no pertenece a esta aula' }, { status: 404 })
+      return NextResponse.json({ error: 'Ese alumno no está en este grupo.' }, { status: 404 })
     }
 
     // LS328b: si ya no le queda ningún grupo activo con esta docente, sus links del informe para la familia se revocan.
@@ -58,7 +59,7 @@ export async function DELETE(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members/[memberId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar al alumno' },
+      { error: 'No pudimos quitar al alumno. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

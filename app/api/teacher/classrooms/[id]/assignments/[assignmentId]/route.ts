@@ -8,6 +8,7 @@ import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destina
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,12 +49,12 @@ interface FilaDeAlumnoEnTarea {
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
   }
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
@@ -68,7 +69,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `) as { id: number; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]
 
     if (!tareas[0]) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
     const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
@@ -118,7 +119,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la tarea' },
+      { error: 'No pudimos leer la tarea. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -133,7 +134,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
@@ -145,7 +146,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `
 
     if (existing.length === 0) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -185,7 +186,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar la asignación' },
+      { error: 'No pudimos actualizar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -201,7 +202,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
@@ -212,14 +213,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deleted.length === 0) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar la asignación' },
+      { error: 'No pudimos quitar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

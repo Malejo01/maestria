@@ -66,7 +66,7 @@ describe('DELETE /api/teacher/classrooms/[id]/members/[memberId]', () => {
     m.filasActualizadas = []
     const res = await quitar('5', '9')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('El alumno no pertenece a esta aula')
+    expect((await res.json()).error).toBe('Ese alumno no está en este grupo.')
   })
 
   it('camino feliz: baja suave acotada al grupo', async () => {

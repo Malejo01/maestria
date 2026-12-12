@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { leerBaja } from '@/lib/email/baja'
 import { aplicarBaja, revertirBaja, tieneLa054 } from '@/lib/email/preferencias-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,6 +39,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/avisos-mail/baja', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarElCambio }, { status: 500 })
   }
 }
