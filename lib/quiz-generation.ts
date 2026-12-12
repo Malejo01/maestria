@@ -30,6 +30,7 @@ import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDe
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { repartirConteos, repartirMezclaEnPartes } from '@/lib/mezcla-repartida'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -960,13 +961,25 @@ async function generateQuizBatch({ hasta, ...params }: PedidoDeTanda): Promise<G
   let primerError: { error: unknown } | null = null
 
   const cuotas = repartirCuotaEnLlamadas(params.cuotaOrientacion ?? 0, partes)
+  // LS409c: la mezcla por tipo se calcula UNA vez sobre el total y se reparte entre las partes (cada una recibe sus conteos exactos).
+  const mezclas = repartirMezclaEnPartes(params.questionMix, params.questionCount, partes)
   const hayMargen = (duracionMs: number) => hasta === undefined || hasta - Date.now() > Math.max(MARGEN_MINIMO_DE_REINTENTO_MS, duracionMs)
   /** Una llamada con su reintento propio: si cortó por `length` se parte en dos (más corta entra); si no, se repite una vez. */
-  const pedir = async (cantidad: number, cuota: number, numero: number, de: number, esReintento = false): Promise<GeneratedQuestion[]> => {
+  const pedir = async (cantidad: number, cuota: number, numero: number, de: number, conteo: QuestionTypeMix | undefined, esReintento = false): Promise<GeneratedQuestion[]> => {
     const nota = `\n\nEste pedido es la parte ${numero} de ${de} de un cuestionario más grande que se arma en partes: elegí situaciones, casos y números poco obvios para no repetir lo que las otras partes van a plantear.`
     const inicio = Date.now()
     try {
-      return await generateQuizBatchWithFallback({ ...params, questionCount: cantidad, cuotaOrientacion: cuota, previousNote: `${params.previousNote}${nota}`, abortSignal: señal, partido: true })
+      // Una parte pide sólo los tipos que le tocan (ninguno en cero como obligatorio) y con sus conteos exactos.
+      const tiposDeLaParte = conteo ? params.questionTypes.filter((tipo) => (conteo[tipo] ?? 0) > 0) : params.questionTypes
+      return await generateQuizBatchWithFallback({
+        ...params,
+        questionCount: cantidad,
+        cuotaOrientacion: cuota,
+        previousNote: `${params.previousNote}${nota}`,
+        abortSignal: señal,
+        partido: true,
+        ...(conteo && tiposDeLaParte.length > 0 ? { questionTypes: tiposDeLaParte, questionMix: conteo } : {}),
+      })
     } catch (error) {
       if (esReintento || señal.aborted || !sePuedeReintentarLaLlamada(error)) throw error
       const duracion = Date.now() - inicio
@@ -980,12 +993,13 @@ async function generateQuizBatch({ hasta, ...params }: PedidoDeTanda): Promise<G
       if (partir) {
         const mitad = Math.ceil(cantidad / 2)
         const cuotaA = Math.min(cuota, mitad)
+        const mezclaMitades = conteo ? repartirConteos(conteo, [mitad, cantidad - mitad]) : [undefined, undefined]
         return (await juntar([
-          () => pedir(mitad, cuotaA, numero, de, true),
-          () => pedir(cantidad - mitad, cuota - cuotaA, numero, de, true),
+          () => pedir(mitad, cuotaA, numero, de, mezclaMitades[0], true),
+          () => pedir(cantidad - mitad, cuota - cuotaA, numero, de, mezclaMitades[1], true),
         ])).flat()
       }
-      return pedir(cantidad, cuota, numero, de, true)
+      return pedir(cantidad, cuota, numero, de, conteo, true)
     }
   }
   /**
@@ -1006,7 +1020,7 @@ async function generateQuizBatch({ hasta, ...params }: PedidoDeTanda): Promise<G
     if (fallo) throw (primerError as { error: unknown } | null)?.error ?? fallo.reason
     return resultados.map((r) => (r as PromiseFulfilledResult<GeneratedQuestion[]>).value)
   }
-  return (await juntar(partes.map((cantidad, i) => () => pedir(cantidad, cuotas[i], i + 1, partes.length)))).flat()
+  return (await juntar(partes.map((cantidad, i) => () => pedir(cantidad, cuotas[i], i + 1, partes.length, mezclas?.[i])))).flat()
 }
 
 /** Una pregunta del texto de la IA, antes de que Zod la valide: sin garantías sobre sus campos. */

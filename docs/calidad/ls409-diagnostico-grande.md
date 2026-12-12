@@ -79,3 +79,21 @@ Tests (en `lib/quiz-generation.grande.test.ts`, +6): hermanas abortadas y nada e
 real; sin margen no se reintenta; con plazo de sobra sí; al vencer el plazo se corta; sin `plazoMs` no hay corte propio; corte por
 `length` parcial parte en 5 + 4 sin llamar a `generateText`. Rojo comprobado anulando el abort, el atajo de `length` y el margen:
 fallan 4.
+
+## LS409c · La mezcla por tipo en un pedido repartido
+
+**Fallo (lote 79, 4 rojos en `tests/generate-quiz-question-mix.test.ts`):** con 20 preguntas el reparto manda 2 partes de 10 y cada
+parte recalculaba la mezcla sobre SU tamaño (la del área da 4/3/2/1 por parte): el total quedaba 8/6/4/2 en vez de 10/5/4/1, y una
+elección explícita (por ejemplo «numeric: 9») tampoco se respetaba en el total.
+
+**Arreglo:** `lib/mezcla-repartida.ts`. La distribución se calcula UNA vez sobre el total (`distributeQuestionCounts`, la misma que usa
+una sola llamada) y se reparte entre las partes por resto mayor (`repartirMezclaEnPartes`): cada parte suma exactamente su tamaño, la
+suma por tipo da la del total y ninguna parte recibe un tipo en cero. Cada parte se pide con sus tipos (sólo los de conteo > 0) y sus
+conteos exactos como mezcla. Cuando una parte corta por `length` y se parte en mitades, los conteos de la parte se reparten entre las
+mitades con la misma regla (`repartirConteos`). La cuota de orientación ya se repartía (LS409). Los tipos garantizados
+(`tiposAGarantizar`) los sigue asegurando `garantizarTipos` sobre el total, como antes del reparto.
+
+**Tests:** `lib/mezcla-repartida.test.ts` (5: para 5 mezclas y todo total de 13 a 50, suma por parte, suma por tipo exacta contra
+`distributeQuestionCounts` y ningún cero; 27 con mezcla impar; mitades). `tests/generate-quiz-question-mix.test.ts` ahora SUMA la
+distribución de todas las partes de la primera ronda y la compara con la esperada del total (10/5/4/1, 10+10, 10+10, numeric 9), más un
+caso de partes sin tipo en cero y uno de 27 con mezcla impar. Con el reparto desactivado esos tests vuelven a fallar.
