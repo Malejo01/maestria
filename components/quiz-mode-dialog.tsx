@@ -133,8 +133,8 @@ function QuizModeDialogConEstado({
   const formatosRef = useRef<HTMLDivElement | null>(null)
   // Al abrir «Formato», la lista se lleva a la vista: en una pantalla baja queda bajo el pliegue.
   useEffect(() => {
-    if (formatosAbiertos) formatosRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-  }, [formatosAbiertos])
+    if (formatosAbiertos) formatosRef.current?.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [formatosAbiertos, sinMovimiento])
   // «Generar» sin modo: el motivo se destaca un momento.
   const [resaltarMotivo, setResaltarMotivo] = useState(false)
   const temporizador = useRef<number | null>(null)
