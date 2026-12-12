@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-const { getViewer, redirect, push, replace, publicado, materiaDe, pedido } = vi.hoisted(() => ({
+const { getViewer, redirect, push, replace, publicado, materiaDe, pedido, signIn } = vi.hoisted(() => ({
   getViewer: vi.fn(),
   redirect: vi.fn((destino: string) => {
     throw new Error(`REDIRECT:${destino}`)
@@ -12,8 +12,10 @@ const { getViewer, redirect, push, replace, publicado, materiaDe, pedido } = vi.
   publicado: vi.fn(),
   materiaDe: vi.fn(),
   pedido: vi.fn(),
+  signIn: vi.fn(() => Promise.resolve(undefined)),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
+vi.mock('next-auth/react', () => ({ signIn }))
 vi.mock('next/navigation', () => ({ redirect, useRouter: () => ({ push, replace, refresh: vi.fn() }) }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ obtenerPublicadoPorSlug: publicado }))
 vi.mock('@/lib/materia-del-programa-server', () => ({ materiaDelProgramaDe: materiaDe }))
@@ -108,6 +110,8 @@ describe('/preparar?programa= · BR2 · sin cuenta', () => {
   it('al entrar deja el programa y el código recordados para la bienvenida', async () => {
     await abrir({ programa: SLUG, codigo: 'inst-2027' })
     fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
+    // LS439 · El `signIn` real navega a Google y jsdom avisa «Not implemented»: se cambia por un espía y se mira que se pidió con el proveedor y la vuelta.
+    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: expect.stringContaining(`/preparar?programa=${SLUG}`) })
     expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG)
     expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
   })
