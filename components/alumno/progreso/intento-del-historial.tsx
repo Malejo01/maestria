@@ -39,7 +39,7 @@ export function IntentoDelHistorial({
             <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
+            <span title={intento.subject} className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
             <span className="cuerpo-s text-texto">{MI_PROGRESO.diagnosticoHecho(fecha)}</span>
             <span className="nota text-texto-suave">{MI_PROGRESO.diagnosticoSinNota}</span>
           </span>
@@ -66,7 +66,7 @@ export function IntentoDelHistorial({
             <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
+            <span title={intento.subject} className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
               {!sinNota && (

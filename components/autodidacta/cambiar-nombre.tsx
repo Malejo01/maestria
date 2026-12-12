@@ -107,7 +107,7 @@ export function CambiarNombre({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.nombreDeLaMateria}</span>
-              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-invalid={error !== null} aria-describedby={[corto ? idAyuda : '', error ? idError : ''].filter(Boolean).join(' ') || undefined} />
+              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required autoComplete="off" enterKeyHint="done" aria-invalid={error !== null} aria-describedby={[corto ? idAyuda : '', error ? idError : ''].filter(Boolean).join(' ') || undefined} />
             </label>
             {corto && (
               <p id={idAyuda} className="nota text-texto-suave">

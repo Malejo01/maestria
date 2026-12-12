@@ -55,6 +55,7 @@ export function CampoCodigo() {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
+          enterKeyHint="go"
           aria-invalid={incompleto}
           aria-describedby={incompleto ? `${id}-error` : undefined}
           className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"

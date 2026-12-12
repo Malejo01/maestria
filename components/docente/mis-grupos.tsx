@@ -170,6 +170,8 @@ export function MisGrupos({
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder={v(T.busqueda.buscar)}
+              autoComplete="off"
+              enterKeyHint="search"
               className={cn(CLASES_DE_CAMPO, 'pl-9')}
             />
           </div>

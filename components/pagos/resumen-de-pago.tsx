@@ -129,6 +129,10 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
             maxLength={40}
             onChange={(e) => setCodigo(e.target.value)}
             placeholder="FUNDADORA-…"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="done"
             aria-invalid={resumen?.codigo?.ok === false}
             aria-describedby={resumen?.codigo ? 'codigo-resultado' : undefined}
           />

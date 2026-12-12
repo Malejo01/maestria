@@ -261,7 +261,7 @@ function QuizModeDialogConEstado({
                   onClick={() => onDecreaseQuestionCount?.()}
                   disabled={isLoading}
                   aria-label={MODO_Y_CANTIDAD.disminuir}
-                  className="h-11 w-11 shrink-0 rounded-full p-0"
+                  className="min-h-11 h-auto whitespace-normal w-11 shrink-0 rounded-full p-0"
                 >
                   <Minus className="h-5 w-5" />
                 </Button>
@@ -289,7 +289,7 @@ function QuizModeDialogConEstado({
                   onClick={() => onIncreaseQuestionCount?.()}
                   disabled={isLoading}
                   aria-label={MODO_Y_CANTIDAD.aumentar}
-                  className="h-11 w-11 shrink-0 rounded-full p-0"
+                  className="min-h-11 h-auto whitespace-normal w-11 shrink-0 rounded-full p-0"
                 >
                   <Plus className="h-5 w-5" />
                 </Button>

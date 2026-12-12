@@ -317,6 +317,7 @@ function CajaDeBusqueda({
           type="text"
           role="combobox"
           autoComplete="off"
+          enterKeyHint="search"
           aria-expanded={listaVisible}
           aria-controls={idLista}
           aria-autocomplete="list"

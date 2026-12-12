@@ -295,6 +295,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
+                  enterKeyHint="go"
                   aria-invalid={codigoIncompleto}
                   aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
                   className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"

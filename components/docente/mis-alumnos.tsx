@@ -235,7 +235,7 @@ export function MisAlumnos({
               className="max-w-[16rem] shrink-0 px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
               onClick={() => elegirFiltro(opcion.valor)}
             >
-              <span className="truncate">{opcion.texto}</span>
+              <span title={opcion.texto} className="truncate">{opcion.texto}</span>
             </Boton>
           ))}
         </div>
@@ -436,8 +436,8 @@ function Fila({
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
     <span className="min-w-0 flex-1 basis-40">
-      <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-      <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+      <span title={alumno.nombre} className="cuerpo block truncate text-texto">{alumno.nombre}</span>
+      <span title={alumno.contexto} className="nota block truncate text-texto-suave">{alumno.contexto}</span>
       {aviso}
     </span>
   )
@@ -497,8 +497,8 @@ function Fila({
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
         <span className="sr-only">{T.verFichaDe} </span>
-        <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-        <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+        <span title={alumno.nombre} className="cuerpo block truncate text-texto">{alumno.nombre}</span>
+        <span title={alumno.contexto} className="nota block truncate text-texto-suave">{alumno.contexto}</span>
         {aviso}
         {/* En celular la columna de la fecha no entra junto al botón de quitar:
             baja a un renglón propio, debajo de qué prepara. */}
