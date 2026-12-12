@@ -1,7 +1,7 @@
 {
   "iaReal": true,
   "fuente": "ai_usage_log (estimated_cost_usd)",
-  "totalUsd": 0.1672,
+  "totalUsd": 0.114,
   "topeUsd": 2,
   "soloClaude": true,
   "llamadasAGemini": 0,
@@ -17,15 +17,15 @@
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
-      "llamadas": 46,
-      "usd": 0.1354
+      "llamadas": 34,
+      "usd": 0.095
     },
     {
       "persona": "Agus",
       "endpoint": "autodidacta",
       "modelo": "claude-haiku-5-5",
       "llamadas": 1,
-      "usd": 0.0297
+      "usd": 0.0168
     },
     {
       "persona": "Agus",
@@ -44,7 +44,7 @@
       "tokensEntrada": 2948,
       "tokensSalida": 939,
       "usd": 0.000764,
-      "cuando": "2026-12-12T02:36:58.509Z"
+      "cuando": "2026-12-12T03:22:35.179Z"
     },
     {
       "persona": "Mauro (admin)",
@@ -54,7 +54,7 @@
       "tokensEntrada": 2221,
       "tokensSalida": 554,
       "usd": 0.000499,
-      "cuando": "2026-12-12T02:37:03.704Z"
+      "cuando": "2026-12-12T03:22:41.315Z"
     },
     {
       "persona": "Mauro (admin)",
@@ -64,247 +64,127 @@
       "tokensEntrada": 2298,
       "tokensSalida": 611,
       "usd": 0.000535,
-      "cuando": "2026-12-12T02:37:06.757Z"
+      "cuando": "2026-12-12T03:22:44.596Z"
     },
     {
       "persona": "Agus",
       "endpoint": "autodidacta",
       "modelo": "claude-haiku-5-5",
       "estado": "ok",
-      "tokensEntrada": 210486,
-      "tokensSalida": 17220,
-      "usd": 0.029659,
-      "cuando": "2026-12-12T02:37:31.992Z"
+      "tokensEntrada": 113790,
+      "tokensSalida": 10936,
+      "usd": 0.016847,
+      "cuando": "2026-12-12T03:23:37.495Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 560,
-      "tokensSalida": 77,
-      "usd": 0.00189,
-      "cuando": "2026-12-12T02:37:41.397Z"
+      "tokensEntrada": 876,
+      "tokensSalida": 66,
+      "usd": 0.002412,
+      "cuando": "2026-12-12T03:23:46.967Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 1131,
-      "tokensSalida": 75,
-      "usd": 0.003012,
-      "cuando": "2026-12-12T02:37:41.415Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 841,
-      "tokensSalida": 85,
-      "usd": 0.002532,
-      "cuando": "2026-12-12T02:37:41.438Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 839,
-      "tokensSalida": 78,
-      "usd": 0.002458,
-      "cuando": "2026-12-12T02:37:41.440Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1186,
-      "tokensSalida": 109,
-      "usd": 0.003462,
-      "cuando": "2026-12-12T02:37:41.568Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 838,
-      "tokensSalida": 90,
-      "usd": 0.002576,
-      "cuando": "2026-12-12T02:37:41.624Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 591,
-      "tokensSalida": 103,
-      "usd": 0.002212,
-      "cuando": "2026-12-12T02:37:41.635Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 913,
+      "tokensEntrada": 1161,
       "tokensSalida": 76,
-      "usd": 0.002586,
-      "cuando": "2026-12-12T02:37:41.712Z"
+      "usd": 0.003082,
+      "cuando": "2026-12-12T03:23:47.109Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 1193,
-      "tokensSalida": 86,
-      "usd": 0.003246,
-      "cuando": "2026-12-12T02:37:41.793Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 849,
-      "tokensSalida": 120,
-      "usd": 0.002898,
-      "cuando": "2026-12-12T02:37:41.844Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 922,
-      "tokensSalida": 87,
-      "usd": 0.002714,
-      "cuando": "2026-12-12T02:37:41.929Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 538,
-      "tokensSalida": 112,
-      "usd": 0.002196,
-      "cuando": "2026-12-12T02:37:41.944Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1304,
-      "tokensSalida": 105,
-      "usd": 0.003658,
-      "cuando": "2026-12-12T02:37:42.125Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 870,
-      "tokensSalida": 102,
-      "usd": 0.00276,
-      "cuando": "2026-12-12T02:37:42.164Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 605,
-      "tokensSalida": 78,
-      "usd": 0.00199,
-      "cuando": "2026-12-12T02:37:42.275Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 939,
-      "tokensSalida": 162,
-      "usd": 0.003498,
-      "cuando": "2026-12-12T02:37:42.972Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 909,
-      "tokensSalida": 81,
-      "usd": 0.002628,
-      "cuando": "2026-12-12T02:37:43.881Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1189,
+      "tokensEntrada": 852,
       "tokensSalida": 98,
-      "usd": 0.003358,
-      "cuando": "2026-12-12T02:37:44.111Z"
+      "usd": 0.002684,
+      "cuando": "2026-12-12T03:23:47.161Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 1132,
+      "tokensEntrada": 874,
+      "tokensSalida": 79,
+      "usd": 0.002538,
+      "cuando": "2026-12-12T03:23:47.237Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 914,
+      "tokensSalida": 106,
+      "usd": 0.002888,
+      "cuando": "2026-12-12T03:23:47.241Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 562,
+      "tokensSalida": 131,
+      "usd": 0.002434,
+      "cuando": "2026-12-12T03:23:47.317Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1105,
+      "tokensSalida": 75,
+      "usd": 0.00296,
+      "cuando": "2026-12-12T03:23:47.401Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 589,
       "tokensSalida": 100,
-      "usd": 0.003264,
-      "cuando": "2026-12-12T02:37:44.140Z"
+      "usd": 0.002178,
+      "cuando": "2026-12-12T03:23:47.410Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 1239,
-      "tokensSalida": 82,
-      "usd": 0.003298,
-      "cuando": "2026-12-12T02:37:44.216Z"
+      "tokensEntrada": 816,
+      "tokensSalida": 134,
+      "usd": 0.002972,
+      "cuando": "2026-12-12T03:23:47.450Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 827,
-      "tokensSalida": 132,
-      "usd": 0.002974,
-      "cuando": "2026-12-12T02:37:44.307Z"
+      "tokensEntrada": 1013,
+      "tokensSalida": 72,
+      "usd": 0.002746,
+      "cuando": "2026-12-12T03:23:47.484Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 568,
-      "tokensSalida": 68,
-      "usd": 0.001816,
-      "cuando": "2026-12-12T02:37:44.356Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 578,
-      "tokensSalida": 126,
-      "usd": 0.002416,
-      "cuando": "2026-12-12T02:37:44.533Z"
+      "tokensEntrada": 590,
+      "tokensSalida": 106,
+      "usd": 0.00224,
+      "cuando": "2026-12-12T03:23:47.487Z"
     },
     {
       "persona": "Agus",
@@ -312,239 +192,239 @@
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
       "tokensEntrada": 864,
-      "tokensSalida": 65,
-      "usd": 0.002378,
-      "cuando": "2026-12-12T02:37:44.538Z"
+      "tokensSalida": 73,
+      "usd": 0.002458,
+      "cuando": "2026-12-12T03:23:47.499Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 1201,
-      "tokensSalida": 69,
-      "usd": 0.003092,
-      "cuando": "2026-12-12T02:37:44.643Z"
+      "tokensEntrada": 1203,
+      "tokensSalida": 79,
+      "usd": 0.003196,
+      "cuando": "2026-12-12T03:23:47.616Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 823,
-      "tokensSalida": 129,
-      "usd": 0.002936,
-      "cuando": "2026-12-12T02:37:44.948Z"
+      "tokensEntrada": 739,
+      "tokensSalida": 96,
+      "usd": 0.002438,
+      "cuando": "2026-12-12T03:23:47.662Z"
     },
     {
       "persona": "Agus",
       "endpoint": "verificar_pregunta",
       "modelo": "claude-sonnet-5-5",
       "estado": "ok",
-      "tokensEntrada": 915,
-      "tokensSalida": 91,
-      "usd": 0.00274,
-      "cuando": "2026-12-12T02:37:45.039Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 878,
-      "tokensSalida": 150,
-      "usd": 0.003256,
-      "cuando": "2026-12-12T02:37:45.224Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 882,
-      "tokensSalida": 171,
-      "usd": 0.003474,
-      "cuando": "2026-12-12T02:37:45.405Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 569,
-      "tokensSalida": 123,
-      "usd": 0.002368,
-      "cuando": "2026-12-12T02:37:45.800Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1256,
-      "tokensSalida": 77,
-      "usd": 0.003282,
-      "cuando": "2026-12-12T02:37:47.211Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 867,
-      "tokensSalida": 122,
-      "usd": 0.002954,
-      "cuando": "2026-12-12T02:37:47.236Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1278,
-      "tokensSalida": 94,
-      "usd": 0.003496,
-      "cuando": "2026-12-12T02:37:47.661Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 900,
-      "tokensSalida": 100,
-      "usd": 0.0028,
-      "cuando": "2026-12-12T02:37:47.767Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1281,
-      "tokensSalida": 101,
-      "usd": 0.003572,
-      "cuando": "2026-12-12T02:37:48.309Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 911,
-      "tokensSalida": 123,
-      "usd": 0.003052,
-      "cuando": "2026-12-12T02:37:48.805Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1262,
-      "tokensSalida": 121,
-      "usd": 0.003734,
-      "cuando": "2026-12-12T02:37:49.482Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 908,
-      "tokensSalida": 123,
-      "usd": 0.003046,
-      "cuando": "2026-12-12T02:37:49.733Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1309,
-      "tokensSalida": 75,
-      "usd": 0.003368,
-      "cuando": "2026-12-12T02:37:50.453Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 976,
-      "tokensSalida": 92,
-      "usd": 0.002872,
-      "cuando": "2026-12-12T02:37:50.561Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1313,
-      "tokensSalida": 70,
-      "usd": 0.003326,
-      "cuando": "2026-12-12T02:37:50.916Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 951,
-      "tokensSalida": 107,
-      "usd": 0.002972,
-      "cuando": "2026-12-12T02:37:51.369Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1343,
-      "tokensSalida": 63,
-      "usd": 0.003316,
-      "cuando": "2026-12-12T02:37:57.306Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 967,
-      "tokensSalida": 171,
-      "usd": 0.003644,
-      "cuando": "2026-12-12T02:37:57.708Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 1240,
-      "tokensSalida": 81,
-      "usd": 0.00329,
-      "cuando": "2026-12-12T02:37:58.306Z"
-    },
-    {
-      "persona": "Agus",
-      "endpoint": "verificar_pregunta",
-      "modelo": "claude-sonnet-5-5",
-      "estado": "ok",
-      "tokensEntrada": 877,
+      "tokensEntrada": 865,
       "tokensSalida": 128,
-      "usd": 0.003034,
-      "cuando": "2026-12-12T02:37:58.520Z"
+      "usd": 0.00301,
+      "cuando": "2026-12-12T03:23:47.681Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1248,
+      "tokensSalida": 89,
+      "usd": 0.003386,
+      "cuando": "2026-12-12T03:23:47.744Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1042,
+      "tokensSalida": 64,
+      "usd": 0.002724,
+      "cuando": "2026-12-12T03:23:48.496Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 730,
+      "tokensSalida": 76,
+      "usd": 0.00222,
+      "cuando": "2026-12-12T03:23:48.634Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1214,
+      "tokensSalida": 94,
+      "usd": 0.003368,
+      "cuando": "2026-12-12T03:23:48.730Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 587,
+      "tokensSalida": 118,
+      "usd": 0.002354,
+      "cuando": "2026-12-12T03:23:48.910Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 858,
+      "tokensSalida": 113,
+      "usd": 0.002846,
+      "cuando": "2026-12-12T03:23:48.921Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 901,
+      "tokensSalida": 148,
+      "usd": 0.003282,
+      "cuando": "2026-12-12T03:23:49.095Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 851,
+      "tokensSalida": 82,
+      "usd": 0.002522,
+      "cuando": "2026-12-12T03:23:50.523Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 556,
+      "tokensSalida": 120,
+      "usd": 0.002312,
+      "cuando": "2026-12-12T03:23:51.018Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 586,
+      "tokensSalida": 108,
+      "usd": 0.002252,
+      "cuando": "2026-12-12T03:23:53.312Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 907,
+      "tokensSalida": 124,
+      "usd": 0.003054,
+      "cuando": "2026-12-12T03:23:53.522Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1195,
+      "tokensSalida": 95,
+      "usd": 0.00334,
+      "cuando": "2026-12-12T03:23:54.087Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 891,
+      "tokensSalida": 84,
+      "usd": 0.002622,
+      "cuando": "2026-12-12T03:23:54.087Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 593,
+      "tokensSalida": 110,
+      "usd": 0.002286,
+      "cuando": "2026-12-12T03:23:54.544Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 854,
+      "tokensSalida": 117,
+      "usd": 0.002878,
+      "cuando": "2026-12-12T03:23:54.548Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1308,
+      "tokensSalida": 79,
+      "usd": 0.003406,
+      "cuando": "2026-12-12T03:24:00.312Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 934,
+      "tokensSalida": 137,
+      "usd": 0.003238,
+      "cuando": "2026-12-12T03:24:00.542Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1376,
+      "tokensSalida": 77,
+      "usd": 0.003522,
+      "cuando": "2026-12-12T03:24:05.956Z"
+    },
+    {
+      "persona": "Agus",
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 985,
+      "tokensSalida": 123,
+      "usd": 0.0032,
+      "cuando": "2026-12-12T03:24:06.185Z"
     },
     {
       "persona": "Agus",
       "endpoint": "grading",
       "modelo": "claude-haiku-5-5",
       "estado": "ok",
-      "tokensEntrada": 1850,
-      "tokensSalida": 262,
-      "usd": 0.000316,
-      "cuando": "2026-12-12T02:38:00.910Z"
+      "tokensEntrada": 1733,
+      "tokensSalida": 264,
+      "usd": 0.000305,
+      "cuando": "2026-12-12T03:24:09.296Z"
     }
   ]
 }

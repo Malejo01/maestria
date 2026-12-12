@@ -6,6 +6,9 @@ import { expect, type Page } from '@playwright/test'
  * y tiempos. Plan y costos: docs/tandas/tanda-bp-2026-12-10.md.
  */
 
+/** Con IA real, cada paso que espera la verificación de una pregunta puede tardar más de 2 minutos. */
+const ESPERA = process.env.BP_IA_REAL === '1' ? 150_000 : 20_000
+
 /** Anota los errores de consola y las respuestas 5xx de la página. */
 export function vigilar(page: Page) {
   const consola: string[] = []
@@ -30,7 +33,7 @@ export function guardarMedidas(persona: string, medidas: Record<string, unknown>
 export async function contestar(page: Page) {
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
-  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 30_000 })
+  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: Math.max(30_000, ESPERA) })
   if (await opciones.first().isVisible().catch(() => false)) await opciones.first().click()
   else await campo.fill('1')
 }
@@ -41,10 +44,10 @@ export async function responderSinDevolucion(page: Page, tope = 25): Promise<num
     await contestar(page)
     const terminar = page.getByRole('button', { name: 'Terminar', exact: true })
     if (await terminar.isVisible().catch(() => false)) {
-      await terminar.click()
+      await terminar.click({ timeout: ESPERA })
       return i
     }
-    await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click({ timeout: ESPERA })
   }
   throw new Error(`No apareció «Terminar» en ${tope} preguntas`)
 }
@@ -53,15 +56,15 @@ export async function responderSinDevolucion(page: Page, tope = 25): Promise<num
 export async function responderConDevolucion(page: Page, tope = 25): Promise<number> {
   for (let i = 1; i <= tope; i++) {
     await contestar(page)
-    await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
+    await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click({ timeout: ESPERA })
     const resultados = page.getByRole('button', { name: 'Ver resultados', exact: true })
     const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true })
-    await resultados.or(siguiente).first().waitFor({ state: 'visible', timeout: 90_000 })
+    await resultados.or(siguiente).first().waitFor({ state: 'visible', timeout: Math.max(90_000, ESPERA) })
     if (await resultados.isVisible().catch(() => false)) {
-      await resultados.click()
+      await resultados.click({ timeout: ESPERA })
       return i
     }
-    await siguiente.click()
+    await siguiente.click({ timeout: ESPERA })
   }
   throw new Error(`No apareció «Ver resultados» en ${tope} preguntas`)
 }
