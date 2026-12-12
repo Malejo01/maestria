@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
+import { entrarConId, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { AGREGAR_ALUMNO, MIS_ALUMNOS, PROGRAMA_PENDIENTE } from '../lib/textos'
 
 /**
@@ -30,7 +30,6 @@ const ID = process.env.AE5_ID ?? ''
 const PDF = process.env.AE5_PDF ?? 'C:\\Programacion\\Math Malejo\\pruebas-programas\\05-milagro-myd1-2024.pdf'
 const IA_REAL = process.env.AE5_IA_REAL === '1'
 const DIR = process.env.AE5_DIR ?? 'docs/capturas/ae5-recorrido'
-const sello = marca()
 
 test.describe.configure({ mode: 'serial' })
 test.skip(!ID, 'Falta AE5_ID (un docente particular recién creado en staging, sin materias)')
@@ -57,14 +56,14 @@ async function capturar(page: Page, nombre: string, celular = false, enfocar?: L
   // Lo que se quiere mostrar tiene que estar a la vista en la foto, también si la lista es larga.
   const alaVista = async () => {
     if (enfocar) await enfocar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(200) // pausa de captura: que asiente el scroll antes de la foto
   }
   await alaVista()
   await page.screenshot({ path: `${base}-1280.png` })
   if (celular) {
     const antes = page.viewportSize() ?? { width: 1280, height: 800 }
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(300) // pausa de captura: el reacomodo al ancho de celular
     await alaVista()
     await page.screenshot({ path: `${base}-390.png` })
     await page.setViewportSize(antes)
@@ -272,7 +271,7 @@ test('AE5 · del alumno con materia nueva al material subido, de punta a punta',
       break
     }
     await wizard.getByRole('button', { name: 'Continuar' }).click()
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(500) // sin señal única: cada paso del asistente cambia de pantalla; el cierre se espera abajo con `toBeHidden`
   }
   await expect(wizard).toBeHidden({ timeout: 60_000 })
   // Con programa, la advertencia desaparece del listado y de Mis materias.

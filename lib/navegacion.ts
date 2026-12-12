@@ -19,6 +19,7 @@
 import { NAVEGACION } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 import { perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import type { ContextoAlumno } from '@/lib/contexto-alumno'
 import type { UserRole } from '@/lib/types'
 
 export type Contexto = 'visitante' | 'invitado' | 'alumno' | 'docente'
@@ -30,6 +31,8 @@ export interface QuienMira {
   modalidad?: Modalidad | null
   /** AN1 · La preferencia de vista guardada (null: la que sale de la modalidad). No toca el cupo. */
   inicio?: PerfilDeInicio | null
+  /** BJ3 · Qué tiene el alumno (grupos / sólo materias para el examen / nada). Sin dato, la barra de siempre. */
+  contextoAlumno?: ContextoAlumno | null
 }
 
 export type IconoNav = 'inicio' | 'personas' | 'libro' | 'tarea' | 'lapiz' | 'avance'
@@ -46,11 +49,22 @@ export type SeccionDocente = 'hoy' | 'alumnos' | 'materias' | 'tareas'
 
 export const SECCION_DOCENTE_POR_DEFECTO: SeccionDocente = 'hoy'
 
-const NAV_ALUMNO: EntradaNav[] = [
-  { id: 'tareas', etiqueta: NAVEGACION.alumno.tareas, href: '/aulas', icono: 'tarea' },
-  { id: 'practicar', etiqueta: NAVEGACION.alumno.practicar, href: '/practicar', icono: 'lapiz' },
-  { id: 'progreso', etiqueta: NAVEGACION.alumno.progreso, href: '/history', icono: 'avance' },
-]
+/**
+ * BJ3 · La barra del alumno. La primera entrada es «Mis tareas» (/aulas), salvo para quien no tiene grupos y sí
+ * materias para el examen: ahí es «Mis materias» (/autodidacta). Con grupos (tenga o no materias), sin nada o
+ * sin dato, «Mis tareas» como siempre.
+ */
+export function navDelAlumno(contexto?: ContextoAlumno | null): EntradaNav[] {
+  const primera: EntradaNav =
+    contexto === 'materias'
+      ? { id: 'materias', etiqueta: NAVEGACION.alumno.materias, href: '/autodidacta', icono: 'libro' }
+      : { id: 'tareas', etiqueta: NAVEGACION.alumno.tareas, href: '/aulas', icono: 'tarea' }
+  return [
+    primera,
+    { id: 'practicar', etiqueta: NAVEGACION.alumno.practicar, href: '/practicar', icono: 'lapiz' },
+    { id: 'progreso', etiqueta: NAVEGACION.alumno.progreso, href: '/history', icono: 'avance' },
+  ]
+}
 
 /**
  * AG2/AN1 · La barra del docente: cuatro destinos. El de los alumnos depende del
@@ -126,12 +140,12 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
     if (esRutaDocente(pathname) || esRutaNeutral(pathname)) {
       return { contexto: 'docente', entradas: navDelDocente(quien.modalidad, quien.inicio), vistaPrevia: false, campanita: 'docente' }
     }
-    return { contexto: 'alumno', entradas: NAV_ALUMNO, vistaPrevia: true, campanita: null }
+    return { contexto: 'alumno', entradas: navDelAlumno(), vistaPrevia: true, campanita: null }
   }
 
   // ALUMNO, o una cuenta que todavía no eligió rol: mientras no elija, la
   // pantalla de bienvenida tapa todo, así que esta barra no llega a verse.
-  return { contexto: 'alumno', entradas: NAV_ALUMNO, vistaPrevia: false, campanita: 'alumno' }
+  return { contexto: 'alumno', entradas: navDelAlumno(quien.contextoAlumno), vistaPrevia: false, campanita: 'alumno' }
 }
 
 /** Qué entrada de la barra corresponde a la URL actual, o null si ninguna. */
@@ -145,6 +159,8 @@ export function entradaActiva(
     agregar?: boolean
     /** AN1: con «los dos», para distinguir Alumnos de Cursos. */
     ambos?: { modalidad: Modalidad | null | undefined }
+    /** BJ3: con «Mis materias» en la barra, /autodidacta (y /aulas, su vacío) la marcan a ella. */
+    contextoAlumno?: ContextoAlumno | null
   } = {},
 ): string | null {
   if (contexto === 'docente') {
@@ -166,7 +182,7 @@ export function entradaActiva(
   }
 
   if (contexto === 'alumno') {
-    if (pathname === '/aulas/progreso' || pathname.startsWith('/aulas/progreso/')) return 'progreso'
+    if (pistas.contextoAlumno === 'materias' && (pathname === '/aulas' || pathname.startsWith('/aulas/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/'))) return 'materias'
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
     if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'

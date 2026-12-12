@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AS3 · «Pedir una pista» en las tareas, parte que toca la base (migración 063).
@@ -20,15 +21,10 @@ export async function tieneLa063(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa063', error)
     return false
   }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa063(): void {
-  confirmada = false
-  sinTablaDesde = 0
 }
 
 export interface PistaPedida {

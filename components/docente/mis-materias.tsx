@@ -2,6 +2,7 @@
 
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { etiquetaDeComplejidad } from '@/lib/area-interfaz'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,24 +10,26 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } from 'lucide-react'
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
+import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useRef, useState } from 'react'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { useEffect, useRef, useState } from 'react'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
+import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 
 /**
  * "Mis materias": el listado de materias del docente, el armado de una tarea
@@ -88,7 +91,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     boton.focus()
   }
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendoId, setSubiendoId] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   const guardarArea = async (programId: number, cambio: { area: AreaId } | { unidadId: string; caracter: Caracter }) => {
     setGuardandoArea(true)
     try {
@@ -113,6 +116,32 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
    * mean jumping to a separate section and picking the materia all over again,
    * so the action now lives on the materia itself.
    */
+  // BD15: dos materias con el mismo nombre se distinguen por nivel y año (helper de BD7) en el título, el aria-label y el encabezado.
+  const materiasConNivel = teacherPrograms.map(materiaDePrograma)
+
+  // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; cuando la tarjeta nueva ya está dibujada se la lleva a la vista.
+  const [materiaNuevaId, setMateriaNuevaId] = useState<TeacherProgram['id'] | null>(null)
+  function alCrearMateria(program: TeacherProgram) {
+    addTeacherProgram(program)
+    setMateriaNuevaId(program.id)
+  }
+  useEffect(() => {
+    if (!materiaNuevaId) return
+    let intentos = 0
+    let cuadro = 0
+    const buscar = () => {
+      // El asistente tarda en cerrarse: se reintenta unos cuadros hasta que la tarjeta esté en el DOM.
+      if (llevarALaVista(`[data-materia-id="${materiaNuevaId}"]`) || ++intentos >= 30) {
+        setMateriaNuevaId(null)
+        return
+      }
+      cuadro = window.requestAnimationFrame(buscar)
+    }
+    cuadro = window.requestAnimationFrame(buscar)
+    return () => window.cancelAnimationFrame(cuadro)
+  }, [materiaNuevaId])
+  const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
+
   const renderTeacherProgramCard = (
     program: TeacherProgram,
     { showCreateQuizAction = false, alClic = 'detalle' }: { showCreateQuizAction?: boolean; alClic?: 'detalle' | 'elegir' } = {},
@@ -130,6 +159,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     return (
       <Card
         key={program.id}
+        data-materia-id={program.id}
         className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
         {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
@@ -141,7 +171,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           data-recorrido={ejemplos?.ejemplos?.some((e) => e.materiaId === program.id) ? 'materia' : undefined}
           className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
           {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
-          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(program.subjectName) : MIS_MATERIAS.verDetalle(program.subjectName)}
+          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(etiquetaDe(program)) : MIS_MATERIAS.verDetalle(etiquetaDe(program))}
           aria-describedby={sinPrograma ? idExplicacion : undefined}
           onClick={(event) => {
             event.stopPropagation()
@@ -165,7 +195,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             handleSubjectChange(subjectId)
             setShowEditWizard(true)
           }}
-          aria-label={MIS_MATERIAS.editar(program.subjectName)}
+          aria-label={MIS_MATERIAS.editar(etiquetaDe(program))}
           {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <Pencil className="w-4 h-4" />
@@ -179,23 +209,23 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             handleSubjectChange(subjectId)
             setShowDeleteDialog(true)
           }}
-          aria-label={MIS_MATERIAS.eliminar(program.subjectName)}
+          aria-label={MIS_MATERIAS.eliminar(etiquetaDe(program))}
           {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="pointer-events-none relative flex flex-col items-center text-center gap-2 pt-1 [&_button]:pointer-events-auto [&_button]:relative [&_button]:z-10">
-          <div className="w-11 h-11 rounded-md bg-superficie-suave text-accion flex items-center justify-center">
+          <div className="size-11 rounded-md bg-superficie-suave text-accion flex items-center justify-center">
             <Icon className="w-5 h-5" />
           </div>
-          <p className="font-semibold leading-snug whitespace-normal break-words text-sm sm:text-[15px] w-full px-1">
-            {program.subjectName}
+          <p className="font-semibold leading-snug whitespace-normal break-words cuerpo w-full px-1">
+            {alClic === 'elegir' ? etiquetaDe(program) : program.subjectName}
           </p>
           {needsLevelData ? (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-flojo bg-flojo-fondo rounded-sm px-2"
+              className="inline-flex min-h-11 items-center gap-1 nota font-semibold text-flojo bg-flojo-fondo rounded-sm px-2"
               onClick={(event) => {
                 event.stopPropagation()
                 handleSubjectChange(subjectId)
@@ -206,16 +236,16 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               {MIS_MATERIAS.completarNivelYAnio}
             </button>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="nota text-texto-suave">
               {program.nivel} · {program.grado}
             </p>
           )}
           {sinPrograma ? (
-            <span className="inline-flex min-h-6 items-center rounded-sm bg-flojo-fondo px-2 text-[11px] font-semibold text-flojo">
+            <span className="inline-flex min-h-6 items-center rounded-sm bg-flojo-fondo px-2 nota font-semibold text-flojo">
               {MIS_MATERIAS.sinPrograma}
             </span>
           ) : (
-            <p className="text-xs text-muted-foreground">{contar(program.units.length, 'unidad', 'unidades')}</p>
+            <p className="nota text-texto-suave">{contar(program.units.length, 'unidad', 'unidades')}</p>
           )}
           {program.pedagogyProfile?.area && !sinPrograma && (
             <p className="nota text-texto-suave" data-area={program.pedagogyProfile.area}>
@@ -232,9 +262,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 variante="secundario"
                 data-recorrido="temario"
                 className="relative z-10 mt-1 w-full"
+                {...subirPrograma.botonProps(program.id)}
                 onClick={(event) => {
                   event.stopPropagation()
-                  setSubiendoId(program.id)
+                  subirPrograma.abrir(program.id)
                 }}
               >
                 <FilePlus className="w-3.5 h-3.5 mr-1.5" />
@@ -267,13 +298,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
               <Button
                 variant={showFilters ? 'default' : 'outline'}
-                className="h-11"
+                className="min-h-11 h-auto whitespace-normal"
                 onClick={() => setShowFilters((prev) => !prev)}
               >
                 <Filter className="w-4 h-4 mr-2" />
@@ -285,32 +316,36 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
-                  className="h-11"
+                  className="min-h-11 h-auto whitespace-normal"
                   onClick={() => setShowOnlyMySubjects((prev) => !prev)}
                 >
                   Mostrar solo mis materias
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
-                  <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                  <input autoComplete="off"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nombre"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
-                  <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                  <input autoComplete="off"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nivel"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
-                  <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                  <input autoComplete="off"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por carrera"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.tipoDePreguntas}
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
@@ -320,8 +355,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     <option value="mixto">Teoría y ejercicios</option>
                   </select>
                   <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm sm:col-span-2"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
+                    aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.creadasDesde}
                     value={teacherProgramFilters.createdAfter}
                     onChange={(event) => setTeacherProgramFilters({ createdAfter: event.target.value })}
                   />
@@ -333,10 +369,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Mis materias</h1>
+                  <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-primary/10">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs min-h-11 h-auto whitespace-normal text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>
@@ -354,9 +390,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                       accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
                     />
                   )}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { showCreateQuizAction: true }))}
-                  </div>
+                  {/* LS422 · Las materias se leen como lista (`role="list"` explícito: Safari pierde el rol con `list-style: none`). */}
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
+                  </ul>
                 </>
               )}
             </div>
@@ -370,8 +407,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h2 className="text-lg font-bold">Elegí una materia</h2>
-                <p className="text-sm text-muted-foreground">Elegí una de tus materias para armar el cuestionario.</p>
+                <h2 className="titulo-m">Elegí una materia</h2>
+                <p className="cuerpo-s text-texto-suave">Elegí una de tus materias para armar el cuestionario.</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && (
@@ -384,9 +421,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
 
                 {teacherPrograms.length > 0 && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { alClic: 'elegir' }))}
-                  </div>
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { alClic: 'elegir' })}</li>)}
+                  </ul>
                 )}
               </div>
             )}
@@ -395,13 +432,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold truncate">Cuestionario de {selectedSubject.name}</h2>
-                    <p className="text-sm text-muted-foreground">Elegí los temas que va a cubrir.</p>
+                    <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
+                    <p className="cuerpo-s text-texto-suave">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="rounded-xl"
+                    className="rounded-lg"
                     onClick={() => handleSubjectChange(null)}
                   >
                     Cambiar materia
@@ -409,13 +446,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </div>
                 {esMateriaPendiente(selectedSubject.units) ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">{MIS_MATERIAS.sinProgramaExplicacion}</p>
+                    <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
-                      <Button onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
+                      <Button {...subirPrograma.botonProps(selectedSubject.programId ?? null)} onClick={() => subirPrograma.abrir(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
                   </div>
                 ) : (
-                  <SubjectContent subject={selectedSubject} />
+                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} />
                 )}
               </div>
             )}
@@ -423,12 +460,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         )}
 
       <SubirPrograma
-        programaId={subiendoId}
-        programa={teacherPrograms.find((p) => p.id === subiendoId) ?? null}
-        abierto={subiendoId !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendoId(null)
-        }}
+        {...subirPrograma.dialogoProps}
+        programa={teacherPrograms.find((p) => p.id === subirPrograma.subiendo) ?? null}
       />
 
       <TeacherSubjectWizard
@@ -437,7 +470,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           setShowCreateWizard(open)
           if (!open) setInitialWizardPath(null)
         }}
-        onProgramCreated={addTeacherProgram}
+        onProgramCreated={alCrearMateria}
         initialPath={initialWizardPath}
       />
 
@@ -481,38 +514,39 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     onCambiar={(area) => guardarArea(activeTeacherProgram.id, { area })}
                   />
                 )}
-                <div className="grid sm:grid-cols-3 gap-3 text-sm">
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Complejidad</p>
-                    <p className="font-semibold">{activeTeacherProgram.pedagogyProfile.complexity || 'No especificado'}</p>
+                <div className="grid sm:grid-cols-3 gap-3 cuerpo-s">
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Complejidad</p>
+                    <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Enfoque</p>
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Enfoque</p>
                     <p className="font-semibold">
                       {ASSESSMENT_STYLE_LABELS[activeTeacherProgram.pedagogyProfile.assessmentStyle] ||
                         activeTeacherProgram.pedagogyProfile.assessmentStyle ||
                         'No especificado'}
                     </p>
                   </div>
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Unidades</p>
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Unidades</p>
                     <p className="font-semibold">{contar(activeTeacherProgram.units.length, 'unidad', 'unidades')}</p>
                   </div>
                 </div>
 
                 {activeTeacherProgram.pedagogyProfile.methodology && (
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground">Metodología de enseñanza</p>
-                    <p className="text-sm">{activeTeacherProgram.pedagogyProfile.methodology}</p>
+                    <p className="nota font-semibold text-texto-suave">Metodología de enseñanza</p>
+                    <p className="cuerpo-s">{activeTeacherProgram.pedagogyProfile.methodology}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground">Temario completo</p>
+                  <p className="nota font-semibold text-texto-suave">Temario completo</p>
+                  {activeTeacherProgram.units.length === 0 && <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.temarioVacio}</p>}
                   {activeTeacherProgram.units.map((unit, index) => (
-                    <div key={unit.id} className="rounded-xl border p-3 space-y-2">
+                    <div key={unit.id} className="rounded-lg border border-borde p-3 space-y-2">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                        <p className="min-w-0 flex-1 break-words font-semibold text-sm">
+                        <p className="min-w-0 flex-1 break-words font-semibold cuerpo-s">
                           {index + 1}. {unit.name}
                         </p>
                         {activeTeacherProgram.pedagogyProfile.area && (
@@ -542,13 +576,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                           </span>
                         ))}
                         {unit.topics.length === 0 && (
-                          <p className="text-xs text-muted-foreground">Sin temas.</p>
+                          <p className="nota text-texto-suave">Sin temas.</p>
                         )}
                       </div>
                     </div>
                   ))}
                   {activeTeacherProgram.units.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Esta materia todavía no tiene unidades cargadas.</p>
+                    <p className="cuerpo-s text-texto-suave">Esta materia todavía no tiene unidades cargadas.</p>
                   )}
                 </div>
               </div>
@@ -582,22 +616,17 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent onCloseAutoFocus={devolverElFoco}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Esta seguro que desea eliminar esta materia?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Una vez realizada esta accion no puede volverse atras.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-texto-sobre-accion hover:bg-destructive/90" onClick={handleDeleteActiveProgram}>
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* LS444 · Borrar una materia no se deshace: nombra la materia y el foco empieza en «No borrar». */}
+      <ConfirmarAccion
+        abierto={showDeleteDialog}
+        titulo={MIS_MATERIAS.borrarDialogo.titulo(activeTeacherProgram?.subjectName ?? '')}
+        detalle={MIS_MATERIAS.borrarDialogo.detalle}
+        textoConfirmar={MIS_MATERIAS.borrarDialogo.confirmar}
+        textoCancelar={MIS_MATERIAS.borrarDialogo.cancelar}
+        alCancelar={() => setShowDeleteDialog(false)}
+        alConfirmar={() => void handleDeleteActiveProgram()}
+        alCerrarFoco={devolverElFoco}
+      />
 
       <TeacherOnboardingModal
         open={showOnboardingModal}

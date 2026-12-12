@@ -1,10 +1,10 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
-import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA, ERRORES } from '@/lib/textos'
+import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
 import { TIPO_DE_PROGRESO, leerNivelSugerido, type EventoDeLectura, type NivelSugerido } from '@/lib/wizard-temario'
 import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { Superficie } from '@/components/temario/temario-ui'
@@ -53,6 +53,14 @@ interface ProgramFileImportProps {
    */
   alternativas?: { escribirlo: () => void; planOficial: () => void }
   disabled?: boolean
+  /**
+   * LS8 · Ticket (contador): cuando sube y es mayor al último atendido, abre el selector de
+   * archivos. Lo emite quien viene de un toque que ya dijo «subir un archivo» («Sí, subirlo»).
+   * Leer el archivo (el gasto de IA) sigue siendo un botón aparte.
+   */
+  abrirSelector?: number
+  /** Avisa qué ticket se atendió, para que quien lo emite no lo reofrezca si este componente se vuelve a montar. */
+  alAbrirSelector?: (ticket: number) => void
 }
 
 function sanitizeSuggestedUnits(input: unknown): ProgramUnit[] {
@@ -95,9 +103,22 @@ export function ProgramFileImport({
   onAreaSugerida,
   alternativas,
   disabled = false,
+  abrirSelector = 0,
+  alAbrirSelector,
 }: ProgramFileImportProps) {
   const { toast } = useToast()
   const sinMovimiento = useReducedMotion()
+  const selector = useRef<HTMLInputElement>(null)
+  // LS8 · El último ticket ya atendido: volver a montar (Atrás y Siguiente) o el doble efecto de StrictMode no reabren el selector.
+  const ticketAtendido = useRef(0)
+
+  useEffect(() => {
+    if (abrirSelector <= ticketAtendido.current) return
+    ticketAtendido.current = abrirSelector
+    if (!disabled) selector.current?.click()
+    // El asistente se entera para no volver a ofrecer el mismo ticket si este componente se desmonta y vuelve.
+    alAbrirSelector?.(abrirSelector)
+  }, [abrirSelector, disabled, alAbrirSelector])
 
   const [file, setFile] = useState<File | null>(null)
   const [sourceMeta, setSourceMeta] = useState<ProgramSourceMeta | null>(null)
@@ -172,6 +193,24 @@ export function ProgramFileImport({
 
   /** El vigía de los 45 s: se rearma con cada novedad del servidor. */
   const vigia = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /**
+   * LS82 · Si el docente se va (Atrás, cierra el asistente) con la lectura en curso, el pedido se corta: no sigue gastando IA ni
+   * escribe estado de un componente que ya no está. `montado` evita además tocar el estado cuando el corte llega tarde.
+   */
+  const montado = useRef(true)
+  const corteDeLaLectura = useRef<AbortController | null>(null)
+  const corteDeLaGuia = useRef<AbortController | null>(null)
+  const lectorEnCurso = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+      if (vigia.current) clearTimeout(vigia.current)
+      corteDeLaLectura.current?.abort()
+      corteDeLaGuia.current?.abort()
+      void lectorEnCurso.current?.cancel().catch(() => {})
+    }
+  }, [])
 
   const toggleRejectedUnit = (name: string) => {
     const normalized = name.trim().toLowerCase()
@@ -211,6 +250,7 @@ export function ProgramFileImport({
     // Sin novedades del servidor en 45 s, no se espera más: el docente ve qué
     // hacer en vez de mirar un spinner hasta que el servidor corte (I4).
     const controlador = new AbortController()
+    corteDeLaLectura.current = controlador
     let lector: ReadableStreamDefaultReader<Uint8Array> | null = null
     let agotado = false
     const rearmar = () => {
@@ -242,8 +282,10 @@ export function ProgramFileImport({
       }
 
       // El servidor manda una línea JSON por etapa, a medida que ocurren.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el resultado de lectura se lee campo por campo; tiparlo obliga a reescribir su consumo
       let data: Record<string, any> | null = null
       lector = response.body.getReader()
+      lectorEnCurso.current = lector
       const decodificador = new TextDecoder()
       let pendiente = ''
       for (;;) {
@@ -253,6 +295,7 @@ export function ProgramFileImport({
         pendiente = lineas.pop() ?? ''
         for (const linea of lineas) {
           if (!linea.trim()) continue
+          // Cualquier línea rearma el vigía, también el `latido` (LS240b): el servidor sigue esperando al modelo; no se muestra nada.
           rearmar()
           const evento = JSON.parse(linea) as EventoDeLectura
           if (evento.etapa === 'leyendo') setPasos((previos) => [...previos, T.leyendo])
@@ -306,13 +349,17 @@ export function ProgramFileImport({
         T.listo(Number(data?.summary?.unitCount || 0), Number(data?.summary?.topicCount || 0)),
       ])
     } catch (error) {
+      // LS82: si el componente ya no está, el corte es el nuestro y no hay a quién mostrarle el motivo.
+      if (!montado.current) return
       // El motivo queda escrito al lado del archivo, no en un aviso que se va.
       setFalloDeLectura(
         agotado ? NO_SE_PUDO_LEER : textoDelError(error, NO_SE_PUDO_LEER),
       )
     } finally {
       if (vigia.current) clearTimeout(vigia.current)
-      setIsExtracting(false)
+      if (corteDeLaLectura.current === controlador) corteDeLaLectura.current = null
+      lectorEnCurso.current = null
+      if (montado.current) setIsExtracting(false)
     }
   }
 
@@ -330,10 +377,13 @@ export function ProgramFileImport({
     }
 
     setIsGuiding(true)
+    const corte = new AbortController()
+    corteDeLaGuia.current = corte
 
     try {
       const response = await fetch('/api/teacher/programs/guide', {
         method: 'POST',
+        signal: corte.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sourceFileName: sourceMeta.sourceFileName,
@@ -348,8 +398,7 @@ export function ProgramFileImport({
 
       const data = await response.json()
       if (!response.ok) {
-        const detailMessage = data?.details ? ` (${typeof data.details === 'string' ? data.details : T.avisos.revisarFormato})` : ''
-        throw new Error(`${data?.error || T.avisos.noGuioTitulo}${detailMessage}`)
+        throw new Error(data?.error || T.avisos.noGuioTitulo)
       }
 
       setGuidePreviewUnits(sanitizeSuggestedUnits(data.previewUnits))
@@ -368,12 +417,15 @@ export function ProgramFileImport({
         description: T.avisos.vistaPrevia(data?.summary?.unitCount || 0, data?.summary?.topicCount || 0),
       })
     } catch (error) {
+      // LS82: sin componente no hay a quién avisar.
+      if (!montado.current) return
       toast({
         title: T.avisos.noGuioTitulo,
         description: textoDelError(error, T.avisos.errorDesconocido),
       })
     } finally {
-      setIsGuiding(false)
+      if (corteDeLaGuia.current === corte) corteDeLaGuia.current = null
+      if (montado.current) setIsGuiding(false)
     }
   }
 
@@ -400,6 +452,7 @@ export function ProgramFileImport({
             el input queda accesible pero fuera de la vista, y el botón es su label. */}
         <div className="flex flex-wrap items-center gap-3">
           <input
+            ref={selector}
             id="program-file"
             className="peer sr-only"
             type="file"
@@ -433,27 +486,30 @@ export function ProgramFileImport({
 
       {/* Qué está pasando, renglón por renglón. El último es el que está en
           curso mientras dura la lectura. */}
-      {pasosVisibles.length > 0 && (
-        <ol aria-label={T.progreso} aria-live="polite" className="flex flex-col gap-2">
-          {pasosVisibles.map((paso, indice) => {
-            const enCurso = isExtracting && indice === pasosVisibles.length - 1
-            return (
-              <motion.li
-                key={indice}
-                initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className={`cuerpo-s flex items-start gap-2 ${enCurso ? 'font-semibold text-texto' : 'text-texto-suave'}`}
-              >
-                <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
-                  {enCurso ? <Cargando /> : <Check className="size-4 text-logrado" />}
-                </span>
-                {paso}
-              </motion.li>
-            )
-          })}
-        </ol>
-      )}
+      {/* LS124b: la región viva está siempre montada (vacía no ocupa lugar) y los renglones entran en ella. */}
+      <div aria-live="polite" data-progreso-de-lectura="" className="empty:sr-only">
+        {pasosVisibles.length > 0 && (
+          <ol role="list" aria-label={T.progreso} className="flex flex-col gap-2">
+            {pasosVisibles.map((paso, indice) => {
+              const enCurso = isExtracting && indice === pasosVisibles.length - 1
+              return (
+                <motion.li
+                  key={indice}
+                  initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className={`cuerpo-s flex items-start gap-2 ${enCurso ? 'font-semibold text-texto' : 'text-texto-suave'}`}
+                >
+                  <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
+                    {enCurso ? <Cargando /> : <Check className="size-4 text-logrado" />}
+                  </span>
+                  {paso}
+                </motion.li>
+              )
+            })}
+          </ol>
+        )}
+      </div>
 
       {falloDeLectura && (
         <div className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">
@@ -488,7 +544,7 @@ export function ProgramFileImport({
             {T.guia.explicacion}
           </p>
 
-          <Campo
+          <Campo autoComplete="off"
             id="guia-unidad"
             etiqueta={T.guia.unidad}
             placeholder={T.guia.unidad}
@@ -497,14 +553,14 @@ export function ProgramFileImport({
           />
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <Campo
+            <Campo autoComplete="off"
               id="guia-tema-1"
               etiqueta={T.guia.tema1}
               placeholder={T.guia.tema1}
               value={guideTopicOne}
               onChange={(event) => setGuideTopicOne(event.target.value)}
             />
-            <Campo
+            <Campo autoComplete="off"
               id="guia-tema-2"
               etiqueta={T.guia.tema2}
               placeholder={T.guia.tema2}
@@ -513,7 +569,7 @@ export function ProgramFileImport({
             />
           </div>
 
-          <Campo
+          <Campo autoComplete="off"
             id="guia-nota"
             multilinea
             etiqueta={T.guia.notaEtiqueta}

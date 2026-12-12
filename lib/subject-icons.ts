@@ -30,7 +30,3 @@ export const SUBJECT_ICON_COMPONENTS: Record<SubjectIconName, LucideIcon> = {
   'pie-chart': PieChart,
   target: Target,
 }
-
-export function subjectIconComponent(name: string | null | undefined): LucideIcon {
-  return SUBJECT_ICON_COMPONENTS[(name ?? '') as SubjectIconName] ?? BookOpen
-}

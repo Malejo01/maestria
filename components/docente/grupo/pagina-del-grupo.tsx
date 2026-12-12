@@ -1,14 +1,15 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
-import { formatScore } from '@/components/classroom-report-parts'
+import { NotaConEscala } from '@/components/nota-con-escala'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -29,11 +30,13 @@ import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
     <p role="status" className="cuerpo-s text-texto-suave">
-      {CARGANDO.pantalla}
+      {CARGANDO.grupo}
     </p>
   </div>
 )
@@ -126,9 +129,9 @@ export function PaginaDelGrupo({
   // Un link a «Práctica» de un grupo que no la tiene (sin la 056 o sin temario) cae en Alumnos.
   const mostrada: PestanaDelGrupo = pestana === 'practica' && temasDePractica.estado && !hayPractica ? 'alumnos' : pestana
 
-  const leerGrupo = useCallback(async () => {
+  const leerGrupo = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ classrooms: FilaDeGrupo[] }>('/api/teacher/classrooms')
-    if ('error' in respuesta) return
+    if ('error' in respuesta || !sigueVigente(v)) return
     const todos = respuesta.data.classrooms ?? []
     const este = todos.find((g) => Number(g.id) === grupo.id) ?? null
     setFila(este)
@@ -148,9 +151,7 @@ export function PaginaDelGrupo({
     }
   }, [mostrada, informe])
 
-  useEffect(() => {
-    void leerGrupo()
-  }, [leerGrupo])
+  useCargaInicial(leerGrupo)
 
   const releerTodo = useCallback(() => {
     void leerInforme()
@@ -173,7 +174,7 @@ export function PaginaDelGrupo({
       body: JSON.stringify({ status: estado }),
     })
     setOcupado(false)
-    if ('error' in respuesta) return setAviso(respuesta.error)
+    if ('error' in respuesta) return setAviso(errorParaMostrar(respuesta))
     if (estado === 'closed') router.push('/teacher?seccion=alumnos&vista=grupos')
     else releerTodo()
   }
@@ -187,7 +188,7 @@ export function PaginaDelGrupo({
     })
     setOcupado(false)
     setRegenerando(false)
-    setAviso('error' in respuesta ? respuesta.error : v(T.codigoNuevo))
+    setAviso('error' in respuesta ? errorParaMostrar(respuesta) : v(T.codigoNuevo))
     setCopiado(false)
     void leerGrupo()
   }
@@ -207,7 +208,7 @@ export function PaginaDelGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={MIS_GRUPOS.copiarLink(grupo.nombre)}
+        aria-label={copiado ? undefined : MIS_GRUPOS.copiarLink(grupo.nombre)}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(link)
@@ -287,7 +288,7 @@ export function PaginaDelGrupo({
               </Boton>
             )}
             {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
                   <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -320,8 +321,10 @@ export function PaginaDelGrupo({
 
         {planCargado && !particular && filaDelLink}
 
+        {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
+        <Anuncio texto={aviso && (aviso === T.nuevo ? v(aviso) : aviso)} />
         {aviso && (
-          <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
+          <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" aria-hidden="true">
             {aviso === T.nuevo ? v(aviso) : aviso}
           </p>
         )}
@@ -334,13 +337,13 @@ export function PaginaDelGrupo({
       {informe?.summary && (
         <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
-          {[
+          {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
-            [formatScore(informe.summary.groupAverage), T.resumen.promedio],
+            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, T.resumen.promedio],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
-          ].map(([valor, etiqueta], i) => (
+          ] as [ReactNode, string][]).map(([valor, etiqueta], i) => (
             <div
               key={etiqueta}
               className={cn(
@@ -384,7 +387,7 @@ export function PaginaDelGrupo({
           <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
-        <div className="min-h-[24rem]">
+        <div className="min-h-[24rem]" aria-busy="true">
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
             <Cargando /> {v(T.cargando)}
           </p>
@@ -473,8 +476,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="titulo-m text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
+          <DialogTitle className="text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}

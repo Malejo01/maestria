@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisGrupos } from './mis-grupos'
 import { MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
+import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 /**
  * Tanda AF · AF1. «Mis grupos» según la modalidad: el particular ve «Tu link
@@ -52,7 +53,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
   it('curso con un grupo: sin «Tu link para alumnos»', async () => {
     simular([fila(1, 'Física de Prueba')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
-    expect(await screen.findByRole('link', { name: 'Abrir el grupo Física de Prueba' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Física de Prueba: abrir el grupo' })).toBeTruthy()
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 
@@ -69,7 +70,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
   it('con varios grupos hay una tarjeta por cada uno', async () => {
     simular([fila(1, 'Grupo Uno'), fila(2, 'Grupo Dos'), fila(3, 'Grupo Tres')])
     render(<MisGrupos materias={[]} modalidad="curso" />)
-    expect(await screen.findAllByRole('link', { name: /^Abrir el grupo/ })).toHaveLength(3)
+    expect(await screen.findAllByRole('link', { name: /: abrir el grupo$/ })).toHaveLength(3)
   })
 
   it('un error del servidor no se pinta como «no tenés grupos»', async () => {
@@ -86,7 +87,7 @@ describe('MisGrupos — búsqueda y filtro (AG)', () => {
   it('con 6 grupos o menos no hay búsqueda', async () => {
     simular(muchos().slice(0, 6))
     render(<MisGrupos materias={[]} />)
-    await screen.findByRole('link', { name: 'Abrir el grupo Grupo 1' })
+    await screen.findByRole('link', { name: 'Grupo 1: abrir el grupo' })
     expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
@@ -95,11 +96,11 @@ describe('MisGrupos — búsqueda y filtro (AG)', () => {
     render(<MisGrupos materias={[]} />)
     const caja = await screen.findByRole('searchbox')
     fireEvent.change(caja, { target: { value: 'Grupo 3' } })
-    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: /: abrir el grupo$/ })).toHaveLength(1)
     fireEvent.change(caja, { target: { value: 'zzz' } })
     expect(screen.getByText(MIS_GRUPOS.busqueda.ningunoCoincide)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: MIS_GRUPOS.busqueda.limpiar }))
-    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(8)
+    expect(screen.getAllByRole('link', { name: /: abrir el grupo$/ })).toHaveLength(8)
   })
 
   it('filtra por materia', async () => {
@@ -107,6 +108,25 @@ describe('MisGrupos — búsqueda y filtro (AG)', () => {
     render(<MisGrupos materias={[]} />)
     const lista = await screen.findByRole('combobox')
     fireEvent.change(lista, { target: { value: '2' } })
-    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(4)
+    expect(screen.getAllByRole('link', { name: /: abrir el grupo$/ })).toHaveLength(4)
+  })
+})
+
+describe('MisGrupos · LS95b · sesión vencida', () => {
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    responderConError(500, { error: 'Se cayó' })
+    render(<MisGrupos materias={[]} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    const avisada = simularSesionVencida()
+    render(<MisGrupos materias={[]} />)
+    await esperarQueSeAsiente(avisada)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
+    expect(screen.queryByText(/Todavía no tenés/)).toBeNull()
   })
 })

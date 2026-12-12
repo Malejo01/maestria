@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { debeMostrarPrimeraVez, localAlmacen, marcarPrimeraVezVista } from '@/lib/primera-vez'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { debeMostrarPrimeraVez, marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
 /**
@@ -12,7 +13,7 @@ import { PRIMERA_VEZ as T } from '@/lib/textos'
  * «Saltear» está siempre; al saltear, terminar o cerrar con Escape no vuelve
  * (`localStorage`, una clave por usuario). Radix maneja el foco y Escape.
  */
-export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
+export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { usuarioId: string; invitado?: boolean; sinGrupo?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [indice, setIndice] = useState(0)
   const sinMovimiento = useReducedMotion()
@@ -20,16 +21,20 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
   useEffect(() => {
     // El almacenamiento sólo existe en el navegador: se decide después de montar.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAbierto(debeMostrarPrimeraVez(localAlmacen(), usuarioId))
+    setAbierto(debeMostrarPrimeraVez(almacenDelNavegador(), usuarioId))
   }, [usuarioId])
 
   function cerrar() {
-    marcarPrimeraVezVista(localAlmacen(), usuarioId)
+    marcarPrimeraVezVista(almacenDelNavegador(), usuarioId)
     setAbierto(false)
   }
 
-  const paso = T.pasos[indice]
-  const ultimo = indice === T.pasos.length - 1
+  // BK7: sin grupo (solo materias para el examen) no hay «Mis tareas»: se saltea ese paso y el primero habla del plan.
+  const pasos = sinGrupo && !invitado ? T.pasos.filter((p) => !('soloConGrupo' in p)) : T.pasos
+  const paso = pasos[indice]
+  // LS10: el invitado no puede practicar solo (pide cuenta): se le promete lo que sí tiene.
+  const textoDelPaso = invitado && 'textoInvitado' in paso ? paso.textoInvitado : sinGrupo && 'textoSinGrupo' in paso ? paso.textoSinGrupo : paso.texto
+  const ultimo = indice === pasos.length - 1
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
@@ -37,7 +42,7 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
       <DialogContent showCloseButton={false} className="gap-4" data-primera-vez onInteractOutside={(e) => e.preventDefault()}>
         {/* El nombre del diálogo es fijo: lo que cambia entre pasos es el encabezado de cada uno. */}
         <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
-        <p className="nota text-texto-suave">{T.paso(indice + 1, T.pasos.length)}</p>
+        <p className="nota text-texto-suave">{T.paso(indice + 1, pasos.length)}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={indice}
@@ -48,7 +53,7 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
             className="flex flex-col gap-2"
           >
             <h2 className="titulo-m text-texto">{paso.titulo}</h2>
-            <DialogDescription className="cuerpo text-texto-suave">{paso.texto}</DialogDescription>
+            <DialogDescription className="text-texto-suave">{textoDelPaso}</DialogDescription>
           </motion.div>
         </AnimatePresence>
         <div className="flex flex-wrap items-center justify-between gap-2">

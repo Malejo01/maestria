@@ -4,6 +4,12 @@ import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
+import { BORRADOR, ERRORES_API } from '@/lib/textos'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -33,8 +39,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
     }
     return filas[0]?.tipo ?? 'tarea'
   } catch (error) {
-    const code = (error as { code?: string })?.code
-    if (code === '42703' || code === '42P01') return 'tarea'
+    if (esFaltaDeMigracion(error)) return 'tarea'
     throw error
   }
 }
@@ -42,7 +47,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
@@ -52,8 +57,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+    if (!esIdDeLaBase(quizId)) {
+      return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
     const rows = await sql`
@@ -66,14 +71,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ quiz: rows[0] })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos obtener la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -82,18 +87,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden editar tareas' }, { status: 403 })
   }
   const userId = teacher.id
 
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+    if (!esIdDeLaBase(quizId)) {
+      return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
     const existingRows = await sql`
@@ -104,16 +109,49 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `
 
     if (existingRows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     const existing = existingRows[0]
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
 
-    const title = body?.title ? String(body.title).trim() : String(existing.title)
+    // BM2f: si viene un nombre, tiene que ser texto y no vacío; si no viene, se conserva el actual.
+    // El largo (hasta 120; un título viejo más largo entra sólo reenviado igual) lo mide, una sola vez, errorDeTopesDeCuestionario.
+    if (body?.title !== undefined && body?.title !== null) {
+      if (typeof body.title !== 'string') {
+        return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
+      }
+      if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
+      // LS404: sin caracteres de control. Un título viejo que ya los traía se puede reenviar igual (el autoguardado no se rompe).
+      const leido = leerCampo(body.title, { max: Infinity })
+      if (!leido.ok && body.title.trim() !== String(existing.title ?? '').trim()) {
+        return NextResponse.json({ error: mensajeDeCampo(leido.motivo, TOPES_DOCENTE.titulo) }, { status: 400 })
+      }
+    }
+    const title = typeof body?.title === 'string' ? body.title.trim() : String(existing.title)
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
     const questions = Array.isArray(body?.questions) ? body.questions : existing.questions
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics
+
+    // LS273b: cada campo se mide sólo si viene en el pedido, y lo que ya estaba pasado de un tope se puede
+    // seguir editando mientras no crezca (un cuestionario viejo no queda sin poder guardarse).
+    const preguntasGuardadas = Array.isArray(existing.questions) ? (existing.questions as unknown[]) : null
+    const excedido = errorDeTopesDeCuestionario(
+      {
+        title: typeof body?.title === 'string' ? body.title.trim() : undefined,
+        selectedTopics: Array.isArray(body?.selectedTopics) ? body.selectedTopics : undefined,
+        questions: Array.isArray(body?.questions) ? body.questions : undefined,
+      },
+      {
+        title: String(existing.title ?? ''),
+        preguntas: preguntasGuardadas ? preguntasGuardadas.length : Number(existing.question_count),
+        temas: Array.isArray(existing.selected_topics) ? existing.selected_topics.length : undefined,
+        caracteresDePreguntas: JSON.stringify(existing.questions ?? null).length,
+        caracteresDeTemas: JSON.stringify(existing.selected_topics ?? null).length,
+      },
+    )
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // ─── Copy-on-write cuando ya hay alumnos que rindieron ───────────────────
     //
@@ -141,7 +179,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (impact.requiresDecision && strategy !== 'copy') {
         return NextResponse.json(
           {
-            error: 'Este cuestionario ya fue rendido. Elegí qué hacer antes de guardar.',
+            error: 'Esta tarea ya fue rendida. Elegí qué hacer antes de guardar.',
             requiresDecision: true,
             impact,
           },
@@ -207,7 +245,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     let borrador: string | null = null
     if (body?.borrador === false) {
       if ((await marcarBorrador(quizId, userId, false)) === 'ninguna') {
-        return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+        return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
       }
     } else {
       borrador = (await cuestionarioEsBorrador(quizId, userId)) ? 'true' : null
@@ -217,7 +255,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos actualizar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -226,18 +264,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden eliminar tareas' }, { status: 403 })
   }
   const userId = teacher.id
 
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+    if (!esIdDeLaBase(quizId)) {
+      return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
     const rows = await sql`
@@ -247,14 +285,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos eliminar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -263,24 +301,24 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden duplicar tareas' }, { status: 403 })
   }
   const userId = teacher.id
 
   try {
     const { id } = await params
     const quizId = Number(id)
-    if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+    if (!esIdDeLaBase(quizId)) {
+      return NextResponse.json({ error: ERRORES_API.tareaNoValida }, { status: 400 })
     }
 
     const body = await req.json().catch(() => ({}))
     const action = String(body?.action || '')
     if (action !== 'duplicate') {
-      return NextResponse.json({ error: 'Accion no soportada' }, { status: 400 })
+      return NextResponse.json({ error: 'No reconocemos esa acción.' }, { status: 400 })
     }
 
     const sourceRows = await sql`
@@ -291,7 +329,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (sourceRows.length === 0) {
-      return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
     const source = sourceRows[0]
@@ -336,7 +374,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo duplicar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos duplicar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

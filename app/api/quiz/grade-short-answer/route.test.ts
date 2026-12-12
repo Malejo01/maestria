@@ -202,7 +202,7 @@ describe('POST /api/quiz/grade-short-answer — contrato HTTP', () => {
     const response = await POST(request({ acceptedAnswers: 'no es un array' }))
 
     expect(response.status).toBe(400)
-    await expect(response.json()).resolves.toEqual({ error: 'Parametros invalidos' })
+    await expect(response.json()).resolves.toEqual({ error: 'Revisá los datos y probá de nuevo.' })
     expect(guardAiCallMock).not.toHaveBeenCalled()
     expect(generateObjectMock).not.toHaveBeenCalled()
   })

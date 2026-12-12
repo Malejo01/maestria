@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { demoEnCurso } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
 import { almacenDeSesion, EVENTO_RECORRIDO, leerRecorrido } from '@/lib/recorrido'
 import { AREAS_DE_EJEMPLO, type AreaDeEjemplo } from '@/lib/materias-de-ejemplo'
 import { MATERIA_DE_EJEMPLO as T } from '@/lib/textos'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 interface EstadoDelEjemplo {
   disponible: boolean
@@ -22,14 +24,16 @@ export const EVENTO_EJEMPLO = 'maestria:ejemplo'
 /** V2 · Si la materia de ejemplo está disponible (la 045) y si el docente ya tiene una. */
 export function useMateriaDeEjemplo() {
   const [estado, setEstado] = useState<EstadoDelEjemplo | null>(null)
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<EstadoDelEjemplo>('/api/teacher/ejemplo')
+    if (!sigueVigente(v)) return
     setEstado('error' in res ? { disponible: false, ejemplos: [] } : res.data)
   }, [])
+  useCargaInicial(leer)
   useEffect(() => {
-    void leer()
-    window.addEventListener(EVENTO_EJEMPLO, leer)
-    return () => window.removeEventListener(EVENTO_EJEMPLO, leer)
+    const alCambiar = () => void leer()
+    window.addEventListener(EVENTO_EJEMPLO, alCambiar)
+    return () => window.removeEventListener(EVENTO_EJEMPLO, alCambiar)
   }, [leer])
   return estado
 }
@@ -88,8 +92,8 @@ export function ProbarConEjemplo() {
       </button>
       <Dialog open={abierto} onOpenChange={(v) => !creando && setAbierto(v)}>
         <DialogContent className="max-w-lg">
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={T.titulo}>
             {AREAS_DE_EJEMPLO.map((area) => (
               <Boton key={area} variante="secundario" disabled={creando !== null} onClick={() => crear(area)}>
@@ -115,12 +119,16 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
   const demoAMedias = useDemoEnCurso()
   const [confirmando, setConfirmando] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  const [falloAlBorrar, setFalloAlBorrar] = useState(false)
   const ejemplo = estado?.ejemplos[0]
 
   async function borrar() {
     setBorrando(true)
-    await pedirJson('/api/teacher/ejemplo', { method: 'DELETE' })
+    setFalloAlBorrar(false)
+    const res = await pedirJson('/api/teacher/ejemplo', { method: 'DELETE' })
     setBorrando(false)
+    // LS336: si el servidor falló, la confirmación sigue abierta con el aviso (no se cierra como si se hubiera borrado).
+    if ('error' in res) return setFalloAlBorrar(true)
     setConfirmando(false)
     window.dispatchEvent(new Event(EVENTO_EJEMPLO))
   }
@@ -138,26 +146,27 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
           transition={{ duration: reducir ? 0 : 0.18 }}
         >
           <p className="cuerpo-s text-texto">{T.activo(ejemplo.materia)}</p>
-          {!confirmando && !demoAMedias && acciones}
-          {confirmando ? (
-            <div className="space-y-2">
-              <p className="cuerpo-s text-texto">{T.confirmar}</p>
-              <div className="flex flex-wrap gap-2">
-                <Boton onClick={borrar} disabled={borrando}>
-                  {borrando ? T.borrando : T.borrar}
-                </Boton>
-                <Boton variante="secundario" onClick={() => setConfirmando(false)} disabled={borrando}>
-                  {T.cancelar}
-                </Boton>
-              </div>
-            </div>
-          ) : demoAMedias ? null : (
+          {!demoAMedias && acciones}
+          {demoAMedias ? null : (
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" onClick={() => setConfirmando(true)}>
                 {T.borrar}
               </Boton>
             </div>
           )}
+          {/* LS444 · Borrar el ejemplo no se deshace: pide confirmación con el nombre y el foco empieza en «Cancelar». */}
+          <ConfirmarAccion
+            abierto={confirmando}
+            titulo={T.borrarDialogo.titulo(ejemplo.materia)}
+            detalle={T.confirmar}
+            textoConfirmar={T.borrar}
+            textoCancelar={T.cancelar}
+            textoOcupado={T.borrando}
+            ocupado={borrando}
+            error={falloAlBorrar ? T.noSeBorro : null}
+            alCancelar={() => setConfirmando(false)}
+            alConfirmar={() => void borrar()}
+          />
         </motion.section>
       )}
     </AnimatePresence>

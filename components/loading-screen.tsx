@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { ESPERA } from '@/lib/textos'
+import { ESPERA, ESPERANDO } from '@/lib/textos'
 import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
 const loadingMessages = [
-  { text: 'Analizando el curriculum...', icon: BookOpen },
-  { text: 'Armando tus preguntas...', icon: Brain },
-  { text: 'Calibrando dificultad...', icon: Zap },
-  { text: 'Preparando opciones...', icon: Sparkles },
-  { text: 'Casi listo...', icon: Brain },
+  { text: ESPERANDO.pantalla.temario, icon: BookOpen },
+  { text: ESPERANDO.pantalla.preguntas, icon: Brain },
+  { text: ESPERANDO.pantalla.dificultad, icon: Zap },
+  { text: ESPERANDO.pantalla.opciones, icon: Sparkles },
+  { text: ESPERANDO.pantalla.casiListo, icon: Brain },
 ]
 
 /** Desde cuántas preguntas el armado puede tardar más de unos segundos. */
@@ -51,7 +51,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
       <div className="relative z-10 text-center px-8 max-w-sm w-full">
         {/* Animated Icon */}
         <div className={cn(
-          'w-28 h-28 mx-auto mb-8 rounded-3xl flex items-center justify-center',
+          'w-28 h-28 mx-auto mb-8 rounded-[var(--radio-xl)] flex items-center justify-center',
           ' bg-[var(--algebra)]',
           '',
           ''
@@ -61,26 +61,26 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
 
         {/* Loading Message */}
         <div className="space-y-3 mb-8">
-          <h2 className="text-2xl font-black text-foreground">
+          <h2 className="text-2xl font-black text-texto">
             Preparando tu cuestionario
           </h2>
-          <div className="flex items-center justify-center gap-2 text-muted-foreground min-h-[28px]">
+          <div className="flex items-center justify-center gap-2 text-texto-suave min-h-[28px]">
             <CurrentIcon className="w-5 h-5 text-accion" />
-            <span className="font-medium fade-in-50 duration-500" key={messageIndex}>
+            <span className="font-medium" key={messageIndex}>
               {loadingMessages[messageIndex].text}
             </span>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-muted rounded-full h-3 overflow-hidden mb-4">
+        <div aria-hidden="true" className="w-full bg-superficie-base rounded-full h-3 overflow-hidden mb-4">
           <div 
             className="h-full bg-[var(--algebra)] rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
         
-        <p className="text-xs text-muted-foreground">
+        <p className="nota text-texto-suave">
           {preguntas !== undefined && preguntas >= PREGUNTAS_PARA_ESPERA_LARGA ? ESPERA.muchas : ESPERA.pocas}
         </p>
 

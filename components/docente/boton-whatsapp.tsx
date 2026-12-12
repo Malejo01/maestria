@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const T = MENSAJES_WHATSAPP.botones
 
@@ -40,7 +41,11 @@ export function BotonWhatsApp({
     const espera = setTimeout(() => setEstado('nada'), 3000)
     return () => clearTimeout(espera)
   }, [estado])
-  useEffect(() => setEstado('nada'), [mensaje])
+  const [mensajeVisto, setMensajeVisto] = useState(mensaje)
+  if (mensajeVisto !== mensaje) {
+    setMensajeVisto(mensaje)
+    setEstado('nada')
+  }
   const nombre = para ? T.de(etiqueta, para) : etiqueta
 
   async function copiar() {
@@ -55,10 +60,10 @@ export function BotonWhatsApp({
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Boton variante="secundario" asChild>
-        <a href={linkDeWhatsAppA(mensaje, telefono)} target="_blank" rel="noopener noreferrer" aria-label={`${nombre} (${T.whatsapp})`}>
+        <EnlaceExterno href={linkDeWhatsAppA(mensaje, telefono)} conIcono={false} aria-label={`${nombre} (${T.whatsapp})`}>
           <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {etiqueta}
-        </a>
+        </EnlaceExterno>
       </Boton>
       {compacto ? (
         <Boton variante="icono" onClick={() => void copiar()} aria-label={copiarAria ?? T.copiarAria} title={copiarAria ?? T.copiarAria}>

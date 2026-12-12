@@ -28,6 +28,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
   // LS4: «Ver los N alumnos» de la barra llega con ?buscar=: el texto ya puesto.
   useEffect(() => {
     const dado = textoDeLaUrl(window.location.search)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo se lee en el cliente, después de hidratar
     if (dado) setTexto(dado)
   }, [])
 
@@ -88,6 +89,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
           type="text"
           role="combobox"
           autoComplete="off"
+          enterKeyHint="search"
           aria-expanded={lista && resultados.length > 0}
           aria-controls={idListado}
           aria-autocomplete="list"
@@ -132,7 +134,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
               i === activo && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
             )}
           >
-            <span className="min-w-0 flex-1 basis-40 truncate font-semibold">{alumno.nombre}</span>
+            <span title={alumno.nombre} className="min-w-0 flex-1 basis-40 break-words font-semibold">{alumno.nombre}</span>
             <span className="flex flex-wrap gap-1">
               {etiquetasDe(alumno).map((etiqueta) => (
                 <Insignia key={etiqueta}>{etiqueta}</Insignia>

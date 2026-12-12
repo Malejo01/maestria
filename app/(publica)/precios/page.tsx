@@ -1,7 +1,8 @@
+import { formatearPesos } from '@/lib/numeros'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Check, ExternalLink, ShieldCheck } from 'lucide-react'
+import { Check, ShieldCheck } from 'lucide-react'
 import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -11,7 +12,6 @@ import {
   NIVELES,
   cupoDeNivel,
   cupoGratis,
-  formatearPesos,
   linkDePago,
   precioMensual,
   precioPase,
@@ -36,6 +36,7 @@ import { resumenDelPlan } from '@/lib/planes-server'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { pixelParaVisitante } from '@/lib/pixel-visitante'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /** AB3: lo que dice la vista previa de WhatsApp: la oferta Particular, sin la prueba. */
 const descripcion = () => {
@@ -46,9 +47,12 @@ const descripcion = () => {
 export function generateMetadata(): Metadata {
   const description = `${T.frase} ${descripcion()}`
   return {
-    title: 'Precios | MaestrIA',
+    title: 'Precios',
     description,
-    openGraph: { title: 'Precios de MaestrIA', description },
+    alternates: { canonical: '/precios' },
+    // BF1: la imagen de 1200 × 630 sale de opengraph-image.tsx y twitter-image.tsx de esta carpeta.
+    openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: '/precios', title: 'Precios de MaestrIA', description },
+    twitter: { card: 'summary_large_image', title: 'Precios de MaestrIA', description },
   }
 }
 
@@ -75,8 +79,8 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
   // B3 y AB3: con sesión de docente, su plan queda marcado y, si usa el Aula,
   // los otros planes arrancan abiertos. `?camino=aula` también los abre.
   const pedido = leerCamino((await searchParams)?.camino)
-  const { conSesion, plan: miPlan } = await planDelDocente()
-  const pixelId = await pixelParaVisitante()
+  // LS489: dos lecturas que no dependen una de otra.
+  const [{ conSesion, plan: miPlan }, pixelId] = await Promise.all([planDelDocente(), pixelParaVisitante()])
   const camino: Camino | null = pedido ?? caminoDelDocente(miPlan)
   const porCurso = alumnosMaximosPorCurso()
   const filas = NIVELES_PAGOS.map((nivel) => ({
@@ -110,7 +114,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
             </h2>
 
             {/* Celular: una tarjeta por nivel pago. */}
-            <ul className="space-y-3 sm:hidden" aria-label={T.planes}>
+            <ul role="list" className="space-y-3 sm:hidden" aria-label={T.planes}>
               {filas.map((fila) => (
                 <li key={fila.nivel} className="rounded-lg border border-borde bg-superficie-base p-4">
                   <div className="flex items-baseline justify-between gap-3">
@@ -141,10 +145,10 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
                 <caption className="sr-only">{T.planes}</caption>
                 <thead className="bg-superficie-suave">
                   <tr>
-                    <th scope="col" className="etiqueta px-4 py-3 text-texto-suave">{T.plan}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-texto-suave">{T.columnaAlumnos}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto-suave">{T.porMes}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto-suave">{T.pase}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.plan}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.columnaAlumnos}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.porMes}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.pase}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,7 +169,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
             </div>
           </section>
           <PaseTemporada />
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {T.notas(gratis, cupoDeNivel(1)).map((nota) => (
               <li key={nota} className="cuerpo-s text-texto-suave">
                 {nota}
@@ -239,9 +243,9 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
           <div data-sin-cobro>
             {contacto ? (
               <Boton asChild>
-                <a href={contacto} target="_blank" rel="noopener noreferrer">
+                <EnlaceExterno href={contacto} destino="WhatsApp">
                   {O.escribinos}
-                </a>
+                </EnlaceExterno>
               </Boton>
             ) : (
               <p className="cuerpo-s text-texto-suave">{O.sinCobro}</p>
@@ -268,7 +272,7 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
         </p>
       )}
 
-      <ul className="space-y-2 border-t border-borde pt-4">
+      <ul role="list" className="space-y-2 border-t border-borde pt-4">
         <li className="cuerpo-s flex items-start gap-2 text-texto" data-garantia>
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {O.garantia}
@@ -375,7 +379,7 @@ function CaminoAula({ porCurso, miPlan }: { porCurso: number; miPlan: ResumenDel
         {T.aulaTitulo}
         {esMiPlan && <TuPlan />}
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         <li className={cn('rounded-lg border bg-superficie-tarjeta p-4', esMiPlan ? 'border-accion' : 'border-borde')}>
           <h3 className="cuerpo font-bold text-texto">{T.aulaCurso(porCurso)}</h3>
           <p className="cuerpo-l mt-2 font-bold text-texto">
@@ -402,10 +406,9 @@ function CaminoAula({ porCurso, miPlan }: { porCurso: number; miPlan: ResumenDel
         <p className="cuerpo-s mt-1 text-texto">{T.institucionDetalle}</p>
         {whatsapp && (
           <Boton asChild variante="secundario" className="mt-3 gap-1.5">
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            <EnlaceExterno href={whatsapp} destino="WhatsApp">
               {T.hablemos}
-              <ExternalLink className="h-4 w-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            </a>
+            </EnlaceExterno>
           </Boton>
         )}
       </div>

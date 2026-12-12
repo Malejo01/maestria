@@ -5,6 +5,9 @@ import { devLoginHabilitado } from '@/lib/dev-login'
 import { TarjetaEntrada, TituloEntrada, BajadaEntrada } from '@/components/entrada/tarjeta-entrada'
 import { EntrarComo } from './entrar-como'
 import { limiteDelFiltro, rolDelFiltro, ROLES, textoDeConteo } from './filtro-de-roles'
+import { ETIQUETAS_ACCESIBLES, TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.ingresar }
 
 export const dynamic = 'force-dynamic'
 
@@ -51,7 +54,7 @@ export default async function IngresoDeDesarrolloPage({ searchParams }: { search
     <TarjetaEntrada>
       <TituloEntrada>Ingreso de desarrollo</TituloEntrada>
       <BajadaEntrada>Base de staging, con datos anonimizados. No existe en producción.</BajadaEntrada>
-      <nav aria-label="Filtrar por rol" className="flex flex-wrap items-center gap-3">
+      <nav aria-label={ETIQUETAS_ACCESIBLES.filtrarPorRol} className="flex flex-wrap items-center gap-3">
         <Link href="/sign-in/dev" aria-current={rol ? undefined : 'page'} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion">
           Todos
         </Link>

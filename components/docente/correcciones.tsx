@@ -1,13 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { pedirJson } from '@/lib/pedir-json'
-import { NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
+import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { ENSAYO } from '@/lib/textos'
 
@@ -31,15 +34,27 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
   }
 }
 
+/** BM2a · Una sugerencia que de verdad trae algo: criterios y nota. Una vacía o incompleta no cuenta como «sugerida». */
+function haySugerencia(s: Correccion | null | undefined): s is Correccion {
+  return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
+}
+
 function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: () => void }) {
-  const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, ensayo.sugerencia))
-  const [sugerida, setSugerida] = useState(Boolean(ensayo.sugerencia))
+  const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
+  const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // LS446 · Lo que se tocó (o lo que sugirió la IA) y todavía no se confirmó se pierde al irse: se avisa.
+  const [inicial] = useState(() => JSON.stringify(b))
+  // Sucio hasta que la confirmación salga bien (entonces la corrección se va de la lista): si falla, sigue el aviso.
+  useCambiosSinGuardar(JSON.stringify(b) !== inicial)
 
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))
   const notaValida = b.nota.trim() !== '' && Number.isFinite(notaNumero) && notaNumero >= 0 && notaNumero <= 10
+  // LS434 · La nota tiene su propia validación (0 a 10): vacía todavía no es un error, escrita y fuera de rango sí.
+  const idNota = useId()
+  const errorDeNota = b.nota.trim() !== '' && !notaValida ? T.notaInvalida : null
 
   const cambiarNivel = (i: number, n: Nivel) =>
     setB((prev) => {
@@ -54,7 +69,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
     setError(null)
     const r = await pedirJson<{ sugerencia: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/sugerir`, { method: 'POST' })
     setEstado('quieto')
-    if ('error' in r) return setError(T.noSePudoSugerir)
+    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setError(T.noSePudoSugerir)
     setB(borradorDe(ensayo, r.data.sugerencia))
     setSugerida(true)
   }
@@ -105,10 +120,11 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
           <Sparkles className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {estado === 'sugiriendo' ? T.sugiriendo : T.sugerir}
         </Boton>
-        {sugerida && <p className="nota text-texto-suave">{T.sugerida}</p>}
+        {/* BM2a: el aviso sale sólo cuando hay una sugerencia, y no mientras se pide otra. */}
+        {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
       </div>
 
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
             <fieldset className="space-y-2">
@@ -124,12 +140,14 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
             </fieldset>
             <label className="block space-y-1">
               <span className="nota text-texto-suave">{T.devolucionDelCriterio}</span>
-              <textarea
+              <textarea autoComplete="off"
                 className={CAMPO}
                 rows={2}
+                maxLength={LARGO_MAXIMO_DEVOLUCION}
                 value={b.devoluciones[i]}
                 onChange={(e) => setB((prev) => ({ ...prev, devoluciones: prev.devoluciones.map((x, j) => (j === i ? e.target.value : x)) }))}
               />
+              <ContadorDeCaracteres largo={b.devoluciones[i].length} max={LARGO_MAXIMO_DEVOLUCION} />
             </label>
           </li>
         ))}
@@ -138,19 +156,27 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.nota}</span>
-          <input
+          <input autoComplete="off"
             className={`${CAMPO} h-11`}
             inputMode="decimal"
+            id={idNota}
+            {...propsDeError(idNota, errorDeNota)}
             value={b.nota}
             onChange={(e) => {
               setSugerida(false)
               setB((prev) => ({ ...prev, nota: e.target.value }))
             }}
           />
+          {errorDeNota && (
+            <span id={idDelError(idNota)} className="nota block text-flojo">
+              {errorDeNota}
+            </span>
+          )}
         </label>
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.devolucionGeneral}</span>
-          <textarea className={CAMPO} rows={3} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
+          <textarea autoComplete="off" className={CAMPO} rows={3} maxLength={LARGO_MAXIMO_DEVOLUCION} value={b.devolucion} onChange={(e) => setB((prev) => ({ ...prev, devolucion: e.target.value }))} />
+          <ContadorDeCaracteres largo={b.devolucion.length} max={LARGO_MAXIMO_DEVOLUCION} />
         </label>
       </div>
 
@@ -170,14 +196,20 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
 export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
+  const regionDelAviso = useRef<HTMLDivElement>(null)
+  // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
+  useEffect(() => {
+    if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [aviso])
+  const estadoDelAviso = (
+    <div ref={regionDelAviso} role="status" data-aviso-de-correccion="">
+      {aviso && <p className="cuerpo-s text-texto">{aviso}</p>}
+    </div>
+  )
   if (ensayos.length === 0) {
     return (
       <div className="space-y-2">
-        {aviso && (
-          <p role="status" className="cuerpo-s text-texto">
-            {aviso}
-          </p>
-        )}
+        {estadoDelAviso}
         <EstadoVacio
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
@@ -192,11 +224,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   }
   return (
     <div className="space-y-4">
-      {aviso && (
-        <p role="status" className="cuerpo-s text-texto">
-          {aviso}
-        </p>
-      )}
+      {estadoDelAviso}
       {ensayos.map((e) => (
         <TarjetaDeEnsayo
           key={e.respuestaId}
@@ -208,27 +236,5 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
         />
       ))}
     </div>
-  )
-}
-
-/** El acceso desde Mis tareas: aparece sólo si hay ensayos esperando. */
-export function AbrirCorrecciones() {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    let vivo = true
-    pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones').then((r) => {
-      if (vivo && 'data' in r) setN(r.data.ensayos.length)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [])
-  if (n === 0) return null
-  return (
-    <Boton variante="secundario" asChild>
-      <Link href="/teacher/correcciones" data-para-corregir={n}>
-        {T.abrir(n)}
-      </Link>
-    </Boton>
   )
 }

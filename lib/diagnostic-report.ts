@@ -159,13 +159,6 @@ export const CHANCE_VERDICT_LABEL: Record<ChanceVerdict, string> = {
   bajo_azar: 'Por debajo del azar',
 }
 
-export interface UnitBreakdown {
-  unit: string
-  byType: Record<ReliableQuestionType, TypeTally>
-  /** Respuestas `short_answer` que se dejaron fuera. Se informa, no se esconde. */
-  excludedShortAnswers: number
-}
-
 /**
  * Reparto del curso en una unidad. Sirve para decidir estrategia: un tema donde
  * la mitad anda pide trabajo entre pares; uno donde no hay nadie arriba pide

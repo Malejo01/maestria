@@ -55,7 +55,7 @@ export default async function RaizPage() {
     <div className="flex w-full max-w-5xl flex-col items-center gap-14 pb-6">
       <Aparecer className="flex max-w-2xl flex-col items-center gap-5 pt-4 text-center">
         <Logo />
-        <h1 className="titulo-l text-balance text-texto sm:text-[40px] sm:leading-tight">{PORTADA.titular}</h1>
+        <h1 className="titulo-l text-balance text-texto sm:text-[2.5rem] sm:leading-tight">{PORTADA.titular}</h1>
         <p className="cuerpo text-pretty text-texto-suave">{PORTADA.bajada}</p>
         <div className="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row">
           <Boton asChild>
@@ -93,7 +93,7 @@ export default async function RaizPage() {
         <h2 id="portada-caminos" className="titulo-m text-center text-texto">
           {PORTADA.caminosTitulo}
         </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul role="list" className="grid gap-4 md:grid-cols-3">
           {CAMINOS_DE_LA_PORTADA.map((camino, i) => {
             const t = PORTADA.caminos[camino]
             return (
@@ -109,7 +109,7 @@ export default async function RaizPage() {
                       alt={t.captura}
                       fill
                       sizes="(min-width: 768px) 320px, 100vw"
-                      className={camino === 'curso' ? 'object-contain' : 'object-cover object-top'}
+                      className={camino === 'curso' ? 'object-contain dark:brightness-90' : 'object-cover object-top dark:brightness-90'}
                     />
                   </div>
                   <Boton asChild variante="secundario">
@@ -128,7 +128,7 @@ export default async function RaizPage() {
           <h2 id="portada-testimonios" className="titulo-m text-center text-texto">
             {PORTADA.testimonios}
           </h2>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul role="list" className="grid gap-4 md:grid-cols-2">
             {testimonios.map((t) => (
               <li key={`${t.nombre}-${t.texto.slice(0, 20)}`} className="rounded-lg border border-borde bg-superficie-tarjeta p-5">
                 <blockquote className="cuerpo text-texto">{t.texto}</blockquote>
@@ -143,7 +143,7 @@ export default async function RaizPage() {
 
       <section id="entrar" aria-label={PORTADA.entrar} className="flex w-full scroll-mt-6 flex-col items-center">
         <TarjetaEntrada>
-          <TituloEntrada>{ENTRADA.titulo}</TituloEntrada>
+          <TituloEntrada nivel={2}>{ENTRADA.titulo}</TituloEntrada>
           <BajadaEntrada>{ENTRADA.bajada}</BajadaEntrada>
           <ElegirRol hrefDe={(rol) => `/sign-in?rol=${rol}`} />
           <Separador>{ENTRADA.separador}</Separador>

@@ -1,3 +1,5 @@
+import { formatearPesosConCentavos } from '@/lib/numeros'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { conteoPorPaso, PASOS, type DocenteEnElEmbudo } from '@/lib/embudo'
@@ -14,18 +16,22 @@ import { cn } from '@/lib/utils'
 import { GastoDeIA } from '@/components/admin/gasto-ia'
 import { gastoPorDia } from '@/lib/gasto-ia-server'
 import { diaArgentino } from '@/lib/autodidacta'
-import { docentesConHitos, gastosCargados, gastosListados } from '@/lib/embudo-hitos-server'
-import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
+import { docentesConHitos, gastosCargados, gastosListados, idsDelFiltro, opcionesDelFiltro, type OpcionesDelFiltro } from '@/lib/embudo-hitos-server'
+import { filtrarPorIds, filtroDeLaUrl, hayFiltro, type FiltroDelEmbudo } from '@/lib/embudo-filtro'
+import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
-import { EMBUDO_HITOS as H } from '@/lib/textos'
+import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * O12: /admin/embudo (FASE 2, activación). En qué paso del camino de un
  * docente nuevo está cada uno y desde cuándo; los trabados más de 3 días van
  * arriba, con su email. Como /admin/planes: sólo ADMIN_EMAILS (al resto, 404).
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.embudo) }
+
 export const dynamic = 'force-dynamic'
 
 function Fila({ d }: { d: DocenteEnElEmbudo }) {
@@ -42,11 +48,17 @@ function Fila({ d }: { d: DocenteEnElEmbudo }) {
   )
 }
 
-export default async function EmbudoAdminPage() {
+export default async function EmbudoAdminPage({ searchParams = Promise.resolve({}) }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const admin = await getAdminViewer()
   if (!admin) notFound()
+  // BF3: el filtro por campaña y anuncio (UTM) viaja por la URL.
+  const filtro = filtroDeLaUrl(await searchParams)
+  const [idsFiltrados, opciones] = await Promise.all([
+    idsDelFiltro(filtro).catch(() => null),
+    opcionesDelFiltro().catch(() => ({ campanas: null, anuncios: null }) as OpcionesDelFiltro),
+  ])
 
-  const [docentes, personas, paraElCriterio, mails, hitos, gastos, listado, gasto] = await Promise.all([
+  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -63,6 +75,9 @@ export default async function EmbudoAdminPage() {
     // BA1: si la consulta falla, el cuadro no aparece; el resto sí.
     gastoPorDia().catch(() => null),
   ])
+  const docentes = filtrarPorIds(todosLosDocentes, (d) => d.id, idsFiltrados)
+  const personas = filtrarPorIds(todasLasPersonas, (p) => (p as { id?: string }).id, idsFiltrados)
+  const hitos = todosLosHitos && idsFiltrados ? filtrarPorIds(todosLosHitos, (h) => h.id, idsFiltrados) : todosLosHitos
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
   const porCanal = resumenPorCanal(personas.map((p) => ({ ...p, pasoDelEmbudo: indice.get((p as { id?: string }).id ?? '') })))
@@ -72,21 +87,23 @@ export default async function EmbudoAdminPage() {
   const total = docentes.length || 1
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </header>
 
+      <FiltroDelEmbudoForm filtro={filtro} opciones={opciones} aplicado={idsFiltrados !== null} />
+
       {docentes.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{idsFiltrados !== null ? F.sinResultados : T.vacio}</p>
       ) : (
         <>
-          <ol className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <ol role="list" className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             {PASOS.map((p) => (
               <li key={p} className="flex items-center gap-3">
                 <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
+                <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span className="block h-full rounded-full bg-accion" style={{ width: `${(conteo[p] / total) * 100}%` }} />
                 </span>
                 <span className="nota w-8 shrink-0 text-right tabular-nums text-texto">{conteo[p]}</span>
@@ -99,7 +116,7 @@ export default async function EmbudoAdminPage() {
             {trabados.length === 0 ? (
               <p className="cuerpo-s px-4 py-3 text-texto-suave">{T.sinTrabados}</p>
             ) : (
-              <ul>{trabados.map((d) => <Fila key={d.id} d={d} />)}</ul>
+              <ul role="list">{trabados.map((d) => <Fila key={d.id} d={d} />)}</ul>
             )}
           </section>
 
@@ -109,8 +126,9 @@ export default async function EmbudoAdminPage() {
             {porCanal.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{ORIGEN.vacio}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <TablaConScroll etiqueta={ORIGEN.porCanal}>
                 <table className="w-full min-w-[32rem] text-left">
+                  <caption className="sr-only">{ORIGEN.porCanal}</caption>
                   <thead>
                     <tr className="nota text-texto-suave">
                       <th scope="col" className="py-2 pr-3 font-semibold">{ORIGEN.columnas.canal}</th>
@@ -136,7 +154,7 @@ export default async function EmbudoAdminPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TablaConScroll>
             )}
           </section>
 
@@ -146,7 +164,7 @@ export default async function EmbudoAdminPage() {
           {resto.length > 0 && (
             <section className="rounded-lg border border-borde bg-superficie-tarjeta">
               <h2 className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.resto}</h2>
-              <ul>{resto.map((d) => <Fila key={d.id} d={d} />)}</ul>
+              <ul role="list">{resto.map((d) => <Fila key={d.id} d={d} />)}</ul>
             </section>
           )}
         </>
@@ -154,7 +172,48 @@ export default async function EmbudoAdminPage() {
       {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
-    </main>
+    </div>
+  )
+}
+
+/** BF3: el filtro por campaña y anuncio. Un formulario GET: sin JavaScript, y el link se comparte. */
+function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDelEmbudo; opciones: OpcionesDelFiltro; aplicado: boolean }) {
+  const campanas = opciones.campanas === null ? null : [...new Set([...opciones.campanas, ...(filtro.campana ? [filtro.campana] : [])])]
+  const anuncios = opciones.anuncios === null ? null : [...new Set([...opciones.anuncios, ...(filtro.anuncio ? [filtro.anuncio] : [])])]
+  return (
+    <section aria-labelledby="embudo-filtro" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro>
+      <h2 id="embudo-filtro" className="cuerpo font-bold text-texto">{F.titulo}</h2>
+      {campanas === null ? (
+        <p className="cuerpo-s text-texto-suave">{F.sinLa064}</p>
+      ) : (
+        <>
+          <p className="nota text-texto-suave">{F.detalle}</p>
+          <form method="get" className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="nota text-texto-suave">{F.campana}</span>
+              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                <option value="">{F.todas}</option>
+                {campanas.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            {anuncios !== null && (
+              <label className="flex flex-col gap-1">
+                <span className="nota text-texto-suave">{F.anuncio}</span>
+                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                  <option value="">{F.todos}</option>
+                  {anuncios.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>
+            )}
+            <button type="submit" className="cuerpo-s min-h-11 rounded-md bg-accion px-4 font-semibold text-texto-sobre-accion">{F.aplicar}</button>
+            {hayFiltro(filtro) && <a href="/admin/embudo" className="cuerpo-s min-h-11 content-center text-texto underline">{F.quitar}</a>}
+          </form>
+          {anuncios === null && <p className="nota text-texto-suave">{F.sinLa067}</p>}
+          {campanas.length === 0 && <p className="nota text-texto-suave">{F.sinCampanas}</p>}
+          {aplicado && <p className="nota font-semibold text-texto" data-filtro-activo>{F.activo(filtro.campana, anuncios === null ? null : filtro.anuncio)}</p>}
+        </>
+      )}
+    </section>
   )
 }
 
@@ -172,7 +231,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
           {resumen.total === 0 ? (
             <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <TablaConScroll etiqueta={M.titulo}>
               <table className="w-full min-w-[32rem] text-left">
                 <caption className="sr-only">{M.titulo}</caption>
                 <thead>
@@ -206,7 +265,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaConScroll>
           )}
           <p className="nota text-texto-suave">{M.acciones}</p>
           <p className="nota text-texto-suave" data-bajas>{M.bajas(resumen.bajas)}</p>
@@ -254,8 +313,9 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
     <section aria-labelledby="embudo-meta" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-meta>
       <h2 id="embudo-meta" className="cuerpo font-bold text-texto">{T.titulo}</h2>
       <p className="nota text-texto-suave">{T.detalle}</p>
-      <div className="overflow-x-auto">
+      <TablaConScroll etiqueta={T.titulo}>
         <table className="w-full min-w-[32rem] text-left">
+          <caption className="sr-only">{T.titulo}</caption>
           <thead>
             <tr className="nota text-texto-suave">
               <th scope="col" className="py-2 pr-3 font-semibold">{T.columnas.anuncio}</th>
@@ -284,7 +344,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TablaConScroll>
       {total.docentes === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
       <p className="nota text-texto-suave">{T.visitasSinDato}</p>
     </section>
@@ -304,7 +364,7 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
           {filas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
           ) : (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={H.titulo}>
+            <TablaConScroll etiqueta={H.titulo}>
               <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-left">
                 <caption className="sr-only">{H.titulo}</caption>
                 <thead>
@@ -341,15 +401,15 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
                           {i > 0 && <span className="nota font-normal text-texto-suave"> ({formatearConversion(f.conversiones[i - 1].valor)})</span>}
                         </td>
                       ))}
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.gasto)}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorRegistro)}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorActivado)}</td>
-                      <td className="py-2 text-right tabular-nums">{formatearPesos(f.costoPorPago)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.gasto)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorRegistro)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorActivado)}</td>
+                      <td className="py-2 text-right tabular-nums">{formatearPesosConCentavos(f.costoPorPago)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaConScroll>
           )}
           <p className="nota text-texto-suave">{H.costosNota}</p>
           <CargarGasto hoy={hoy} cargados={cargados} />

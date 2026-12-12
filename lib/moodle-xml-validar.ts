@@ -14,6 +14,8 @@
  * Devuelve la lista de problemas en palabras; vacía = se puede importar.
  */
 
+import { caracterDeCodigo } from '@/lib/caracter-seguro'
+
 export interface NodoXml {
   nombre: string
   atributos: Record<string, string>
@@ -31,8 +33,12 @@ function decodificar(texto: string, problemas: string[]): string {
       problemas.push(`Hay un "&" suelto: "${todo}" (va como &amp;).`)
       return todo
     }
-    if (ent.startsWith('#x')) return String.fromCodePoint(parseInt(ent.slice(2), 16))
-    if (ent.startsWith('#')) return String.fromCodePoint(parseInt(ent.slice(1), 10))
+    if (ent.startsWith('#')) {
+      const caracter = caracterDeCodigo(ent.startsWith('#x') ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10))
+      if (caracter !== null) return caracter
+      problemas.push(`Entidad numérica fuera de rango: &${ent};`)
+      return todo
+    }
     if (ent in ENTIDADES) return ENTIDADES[ent]
     problemas.push(`Entidad desconocida: &${ent};`)
     return todo
@@ -77,6 +83,11 @@ export function leerXml(xml: string): { raiz: NodoXml | null; problemas: string[
       i = fin + 2
     } else if (xml.startsWith('</', lt)) {
       const fin = xml.indexOf('>', lt)
+      if (fin === -1) {
+        // LS381: un archivo cortado en medio de «</quiz» no puede seguir: con fin = -1 el índice volvía a 0 y la lectura no terminaba nunca.
+        problemas.push('Una etiqueta de cierre no se cierra.')
+        break
+      }
       const nombre = xml.slice(lt + 2, fin).trim()
       const abierto = pila.pop()
       if (!abierto || abierto.nombre !== nombre) {

@@ -3,15 +3,19 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR, REGIONES, CARGANDO } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { BadgeCheck, Lightbulb, Target } from 'lucide-react'
+import { lecturaDelError } from '@/lib/lectura-docente'
 import { AccuracyBar, formatDateTime, formatScore } from '@/components/classroom-report-parts'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface StudentAttempt {
   /** P4: salió de "Practicar otra vez" de una tarea. */
@@ -38,7 +42,6 @@ interface StudentTip {
   id: number
   topicName: string
   misconceptionType: string
-  tip: string
   resolved: boolean
 }
 
@@ -75,24 +78,23 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
     })
     setMarcando(null)
     if ('error' in respuesta) {
-      setError(respuesta.error)
+      setError(errorParaMostrar(respuesta))
       return
     }
     setTips((prev) => prev.map((t) => (t.id === tip.id ? { ...t, resolved: superado } : t)))
   }
 
-  useEffect(() => {
-    if (!student) return
-
-    let isMounted = true
-    setIsLoading(true)
-    setError(null)
-
-    fetch(`/api/teacher/classrooms/${classroomId}/students/${encodeURIComponent(student.userId)}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
-        if (!isMounted) return
-        if (!ok) {
+  // LS8: la ficha se lee al abrirse (y de nuevo si cambia el alumno o el grupo); una respuesta vieja no pisa a la nueva.
+  const cargar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      if (!student) return
+      setIsLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/teacher/classrooms/${classroomId}/students/${encodeURIComponent(student.userId)}`)
+        const data = await res.json()
+        if (!vigente()) return
+        if (!res.ok) {
           setError(data?.error || 'No se pudo abrir la ficha')
           return
         }
@@ -101,18 +103,15 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
         setTips(Array.isArray(data.tips) ? data.tips : [])
         setAReforzar(Array.isArray(data.aReforzar) ? data.aReforzar : [])
         setPracticasExtra(data.practicasExtra && Number(data.practicasExtra.cantidad) > 0 ? data.practicasExtra : null)
-      })
-      .catch(() => {
-        if (isMounted) setError('No se pudo abrir la ficha')
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false)
-      })
-
-    return () => {
-      isMounted = false
-    }
-  }, [classroomId, student])
+      } catch {
+        if (vigente()) setError('No se pudo abrir la ficha')
+      } finally {
+        if (vigente()) setIsLoading(false)
+      }
+    },
+    [classroomId, student],
+  )
+  useCargaInicial(cargar)
 
   return (
     <Dialog open={Boolean(student)} onOpenChange={onOpenChange}>
@@ -121,9 +120,9 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
           <DialogTitle className="flex items-center gap-2">
             {student?.displayName}
             {student?.isVerified ? (
-              <BadgeCheck className="w-4 h-4 text-logrado" aria-label="Cuenta verificada" />
+              <BadgeCheck className="w-4 h-4 text-logrado" aria-label={ETIQUETAS_ACCESIBLES.cuentaVerificada} />
             ) : (
-              <Badge variant="outline" className="h-5 text-[10px] px-1.5">
+              <Badge variant="outline" className="h-5 text-[0.625rem] px-1.5">
                 Entró con su nombre
               </Badge>
             )}
@@ -132,32 +131,32 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
         </DialogHeader>
 
         {isLoading && (
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <Cargando className="w-4 h-4" /> Cargando ficha...
+          <p className="cuerpo-s text-texto-suave flex items-center gap-2">
+            <Cargando className="w-4 h-4" /> {CARGANDO.ficha}
           </p>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="cuerpo-s text-flojo">{error}</p>}
 
         {!isLoading && !error && (
           <div className="space-y-4">
             <Card className="p-4 space-y-3">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
+              <h3 className="font-semibold cuerpo-s flex items-center gap-2">
                 <Target className="w-4 h-4" />
                 Precisión por tema
               </h3>
 
               {topics.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="cuerpo-s text-texto-suave">
                   Todavía no respondió preguntas en este grupo.
                 </p>
               ) : (
-                <ul className="space-y-2">
+                <ul role="list" className="space-y-2">
                   {topics.map((topic) => (
                     <li key={topic.topicName} className="space-y-1">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <div className="flex items-baseline justify-between gap-2 cuerpo-s">
                         <span className="min-w-0 break-words">{topic.topicName}</span>
-                        <span className="text-xs text-muted-foreground shrink-0">
+                        <span className="nota text-texto-suave shrink-0">
                           {topic.correct}/{topic.total}
                         </span>
                       </div>
@@ -170,8 +169,8 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
 
             {aReforzar.length > 0 && (
               <Card className="p-4 space-y-2" data-a-reforzar="">
-                <h3 className="font-semibold text-sm">{FICHA_A_REFORZAR.titulo(aReforzar.length)}</h3>
-                <ul className="flex flex-wrap gap-2">
+                <h3 className="font-semibold cuerpo-s">{FICHA_A_REFORZAR.titulo(aReforzar.length)}</h3>
+                <ul role="list" className="flex flex-wrap gap-2">
                   {aReforzar.map((t) => (
                     <li key={t.topic} className="nota rounded-full bg-flojo-fondo px-3 py-1 text-texto">
                       {t.topicName}
@@ -182,68 +181,69 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
             )}
 
             <Card className="p-4 space-y-2">
-              <h3 className="font-semibold text-sm">Cuestionarios resueltos ({attempts.length})</h3>
+              <h3 className="font-semibold cuerpo-s">Cuestionarios resueltos ({attempts.length})</h3>
               {/* P4: las prácticas extra de sus tareas, aparte: no cambian la nota de la tarea. */}
               {practicasExtra && (
                 <p className="nota text-texto-suave">{PRACTICA_EXTRA.resumen(practicasExtra.cantidad, practicasExtra.promedio)}</p>
               )}
 
               {attempts.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Todavía no resolvió ninguno.</p>
+                <p className="cuerpo-s text-texto-suave">Todavía no resolvió ninguno.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                <TablaConScroll etiqueta={REGIONES.intentosDelAlumno}>
+                  <table className="w-full cuerpo-s">
+                    <caption className="sr-only">{REGIONES.intentosDelAlumno}</caption>
                     <thead>
-                      <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground border-b">
-                        <th className="py-2 pr-3">Cuestionario</th>
-                        <th className="py-2 pr-3">Nota</th>
-                        <th className="py-2 pr-3">Aciertos</th>
-                        <th className="py-2">Fecha</th>
+                      <tr className="text-left etiqueta uppercase text-texto-suave border-b border-borde">
+                        <th scope="col" className="py-2 pr-3">Cuestionario</th>
+                        <th scope="col" className="py-2 pr-3">Nota</th>
+                        <th scope="col" className="py-2 pr-3">Aciertos</th>
+                        <th scope="col" className="py-2">Fecha</th>
                       </tr>
                     </thead>
                     <tbody>
                       {attempts.map((attempt) => (
-                        <tr key={attempt.id} className="border-b last:border-0">
-                          <td className="py-2 pr-3">
+                        <tr key={attempt.id} className="border-b border-borde last:border-0">
+                          <th scope="row" className="py-2 pr-3 text-left font-normal">
                             <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? 'Práctica libre'}</span>
                             {attempt.attemptNumber ? (
-                              <span className="text-xs text-muted-foreground"> · intento {attempt.attemptNumber}</span>
+                              <span className="nota text-texto-suave"> · intento {attempt.attemptNumber}</span>
                             ) : null}
-                          </td>
-                          <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-destructive'}`}>
+                          </th>
+                          <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
                             {formatScore(attempt.score)}
                           </td>
-                          <td className="py-2 pr-3 text-muted-foreground">
+                          <td className="py-2 pr-3 text-texto-suave">
                             {attempt.correctAnswers}/{attempt.totalQuestions}
                           </td>
-                          <td className="py-2 text-muted-foreground">{formatDateTime(attempt.completedAt)}</td>
+                          <td className="py-2 text-texto-suave">{formatDateTime(attempt.completedAt)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TablaConScroll>
               )}
             </Card>
 
             {tips.length > 0 && (
               <Card className="p-4 space-y-2">
-                <h3 className="font-semibold text-sm flex items-center gap-2">
+                <h3 className="font-semibold cuerpo-s flex items-center gap-2">
                   <Lightbulb className="w-4 h-4" />
                   Errores que detectó MaestrIA
                 </h3>
-                <ul className="space-y-2">
+                <ul role="list" className="space-y-2">
                   {tips.map((tip, index) => (
-                    <li key={tip.id ?? index} className="text-sm border-l-2 pl-3 py-0.5">
+                    <li key={tip.id ?? index} className="cuerpo-s border-l-2 border-borde pl-3 py-0.5">
                       <p className="font-medium">
                         {tip.topicName}
-                        <span className="text-xs text-muted-foreground font-normal"> · {tip.misconceptionType}</span>
-                        {tip.resolved && <span className="text-xs font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
+                        {tip.resolved && <span className="nota font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
                       </p>
-                      <p className="text-muted-foreground leading-snug">{tip.tip}</p>
+                      {/* BD1: la pista del alumno (`tip`) no se le muestra a la docente: se lee la etiqueta de la confusión, en tercera persona. */}
+                      <p className="text-texto-suave">{lecturaDelError({ tema: tip.topicName, tipo: tip.misconceptionType })}</p>
                       {typeof tip.id === 'number' && (
                         <Boton
                           variante="secundario"
-                          className="mt-1 min-h-8 px-2 text-xs"
+                          className="mt-1 min-h-11 px-2 text-xs"
                           disabled={marcando === tip.id}
                           onClick={() => void marcar(tip, !tip.resolved)}
                         >

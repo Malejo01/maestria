@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -14,11 +15,12 @@ import { pedirJson } from '@/lib/pedir-json'
 import { ESTADOS_DE_REPORTE, numeroDePregunta, siguienteEstado, type EstadoDeReporte } from '@/lib/reportes'
 import type { ReporteParaLeer } from '@/lib/reportes-server'
 import { rutaDeRevision } from '@/lib/tarea-docente'
-import { BUZON as T } from '@/lib/textos'
+import { BUZON as T, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+const fecha = (iso: string) => fechaYHoraNumAR(iso)
 
 /** La respuesta correcta de una pregunta guardada, en texto. */
 function correcta(p: Question): string {
@@ -57,7 +59,7 @@ export function BuzonDeReportes() {
     const consulta = filtro === 'todos' ? '' : `?estado=${filtro}`
     void pedirJson<{ reportes: ReporteParaLeer[] }>(`/api/admin/reportes${consulta}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(respuesta.error)
+      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setReportes(respuesta.data.reportes)
@@ -80,7 +82,7 @@ export function BuzonDeReportes() {
     setOcupado(null)
     setResolviendo(null)
     setMensaje('')
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     releer()
     // La marca del menú se relee sola al volver a abrirlo.
     window.dispatchEvent(new Event('maestria:reportes-cambiaron'))
@@ -99,7 +101,7 @@ export function BuzonDeReportes() {
               setReportes(null)
             }}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               filtro === f
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
@@ -121,7 +123,7 @@ export function BuzonDeReportes() {
       ) : reportes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul role="list" className="flex flex-col gap-3">
           {reportes.map((r) => {
             const d = r.dondeQuedo
             const numero = numeroDePregunta(d.preguntaIndice)
@@ -149,7 +151,7 @@ export function BuzonDeReportes() {
                   </span>
                 </div>
                 <p className="cuerpo whitespace-pre-wrap break-words text-texto">{r.texto}</p>
-                <ul className="nota flex flex-col gap-0.5 text-texto-suave">
+                <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
                   {r.ruta && <li>{T.ruta(r.ruta)}</li>}
                   {d.grupo && <li>{T.grupo(d.grupo)}</li>}
                   {d.cuestionario && numero !== null && <li>{T.pregunta(numero, d.cuestionario)}</li>}
@@ -158,7 +160,7 @@ export function BuzonDeReportes() {
 
                 <div className="flex flex-wrap gap-2">
                   {r.pregunta && (
-                    <Boton variante="secundario" aria-expanded={abierto === r.id} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
+                    <Boton variante="secundario" aria-expanded={abierto === r.id} aria-label={ETIQUETAS_ACCESIBLES.conContexto(abierto === r.id ? T.cerrar : T.abrir, quien)} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
                       <ChevronDown
                         aria-hidden="true"
                         className={cn('transition-transform', abierto === r.id && 'rotate-180')}
@@ -206,7 +208,7 @@ export function BuzonDeReportes() {
                     <label htmlFor={`mensaje-${r.id}`} className="nota font-semibold text-texto">
                       {T.mensajeEtiqueta}
                     </label>
-                    <textarea
+                    <textarea autoComplete="off"
                       id={`mensaje-${r.id}`}
                       value={mensaje}
                       onChange={(e) => setMensaje(e.target.value)}
@@ -255,7 +257,7 @@ export function BuzonDeReportes() {
                     <p className="nota font-semibold text-texto-suave">{T.laPregunta}</p>
                     <LaTeXRenderer content={r.pregunta.question} className="cuerpo-s text-texto" />
                     {r.pregunta.type === 'multiple_choice' && (
-                      <ol className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
+                      <ol role="list" className="cuerpo-s list-[upper-alpha] pl-6 text-texto">
                         {r.pregunta.options.map((o, i) => (
                           <li key={i}>
                             <LaTeXRenderer content={o} />

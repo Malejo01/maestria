@@ -1,23 +1,27 @@
 'use client'
 
+import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
+import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { AVISOS_DE_EXITO, ERRORES, PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
 import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
-import { X } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import { useToast } from '@/hooks/use-toast'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
 import { temasParaTildar } from '@/lib/calendario-examenes'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 type TeacherProgramApiShape = TeacherProgram & {
   user_id?: string
@@ -137,9 +141,11 @@ export function usePanelDocente() {
   const vistaDeLaUrl: 'alumnos' | 'grupos' | null = parametros.get('vista') === 'grupos' ? 'grupos' : parametros.get('vista') === 'alumnos' ? 'alumnos' : null
   // `?crear=grupo` abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso).
   const crearGrupoDesdeLaUrl = parametros.get('crear') === 'grupo'
-  useEffect(() => {
+  const [agregarVisto, setAgregarVisto] = useState(false)
+  if (agregarVisto !== agregarDesdeLaUrl) {
+    setAgregarVisto(agregarDesdeLaUrl)
     if (agregarDesdeLaUrl) setAgregarAlumno(true)
-  }, [agregarDesdeLaUrl])
+  }
   // P5: "Primero creá una materia" de la barra abre el asistente de materia.
   const crearMateriaDesdeLaUrl = parametros.get('crear') === 'materia'
   /** La pestaña que marca la barra. Se sabe desde el primer render: sale de la URL. */
@@ -171,9 +177,21 @@ export function usePanelDocente() {
   const [showCreateWizard, setShowCreateWizard] = useState(false)
   const [showEditWizard, setShowEditWizard] = useState(false)
   const [showOnboardingModal, setShowOnboardingModal] = useState(false)
+  // LS27: el modal se abre al aparecer `?crear=materia` (derivado en el render, como `agregarVisto`); el efecto queda sólo para lo externo.
+  const [crearMateriaVisto, setCrearMateriaVisto] = useState(false)
+  if (crearMateriaVisto !== crearMateriaDesdeLaUrl) {
+    setCrearMateriaVisto(crearMateriaDesdeLaUrl)
+    if (crearMateriaDesdeLaUrl) setShowOnboardingModal(true)
+  }
+  // LS27b: StrictMode corre el efecto dos veces; el ref (que sobrevive a esa segunda corrida) hace que el replace salga una sola vez por aparición del parámetro.
+  const urlLimpiada = useRef(false)
   useEffect(() => {
-    if (!crearMateriaDesdeLaUrl) return
-    setShowOnboardingModal(true)
+    if (!crearMateriaDesdeLaUrl) {
+      urlLimpiada.current = false
+      return
+    }
+    if (urlLimpiada.current) return
+    urlLimpiada.current = true
     // Fuera de la URL: si no, recargar lo vuelve a abrir.
     router.replace('/teacher?seccion=materias')
   }, [crearMateriaDesdeLaUrl, router])
@@ -244,13 +262,15 @@ export function usePanelDocente() {
 
     const loadPrograms = async () => {
       try {
-        const query = new URLSearchParams()
-        if (teacherProgramFilters.name) query.set('name', teacherProgramFilters.name)
-        if (teacherProgramFilters.level) query.set('level', teacherProgramFilters.level)
-        if (teacherProgramFilters.degree) query.set('degree', teacherProgramFilters.degree)
-        if (teacherProgramFilters.createdAfter) query.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        const response = await fetch(`/api/teacher/programs?${query.toString()}`)
+        // Sólo los cuatro filtros que la URL lee (los mismos de la lista de dependencias).
+        const response = await fetchCompartido(
+          urlDeMateriasDelDocente({
+            name: teacherProgramFilters.name,
+            level: teacherProgramFilters.level,
+            degree: teacherProgramFilters.degree,
+            createdAfter: teacherProgramFilters.createdAfter,
+          }),
+        )
         const data = await response.json()
 
         if (!response.ok || !isMounted) {
@@ -258,7 +278,7 @@ export function usePanelDocente() {
         }
 
         const normalizedPrograms = (Array.isArray(data.programs) ? data.programs : [])
-          .map((program: any) => normalizeTeacherProgram(program as TeacherProgramApiShape))
+          .map((program: unknown) => normalizeTeacherProgram(program as TeacherProgramApiShape))
 
         setTeacherPrograms(normalizedPrograms)
         // P5: sin filtros, ésta es la cuenta real (la barra la usa para "+ Alumno").
@@ -297,11 +317,19 @@ export function usePanelDocente() {
     yaElegida: Boolean(activeSubject),
     materias: teacherSubjects.map((subject) => subject.programId).filter((id): id is number => typeof id === 'number'),
   })
-  useEffect(() => {
-    if (!materiaParaArmar) return
+  // LS27 / LS27b: la materia elegida desde la URL (o la única) se aplica UNA vez por valor de `materiaParaArmar`, en cuanto esa materia está
+  // en la lista; releer la lista (`relecturaDeMaterias`) no la vuelve a aplicar, así que no pisa lo que elija el docente después.
+  // Sin materia pedida se olvida la aplicada: si más tarde vuelve a pedirse la misma, se aplica de nuevo.
+  const [materiaAplicada, setMateriaAplicada] = useState<number | null>(null)
+  if (materiaParaArmar === null) {
+    if (materiaAplicada !== null) setMateriaAplicada(null)
+  } else if (materiaAplicada !== materiaParaArmar) {
     const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
-    if (materia) setActiveSubject(materia.id)
-  }, [materiaParaArmar, teacherSubjects])
+    if (materia) {
+      setMateriaAplicada(materiaParaArmar)
+      setActiveSubject(materia.id)
+    }
+  }
 
   // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
   const claveDeTemas = temasDesdeLaUrl.join('|')
@@ -312,6 +340,14 @@ export function usePanelDocente() {
     const aTildar = temasParaTildar(claveDeTemas.split('|'), selectedSubject.units)
     if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
   }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
+
+  // LS44 · El nombre de la materia del filtro de «Cuestionarios» (sólo se usa para filtrar el historial). Se pasa el NOMBRE al
+  // efecto y no la lista de materias entera: cuando la lista llega (o se relee) y el nombre es el mismo, la URL es la misma y
+  // no hay por qué volver a pedir las tareas y el historial.
+  const materiaDelFiltro =
+    teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')
+      ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
+      : null
 
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
@@ -338,17 +374,13 @@ export function usePanelDocente() {
           historyQuery.set('subject', selectedSubject.name)
         } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
           if (quizSubjectFilter.startsWith('teacher-')) {
-            const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
-            const filteredProgram = teacherPrograms.find((program) => program.id === teacherProgramId)
-            if (filteredProgram) {
-              historyQuery.set('subject', filteredProgram.subjectName)
-            }
+            if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
           }
         }
 
         const [savedRes, historyRes] = await Promise.all([
-          fetch(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
-          fetch(`/api/quiz/history?${historyQuery.toString()}`),
+          fetchCompartido(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
+          fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`),
         ])
 
         const savedData = await savedRes.json().catch(() => ({}))
@@ -357,7 +389,7 @@ export function usePanelDocente() {
         if (!isMounted) return
 
         if (savedRes.ok) {
-          const normalizedQuizzes = (Array.isArray(savedData.quizzes) ? savedData.quizzes : []).map((quiz: any) => tareaDesdeFila(quiz as Record<string, unknown>))
+          const normalizedQuizzes = (Array.isArray(savedData.quizzes) ? savedData.quizzes : []).map((quiz: unknown) => tareaDesdeFila(quiz as Record<string, unknown>))
           setTeacherQuizzes(normalizedQuizzes)
         } else {
           setTeacherQuizzes([])
@@ -383,15 +415,11 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, teacherPrograms, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
 
-  useEffect(() => {
-    if (quizSubjectFilter === 'all' || !quizSubjectFilter.startsWith('teacher-')) return
-    const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
-    if (!teacherPrograms.some((program) => program.id === teacherProgramId)) {
-      setQuizSubjectFilter('all')
-    }
-  }, [quizSubjectFilter, teacherPrograms])
+  // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
+  const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))
+  if (filtroCorregido !== quizSubjectFilter) setQuizSubjectFilter(filtroCorregido)
 
   const handleSubjectChange = (subjectId: string | null) => {
     setActiveSubject(subjectId)
@@ -413,7 +441,12 @@ export function usePanelDocente() {
         method: 'DELETE',
       })
 
-      if (!response.ok) {
+      // LS401: un 404 es que ya estaba borrada (otra pestaña, otro dispositivo): se saca de la lista y se cierra el diálogo, con un aviso suave.
+      if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.materia })
+      else if (response.ok) toast({ title: ERRORES.borrada.materia(activeTeacherProgram.subjectName) })
+      else {
+        // LS392: antes no pasaba nada y el diálogo quedaba abierto, como si el botón no anduviera.
+        toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.borrarMateria.detalle })
         return
       }
 
@@ -422,17 +455,22 @@ export function usePanelDocente() {
       setActiveSubject(null)
       setSelectedSubject(null)
     } catch {
-      // noop
+      toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.sinConexion })
     }
   }
 
   const handleDeleteQuiz = async (quizId: number) => {
     try {
       const response = await fetch(`/api/teacher/quizzes/${quizId}`, { method: 'DELETE' })
-      if (!response.ok) return
+      if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.cuestionario })
+      else if (response.ok) toast({ title: ERRORES.borrada.tarea(teacherQuizzes.find((q) => q.id === quizId)?.title ?? '') })
+      else {
+        toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.borrarCuestionario.detalle })
+        return
+      }
       removeTeacherQuiz(quizId)
     } catch {
-      // noop
+      toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.sinConexion })
     }
   }
 
@@ -453,12 +491,12 @@ export function usePanelDocente() {
     }
     try {
       setExportingQuizId(quiz.id)
-      const fileName = exportarParaMoodle(quiz, formato)
-      toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
+      const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
     } catch (error) {
       toast({
-        title: 'No se pudo exportar',
-        description: error instanceof Error ? error.message : 'Error desconocido al exportar a Moodle.',
+        title: ERRORES.exportar,
+        description: textoDelError(error, ERRORES.generico),
       })
     } finally {
       setExportingQuizId(null)

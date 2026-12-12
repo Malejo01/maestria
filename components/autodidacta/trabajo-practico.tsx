@@ -1,0 +1,209 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
+import { Cargando } from '@/components/sistema/cargando'
+import { Insignia } from '@/components/sistema/insignia'
+import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
+import { pedirJson } from '@/lib/pedir-json'
+import { useEsperaLarga } from '@/hooks/use-espera-larga'
+import { CARGANDO, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
+import type { EssayQuestion } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+
+/**
+ * Tanda BI · BI3 — El trabajo práctico de una materia personal.
+ *
+ * Arma las consignas al abrirse (eso cuenta como una práctica del pase), muestra un campo por
+ * consigna, corrige al entregar y devuelve, por consigna, qué estuvo bien, qué faltó, una
+ * sugerencia y el nivel. Sin nota. Al terminar llama a `alTerminar`: la página relee el progreso.
+ *
+ * Lo monta quien elige «Trabajo práctico» (BI1): `<TrabajoPractico materia={{id, nombre}} temas={[...]} alTerminar={...} />`.
+ */
+export interface TrabajoPracticoProps {
+  materia: { id: number; nombre?: string }
+  temas: string[]
+  /** BK2: el tipo de trabajo elegido; sin él, el de siempre (variado). */
+  tipoDeTrabajo?: TipoDeTrabajo
+  alTerminar: () => void
+}
+
+type Etapa = 'armando' | 'respondiendo' | 'corrigiendo' | 'devolucion' | 'error'
+
+const comoPregunta = (c: Consigna): EssayQuestion => ({
+  id: c.id,
+  type: 'essay',
+  topic: c.tema,
+  topicName: c.tema,
+  question: c.enunciado,
+  explanation: '',
+  rubrica: c.criterios.map((criterio) => ({ criterio })),
+})
+
+export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: TrabajoPracticoProps) {
+  const [etapa, setEtapa] = useState<Etapa>('armando')
+  const [consignas, setConsignas] = useState<Consigna[]>([])
+  const [textos, setTextos] = useState<Record<string, string>>({})
+  const [firmadas, setFirmadas] = useState<{ firma: string; emitidoEn: number } | null>(null)
+  const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
+  const [error, setError] = useState<string | null>(null)
+  // LS118c · «Armando…» se escribe recién cuando la región viva ya está montada (vacía en el primer dibujo). Es de mejor esfuerzo: la región y el texto llegan casi en el mismo
+  // momento y no hay garantía de que se anuncie; naciendo ya con su texto, seguro no se anunciaría. No se agrega ningún retraso.
+  const [montado, setMontado] = useState(false)
+  // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
+  // LS368: «puede tardar un momento» solo si la corrección ya lleva unos segundos (el hook va antes de los `return` tempranos).
+  const esperaLarga = useEsperaLarga(etapa === 'corrigiendo')
+  const pedido = useRef(false)
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  const aviso = useRef<HTMLParagraphElement>(null)
+
+  const url = `/api/autodidacta/${materia.id}/trabajo-practico`
+  const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; firma?: string; emitidoEn?: number; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca «ya se montó» para que el aviso de «armando» entre a una región que ya existía
+    setMontado(true)
+  }, [])
+
+  useEffect(() => {
+    if (pedido.current) return
+    pedido.current = true
+    void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
+      if ('error' in res || !res.data.consignas) {
+        // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
+        setError('error' in res ? (errorParaMostrar(res) ?? '') : T.noSePudoArmar)
+        setEtapa('error')
+        return
+      }
+      setConsignas(res.data.consignas)
+      setFirmadas({ firma: String(res.data.firma ?? ''), emitidoEn: Number(res.data.emitidoEn ?? 0) })
+      setEtapa('respondiendo')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
+  useEffect(() => {
+    if (etapa === 'devolucion') encabezado.current?.focus()
+  }, [etapa])
+  useEffect(() => {
+    if (error) aviso.current?.focus()
+  }, [error])
+
+  const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
+
+  async function entregar() {
+    setError(null)
+    setEtapa('corrigiendo')
+    const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
+    if ('error' in res || !res.data.correcciones) {
+      // Las respuestas se conservan: puede reintentar.
+      setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)
+      setEtapa('respondiendo')
+      return
+    }
+    setCorrecciones(res.data.correcciones)
+    setEtapa('devolucion')
+  }
+
+  if (etapa === 'armando') {
+    return (
+      <div role="status" data-aviso-armando>
+        {montado && (
+          <p className="cuerpo flex items-center gap-2 text-texto">
+            <Cargando /> {T.armando}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  if (etapa === 'error') {
+    return (
+      <div className="space-y-3">
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
+        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
+        <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
+      </div>
+    )
+  }
+
+  if (etapa === 'devolucion') {
+    const conteo = { logrado: 0, en_proceso: 0, inicial: 0 }
+    for (const c of consignas) {
+      const d = correcciones.find((x) => x.consignaId === c.id)
+      if (d) conteo[d.nivel] += 1
+    }
+    // Sin ninguna corrección que coincida con una consigna, el texto es '' y no se dibuja un párrafo vacío.
+    const resumen = T.resumen(conteo)
+    return (
+      <section className="space-y-4" aria-labelledby="tp-devolucion">
+        <div>
+          <h2 id="tp-devolucion" ref={encabezado} tabIndex={-1} className="titulo-m text-texto">{T.devolucionTitulo}</h2>
+          <p className="nota text-texto-suave">{T.devolucionDetalle}</p>
+          <p role="status" className="nota text-texto-suave">{T.guardado}</p>
+        </div>
+        {/* BK5d · Lo primero: cuántas salieron en cada nivel y qué sigue (lo que se movió y «Volver a mi plan»). */}
+        {resumen && <p className="cuerpo font-semibold text-texto" data-resumen-del-tp>{resumen}</p>}
+        {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
+        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
+        <Boton onClick={alTerminar}>{T.volver}</Boton>
+        {consignas.map((c, i) => {
+          const d = correcciones.find((x) => x.consignaId === c.id)
+          if (!d) return null
+          return (
+            <article key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-consigna={c.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+                <Insignia tono={d.nivel === 'logrado' ? 'accion' : 'neutro'}>{T.nivelDe(T.nivel[d.nivel])}</Insignia>
+              </div>
+              {c.tipo === 'comentario' && <p className="nota text-texto-suave">{T.fragmentoInventado}</p>}
+              <details className="group">
+                <summary className="cuerpo-s min-h-11 cursor-pointer py-2 font-semibold text-accion">{T.verLaConsigna}</summary>
+                <p className="cuerpo pt-1 text-texto">{c.enunciado}</p>
+              </details>
+              {d.bien && <p className="cuerpo-s text-texto"><strong>{T.bien}. </strong>{d.bien}</p>}
+              {d.falto && <p className="cuerpo-s text-texto"><strong>{T.falto}. </strong>{d.falto}</p>}
+              {d.sugerencia && <p className="cuerpo-s text-texto"><strong>{T.sugerencia}. </strong>{d.sugerencia}</p>}
+            </article>
+          )
+        })}
+      </section>
+    )
+  }
+
+  const corrigiendo = etapa === 'corrigiendo'
+  return (
+    <section className="space-y-4" aria-labelledby="tp-titulo">
+      <div>
+        <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
+        <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
+      </div>
+      {consignas.map((c, i) => (
+        <div key={c.id} className="space-y-2">
+          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+          <p className="cuerpo text-texto">{c.enunciado}</p>
+          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => setTextos((t) => ({ ...t, [c.id]: v }))} />
+        </div>
+      ))}
+      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s text-texto">{error}</p>}
+      {/* LS118c · La región viva está siempre montada y «Corrigiendo…» entra adentro: una región que nace con su texto no se anuncia.
+          `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo. */}
+      <div role="status" className="empty:sr-only" data-aviso-corrigiendo>
+        {corrigiendo && (
+          <p className="cuerpo flex items-center gap-2 text-texto">
+            <Cargando /> {esperaLarga ? T.corrigiendo : CARGANDO.corrigiendoTrabajo}
+          </p>
+        )}
+      </div>
+      {!corrigiendo && (
+        <div className="space-y-2">
+          <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>
+          {sinEscribir > 0 && <p className="nota text-texto-suave">{T.faltaEscribir(sinEscribir)}</p>}
+        </div>
+      )}
+    </section>
+  )
+}

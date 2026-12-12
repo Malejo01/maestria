@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/planes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo acreditar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo acreditar' },
       { status: 500 },
     )
   }

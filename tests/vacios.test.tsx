@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MisAlumnos } from '@/components/docente/mis-alumnos'
 import { MisGrupos } from '@/components/docente/mis-grupos'
 import { EstaSemana } from '@/components/docente/esta-semana'
@@ -31,8 +31,11 @@ vi.mock('@/components/docente/editor-preparacion', () => ({ EditorPreparacion: (
 vi.mock('@/components/docente/compartir-informe', () => ({ CompartirInforme: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // El FocusScope de Radix despacha un evento en un setTimeout(0) al desmontarse: se deja correr con el
+  // jsdom todavía vivo (si cae al terminar el archivo, vitest lo cuenta como error no manejado y el CI falla).
+  await new Promise((r) => setTimeout(r, 0))
   vi.unstubAllGlobals()
 })
 
@@ -130,9 +133,11 @@ describe('AN4 · docente', () => {
 })
 
 describe('AN4 · alumno', () => {
-  it('Mis tareas sin aulas: explica y manda a unirse con el código', () => {
+  it('Mis tareas sin aulas: explica y manda a unirse con el código', async () => {
     simular({ classrooms: [] })
-    render(<MisAulas inicial={{ classrooms: [], viewer: { isGuest: false, displayName: 'Alumno de Prueba' } }} />)
+    await act(async () => {
+      render(<MisAulas inicial={{ classrooms: [], viewer: { isGuest: false, displayName: 'Alumno de Prueba' } }} />) // LS136b: las lecturas del montaje terminan dentro de act
+    })
     const vacio = verificarVacio()
     expect(within(vacio).getByRole('button')).toBeTruthy()
   })

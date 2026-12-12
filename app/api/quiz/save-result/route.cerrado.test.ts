@@ -58,7 +58,6 @@ import { POST } from './route'
 /** AL0: una tarea se corrige con las preguntas de la base. */
 const PREGUNTA = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Fuerza', question: '¿Cierto?', explanation: '', correctAnswer: true }
 const BIEN = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: true } }]
-const MAL = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: false } }]
 
 function responder(c: Consulta): unknown {
   const t = c.texto

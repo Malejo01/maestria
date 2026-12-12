@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { formatearPesos } from '@/lib/numeros'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -9,13 +10,30 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
-import { PREGUNTAS_POR_DIA, SIMULACROS, diasHastaElExamen, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
-import { formatearPesos } from '@/lib/planes'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
+import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
+import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
+import { Encuesta } from '@/components/autodidacta/encuesta'
+import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
+import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
+import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
+import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
+import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
+import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
+import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
+import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
+import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
+import { useMateriaInicial } from '@/components/autodidacta/materia-inicial'
+import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -26,34 +44,137 @@ import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
   const { startQuiz, setActiveView } = useAppStore()
-  const [materia, setMateria] = useState<MateriaConPlan | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [generando, setGenerando] = useState(false)
+  // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
+  const inicial = useMateriaInicial(id)
+  const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
+  const [usoElInicial, setUsoElInicial] = useState(inicial != null)
+  // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
+  const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
+  // LS458: la materia no existe o es de otra persona (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
+  const [noEncontrada, setNoEncontrada] = useState(false)
+  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
+  // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
+  const [espera, setEspera] = useState<string | null>(null)
+  const generando = espera !== null
+  const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
+  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
+  const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
+  const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
+  // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
+  const [trabajo, setTrabajo] = useState<string[] | null>(null)
+  const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>('variado')
+  // LS28: el botón que pidió las preguntas; si el pedido falla, el foco vuelve ahí (el botón se deshabilita mientras pide).
+  const botonApretado = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    if (!errorDeGen) return
+    const b = botonApretado.current
+    botonApretado.current = null
+    if (b?.isConnected) b.focus()
+  }, [errorDeGen])
+
+  // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
+  const temaPedido = useRef<string | null>(null)
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('practicar')
+    if (!t) return
+    temaPedido.current = t
+    const limpia = new URL(window.location.href)
+    limpia.searchParams.delete('practicar')
+    window.history.replaceState(null, '', limpia.pathname + limpia.search + limpia.hash)
+  }, [])
+
+  useEffect(() => {
+    // La primera vez, con la materia del servidor, no se vuelve a pedir: solo se lee «qué cambió» (sessionStorage, del navegador).
+    if (usoElInicial && inicial) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente; es el arranque, no una carga
+      setUsoElInicial(false)
+      // `leerFoto` BORRA la foto al leerla. En desarrollo React corre este efecto dos veces seguidas con el mismo render: la
+      // segunda lectura vería la foto ya borrada y pisaría «Qué cambió» con nada. La primera lectura se guarda y se reusa.
+      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: leerFoto(window.sessionStorage, inicial.id) }
+      setCambios(cambiosDeLaPractica(fotoDelArranque.current.foto, fotoDeNiveles(inicial.estados), inicial.resultados))
+      return
+    }
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(res.error)
-      else setMateria(res.data)
+      if ('error' in res) {
+        if (res.noEncontrado) setNoEncontrada(true)
+        else setErrorDeCarga(res.error)
+      } else {
+        setErrorDeCarga(null)
+        setNoEncontrada(false)
+        setMateria(res.data)
+        const antes = leerFoto(window.sessionStorage, res.data.id)
+        // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
+        setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(res.data.estados), res.data.resultados))
+      }
     })
     return () => {
       vigente = false
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- usoElInicial e inicial solo cuentan la primera vez
   }, [id, version])
 
-  if (error) return <p className="cuerpo-s text-flojo">{error}</p>
+  const [avisoPedido, setAvisoPedido] = useState<string | null>(null)
+  useEffect(() => {
+    if (!materia) return
+    // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
+    const tema = temaPedido.current
+    temaPedido.current = null
+    if (!tema || !materia.hizoDiagnostico) return
+    const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
+    if (temas.length === 0) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
+      return
+    }
+    if (!puedeGenerar(materia.acceso, 'practica')) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.sinPracticas(tema))
+      return
+    }
+    // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
+    void empezar(`tema:${tema}`, 'practica', temas, 5)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [materia])
+
+  // BK4: «Hacer el simulacro» del mensaje de progreso llega con #simulacro: la sección existe recién cuando la materia cargó.
+  const yaFueAlSimulacro = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAlSimulacro.current || window.location.hash !== '#simulacro') return
+    yaFueAlSimulacro.current = true
+    document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
+  }, [materia])
+
+  if (noEncontrada) return <PaginaNoEncontrada inicio="/autodidacta" />
+  // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
+  if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
+    setErrorDeCarga(null)
+    setVersion((v) => v + 1)
+  }} />
   if (!materia) return <Cargando />
+
+  if (trabajo)
+    return (
+      <TrabajoPractico
+        materia={{ id: materia.id, nombre: materia.nombre }}
+        temas={trabajo}
+        tipoDeTrabajo={tipoDeTrabajo}
+        alTerminar={() => {
+          setTrabajo(null)
+          setVersion((v) => v + 1)
+        }}
+      />
+    )
 
   const todos = materia.unidades.flatMap((u) => u.topics.map((t) => ({ id: t.id, name: t.name })))
   const hoy = materia.plan[0]
   const dias = materia.fechaExamen ? diasHastaElExamen(new Date(), materia.fechaExamen) : null
 
-  async function empezar(tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
+  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
     if (!materia) return
-    setGenerando(true)
-    setError(null)
+    setEspera(donde)
+    setErrorDeGen(null)
     const conAlFinal = tipo !== 'practica'
     const config: QuizConfig = {
       subject: `autodidacta-${materia.id}`,
@@ -61,44 +182,69 @@ export default function MateriaAutodidactaPage() {
       topics: temas,
       mode: tipo === 'practica' ? 'practico' : 'mixto',
       questionCount: cantidad,
-      nivel: 'Superior',
+      nivel: materia.nivel,
       ...(conAlFinal ? { devolucion: 'al_final' as const } : {}),
       autodidacta: { programId: materia.id, tipo },
       ...(minutos ? { limiteMinutos: minutos } : {}),
     }
-    const res = await pedirJson<{ questions: Question[] }>('/api/generate-quiz', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const res = await pedirGeneracion(
+      JSON.stringify({
         subject: materia.nombre,
         subjectUnits: materia.unidades,
         topics: temas,
         mode: config.mode,
         questionCount: cantidad,
-        nivel: 'Superior',
+        nivel: materia.nivel,
         teacherProgramId: materia.id,
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
       }),
-    })
-    setGenerando(false)
+    )
+    setEspera(null)
     if ('error' in res || !res.data.questions?.length) {
-      setError('error' in res ? res.error : T.noSePudo)
+      setErrorDeGen({ donde, texto: 'error' in res ? res.error : T.noSePudo })
       return
     }
+    // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
+    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }
 
   const { acceso } = materia
-  const linkDelPase = `/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materia.id}`
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
-  const flojos = materia.estados.filter((e) => e.estado === 'reforzar')
+  const flojos = temasAReforzar(materia.estados)
+  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
+  const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
+  const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
+  const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
+  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
+  // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
+  // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
+  const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
+
+  const pedidos = (
+    <>
+      {/* BR8: lo que pide algo al alumno va DESPUÉS de la práctica. «Compartir con tu profe» (BR3) queda en una línea si ya contestó,
+          o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). Después,
+          la encuesta de la 2.ª práctica o TP (BR4; no con el examen vencido: ahí va la del examen); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
+      <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
+      {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
+      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
+    </>
+  )
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6" data-materia-autodidacta={materia.id}>
+    <div
+      className="mx-auto max-w-xl space-y-6 py-6"
+      data-materia-autodidacta={materia.id}
+      // LS28: Safari no da foco al botón con el clic; se guarda el botón apretado desde el evento.
+      onClickCapture={(e) => {
+        botonApretado.current = (e.target as Element).closest('button')
+      }}
+    >
       <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
       </Link>
@@ -106,89 +252,155 @@ export default function MateriaAutodidactaPage() {
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
-            {T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · {T.faltan(Math.max(0, dias))}
+            {dias < 0
+              ? T.examenFue(fechaCompletaDeDiaAR(materia.fechaExamen))
+              : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
           </p>
         )}
-        <CambiarFechaDelExamen
-          materiaId={materia.id}
-          fechaExamen={materia.fechaExamen}
-          // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-          onCambio={() => setVersion((v) => v + 1)}
-        />
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-cambiar-de-la-materia>
+          <CambiarFechaDelExamen
+            className="has-[form]:basis-full"
+            materiaId={materia.id}
+            fechaExamen={materia.fechaExamen}
+            // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
+            onCambio={() => setVersion((v) => v + 1)}
+          />
+          {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
+          <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+        </div>
+        {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
+        <QueCambio cambios={cambios} />
+        {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
+        <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
+
+      {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final.
+          BR8: después del examen, «¿Cómo te fue?» y la encuesta del examen van juntas, en un solo bloque (no tres tarjetas
+          apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
+      {examenYaPaso(dias) && (
+        <div className="space-y-3" data-post-examen="">
+          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => setVersion((v) => v + 1)} />
+          {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
+          <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
+        </div>
+      )}
+      <SemanaDelFinal
+        dias={dias}
+        puedeSimulacro={puedeGenerar(acceso, 'simulacro')}
+        puedePracticar={puedeGenerar(acceso, 'practica')}
+        ocupado={generando}
+        hayFlojos={flojos.length > 0}
+        onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
+        onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
+        temasDeHoy={juntoAlAviso ? hoy?.temas : undefined}
+      />
+      {espera === 'final' && <EsperaDePreguntas id="autodidacta-generando" />}
+      {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+      {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
+          repaso espaciado (X2) y la práctica de hoy (BJ4). */}
+      {materia.hizoDiagnostico && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+      {materia.hizoDiagnostico && hoy && !juntoAlAviso && (
+        <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
+          <h2 id="para-hoy" className="titulo-m text-texto">
+            {T.paraHoy}
+          </h2>
+          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} />}
+          <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
+            <p className="etiqueta text-accion">{T.hoy}</p>
+            <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+            {!hoy.simulacro && (
+              <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
+                {T.practicaDeHoy}
+              </Boton>
+            )}
+            {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
+            {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+          </div>
+        </section>
+      )}
+
+      {materia.hizoDiagnostico && pedidos}
 
       {/* E2: el pase por materia, o lo gratis que queda. */}
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
         {acceso.pase ? (
-          <p className="cuerpo-s text-texto">{T.conPase(new Date(`${acceso.pase}T12:00:00`).toLocaleDateString('es-AR'))}</p>
+          <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
         ) : (
           <>
             <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>
-            <Boton asChild variante="secundario">
-              <Link href={linkDelPase}>{textoDelPase}</Link>
-            </Boton>
+            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
           </>
         )}
       </section>
-
-      {generando && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-          <Cargando /> {T.generando}
-        </p>
-      )}
-
-      {/* X2: el repaso espaciado de esta materia. */}
-      {materia.hizoDiagnostico && !generando && <RepasarHoy materia={materia.nombre} nivel="Superior" />}
 
       {!materia.hizoDiagnostico ? (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
-          <Boton disabled={generando || !puedeGenerar(acceso, 'diagnostico')} onClick={() => empezar('diagnostico', todos.slice(0, 20), preguntasDelDiagnostico(todos.length))}>
+          <Boton disabled={generando || !puedeGenerar(acceso, 'diagnostico')} onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}>
             {T.hacerDiagnostico}
           </Boton>
+          {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
+          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
         </section>
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2">
+          {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
+          {(sinEvaluar > 0 || pocasRespuestas > 0) && (
+            <p className="cuerpo-s text-texto" data-sin-evaluar="">
+              {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
+            </p>
+          )}
+          <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto-suave">{T.sinDatos}</li>}</ul>
+              <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
+              {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto" data-sin-bien-aun="">{T.sinBienAun}</p>}
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{flojos.length ? flojos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto-suave">{T.sinDatos}</li>}</ul>
+              <TemasAReforzar
+                temas={flojos}
+                temaEnEspera={espera?.startsWith('tema:') ? espera.slice(5) : null}
+                puedePracticar={puedeGenerar(acceso, 'practica')}
+                ocupado={generando}
+                onPracticar={(tema) => empezar(`tema:${tema}`, 'practica', todos.filter((t) => t.name === tema), 5)}
+              />
+              {errorDeGen?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
             </div>
           </section>
 
-          {materia.plan.length > 0 && (
-            <section className="space-y-2" aria-labelledby="plan">
-              <h2 id="plan" className="titulo-m text-texto">
-                {T.plan}
-              </h2>
-              {hoy && (
-                <div className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
-                  <p className="etiqueta text-accion">{T.hoy}</p>
-                  <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
-                  {!hoy.simulacro && (
-                    <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
-                      {T.practicaDeHoy}
-                    </Boton>
-                  )}
+          {/* BI1: practicar a medida, debajo de la práctica de hoy (BJ4). */}
+          <PracticarAMedida
+            idEstado="autodidacta-generando"
+            esperando={espera === 'medida'}
+            error={errorDeGen?.donde === 'medida' ? errorDeGen.texto : null}
+            unidades={materia.unidades}
+            estados={materia.estados}
+            deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
+            aviso={
+              !puedeGenerar(acceso, 'practica') && (
+                <div className="space-y-2">
+                  <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
                 </div>
-              )}
-              <ol className="space-y-1">
-                {materia.plan.slice(1).map((d) => (
-                  <li key={d.fecha} className="nota flex gap-3 text-texto-suave">
-                    <span className="tabular-nums">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
-                    <span className="text-texto">{d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+              )
+            }
+            onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
+            tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
+            alTrabajoPractico={(temas, tipo) => {
+              // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
+              guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
+              setTipoDeTrabajo(tipo)
+              setTrabajo(temas.map((t) => t.name))
+              window.scrollTo({ top: 0 })
+            }}
+          />
         </>
       )}
+
+      {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
+      {!materia.hizoDiagnostico && pedidos}
 
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="simulacro">
         <h2 id="simulacro" className="titulo-m text-texto">
@@ -199,18 +411,66 @@ export default function MateriaAutodidactaPage() {
         {!puedeGenerar(acceso, 'simulacro') && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
         <div className="flex flex-wrap gap-2">
           {SIMULACROS.map((s) => (
-            <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', todos, s.preguntas, s.minutos)}>
+            <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', 'simulacro', todos, s.preguntas, s.minutos)}>
               {T.empezarSimulacro(s.preguntas, s.minutos)}
             </Boton>
           ))}
         </div>
+        {espera === 'simulacro' && <EsperaDePreguntas id="autodidacta-generando" />}
+        {errorDeGen?.donde === 'simulacro' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       </section>
 
-      {error && (
-        <p role="alert" className="cuerpo-s text-flojo">
-          {error}
-        </p>
+
+      {materia.hizoDiagnostico && (
+        <>
+          {materia.plan.length > 0 && (
+            <section className="space-y-2" aria-labelledby="plan">
+              <h2 id="plan" className="titulo-m text-texto">
+                {T.plan}
+              </h2>
+              <ol role="list" id="plan-filas" className="space-y-1">
+                {filasDelResto.map((d, i) => (
+                  <Fragment key={d.fecha}>
+                    {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
+                    <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
+                      <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
+                      <span className="min-w-0 break-words text-texto">{d.corto ? T.semanaDelFinal.simulacroCorto(d.temas.join(' · ')) : d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
+                    </li>
+                  </Fragment>
+                ))}
+              </ol>
+              {ocultas > 0 && (
+                <Boton variante="secundario" aria-expanded={planCompleto} aria-controls="plan-filas" onClick={() => setPlanCompleto((v) => !v)}>
+                  {planCompleto ? T.verPlanCorto : T.verPlanCompleto}
+                </Boton>
+              )}
+            </section>
+          )}
+
+          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} />
+        </>
       )}
+
     </div>
   )
+}
+
+/** LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo. */
+async function pedirGeneracion(body: string): Promise<{ data: { questions: Question[] } } | { error: string }> {
+  try {
+    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+    const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
+    if (res.ok) return { data: cuerpo as { questions: Question[] } }
+    const mensaje = typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
+    return {
+      error: errorDeGeneracion({
+        status: res.status,
+        mensaje,
+        rateLimited: cuerpo.rateLimited === true,
+        retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
+      }).texto,
+    }
+  } catch {
+    return { error: T.noSePudo }
+  }
 }

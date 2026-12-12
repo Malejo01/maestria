@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -112,7 +113,7 @@ afterEach(() => {
 })
 
 describe('RevisionEnVivo · AM5 parte 2', () => {
-  it('abre la revisión; las preguntas aparecen a medida que llegan', () => {
+  it('abre la revisión; las preguntas aparecen a medida que llegan', async () => {
     const { rerender } = render(<RevisionEnVivo {...props()} />)
     expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' })).toBeTruthy()
     expect(screen.queryByText('Enunciado 1')).toBeNull()
@@ -122,6 +123,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(screen.getByText('Enunciado 1')).toBeTruthy()
     expect(screen.getByText('Enunciado 2')).toBeTruthy()
     expect(screen.getByText('Armando la pregunta 3 de 4…')).toBeTruthy()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
   it('no pide la generación él mismo: con StrictMode no hay doble pedido ni banco duplicado', () => {
@@ -190,13 +192,15 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ preguntas: [enVivo(1), enVivo(2), enVivo(3)] })
     rerender(<RevisionEnVivo {...p} />)
     expect(screen.getByText('Enunciado 3')).toBeTruthy()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
-  it('cortado: «Pedir las que faltan» pide las que faltan', () => {
+  it('cortado: «Pedir las que faltan» pide las que faltan', async () => {
     definirHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...props()} />)
     fireEvent.click(screen.getByRole('button', { name: /^Pedir las/ }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
   it('AS1: sin ninguna pregunta y fallido, el principal es «Reintentar», no se crea borrador y el texto no dice borrador', async () => {
@@ -268,7 +272,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
-    await waitFor(() => expect(screen.getByText(/Se guardó como cuestionario listo/)).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText(/Se guardó como cuestionario listo/)).toHaveLength(2)) // LS118a: el aviso visible y su <Anuncio>
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mandar la tarea' })).toBeTruthy())
   })
@@ -372,6 +376,16 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Probar de nuevo' }))
     await waitFor(() => expect(posts()).toHaveLength(2))
+  })
+
+  it('LS76 · si no se puede buscar o crear la materia, el docente ve el aviso de borrador no creado y «Probar de nuevo», sin POST', async () => {
+    const p = props({ resolverMateria: async () => { throw new Error('Error al obtener programas') } })
+    definirHook({ preguntas: [enVivo(1)] })
+    render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+    expect(screen.getAllByText(T.noSePudoGuardar)).toHaveLength(2) // LS118a: el aviso visible y su <Anuncio>
+    expect(posts()).toHaveLength(0)
   })
 
   // ─── La posible pérdida de datos (ux-ui, punto 6) ──────────────────────────

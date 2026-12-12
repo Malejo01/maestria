@@ -1,0 +1,98 @@
+import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
+import { z } from 'zod'
+import { getViewer } from '@/lib/auth-session'
+import { guardarResultado, leerMateriaPersonal, registrarUso } from '@/lib/autodidacta-server'
+import { puedeGenerar } from '@/lib/autodidacta'
+import { guardAiCall } from '@/lib/ai-guard'
+import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { captureRouteFailure } from '@/lib/observability'
+import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
+import { firmar, verificar } from '@/lib/firma'
+import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
+import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 120
+
+/**
+ * Tanda BI · BI3 — El trabajo práctico de una materia personal.
+ *  POST {accion:'generar', temas}               → las consignas. Cuenta como una práctica del pase.
+ *  POST {accion:'corregir', consignas, respuestas} → la devolución por consigna; guarda el resultado
+ *       como `practica` con el `por_tema` ponderado (lib/trabajo-practico.ts).
+ * Sólo el dueño de la materia; la IA va al tope `autodidacta` del alumno, como el cuestionario.
+ */
+const esquema = z.discriminatedUnion('accion', [
+  z.object({ accion: z.literal('generar'), temas: z.array(z.string()).min(1).max(60), tipoDeTrabajo: z.enum(TIPOS_DE_TRABAJO).optional() }),
+  z.object({ accion: z.literal('corregir'), consignas: z.array(z.unknown()).min(2).max(4), respuestas: z.array(z.unknown()).max(4), firma: z.string().max(200), emitidoEn: z.number() }),
+])
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: T.necesitasEntrar }, { status: 401 })
+  const id = Number((await params).id)
+  const datos = esquema.safeParse(await req.json().catch(() => null))
+  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+
+  try {
+    // Sólo el dueño: leerMateriaPersonal es null si no es suya (o no es personal).
+    const materia = await leerMateriaPersonal(viewer.id, id)
+    if (!materia) return NextResponse.json({ error: AUTODIDACTA.materiaAjena }, { status: 403 })
+    const temasDelPrograma = materia.unidades.flatMap((u) => u.topics.map((t) => t.name))
+    const pedido = datos.data
+
+    if (pedido.accion === 'generar') {
+      const normal = sinTildesYEspacios
+      const delPrograma = new Map(temasDelPrograma.map((t) => [normal(t), t]))
+      const temas = limpiarTemas(pedido.temas).flatMap((t) => delPrograma.get(normal(t)) ?? [])
+      if (temas.length === 0) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+      if (!puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
+      const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'rubrica_ensayo', nivel: 'Superior' })
+      if (!guard.ok) return guard.response
+      const usos: (AiSdkUsage | undefined)[] = []
+      let cerrado = false
+      try {
+        const consignas = await generarConsignas({ materia: materia.nombre, area: materia.area, temas, tipoDeTrabajo: tipoDeTrabajoDelPedido(pedido.tipoDeTrabajo), onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
+        await guard.finish(sumUsage(...usos))
+        cerrado = true
+        if (!consignas) return NextResponse.json({ error: T.noSePudoArmar }, { status: 409 })
+        await registrarUso(viewer.id, id, 'practica')
+        const emitidoEn = Date.now()
+        const firma = await firmar(contenidoFirmado(viewer.id, id, consignas, emitidoEn))
+        return NextResponse.json({ consignas, firma, emitidoEn })
+      } catch (error) {
+        if (!cerrado) await guard.fail(sumUsage(...usos))
+        throw error
+      }
+    }
+
+    const consignas = consignasDelPedido(pedido.consignas, temasDelPrograma)
+    if (!consignas) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
+    if (!vigente(pedido.emitidoEn)) return NextResponse.json({ error: T.consignasVencidas }, { status: 400 })
+    if (!(await verificar(contenidoFirmado(viewer.id, id, consignas, pedido.emitidoEn), pedido.firma))) return NextResponse.json({ error: T.consignasInvalidas }, { status: 400 })
+    const revisadas = revisarRespuestas(consignas, pedido.respuestas)
+    if (!revisadas.respuestas) {
+      return NextResponse.json({ error: revisadas.problema === 'larga' ? T.respuestaLarga : revisadas.problema === 'corta' ? T.respuestaCorta : T.faltanRespuestas, consignaId: revisadas.consignaId }, { status: 400 })
+    }
+    const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'ensayo', nivel: 'Superior' })
+    if (!guard.ok) return guard.response
+    const usos: (AiSdkUsage | undefined)[] = []
+    let cerrado = false
+    try {
+      const correcciones = await corregirRespuestas({ materia: materia.nombre, area: materia.area, consignas, respuestas: revisadas.respuestas, onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
+      await guard.finish(sumUsage(...usos))
+      cerrado = true
+      if (!correcciones) return NextResponse.json({ error: T.noSePudoCorregir }, { status: 502 })
+      const porTema = porTemaDelTP(correcciones)
+      await guardarResultado(viewer.id, id, 'practica', porTema, null)
+      return NextResponse.json({ correcciones, porTema })
+    } catch (error) {
+      if (!cerrado) await guard.fail(sumUsage(...usos))
+      throw error
+    }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/trabajo-practico', operation: 'POST' })
+    return NextResponse.json({ error: T.noSePudoCorregir }, { status: 500 })
+  }
+}

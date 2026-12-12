@@ -1,16 +1,20 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
+
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { esMenor, LARGO, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
-import { FICHA_PEDAGOGICA as T } from '@/lib/textos'
+import { esErrorDeRed } from '@/lib/mensaje-de-error'
+import { ERRORES, FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const CAMPO =
-  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const AREA =
-  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -42,7 +46,11 @@ export function FichaPedagogica({
   const id = useId()
   const [nombre, setNombre] = useState(nombreInicial)
   const [ficha, setFicha] = useState<DatosFicha>(inicial)
-  const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_nombre'>('quieto')
+  const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_conexion' | 'sin_nombre'>('quieto')
+  // LS446 · La ficha no se autoguarda: lo escrito desde la última vez que se guardó (o desde que se abrió) se avisa al irse.
+  const [guardada, setGuardada] = useState(() => JSON.stringify([nombreInicial, inicial]))
+  // Sucio hasta que el guardado salga bien (`guardada` se actualiza recién ahí): si falla, no se pierde el aviso.
+  useCambiosSinGuardar(JSON.stringify([nombre, ficha]) !== guardada)
 
   function cambiar<K extends keyof DatosFicha>(campo: K, valor: DatosFicha[K]) {
     setFicha((actual) => ({ ...actual, [campo]: valor }))
@@ -55,6 +63,8 @@ export function FichaPedagogica({
     evento.preventDefault()
     if (!nombre.trim()) {
       setEstado('sin_nombre')
+      // LS358: el foco va al campo con el error.
+      document.getElementById(`${id}-nombre`)?.focus()
       return
     }
     setEstado('guardando')
@@ -65,10 +75,12 @@ export function FichaPedagogica({
         body: JSON.stringify({ nombre, ...ficha }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setGuardada(JSON.stringify([nombre, ficha]))
       setEstado('guardado')
       alGuardar?.(nombre.trim())
-    } catch {
-      setEstado('fallo')
+    } catch (error) {
+      // LS483: sin red, el aviso lo dice (y lo escrito sigue ahí); un rechazo del servidor sigue siendo «No se pudo guardar».
+      setEstado(esErrorDeRed(error) ? 'sin_conexion' : 'fallo')
     }
   }
 
@@ -121,9 +133,10 @@ export function FichaPedagogica({
             }}
             maxLength={LARGO.nombre}
             autoComplete="off"
+            autoCapitalize="words"
             required
             aria-invalid={estado === 'sin_nombre'}
-            aria-describedby={`${id}-nombre-ayuda`}
+            aria-describedby={estado === 'sin_nombre' ? `${id}-nombre-ayuda ${id}-estado` : `${id}-nombre-ayuda`}
             className={CAMPO}
           />
           <p id={`${id}-nombre-ayuda`} className="nota mt-2 text-texto-suave">
@@ -214,7 +227,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-evalua`} className={ETIQUETA}>
             {T.campos.comoEvalua.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-evalua`}
             value={ficha.comoEvalua}
             onChange={(evento) => cambiar('comoEvalua', evento.target.value)}
@@ -222,6 +235,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.comoEvalua ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -238,7 +252,7 @@ export function FichaPedagogica({
           <label htmlFor={`${id}-obs`} className="sr-only">
             {T.campos.observaciones.etiqueta}
           </label>
-          <textarea
+          <textarea autoComplete="off"
             id={`${id}-obs`}
             value={ficha.observaciones}
             onChange={(evento) => cambiar('observaciones', evento.target.value)}
@@ -246,6 +260,7 @@ export function FichaPedagogica({
             maxLength={LARGO.largo}
             className={AREA}
           />
+          <ContadorDeCaracteres largo={(ficha.observaciones ?? '').length} max={LARGO.largo} />
         </div>
       </Seccion>
 
@@ -255,10 +270,12 @@ export function FichaPedagogica({
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
         <p
+          id={`${id}-estado`}
           role="status"
-          className={cn('nota empty:hidden', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
+          data-estado-del-guardado
+          className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_conexion' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >
-          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}
+          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_conexion' ? ERRORES.sinConexion : estado === 'sin_nombre' ? T.sinNombre : ''}
         </p>
       </div>
       <p className="nota text-texto-suave">{T.privacidad}</p>
@@ -309,7 +326,7 @@ function TemasQueLeCuestan({
       {unidades.map((unidad) => (
         <fieldset key={unidad.id} className="min-w-0">
           <legend className="cuerpo-s mb-2 font-bold text-texto">{unidad.name}</legend>
-          <ul className="flex flex-col">
+          <ul role="list" className="flex flex-col">
             {unidad.topics.map((tema) => (
               <li key={tema.id}>
                 <label

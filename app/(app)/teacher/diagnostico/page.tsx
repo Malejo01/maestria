@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { DiagnosticoDelDiezDeAgosto } from './vista'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.diagnostico }
 
 export const dynamic = 'force-dynamic'
 

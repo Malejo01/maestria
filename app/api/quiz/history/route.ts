@@ -1,11 +1,13 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
-import { debugLog } from '@/lib/utils'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,8 +33,12 @@ interface AttemptRow {
   score: string
   passed: boolean
   completed_at: Date | null
+  /** LS58: `completed_at` con microsegundos (o `infinity`), para armar el cursor; no viaja al cliente. */
+  cursor_cuando: string
   /** AK: el intento es de un diagnóstico; al alumno no se le manda cómo le fue. */
   es_diagnostico: boolean
+  /** BJ7: el intento es de una materia de «Me preparo solo»; al alumno no se le manda nota. */
+  es_autodidacta: boolean
 }
 
 /**
@@ -46,23 +52,40 @@ interface AttemptRow {
  * `dominados`, para "Ya lo dominás".
  */
 
+/** LS58 · Cuántos intentos trae cada página de «Lo que hice». */
+const TAMANO_DE_PAGINA = 20
+
+/**
+ * El cursor `<completed_at>|<id>` del último intento ya visto. La fecha lleva los microsegundos de la base (la misma clave
+ * por la que se ordena) o es `infinity` (un intento sin fecha, que ordena primero). Algo mal formado se ignora (la respuesta
+ * es la primera página, como siempre): no es un error de quien pide.
+ */
+const FECHA_DE_CURSOR = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d{1,6})?Z$/
+function leerCursor(bruto: string | null): { cuando: string; id: number } | null {
+  if (!bruto) return null
+  const [cuando, id, ...sobra] = bruto.split('|')
+  const numero = Number(id)
+  if (sobra.length > 0 || !cuando || !esIdDeLaBase(numero)) return null
+  if (cuando === 'infinity') return { cuando, id: numero }
+  const m = FECHA_DE_CURSOR.exec(cuando)
+  if (!m || Number.isNaN(new Date(`${m[1]}T${m[2]}Z`).getTime())) return null
+  return { cuando, id: numero }
+}
+
 export async function GET(req: Request) {
   try {
-    debugLog('[v0] History API called')
     
-    const session = await auth()
-    const userId = session?.user?.id ?? null
+    const viewer = await getViewer()
+    const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     // Verificar si el usuario existe (user.id = clerk_id)
-    debugLog('[v0] Checking if user exists...')
     const user = await sql`
       SELECT id FROM users WHERE id = ${userId}
     `
-    debugLog('[v0] User exists:', user.length > 0)
     
     if (user.length === 0) {
       // Usuario no ha completado ningun quiz aun
@@ -74,8 +97,13 @@ export async function GET(req: Request) {
     const modeFilter = searchParams.get('mode')?.trim() || ''
     const createdAfterFilter = searchParams.get('createdAfter')?.trim() || ''
 
-    // Obtener intentos de quiz (ultimos 20)
-    debugLog('[v0] Fetching quiz attempts...')
+    // LS58: `?antesDe=<completed_at>|<id>` trae los 20 anteriores a ese intento (sólo la lista, sin los agregados). El cursor
+    // (`siguiente`) lo arma el servidor con la fecha completa (microsegundos) y es la misma clave del ORDER BY: así dos intentos
+    // en el mismo milisegundo no se saltan ni se repiten. Un intento sin fecha (la columna admite NULL) ordena primero
+    // (NULLS FIRST, como siempre con DESC) y su cursor es `infinity`. El orden no se toca: sigue usando idx_quiz_attempts_user_completed.
+    const cursor = leerCursor(searchParams.get('antesDe'))
+
+    // Obtener intentos de quiz (ultimos 20; se piden 21 para saber si hay más)
     const rawAttempts = (await sql`
       SELECT
         att.id,
@@ -88,15 +116,27 @@ export async function GET(req: Request) {
         att.score,
         att.passed,
         att.completed_at,
-        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+        COALESCE(to_char(att.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'infinity') AS cursor_cuando,
+        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+        -- BJ7: con la 068 el intento trae materia_personal_id (sólo lo escribe save-result si la materia es personal y del alumno).
+        -- Respaldo SIN la columna: se deduce por el nombre de la materia, y sólo si no es de una tarea ni de un grupo. Ese respaldo
+        -- falla si el alumno renombra la materia (LS24) o si una práctica libre de /practicar se llama igual.
+        -- La columna se lee con to_jsonb para que la consulta funcione igual antes de la 068.
+        (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END) AS es_autodidacta
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-      ORDER BY att.completed_at DESC
-      LIMIT 20
+        AND (${cursor?.cuando ?? null}::timestamptz IS NULL OR (COALESCE(att.completed_at, 'infinity'::timestamptz), att.id) < (${cursor?.cuando ?? null}::timestamptz, ${cursor?.id ?? null}::int))
+      ORDER BY att.completed_at DESC, att.id DESC
+      LIMIT 21
     `) as AttemptRow[]
-    const attempts = rawAttempts.filter((attempt) => {
+    // LS58: la página son 20; el 21.º sólo dice que hay más. `hayMas` se calcula antes de los filtros de abajo.
+    const hayMas = rawAttempts.length > TAMANO_DE_PAGINA
+    const ultimaDeLaPagina = rawAttempts[TAMANO_DE_PAGINA - 1]
+    const siguiente = hayMas && ultimaDeLaPagina ? `${ultimaDeLaPagina.cursor_cuando}|${ultimaDeLaPagina.id}` : null
+    const attempts = rawAttempts.slice(0, TAMANO_DE_PAGINA).map(({ cursor_cuando: _cursor, ...intento }) => intento).filter((attempt) => {
       const matchesSubject = subjectFilter.length === 0 || attempt.subject.toLowerCase().includes(subjectFilter.toLowerCase())
       const matchesMode = modeFilter.length === 0 || attempt.mode === modeFilter
       const createdAfterTime = createdAfterFilter.length > 0 ? new Date(createdAfterFilter).getTime() : Number.NaN
@@ -106,7 +146,9 @@ export async function GET(req: Request) {
 
       return matchesSubject && matchesMode && matchesDate
     }).map((attempt) => intentoParaElAlumno(attempt))
-    debugLog('[v0] Found', attempts.length, 'attempts')
+
+    // Una página siguiente sólo trae intentos: los agregados de abajo no cambian con el cursor.
+    if (cursor) return NextResponse.json({ attempts, hayMas, siguiente })
 
     // AM12: el dominio por tema sale de los intentos, no de `topic_mastery`
     // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
@@ -114,18 +156,19 @@ export async function GET(req: Request) {
     // y cuándo fue la última. Los diagnósticos no son una nota y no cuentan (AK).
     // AU6a: la nota de un tema (0 a 10, como `att.score`) sale de las respuestas de
     // ESE tema; un tema sin respuestas corregidas no figura.
-    debugLog('[v0] Fetching topic mastery...')
     // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
     const intentosDeTemas = (await sql`
       SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
              att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
-             (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-                FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+             (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
     `) as Record<string, unknown>[]
     const mastery = dominioPorTema(
       intentosDeTemas.map((f) => ({
@@ -134,7 +177,6 @@ export async function GET(req: Request) {
         completadoEl: f.completed_at ? new Date(f.completed_at as string).toISOString() : '',
       })),
     )
-    debugLog('[v0] Found', mastery.length, 'mastery records')
 
     // Sin LIMIT: son los números que van a las tarjetas de resumen. Ver el
     // comentario de SubjectModeTotalsRow.
@@ -152,9 +194,22 @@ export async function GET(req: Request) {
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
       GROUP BY att.subject, att.mode, (att.assignment_id IS NOT NULL)
       ORDER BY att.subject, att.mode, "deTarea"
     `) as SubjectModeTotals[]
+
+    // BK7: las prácticas de «Me preparo solo» no llevan nota y no entran en `totals`; se cuentan aparte para que el resumen no diga 0.
+    const practicasPersonales = (await sql`
+      SELECT att.subject, COUNT(*)::int AS attempts
+      FROM quiz_attempts att
+      WHERE att.user_id = ${userId}
+        AND att.assignment_id IS NULL
+        AND (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
+      GROUP BY att.subject
+    `) as { subject: string; attempts: number }[]
 
     // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
     const mejoresDeTareas = (await sql`
@@ -187,8 +242,11 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       attempts,
+      hayMas,
+      siguiente,
       mastery,
       totals,
+      practicasPersonales,
       mejoresDeTareas,
       reinforce,
       aReforzar,
@@ -196,11 +254,11 @@ export async function GET(req: Request) {
     })
 
   } catch (error) {
-    console.error('[v0] Error fetching history:', error)
+    console.error('[v0] Error fetching history:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
-      { error: 'Error al obtener el historial', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos cargar tu historial. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

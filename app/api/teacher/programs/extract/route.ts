@@ -1,6 +1,7 @@
-import { auth } from '@/auth'
+import { errorParaLog } from '@/lib/log-seguro'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { z } from 'zod'
@@ -15,10 +16,14 @@ import {
   NO_SE_PUDO_LEER,
   PESO_MAXIMO_BYTES,
   TIEMPO_MAXIMO_DEL_MODELO_MS,
+  PLAZO_TOTAL_DE_LA_LECTURA_MS,
+  INTERVALO_DEL_LATIDO_MS,
   comoLeerPrograma,
   elModeloLoLee,
   esTiempoAgotado,
   mensajeDePesoExcedido,
+  BYTES_DE_CABECERA,
+  cabeceraCoincideConElTipo,
 } from '@/lib/lectura-programa'
 import {
   extraerTextoDePrograma,
@@ -28,8 +33,13 @@ import {
 } from '@/lib/lectura-programa-server'
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { iniciarLatido } from '@/lib/latido'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
 
 export const runtime = 'nodejs'
 // Un escaneo o una foto van enteros al modelo, que tiene 60 s
@@ -60,13 +70,6 @@ const parsedProgramSchema = z.object({
 })
 
 type ParsedProgram = z.infer<typeof parsedProgramSchema>
-
-function normalizeLine(line: string): string {
-  return line
-    .replace(/\u00A0/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim()
-}
 
 function extractCurriculumSection(rawText: string): string {
   const lines = rawText.split(/\r?\n/).map(normalizeLine)
@@ -119,10 +122,6 @@ function extractCurriculumSection(rawText: string): string {
 
   const section = lines.slice(startIndex, endIndex).join('\n').trim()
   return section.length > 0 ? section : rawText.slice(0, 12000)
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*\d*/i.test(line)
 }
 
 function splitTopicsFromLine(line: string): string[] {
@@ -233,17 +232,6 @@ function estimateConfidence(parsed: ParsedProgram, extractionMethod: 'ai' | 'heu
   }
 }
 
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && rows[0].role === 'DOCENTE'
-}
-
 function normalizeUnits(parsed: ParsedProgram) {
   return parsed.units.map((unit, unitIndex) => {
     // O11: "Unidad 2: Funciones. Dominio, imagen" → título "Funciones" y sus temas.
@@ -298,12 +286,15 @@ async function procesarArchivo({
   userId,
   guard,
   avisar,
+  hasta,
 }: {
   file: File
   normalizedMimeType: string
   userId: string
   guard: Extract<Awaited<ReturnType<typeof guardAiCall>>, { ok: true }>
   avisar: (evento: EventoDeLectura) => void
+  /** LS240b · El instante (ms) en que el pedido ya no tiene tiempo: lo que no entra (la división por IA) se saltea. */
+  hasta: number
 }): Promise<Resultado> {
     avisar({ etapa: 'leyendo' })
     const arrayBuffer = await file.arrayBuffer()
@@ -376,6 +367,8 @@ ${clippedText}`,
     let parsedProgram: ParsedProgram
     let extractionMethod: 'ai' | 'heuristic' = 'ai'
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage, finishReason } = await generateObject({
         model: modeloPara('extraer_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -389,8 +382,9 @@ ${clippedText}`,
         // 57 y 58). Con 2.500 se cortaba, el esquema fallaba y caía EN
         // SILENCIO al heurístico.
         maxOutputTokens: 8000,
-        abortSignal: AbortSignal.timeout(TIEMPO_MAXIMO_DEL_MODELO_MS),
+        abortSignal: AbortSignal.timeout(Math.min(TIEMPO_MAXIMO_DEL_MODELO_MS, Math.max(1_000, hasta - Date.now()))),
       })
+      gastado = usage
 
       if (finishReason === 'length') {
         // Pasó el esquema pero el modelo se quedó sin lugar: puede faltar el
@@ -404,7 +398,7 @@ ${clippedText}`,
       parsedProgram = parsedProgramSchema.parse(object)
       // D1: lo que sigue largo y no se puede partir con certeza, se le pide a
       // la IA, SÓLO la división de ese párrafo (a lo sumo 5, y verificada).
-      const divididos = await dividirParrafosConIA(temasPorDividir(parsedProgram.units))
+      const divididos = await dividirParrafosConIA(temasPorDividir(parsedProgram.units), undefined, { hasta })
       // La red de abajo: un tema que igual vino como párrafo se parte (I2, D1).
       parsedProgram = { ...parsedProgram, units: granularizarUnidades(parsedProgram.units, divididos.divisiones) }
       await guard.finish(sumUsage(usage, ...divididos.usos))
@@ -425,8 +419,8 @@ ${clippedText}`,
           uso: 'extraer_programa',
         })
       }
-      // El intento fallido igual se facturó.
-      await guard.fail()
+      // El intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico posible: la imagen o el escaneo sólo los
       // lee el modelo.
       if (modo === 'archivo') {
@@ -440,6 +434,13 @@ ${clippedText}`,
       extractionMethod = 'heuristic'
     }
 
+    // LS286: los archivos vencen a las 24 h pero nada los borraba (el cron de /cleanup-temp no está programado y /api/teacher/*
+    // pide sesión): quedaban para siempre en la base. Cada subida barre los vencidos (hay índice por `expires_at`); si falla, no importa.
+    try {
+      await sql`DELETE FROM teacher_program_uploads WHERE expires_at <= NOW()`
+    } catch (limpiezaError) {
+      console.warn('No se pudieron borrar los archivos temporales vencidos', errorParaLog(limpiezaError))
+    }
     try {
       await sql`
         INSERT INTO teacher_program_uploads (
@@ -462,7 +463,7 @@ ${clippedText}`,
         )
       `
     } catch (uploadError) {
-      console.error('No se pudo persistir temporalmente el archivo del programa', uploadError)
+      console.error('No se pudo persistir temporalmente el archivo del programa', errorParaLog(uploadError))
     }
 
     // Ronda T · A2: el área. La de la IA si vino segura; si no, la inferida
@@ -503,25 +504,31 @@ ${clippedText}`,
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const hasta = Date.now() + PLAZO_TOTAL_DE_LA_LECTURA_MS
+  // LS240b: la fila de uso reservada por el guard, para cerrarla en los catch externos si algo salta antes de que se cierre sola.
+  let guardAbierto: { fail: () => Promise<void> } | null = null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  if (!viewer || !userId) {
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden subir programas' }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria; y un cuerpo que no es un formulario es un 400, no un 500.
+    if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+    const formData = await req.formData().catch(() => null)
+    const subido = formData?.get('file') ?? null
+    const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
       return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })
@@ -545,11 +552,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: mensajeDePesoExcedido(file.size) }, { status: 400 })
     }
 
+    // BK1: la cabecera tiene que ser la del tipo; un archivo que no lo es no abre el guard.
+    if (!cabeceraCoincideConElTipo(normalizedMimeType, new Uint8Array(await file.slice(0, BYTES_DE_CABECERA).arrayBuffer()))) {
+      return NextResponse.json({ error: LECTURA_DE_PROGRAMA.archivoNoCoincide }, { status: 400 })
+    }
+
     // Tipo y tamaño ya validados: un archivo rechazado no consume cupo. El rol
     // va explícito porque requireTeacher acaba de leerlo de la base, y el JWT
     // podría estar desactualizado si el docente cambió de rol recién.
     const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'extraer_programa' })
     if (!guard.ok) return guard.response
+    guardAbierto = guard
 
     // Con `Accept: application/x-ndjson` la respuesta va contando las etapas
     // mientras ocurren: el spinner mudo es donde más docentes abandonan. Sin
@@ -558,10 +571,20 @@ export async function POST(req: Request) {
       const codificador = new TextEncoder()
       const flujo = new ReadableStream<Uint8Array>({
         async start(controlador) {
-          const avisar = (evento: EventoDeLectura) =>
-            controlador.enqueue(codificador.encode(`${JSON.stringify(evento)}\n`))
+          // LS240b: nada se encola sobre un stream cerrado (el cliente se fue, o ya terminó).
+          let cerrado = false
+          const avisar = (evento: EventoDeLectura) => {
+            if (cerrado) return
+            try {
+              controlador.enqueue(codificador.encode(`${JSON.stringify(evento)}\n`))
+            } catch {
+              cerrado = true
+            }
+          }
+          // LS240b: mientras espera al modelo no hay etapas nuevas; el latido le dice al cliente que sigue vivo.
+          const pararLatido = iniciarLatido(() => avisar({ etapa: 'latido' }), INTERVALO_DEL_LATIDO_MS)
           try {
-            const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar })
+            const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar, hasta })
             if (resultado.status === 200) {
               avisar({ etapa: 'listo', resultado: resultado.body })
             } else {
@@ -574,10 +597,19 @@ export async function POST(req: Request) {
               operation: 'extract_program',
               uso: 'extraer_programa',
             })
+            // LS240b: sin esto la fila quedaba «pending» para siempre (no pisa un cierre ya hecho).
+            // Si la base falla, el aviso de error al cliente igual tiene que salir.
+            await cerrarComoFallida(guard)
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
-            else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
+            else avisar({ etapa: 'error', error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.', status: 500 })
           } finally {
-            controlador.close()
+            pararLatido()
+            cerrado = true
+            try {
+              controlador.close()
+            } catch {
+              // ya estaba cerrado
+            }
           }
         },
       })
@@ -586,7 +618,7 @@ export async function POST(req: Request) {
       })
     }
 
-    const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar: () => {} })
+    const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar: () => {}, hasta })
     return NextResponse.json(resultado.body, { status: resultado.status })
   } catch (error) {
     captureRouteFailure(error, {
@@ -595,11 +627,13 @@ export async function POST(req: Request) {
       operation: 'extract_program',
       uso: 'extraer_programa',
     })
+    // LS240b: si el guard ya reservó la fila y algo saltó antes de cerrarla, se cierra (idempotente).
+    // el cierre nunca tumba la respuesta; si falla, cerrarComoFallida lo avisa (LS318)
+    if (guardAbierto) await cerrarComoFallida(guardAbierto as { fail: () => Promise<void> })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo procesar el archivo',
-        details: error instanceof Error ? error.message : String(error),
+        error: 'No pudimos procesar el archivo. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

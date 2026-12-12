@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import type { WeakPoint } from '@/lib/types'
-import { QuizModeDialog } from './quiz-mode-dialog'
+import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 
 interface WeakPointsSectionProps {
   weakPoints: WeakPoint[]
@@ -27,9 +27,19 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
   const [loadingSubjectId, setLoadingSubjectId] = useState<string | null>(null)
   const [practiceModalSubjectId, setPracticeModalSubjectId] = useState<string | null>(null)
   const [activeSubjectModal, setActiveSubjectModal] = useState<string | null>(null)
+  // LS336: la materia cuya práctica no se pudo armar; el aviso va en su diálogo.
+  const [fallaDeLaMateria, setFallaDeLaMateria] = useState<string | null>(null)
+
+  // LS336: antes volvía al panel sin decir nada. Ahora el diálogo de la materia queda (o se reabre) con el aviso.
+  const avisarQueNoSeArmo = (subjectId: string) => {
+    setFallaDeLaMateria(subjectId)
+    setPracticeModalSubjectId(null)
+    setActiveSubjectModal(subjectId)
+  }
 
   const handlePractice = async (subjectId: string, points: WeakPoint[], mode: 'teorico' | 'practico' | 'mixto') => {
     if (!points || points.length === 0) return
+    setFallaDeLaMateria(null)
 
     const subjectName = subjectId
 
@@ -72,9 +82,10 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
         })
       })
 
-      const data = await response.json()
+      // LS144: un 4xx/5xx (con o sin JSON) no trae preguntas: el componente no tiene aviso propio, vuelve al panel como siempre.
+      const data = response.ok ? await response.json().catch(() => null) : null
 
-      if (data.questions && data.questions.length > 0) {
+      if (data?.questions && data.questions.length > 0) {
         startQuiz(
           {
             subject: subjectId,
@@ -88,11 +99,11 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           data.questions
         )
       } else {
-        setActiveView('dashboard')
+        avisarQueNoSeArmo(subjectId)
       }
     } catch (error) {
       console.error('Error generating practice quiz:', error)
-      setActiveView('dashboard')
+      avisarQueNoSeArmo(subjectId)
     } finally {
       setLoadingSubjectId(null)
     }
@@ -115,13 +126,13 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
     <section className="space-y-3">
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-flojo flex items-center justify-center text-texto-sobre-accion">
+          <div className="w-8 h-8 rounded-lg bg-flojo flex items-center justify-center text-texto-sobre-accion">
             <Zap className="w-4 h-4 fill-texto-sobre-accion" />
           </div>
-          <h3 className="font-bold text-foreground text-lg">{MI_PROGRESO.pestanas.reforzar(0)}</h3>
+          <h3 className="font-bold text-texto cuerpo-l">{MI_PROGRESO.pestanas.reforzar(0)}</h3>
         </div>
         {variant === 'preview' && (
-          <Link href="/history?tab=reforzar" className="flex items-center gap-1 text-xs font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
+          <Link href="/history?tab=reforzar" className="flex items-center gap-1 nota font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
             Ver todos
             <ChevronRight className="w-4 h-4" />
           </Link>
@@ -130,30 +141,31 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
 
       {/* Grid of Subject Cards */}
       <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-        {entries.map(([subjectId, points]) => {
+        {entries.map(([subjectId, points], indice) => {
           const firstGrado = points[0]?.grado
+          const idTitulo = `punto-debil-${indice}-titulo`
           return (
+            // LS447: la tarjeta entera abre la materia, pero el control es el botón «Ver» (área extendida con `after:inset-0`): se llega con Tab y se activa con Enter o Espacio.
             <Card
               key={subjectId}
-              onClick={() => setActiveSubjectModal(subjectId)}
-              className="p-4 border-2 border-flojo/80 bg-flojo-fondo/70 hover:border-flojo transition-all cursor-pointer group rounded-2xl flex items-center justify-between"
+              className="relative p-4 border-2 border-flojo/80 bg-flojo-fondo/70 hover:border-flojo transition-all cursor-pointer group rounded-lg flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo group-hover:scale-105 transition-transform shrink-0">
                   <Target className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-foreground text-sm group-hover:text-flojo transition-colors">
+                    <h4 id={idTitulo} className="font-bold text-texto cuerpo-s group-hover:text-flojo transition-colors">
                       {subjectId}
                     </h4>
                     {firstGrado && (
-                      <span className="px-2 py-0.5 rounded-md bg-flojo-fondo/60 dark:bg-flojo-fondo text-flojo dark:text-flojo text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-flojo-fondo/60 dark:bg-flojo-fondo text-flojo dark:text-flojo nota font-bold">
                         {firstGrado}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground font-medium">
+                  <p className="nota text-texto font-medium">
                     {E.temas(points.length)}
                   </p>
                 </div>
@@ -162,7 +174,10 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2.5 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform"
+                id={`punto-debil-${indice}-ver`}
+                aria-labelledby={`punto-debil-${indice}-ver ${idTitulo}`}
+                onClick={() => setActiveSubjectModal(subjectId)}
+                className="min-h-11 px-3 text-xs font-bold text-flojo dark:text-flojo gap-1 group-hover:translate-x-0.5 transition-transform after:absolute after:inset-0 after:rounded-lg after:content-['']"
               >
                 <span>Ver</span>
                 <ChevronRight className="w-4 h-4" />
@@ -184,27 +199,32 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           >
             {/* Sin `mx-4`: corría el diálogo 16 px fuera de la pantalla a 390 px (el
                 mismo defecto que tenía el modal de explicación). */}
-            <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
+            <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[var(--radio-xl)] border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
               <DialogHeader className="space-y-1 text-left">
-                <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-foreground">
-                  <div className="w-9 h-9 rounded-xl bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
+                <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-texto">
+                  <div className="w-9 h-9 rounded-lg bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
                     <Target className="w-5 h-5" />
                   </div>
                   <span>{E.dialogo(subjectId)}</span>
                   {firstGrado && (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-flojo/15 text-texto text-xs font-extrabold ml-1">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-flojo/15 text-texto nota font-extrabold ml-1">
                       {firstGrado}
                     </span>
                   )}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-xs text-texto-suave">
                   Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 mt-2">
-                <div className="flex items-center justify-between p-3.5 bg-flojo-fondo rounded-2xl border border-flojo/60">
-                  <span className="text-xs font-semibold text-flojo dark:text-flojo">
+                {fallaDeLaMateria === subjectId && (
+                  <p className="cuerpo-s font-semibold text-flojo" role="alert">
+                    {E.noSePudoArmar}
+                  </p>
+                )}
+                <div className="flex items-center justify-between p-3.5 bg-flojo-fondo rounded-lg border border-flojo/60">
+                  <span className="nota font-semibold text-flojo dark:text-flojo">
                     Practicar todos los temas de esta materia ({points.length})
                   </span>
                   <Button
@@ -213,7 +233,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                       setActiveSubjectModal(null)
                       setPracticeModalSubjectId(subjectId)
                     }}
-                    className="h-8 px-3 rounded-xl bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1"
+                    className="min-h-11 px-3 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1"
                   >
                     Practicar todo
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -224,31 +244,32 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                   {points.map((wp) => (
                     <div
                       key={wp.topic}
-                      className="p-4 bg-card rounded-2xl border-2 border-flojo/80 space-y-2.5"
+                      className="p-4 bg-superficie-tarjeta rounded-lg border-2 border-flojo/80 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h5 className="font-bold text-sm text-foreground">
+                            <h5 className="font-bold cuerpo-s text-texto">
                               {wp.topicName || wp.topic}
                             </h5>
                             {wp.grado && (
-                              <span className="px-2 py-0.5 rounded-md bg-flojo-fondo dark:bg-flojo-fondo text-flojo dark:text-flojo text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-md bg-flojo-fondo dark:bg-flojo-fondo text-flojo dark:text-flojo nota font-bold">
                                 {wp.grado}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-flojo dark:text-flojo font-medium mt-0.5">
+                          <p className="nota text-flojo dark:text-flojo font-medium mt-0.5">
                             {wp.misconceptionType || 'Necesita refuerzo conceptual'}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[10px] bg-flojo text-texto-sobre-accion px-2 py-0.5 rounded-full font-bold">
+                          <span className="nota bg-flojo text-texto-sobre-accion px-2 py-0.5 rounded-full font-bold">
                             {contar(wp.count, 'falla', 'fallas')}
                           </span>
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
-                            className="text-muted-foreground hover:text-flojo transition-colors p-1"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center text-texto-suave hover:text-flojo transition-colors"
+                            aria-label={E.sacar}
                             title={E.sacar}
                           >
                             <X className="w-3.5 h-3.5" />
@@ -260,7 +281,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                         size="sm"
                         onClick={() => handlePractice(subjectId, [wp], 'practico')}
                         disabled={loadingSubjectId === subjectId}
-                        className="w-full h-9 rounded-xl bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 active:scale-95"
+                        className="w-full min-h-11 rounded-lg bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 active:scale-95"
                       >
                         <Zap className="w-3.5 h-3.5 fill-texto-sobre-accion" />
                         Entrenar (3 preguntas)

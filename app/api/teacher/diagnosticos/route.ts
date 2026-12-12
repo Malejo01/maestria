@@ -1,23 +1,24 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE, esIdDeLaBase, esIdDeTexto, idDeTextoSchema } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoIndividual, bloqueoParaGenerar } from '@/lib/planes-server'
 import { crearDiagnostico, diagnosticoDisponible, grupoDe, temasDificilesDe } from '@/lib/diagnostico-server'
-import { leerResultados } from '@/lib/diagnostico-resultados-server'
+import { leerEstadoDelDiagnostico } from '@/lib/diagnostico-estado-server'
 import { grupoPropio } from '@/lib/diagnostico-grupo-server'
 import { destinatarioDisponible } from '@/lib/destinatario-server'
 import type { Destino } from '@/lib/fichas-server'
-import { DIAGNOSTICO, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { DIAGNOSTICO, PROGRAMA_PENDIENTE, ERRORES_API } from '@/lib/textos'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 
 export const dynamic = 'force-dynamic'
 
 function destinoDe(params: URLSearchParams | { alumno?: string; invitacion?: number }): Destino | null {
   const alumno = params instanceof URLSearchParams ? params.get('alumno') : params.alumno
-  if (alumno) return { userId: alumno }
+  if (alumno) return esIdDeTexto(alumno) ? { userId: alumno } : null
   const invitacion = Number(params instanceof URLSearchParams ? params.get('invitacion') : params.invitacion)
-  return Number.isInteger(invitacion) && invitacion > 0 ? { invitacionId: invitacion } : null
+  return esIdDeLaBase(invitacion) ? { invitacionId: invitacion } : null
 }
 
 /**
@@ -29,40 +30,28 @@ function destinoDe(params: URLSearchParams | { alumno?: string; invitacion?: num
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const destino = destinoDe(new URL(req.url).searchParams)
-  if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
+  if (!destino) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
 
   try {
-    if (!(await diagnosticoDisponible())) return NextResponse.json({ disponible: false })
-    const dificiles = await temasDificilesDe(teacher.id, destino)
-    const grupo = await grupoDe(teacher.id, destino, dificiles.materiaId)
-    if (!grupo) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
-    return NextResponse.json({
-      disponible: true,
-      // L0: sin la 028 no hay dónde guardar que es sólo para este alumno, y
-      // armarlo lo asignaría al grupo entero. El botón queda deshabilitado.
-      individualDisponible: await destinatarioDisponible(),
-      grupo: { classroomId: grupo.classroomId, materiaId: grupo.materiaId, materia: grupo.etiqueta, unidades: grupo.unidades },
-      // Los temas que le cuestan sólo cuentan si la ficha es de esta materia.
-      temasDificiles: dificiles.materiaId === grupo.materiaId ? dificiles.temas : [],
-      // J6: cada diagnóstico con el resultado de ESTE alumno.
-      diagnosticos: await leerResultados(teacher.id, grupo, destino),
-    })
+    const estado = await leerEstadoDelDiagnostico(teacher.id, destino)
+    if (!estado) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
+    return NextResponse.json(estado)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
 }
 
 const crearSchema = z.object({
-  alumno: z.string().min(1).optional(),
-  invitacion: z.number().int().positive().optional(),
+  alumno: idDeTextoSchema.optional(),
+  invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   // L4: el diagnóstico o la práctica de un grupo entero (destinatario NULL).
-  grupo: z.number().int().positive().optional(),
+  grupo: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   modo: z.enum(['por_unidad', 'integral']),
 })
 
@@ -76,18 +65,18 @@ const crearSchema = z.object({
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const datos = crearSchema.safeParse(await req.json().catch(() => null))
   const destino = datos.success ? destinoDe(datos.data) : null
   const grupoId = datos.success ? datos.data.grupo : undefined
-  if (!datos.success || (!destino && !grupoId)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!datos.success || (!destino && !grupoId)) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
     // Si ya no puede generar (plan vencido o tope), que se entere antes de crear nada.
     const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
     if (bloqueo) return bloqueo
     if (!(await diagnosticoDisponible())) {
-      return NextResponse.json({ error: 'El diagnóstico todavía no está disponible.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })
     }
     // L4: el del grupo no necesita la 028: es como fueron siempre las asignaciones.
     if (!destino) {
@@ -113,7 +102,7 @@ export async function POST(req: Request) {
     if (soloParticular) return soloParticular
     const dificiles = await temasDificilesDe(teacher.id, destino)
     const grupo = await grupoDe(teacher.id, destino, dificiles.materiaId)
-    if (!grupo) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     if (aulaSinPrograma(grupo.unidades)) {
       return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
     }
@@ -128,7 +117,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos crear el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

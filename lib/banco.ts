@@ -10,6 +10,7 @@
  */
 import { contenidoParaComparar, normalizeQuestionText } from '@/lib/question-dedup'
 import type { QuestionType } from '@/lib/types'
+import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
 
 export type Valoracion = 'arriba' | 'abajo' | 'sin'
 
@@ -55,6 +56,8 @@ export interface FiltrosDelBanco {
   valoracion?: Valoracion | null
   /** AP3: sólo las que se guardaron en el banco. */
   soloGuardadas?: boolean
+  /** BO5: sólo estas (las que el Banco manda a Armar). Una lista vacía no deja pasar ninguna. */
+  claves?: readonly string[]
 }
 
 /** Las unidades de cada materia: id o nombre del tema → nombre de la unidad. */
@@ -74,11 +77,10 @@ export function unidadesDelPrograma(units: unknown): Map<string, string> {
   return mapa
 }
 
-const sinTildes = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+const sinTildes = sinTildesEnMinuscula
+
+/** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
+const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo. */
 export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
@@ -139,9 +141,10 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       pregunta: p,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
     }
+    if (filtros.claves && !filtros.claves.includes(item.clave)) continue
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
     if (filtros.unidad && item.unidad !== filtros.unidad) continue
-    if (filtros.tema && item.tema !== filtros.tema) continue
+    if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
     if (filtros.soloGuardadas && item.guardadaId === undefined) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
@@ -153,12 +156,21 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
 }
 
 /** Lo que se puede elegir en cada filtro, con lo que hay en el banco (sin filtrar). */
-export function facetasDelBanco(banco: readonly PreguntaDelBanco[]) {
+export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { materiaId?: number | null; unidad?: string | null } = {}) {
   const unicos = <T,>(xs: (T | null)[]) => [...new Set(xs.filter((x): x is T => x !== null && x !== ''))]
+  // Las unidades se acotan por materia; los temas, por materia y unidad.
+  const deLaMateria = acotar.materiaId ? banco.filter((b) => b.materiaId === acotar.materiaId) : banco
+  const deLaUnidad = acotar.unidad ? deLaMateria.filter((b) => b.unidad === acotar.unidad) : deLaMateria
+  // Un tema escrito con otra mayúscula, tilde o espacio no se lista dos veces.
+  const temas = new Map<string, string>()
+  for (const b of deLaUnidad) {
+    const k = claveDeTema(b.tema)
+    if (k && !temas.has(k)) temas.set(k, b.tema.trim())
+  }
   return {
     materias: [...new Map(banco.filter((b) => b.materiaId !== null).map((b) => [b.materiaId as number, b.materia])).entries()].map(([id, nombre]) => ({ id, nombre })),
-    unidades: unicos(banco.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
-    temas: unicos(banco.map((b) => b.tema)).sort((a, b) => a.localeCompare(b, 'es')),
+    unidades: unicos(deLaMateria.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
+    temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
   }
 }
@@ -173,4 +185,16 @@ export function sumarDelBanco<T extends { id?: unknown }>(elegidas: readonly Rec
 
 export function cuantasGenerar(total: number, delBanco: number): number {
   return Math.max(0, total - delBanco)
+}
+
+/**
+ * BM2c · Si la unidad o el tema (por ejemplo, llegados por la URL) no están entre lo que se puede elegir,
+ * se limpian: un filtro que el selector no muestra dejaría la lista vacía sin que se vea por qué.
+ * Devuelve el mismo objeto si no hay nada que limpiar.
+ */
+export function filtrosDentroDeLasFacetas<F extends { unidad: string; tema: string }>(filtros: F, facetas: { unidades: readonly string[]; temas: readonly string[] }): F {
+  const unidadFuera = Boolean(filtros.unidad) && !facetas.unidades.includes(filtros.unidad)
+  const temaFuera = Boolean(filtros.tema) && (unidadFuera || !facetas.temas.some((t) => claveDeTema(t) === claveDeTema(filtros.tema)))
+  if (!unidadFuera && !temaFuera) return filtros
+  return { ...filtros, ...(unidadFuera ? { unidad: '' } : {}), ...(temaFuera ? { tema: '' } : {}) }
 }

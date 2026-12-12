@@ -28,6 +28,7 @@ import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 /**
  * AT1 · «¿Qué querés hacer?»: el buscador de la barra del docente.
@@ -71,7 +72,7 @@ const SIN_DATOS: DatosDeLaRed = { alumnos: [], tareas: [], materias: [] }
 
 async function leer<A>(url: string): Promise<A | null> {
   try {
-    const res = await fetch(url)
+    const res = await fetchCompartido(url)
     return res.ok ? ((await res.json()) as A) : null
   } catch {
     return null
@@ -94,7 +95,7 @@ async function leerTodo(): Promise<{ datos: DatosDeLaRed; completo: boolean }> {
   const [alumnos, programas, tareas] = await Promise.all([
     leer<{ alumnos?: AlumnoBuscable[] }>('/api/teacher/alumnos'),
     leer<{ programs?: Record<string, unknown>[] }>('/api/teacher/programs'),
-    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes'),
+    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes?resumen=1'),
   ])
   const texto = (v: unknown) => (typeof v === 'string' ? v : '')
   const datos: DatosDeLaRed = {
@@ -272,9 +273,17 @@ function CajaDeBusqueda({
     }
   }
 
+  // LS124a · Lo de la ayuda se anuncia por esta región, que ya estaba montada: el bloque visual de la respuesta nace con su texto (y adentro de un
+  // contenedor que está `hidden` hasta entonces), y una región que nace con su texto no se anuncia. Se dice una frase corta y no se repite la respuesta.
   const anuncio = !hayTexto
     ? ''
-    : cargando
+    : ayuda.tipo === 'buscando'
+      ? T.buscandoLaRespuesta
+      : ayuda.tipo === 'respuesta'
+        ? T.respuestaLista
+        : ayuda.tipo === 'sinRespuesta'
+          ? T.sinRespuestaLista // sin respuesta, decir «ya tenés la respuesta» sería falso (revisor de LS124a)
+          : cargando
       ? T.cargando
       : reales > 0
         ? T.cantidad(reales)
@@ -308,6 +317,7 @@ function CajaDeBusqueda({
           type="text"
           role="combobox"
           autoComplete="off"
+          enterKeyHint="search"
           aria-expanded={listaVisible}
           aria-controls={idLista}
           aria-autocomplete="list"
@@ -388,7 +398,7 @@ function CajaDeBusqueda({
         {vacioVisible && (
           <div className="space-y-2 p-3" data-buscador-vacio="">
             <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {ATAJOS_DEL_BUSCADOR.map((atajo) => (
                 <li key={atajo.accionId}>
                   <Boton
@@ -408,7 +418,7 @@ function CajaDeBusqueda({
         )}
 
         {conAyuda && (
-          <div aria-live="polite" className="min-w-0 p-3">
+          <div className="min-w-0 p-3">
             <motion.div
               initial={reducido ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -552,8 +562,8 @@ export function LupaDelBuscador() {
           }}
           etiquetaDeCierre={T.cerrar}
         >
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
           {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} />}
         </DialogContent>
       </Dialog>

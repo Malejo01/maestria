@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { CLAVE_ULTIMO_MODO } from '@/lib/modo-y-cantidad'
@@ -46,7 +46,8 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
     expect(boton().getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByText('Elegí qué tipo de preguntas querés')).toBeTruthy()
+    // LS124b: dos veces, en la región viva y en el motivo visible.
+    expect(screen.getAllByText('Elegí un enfoque para seguir')).toHaveLength(2)
   })
 
   it('tocar un modo no genera; recién «Generar» llama con el modo y la cantidad', () => {
@@ -145,5 +146,50 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
   it('el grupo de modos tiene título visible y está asociado', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
+  })
+})
+
+describe('LS9 · cada apertura arranca limpia', () => {
+  function ConApertura() {
+    const [open, setOpen] = useState(true)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen((v) => !v)}>alternar</button>
+        <QuizModeDialog open={open} onOpenChange={setOpen} rol="docente" onSelectMode={() => {}} />
+      </>
+    )
+  }
+  it('lo marcado en una apertura no se ve en la siguiente', async () => {
+    render(<ConApertura />)
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    expect(screen.getAllByRole('radio')[0].getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByText('alternar'))
+    await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0))
+    fireEvent.click(screen.getByText('alternar'))
+    for (const r of await screen.findAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
+  })
+})
+
+describe('LS124b · el motivo de «Generar» se anuncia en una región que ya estaba', () => {
+  it('la región viva es el mismo nodo cuando el motivo se va y cuando vuelve con otro texto', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('Elegí un enfoque para seguir')
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    expect(region.textContent).toBe('')
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '3' } })
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(region.textContent).toMatch(/Ingresá una cantidad entre 5 y 50/)
+  })
+})
+
+describe('LS184 · tokens del sistema', () => {
+  it('el diálogo no trae tamaños, radios ni colores sueltos propios (los primitivos de components/ui quedan afuera), y conserva título y descripción (LS86)', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    const dialogo = screen.getByRole('dialog')
+    expect(dialogo.innerHTML).not.toMatch(/\btext-3xl\b|\brounded-(md|xl|2xl|3xl)\b|\bborder-border\b/)
+    expect(dialogo.getAttribute('aria-labelledby')).toBeTruthy()
+    expect(dialogo.getAttribute('aria-describedby')).toBeTruthy()
   })
 })

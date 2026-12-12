@@ -1,11 +1,11 @@
 'use client'
 
-import { ExternalLink } from 'lucide-react'
+import { formatearPesos } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { formatearPesos, type OpcionDePago } from '@/lib/planes'
+import { type OpcionDePago } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const T = PLAN.opciones
 
@@ -91,10 +91,9 @@ function Opcion({
         {extra && <p className="nota mt-1 font-semibold text-logrado">{extra}</p>}
       </div>
       <Boton asChild ancho variante={variante} className="mt-auto">
-        <a href={link} target="_blank" rel="noopener noreferrer">
+        <EnlaceExterno href={link}>
           {boton}
-          <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-        </a>
+        </EnlaceExterno>
       </Boton>
     </div>
   )

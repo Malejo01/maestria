@@ -111,6 +111,7 @@ function leerPistaOculta(): boolean {
 /** La línea discreta debajo de las opciones. Se puede ocultar, y queda oculta. */
 export function PistaDeAtajos() {
   const [oculta, setOculta] = useState(true)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
   useEffect(() => setOculta(leerPistaOculta()), [])
   if (oculta) return null
   return (

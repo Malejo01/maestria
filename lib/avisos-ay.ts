@@ -7,7 +7,7 @@
  *  AY2 · A las 48 h de una invitación sin usar: «Lucía todavía no entró», con
  *        «Mandarle el link» (WhatsApp con el mensaje armado; no se le escribe al alumno).
  *  AY3 · 7 y 2 días antes de la fecha de examen de un alumno: «Juan rinde el
- *        viernes y le falta X», con el tema más flojo de su ficha.
+ *        viernes y le cuesta «X», con el tema más flojo de su ficha.
  */
 import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { temaCorto } from '@/lib/alumnos-docente'
@@ -15,6 +15,7 @@ import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
 import { diasHasta } from '@/lib/preparacion'
 import { AVISOS_SEGUIMIENTO as T } from '@/lib/textos'
+import { diaDeSemanaLargoDeDiaAR } from '@/lib/fecha-ar'
 
 const MS_HORA = 60 * 60 * 1000
 const MS_DIA = 24 * MS_HORA
@@ -108,7 +109,7 @@ export function avisoDeExamenQueCorresponde(dias: number): 7 | 2 | null {
 export function cuandoRinde(fecha: string, dias: number): string {
   if (dias <= 0) return T.examen.cuando.hoy
   if (dias === 1) return T.examen.cuando.manana
-  const dia = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(`${fecha}T12:00:00-03:00`))
+  const dia = diaDeSemanaLargoDeDiaAR(fecha)
   const [, mes, d] = fecha.split('-')
   return T.examen.cuando.elDia(dias >= DIAS_DEL_PRIMER_AVISO ? `${dia} ${Number(d)}/${Number(mes)}` : dia)
 }

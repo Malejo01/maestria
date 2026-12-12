@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server'
 import { pasarRachaDeInvitado } from '@/lib/racha-server'
 import { sql } from '@/lib/db'
 import { traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
-import { auth } from '@/auth'
+import { getSession } from '@/lib/auth-session'
 import { cookies } from 'next/headers'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,8 @@ export const dynamic = 'force-dynamic'
  * auditable) and its cookie cleared, which retires that identity for good.
  */
 export async function POST() {
-  const session = await auth()
+  // `getSession()` y no `getViewer()`: necesita la sesión real (no la de invitado) para reclamar los datos del invitado.
+  const session = await getSession()
   const userId = session?.user?.id ?? null
 
   if (!userId) {
@@ -94,6 +96,9 @@ export async function POST() {
       UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId}
     `
 
+    // BJ3: sus grupos pasaron a la cuenta: la barra del alumno se recalcula para ella.
+    await escribirContextoDelAlumno(userId)
+
     const response = NextResponse.json({
       claimed: true,
       movedAttempts: movedAttempts.length,
@@ -106,7 +111,7 @@ export async function POST() {
     // limbo y el alumno no tiene forma de contarlo: este evento es la única señal.
     captureRouteFailure(error, { endpoint: '/api/student/guest/claim', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo transferir tu progreso', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos transferir tu progreso. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

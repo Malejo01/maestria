@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Send, Undo2 } from 'lucide-react'
 import { AprobarPractica } from '@/components/docente/reparto/aprobar-practica'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -17,6 +18,8 @@ import {
 } from '@/lib/reparto-practica'
 import type { RepartoGuardado } from '@/lib/reparto-practica-server'
 import { REPARTO } from '@/lib/textos'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = REPARTO
 
@@ -49,17 +52,17 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   const [confirmando, setConfirmando] = useState(false)
   const [armando, setArmando] = useState<{ hechas: number; total: number } | null>(null)
   const [confirmandoDeshacer, setConfirmandoDeshacer] = useState(false)
+  const [deshaciendo, setDeshaciendo] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     // Siempre del servidor: lo que se ve después de generar, aprobar o deshacer no puede ser lo de antes.
     const respuesta = await pedirJson<Vista>(`/api/teacher/grupos/${grupoId}/reparto?diagnosticoId=${diagnosticoId}`, { cache: 'no-store' })
+    if (!sigueVigente(v)) return
     setVista('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId, diagnosticoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const propuesta = vista?.propuesta ? sinLosExcluidos(vista.propuesta, excluidos) : null
 
@@ -84,7 +87,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
         body: JSON.stringify({ practicaId }),
       })
       if ('error' in r) {
-        setError(r.error)
+        setError(errorParaMostrar(r))
         break
       }
       // Cada práctica que sale se refleja enseguida, sin esperar a las demás.
@@ -115,7 +118,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       body: JSON.stringify({ diagnosticoId, excluidos: [...excluidos] }),
     })
     if ('error' in creado) {
-      setError(creado.error)
+      setError(errorParaMostrar(creado))
       return
     }
     const guardado = await pedirJson<{ reparto: RepartoGuardado }>(`/api/teacher/grupos/${grupoId}/reparto/${creado.data.repartoId}`)
@@ -127,12 +130,15 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   }
 
   async function deshacer() {
-    if (!reparto) return
+    // LS371: un segundo clic en «Sí, deshacer» no manda otro POST (el segundo daría un aviso falso).
+    if (!reparto || deshaciendo) return
+    setDeshaciendo(true)
     setError(null)
     const r = await pedirJson<{ retiradas: number; cerradas: number; descartadas: number; fueraDePlazo: number }>(
       `/api/teacher/grupos/${grupoId}/reparto/${reparto.id}/deshacer`,
       { method: 'POST' },
     )
+    setDeshaciendo(false)
     setConfirmandoDeshacer(false)
     if ('error' in r) {
       setError(T.deshacer.fallo)
@@ -160,6 +166,11 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
 
   return (
     <div className="flex flex-col gap-3">
+      {/* LS118: regiones vivas siempre montadas; el progreso y el resultado entran en ellas. */}
+      <Anuncio texto={armando ? T.armando(armando.hechas, armando.total) : null} />
+      <Anuncio texto={mensaje} />
+      {/* LS124c · Al destildar a todos la lista queda sin repartos: eso se oye con la región ya montada; el aviso visible queda igual, sin leerse dos veces. */}
+      <Anuncio texto={!reparto && abierto && vista.permitido !== false && practicas.length === 0 ? (hayPropuesta ? T.vista.ninguna : T.vista.nadie) : null} />
       {/* B2: un reparto en pie se ve acá mismo, sin tocar nada: cuántas faltan aprobar y los botones. */}
       {reparto && (
         <section aria-label={T.revisar.titulo} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -168,7 +179,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
             <p className="nota text-texto-suave">{T.revisar.enPie(reparto.practicas.length, sinAprobar)}</p>
             {sinAprobar > 0 && <p className="nota text-texto-suave">{T.revisar.detalle}</p>}
           </div>
-          <ul className="flex flex-col gap-2">
+          <ul role="list" className="flex flex-col gap-2">
             {reparto.practicas.map((p) => (
               <li key={p.id} className="flex flex-col gap-2 rounded-md border border-borde p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -201,7 +212,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
             </Boton>
           )}
           {armando && (
-            <p className="nota text-texto-suave" role="status">
+            <p className="nota text-texto-suave" aria-hidden="true">
               {T.armando(armando.hechas, armando.total)}
             </p>
           )}
@@ -211,7 +222,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
                 <>
                   <p className="cuerpo-s text-texto">{T.deshacer.confirmar}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Boton variante="principal" onClick={() => void deshacer()}>
+                    <Boton variante="principal" disabled={deshaciendo} aria-busy={deshaciendo} onClick={() => void deshacer()}>
                       {T.deshacer.confirmarBoton}
                     </Boton>
                     <Boton variante="secundario" onClick={() => setConfirmandoDeshacer(false)}>
@@ -263,12 +274,12 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
               {practicas.length > 0 ? (
                 <p className="cuerpo-s font-bold text-texto">{T.vista.resumen(practicas.length, alumnosQueRecibenAlgo(recortada))}</p>
               ) : (
-                <p className="cuerpo-s text-texto" role="status">
+                <p className="cuerpo-s text-texto" aria-hidden="true">
                   {hayPropuesta ? T.vista.ninguna : T.vista.nadie}
                 </p>
               )}
               {/* B1: la lista y sus casillas se ven siempre, también con todos destildados: así se puede volver a tildar. */}
-              <ul className="flex flex-col gap-3">
+              <ul role="list" className="flex flex-col gap-3">
                 {vista.propuesta.practicas.map((practica) => {
                   const vigente = practicas.find((p) => p.clave === practica.clave)
                   return (
@@ -283,7 +294,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
                           </p>
                         )}
                       </div>
-                      <ul className="flex flex-col gap-1">
+                      <ul role="list" className="flex flex-col gap-1">
                         {practica.alumnos.map((alumno) => (
                           <li key={alumno.userId}>
                             <label className="flex min-h-11 cursor-pointer items-center gap-3 cuerpo-s text-texto">
@@ -330,7 +341,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       )}
 
       {mensaje && (
-        <p className="nota text-texto-suave" role="status">
+        <p className="nota text-texto-suave" aria-hidden="true">
           {mensaje}
         </p>
       )}

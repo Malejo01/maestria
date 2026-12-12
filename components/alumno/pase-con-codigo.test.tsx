@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
+vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
+
+import { PaseConCodigo } from './pase-con-codigo'
+
+const resumen = (codigo: unknown, canje = false) => ({ data: { cobro: { monto: canje ? 0 : 3000 }, codigo, conCheckout: true, manual: null, canje } })
+
+beforeEach(() => {
+  pedirJson.mockReset()
+  window.sessionStorage.clear()
+})
+afterEach(cleanup)
+
+describe('PaseConCodigo · BI4', () => {
+  it('sin código: la explicación del pase y el botón de siempre, sin preguntarle nada al servidor', () => {
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase ($ 6.000)" />)
+    expect(screen.getByText(/El pase habilita todo hasta tu examen/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Sacar el pase/ }).getAttribute('href')).toBe('/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=57')
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('BR12 · con el examen vencido no promete «hasta tu examen»; el botón es el mismo', () => {
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase ($ 6.000)" examenVencido />)
+    expect(screen.getByText('El pase habilita todo: el plan completo y los simulacros.')).toBeTruthy()
+    expect(screen.queryByText(/hasta tu examen/)).toBeNull()
+    expect(screen.getByRole('link', { name: /Sacar el pase/ })).toBeTruthy()
+  })
+
+  it('con el código del link cubierto al 100 %: «Tu instituto te regala el pase» y lo canjea', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('Tu instituto te regala el pase de esta materia.')).toBeTruthy()
+    // El resumen se pidió al servidor con el código normalizado y la materia.
+    expect(JSON.parse(String(pedirJson.mock.calls[0][1].body))).toMatchObject({ plan: 'pase_alumno', materia: 57, codigo: 'INST-27' })
+
+    const asignar = vi.fn()
+    Object.defineProperty(window, 'location', { value: { assign: asignar }, writable: true })
+    pedirJson.mockResolvedValueOnce({ data: { url: '/autodidacta/57' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mi pase' }))
+    await waitFor(() => expect(asignar).toHaveBeenCalledWith('/autodidacta/57'))
+    expect(pedirJson.mock.calls[1][0]).toBe('/api/pagos/checkout')
+    expect(JSON.parse(String(pedirJson.mock.calls[1][1].body)).codigo).toBe('INST-27')
+  })
+
+  it('con un código parcial: dice el porcentaje y lleva al pago con el código puesto', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 50 }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('Tu código te cubre el 50 % del pase.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver el pago con mi código' }).getAttribute('href')).toContain('&codigo=INST-27')
+    expect(screen.queryByText(/te regala/)).toBeNull()
+  })
+
+  it('con un código que no sirve: lo dice y deja el botón de siempre', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'VIEJO-1')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'VIEJO-1', motivo: 'Ese código venció.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('Ese código venció.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
+  })
+
+  it('BI7b · un 100 % que el servidor no puede canjear no dice «te cubre el 100 %»', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, false))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    expect(screen.queryByText(/te cubre el 100/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
+  })
+
+  it('si el canje falla, muestra el motivo del servidor', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    await screen.findByText('Tu instituto te regala el pase de esta materia.')
+    pedirJson.mockResolvedValueOnce({ error: 'Ese código ya se usó todas las veces que se podía.' })
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mi pase' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/ya se usó todas las veces/)
+  })
+})
+
+describe('PaseConCodigo · LS377 · volver atrás', () => {
+  it('si la página vuelve del caché con «Activando…» puesto, el botón se destraba', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    const boton = await screen.findByRole('button', { name: 'Activar mi pase' })
+    pedirJson.mockReturnValueOnce(new Promise(() => {})) // el canje no responde: la página «se fue»
+    fireEvent.click(boton)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Activando/ })).toBeTruthy())
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    })
+    expect((screen.getByRole('button', { name: 'Activar mi pase' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})

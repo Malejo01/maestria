@@ -52,6 +52,16 @@ describe('InicioDelDocente (AG3)', () => {
     expect(screen.queryByText(T.sinAprobar.texto(1))).toBeNull()
   })
 
+  it('BD4 · hasta saber qué hay reserva el lugar de «Para hoy» sin texto, y lo suelta cuando llegan los datos', () => {
+    avisos(0)
+    const pendiente = { datos: null, fallo: false, leer: async () => {} } as never
+    const { container, rerender } = render(<InicioDelDocente tareas={[]} lectura={pendiente} arranque={null} />)
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
+    expect(container.textContent).toBe('')
+    rerender(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeNull()
+  })
+
   it('hasta saber qué muestra el arranque no dibuja nada', () => {
     avisos(0)
     const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} />)
@@ -83,7 +93,7 @@ describe('InicioDelDocente (AG3)', () => {
     expect(pedidos[pedidos.length - 1]).toBe(1)
     expect(fetchMock).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
-    abrirAvisos()
+    act(() => abrirAvisos()) // LS136b: avisa a quien escucha (el espía) dentro de act
   })
 
   it('cada botón dice a qué lleva y «Revisar» va directo a la tarea sin aprobar', () => {
@@ -126,5 +136,13 @@ describe('la tarjeta del lunes (AY1)', () => {
     avisos(0)
     render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas })} arranque={null} />)
     expect(screen.queryByText(R.tarjeta.titulo)).toBeNull()
+  })
+
+  it('LS5 · con alguien rindiendo, la primera fila lleva «Ver en vivo» a su tarea', () => {
+    avisos(0)
+    const l = { datos: { resumen: { total: 1, filas: [fila('Ana', true)] }, examenes: [], ultimaTarea: null, programaPendiente: null, rindiendoAhora: { alumnos: 1, href: '/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9' } }, fallo: false, leer: async () => {} } as never
+    render(<InicioDelDocente tareas={[]} lectura={l} arranque={null} />)
+    expect(screen.getByText(T.rindiendo.texto(1))).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.rindiendo.etiqueta(1) }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9')
   })
 })

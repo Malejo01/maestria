@@ -6,12 +6,16 @@ import {
   resolverNivelYGrado,
 } from '@/lib/education-context'
 import { getSession } from '@/lib/auth-session'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
-
+import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
+import { ERRORES_API } from '@/lib/textos'
 export async function POST(req: Request) {
+  const cuerpoLeido = await leerCuerpoJson(req)
+  if (!cuerpoLeido) return pedidoIlegible()
   const {
     question,
     questionType,
@@ -22,14 +26,27 @@ export async function POST(req: Request) {
     pedagogyContext,
     nivel: rawNivel,
     grado: rawGrado,
-  } = await req.json()
+  } = cuerpoLeido
 
   if (questionType === 'short_answer') {
-    return Response.json({ error: 'explain-error no soporta preguntas de tipo short_answer todavia.' }, { status: 400 })
+    return Response.json({ error: 'Para este tipo de pregunta todavía no hay explicación del error.' }, { status: 400 })
   }
 
   if (typeof selectedText !== 'string' || typeof correctText !== 'string') {
-    return Response.json({ error: 'Faltan selectedText/correctText.' }, { status: 400 })
+    return Response.json({ error: 'Faltan la respuesta elegida y la correcta para explicar el error.' }, { status: 400 })
+  }
+
+  // LS280: la ruta es abierta (el invitado también pide la explicación) y todo esto lo manda el cliente: lo que no
+  // cabe no viaja al modelo. Se corta ANTES del guard para no abrir una fila de uso por un pedido que no es de verdad.
+  if (
+    selectedText.length > LARGOS_DEL_PEDIDO.enunciado ||
+    correctText.length > LARGOS_DEL_PEDIDO.enunciado ||
+    !textoDentroDelLargo(question, LARGOS_DEL_PEDIDO.enunciado) ||
+    !textoDentroDelLargo(topic, LARGOS_DEL_PEDIDO.tema) ||
+    !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
+    !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
+  ) {
+    return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),
@@ -47,26 +64,35 @@ export async function POST(req: Request) {
   const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'explicar_error' })
   if (!guard.ok) return guard.response
 
-  const eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
+  // LS246b · Entre el guard y la llamada al modelo no puede quedar nada fuera de un `try`: si `modeloPara` lanza
+  // (un uso con Claude sin clave) la fila de uso quedaba `pending`. Se marca como fallida y el error sigue su curso.
+  let eduCtx: ReturnType<typeof getEducationContext>
+  let pedido: Parameters<typeof generateText>[0]
+  try {
+    eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
 
-  const pedido = {
-    model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
-    messages: [
-      {
-        role: 'user' as const,
-        content: buildExplainErrorPrompt({
-          ctx: eduCtx,
-          question,
-          selectedText,
-          correctText,
-          topic,
-          subject,
-          pedagogyContext,
-        }),
-      },
-    ],
-    maxOutputTokens: 4000,
-    temperature: 0.5,
+    pedido = {
+      model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
+      messages: [
+        {
+          role: 'user' as const,
+          content: buildExplainErrorPrompt({
+            ctx: eduCtx,
+            question,
+            selectedText,
+            correctText,
+            topic,
+            subject,
+            pedagogyContext,
+          }),
+        },
+      ],
+      maxOutputTokens: 4000,
+      temperature: 0.5,
+    }
+  } catch (error) {
+    await guard.fail()
+    throw error
   }
 
   // AM2: con `Accept: text/plain` (o `?stream=1`) la devolución sale a medida que se escribe.
@@ -76,18 +102,31 @@ export async function POST(req: Request) {
       ...pedido,
       // El uso se anota al terminar el stream; si falla, la fila queda como fallida.
       onFinish: async ({ usage }) => {
-        await guard.finish(usage)
+        // LS259: si el cierre lanza, la fila igual se marca (fail no pisa un cierre ya hecho). El error se
+        // traga A PROPÓSITO: el stream ya se le mandó al cliente y que el SDK reciba un error acá no ayuda a nadie.
+        try {
+          await guard.finish(usage)
+        } catch {
+          await cerrarComoFallida(guard)
+        }
       },
-      onError: async () => {
-        await guard.fail()
+      onError: async ({ error }) => {
+        // LS414: si el error trae lo que gastó el modelo, queda anotado.
+        await guard.fail(usoDelError(error))
       },
       // Si el alumno corta (cierra el modal, cambia de pregunta), la fila no queda en «pending»:
       // se cierra con lo que alcanzó a usar el modelo, o como fallida si no hay nada.
       abortSignal: req.signal,
       onAbort: async ({ steps }) => {
         const usado = sumUsage(...(steps ?? []).map((s) => s.usage as AiSdkUsage | undefined))
-        if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
-        else await guard.fail()
+        // LS259: igual que en onFinish, el error de cierre se traga A PROPÓSITO después de marcar la fila:
+        // el alumno ya cortó y no hay a quién avisarle.
+        try {
+          if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
+          else await guard.fail()
+        } catch {
+          await cerrarComoFallida(guard)
+        }
       },
     })
 
@@ -141,14 +180,20 @@ export async function POST(req: Request) {
   // `.catch` en vez de try/catch: sólo hace falta marcar la fila como fallida
   // y dejar que el error siga su curso.
   const generation = await generateText(pedido).catch(async (error) => {
-    await guard.fail()
+    await guard.fail(usoDelError(error))
     throw error
   })
 
   // El prompt ya pide que no haya emojis fuera de Primario; esto lo garantiza
   // aunque el modelo no obedezca.
   const text = eduCtx.permiteEmojis ? generation.text : quitarEmojis(generation.text)
-  await guard.finish(generation.usage)
+  try {
+    await guard.finish(generation.usage)
+  } catch (error) {
+    // LS259: la respuesta de hoy no cambia (el error sigue su curso), pero la fila no queda «pending».
+    await cerrarComoFallida(guard)
+    throw error
+  }
 
   // Extraer sección 1 y sección 4 para guardar apunte / diagnóstico
   const { misconceptionType, tipText } = datosDeLaDevolucion(text)

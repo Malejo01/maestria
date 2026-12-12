@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Lightbulb, X } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Aparecer } from '@/components/sistema/aparecer'
-import { contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
+import { abiertaVigente, contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +76,7 @@ export function useEnVivo(grupoId: number, tareaId: number, cadaMs: number = CAD
       document.removeEventListener('visibilitychange', alVolver)
       if (timer) clearTimeout(timer)
     }
-  }, [grupoId, tareaId])
+  }, [grupoId, tareaId, cadaMs])
 
   return { datos, falla }
 }
@@ -102,7 +104,7 @@ function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa:
       aria-pressed={activa}
       aria-label={etiquetaDeCasilla(casilla)}
       className={cn(
-        'relative flex size-11 shrink-0 items-center justify-center rounded-md border text-sm font-semibold tabular-nums',
+        'relative flex size-11 shrink-0 items-center justify-center rounded-md border cuerpo-s font-semibold tabular-nums',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
         estado === 'sin_responder' && 'border-dashed border-borde-fuerte text-texto-suave',
         estado === 'abierta' && 'border-2 border-accion bg-accion-tenue text-accion',
@@ -136,7 +138,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
       <div className="flex flex-col gap-1 rounded-md border border-borde bg-superficie-suave p-3" data-detalle-en-vivo>
         <div className="flex items-start justify-between gap-2">
           <p className="nota font-semibold text-texto">{T.detalle.titulo(casilla.numero, total)}</p>
-          <button type="button" onClick={onCerrar} className="nota rounded-sm text-texto-suave underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
+          <button type="button" onClick={onCerrar} className="nota rounded-sm text-texto underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
             {T.detalle.cerrar}
           </button>
         </div>
@@ -145,7 +147,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
           <>
             <p className="cuerpo-s break-words text-texto">
               <span className="font-semibold">{T.detalle.respondio}:</span> {casilla.respuesta ?? '—'}
-              {veredicto && <span className="nota ml-2 font-semibold text-texto-suave">· {veredicto}</span>}
+              {veredicto && <span className="nota ml-2 font-semibold text-texto">· {veredicto}</span>}
             </p>
             {/* Sólo el docente ve esta lectura: la correcta no llega al alumno. */}
             {casilla.correcta && (
@@ -155,7 +157,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
             )}
           </>
         ) : (
-          <p className="cuerpo-s text-texto-suave">{T.detalle.sinResponder}</p>
+          <p className="cuerpo-s text-texto">{T.detalle.sinResponder}</p>
         )}
       </div>
     </Aparecer>
@@ -173,8 +175,8 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
   const resumen = total > 10 ? resumenDeCasillas(fila.casillas) : null
   if (visible === 'dejo_de_responder') linea = T.dejoDeResponder(minutosSinLatido(fila.ultimaActividad, ahora) ?? 0)
   else if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
-  else if (fila.abierta) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
-  else linea = datos.conProgreso ? T.sinAbierta : T.sinLatido
+  else if (fila.abierta && abiertaVigente(fila, ahora)) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
+  else linea = fila.abierta ? '' : datos.conProgreso ? T.sinAbierta : T.sinLatido
 
   return (
     <li className="flex flex-col gap-2 rounded-md border border-borde p-3">
@@ -204,7 +206,7 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
  * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
  * y qué pregunta tiene abierta y hace cuánto. Sólo la ve el docente del grupo.
  */
-export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number }) {
+export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: number; tareaId: number; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
   const { datos, falla } = useEnVivo(grupoId, tareaId)
   const [ahora, setAhora] = useState(() => Date.now())
   const tic = useCallback(() => setAhora(Date.now()), [])
@@ -215,11 +217,27 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
   }, [tic])
   // Cuando llegan datos nuevos, los «hace cuánto» se calculan contra el reloj de ahora.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reloj: al llegar datos nuevos se recalcula «hace cuánto» contra la hora de ahora
     if (datos) tic()
   }, [datos, tic])
 
   const empezaron = useMemo(() => (datos?.alumnos ?? []).filter((a) => a.estado !== 'sin_empezar'), [datos])
   const rindiendo = contarRindiendo(empezaron, ahora)
+  // LS481 · Quién empezó o terminó, dicho una vez cuando el refresco lo trae. Con los mismos datos el texto no se toca; el primer
+  // pedido no anuncia nada (la pantalla recién se abrió y el resumen de arriba ya dice cómo está).
+  const quienes = datos ? { empezaron: empezaron.map((a) => ({ id: a.userId, nombre: a.nombre })), terminaron: empezaron.filter((a) => a.estado === 'termino').map((a) => a.userId) } : null
+  const anuncio = useAnuncioDeCambio(quienes, {
+    igual: (a, b) => a.empezaron.length === b.empezaron.length && a.terminaron.length === b.terminaron.length && a.terminaron.every((id, i) => id === b.terminaron[i]),
+    cambio: (antes, ahoraSon) => {
+      // LS487 · Un nombre vacío no da « terminó.»: se dice «Un alumno».
+      const dicho = (nombre: string | undefined) => (nombre?.trim() ? nombre : T.anuncio.sinNombre)
+      const nuevosTerminaron = ahoraSon.terminaron.filter((id) => !antes.terminaron.includes(id)).map((id) => dicho(ahoraSon.empezaron.find((a) => a.id === id)?.nombre))
+      const nuevos = ahoraSon.empezaron.filter((a) => !antes.empezaron.some((p) => p.id === a.id)).map((a) => dicho(a.nombre))
+      // Si en el mismo refresco uno termina y otro empieza, se dicen las dos cosas en un solo texto.
+      const partes = [...(nuevosTerminaron.length > 0 ? [T.anuncio.termino(nuevosTerminaron)] : []), ...(nuevos.length > 0 ? [T.anuncio.empezo(nuevos)] : [])]
+      return partes.length > 0 ? partes.join(' ') : null
+    },
+  })
 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
@@ -227,17 +245,16 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
         <h3 className="cuerpo-s font-bold text-texto">{T.titulo}</h3>
         <p className="nota text-texto-suave">{T.bajada}</p>
       </div>
-      {!datos ? (
-        <p className="nota text-texto-suave" role="status">
-          {falla ? T.noActualiza : T.cargando}
-        </p>
-      ) : (
+      {/* LS124a · Un solo nodo vivo, siempre el mismo: «Cargando…» y después «N rindiendo ahora» son texto que CAMBIA en una región que ya estaba (antes el resumen
+          nacía con su aviso en otro nodo y no se anunciaba la primera vez). Cambia sólo el estilo; lo que se ve es igual. */}
+      <p role="status" className={datos ? 'nota font-semibold text-texto' : 'nota text-texto-suave'}>
+        {!datos ? (falla ? T.noActualiza : buscandoAlumno ? T.buscandoAlumno : T.cargando) : rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
+      </p>
+      <Anuncio texto={anuncio} data-en-vivo-anuncio="" />
+      {!datos ? null : (
         <>
-          <p className="nota font-semibold text-texto" aria-live="polite">
-            {rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
-          </p>
           {empezaron.length > 0 && (
-            <ul className="flex flex-col gap-2">
+            <ul role="list" className="flex flex-col gap-2">
               {empezaron.map((fila, i) => (
                 <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} primera={i === 0} />
               ))}

@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
+import { esIdDeTexto } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { volverASumarAlumno } from '@/lib/alumnos-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,9 +17,10 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { userId } = await params
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no estaba entre los quitados' }, { status: 404 })
 
   try {
     const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
@@ -29,7 +32,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/volver', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo volver a sumar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos volver a sumar. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

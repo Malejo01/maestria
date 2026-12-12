@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu
 import { pasosDeLaDemo } from '@/lib/demo-pasos'
 import { almacenDeSesion, avanzarRecorrido, cerrarRecorrido, iniciarRecorrido, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -38,6 +39,7 @@ function red(opciones: { disponible?: boolean; falla?: boolean } = {}) {
 }
 
 beforeEach(() => {
+  olvidarLecturas()
   ejemplos = []
   llamadas = []
   window.localStorage.clear()
@@ -49,6 +51,59 @@ afterEach(async () => {
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
+})
+
+describe('DemoGuiada · LS103 · «Armando el ejemplo…» legible', () => {
+  /** El POST del ejemplo queda en vuelo: la oferta se queda en el estado «creando». */
+  function enVuelo() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === '/api/teacher/ejemplo' && init?.method === 'POST') return new Promise<Response>(() => {})
+        return new Response(JSON.stringify({ disponible: true, ejemplos: [] }))
+      }),
+    )
+  }
+
+  it('mientras arma, el texto largo parte la línea y no se sale de la tarjeta (390 px)', async () => {
+    enVuelo()
+    render(<DemoGuiada />)
+    fireEvent.click(await screen.findByRole('button', { name: T.oferta.ver }))
+    const boton = await screen.findByRole('button', { name: T.oferta.armando })
+    // LS103b: el primitivo trae shrink-0 y whitespace-nowrap; sin max-w-full el botón mide su texto entero y se sale de la tarjeta.
+    for (const clase of ['whitespace-normal', 'h-auto', 'text-left', 'max-w-full', 'min-w-0', 'shrink']) expect(boton.className).toContain(clase)
+  })
+
+  it('deshabilitado no se baja la opacidad (queda blanco sobre azul pálido): usa el estilo tenue del sistema, con borde', async () => {
+    enVuelo()
+    render(<DemoGuiada />)
+    fireEvent.click(await screen.findByRole('button', { name: T.oferta.ver }))
+    const boton = (await screen.findByRole('button', { name: T.oferta.armando })) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(boton.getAttribute('aria-busy')).toBe('true')
+    for (const clase of ['bg-accion-tenue', 'text-texto', 'border-accion-tenue-borde', 'disabled:bg-accion-tenue', 'disabled:text-texto']) expect(boton.className).toContain(clase)
+    expect(boton.className).not.toContain('text-texto-sobre-accion')
+    // El indicador de carga sigue estando.
+    expect(boton.querySelector('svg')).toBeTruthy()
+  })
+
+  it('«Ahora no» deshabilitado también se lee (sin bajar la opacidad)', async () => {
+    enVuelo()
+    render(<DemoGuiada />)
+    fireEvent.click(await screen.findByRole('button', { name: T.oferta.ver }))
+    const ahoraNo = (await screen.findByRole('button', { name: T.oferta.ahoraNo })) as HTMLButtonElement
+    expect(ahoraNo.disabled).toBe(true)
+    expect(ahoraNo.className).toContain('disabled:text-texto-suave')
+    expect(ahoraNo.className).toContain('text-texto-suave')
+  })
+
+  it('antes de apretar, «Ver la demo» sigue siendo el botón principal de siempre', async () => {
+    enVuelo()
+    render(<DemoGuiada />)
+    const boton = await screen.findByRole('button', { name: T.oferta.ver })
+    expect(boton.className).toContain('bg-accion')
+    expect(boton.className).not.toContain('bg-accion-tenue')
+  })
 })
 
 describe('DemoGuiada (AN2)', () => {
@@ -80,6 +135,7 @@ describe('DemoGuiada (AN2)', () => {
     expect(screen.queryByText(T.oferta.titulo)).toBeNull()
     expect(window.localStorage.getItem(CLAVE_OFERTA)).toBe('no')
     unmount()
+    olvidarLecturas() // pasó más que la vigencia de lo guardado
     render(<DemoGuiada />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(1))
     expect(screen.queryByText(T.oferta.titulo)).toBeNull()

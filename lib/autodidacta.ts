@@ -6,6 +6,19 @@
  * (los temas flojos repartidos en los días que quedan, con una práctica diaria
  * de 10 preguntas) y simulacros cronometrados.
  */
+import { AUTODIDACTA } from '@/lib/textos'
+import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
+import { diaDeSemanaCortoDeDiaAR, diaIsoAR } from '@/lib/fecha-ar'
+
+/**
+ * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
+ * «Superior» (adultos), pero si la fila trae otro nivel válido manda ése; con
+ * un valor raro o vacío, «Superior».
+ */
+export function nivelDeLaMateria(nivel: unknown): 'Primario' | 'Secundario' | 'Superior' {
+  return nivel === 'Primario' || nivel === 'Secundario' || nivel === 'Superior' ? nivel : 'Superior'
+}
 
 export type TipoDeResultado = 'diagnostico' | 'practica' | 'simulacro'
 
@@ -23,13 +36,7 @@ export const PREGUNTAS_POR_DIA = 10
 /** El diagnóstico: una pregunta por tema, entre 5 y 20. */
 export const PREGUNTAS_DIAGNOSTICO = { min: 5, max: 20 }
 
-const normal = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+const normal = sinTildesYEspacios
 
 /**
  * El estado de cada tema del programa, sumando todo lo que hizo (diagnóstico,
@@ -69,7 +76,7 @@ const MS_POR_DIA = 24 * 60 * 60 * 1000
 
 /** "YYYY-MM-DD" de una fecha en Argentina. */
 export function diaArgentino(fecha: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha)
+  return diaIsoAR(fecha)
 }
 
 /** Días que faltan desde hoy (en Argentina) hasta el examen. 0 = es hoy; negativo = ya pasó. */
@@ -82,15 +89,50 @@ export function diasHastaElExamen(hoy: Date, fechaExamen: string): number {
 export interface DiaDelPlan {
   fecha: string
   temas: string[]
-  /** Los dos últimos días antes del examen: simulacro. */
+  /** Los dos últimos días antes del examen: simulacro. En la semana del final, todos los días. */
   simulacro: boolean
+  /** BK3 · Simulacro corto (`SIMULACRO_CORTO`): el de la semana del final. */
+  corto?: boolean
+}
+
+/** BK3 · La semana del final: desde 7 días antes del examen (inclusive) hasta el día del examen. */
+export const DIAS_DE_LA_SEMANA_DEL_FINAL = 7
+
+/**
+ * BK3 · El simulacro corto que se propone en la semana del final: 15 preguntas en 20 minutos. Entra
+ * entre el de 10 (15 min) y el de 20 (30 min) de `SIMULACROS`, y se puede hacer todos los días sin
+ * agotarse. «Simulacro de 20 minutos» es como se lo nombra en la pantalla.
+ */
+export const SIMULACRO_CORTO = { preguntas: 15, minutos: 20 } as const
+
+/** BK3 · Los temas flojos que se miran cada día de la semana del final (más no entra en un día corto). */
+export const TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL = 3
+
+/** BK3 · ¿Estamos en la semana del final? De 0 (el día del examen) a 7 días. Negativo = ya pasó. */
+export function enLaSemanaDelFinal(dias: number | null): boolean {
+  return dias !== null && dias >= 0 && dias <= DIAS_DE_LA_SEMANA_DEL_FINAL
+}
+
+/** BK3 · El examen ya pasó: toca preguntar «¿Cómo te fue?». El mismo día del examen todavía no. */
+export function examenYaPaso(dias: number | null): boolean {
+  return dias !== null && dias < 0
+}
+
+/**
+ * BK3 · Qué avisar arriba de la materia: «faltan N días» (1 a 7), «hoy es el examen» (0) o nada.
+ * `dias` sale de `diasHastaElExamen(hoy, fecha)`: la fecha simulada se prueba pasando otro `hoy`.
+ */
+export function avisoDeLaSemanaDelFinal(dias: number | null): { tipo: 'faltan'; dias: number } | { tipo: 'hoy-es-el-examen' } | null {
+  if (!enLaSemanaDelFinal(dias) || dias === null) return null
+  return dias === 0 ? { tipo: 'hoy-es-el-examen' } : { tipo: 'faltan', dias }
 }
 
 /**
  * El plan hasta el examen: los temas a reforzar primero (después los sin
  * datos), repartidos parejo en los días que quedan antes del examen. Los dos
  * últimos días, simulacro (con los temas flojos que queden). Si todo está
- * sabido, se repasa todo. Sin días, el plan está vacío.
+ * sabido, se repasa todo. Sin días, el plan está vacío. BK3: con 7 días o
+ * menos, todos los días son un simulacro corto con los temas flojos.
  */
 export function planHastaElExamen(params: {
   temas: readonly { tema: string; estado: EstadoDelTema }[]
@@ -104,6 +146,20 @@ export function planHastaElExamen(params: {
   const sinDatos = params.temas.filter((t) => t.estado === 'sin_datos').map((t) => t.tema)
   const aRepasar = [...flojos, ...sinDatos]
   const lista = aRepasar.length > 0 ? aRepasar : params.temas.map((t) => t.tema)
+
+  // BK3 · La semana del final (7 días o menos): cada día un simulacro corto, con los temas flojos del día.
+  // Lo flojo rota de a `TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL` para que todo vuelva antes de la fecha.
+  if (dias <= DIAS_DE_LA_SEMANA_DEL_FINAL) {
+    const base = flojos.length > 0 ? flojos : lista
+    const porDiaFinal = TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL
+    const inicioFinal = Date.parse(`${diaArgentino(params.hoy)}T00:00:00Z`)
+    return Array.from({ length: dias }, (_, i) => {
+      const fecha = new Date(inicioFinal + i * MS_POR_DIA).toISOString().slice(0, 10)
+      const desde = (i * porDiaFinal) % Math.max(1, base.length)
+      const rotados = [...base.slice(desde), ...base.slice(0, desde)]
+      return { fecha, temas: rotados.slice(0, porDiaFinal), simulacro: true, corto: true }
+    })
+  }
 
   const diasDeSimulacro = dias >= 4 ? 2 : dias >= 2 ? 1 : 0
   const diasDeEstudio = Math.max(1, dias - diasDeSimulacro)
@@ -177,6 +233,16 @@ export function fechaDeExamenValida(fecha: unknown, hoy: Date): fecha is string 
   return fecha >= hoyAr && ms - Date.parse(`${hoyAr}T00:00:00Z`) <= 730 * MS_POR_DIA
 }
 
+/**
+ * Los límites del campo de fecha del examen (`min` y `max` del `<input type="date">`): los mismos que acepta
+ * `fechaDeExamenValida`, en el mismo día de Argentina. LS270b.
+ */
+export function limitesDeLaFechaDeExamen(hoy: Date = new Date()): { min: string; max: string } {
+  const min = diaArgentino(hoy)
+  const max = new Date(Date.parse(`${min}T00:00:00Z`) + 730 * MS_POR_DIA).toISOString().slice(0, 10)
+  return { min, max }
+}
+
 /** El pase vale hasta ese día inclusive (en Argentina). */
 export function paseVigente(paseHasta: string | null | undefined, hoy: Date): boolean {
   return Boolean(paseHasta) && diaArgentino(hoy) <= String(paseHasta).slice(0, 10)
@@ -200,4 +266,120 @@ export function accesoALaMateria(params: { paseHasta: string | null | undefined;
 export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
   const q = acceso.quedan[tipo]
   return q === null || q > 0
+}
+
+/** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
+export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
+
+const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
+
+/**
+ * Los temas a pedir para una práctica a medida. La prioridad es global y por niveles: primero
+ * todos los flojos (`reforzar`), después los `sin_datos` y al final los sabidos,
+ * hasta completar la cantidad. Dentro de cada nivel, el reparto es parejo entre
+ * las unidades elegidas (de a un tema por unidad y vuelta). La salida va por
+ * nivel y, dentro de cada uno, en el orden del programa. Con más temas que preguntas, elige; con menos, devuelve todos una
+ * sola vez: la generación reparte las preguntas entre los temas que recibe
+ * (`repartirTemas`), así que el reparto parejo lo hace ella.
+ */
+export function temasParaPracticar<T extends { id: string; name: string }>(params: {
+  unidades: readonly { topics: readonly T[] }[]
+  estados: readonly { tema: string; estado: EstadoDelTema }[]
+  cantidad: number
+}): T[] {
+  const cantidad = Math.max(0, Math.floor(params.cantidad))
+  const estadoDe = new Map(params.estados.map((e) => [normal(e.tema), e.estado]))
+  const orden = new Map<string, number>()
+  params.unidades.forEach((u) => u.topics.forEach((t) => orden.has(t.id) || orden.set(t.id, orden.size)))
+  const nivelDe = (t: T) => PRIORIDAD_DEL_ESTADO[estadoDe.get(normal(t.name)) ?? 'sin_datos']
+
+  const elegidos = new Map<string, T>()
+  for (const nivel of [0, 1, 2]) {
+    const colas = params.unidades.map((u) => u.topics.filter((t) => nivelDe(t) === nivel))
+    const sig = colas.map(() => 0)
+    let hubo = true
+    while (elegidos.size < cantidad && hubo) {
+      hubo = false
+      colas.forEach((cola, i) => {
+        if (elegidos.size >= cantidad) return
+        // Salta lo ya elegido (un mismo tema en dos unidades no se pide dos veces).
+        while (sig[i] < cola.length && elegidos.has(cola[sig[i]].id)) sig[i]++
+        if (sig[i] < cola.length) {
+          elegidos.set(cola[sig[i]].id, cola[sig[i]])
+          sig[i]++
+          hubo = true
+        }
+      })
+    }
+  }
+  // Sale por nivel (flojos, sin datos, sabidos) y, dentro de cada uno, en el orden del programa.
+  return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
+}
+
+/** BI7d · Los temas que evalúa el diagnóstico: los primeros 20 del programa (el resto se practica desde su unidad). */
+export const TEMAS_DEL_DIAGNOSTICO = 20
+
+/** BI7d · Cuántos días próximos muestra el plan antes de «Ver el plan completo». */
+export const DIAS_VISIBLES_DEL_PLAN = 7
+
+/**
+ * BI7d · Qué filas del plan (sin la de hoy, que va aparte) se ven plegadas: los
+ * próximos `dias` días y, además, todas las de simulacro (el cierre del plan).
+ * Con `completo`, todas. `ocultas` es cuántas quedan sin mostrar.
+ */
+export function filasDelPlan<T extends { simulacro: boolean }>(resto: readonly T[], opciones: { completo?: boolean; dias?: number } = {}): { visibles: T[]; ocultas: number } {
+  if (opciones.completo) return { visibles: [...resto], ocultas: 0 }
+  const dias = opciones.dias ?? DIAS_VISIBLES_DEL_PLAN
+  const visibles = resto.filter((d, i) => i < dias || d.simulacro)
+  return { visibles, ocultas: resto.length - visibles.length }
+}
+
+const EMPIEZA_CON_UNIDAD = /^\s*unidad\s+(\d+|[ivxlc]+)\b/i
+
+/** BI7d · «Unidad 2 · Geometría»; si el nombre ya empieza con «Unidad N», no se repite el rótulo. */
+export function rotuloDeUnidad(n: number, nombre: string): string {
+  return EMPIEZA_CON_UNIDAD.test(nombre) ? nombre.trim() : AUTODIDACTA.practicar.unidad(n, nombre)
+}
+
+/**
+ * BI7e: el nombre que se propone para la materia. Si la lectura del programa
+ * trajo un título o nombre de materia, ese; si no, el nombre del archivo sin
+ * extensión, con guiones y guiones bajos como espacios y la primera en mayúscula.
+ */
+export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string | null): string {
+  const titulo = (tituloLeido ?? '').replace(/\s+/g, ' ').trim()
+  if (titulo) return titulo.slice(0, 120)
+  const base = archivo
+    .replace(/\.(?:pdf|docx?|odt|txt)$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return base ? (base.charAt(0).toLocaleUpperCase('es') + base.slice(1)).slice(0, 120) : ''
+}
+
+/** LS22 · La fecha de una fila del plan en corto y sin cortes: «jue 10/12». */
+export function fechaDeFilaDelPlan(fecha: string): string {
+  const [, mes, d] = fecha.split('-')
+  return `${diaDeSemanaCortoDeDiaAR(fecha)} ${Number(d)}/${Number(mes)}`
+}
+
+/**
+ * LS22 · Dónde va el renglón «Más cerca del examen» en el plan plegado: el
+ * índice de la primera fila de la tanda de simulacros del final, o -1 si no
+ * va (plan completo, nada oculto, o sin simulacros al final).
+ */
+export function indiceDelSeparadorDelPlan(visibles: readonly { simulacro: boolean }[], ocultas: number): number {
+  if (ocultas <= 0) return -1
+  let i = visibles.length
+  while (i > 0 && visibles[i - 1].simulacro) i--
+  return i < visibles.length && i > 0 ? i : -1
+}
+
+/** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number }): { tipo: 'tope' | 'otro'; texto: string } {
+  if (r.status === 429 && r.rateLimited) {
+    const seg = r.retryAfterSeconds
+    return { tipo: 'tope', texto: typeof seg === 'number' && seg > 0 ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(seg)) : AUTODIDACTA.topeDeIA.sinEspera }
+  }
+  return { tipo: 'otro', texto: r.mensaje }
 }

@@ -1,4 +1,5 @@
 import { registrarOrigen } from '@/lib/origen-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
@@ -9,6 +10,7 @@ import {
   GUEST_CAP_REACHED_MESSAGE,
   classroomDailyNewGuestLimit,
   countNewGuestsInClassroom,
+  crearInvitadoEnGrupo,
 } from '@/lib/classroom-guest-cap'
 import {
   GUEST_COOKIE_NAME,
@@ -17,8 +19,10 @@ import {
   signGuestToken,
 } from '@/lib/guest-session'
 import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR } from '@/lib/planes'
+import { nombreDePersonaLimpio } from '@/lib/texto-de-campo'
 import {
   invitacionPorNombre,
   usarInvitacion,
@@ -39,7 +43,7 @@ export async function GET(req: Request) {
   const resultado = await vistaDelGrupo(searchParams.get('code') ?? '')
   if (!resultado.ok) {
     return NextResponse.json(
-      { error: resultado.error, ...(resultado.details ? { details: resultado.details } : {}) },
+      { error: resultado.error },
       { status: resultado.status },
     )
   }
@@ -59,10 +63,15 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json()
+    // LS272: lo llama cualquiera, sin sesión: un cuerpo ilegible es un pedido mal hecho, no una falla nuestra.
+    const body = await req.json().catch(() => null)
+    if (body === null || typeof body !== 'object') {
+      return NextResponse.json({ error: 'No pudimos leer el pedido.' }, { status: 400 })
+    }
     const code = normalizeJoinCode(body?.code ?? '')
-    const requestedName = String(body?.displayName ?? '').trim().slice(0, 80)
-    const invitacionPedida = Number.isInteger(body?.invitacionId) && body.invitacionId > 0 ? Number(body.invitacionId) : null
+    // LS404: el nombre se guarda sin caracteres de control (y lo que no es texto cuenta como vacío), con el mismo tope de 80 de la pantalla.
+    const requestedName = nombreDePersonaLimpio(body?.displayName, 80)
+    const invitacionPedida = esIdDeLaBase(body?.invitacionId) ? Number(body.invitacionId) : null
 
     if (!isValidJoinCode(code)) {
       return NextResponse.json({ error: 'El código tiene 6 caracteres.' }, { status: 400 })
@@ -141,6 +150,8 @@ export async function POST(req: Request) {
       }
 
       if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, viewer.id)
+      // BJ3: ya tiene grupo: la barra del alumno vuelve a «Mis tareas».
+      if (!viewer.isGuest) await escribirContextoDelAlumno(viewer.id)
 
       return NextResponse.json({
         classroomId: classroom.id,
@@ -154,7 +165,7 @@ export async function POST(req: Request) {
     const nombreDelInvitado = nombreDeInvitacion || requestedName
     if (!nombreDelInvitado) {
       return NextResponse.json(
-        { error: 'Escribí tu nombre y apellido para entrar al aula.', needsName: true },
+        { error: 'Escribí tu nombre y apellido para entrar al grupo.', needsName: true },
         { status: 400 }
       )
     }
@@ -184,17 +195,15 @@ export async function POST(req: Request) {
 
     const guestId = newGuestId()
 
-    await sql`
-      INSERT INTO users (id, email, name, role, is_onboarded, is_guest, created_at, updated_at)
-      VALUES (${guestId}, NULL, ${nombreDelInvitado}, 'ALUMNO', true, true, NOW(), NOW())
-    `
+    // LS327b: el conteo y el alta van juntos, bajo un candado por grupo: dos entradas a la vez no pasan de `limit`.
+    const creado = await crearInvitadoEnGrupo({ classroomId: Number(classroom.id), guestId, nombre: nombreDelInvitado, limite: limit })
+    if (!creado) {
+      // El conteo real no se conoce (lo contó el alta atómica): se avisa que fue por carrera, sin inventar uno.
+      captureGuestJoinCapReached({ classroomId: classroom.id, limit, porCarrera: true })
+      return NextResponse.json({ error: GUEST_CAP_REACHED_MESSAGE, guestCapReached: true }, { status: 429 })
+    }
     // V1: el canal del link de su primera visita, si vino de uno.
     await registrarOrigen(guestId)
-
-    await sql`
-      INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
-      VALUES (${classroom.id}, ${guestId}, ${nombreDelInvitado}, false, 'active', NOW(), NOW())
-    `
     marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) }) // AW1
 
     if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, guestId)
@@ -211,10 +220,8 @@ export async function POST(req: Request) {
     return response
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
-    return NextResponse.json(
-      { error: 'No se pudo entrar al aula', details: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
-    )
+    // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
+    return NextResponse.json({ error: 'No pudimos entrar al grupo. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

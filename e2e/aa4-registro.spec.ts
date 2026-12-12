@@ -165,7 +165,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
     const nombreTarde = wizard.getByRole('textbox', { name: 'Nombre de la materia' })
     if ((await nombreTarde.isVisible().catch(() => false)) && !(await nombreTarde.inputValue())) await nombreTarde.fill(`AA4 · Materia ${sello}`)
     await clic(wizard.getByRole('button', { name: 'Continuar' }))
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(500) // sin señal única: cada paso del asistente cambia de pantalla; el cierre se espera abajo con `toBeHidden`
   }
   await expect(wizard).toBeHidden({ timeout: 60_000 })
   await page.goto('/teacher')
@@ -194,7 +194,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   // ── 7 · El mensaje para WhatsApp e invitar a 2 alumnos ──────────────────
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await clic(mandar.getByRole('button', { name: 'Mandar la tarea' }))
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
   const codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)
@@ -248,12 +248,12 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
     const dialogo = page.getByRole('dialog')
     await dialogo.getByRole('textbox').first().fill(`AA4 Particular ${i} ${sello}`)
     await clic(dialogo.getByRole('button', { name: /Agregar|Sumar/ }).last())
-    await page.waitForTimeout(2500)
+    await page.waitForTimeout(2500) // sin señal única: puede aparecer el muro o cerrarse el diálogo; después se mira cuál
     muro = await page.locator('[data-muro]').isVisible().catch(() => false)
     agregados.push(muro ? `${i}: muro` : `${i}: entró`)
     if (!muro) await page.keyboard.press('Escape')
   }
-  await page.waitForTimeout(1500)
+  if (muro) await expect(page.locator('[data-evidencia]')).toBeVisible({ timeout: 10_000 })
   const evidencia = muro ? await page.locator('[data-evidencia]').innerText() : ''
   await cerrarPaso(
     page,

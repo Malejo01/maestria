@@ -3,6 +3,9 @@ import { getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { leerAutodidacta } from '@/lib/autodidacta-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.practicar }
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +26,8 @@ export default async function PracticarPage() {
       inicial = {
         classrooms: (aulas.classrooms ?? []) as unknown as PracticarInicial['classrooms'],
         autodidactaDisponible: autodidacta.disponible,
+        // BK7: sin ningún grupo y con materias para el examen, «Volver» lleva a «Mis materias».
+        sinGrupoConMaterias: (aulas.classrooms ?? []).length === 0 && autodidacta.materias.length > 0,
       }
     }
   } catch (error) {

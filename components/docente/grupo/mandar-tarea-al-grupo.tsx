@@ -7,11 +7,14 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { tamanoDeTarea } from '@/lib/diagnostico'
-import { exportarParaMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
+import { useToast } from '@/hooks/use-toast'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { AVISOS_DE_EXITO, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 const T = PAGINA_DEL_GRUPO.elegirTarea
@@ -39,11 +42,32 @@ export function MandarTareaAlGrupo({
   const etiquetas = etiquetasDeTareas((tareas ?? []).map((t) => ({ titulo: t.title, creada: t.createdAt, preguntas: t.questionCount })))
   const [error, setError] = useState<string | null>(null)
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const { toast } = useToast()
+
+  // LS385: la lista viene sin las preguntas (`?resumen=1`); la tarea completa se pide recién al exportar.
+  async function exportar(formato: FormatoMoodle) {
+    if (!elegida || exportando) return
+    setExportando(true)
+    try {
+      const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${elegida.id}`)
+      if ('error' in respuesta || !respuesta.data.quiz) {
+        toast({ title: T.noSePudoExportar, description: T.noSeLeyoLaTarea })
+        return
+      }
+      const archivo = await exportarParaMoodleAlPedirlo(tareaDesdeFila(respuesta.data.quiz), formato)
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(archivo) })
+    } catch (error) {
+      toast({ title: T.noSePudoExportar, description: textoDelError(error, T.noSeLeyoLaTarea) })
+    } finally {
+      setExportando(false)
+    }
+  }
 
   useEffect(() => {
     if (!abierto) return
     let vigente = true
-    void pedirJson<{ quizzes: Record<string, unknown>[] }>(`/api/teacher/quizzes?programId=${materiaId}`).then((respuesta) => {
+    void pedirJson<{ quizzes: Record<string, unknown>[] }>(`/api/teacher/quizzes?programId=${materiaId}&resumen=1`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
         setError(respuesta.error)
@@ -62,8 +86,8 @@ export function MandarTareaAlGrupo({
     <>
       <Dialog open={abierto} onOpenChange={onCambiar}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
           {tareas === null ? (
             <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
@@ -82,7 +106,7 @@ export function MandarTareaAlGrupo({
               </Link>
             </div>
           ) : (
-            <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-md border border-borde">
+            <ul role="list" className="flex max-h-[50vh] flex-col overflow-y-auto rounded-md border border-borde">
               {tareas.map((tarea, i) => (
                 <li key={tarea.id} className="border-b border-borde last:border-b-0">
                   <button
@@ -116,7 +140,8 @@ export function MandarTareaAlGrupo({
         }}
         quiz={elegida}
         grupoInicial={grupoId}
-        onExportMoodle={(formato) => elegida && exportarParaMoodle(elegida, formato)}
+        onExportMoodle={(formato) => void exportar(formato)}
+        isExporting={exportando}
       />
     </>
   )

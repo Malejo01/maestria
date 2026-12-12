@@ -22,6 +22,8 @@ vi.mock('@/lib/db', () => ({ sql: vi.fn() }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({
   getViewer: vi.fn().mockResolvedValue({ id: 'user-1', displayName: 'Alumna', isGuest: false }),
+  // LS283: guest/claim pide la sesión real con getSession (antes, auth() directo).
+  getSession: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }),
 }))
 vi.mock('@/lib/diagnostic-report-server', () => ({ loadStudentDiagnostic: vi.fn() }))
 vi.mock('@/auth', () => ({ auth: vi.fn().mockResolvedValue({ user: { id: 'user-1' } }) }))

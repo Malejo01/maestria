@@ -98,10 +98,11 @@ async function main() {
        VALUES ($1, $2, $3, $4, 'open') RETURNING id`,
       [docenteId, programa[0].id, curso.nombre, `BCS${String(indice).padStart(3, '0')}`],
     )) as { id: number }[]
+    // LS16: `selected_topics` es una lista de { id, name }, no de textos sueltos (con textos, «Mis tareas» se rompía).
     const quiz = (await sql.query(
       `INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions)
        VALUES ($1, $2, $3, $4, 'practico', 'saved', $5::jsonb, 6, '[]'::jsonb) RETURNING id`,
-      [docenteId, programa[0].id, `Tarea de ejemplo ${curso.nombre}`, curso.materia, JSON.stringify(TEMAS.map(([t]) => t))],
+      [docenteId, programa[0].id, `Tarea de ejemplo ${curso.nombre}`, curso.materia, JSON.stringify(TEMAS.map(([t]) => ({ id: t, name: t })))],
     )) as { id: number }[]
     const tarea = (await sql.query(
       `INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id) VALUES ($1, $2) RETURNING id`,

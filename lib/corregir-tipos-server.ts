@@ -1,6 +1,7 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject } from 'ai'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
 import { esIaNoDisponibleTipado } from '@/lib/ia-no-disponible-error'
 import {
@@ -82,11 +83,14 @@ export async function proponerCorrecciones(
           : { indice, problema, antes, despues: null, via: 'ia', motivo: verificada.motivo },
       )
     } catch (error) {
+      // LS414: una reescritura que falló con uso (corte por `length`) también gastó.
+      const usoDelFallo = usoDelError(error)
+      if (usoDelFallo) onUsage?.(usoDelFallo)
       if (esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)) {
         caidas++
         ultimaCaida = error
       }
-      console.warn('[corregir-tipos] la IA falló en la pregunta', indice + 1, error instanceof Error ? error.message : error)
+      console.warn('[corregir-tipos] la IA falló en la pregunta', indice + 1, errorParaLog(error))
       propuestas.push({ indice, problema, antes, despues: null, via: 'ia', motivo: 'La IA no respondió. Probá de nuevo más tarde.' })
     }
   }

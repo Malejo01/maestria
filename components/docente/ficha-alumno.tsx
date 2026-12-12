@@ -4,12 +4,14 @@ import { etiquetaPorId } from '@/lib/etiqueta-materia'
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
@@ -17,13 +19,14 @@ import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
-import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import { ErroresDelAlumno } from '@/components/docente/errores-del-alumno'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
+import { etiquetaDePreparacion } from '@/lib/preparacion'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
@@ -38,15 +41,23 @@ import {
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
+import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import type { Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import { fechaCortaAR } from '@/lib/fecha-ar'
+import { agruparIntentos } from '@/lib/agrupar-intentos'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
+
+// LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -57,25 +68,38 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * repiten y la planilla de sus prácticas. Arriba, la acción principal: mandarle una tarea guardada
  * o armarle una nueva, con su materia ya elegida.
  */
-export function FichaAlumno({ userId }: { userId: string }) {
-  const [ficha, setFicha] = useState<Ficha | null>(null)
+export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: string; inicial?: FichaInicial; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
+  // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
+  const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
-  const [ahora, setAhora] = useState<Date | null>(null)
+  // LS458: un alumno que no existe o que no es de esta docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar» ni «no es tu alumno».
+  const [noEncontrado, setNoEncontrado] = useState(false)
+  const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
+  const [origen, setOrigen] = useState('')
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
+  useEffect(() => setOrigen(window.location.origin), [])
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
-  const [pedagogica, setPedagogica] = useState<FichaLeida | null>(null)
+  const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   // AE4: qué prepara y para cuándo (migración 051). Sin ella queda el campo de texto de siempre.
-  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
+  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
+    inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
+  )
   const router = useRouter()
 
   const leer = useCallback(async () => {
     try {
       const res = await fetch(`/api/teacher/alumnos/${encodeURIComponent(userId)}`)
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || ERRORES.leerFicha)
+      if (res.status === 404) {
+        setNoEncontrado(true)
+        return
+      }
+      if (!res.ok) throw new Error(data?.error || ERRORES.leerFicha)
+      setNoEncontrado(false)
       setFicha(data.ficha)
       setPreparacion({ hayLa051: Boolean(data.hayLa051), grupos: Array.isArray(data.grupos) ? data.grupos : [] })
       setAhora(new Date())
@@ -85,7 +109,9 @@ export function FichaAlumno({ userId }: { userId: string }) {
     }
   }, [userId])
 
+  const traidaDelServidor = useRef(Boolean(inicial))
   useEffect(() => {
+    if (traidaDelServidor.current) return
     void leer()
   }, [leer])
 
@@ -95,25 +121,38 @@ export function FichaAlumno({ userId }: { userId: string }) {
   // Con `key={versionFicha}` se remontaba enseguida con la ficha vieja, y como el
   // formulario guarda su propio estado, la nueva ya no entraba: "Qué le cuesta"
   // seguía sin los temas recién marcados y un "Guardar" los pisaba.
-  const [lecturaFicha, setLecturaFicha] = useState(0)
+  const [lecturaFicha, setLecturaFicha] = useState(inicial?.pedagogica ? 1 : 0)
 
   // AE4: el editor de «Qué prepara» espera a saber si hay ficha pedagógica (su fecha vieja
   // es el respaldo) para dibujarse una sola vez y no perder lo que se tipea.
-  const [pedagogicaLeida, setPedagogicaLeida] = useState(false)
+  const [pedagogicaLeida, setPedagogicaLeida] = useState(Boolean(inicial?.pedagogica))
+  const [errorDePreparacion, setErrorDePreparacion] = useState(false)
+  const pedagogicaDelServidor = useRef(Boolean(inicial?.pedagogica))
 
   useEffect(() => {
+    if (pedagogicaDelServidor.current) {
+      pedagogicaDelServidor.current = false
+      return
+    }
     let vigente = true
+    setErrorDePreparacion(false)
     fetch(`/api/teacher/fichas?alumno=${encodeURIComponent(userId)}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        // LS392: un error del servidor ya no se toma por «no hay ficha»: el editor de la preparación esperaba a leerla (su fecha vieja es el
+        // respaldo) y, abierto sin ella, un «Guardar» pisaba lo que había. Ahora se avisa y se puede reintentar.
+        if (res.status === 404) return null
+        if (!res.ok) throw new Error(`ficha ${res.status}`)
+        return res.json()
+      })
       .then((datos: FichaLeida | null) => {
         if (vigente && datos) {
           setPedagogica(datos)
           setLecturaFicha((n) => n + 1)
         }
-      })
-      .catch(() => {})
-      .finally(() => {
         if (vigente) setPedagogicaLeida(true)
+      })
+      .catch(() => {
+        if (vigente) setErrorDePreparacion(true)
       })
     return () => {
       vigente = false
@@ -128,10 +167,13 @@ export function FichaAlumno({ userId }: { userId: string }) {
         nombre: ficha?.nombre ?? MIGAS.ficha,
         volver: parametros?.get('volver'),
         grupo: parametros?.get('grupo'),
+        modalidad,
+        inicio,
       })}
     />
   )
 
+  if (noEncontrado && !ficha) return <PaginaNoEncontrada inicio="/teacher" />
   if (error && !ficha) {
     return (
       <div className="flex flex-col gap-3">
@@ -158,6 +200,17 @@ export function FichaAlumno({ userId }: { userId: string }) {
     ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
   )
 
+  // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
+  const frasesDePreparacion = preparacion?.hayLa051
+    ? preparacion.grupos.flatMap((grupo) => {
+        const que = etiquetaDePreparacion(grupo.preparacion)
+        if (!que) return []
+        return [preparacion.grupos.length > 1 ? T.preparaEn(grupo.materia, que) : T.prepara(que)]
+      })
+    : ficha.contexto.trim()
+      ? [T.prepara(ficha.contexto.trim())]
+      : []
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -165,7 +218,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
       <header className={cn(TARJETA, 'flex flex-col gap-4 sm:flex-row sm:items-start')}>
         <span
           aria-hidden="true"
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
         >
           {(ficha.nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
@@ -182,12 +235,19 @@ export function FichaAlumno({ userId }: { userId: string }) {
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* LS158 · Qué prepara y para cuándo, a la vista junto al nombre; sin dato, nada. */}
+          {frasesDePreparacion.map((frase) => (
+            <p key={frase} className="nota mt-1 font-semibold text-texto" data-prepara-del-alumno>
+              {frase}
+            </p>
+          ))}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
             {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}
             <MandarAUnAlumno
               destino={{ userId: ficha.userId }}
               nombre={ficha.nombre}
+              inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
             />
@@ -200,13 +260,12 @@ export function FichaAlumno({ userId }: { userId: string }) {
                   nombre: ficha.nombre,
                   tarea: ficha.tareaPendiente.tarea,
                   hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: `${window.location.origin}/aula/${ficha.tareaPendiente.codigo}`,
+                  link: `${origen}/aula/${ficha.tareaPendiente.codigo}`,
                 })}
               />
             )}
             {paraContar && (
-              <BotonWhatsApp
-                compacto
+              <ContarComoLeFue
                 etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
                 mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />
@@ -224,13 +283,25 @@ export function FichaAlumno({ userId }: { userId: string }) {
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(
                   ficha.materias.find((m) => m.id === sinPrograma.materiaId)?.nombre ?? '',
                 )}
-                onClick={() => setSubiendo(sinPrograma.materiaId)}
+                onClick={() => subirPrograma.abrir(sinPrograma.materiaId)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
             </p>
           )}
           <span id="ficha-prepara" className="block" />
+          {/* LS401 · La región viva está SIEMPRE montada (vacía no ocupa lugar: `empty:sr-only`) y el aviso entra adentro: una región que nace con el texto no se anuncia (LS90c). */}
+          <div role="status" className="empty:sr-only" data-aviso-de-preparacion>
+            {errorDePreparacion && (
+              <div className="mt-3 flex max-w-md flex-wrap items-center gap-2">
+                <p className="cuerpo-s text-flojo">{ERRORES.leerPreparacion}</p>
+                <Boton variante="secundario" onClick={() => setVersionFicha((v) => v + 1)}>
+                  {ERRORES.reintentar}
+                </Boton>
+              </div>
+            )}
+          </div>
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
             preparacion.grupos.map((grupo, i) => {
@@ -267,15 +338,11 @@ export function FichaAlumno({ userId }: { userId: string }) {
       </header>
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={() => setVersionFicha((v) => v + 1)}
       />
 
-      <SeccionDiagnostico destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+      <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
 
       {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
       {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
@@ -320,53 +387,14 @@ export function FichaAlumno({ userId }: { userId: string }) {
         <h2 id="ficha-practicas" className="titulo-m text-texto">
           {T.planilla.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.planilla.detalle}</p>
+        <p className="nota mt-1 text-texto-suave">{T.planilla.detalle} {T.planilla.detalleAgrupado}</p>
         {ficha.intentos.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.planilla.vacio}</p>
         ) : (
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
-            <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-borde">
-                  {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
-                    <th key={titulo} scope="col" className="etiqueta py-2 pr-3 uppercase text-texto-suave">
-                      {titulo}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ficha.intentos.map((intento) => (
-                  <tr key={intento.id} className="border-b border-borde last:border-b-0">
-                    <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
-                      {new Date(intento.completadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}
-                    </td>
-                    <td className="py-3 pr-3 align-top text-texto">
-                      {intento.tarea ?? T.planilla.practicaLibre}
-                      {intento.pistas && (
-                        <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
-                          <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
-                          {T.pistas(intento.pistas.pidio, intento.pistas.de)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 pr-3 align-top text-texto-suave">
-                      <TemasDeIntento temas={intento.temas} />
-                    </td>
-                    <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
-                      {T.temas.aciertos(intento.correctas, intento.calificadas)}
-                      {intento.sinCalificar > 0 && (
-                        <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Desplazable>
+          <PlanillaDeIntentos intentos={ficha.intentos} />
         )}
       </section>
       </>
@@ -415,6 +443,84 @@ export function FichaAlumno({ userId }: { userId: string }) {
  * nombre corto y el resto contado. El detalle entero queda en `title` (mouse)
  * y en el texto para lector de pantalla; no se pierde, sólo no ocupa la fila.
  */
+/**
+ * BM2e · «Lo que hizo»: una fila por tarea (su último intento y cuántos hubo). «Ver todo» abre cada intento,
+ * como era antes. Sin tareas repetidas no hay nada que juntar y no se ofrece el botón.
+ */
+function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
+  const grupos = agruparIntentos(intentos)
+  const [verTodo, setVerTodo] = useState(false)
+  const hayRepetidos = grupos.length < intentos.length
+  const filas = verTodo || !hayRepetidos
+    ? intentos.map((intento) => ({ clave: String(intento.id), ultimo: intento, cantidad: 1, temas: intento.temas }))
+    : grupos
+  return (
+    <>
+      {/* `relative`: el texto para lector de pantalla de la celda de temas es
+          `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
+          escapaba del scroll y ensanchaba la página entera a 390 px. */}
+      <TablaConScroll className="relative mt-4" etiqueta={T.planilla.regionAria}>
+        <table className="cuerpo-s w-full border-collapse text-left sm:min-w-[560px]">
+          <caption className="sr-only">{T.planilla.regionAria}</caption>
+          <thead>
+            <tr className="border-b border-borde">
+              {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
+                // LS170: a 390 px la columna Temas se corta; ahí se reemplaza por «N temas» bajo la tarea.
+                <th key={titulo} scope="col" className={cn('etiqueta py-2 pr-3 uppercase text-texto-suave', titulo === T.planilla.temas && 'hidden sm:table-cell')}>
+                  {titulo}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map(({ clave, ultimo: intento, cantidad, temas }) => (
+              <tr key={clave} className="border-b border-borde last:border-b-0">
+                <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
+                  {fechaCortaAR(intento.completadoEl)}
+                </td>
+                <td className="py-3 pr-3 align-top text-texto">
+                  {intento.tarea ?? T.planilla.practicaLibre}
+                  {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
+                  {resumirTemas(temas).total > 0 && (
+                    <span className="nota block text-texto-suave sm:hidden" data-temas-en-celular title={resumirTemas(temas).completo}>
+                      {T.planilla.cuantosTemas(resumirTemas(temas).total)}
+                    </span>
+                  )}
+                  {intento.pistas && (
+                    <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
+                      <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
+                      {T.pistas(intento.pistas.pidio, intento.pistas.de)}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden py-3 pr-3 align-top text-texto-suave sm:table-cell">
+                  <TemasDeIntento temas={temas} />
+                </td>
+                <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
+                  {T.temas.aciertos(intento.correctas, intento.calificadas)}
+                  {intento.sinCalificar > 0 && (
+                    <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TablaConScroll>
+      {hayRepetidos && (
+        <button
+          type="button"
+          aria-expanded={verTodo}
+          onClick={() => setVerTodo((v) => !v)}
+          className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verTodo ? T.planilla.verAgrupado : T.planilla.verTodo(intentos.length)}
+        </button>
+      )}
+    </>
+  )
+}
+
 function TemasDeIntento({ temas }: { temas: string[] }) {
   const { visibles, resto, completo } = resumirTemas(temas)
   if (visibles.length === 0) return null
@@ -449,69 +555,113 @@ const BARRA: Record<EstadoTema, string> = {
  * en cada fila: el gráfico se lee igual sin ver el color y con lector de
  * pantalla, así que no necesita una tabla aparte.
  */
-/** AQ2 · A 390 px la lista de temas se pliega: primero los más flojos (ya van arriba), el resto con un botón. */
+/** LS159 · A 390 px, con más de 4 temas con datos, la lista entera va plegada detrás de un resumen que se lee sin abrir. */
 const TEMAS_A_LA_VISTA_EN_CELULAR = 4
 
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
-  const sinMovimiento = useReducedMotion()
   const [verTodos, setVerTodos] = useState(false)
+  const [verSinDatos, setVerSinDatos] = useState(false)
   const listaId = useId()
+  const sinDatosId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
   const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
   const ordenados = [...temas].sort(
     (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
   )
+  // BM2e · Los temas sin datos no aportan nada a primera vista: van plegados debajo.
+  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos')
+  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos')
 
-  const plegable = ordenados.length > TEMAS_A_LA_VISTA_EN_CELULAR
+  const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
+  const plegada = plegable && !verTodos
+  const flojos = conDatos.filter((t) => t.estado === 'flojo').length
   return (
     <>
-    <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
-      {ordenados.map((tema, i) => {
-        const porcentaje = Math.round(proporcion(tema) * 100)
-        return (
-          <li key={tema.tema} className={cn(plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR && 'max-sm:hidden')}>
-            {/* En celular el resultado baja a su propio renglón; desde `sm` va
-                a la derecha y NO se achica: el nombre largo es el que cede, a
-                dos renglones como mucho, con el nombre entero en `title`. */}
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
-              <span className="flex min-w-0 flex-wrap items-start gap-2">
-                <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
-                  {tema.tema}
-                </span>
-                <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
-                  <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
-                </OrigenDelTema>
-              </span>
-              <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
-                {tema.calificadas > 0
-                  ? `${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`
-                  : T.temas.aciertos(0, 0)}
-              </span>
-            </div>
-            <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
-              <motion.div
-                className={cn('h-full rounded-full', BARRA[tema.estado])}
-                initial={sinMovimiento ? false : { width: 0 }}
-                animate={{ width: `${porcentaje}%` }}
-                transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
-              />
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+    {conDatos.length === 0 && <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.sinDatosTodos}</p>}
     {plegable && (
-      <button
-        type="button"
-        aria-expanded={verTodos}
-        aria-controls={listaId}
-        onClick={() => setVerTodos((v) => !v)}
-        className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
-      >
-        {verTodos ? T.temas.verMenos : T.temas.verTodos(ordenados.length)}
-      </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 sm:hidden">
+        <p className="cuerpo-s font-semibold text-texto" data-resumen-de-temas>
+          {T.temas.resumen(temas.length, flojos, conDatos.length - flojos)}
+        </p>
+        <button
+          type="button"
+          aria-expanded={verTodos}
+          aria-controls={listaId}
+          onClick={() => setVerTodos((v) => !v)}
+          className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verTodos ? T.temas.ocultarTemas : T.temas.mostrarTemas}
+        </button>
+      </div>
+    )}
+    {/* LS171 · El pliegue de los temas sin datos va arriba, pegado al título: abajo de todo quedaba lejos. */}
+    {sinDatos.length > 0 && (
+      <>
+        <button
+          type="button"
+          aria-expanded={verSinDatos}
+          aria-controls={sinDatosId}
+          onClick={() => setVerSinDatos((v) => !v)}
+          className="cuerpo-s -mb-1 mt-2 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verSinDatos ? T.temas.ocultarSinDatos(sinDatos.length) : T.temas.verSinDatos(sinDatos.length)}
+        </button>
+        {verSinDatos && (
+          <ul role="list" id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
+            {sinDatos.map((tema) => (
+              <FilaDeTema key={tema.tema} tema={tema} />
+            ))}
+          </ul>
+        )}
+      </>
+    )}
+    {conDatos.length > 0 && (
+      <ul role="list" id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
+        {conDatos.map((tema) => (
+          <FilaDeTema key={tema.tema} tema={tema} />
+        ))}
+      </ul>
     )}
     </>
+  )
+}
+
+function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
+  const sinMovimiento = useReducedMotion()
+  const porcentaje = tema.calificadas > 0 ? Math.round((tema.correctas / tema.calificadas) * 100) : 0
+  // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
+  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO
+  return (
+    <li>
+      {/* En celular el resultado baja a su propio renglón; desde `sm` va
+          a la derecha y NO se achica: el nombre largo es el que cede, a
+          dos renglones como mucho, con el nombre entero en `title`. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+        <span className="flex min-w-0 flex-wrap items-start gap-2">
+          <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
+            {tema.tema}
+          </span>
+          <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
+            <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+          </OrigenDelTema>
+        </span>
+        {!soloSinDatos && (
+          <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
+            {`${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`}
+          </span>
+        )}
+      </div>
+      {!soloSinDatos && (
+        <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
+          <motion.div
+            className={cn('h-full rounded-full', BARRA[tema.estado])}
+            initial={sinMovimiento ? false : { width: 0 }}
+            animate={{ width: `${porcentaje}%` }}
+            transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
+          />
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -542,7 +692,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
   const cambio = valor.trim() !== guardadoComo
 
   return (
-    <form onSubmit={guardar} className="mt-4 max-w-md" noValidate>
+    <form onSubmit={guardar} className="mt-4 max-w-md scroll-mb-[calc(4.25rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px))] sm:scroll-mb-[calc(5.5rem+var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom,0px))]" data-contexto-form noValidate>
       <label htmlFor={id} className="nota mb-2 block font-semibold text-texto-suave">
         {T.contexto.etiqueta}
       </label>
@@ -557,14 +707,15 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           placeholder={T.contexto.ejemplo}
           maxLength={120}
           autoComplete="off"
-          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          {...propsDeError(id, estado === 'fallo' ? T.contexto.fallo : null)}
+          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
           {estado === 'guardando' && <Cargando />}
           {estado === 'guardando' ? T.contexto.guardando : T.contexto.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p id={idDelError(id)} role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
       </p>
     </form>

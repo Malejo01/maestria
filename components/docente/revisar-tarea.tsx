@@ -1,14 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Cargando } from '@/components/sistema/cargando'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
 import { REVISAR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /**
  * L1: la revisión de una tarea en su propia pantalla, para llegar desde la
@@ -21,17 +24,23 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   const router = useRouter()
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // LS267b: la tarea no existe o es de otra docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
+  const [noEncontrada, setNoEncontrada] = useState(false)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     setError(null)
+    setNoEncontrada(false)
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
-    if ('error' in respuesta) setError(respuesta.error)
-    else setTarea(tareaDesdeFila(respuesta.data.quiz))
+    if (!sigueVigente(v)) return
+    if ('error' in respuesta) {
+      if (respuesta.noEncontrado) setNoEncontrada(true)
+      else setError(errorParaMostrar(respuesta))
+    } else setTarea(tareaDesdeFila(respuesta.data.quiz))
   }, [quizId])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
+
+  if (noEncontrada) return <PaginaNoEncontrada inicio="/teacher" />
 
   if (error) {
     return (
@@ -52,6 +61,7 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   return (
     <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <TeacherQuizReview
+        tituloComoPagina
         quiz={tarea}
         onClose={() => router.push(volver)}
         onSaved={(guardado, info) => {

@@ -64,15 +64,18 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     let pasos = 1
     const textos = [await globo.innerText()]
     for (let i = 0; i < 12; i++) {
+      // El último paso no tiene «Siguiente» (tiene «Listo»): se corta por el «Paso N de M», no por esperar un botón.
+      const [, actual, total] = textos[textos.length - 1].match(/Paso (\d+) de (\d+)/i) ?? []
+      if (actual && actual === total) break
       const siguiente = globo.getByRole('button', { name: 'Siguiente', exact: true })
-      if (!(await siguiente.isVisible({ timeout: 5_000 }).catch(() => false))) break
+      await expect(siguiente).toBeVisible({ timeout: 30_000 })
       await siguiente.click()
       pasos++
       await expect(globo).toContainText(new RegExp(`Paso ${pasos} de \\d+`), { timeout: 30_000 })
       textos.push(await globo.innerText())
     }
     // AT4: un paso muestra cómo le fue a cada alumno en cada pregunta (la fila de casillas), y nadie habla de «gastar».
-    expect(textos.some((t) => t.includes('Cada cuadradito es una pregunta')), 'el paso de las preguntas por alumno').toBe(true)
+    expect(textos.some((t) => t.includes('Cada cuadradito es una pregunta')), `el paso de las preguntas por alumno; pasos vistos: ${JSON.stringify(textos.map((t) => t.slice(0, 90)))}`).toBe(true)
     expect(textos.some((t) => /gastar/i.test(t))).toBe(false)
     expect(pasos, 'la demo se recorre con «Siguiente» (al menos 3 pasos)').toBeGreaterThanOrEqual(3)
     // El último paso se cierra con «Listo»; el ejemplo no cuenta para el plan y se borra con un clic.
@@ -84,7 +87,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     const ejemplo = page.locator('[data-materia-de-ejemplo]')
     await expect(ejemplo).toBeVisible({ timeout: 30_000 })
     await ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }).click()
-    await ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
     await expect(ejemplo).toHaveCount(0, { timeout: 60_000 })
 
     // ── 2 · Su materia ───────────────────────────────────────────────────────
@@ -99,7 +102,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await d.getByRole('button', { name: 'Continuar' }).click()
     // AS4: antes de elegir temas, la pregunta del archivo.
     await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-    await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
+    await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
     await d.getByRole('button', { name: 'Continuar' }).click()
     await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
     await d.getByRole('button', { name: 'Crear materia' }).click()

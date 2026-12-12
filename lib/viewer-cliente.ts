@@ -52,10 +52,3 @@ export function obtenerViewerId(): Promise<string | null> {
     })
   return enCurso
 }
-
-/** Sólo para tests. */
-export function olvidarViewerId() {
-  enCurso = null
-  conocido = null
-  recordar(null)
-}

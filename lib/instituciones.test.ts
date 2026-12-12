@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { INSTITUCION } from '@/lib/textos'
 import {
   armarVistaDeCoordinacion,
   cursoParaMostrar,
@@ -123,7 +122,10 @@ describe('el umbral de privacidad', () => {
       [curso(), curso({ id: 2, curso: '5to B', alumnos: 3, alumnosConEntrega: 3, entregas: 7 })],
       [{ tema: 'Funciones', alumnos: 20, respuestas: 80, correctas: 40 }],
     )
+    // BJ8: cuenta los cursos con algún dato que no sale exacto (en rango u oculto); el grande sigue exacto.
     expect(vista.cursosConPocosAlumnos).toBe(1)
+    expect(vista.cursos[1].enRango.alumnos).toEqual({ desde: 0, hasta: 9 })
+    expect(JSON.stringify(vista.cursos[1])).not.toContain('"alumnos":3')
     expect(vista.cursos[1].alumnos).toBeNull()
     expect(vista.temasFlojos).toEqual([{ tema: 'Funciones', alumnos: 20, aciertos: 50 }])
   })
@@ -158,11 +160,5 @@ describe('la resta: no se puede deducir un curso oculto', () => {
   it('un tema que solo trabajó un curso oculto no aparece en ningún lado', () => {
     // El curso oculto no manda sus temas; la lista queda vacía en vez de mostrar «3 alumnos».
     expect(temasFlojosParaMostrar([])).toEqual([])
-  })
-
-  it('el aviso de cursos con pocos alumnos no dice cuántos cuando es uno solo', () => {
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).not.toMatch(/\d+ curso/)
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).toContain('cursos con pocos alumnos')
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(3)).toContain('3 cursos')
   })
 })

@@ -1,16 +1,13 @@
+import { formatearPesos } from '@/lib/numeros'
 import { hayVideo } from '@/components/profes/hay-video'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ExternalLink } from 'lucide-react'
 import { Logo } from '@/components/sistema/logo'
-import { Boton } from '@/components/sistema/boton'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { TarjetaDeEjemplo } from '@/components/profes/tarjeta-de-ejemplo'
 import { VideoDelReel } from '@/components/profes/video-del-reel'
 import { EmpezarProfes } from '@/components/entrada/empezar-profes'
-import { ALUMNOS_POR_BLOQUE, cupoGratis, formatearPesos, precioMensual } from '@/lib/planes'
-import { linkDeWhatsApp } from '@/lib/precios'
+import { ALUMNOS_POR_BLOQUE, cupoGratis, precioMensual } from '@/lib/planes'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { PROFES as T } from '@/lib/textos'
 
@@ -31,9 +28,12 @@ import { PROFES as T } from '@/lib/textos'
 export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
-  title: 'Empezá gratis con 2 alumnos | MaestrIA',
+  title: 'Empezá gratis con 2 alumnos',
   description: T.descripcion,
-  openGraph: { title: 'Empezá gratis con 2 alumnos', description: T.descripcion },
+  alternates: { canonical: '/profes' },
+  // BF1: la imagen de 1200 × 630 sale de opengraph-image.tsx y twitter-image.tsx de esta carpeta.
+  openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: '/profes', title: 'Empezá gratis con 2 alumnos', description: T.descripcion },
+  twitter: { card: 'summary_large_image', title: 'Empezá gratis con 2 alumnos', description: T.descripcion },
 }
 
 const POSTER = '/profes/reel-poster.webp'
@@ -48,7 +48,6 @@ const VIDEO = '/profes/reel.mp4'
 export default function ProfesPage() {
   const gratis = cupoGratis()
   const bloque = precioMensual(1)
-  const whatsapp = linkDeWhatsApp(T.mensajeCargamelo)
   const video = hayVideo()
 
   return (
@@ -60,7 +59,7 @@ export default function ProfesPage() {
         <p className="cuerpo-l font-semibold text-texto">{T.bajada}</p>
       </header>
 
-      <ol className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
+      <ol role="list" className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
         {T.puntos.map((punto, i) => (
           <li key={punto} className="flex gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <span
@@ -92,7 +91,7 @@ export default function ProfesPage() {
                 width={ancho}
                 height={alto}
                 sizes="(min-width: 640px) 576px, 100vw"
-                className="h-auto w-full rounded-lg border border-borde"
+                className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
                 loading="lazy"
                 data-captura-profes
               />
@@ -117,14 +116,6 @@ export default function ProfesPage() {
       </section>
 
       <div className="flex flex-col items-center gap-3">
-        {whatsapp && (
-          <Boton asChild variante="secundario" ancho className="gap-1.5">
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" data-cargamelo>
-              {T.cargamelo}
-              <ExternalLink className="h-4 w-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            </a>
-          </Boton>
-        )}
         <Link href="/precios" className="cuerpo-s font-semibold text-accion underline-offset-4 hover:underline">
           {T.verPrecios}
         </Link>

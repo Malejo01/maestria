@@ -18,12 +18,13 @@ import {
 import { hashDelToken, nuevoTokenDeInvitacion } from './instituciones'
 
 /** Responde según el texto de la consulta (el tagged template llega como strings + valores). */
-function responder(respuestas: { vigentes?: number; tabla?: string | null; miembro?: { id: number; nombre: string; rol: string } | null; cursos?: unknown[]; temas?: unknown[]; sumado?: { nombre: string }[] }) {
+function responder(respuestas: { vigentes?: number; tabla?: string | null; miembro?: { id: number; nombre: string; rol: string } | null; cursos?: unknown[]; temas?: unknown[]; temasPorCurso?: unknown[]; sumado?: { nombre: string }[] }) {
   sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
     const texto = strings.join('?')
     if (texto.includes('to_regclass')) return [{ tabla: respuestas.tabla === undefined ? 'instituciones' : respuestas.tabla }]
     if (texto.includes('FROM miembros_institucion m') && texto.includes('JOIN instituciones i')) return respuestas.miembro ? [respuestas.miembro] : []
     if (texto.includes('FROM classrooms c')) return respuestas.cursos ?? []
+    if (texto.includes('GROUP BY c.id, ra.topic_name')) return respuestas.temasPorCurso ?? []
     if (texto.includes('FROM quiz_attempts q') && texto.includes('GROUP BY')) return respuestas.temas ?? []
     if (texto.includes('WITH gastada')) return respuestas.sumado ?? []
     if (texto.includes('FROM invitaciones_institucion') && texto.includes('COUNT(*)')) return [{ n: respuestas.vigentes ?? 0 }]
@@ -92,7 +93,9 @@ describe('permisos', () => {
     })
     const vista = await vistaDeCoordinacion('coord-1')
     expect(vista?.institucion).toEqual({ id: 7, nombre: 'Instituto Ejemplo' })
+    // BJ8: el curso chico sale en rango (no oculto) y no arrastra al grande, que sigue exacto.
     expect(vista?.cursos[0].alumnos).toBe(28)
+    expect(vista?.cursos[1].enRango.alumnos).toEqual({ desde: 0, hasta: 9 })
     expect(vista?.cursos[1].alumnos).toBeNull()
     expect(vista?.cursos[1].entregas).toBeNull()
     expect(vista?.temasFlojos.map((t) => t.tema)).toEqual(['Funciones'])
@@ -225,7 +228,7 @@ describe('la resta: un curso oculto no aporta a ningún agregado', () => {
 describe('la coordinación nunca pide personas ni respuestas', () => {
   const fuente = readFileSync(join(process.cwd(), 'lib', 'instituciones-server.ts'), 'utf8')
   // Solo el SQL de la vista de coordinación.
-  const sqlDeLaVista = fuente.slice(fuente.indexOf('export async function vistaDeCoordinacion'))
+  const sqlDeLaVista = fuente.slice(fuente.indexOf('export async function vistaDeCoordinacion'), fuente.indexOf('BG2 · Gestión de la institución'))
 
   it('el SQL no selecciona nombres, mails, ids de alumnos, respuestas ni textos de preguntas', () => {
     for (const prohibida of ['display_name', 'm.user_id', 'q.user_id,', 'email', 'selected_answer', 'correct_answer', 'question_text', 'answer_payload', 'explanation']) {

@@ -1,12 +1,13 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
-import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
+import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
-import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
-import { useRef, useState } from 'react'
+import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { useEffect, useRef, useState } from 'react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { Button } from '@/components/ui/button'
@@ -16,21 +17,28 @@ import { Check, ChevronDown, ChevronUp, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
-import { QuizModeDialog } from './quiz-mode-dialog'
+import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { ShareQuizDialog } from './share-quiz-dialog'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
+import { pedirJson } from '@/lib/pedir-json'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
-import { copiaParaTarea } from '@/lib/banco-guardadas'
+import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
+import { clavesValidas } from '@/lib/banco-a-tarea'
+import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { RevisionEnVivo } from '@/components/docente/revision-perezosa'
+
+// LS87: el diálogo de mandar sólo lo usa el docente, al apretar un botón (la revisión en vivo, con el mismo estado de carga, viene de revision-perezosa).
+const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
 
 interface SubjectContentProps {
   subject: Subject
@@ -40,10 +48,12 @@ interface SubjectContentProps {
    * roster. Free practice outside an aula leaves it undefined.
    */
   classroomId?: number
+  /** BD15 · Cómo se nombra la materia en el encabezado (con nivel y año si el nombre se repite). Sin él, el nombre. */
+  etiqueta?: string
 }
 
-const MIN_QUESTION_COUNT = 5
-const MAX_QUESTION_COUNT = 50
+const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
+const MAX_QUESTION_COUNT = MAX_PREGUNTAS_POR_TAREA
 const DEFAULT_QUESTION_COUNT = 10
 
 function normalizeQuestionFingerprint(text: string): string {
@@ -83,7 +93,7 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
@@ -107,6 +117,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
   // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
   const refDeLaBarra = useBarraDeAccion()
+  const arrancando = useRef(false)
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -134,6 +145,47 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     (acc, unit) => acc + unit.topics.filter(t => t.completed).length, 
     0
   )
+  const esDocente = userProfile?.role === 'DOCENTE'
+  // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
+  const parametrosDeLaUrl = useSearchParams()
+  const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
+  // BO5: `&preguntas=` (una por parámetro) llega del Banco: se vuelven a pedir al servidor (sólo devuelve las del banco de la docente) y quedan elegidas.
+  const clavesPedidas = clavesValidas(parametrosDeLaUrl?.getAll('preguntas') ?? [])
+  const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
+  const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
+  const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
+  const clavesYaCargadas = useRef('')
+  useEffect(() => {
+    if (!sumarDesdeElBanco || !clavesDelBanco) return
+    const huella = `${subject.programId}|${clavesDelBanco}|${reintentoDelBanco}`
+    if (clavesYaCargadas.current === huella) return
+    clavesYaCargadas.current = huella
+    const pedidas = clavesDelBanco.split(',').length
+    void pedirJson<{ preguntas?: PreguntaDelBanco[] }>(`/api/teacher/banco?materia=${encodeURIComponent(String(subject.programId))}&claves=${encodeURIComponent(clavesDelBanco)}`).then((res) => {
+      // LS395: si mientras tanto se pidieron otras preguntas (o se reintentó), esta respuesta ya es vieja: no se suma ni cambia el aviso.
+      if (clavesYaCargadas.current !== huella) return
+      const llegaron = 'error' in res ? [] : (res.data.preguntas ?? [])
+      if (llegaron.length === 0) {
+        setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
+        return
+      }
+      // Lo que la docente tildó a mano mientras llegaba la respuesta no se pisa: se suma a lo que ya había.
+      setBancoElegidas((antes) => new Map([...llegaron.map((p): [string, PreguntaDelBanco] => [p.clave, p]), ...antes]))
+      // La cantidad de la tarea alcanza al menos para las elegidas (y no baja si ya la cambió).
+      const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))
+      setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
+      // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
+      const partes = [
+        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
+        ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
+        ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
+      ]
+      setAvisoDelBanco({ texto: partes.join(' '), falla: false })
+    })
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length])
+  // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
+  const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
 
   const exampleAppearanceMap: Record<string, { iconName: SubjectIconName; colorName: SubjectColorName }> = {
@@ -158,11 +210,12 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       return subject.programId
     }
 
-    const lookupResponse = await fetch(`/api/teacher/programs?name=${encodeURIComponent(subject.name)}`)
-    const lookupData = await lookupResponse.json()
+    // LS76: si la búsqueda falla NO se crea una materia nueva a ciegas (un 500 se leía como «no existe» y duplicaba la materia).
+    const busqueda = await pedirJson<{ programs?: { subject_name?: string; subjectName?: string; id: number }[] }>(`/api/teacher/programs?name=${encodeURIComponent(subject.name)}`)
+    if ('error' in busqueda) throw new Error(busqueda.error)
 
-    if (lookupResponse.ok && Array.isArray(lookupData.programs)) {
-      const exactProgram = lookupData.programs.find((program: { subject_name?: string; subjectName?: string; id: number }) => {
+    if (Array.isArray(busqueda.data.programs)) {
+      const exactProgram = busqueda.data.programs.find((program) => {
         const currentName = String(program.subjectName || program.subject_name || '').trim().toLowerCase()
         return currentName === subject.name.trim().toLowerCase()
       })
@@ -194,8 +247,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
 
     const createData = await createResponse.json()
     if (!createResponse.ok || !createData?.program?.id) {
-      const details = createData?.details ? ` (${createData.details})` : ''
-      throw new Error(`${createData?.error || 'No se pudo preparar la materia para guardar cuestionarios'}${details}`)
+      throw new Error(createData?.error || 'No se pudo preparar la materia para guardar cuestionarios')
     }
 
     return Number(createData.program.id)
@@ -329,13 +381,20 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       return
     }
 
-    setShowModeDialog(false)
+    // LS454: un solo arranque por vez, aunque el segundo clic llegue antes de que el diálogo se cierre.
+    if (arrancando.current) return
+    arrancando.current = true
+    try {
+      setShowModeDialog(false)
 
-    if (userProfile?.role === 'DOCENTE') {
-      empezarRevision(mode, parsedQuestionCount)
-      return
+      if (esDocente) {
+        empezarRevision(mode, parsedQuestionCount)
+        return
+      }
+      await realizarAhora(mode, parsedQuestionCount)
+    } finally {
+      arrancando.current = false
     }
-    await realizarAhora(mode, parsedQuestionCount)
   }
 
   /**
@@ -438,7 +497,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     }
   }
 
-  const handleExportPendingShare = (formato: FormatoMoodle) => {
+  const handleExportPendingShare = async (formato: FormatoMoodle) => {
     if (!pendingSharedQuiz) {
       toast({ title: 'No hay cuestionario para exportar', description: 'Generá o seleccioná un cuestionario primero.' })
       return
@@ -446,8 +505,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
 
     try {
       setIsExportingMoodle(true)
-      const fileName = exportarParaMoodle(pendingSharedQuiz, formato)
-      toast({ title: 'Exportación lista', description: `Se descargó ${fileName}` })
+      const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
       setShowShareDialog(false)
     } catch (error) {
       toast({
@@ -470,7 +529,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     })
   }
 
-  const dialogosDelDocente = userProfile?.role === 'DOCENTE' && (
+  const dialogosDelDocente = esDocente && (
     <>
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
       <ShareQuizDialog
@@ -537,31 +596,60 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   }
 
   return (
-    <div className="space-y-5 pb-44 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
+    <div className="space-y-5 pb-56 md:pb-28">
       {/* Subject Header Card */}
-      <Card className={cn('overflow-hidden border-2', colors.borderLight)}>
+      <Card className={cn('gap-0 overflow-hidden border-2 py-0', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-bold">{subject.name}</h2>
-              <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="min-w-0">
+              <h3 className="titulo-m font-bold">{etiqueta ?? subject.name}</h3>
+              <p className="text-texto-sobre-accion cuerpo-s">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
-              <div className="text-texto-sobre-accion/80 text-xs">completado</div>
-            </div>
+            {!rolConocido ? (
+              <div className="min-h-[3.25rem]" aria-hidden="true" />
+            ) : esDocente ? (
+              <div className="sm:text-right">
+                <div className="cuerpo-l font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
+              </div>
+            ) : (
+              <div className="text-right">
+                <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
+                <div className="text-texto-sobre-accion nota">completado</div>
+              </div>
+            )}
           </div>
-          <Progress 
-            value={progressPercentage} 
-            className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
-          />
+          {rolConocido && !esDocente && (
+            <Progress
+              aria-hidden="true"
+              value={progressPercentage}
+              className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
+            />
+          )}
         </div>
       </Card>
 
+      {/* BM2k: llegó desde «Armar → Sumar del banco» del banco: la acción está acá arriba, sin elegir un tema antes. */}
+      {sumarDesdeElBanco && (
+        <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
+          <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
+          <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
+          {avisoDelBanco && (
+            <p className={cn('cuerpo-s basis-full', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
+              {avisoDelBanco.texto}
+            </p>
+          )}
+          {avisoDelBanco?.falla && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setReintentoDelBanco((n) => n + 1)} data-reintentar-banco>
+              {BANCO_T.reintentarCarga}
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Selected count */}
-      {selectedTopics.length > 0 && (
+      {rolConocido && !esDocente && selectedTopics.length > 0 && (
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full text-sm font-semibold border-2 border-logrado">
+          <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full cuerpo-s font-semibold border-2 border-logrado">
             <Check className="w-4 h-4" />
             {selectedTopics.length} tema{selectedTopics.length !== 1 ? 's' : ''} seleccionado{selectedTopics.length !== 1 ? 's' : ''}
           </span>
@@ -570,8 +658,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Elegir temas para el cuestionario</h3>
-        <p className="text-sm text-muted-foreground">Elegí los temas que quieras incluir.</p>
+        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
+        <p className="cuerpo-s text-texto-suave">Elegí los temas que quieras incluir.</p>
       </div>
 
       <div className="space-y-6">
@@ -606,30 +694,30 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                   type="button"
                   onClick={() => toggleGroup(unit.topics)}
                   className={cn(
-                    'flex-1 flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors',
+                    'flex-1 flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                     colors.bgLight,
                     'border-2',
                     colors.borderLight
                   )}
                 >
                   <div className={cn(
-                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-texto-sobre-accion text-lg',
+                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-texto-sobre-accion cuerpo-l',
                     colors.bg
                   )}>
                     {unitIndex + 1}
                   </div>
-                  <h3 className="font-bold text-foreground text-base">
-                    Unidad {unitIndex + 1}: {sinPrefijoDeUnidad(unit.name)}
+                  <h3 className="font-bold text-texto cuerpo">
+                    {tituloDeUnidad(unitIndex + 1, unit.name)}
                   </h3>
                 </button>
                 <button
                   type="button"
                   onClick={toggleUnitExpanded}
                   className={cn(
-                    'h-12 w-12 rounded-xl border-2 flex items-center justify-center transition-colors',
+                    'h-12 w-12 rounded-lg border-2 flex items-center justify-center transition-colors',
                     colors.bgLight,
                     colors.borderLight,
-                    'hover:border-muted-foreground/50'
+                    'hover:border-borde-fuerte'
                   )}
                   aria-label={isExpanded ? 'Ocultar temas' : 'Mostrar temas'}
                 >
@@ -665,10 +753,10 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                               type="button"
                               onClick={() => toggleGroup(group.topics)}
                               className={cn(
-                                'flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold',
-                                allSelected && 'bg-logrado border-foreground text-foreground',
-                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-foreground',
-                                !selectedCount && 'bg-superficie-tarjeta border-border text-muted-foreground'
+                                'flex-1 flex items-center justify-between gap-2 px-3 py-2 min-h-11 rounded-lg border-2 nota font-bold',
+                                allSelected && 'bg-logrado border-texto text-texto',
+                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-texto',
+                                !selectedCount && 'bg-superficie-tarjeta border-borde text-texto-suave'
                               )}
                             >
                               <span>{group.group}</span>
@@ -678,10 +766,10 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                               type="button"
                               onClick={toggleGroupExpanded}
                               className={cn(
-                                'h-9 w-9 rounded-xl border-2 flex items-center justify-center transition-colors',
+                                'size-11 rounded-lg border-2 flex items-center justify-center transition-colors',
                                 colors.bgLight,
                                 colors.borderLight,
-                                'hover:border-muted-foreground/50'
+                                'hover:border-borde-fuerte'
                               )}
                               aria-label={isGroupExpanded ? 'Ocultar temas' : 'Mostrar temas'}
                             >
@@ -704,24 +792,24 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                   key={topic.id}
                                   onClick={() => toggleTopic(topic.id, topic.name)}
                                   className={cn(
-                                    'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left',
+                                    'w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-left',
                                     'border-2',
                                     isSelected
-                                      ? 'bg-logrado border-foreground '
-                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-muted/30'
+                                      ? 'bg-logrado-fondo border-logrado '
+                                      : 'bg-superficie-tarjeta border-borde hover:border-borde-fuerte hover:bg-superficie-base/30'
                                   )}
                                 >
                                   <div className={cn(
                                     'w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                     isSelected
-                                      ? 'bg-foreground border-foreground'
-                                      : 'border-muted-foreground/40 bg-superficie-tarjeta'
+                                      ? 'bg-texto border-texto'
+                                      : 'border-borde-fuerte bg-superficie-tarjeta'
                                   )}>
                                     {isSelected && <Check className="w-4 h-4 text-texto-sobre-accion" strokeWidth={3} />}
                                   </div>
                                   <span className={cn(
-                                    'flex-1 font-medium text-sm',
-                                    isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'
+                                    'flex-1 font-medium cuerpo-s',
+                                    isSelected ? 'text-texto font-semibold' : 'text-texto-suave'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
@@ -740,36 +828,39 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         })}
       </div>
 
+      {/* W1 · BD8: sumar preguntas del banco (sólo el docente, con su materia), en el flujo de la página y no flotando sobre la lista. */}
+      {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && !sumarDesdeElBanco && (
+        <div className="max-w-4xl mx-auto">
+          <ElegirDelBanco
+            materiaId={Number(subject.programId)}
+            temas={selectedTopics.map((t) => t.name)}
+            elegidas={bancoElegidas}
+            onCambiar={setBancoElegidas}
+          />
+        </div>
+      )}
+
       {/* Floating Sticky Generar Cuestionario Bar. O13: en el celular va ENCIMA
           de la barra inferior de navegación (que lo tapaba entero): se corre lo
           que mide esa barra, la misma variable que usa el botón de reportar. */}
-      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
+      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
-          {/* W1: sumar preguntas del banco (sólo el docente, con su materia). */}
-          {userProfile?.role === 'DOCENTE' && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
-            <ElegirDelBanco
-              materiaId={Number(subject.programId)}
-              temas={selectedTopics.map((t) => t.name)}
-              elegidas={bancoElegidas}
-              onCambiar={setBancoElegidas}
-            />
-          )}
           <Button
             onClick={() => setShowModeDialog(true)}
             data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
-              'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
+              'w-full min-h-16 h-auto whitespace-normal text-lg font-bold gap-3 rounded-lg transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
-                : 'opacity-45 pointer-events-none bg-muted text-muted-foreground border-2 border-border'
+                : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-borde'
             )}
             size="lg"
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
               <span>Generar cuestionario</span>
-              <span className="text-xs font-medium opacity-90">
+              <span className="nota font-medium opacity-90">
                 {selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'
                   : `${selectedTopics.length} tema${selectedTopics.length > 1 ? 's' : ''} seleccionado${selectedTopics.length > 1 ? 's' : ''}`}
@@ -783,7 +874,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
-        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
+        rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title="Generar cuestionario"
@@ -796,7 +887,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         minQuestionCount={MIN_QUESTION_COUNT}
         maxQuestionCount={MAX_QUESTION_COUNT}
         showQuestionTypeSelector
-        conMasTipos={userProfile?.role === 'DOCENTE'}
+        conMasTipos={esDocente}
+        tiposTocados={tocoLosTipos}
         questionTypes={selectedQuestionTypes}
         onQuestionTypesChange={(tipos) => {
           setTocoLosTipos(true)

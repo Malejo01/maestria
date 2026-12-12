@@ -6,7 +6,8 @@ import { REGLA_PARA_ESCANEOS } from '@/lib/temas-granulares'
  * (los programas reales de los institutos no entran al repo): un PDF de una
  * página sin capa de texto, uno con texto, y una imagen.
  */
-const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure } = vi.hoisted(() => ({
+const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure, falla } = vi.hoisted(() => ({
+  falla: { comoLeer: false },
   generateObject: vi.fn(),
   sqlMock: vi.fn(),
   guard: { ok: true as const, finish: vi.fn(), fail: vi.fn() },
@@ -19,15 +20,41 @@ vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelo: stri
 vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'd1', email: 'd@x.com' } }) }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: async () => null }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => guard }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: async () => guard,
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/observability', () => ({
   captureRouteFailure,
   captureAiSchemaFailure,
   captureFileParsingFailure: vi.fn(),
 }))
 
+// LS240b: un fallo que se escapa de los try internos de la lectura (para probar los catch externos).
+vi.mock('@/lib/lectura-programa', async (original) => {
+  const real = await original<typeof import('@/lib/lectura-programa')>()
+  return {
+    ...real,
+    comoLeerPrograma: (...args: Parameters<typeof real.comoLeerPrograma>) => {
+      if (falla.comoLeer) throw new Error('se rompió algo fuera de los try internos')
+      return real.comoLeerPrograma(...args)
+    },
+  }
+})
+
 import { POST } from './route'
+import { docxConBomba } from '@/tests/docx-bomba'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
+
+// LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
+// unos 3 a 5 s y `mammoth` unos 7 s en cargarse, y las pagaba el primer test que las usaba (52 s el de «roto.pdf»
+// con la máquina cargada, contra el tope de 15 s). Los tests miden la ruta, no la carga de la librería.
+import 'pdf-parse'
+import 'mammoth'
 
 /** Un PDF mínimo de una página; con `texto`, una capa de texto; sin, nada (un escaneo). */
 function pdfMinimo(texto?: string): Buffer {
@@ -57,6 +84,7 @@ function pdfMinimo(texto?: string): Buffer {
 }
 
 /** Un PNG de 1×1: al modelo le llega como imagen; el contenido lo pone el doble. */
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1])
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -102,9 +130,44 @@ beforeEach(() => {
   generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
 })
 
+describe('/api/teacher/programs/extract — LS286b: un .docx con bomba de compresión', () => {
+  it('422 «no se pudo leer» (como un Word roto): el modelo no se llama, el uso se cierra como fallido y el parser queda en Sentry', async () => {
+    const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    const res = await POST(pedido('bomba.docx', DOCX, docxConBomba()))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(guard.fail).toHaveBeenCalled()
+  })
+})
+
+describe('/api/teacher/programs/extract — LS286: los archivos temporales vencidos', () => {
+  it('al guardar el archivo de esta subida se borran los vencidos: nada programa la limpieza, y vencer no borra (24 h)', async () => {
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    const borrar = consultas.findIndex((q) => /DELETE FROM teacher_program_uploads/.test(q) && /expires_at\s*<=\s*NOW\(\)/.test(q))
+    const guardar = consultas.findIndex((q) => /INSERT INTO teacher_program_uploads/.test(q))
+    expect(guardar).toBeGreaterThan(-1)
+    expect(borrar).toBeGreaterThan(-1)
+    expect(borrar).toBeLessThan(guardar)
+  })
+
+  it('si la limpieza falla, el archivo igual se guarda y la lectura responde', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('DELETE FROM teacher_program_uploads')) throw new Error('base caída')
+      return q.includes('FROM users') ? [{ role: 'DOCENTE' }] : []
+    })
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+    expect(sqlMock.mock.calls.some((c) => /INSERT INTO teacher_program_uploads/.test((c[0] as TemplateStringsArray).join('?')))).toBe(true)
+  })
+})
+
 describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
   it('una foto va entera al modelo como imagen, en una sola llamada', async () => {
-    const res = await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(200)
     const cuerpo = await res.json()
     expect(cuerpo.extractionMethod).toBe('ai')
@@ -153,7 +216,7 @@ describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
   it('si el modelo no contesta a tiempo: 422 con qué hacer, sin esperar 300 s', async () => {
     generateObject.mockRejectedValue(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }))
     const inicio = Date.now()
-    const res = await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(422)
     expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
     expect(Date.now() - inicio).toBeLessThan(5_000)
@@ -173,7 +236,7 @@ describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
 
   it('la llamada al modelo tiene un tiempo máximo de 60 s', async () => {
     const espia = vi.spyOn(AbortSignal, 'timeout')
-    await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(espia).toHaveBeenCalledWith(60_000)
     espia.mockRestore()
   })
@@ -240,7 +303,7 @@ describe('/api/teacher/programs/extract — O11: título y temas en la misma lí
       },
       usage: { inputTokens: 1, outputTokens: 1 },
     })
-    const cuerpo = await (await POST(pedido('foto.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('foto.jpg', 'image/jpeg', JPG))).json()
     const unidades = cuerpo.units.map((u: { name: string; topics: { name: string }[] }) => [u.name, u.topics.map((t) => t.name)])
     expect(unidades).toEqual([
       ['Unidad 1: Números reales', ['Intervalos']],
@@ -263,7 +326,7 @@ describe('/api/teacher/programs/extract — A2: el área en la misma llamada', (
       },
       usage: { inputTokens: 1, outputTokens: 1 },
     })
-    const cuerpo = await (await POST(pedido('programa.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('programa.jpg', 'image/jpeg', JPG))).json()
     expect(generateObject).toHaveBeenCalledTimes(1)
     const instrucciones = generateObject.mock.calls[0][0].messages[0].content[0].text as string
     expect(instrucciones).toMatch(/"area"/)
@@ -274,7 +337,7 @@ describe('/api/teacher/programs/extract — A2: el área en la misma llamada', (
 
   it('si la IA no dice el área, se infiere (del nombre del archivo y las unidades)', async () => {
     generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
-    const cuerpo = await (await POST(pedido('Algebra-y-Geometria-Analitica.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('Algebra-y-Geometria-Analitica.jpg', 'image/jpeg', JPG))).json()
     expect(cuerpo).toMatchObject({ area: 'matematica', areaOrigen: 'inferida' })
     expect(cuerpo.units.every((u: { caracter: string }) => u.caracter === 'cuantitativo')).toBe(true)
   })
@@ -341,5 +404,80 @@ describe('/api/teacher/programs/extract — D1: los temas largos de un .docx', (
     ])
     // Las dos llamadas se cobran juntas, en la misma fila.
     expect(guard.finish).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 13, outputTokens: 13 }))
+  })
+})
+
+describe('/api/teacher/programs/extract — LS240b: la fila de uso no queda «pending»', () => {
+  beforeEach(() => {
+    falla.comoLeer = false
+  })
+
+  it('una excepción fuera de los try internos (con progreso) cierra la fila con fail y avisa el error', async () => {
+    falla.comoLeer = true
+    const lista = await eventos('foto.jpg', 'image/jpeg', JPG)
+    expect(lista.at(-1)).toMatchObject({ etapa: 'error', status: 500 })
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+    expect(guard.finish).not.toHaveBeenCalled()
+  })
+
+  it('lo mismo sin progreso (JSON): 500 y la fila cerrada', async () => {
+    falla.comoLeer = true
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+  })
+
+  it('el camino feliz no llama a fail', async () => {
+    const lista = await eventos('foto.jpg', 'image/jpeg', JPG)
+    expect(lista.at(-1)).toMatchObject({ etapa: 'listo' })
+    expect(guard.fail).not.toHaveBeenCalled()
+  })
+})
+
+describe('/api/teacher/programs/extract — LS240b: latido mientras espera al modelo', () => {
+  it('manda un latido cada 10 s mientras el modelo tarda, y los corta al terminar', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      let soltar: (v: unknown) => void = () => {}
+      generateObject.mockImplementation(() => new Promise((resolver) => (soltar = resolver)))
+      const form = new FormData()
+      form.append('file', new File([new Uint8Array(JPG)], 'foto.jpg', { type: 'image/jpeg' }))
+      const res = await POST(
+        new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: form, headers: { Accept: 'application/x-ndjson' } }),
+      )
+      const texto = res.text()
+      await vi.waitFor(() => expect(generateObject).toHaveBeenCalled())
+      vi.advanceTimersByTime(25_000)
+      soltar({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
+      const lista = (await texto).split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      expect(lista.filter((e) => e.etapa === 'latido')).toHaveLength(2)
+      expect(lista.at(-1)).toMatchObject({ etapa: 'listo' })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('sin progreso (JSON) no hay latidos ni timers', async () => {
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
+    expect(res.status).toBe(200)
+  })
+})
+
+describe('/api/teacher/programs/extract — LS381: el peso se mira antes de leer el pedido', () => {
+  it('un pedido que declara más de 5 MB (más el formulario) da 413 sin leerlo ni abrir el modelo', async () => {
+    const req = new Request('http://localhost/api/teacher/programs/extract', {
+      method: 'POST',
+      body: 'x',
+      headers: { 'content-length': String(6 * 1024 * 1024) },
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(413)
+    expect(generateObject).not.toHaveBeenCalled()
+  })
+
+  it('un cuerpo que no es un formulario (JSON) da 400 «falta subir un archivo»', async () => {
+    const res = await POST(new Request('http://localhost/api/teacher/programs/extract', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
+    expect(res.status).toBe(400)
   })
 })

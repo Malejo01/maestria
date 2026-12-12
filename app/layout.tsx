@@ -1,9 +1,9 @@
 import { RegistrarPwa } from '@/components/pwa/registrar-pwa'
+import { ImpresionEnClaro } from '@/components/sistema/impresion-en-claro'
 import { urlDelSitio } from '@/lib/sitio'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
-import { SessionProvider } from 'next-auth/react'
 import { COLOR_DE_BARRA_DEL_NAVEGADOR, SCRIPT_TEMA } from '@/lib/tema'
 import './globals.css'
 
@@ -29,6 +29,7 @@ const jakarta = localFont({
   variable: '--font-jakarta',
   weight: '200 800',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 })
 
 const inter = localFont({
@@ -36,6 +37,7 @@ const inter = localFont({
   variable: '--font-inter',
   weight: '100 900',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 })
 
 const DESCRIPCION =
@@ -44,7 +46,7 @@ const DESCRIPCION =
 /** V5: las URLs absolutas (Open Graph, canónica) salen de NEXT_PUBLIC_SITE_URL (lib/sitio.ts). */
 export const metadata: Metadata = {
   metadataBase: new URL(urlDelSitio()),
-  title: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta',
+  title: { default: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta', template: '%s · MaestrIA' },
   description: DESCRIPCION,
   alternates: { canonical: '/' },
   openGraph: {
@@ -83,7 +85,7 @@ export default function RootLayout({
     // tipográficos se resuelven en :root. `suppressHydrationWarning` es por
     // data-theme, que el script de abajo puede cambiar antes de hidratar.
     <html
-      lang="es"
+      lang="es-AR"
       data-theme="claro"
       className={`${jakarta.variable} ${inter.variable} bg-background`}
       suppressHydrationWarning
@@ -92,12 +94,14 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
       <body className="font-sans antialiased min-h-screen">
-        <SessionProvider>
-          {children}
-          {/* X4: el service worker (sólo la cáscara) y el aviso de instalación. */}
-          <RegistrarPwa />
-          {process.env.NODE_ENV === 'production' && <Analytics />}
-        </SessionProvider>
+        {/* LS41: acá no hay proveedor de sesión. Cada marco pone el suyo (con la sesión del servidor, o el de la entrada), así no
+            se lee /api/auth/session dos veces por proveedor anidado más el eco entre ellos. */}
+        {children}
+        {/* X4: el service worker (sólo la cáscara) y el aviso de instalación. */}
+        <RegistrarPwa />
+        {/* LS376: la hoja impresa sale siempre en modo claro (el fondo no se imprime). */}
+        <ImpresionEnClaro />
+        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

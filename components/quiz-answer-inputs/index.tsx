@@ -249,7 +249,7 @@ function MismatchedSelection({ questionType, selectionType }: { questionType: st
   }, [questionType, selectionType])
 
   return (
-    <p className="text-sm text-muted-foreground border-2 border-dashed border-border rounded-xl p-4">
+    <p className="cuerpo-s text-texto-suave border-2 border-dashed border-borde rounded-lg p-4">
       No se pudo mostrar el campo de respuesta para esta pregunta. Ya nos avisamos del problema.
     </p>
   )

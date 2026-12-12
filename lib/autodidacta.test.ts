@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accesoALaMateria, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -50,10 +50,10 @@ describe('E1 · el plan hasta el examen (reparto de temas en los días)', () => 
     expect(diasHastaElExamen(HOY, '2027-01-30')).toBe(-2)
   })
 
-  it('con 6 días: primero lo flojo, después lo sin datos, y los dos últimos días simulacro', () => {
-    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-07' })
-    expect(plan).toHaveLength(6)
-    // 4 días de estudio para 4 temas: uno por día, lo flojo (A, B, E) antes que lo sin datos (C).
+  it('con 8 días: primero lo flojo, después lo sin datos, y los dos últimos días simulacro', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-09' })
+    expect(plan).toHaveLength(8)
+    // 6 días de estudio para 4 temas: uno por día, lo flojo (A, B, E) antes que lo sin datos (C).
     expect(plan[0]).toEqual({ fecha: '2027-02-01', temas: ['A'], simulacro: false })
     expect(plan.slice(0, 4).map((d) => d.temas[0])).toEqual(['A', 'B', 'E', 'C'])
     expect(plan.slice(-2).every((d) => d.simulacro)).toBe(true)
@@ -73,6 +73,61 @@ describe('E1 · el plan hasta el examen (reparto de temas en los días)', () => 
     expect(preguntasDelDiagnostico(3)).toBe(5)
     expect(preguntasDelDiagnostico(12)).toBe(12)
     expect(preguntasDelDiagnostico(40)).toBe(20)
+  })
+})
+
+describe('BK3 · la semana del final', () => {
+  const temas = [
+    { tema: 'A', estado: 'reforzar' as const },
+    { tema: 'B', estado: 'reforzar' as const },
+    { tema: 'C', estado: 'sin_datos' as const },
+    { tema: 'D', estado: 'sabido' as const },
+    { tema: 'E', estado: 'reforzar' as const },
+    { tema: 'F', estado: 'reforzar' as const },
+  ]
+
+  it('con 7 días o menos, cada día es un simulacro corto con temas flojos', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-08' }) // 7 días
+    expect(plan).toHaveLength(7)
+    expect(plan.every((d) => d.simulacro && d.corto)).toBe(true)
+    expect(plan[0].temas).toEqual(['A', 'B', 'E'])
+    expect(plan[1].temas).toEqual(['F', 'A', 'B']) // rota: lo flojo vuelve antes de la fecha
+    for (const d of plan) for (const t of d.temas) expect(['A', 'B', 'E', 'F']).toContain(t) // nunca lo sabido ni lo sin datos
+  })
+
+  it('con 8 días todavía es el plan de siempre', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-09' })
+    expect(plan.some((d) => d.corto)).toBe(false)
+  })
+
+  it('con todo sabido se repasa todo; el día del examen no hay plan', () => {
+    const plan = planHastaElExamen({ temas: [{ tema: 'X', estado: 'sabido' }], hoy: HOY, fechaExamen: '2027-02-04' })
+    expect(plan).toHaveLength(3)
+    expect(plan.flatMap((d) => d.temas)).toEqual(['X', 'X', 'X'])
+    expect(planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-01' })).toEqual([])
+  })
+
+  it('el simulacro corto es de 20 minutos', () => {
+    expect(SIMULACRO_CORTO.minutos).toBe(20)
+  })
+
+  it('el aviso: faltan N, hoy es el examen, o nada (con fechas simuladas)', () => {
+    const dias = (hoy: string, examen: string) => diasHastaElExamen(new Date(`${hoy}T12:00:00-03:00`), examen)
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-09'))).toBeNull() // 8
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-08'))).toEqual({ tipo: 'faltan', dias: 7 })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-02'))).toEqual({ tipo: 'faltan', dias: 1 })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-01'))).toEqual({ tipo: 'hoy-es-el-examen' })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-02', '2027-02-01'))).toBeNull() // ya pasó
+    expect(avisoDeLaSemanaDelFinal(null)).toBeNull()
+  })
+
+  it('«¿Cómo te fue?» aparece recién el día después del examen', () => {
+    expect(examenYaPaso(0)).toBe(false)
+    expect(examenYaPaso(-1)).toBe(true)
+    expect(examenYaPaso(3)).toBe(false)
+    expect(examenYaPaso(null)).toBe(false)
+    expect(enLaSemanaDelFinal(0)).toBe(true)
+    expect(enLaSemanaDelFinal(8)).toBe(false)
   })
 })
 
@@ -159,5 +214,121 @@ describe('fechaDeExamenValida (U2)', () => {
     expect(fechaDeExamenValida('23/12/2026', hoy)).toBe(false)
     expect(fechaDeExamenValida('2029-01-01', hoy)).toBe(false)
     expect(fechaDeExamenValida(null, hoy)).toBe(false)
+  })
+})
+
+describe('limitesDeLaFechaDeExamen (LS270b)', () => {
+  it('son exactamente los días que acepta fechaDeExamenValida: hoy y hoy + 730 sí; ayer y hoy + 731 no', () => {
+    for (const hoy of [new Date('2026-11-23T15:00:00Z'), new Date('2027-03-01T01:30:00Z'), new Date('2028-02-28T23:30:00-03:00')]) {
+      const { min, max } = limitesDeLaFechaDeExamen(hoy)
+      const mas = (f: string, d: number) => new Date(Date.parse(`${f}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
+      expect(fechaDeExamenValida(min, hoy)).toBe(true)
+      expect(fechaDeExamenValida(max, hoy)).toBe(true)
+      expect(fechaDeExamenValida(mas(min, -1), hoy)).toBe(false)
+      expect(fechaDeExamenValida(mas(max, 1), hoy)).toBe(false)
+    }
+  })
+  it('usa el día de Argentina: a las 01:30 UTC todavía es el día anterior', () => {
+    expect(limitesDeLaFechaDeExamen(new Date('2027-03-01T01:30:00Z')).min).toBe('2027-02-28')
+  })
+})
+
+describe('nivelDeLaMateria (BI4)', () => {
+  it('usa el nivel real de la materia y, sin uno válido, Superior', () => {
+    expect(nivelDeLaMateria('Secundario')).toBe('Secundario')
+    expect(nivelDeLaMateria('Primario')).toBe('Primario')
+    expect(nivelDeLaMateria('Superior')).toBe('Superior')
+    for (const raro of [null, undefined, '', 'universitario', 3]) expect(nivelDeLaMateria(raro)).toBe('Superior')
+  })
+})
+
+describe('BI1 · temasParaPracticar', () => {
+  const u = (n: number, temas: string[]) => ({ id: `u${n}`, name: `Unidad ${n}`, topics: temas.map((t) => ({ id: `${n}-${t}`, name: t })) })
+  const e = (tema: string, estado: 'sabido' | 'reforzar' | 'sin_datos') => ({ tema, estado })
+
+  it('con menos temas que preguntas devuelve todos los de las unidades elegidas', () => {
+    const r = temasParaPracticar({ unidades: [u(1, ['A', 'B'])], estados: [], cantidad: 10 })
+    expect(r.map((t) => t.name)).toEqual(['A', 'B'])
+  })
+
+  it('con más temas que preguntas, elige primero los flojos, después sin datos y después los sabidos', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A', 'B', 'C', 'D'])],
+      estados: [e('A', 'sabido'), e('B', 'sin_datos'), e('C', 'reforzar'), e('D', 'sabido')],
+      cantidad: 2,
+    })
+    expect(r.map((t) => t.name).sort()).toEqual(['B', 'C'])
+  })
+
+  it('reparte parejo entre las unidades elegidas', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2', 'A3', 'A4']), u(2, ['B1', 'B2', 'B3', 'B4'])],
+      estados: [],
+      cantidad: 4,
+    })
+    expect(r.filter((t) => t.id.startsWith('1-'))).toHaveLength(2)
+    expect(r.filter((t) => t.id.startsWith('2-'))).toHaveLength(2)
+  })
+
+  it('si una unidad tiene pocos temas, el resto va a la otra', () => {
+    const r = temasParaPracticar({ unidades: [u(1, ['A1']), u(2, ['B1', 'B2', 'B3', 'B4'])], estados: [], cantidad: 4 })
+    expect(r).toHaveLength(4)
+    expect(r.filter((t) => t.id.startsWith('2-'))).toHaveLength(3)
+  })
+
+  it('dentro de cada unidad, los flojos primero', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2']), u(2, ['B1', 'B2'])],
+      estados: [e('A1', 'sabido'), e('A2', 'reforzar'), e('B1', 'sabido'), e('B2', 'reforzar')],
+      cantidad: 2,
+    })
+    expect(r.map((t) => t.name).sort()).toEqual(['A2', 'B2'])
+  })
+
+  it('sin unidades o sin cantidad, no devuelve nada; no repite temas', () => {
+    expect(temasParaPracticar({ unidades: [], estados: [], cantidad: 5 })).toEqual([])
+    expect(temasParaPracticar({ unidades: [u(1, ['A'])], estados: [], cantidad: 0 })).toEqual([])
+    const r = temasParaPracticar({ unidades: [u(1, ['A', 'A'])], estados: [], cantidad: 5 })
+    expect(new Set(r.map((t) => t.id)).size).toBe(r.length)
+  })
+
+  it('reconoce el estado sin tildes ni mayúsculas', () => {
+    const r = temasParaPracticar({ unidades: [u(1, ['Área', 'Otro'])], estados: [e('area', 'reforzar'), e('otro', 'sabido')], cantidad: 1 })
+    expect(r.map((t) => t.name)).toEqual(['Área'])
+  })
+
+  it('la prioridad es global: con u1 sabida y u2 por reforzar, salen los de reforzar', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2']), u(2, ['B1', 'B2'])],
+      estados: [e('A1', 'sabido'), e('A2', 'sabido'), e('B1', 'reforzar'), e('B2', 'reforzar')],
+      cantidad: 2,
+    })
+    expect(r.map((t) => t.name)).toEqual(['B1', 'B2'])
+  })
+
+  it('sale por nivel: flojos, sin datos y sabidos, y completa con los sabidos', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2']), u(2, ['B1', 'B2'])],
+      estados: [e('A1', 'sabido'), e('A2', 'sin_datos'), e('B1', 'reforzar'), e('B2', 'sabido')],
+      cantidad: 4,
+    })
+    expect(r.map((t) => t.name)).toEqual(['B1', 'A2', 'A1', 'B2'])
+  })
+})
+
+describe('BI7e · nombrePropuestoDeMateria', () => {
+  it('usa el título leído si viene', () => {
+    expect(nombrePropuestoDeMateria('programa.pdf', '  Didáctica de la Matemática ')).toBe('Didáctica de la Matemática')
+  })
+  it('si no, usa el archivo sin extensión, con espacios y mayúscula inicial', () => {
+    expect(nombrePropuestoDeMateria('didactica_de-la matematica.pdf')).toBe('Didactica de la matematica')
+    expect(nombrePropuestoDeMateria('algebra.docx', '')).toBe('Algebra')
+    expect(nombrePropuestoDeMateria('.pdf')).toBe('')
+  })
+  it('no corta puntos del medio, respeta tildes y no pasa de 120', () => {
+    expect(nombrePropuestoDeMateria('Programa 2.0.pdf')).toBe('Programa 2.0')
+    expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
+    expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
+    expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
   })
 })

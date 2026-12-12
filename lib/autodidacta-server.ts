@@ -1,8 +1,10 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import {
   accesoALaMateria,
+  nivelDeLaMateria,
   estadoPorTema,
   paseAlCambiarLaFecha,
   paseHastaPara,
@@ -15,6 +17,7 @@ import {
 } from '@/lib/autodidacta'
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -27,7 +30,7 @@ import type { ProgramUnit } from '@/lib/types'
  * LA VÁLVULA: sin la 040 (42703 / 42P01), `disponible: false` y la entrada
  * "Me preparo solo para un examen" no se muestra.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 export interface MateriaPersonal {
   id: number
@@ -39,39 +42,55 @@ export interface MateriaPersonal {
 
 export interface EstadoAutodidacta {
   disponible: boolean
-  mayorDeEdad: boolean
   materias: MateriaPersonal[]
+  /** BK3 · Las que archivó («Aprobé»): salen de la lista principal y se ven en «Archivadas». */
+  archivadas: { id: number; nombre: string }[]
 }
 
 export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta> {
   try {
-    const [u] = (await sql`SELECT mayor_de_18_el FROM users WHERE id = ${userId}`) as { mayor_de_18_el: string | null }[]
     const filas = (await sql`
       SELECT id, subject_name, fecha_examen, units, pedagogy_profile
       FROM teacher_programs
       WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
       ORDER BY fecha_examen ASC NULLS LAST, id DESC
     `) as Record<string, unknown>[]
+    // BK3: archivar es `status = 'archived'` (el mismo valor que ya usa el resto del producto): sin columna nueva.
+    const archivadas = (await sql`
+      SELECT id, subject_name FROM teacher_programs
+      WHERE user_id = ${userId} AND personal = TRUE AND status = 'archived'
+      ORDER BY updated_at DESC, id DESC LIMIT 50
+    `) as Record<string, unknown>[]
     return {
       disponible: true,
-      mayorDeEdad: Boolean(u?.mayor_de_18_el),
+      archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
       materias: filas.map((f) => ({
         id: Number(f.id),
         nombre: String(f.subject_name),
-        fechaExamen: f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null,
+        fechaExamen: fechaDeColumna(f.fecha_examen),
         temas: normalizeUnits(f.units).reduce((s, u) => s + u.topics.length, 0),
         area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
       })),
     }
   } catch (error) {
-    if (faltaLaMigracion(error)) return { disponible: false, mayorDeEdad: false, materias: [] }
+    if (faltaLaMigracion(error)) return { disponible: false, materias: [], archivadas: [] }
     throw error
   }
 }
 
-/** La declaración obligatoria de que es mayor de 18, con su fecha (una sola vez). */
-export async function declararMayorDeEdad(userId: string): Promise<void> {
-  await sql`UPDATE users SET mayor_de_18_el = COALESCE(mayor_de_18_el, NOW()) WHERE id = ${userId}`
+/** LS25 · ¿Tiene alguna materia personal activa? Un EXISTS barato, para el vacío de /aulas. Sin la migración, false. */
+export async function tieneMateriasPersonales(userId: string): Promise<boolean> {
+  try {
+    const [fila] = (await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM teacher_programs WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
+      ) AS tiene
+    `) as { tiene: boolean }[]
+    return Boolean(fila?.tiene)
+  } catch (error) {
+    if (faltaLaMigracion(error)) return false
+    throw error
+  }
 }
 
 /** Crea la materia personal con el temario leído del programa y la fecha del examen. */
@@ -112,8 +131,12 @@ export interface MateriaConPlan {
   fechaExamen: string | null
   unidades: ProgramUnit[]
   area: string | null
+  /** BI4: el nivel de la materia (hoy siempre «Superior»); para generar y repasar. */
+  nivel: 'Primario' | 'Secundario' | 'Superior'
   hizoDiagnostico: boolean
   practicas: number
+  /** BI2: cuántos resultados tiene la materia (para saber si hubo uno nuevo). */
+  resultados: number
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
   /** E2: lo gratis que queda, o el pase vigente. */
@@ -125,7 +148,7 @@ export interface MateriaConPlan {
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
 export async function leerMateriaPersonal(userId: string, id: number, ahora = new Date()): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
-    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
@@ -137,14 +160,16 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
   const unidades = normalizeUnits(f.units)
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
-  const fechaExamen = f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null
+  const fechaExamen = fechaDeColumna(f.fecha_examen)
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
     fechaExamen,
     unidades,
     area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
+    nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
+    resultados: resultados.length,
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
     plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],
@@ -213,7 +238,7 @@ export async function materiaParaElPase(userId: string, programId: number): Prom
       WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
     `) as Record<string, unknown>[]
     if (!f) return null
-    return { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null }
+    return { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen) }
   } catch (error) {
     if (faltaLaMigracion(error)) return null
     throw error
@@ -280,6 +305,43 @@ export async function cambiarFechaDeExamen(
   // Sin la 043 no se corre (lo conservador): se informa como ya corrido.
   const resultado: CorrimientoDelPase = calculo.resultado === 'corrido' ? 'ya-corrido' : calculo.resultado
   return { fechaExamen: fechaNueva, pase: paseHasta && paseVigente(paseHasta, ahora) ? paseHasta.slice(0, 10) : null, resultado }
+}
+
+/** LS24 · El nombre que se guarda: sin espacios de más; null si queda de menos de 2 o de más de 120 caracteres. */
+export function nombreDeMateriaValido(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null
+  const limpio = valor
+    .replace(/\s+/g, ' ') // saltos y tabs pasan a espacio antes de sacar los demás caracteres de control
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+  return limpio.length >= 2 && limpio.length <= 120 ? limpio : null
+}
+
+/** LS24 · Cambia sólo el nombre de la materia personal (no toca la fecha ni el pase). null si no es de esa persona. */
+export async function cambiarNombreDeMateria(userId: string, programId: number, nombre: string): Promise<{ nombre: string } | null> {
+  const filas = (await sql`
+    UPDATE teacher_programs SET subject_name = ${nombre}, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+    RETURNING subject_name
+  `) as Record<string, unknown>[]
+  return filas.length > 0 ? { nombre: String(filas[0].subject_name) } : null
+}
+
+/**
+ * BK3 · «Aprobé»: archiva la materia personal (sale de la lista principal; se ve en «Archivadas»). Con
+ * `archivar: false` la vuelve a la lista. Solo la dueña: ajena o inexistente, null. No borra nada de lo
+ * que hizo. Usa `status = 'archived'`, sin columna nueva ni migración.
+ */
+export async function archivarMateria(userId: string, programId: number, archivar: boolean): Promise<{ archivada: boolean } | null> {
+  // Idempotente: archivar dos veces (o desarchivar dos veces) no da 404; el dueño lo garantizan user_id y personal.
+  const hasta = archivar ? 'archived' : 'active'
+  const filas = (await sql`
+    UPDATE teacher_programs SET status = ${hasta}, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status IN ('active', 'archived')
+    RETURNING id
+  `) as unknown[]
+  return filas.length > 0 ? { archivada: archivar } : null
 }
 
 /** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */

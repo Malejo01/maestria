@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { decidirProxy, type PedidoDelProxy } from './decidir-proxy'
+import { RUTAS_PUBLICAS_DE_API } from './rutas-publicas'
+
+const origen = 'https://maestria.test'
+function pedido(pathname: string, auth: PedidoDelProxy['auth'] = null): PedidoDelProxy {
+  return { nextUrl: { pathname, origin: origen }, auth }
+}
+
+describe('BJ5 · decidirProxy sin sesión', () => {
+  it('una API privada sin sesión responde 401 sesion_vencida (no un 307)', async () => {
+    const r = decidirProxy(pedido('/api/autodidacta/materias'))
+    expect(r.status).toBe(401)
+    expect(await r.json()).toEqual({ error: 'sesion_vencida' })
+  })
+
+  it('una página privada sigue redirigiendo al ingreso con la ruta de vuelta', () => {
+    const r = decidirProxy(pedido('/teacher'))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/sign-in?callbackUrl=%2Fteacher`)
+  })
+
+  it('las APIs públicas (invitado, auth, webhooks) siguen pasando sin sesión', () => {
+    for (const ruta of RUTAS_PUBLICAS_DE_API) {
+      const r = decidirProxy(pedido(`${ruta}/algo`))
+      expect(r.status, ruta).toBe(200)
+      expect(r.headers.get('location'), ruta).toBeNull()
+    }
+  })
+
+  it('con sesión, nada cambia: pasa, el alumno sigue sin /api/teacher y el admin da 404', () => {
+    expect(decidirProxy(pedido('/api/autodidacta/materias', { user: { role: 'ALUMNO' } })).status).toBe(200)
+    expect(decidirProxy(pedido('/api/teacher/plan', { user: { role: 'ALUMNO' } })).status).toBe(403)
+    expect(decidirProxy(pedido('/api/admin/x', { user: { role: 'DOCENTE', email: 'nadie@x.com' } })).status).toBe(404)
+  })
+})
+
+describe('BL3 · decidirProxy y el tope de escrituras', () => {
+  const escribir = (pathname: string, auth: PedidoDelProxy['auth'], ip = '8.8.8.8'): PedidoDelProxy => ({
+    nextUrl: { pathname, origin: origen },
+    auth,
+    method: 'POST',
+    headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+  })
+
+  it('la escritura 121 del mismo docente en un minuto responde 429 con el texto; el proxy sigue dejando pasar las anteriores', async () => {
+    const quien = { user: { id: 'doc-bl3', role: 'DOCENTE' } }
+    for (let i = 0; i < 120; i++) expect(decidirProxy(escribir('/api/user/profile', quien)).status).toBe(200)
+    const r = decidirProxy(escribir('/api/user/profile', quien))
+    expect(r.status).toBe(429)
+    expect((await r.json()).error).toBe('Vas muy rápido: probá de nuevo en un rato.')
+  })
+
+  it('un 429 con ?ref= no rompe al proxy: la respuesta admite cookies', async () => {
+    const mismo = (): PedidoDelProxy => ({ ...escribir('/api/classrooms/join', null, '5.6.7.8'), nextUrl: { pathname: '/api/classrooms/join', origin: origen, search: '?ref=maria' } as PedidoDelProxy['nextUrl'] })
+    for (let i = 0; i < 300; i++) decidirProxy(mismo())
+    const r = decidirProxy(mismo())
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+    // Lo que hace proxy.ts (`conOrigen`) con la respuesta: res.cookies.set(...)
+    expect(() => r.cookies.set('maestria_origen', 'maria')).not.toThrow()
+  })
+
+  it('un pedido que ya se rebotó (401) no gasta cupo ni responde 429', () => {
+    for (let i = 0; i < 200; i++) expect(decidirProxy(escribir('/api/teacher/quizzes', null, '4.4.4.4')).status).toBe(401)
+  })
+
+  it('el webhook de pagos no se corta por IP', () => {
+    for (let i = 0; i < 400; i++) expect(decidirProxy(escribir('/api/pagos/mercadopago', null, '3.3.3.3')).status).toBe(200)
+  })
+
+  it('sin método (lo que ya pasaba) no hay tope', () => {
+    for (let i = 0; i < 400; i++) expect(decidirProxy(pedido('/api/user/profile', { user: { id: 'sin-metodo' } })).status).toBe(200)
+  })
+})
+
+describe('LS299 · decidirProxy y la vista previa del grupo', () => {
+  const ver = (pathname: string, ip: string): PedidoDelProxy => ({
+    nextUrl: { pathname, origin: origen },
+    auth: null,
+    method: 'GET',
+    headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+  })
+
+  it('la página /aula/<código> pasa 300 veces por hora desde una IP y la 301 recibe 429', () => {
+    for (let i = 0; i < 300; i++) expect(decidirProxy(ver('/aula/ABC234', '2.2.2.2')).status).toBe(200)
+    const r = decidirProxy(ver('/aula/ZZZ999', '2.2.2.2'))
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+  })
+
+  it('las demás páginas no cuentan', () => {
+    for (let i = 0; i < 400; i++) expect(decidirProxy(ver('/aulas', '3.3.3.3')).status).toBe(200)
+  })
+
+  it('LS349 · la página /informe/<token> pasa 300 veces por hora desde una IP y la 301 recibe 429', () => {
+    for (let i = 0; i < 300; i++) expect(decidirProxy(ver('/informe/tokenDeLaFamilia', '4.4.4.4')).status).toBe(200)
+    const r = decidirProxy(ver('/informe/tokenDeLaFamilia', '4.4.4.4'))
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+  })
+})
+
+describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
+  const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
+  it.each([
+    '//api/teacher/quizzes',
+    '/api//teacher/quizzes',
+    '/API/teacher/quizzes',
+    '/api/%74eacher/quizzes',
+    '/api/teacher%2Fquizzes',
+    '/api/teacher/',
+    '/api/./teacher/quizzes',
+  ])('API %s: 403', (ruta) => {
+    expect(decidirProxy(pedido(ruta, alumno)).status).toBe(403)
+  })
+  it.each(['//teacher', '/Teacher/', '/%74eacher/materias', '/teacher/', '/./teacher'])('página %s: redirige a la portada', (ruta) => {
+    const r = decidirProxy(pedido(ruta, alumno))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/`)
+  })
+  it.each(['//admin', '/ADMIN/x', '/%61dmin', '/api//admin/x', '/api/%61dmin/x'])('admin %s con un no admin: no pasa', (ruta) => {
+    const r = decidirProxy(pedido(ruta, { user: { role: 'DOCENTE', email: 'nadie@x.com' } }))
+    const bloqueada = r.status === 404 || Boolean(r.headers.get('x-middleware-rewrite')?.endsWith('/_no-existe'))
+    expect(bloqueada).toBe(true)
+  })
+  it('una ruta común no se confunde', () => {
+    expect(decidirProxy(pedido('/api/teachers-guide', alumno)).status).toBe(200)
+    expect(decidirProxy(pedido('/teachershop', alumno)).status).toBe(200)
+  })
+})
+
+describe('LS285b · el tope de escrituras clasifica la ruta normalizada', () => {
+  it('«/api//classrooms/join» cuenta como «unirse» (300 por hora por IP) y no se escapa del tope', () => {
+    const ip = '9.9.9.9'
+    const intento = (): PedidoDelProxy => ({
+      nextUrl: { pathname: '/api//classrooms/join', origin: origen },
+      auth: null,
+      method: 'POST',
+      headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+    })
+    // Sin sesión y fuera de las rutas públicas la ruta cruda se rebota (401); con sesión pasa al tope.
+    const conSesion = (): PedidoDelProxy => ({ ...intento(), auth: { user: { id: 'u-ls285b', role: 'ALUMNO' } } })
+    // Con la ruta cruda cae en «escrituras» (120 por minuto) y corta antes; con la normalizada es «unirse» (300 por hora).
+    for (let i = 0; i < 150; i++) expect(decidirProxy(conSesion()).status).toBe(200)
+    for (let i = 150; i < 300; i++) decidirProxy(conSesion())
+    expect(decidirProxy(conSesion()).status).toBe(429)
+  })
+})

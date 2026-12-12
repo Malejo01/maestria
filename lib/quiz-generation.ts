@@ -13,6 +13,7 @@
  * Si hay que elegir entre "más prolijo" y "idéntico", gana idéntico: los `any`
  * y las ramas tolerantes de abajo están tal como estaban.
  */
+import { errorParaLog, largoParaLog } from '@/lib/log-seguro'
 import { envolverLatexSuelto, escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
 import { opcionesEquivalentes } from '@/lib/opciones-equivalentes'
 import { limpiarGrafico, temasDeFunciones } from '@/lib/grafico'
@@ -25,10 +26,12 @@ import { esIaNoDisponibleTipado } from '@/lib/ia-no-disponible-error'
 import { anclarTema } from '@/lib/a-reforzar'
 import { seccionEvitar, type PreguntaAEvitar } from '@/lib/valoraciones'
 import { z } from 'zod'
-import { buildEducationSystemPrompt, type ContextoProfesionalCarrera } from '@/lib/education-context'
+import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDeOrientacion, type ContextoProfesionalCarrera } from '@/lib/education-context'
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { repartirConteos, repartirMezclaEnPartes } from '@/lib/mezcla-repartida'
+import { TOPE_POR_LLAMADA, repartirEnLlamadas } from '@/lib/reparto-en-llamadas'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -46,7 +49,7 @@ import { modeloPara, verificadorApagado, type AlRespaldo, type EsfuerzoIA } from
 import { esVerificable, verificarPregunta, type Llamar } from '@/lib/verificar-pregunta'
 import { idDePregunta } from '@/lib/stream-generacion'
 import { repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
-import { AVISOS_EN_VIVO } from '@/lib/textos'
+import { AVISOS_EN_VIVO, TOPES } from '@/lib/textos'
 import { isConceptualNumericQuestion, questionTypesForMode, scopeUnitsToTopics } from '@/lib/quiz-scope'
 import { limitarMezcla, maximoPorTipo, tiposPermitidos, type AreaId, type Modo } from '@/lib/areas'
 import {
@@ -373,7 +376,7 @@ function shuffleInPlace<T>(arr: T[]): T[] {
 /** Shuffles options + remaps correctAnswer for multiple_choice (and
  *  correctAnswers for multiple_response, F2) — every other type has no
  *  options array to shuffle, so it passes through as-is. */
-function shuffleAndRenumber(question: any, newId: string): any {
+function shuffleAndRenumber(question: GeneratedQuestion, newId: string): GeneratedQuestion {
   // F7: la calculada sortea sus valores acá (ya pasó por la validación) y
   // queda con la plantilla, los valores y la correcta.
   if (question.type === 'calculated') {
@@ -410,10 +413,44 @@ function shuffleAndRenumber(question: any, newId: string): any {
 }
 
 /**
+ * LS255 · El modelo gastó todo `maxOutputTokens` y no devolvió texto (`finishReason: 'length'` con la respuesta vacía),
+ * típicamente porque el pensamiento adaptivo consumió el tope. Es un error propio y reconocible: reintentar el mismo
+ * pedido con el mismo tope da lo mismo (`esErrorDeParseo` lo deja afuera). Lleva solo números, nunca contenido.
+ */
+export class ErrorTopeDeSalida extends Error {
+  readonly tokensDeSalida?: number
+  readonly tokensDeRazonamiento?: number
+  constructor(datos: { tokensDeSalida?: number; tokensDeRazonamiento?: number } = {}) {
+    super('La respuesta del modelo se cortó por el tope de salida y llegó vacía.')
+    this.name = 'ErrorTopeDeSalida'
+    this.tokensDeSalida = datos.tokensDeSalida
+    this.tokensDeRazonamiento = datos.tokensDeRazonamiento
+  }
+}
+
+/** LS255 · De una respuesta o un error del SDK, solo los números que explican un corte (sin texto ni prompt). */
+export function datosDeCorte(fuente: unknown): { finishReason?: string; tokensDeSalida?: number; tokensDeRazonamiento?: number } {
+  const f = (fuente ?? {}) as { finishReason?: unknown; usage?: { outputTokens?: unknown; reasoningTokens?: unknown; outputTokenDetails?: { reasoningTokens?: unknown } } }
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined)
+  return {
+    finishReason: typeof f.finishReason === 'string' ? f.finishReason : undefined,
+    tokensDeSalida: num(f.usage?.outputTokens),
+    tokensDeRazonamiento: num(f.usage?.outputTokenDetails?.reasoningTokens) ?? num(f.usage?.reasoningTokens),
+  }
+}
+
+/** LS409b · ¿la llamada se cortó por el tope de salida? (el error propio, o el del SDK con `finishReason: 'length'`: texto parcial que no se pudo reparar). */
+export function cortePorLargo(error: unknown): boolean {
+  return error instanceof ErrorTopeDeSalida || datosDeCorte(error).finishReason === 'length'
+}
+
+/**
  * AU6b: ¿el error es de lectura de lo que devolvió la IA (JSON/esquema)? Sólo ésos
  * se reintentan solos; un 429, un 402, un corte o una caída de red, no.
  */
 export function esErrorDeParseo(error: unknown): boolean {
+  // LS255 · El mismo pedido con el mismo tope de salida vuelve a quedar vacío: no se reintenta.
+  if (error instanceof ErrorTopeDeSalida) return false
   const mensaje = error instanceof Error ? `${error.name} ${error.message}` : String(error)
   if (/abort|timeout|timed out|(?<!\d)429(?!\d)|(?<!\d)402(?!\d)|rate.?limit|quota|fetch failed|econn|enotfound|network/i.test(mensaje)) return false
   return /no object generated|json|could not parse|type validation|schema/i.test(mensaje)
@@ -446,7 +483,6 @@ export const repairQuizJson: RepairTextFunction = async ({ text }) => {
     return `: "${fixed}"${next}`
   })
 
-  console.log('[repairQuizJson] Repairs applied, length:', candidate.length)
   return candidate
 }
 
@@ -485,10 +521,10 @@ function normalizeLogicalNotation(text: string): string {
     .replace(/(^|[\s(])eg(?=[a-zA-Z(])/gi, '$1¬'))
 }
 
-function normalizeQuestionSetLogicalNotation(questions: any[]) {
+function normalizeQuestionSetLogicalNotation(questions: GeneratedQuestion[]): GeneratedQuestion[] {
   // K2: la fracción de una `numeric` (simplificada, y recuperada del decimal si
   // la consigna pide una fracción y la IA mandó sólo el número).
-  return questions.map((original) => (original?.type === 'numeric' ? normalizarFraccionGenerada(original) : original)).map((question) => ({
+  return questions.map((original) => (original?.type === 'numeric' ? normalizarFraccionGenerada(original) : original)).map((question: GeneratedQuestion & { options?: unknown; acceptedAnswers?: unknown }) => ({
     ...question,
     // X3: un gráfico que no se puede dibujar se saca (la pregunta queda).
     ...(question.grafico ? { grafico: limpiarGrafico(question.grafico) ?? undefined } : {}),
@@ -561,7 +597,6 @@ export function extractFirstJsonObject(text: string): string | null {
   }
 
   const extracted = cleaned.substring(firstBrace, lastValidBrace + 1)
-  console.log('[extractFirstJsonObject] Extracted JSON length:', extracted.length)
   return extracted
 }
 
@@ -571,6 +606,7 @@ async function generateQuizBatchWithFallback({
   modeDescription,
   topicsText,
   questionCount,
+  cuotaOrientacion,
   previousNote,
   pedagogyNote,
   specialistRole,
@@ -590,12 +626,15 @@ async function generateQuizBatchWithFallback({
   modelo,
   alRespaldo,
   abortSignal,
+  partido,
 }: {
   subject: string
   curriculum: string
   modeDescription: string
   topicsText: string
   questionCount: number
+  /** BD14b: cuántas de estas preguntas pueden usar la orientación (la cuota de este lote; el tope es del cuestionario entero). */
+  cuotaOrientacion?: number
   previousNote: string
   pedagogyNote: string
   specialistRole: string
@@ -629,6 +668,8 @@ async function generateQuizBatchWithFallback({
   alRespaldo?: AlRespaldo
   /** AM1: corta la llamada si el cliente se fue. */
   abortSignal?: AbortSignal
+  /** LS409b: esta llamada es una PARTE de un pedido grande. Si el objeto corta por `length`, no se gasta otro intento de texto del mismo tamaño: se lanza `ErrorTopeDeSalida` y quien reparte la parte en dos. */
+  partido?: boolean
 }) {
   const educationPrompt = buildEducationSystemPrompt({
     nivel,
@@ -639,6 +680,8 @@ async function generateQuizBatchWithFallback({
     perfilAlumnos,
     contenido,
     area,
+    cantidad: questionCount,
+    cuotaOrientacion,
   })
 
   const systemPrompt = `${educationPrompt}
@@ -694,9 +737,11 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     })
     onUsage?.(usage)
 
-    console.log('[generateObject] Success! Questions:', object.questions.length)
     return normalizeQuestionSetLogicalNotation(object.questions)
-  } catch (primaryError: any) {
+  } catch (primaryError: unknown) {
+    // LS409: lo que gastó la llamada que falló (un corte por `length` gasta lo mismo que una que sale bien).
+    const usoDelPrimero = usoDelError(primaryError)
+    if (usoDelPrimero) onUsage?.(usoDelPrimero)
     // El alumno no ve nada raro: el fallback suele salvar la generación. Pero
     // cada vez que esto pasa se paga el doble de tokens y baja la calidad, así
     // que un pico acá es la señal de que cambió el modelo o el prompt.
@@ -710,9 +755,18 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     // BA3: si la IA no responde (los dos proveedores, o el único que hay), reintentar con generateText no sirve:
     // sale el mismo error y la ruta lo traduce en «La IA no responde ahora».
     if (esIaNoDisponibleTipado(primaryError) || esFalloDelProveedor(primaryError)) throw primaryError
-    console.warn('[generateObject] Primary parse failed, retrying with generateText:', primaryError?.message)
+    if (partido && cortePorLargo(primaryError)) {
+      const corte = datosDeCorte(primaryError)
+      throw new ErrorTopeDeSalida({ tokensDeSalida: corte.tokensDeSalida, tokensDeRazonamiento: corte.tokensDeRazonamiento })
+    }
+    console.warn('[generateObject] Primary parse failed, retrying with generateText:', primaryError instanceof Error ? primaryError.message : primaryError)
+    {
+      const corte = datosDeCorte(primaryError)
+      if (corte.finishReason || corte.tokensDeSalida !== undefined) console.warn(`[generateObject] finishReason=${corte.finishReason ?? '?'} tokensDeSalida=${corte.tokensDeSalida ?? '?'} tokensDeRazonamiento=${corte.tokensDeRazonamiento ?? '?'}`)
+    }
 
     let rawText = ''
+    let corteDelTexto: ReturnType<typeof datosDeCorte> = {}
     for (let retryAttempt = 0; retryAttempt < 2; retryAttempt++) {
       try {
         const response = await generateText({
@@ -724,41 +778,42 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
           ...(abortSignal ? { abortSignal } : {}),
         })
         rawText = response.text
+        corteDelTexto = datosDeCorte(response)
         onUsage?.(response.usage)
-        console.log(`[generateText] Attempt ${retryAttempt + 1} succeeded, length: ${rawText.length}`)
         break
       } catch (textGenErr) {
-        console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, textGenErr)
+        const usoDelTexto = usoDelError(textGenErr)
+        if (usoDelTexto) onUsage?.(usoDelTexto)
+        console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
         if (retryAttempt === 1) throw textGenErr
       }
     }
 
-    const text = cleanGeminiResponse(rawText)
-    console.log('[cleanGeminiResponse] Before:', rawText.length, 'After:', text.length)
-    console.log('[cleanGeminiResponse] First 300 chars:', text.substring(0, 300))
+    if (!rawText.trim()) {
+      console.warn(`[generateText] salida vacía: finishReason=${corteDelTexto.finishReason ?? '?'} tokensDeSalida=${corteDelTexto.tokensDeSalida ?? '?'} tokensDeRazonamiento=${corteDelTexto.tokensDeRazonamiento ?? '?'}`)
+      if (corteDelTexto.finishReason === 'length') throw new ErrorTopeDeSalida({ tokensDeSalida: corteDelTexto.tokensDeSalida, tokensDeRazonamiento: corteDelTexto.tokensDeRazonamiento })
+    }
 
-    const repaired = await repairQuizJson({ text, error: undefined as any })
-    console.log('[repairQuizJson] Result:', repaired ? `Success (${repaired.length} chars)` : 'Failed')
+    const text = cleanGeminiResponse(rawText)
+
+    const repaired = await repairQuizJson({ text, error: undefined as unknown as Parameters<RepairTextFunction>[0]['error'] })
 
     const jsonCandidate = repaired ?? extractFirstJsonObject(text)
 
     if (!jsonCandidate) {
       console.error('[fallback] Could not extract JSON after repair and extraction')
-      console.error('[fallback] Cleaned response:', text.substring(0, 800))
+      console.error('[fallback] Cleaned response:', largoParaLog(text))
       throw new Error('No object generated: could not parse the response.')
     }
 
-    console.log('[jsonCandidate] Length:', jsonCandidate.length, 'Starts:', jsonCandidate.substring(0, 50))
 
-    let parsed: any
+    let parsed: { questions?: unknown }
     try {
       parsed = JSON.parse(jsonCandidate)
-      console.log('[JSON.parse] ✓ Success, type:', typeof parsed)
-      console.log('[JSON.parse] Top-level keys:', Object.keys(parsed).join(', '))
-    } catch (parseErr: any) {
-      console.error('[JSON.parse] ✗ Failed:', parseErr.message)
-      console.error('[JSON.parse] Error at position:', parseErr.pos)
-      console.error('[JSON.parse] Around error:', jsonCandidate.substring(Math.max(0, (parseErr.pos || 0) - 50), (parseErr.pos || 0) + 50))
+    } catch (parseErr: unknown) {
+      const errorDeParseo = parseErr as { message?: string; pos?: number }
+      console.error('[JSON.parse] ✗ Failed:', errorDeParseo.message)
+      console.error('[JSON.parse] Error at position:', errorDeParseo.pos)
       throw new Error('No object generated: could not parse the response.')
     }
 
@@ -768,7 +823,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       throw new Error('No object generated: invalid quiz schema.')
     }
 
-    console.log('[validation] ✓ Found questions array with', parsed.questions.length, 'items')
 
     if (parsed.questions.length === 0) {
       console.error('[validation] ✗ Empty questions array')
@@ -788,9 +842,9 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       // since that's the only type in practice until questionTypes carries
       // more than one entry through a real caller.
       if (parsed.questions && Array.isArray(parsed.questions)) {
-        const validQuestions = parsed.questions
-          .map((q: any) => ({ ...q, type: q.type || 'multiple_choice' }))
-          .filter((q: any) => {
+        const validQuestions = (parsed.questions as PreguntaCruda[])
+          .map((q): PreguntaCruda => ({ ...q, type: q.type || 'multiple_choice' }))
+          .filter((q) => {
             if (!q.question || !q.explanation) return false
             switch (q.type) {
               case 'multiple_choice':
@@ -823,7 +877,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
         if (validQuestions.length > 0) {
           console.warn(`[Zod validation] ⚠ Using ${validQuestions.length}/${parsed.questions.length} valid questions`)
-          const normalizedValidQuestions = validQuestions.map((q: any, idx: number) => ({
+          const normalizedValidQuestions = validQuestions.map((q, idx: number) => ({
             ...q,
             id: q.id || `q${idx + 1}`,
             topic: q.topic || 'unknown',
@@ -831,24 +885,136 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
             correctAnswer: q.type === 'multiple_choice' || q.type === 'numeric' ? Number(q.correctAnswer) : q.correctAnswer,
           }))
 
-          return normalizeQuestionSetLogicalNotation(normalizedValidQuestions)
+          return normalizeQuestionSetLogicalNotation(normalizedValidQuestions as unknown as GeneratedQuestion[])
         }
       }
 
       throw new Error('No object generated: invalid quiz schema.')
     }
 
-    console.log('[generateObject fallback] ✓ Success! Returning', validated.data.questions.length, 'questions')
     return normalizeQuestionSetLogicalNotation(validated.data.questions)
   }
 }
 
-async function generateQuizBatch(params: Parameters<typeof generateQuizBatchWithFallback>[0]) {
-  return generateQuizBatchWithFallback(params)
+export { TOPE_POR_LLAMADA, repartirEnLlamadas }
+
+/** Reparte una cuota entera entre las llamadas, de a una por vez, sin pasar del tamaño de cada una. */
+function repartirCuotaEnLlamadas(cuota: number, partes: readonly number[]): number[] {
+  const cuotas = partes.map(() => 0)
+  let resto = Math.max(0, cuota)
+  let avanzo = true
+  while (resto > 0 && avanzo) {
+    avanzo = false
+    for (let i = 0; i < partes.length && resto > 0; i++) {
+      if (cuotas[i] < partes[i]) {
+        cuotas[i]++
+        resto--
+        avanzo = true
+      }
+    }
+  }
+  return cuotas
 }
 
-function interleaveQuestions(teoricoQuestions: any[], practicoQuestions: any[], total: number) {
-  const mixed = []
+/** Un corte, un parseo o una caída pasajera se reintentan en ESA llamada; que la IA no esté o el cliente se haya ido, no. */
+function sePuedeReintentarLaLlamada(error: unknown): boolean {
+  if (esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)) return false
+  if (error instanceof Error && error.name === 'AbortError') return false
+  return true
+}
+
+/** LS409b · Lo mínimo que tiene que quedar de plazo para abrir un reintento (si no, se falla ya y la ruta responde a tiempo). */
+export const MARGEN_MINIMO_DE_REINTENTO_MS = 20_000
+
+type PedidoDeTanda = Parameters<typeof generateQuizBatchWithFallback>[0] & {
+  /** LS409b · El instante (ms) en que ya no hay tiempo (la ruta tiene `maxDuration`). Sin esto, no hay plazo global: como siempre. */
+  hasta?: number
+}
+
+async function generateQuizBatch({ hasta, ...params }: PedidoDeTanda): Promise<GeneratedQuestion[]> {
+  // El plazo global corta lo que siga en vuelo cuando se acaba (junto con el corte del cliente, si lo hay).
+  const delPlazo = hasta !== undefined ? AbortSignal.timeout(Math.max(1, hasta - Date.now())) : undefined
+  const delCliente = params.abortSignal
+  const partes = repartirEnLlamadas(params.questionCount)
+  if (partes.length === 1) {
+    const corte = delPlazo && delCliente ? AbortSignal.any([delPlazo, delCliente]) : (delPlazo ?? delCliente)
+    return generateQuizBatchWithFallback(corte ? { ...params, abortSignal: corte } : params)
+  }
+
+  // Un corte por reparto: si una parte falla de forma definitiva, las hermanas se abortan (no siguen gastando).
+  const control = new AbortController()
+  const fuentes = [control.signal, ...(delPlazo ? [delPlazo] : []), ...(delCliente ? [delCliente] : [])]
+  const señal = AbortSignal.any(fuentes)
+  let primerError: { error: unknown } | null = null
+
+  const cuotas = repartirCuotaEnLlamadas(params.cuotaOrientacion ?? 0, partes)
+  // LS409c: la mezcla por tipo se calcula UNA vez sobre el total y se reparte entre las partes (cada una recibe sus conteos exactos).
+  const mezclas = repartirMezclaEnPartes(params.questionMix, params.questionCount, partes)
+  const hayMargen = (duracionMs: number) => hasta === undefined || hasta - Date.now() > Math.max(MARGEN_MINIMO_DE_REINTENTO_MS, duracionMs)
+  /** Una llamada con su reintento propio: si cortó por `length` se parte en dos (más corta entra); si no, se repite una vez. */
+  const pedir = async (cantidad: number, cuota: number, numero: number, de: number, conteo: QuestionTypeMix | undefined, esReintento = false): Promise<GeneratedQuestion[]> => {
+    const nota = `\n\nEste pedido es la parte ${numero} de ${de} de un cuestionario más grande que se arma en partes: elegí situaciones, casos y números poco obvios para no repetir lo que las otras partes van a plantear.`
+    const inicio = Date.now()
+    try {
+      // Una parte pide sólo los tipos que le tocan (ninguno en cero como obligatorio) y con sus conteos exactos.
+      const tiposDeLaParte = conteo ? params.questionTypes.filter((tipo) => (conteo[tipo] ?? 0) > 0) : params.questionTypes
+      return await generateQuizBatchWithFallback({
+        ...params,
+        questionCount: cantidad,
+        cuotaOrientacion: cuota,
+        previousNote: `${params.previousNote}${nota}`,
+        abortSignal: señal,
+        partido: true,
+        ...(conteo && tiposDeLaParte.length > 0 ? { questionTypes: tiposDeLaParte, questionMix: conteo } : {}),
+      })
+    } catch (error) {
+      if (esReintento || señal.aborted || !sePuedeReintentarLaLlamada(error)) throw error
+      const duracion = Date.now() - inicio
+      const partir = cortePorLargo(error) && cantidad > 1
+      // Sin margen para otra llamada (una mitad tarda ~la mitad) no se reintenta: se falla ya.
+      if (!hayMargen(partir ? duracion / 2 : duracion)) {
+        console.warn(`[generate-quiz] La parte ${numero}/${de} falló y no queda plazo para reintentarla.`)
+        throw error
+      }
+      console.warn(`[generate-quiz] La parte ${numero}/${de} (${cantidad} preguntas) falló, se reintenta sola:`, errorParaLog(error))
+      if (partir) {
+        const mitad = Math.ceil(cantidad / 2)
+        const cuotaA = Math.min(cuota, mitad)
+        const mezclaMitades = conteo ? repartirConteos(conteo, [mitad, cantidad - mitad]) : [undefined, undefined]
+        return (await juntar([
+          () => pedir(mitad, cuotaA, numero, de, mezclaMitades[0], true),
+          () => pedir(cantidad - mitad, cuota - cuotaA, numero, de, mezclaMitades[1], true),
+        ])).flat()
+      }
+      return pedir(cantidad, cuota, numero, de, conteo, true)
+    }
+  }
+  /**
+   * Corre las tareas a la vez y devuelve cuando TERMINARON TODAS (todo uso queda anotado antes de que la ruta cierre la fila).
+   * Si una falla de forma definitiva, aborta a las demás y se relanza ESE error, no el de las abortadas.
+   */
+  const juntar = async (tareas: Array<() => Promise<GeneratedQuestion[]>>): Promise<GeneratedQuestion[][]> => {
+    const resultados = await Promise.allSettled(
+      tareas.map((t) =>
+        t().catch((error) => {
+          primerError ??= { error }
+          control.abort()
+          throw error
+        }),
+      ),
+    )
+    const fallo = resultados.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (fallo) throw (primerError as { error: unknown } | null)?.error ?? fallo.reason
+    return resultados.map((r) => (r as PromiseFulfilledResult<GeneratedQuestion[]>).value)
+  }
+  return (await juntar(partes.map((cantidad, i) => () => pedir(cantidad, cuotas[i], i + 1, partes.length, mezclas?.[i])))).flat()
+}
+
+/** Una pregunta del texto de la IA, antes de que Zod la valide: sin garantías sobre sus campos. */
+type PreguntaCruda = Record<string, unknown>
+
+function interleaveQuestions(teoricoQuestions: GeneratedQuestion[], practicoQuestions: GeneratedQuestion[], total: number) {
+  const mixed: GeneratedQuestion[] = []
   const maxLength = Math.max(teoricoQuestions.length, practicoQuestions.length)
 
   for (let i = 0; i < maxLength && mixed.length < total; i++) {
@@ -859,15 +1025,15 @@ function interleaveQuestions(teoricoQuestions: any[], practicoQuestions: any[], 
   return mixed.slice(0, total)
 }
 
-function buildCurriculumFromUnits(subject: string, units: any[]): string {
+function buildCurriculumFromUnits(subject: string, units: QuizSubjectUnit[]): string {
   if (!units || units.length === 0) {
     return `Materia: ${subject}`
   }
 
   const unitsText = units
-    .map((unit: any) => {
+    .map((unit) => {
       const topicsText = unit.topics
-        ?.map((topic: any) => `  - ${topic.name}`)
+        ?.map((topic) => `  - ${topic.name}`)
         .join('\n') || ''
       return `${unit.name}:\n${topicsText}`
     })
@@ -1046,6 +1212,31 @@ export type ResolveQuizRequestResult =
  * un chico de primaria que a un estudiante de terciario. Todo lo de acá es
  * parseo puro y no cuesta un token.
  */
+const TOPES_DE_ENTRADA = { texto: 300, contexto: 20_000, temas: 200, previas: 300, idsPrevios: 500, jsonGrande: 300_000 } as const
+
+/** LS289: true si algo de lo que llega del cliente al prompt pasa su tope. Lo que no es del tipo esperado lo trata el resto. */
+function excedeElTopeDeEntrada(c: {
+  subject: unknown
+  topics: unknown
+  pedagogyContext: unknown
+  previousQuestions: unknown
+  previousQuestionIds: unknown
+  subjectUnits: unknown
+  carrera: unknown
+}): boolean {
+  const largo = (v: unknown) => (typeof v === 'string' ? v.length : 0)
+  const json = (v: unknown) => JSON.stringify(v ?? null).length
+  if (largo(c.subject) > TOPES_DE_ENTRADA.texto || largo(c.carrera) > TOPES_DE_ENTRADA.texto) return true
+  if (largo(c.pedagogyContext) > TOPES_DE_ENTRADA.contexto) return true
+  if (Array.isArray(c.topics)) {
+    if (c.topics.length > TOPES_DE_ENTRADA.temas) return true
+    if (c.topics.some((t) => largo((t as { name?: unknown } | null)?.name) > TOPES_DE_ENTRADA.texto)) return true
+  }
+  if (Array.isArray(c.previousQuestions) && c.previousQuestions.length > TOPES_DE_ENTRADA.previas) return true
+  if (Array.isArray(c.previousQuestionIds) && c.previousQuestionIds.length > TOPES_DE_ENTRADA.idsPrevios) return true
+  return json(c.previousQuestions) > TOPES_DE_ENTRADA.jsonGrande || json(c.subjectUnits) > TOPES_DE_ENTRADA.jsonGrande
+}
+
 export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
   // `unknown` en la firma y el ensanche acá: el cuerpo llega de la red y no
   // está validado. El cast no promete que los campos tengan el tipo declarado
@@ -1087,6 +1278,16 @@ export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
     difficulty?: string
     questionTypes?: unknown
     tiposAGarantizar?: unknown
+  }
+
+  // LS289: tope de entrada de lo que va al prompt (el costo de una llamada crece con lo que el cliente manda).
+  if (excedeElTopeDeEntrada({ subject, topics, pedagogyContext, previousQuestions, previousQuestionIds, subjectUnits, carrera: rawCarrera })) {
+    return { ok: false, error: TOPES.pedidoGrande }
+  }
+
+  // LS365: sin materia, temas o modo no hay qué generar (`{}` pasaba, abría un uso de IA y recién después fallaba al recorrer los temas).
+  if (typeof subject !== 'string' || subject.trim() === '' || typeof mode !== 'string' || !Array.isArray(topics) || !topics.every((t) => typeof t === 'object' && t !== null && typeof t.name === 'string')) {
+    return { ok: false, error: 'Faltan la materia, los temas o el modo.' }
   }
 
   const parsedQuestionCount = Number(rawQuestionCount)
@@ -1245,6 +1446,8 @@ export interface GeneracionEnParalelo {
  */
 /** AS0: lo que se espera a la pregunta rehecha antes de descartar la dudosa. */
 const PLAZO_DE_REHECHA_MS = 15_000
+/** BE1: lo máximo que se espera, en total, a que el alumno tenga sus preguntas verificadas (el peor caso queda ~30 s). */
+const PLAZO_GLOBAL_ALUMNO_MS = 25_000
 
 export interface VerificadorDeClaves {
   /** SÓLO para medir: otro modelo. Sin esto, `modeloPara('verificar_pregunta')`. */
@@ -1253,6 +1456,14 @@ export interface VerificadorDeClaves {
   timeoutMs?: number
   /** Plazo de la pregunta rehecha (por defecto 15 s). */
   plazoDeRehechaMs?: number
+  /**
+   * BE1 · Para el alumno: nunca sale una pregunta «sin verificar». La que el verificador no alcanzó a mirar
+   * se retiene (no ocupa lugar, así la reposición pide otra). Sólo si al final no salió NINGUNA se entregan
+   * las retenidas, sin marca: una práctica vacía es peor que una con la clave sin confirmar.
+   */
+  soloVerificadas?: boolean
+  /** BE1: con `soloVerificadas`, pasado este plazo desde que arranca la generación no se piden más reposiciones ni rehechas: se entrega lo verificado (por defecto 25 s). */
+  plazoGlobalMs?: number
   /** Para probar sin red. */
   llamar?: Llamar
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
@@ -1294,7 +1505,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
+  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal; /** LS409b: cuánto tiempo hay para TODA la generación (ms). Corta lo que siga en vuelo al vencer y no abre un reintento sin margen. Sin esto, no hay plazo (como siempre). */ plazoMs?: number },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1349,7 +1560,7 @@ export async function generateQuiz(
 
   // Lo que declara el programa de cátedra: contexto profesional (migración 022)
   // y mezcla sugerida de tipos de pregunta (migración 023).
-  const { contextoProfesional, questionMix: suggestedMix } = await loadCurriculumPedagogy({
+  const { contextoProfesional, questionMix: suggestedMix } = opciones?.contextoProfesional ? { contextoProfesional: opciones.contextoProfesional, questionMix: undefined } : await loadCurriculumPedagogy({
     nivel,
     grado,
     materia: subject,
@@ -1471,13 +1682,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // Decisión 2 de la tanda P: un tipo que no se pidió se descarta y el bucle
     // pide otra pregunta (completa la cantidad).
     if (!tiposDeLaTanda.includes(question.type as QuestionType)) {
-      console.log(`[generate-quiz] Dropped (tipo no pedido: ${question.type}):`, question.question)
+      console.log(`[generate-quiz] Dropped (tipo no pedido: ${question.type}):`, largoParaLog(question.question))
       return descartar('tipo-no-pedido')
     }
     // Ronda T · F2 a F7: un tipo como en Moodle mal armado (varias correctas con una sola) se descarta.
     const deTipo = problemaDeTipoMoodle(question as Record<string, unknown>)
     if (deTipo) {
-      console.log(`[generate-quiz] Dropped (${deTipo}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${deTipo}):`, largoParaLog(question.question))
       return descartar(`forma:${deTipo}`)
     }
     // U3: que sirva, no sólo que se pueda mostrar (pares que no se confunden,
@@ -1485,7 +1696,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // con números razonables). Se descarta y el bucle pide otra, como M2.
     const deCalidad = problemaDeCalidad(question as Record<string, unknown>)
     if (deCalidad) {
-      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_CALIDAD[deCalidad]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_CALIDAD[deCalidad]}):`, largoParaLog(question.question))
       return descartar(`calidad:${deCalidad}`)
     }
     // Ronda T · A5: en una unidad conceptual, ni LaTeX, ni numérica, ni cuentas.
@@ -1494,7 +1705,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const deArea =
       question.type === 'numeric' && numericaAMano ? null : problemaDeArea(question, caracterDeLaPregunta(areaCtx, question.topicName))
     if (deArea) {
-      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_AREA[deArea]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_AREA[deArea]}):`, largoParaLog(question.question))
       return descartar(`area:${deArea}`)
     }
     // M2: el tipo tiene que encajar con la consigna. Lo que se arregla sin IA
@@ -1504,32 +1715,32 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // en el log para medir cuántas caen.
     const correccion = corregirTipoDePregunta(question)
     if (correccion.accion === 'regenerar') {
-      console.log(`[generate-quiz] Dropped (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, largoParaLog(question.question))
       return descartar('tipo-incoherente')
     }
     if (correccion.accion === 'reescrita') {
       if (correccion.problema === 'inecuacion-formas') {
-        console.log('[generate-quiz] Added the equivalent forms of a solution set:', question.question)
+        console.log('[generate-quiz] Added the equivalent forms of a solution set:', largoParaLog(question.question))
       } else {
-        console.log(`[generate-quiz] Rewrote (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, question.question, '→', correccion.cambios.question)
+        console.log(`[generate-quiz] Rewrote (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, largoParaLog(question.question))
       }
       question.question = correccion.cambios.question
       if (correccion.cambios.acceptedAnswers) question.acceptedAnswers = correccion.cambios.acceptedAnswers
     }
     if (isConceptualNumericQuestion(question)) {
-      console.log('[generate-quiz] Dropped a numeric question that asks for words:', question.question)
+      console.log('[generate-quiz] Dropped a numeric question that asks for words:', largoParaLog(question.question))
       return descartar('numerica-conceptual')
     }
     // K3: un solo casillero y una consigna que pide dos resultados. Se descarta
     // y el bucle pide otra, igual que la de arriba.
     if (pideMasDeUnValor(question)) {
-      console.log('[generate-quiz] Dropped a question that asks for more than one value:', question.question)
+      console.log('[generate-quiz] Dropped a question that asks for more than one value:', largoParaLog(question.question))
       return descartar('mas-de-un-valor')
     }
 
     // AU6b · B3: dos opciones con el mismo valor = dos correctas. Se descarta y se repone.
     if (question.type === 'multiple_choice' && opcionesEquivalentes(question.options, question.question)) {
-      console.log('[generate-quiz] Dropped a question with equivalent options:', question.question)
+      console.log('[generate-quiz] Dropped a question with equivalent options:', largoParaLog(question.question))
       return descartar('opciones_equivalentes')
     }
 
@@ -1540,7 +1751,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     const signature = numericSignature(question)
     if (signature && runSignatures.has(signature)) {
-      console.log('[generate-quiz] Dropped a re-dressed duplicate:', question.question)
+      console.log('[generate-quiz] Dropped a re-dressed duplicate:', largoParaLog(question.question))
       return descartar('repetida')
     }
 
@@ -1551,10 +1762,10 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (plantilla && runPlantillas.some((otra) => plantillasParecidas(otra, plantilla))) {
       if (plantillasDescartadas < TOPE_DE_PLANTILLAS_DESCARTADAS) {
         plantillasDescartadas++
-        console.log('[generate-quiz] Dropped a repeated template:', question.question)
+        console.log('[generate-quiz] Dropped a repeated template:', largoParaLog(question.question))
         return descartar('plantilla_repetida')
       }
-      console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', question.question)
+      console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', largoParaLog(question.question))
     }
 
     previousQuestionFingerprints.add(fingerprint)
@@ -1571,12 +1782,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
   const collectedQuestions = []
 
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
+  // LS409b: el plazo global de esta generación (sólo si la ruta lo pasa).
+  const hastaDelPedido = opciones?.plazoMs !== undefined ? Date.now() + opciones.plazoMs : undefined
   const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0], alRespaldoDelLote?: AlRespaldo) => {
     const respaldo = alRespaldoDelLote ?? opciones?.alRespaldo
     // AS0: un plazo propio del pedido (la rehecha) se combina con el corte del cliente.
     const propio = (p as { abortSignal?: AbortSignal }).abortSignal
     const corte = propio && opciones?.signal ? AbortSignal.any([propio, opciones.signal]) : (propio ?? opciones?.signal)
-    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(corte ? { abortSignal: corte } : {}) }
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(corte ? { abortSignal: corte } : {}), ...(hastaDelPedido !== undefined ? { hasta: hastaDelPedido } : {}) }
     const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda
@@ -1589,13 +1802,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
    * motivo para dejar al alumno sin cuestionario).
    */
   const juntarConTope = (total: number, tipos: QuestionType[]) => {
-    const juntadas: any[] = []
-    const reserva: any[] = []
+    const juntadas: GeneratedQuestion[] = []
+    const reserva: GeneratedQuestion[] = []
     const cuenta = new Map<QuestionType, number>()
     const maximo = maximoPorTipo(total, tipos.length)
     return {
       juntadas,
-      agregar(question: any) {
+      agregar(question: GeneratedQuestion) {
         if (tipos.length > 1 && excedeElTope(cuenta, question.type, maximo)) {
           reserva.push(question)
           return
@@ -1604,7 +1817,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         juntadas.push(question)
       },
       completarConReserva() {
-        while (juntadas.length < total && reserva.length > 0) juntadas.push(reserva.shift())
+        while (juntadas.length < total && reserva.length > 0) juntadas.push(reserva.shift() as GeneratedQuestion)
       },
       /**
        * Falta juntar. Por el tope se pide a lo sumo UNA tanda más que la
@@ -1624,7 +1837,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
    * reemplaza a una de un tipo que sobra. Lo que no se pudo, va en los avisos.
    */
   const pedidosAMano = tiposPorDefecto ? [] : (tiposAGarantizar ?? explicitQuestionTypes)
-  const garantizarTipos = async (preguntas: any[], tiposDeLaTanda: QuestionType[]) => {
+  const garantizarTipos = async (preguntas: GeneratedQuestion[], tiposDeLaTanda: QuestionType[]) => {
     const plan = planDeTipos(pedidosAMano.filter((t) => tiposDeLaTanda.includes(t)), tiposDeLaTanda, preguntas.length)
     // La calculada pedida en una unidad conceptual no se fuerza (A1): se avisa.
     const avisos: AvisoDeTipo[] = [
@@ -1645,6 +1858,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, faltan.some((t) => TIPOS_CON_CALCULO.includes(t)) ? 'practico' : modoDeLaTanda),
           topicsText,
           questionCount: faltan.length,
+          cuotaOrientacion: 0, // BD14b: una reposición de tipos no suma preguntas con la orientación
           previousNote: buildPreviousNote(),
           pedagogyNote,
           specialistRole,
@@ -1661,7 +1875,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           sinCalculo,
           onUsage,
         })
-        const nuevas = tanda.filter((q: any) => faltan.includes(q.type) && !shouldDrop(q, faltan))
+        const nuevas = tanda.filter((q) => faltan.includes(q.type) && !shouldDrop(q, faltan))
         actuales = completarTipos(actuales, nuevas, plan.garantizar).preguntas
       }
       for (const tipo of tiposFaltantes(plan.garantizar, actuales)) avisos.push({ tipo, motivo: 'no-salio' })
@@ -1700,8 +1914,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       seccion: string
       /** El lugar en el cuestionario de la k-ésima pregunta de esta parte. */
       lugar: (k: number) => number
-      emitidas: any[]
-      reserva: any[]
+      emitidas: GeneratedQuestion[]
+      reserva: GeneratedQuestion[]
       cuenta: Map<QuestionType, number>
       maximo: number
       /** Lugares (0…total-1) ya ocupados y lugares apartados para un lote en marcha. */
@@ -1739,8 +1953,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const garantizadosDe = (parte: Parte): QuestionType[] =>
       !repartoMitades ? garantizar : parte.nombre === 'teorico' ? repartoMitades.teorico : repartoMitades.practico
 
-    const todas: any[] = []
-    const salida: { indice: number; pregunta: any }[] = []
+    const todas: GeneratedQuestion[] = []
+    const salida: { indice: number; pregunta: GeneratedQuestion }[] = []
     let fallos = 0
     let ultimoError: unknown
     let sinValidar = 0
@@ -1751,6 +1965,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     // AS0: las preguntas que salen sin que el verificador alcanzara a mirarlas.
     const sinVerificar = new WeakSet<object>()
+    /** BE1: las que el verificador no miró y el alumno no ve (salvo que no quede otra). */
+    const retenidas: { parte: Parte; q: GeneratedQuestion }[] = []
     const verif = opciones?.verificador
     let modeloVerificador: LanguageModel | undefined = verif?.modelo
     const hayVerificador = (() => {
@@ -1764,7 +1980,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         return false
       }
     })()
-    const verificarUna = (q: any, rehecha: boolean) =>
+    const verificarUna = (q: GeneratedQuestion, rehecha: boolean) =>
       verificarPregunta(q, {
         modelo: modeloVerificador,
         esfuerzo: verif?.esfuerzo,
@@ -1778,7 +1994,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         return r
       })
 
-    const emitir = (parte: Parte, q: any, lote?: Lote): Promise<void> => {
+    const emitir = (parte: Parte, q: GeneratedQuestion, lote?: Lote): Promise<void> => {
       // El lugar se toma ya, antes de cualquier espera: dos lotes no se pisan.
       // Es el de su lote (así la pantalla sabe qué esqueleto llenar), o el primero libre.
       const propio = lote?.lugares.find((k) => !parte.usados.has(k))
@@ -1800,7 +2016,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     }
 
     /** Entra al cuestionario, o queda de reserva (tope por tipo, o lugar guardado para un tipo que falta). */
-    const aceptar = (parte: Parte, q: any, lote: Lote): Promise<void> | null => {
+    const aceptar = (parte: Parte, q: GeneratedQuestion, lote: Lote): Promise<void> | null => {
       if (parte.emitidas.length >= parte.total) return null
       if (!lote.lugares.some((k) => !parte.usados.has(k)) && lugaresLibres(parte).length === 0) return null
       const faltan = tiposFaltantes(garantizar, todas)
@@ -1828,10 +2044,15 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       lugares: number[]
       numero: number
       de: number
+      /** BD14b: cuántas preguntas de este lote pueden usar la orientación (el tope es del cuestionario entero). */
+      cuota?: number
       reintento?: boolean
     }
 
     const cortado = () => opciones?.signal?.aborted === true
+    // BE1: tope de latencia del alumno: vencido, no se piden más reposiciones ni rehechas.
+    const limiteDelAlumno = verif?.soloVerificadas ? Date.now() + (verif.plazoGlobalMs ?? PLAZO_GLOBAL_ALUMNO_MS) : Infinity
+    const sinTiempo = () => Date.now() > limiteDelAlumno
 
     /** Los lugares que no se usaron vuelven a quedar libres, haya salido bien o mal el lote. */
     const correrLote = async (lote: Lote): Promise<void> => {
@@ -1847,8 +2068,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
      * que el lote y avisándole al modelo que la anterior tenía la clave mal. Pasa por Zod y por los
      * mismos filtros. `null` si no salió nada que sirva.
      */
-    const rehacer = async (lote: Lote, mala: any, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<any | null> => {
-      if (cortado()) return null
+    const rehacer = async (lote: Lote, mala: GeneratedQuestion, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<GeneratedQuestion | null> => {
+      if (cortado() || sinTiempo()) return null
       const delTema = lote.temas.filter((t) => t.id === mala.topic || normalizeQuestionText(t.name) === normalizeQuestionText(String(mala.topicName ?? '')))
       // La rehecha tiene plazo propio: el cierre del stream la espera. Vencida, se descarta (`clave_dudosa`).
       const plazo = new AbortController()
@@ -1865,6 +2086,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
             ...baseTanda,
             abortSignal: plazo.signal,
             questionCount: 1,
+            cuotaOrientacion: 0, // BD14b: sin saber si la rehecha reemplaza a una con orientación, la conservadora: ninguna
             questionTypes: [mala.type],
             questionMix: undefined,
             topicsText: (delTema.length > 0 ? delTema : lote.temas).map((t) => `- ${t.name}`).join('\n'),
@@ -1885,7 +2107,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         const q = { ...crudo, id: crudo.id || mala.id, topic: crudo.topic || mala.topic || 'unknown', topicName: crudo.topicName || mala.topicName || 'Unknown Topic' }
         return shouldDrop(q, [mala.type]) ? null : q
       } catch (error) {
-        console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', error instanceof Error ? error.message : error)
+        console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', errorParaLog(error))
         return null
       } finally {
         if (reloj) clearTimeout(reloj)
@@ -1897,7 +2119,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
      * vuelve a dar mal se descarta (`clave_dudosa`) y la reposición pide otra. Sin respuesta del
      * verificador: sale igual, marcada. Nunca lanza.
      */
-    const verificarYAceptar = async (parte: Parte, q: any, lote: Lote, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<void> => {
+    const verificarYAceptar = async (parte: Parte, q: GeneratedQuestion, lote: Lote, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<void> => {
       if (parte.emitidas.length >= parte.total || cortado()) return
       let actual = q
       let veredicto = await verificarUna(actual, false)
@@ -1914,7 +2136,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           return
         }
       }
-      if (veredicto.estado === 'sin_verificar') sinVerificar.add(actual)
+      if (veredicto.estado === 'sin_verificar') {
+        if (verif?.soloVerificadas) {
+          retenidas.push({ parte, q: actual })
+          return
+        }
+        sinVerificar.add(actual)
+      }
       const emision = aceptar(parte, actual, lote)
       if (emision) await emision
     }
@@ -1935,6 +2163,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         modeDescription: parte.modeDescription,
         topicsText: lote.temas.map((t) => `- ${t.name}`).join('\n'),
         questionCount: lote.cantidad,
+        cuotaOrientacion: lote.cuota ?? 0,
         previousNote: buildPreviousNote() + pista,
         pedagogyNote,
         specialistRole,
@@ -1952,7 +2181,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         sinCalculo,
         onUsage,
       }
-      let tanda: any[]
+      let tanda: GeneratedQuestion[]
       try {
         tanda = await pedirTanda(
           baseTanda,
@@ -1962,7 +2191,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       } catch (error) {
         fallos++
         ultimoError = error
-        console.warn(`[generate-quiz] El lote ${lote.numero}/${lote.de} falló:`, error instanceof Error ? error.message : error)
+        console.warn(`[generate-quiz] El lote ${lote.numero}/${lote.de} falló:`, errorParaLog(error))
         return
       }
       const emisiones: Promise<void>[] = []
@@ -1988,14 +2217,15 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       if (invalidas > 0) {
         // Se reintenta sólo lo que no validó, una vez, sobre los mismos lugares que le quedaban.
         if (lote.reintento) sinValidar += invalidas
-        else if (!cortado()) await correrLote({ ...lote, cantidad: invalidas, garantizados: [], reintento: true })
+        else if (!cortado()) await correrLote({ ...lote, cantidad: invalidas, cuota: 0, garantizados: [], reintento: true })
       }
     }
 
     /** Parte la necesidad de cada parte en lotes de 3–4 y reparte los temas entre ellos. */
-    const armarLotes = (necesidad: (p: Parte) => number, temasEnOrden: { id: string; name: string }[]): Lote[] => {
+    const armarLotes = (necesidad: (p: Parte) => number, temasEnOrden: { id: string; name: string }[], totalConCuota = 0): Lote[] => {
       const planes = partes.flatMap((parte) => repartirEnLotes(Math.max(0, necesidad(parte))).map((cantidad) => ({ parte, cantidad })))
       const reparto = repartirTemas(temasEnOrden, planes.length)
+      const cuotas = repartirCuotaDeOrientacion(totalConCuota, planes.map((pl) => pl.cantidad))
       const lotes: Lote[] = planes.map((pl, i) => ({
         ...pl,
         tipos: pl.parte.tipos,
@@ -2005,6 +2235,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         lugares: [],
         numero: i + 1,
         de: planes.length,
+        cuota: cuotas[i],
       }))
       for (const parte of partes) {
         const libres = lugaresLibres(parte)
@@ -2023,12 +2254,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return lotes
     }
 
-    const primeros = armarLotes((p) => p.total, topics ?? [])
+    const primeros = armarLotes((p) => p.total, topics ?? [], questionCount)
     await Promise.all(primeros.map(correrLote))
     if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
 
     // Lo que faltó (descartadas, lotes caídos, un tipo que no salió): hasta dos tandas más.
-    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado(); ronda++) {
+    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado() && !sinTiempo(); ronda++) {
       const antes = todas.length
       const tiposPorParte = new Map<Parte, QuestionType[]>()
       for (const tipo of tiposFaltantes(garantizar, todas)) {
@@ -2067,6 +2298,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       }
     }
 
+    // BE1: nada verificado salió. Antes que una práctica vacía, se entregan las retenidas (sin marca para el alumno).
+    if (todas.length === 0) {
+      for (const { parte, q } of retenidas) {
+        if (parte.emitidas.length >= parte.total || lugaresLibres(parte).length === 0) continue
+        await emitir(parte, q)
+      }
+    }
+
     if (todas.length === 0) {
       return {
         ok: false,
@@ -2096,6 +2335,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const practicoCount = Math.floor(questionCount / 2)
     const teorico = juntarConTope(teoricoCount, teoricoQuestionTypes)
     const practico = juntarConTope(practicoCount, finalQuestionTypes)
+    // BD14b: el tope es del cuestionario entero; cada mitad lleva su parte de la cuota.
+    const cuotasMixto = repartirCuotaDeOrientacion(questionCount, [teoricoCount, practicoCount])
     const teoricoCollected = teorico.juntadas
     const practicoCollected = practico.juntadas
 
@@ -2107,6 +2348,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, 'teorico'),
           topicsText,
           questionCount: teoricoCount,
+          cuotaOrientacion: cuotasMixto[0],
           previousNote: buildPreviousNote(),
           pedagogyNote,
           specialistRole,
@@ -2139,6 +2381,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, 'practico'),
           topicsText,
           questionCount: practicoCount,
+          cuotaOrientacion: cuotasMixto[1],
           // Rebuilt here on purpose: by now it also lists the teórico half,
           // so the práctico batch can no longer restate the same exercise.
           previousNote: buildPreviousNote(),
@@ -2194,6 +2437,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       modeDescription,
       topicsText,
       questionCount,
+      cuotaOrientacion: maxPreguntasConOrientacion(questionCount),
       // Rebuilt on every attempt so retry #2 knows what attempt #1 produced.
       previousNote: buildPreviousNote(),
       pedagogyNote,
@@ -2213,7 +2457,6 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       onUsage,
     })
 
-    console.log('[generateObject] Success! Questions:', generatedQuestions.length)
 
     for (const question of generatedQuestions) {
       if (shouldDrop(question, batchQuestionTypes)) continue

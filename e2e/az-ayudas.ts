@@ -15,7 +15,8 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  */
 export const PREFIJO = 'E2E AZ'
 export const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
-export const HAY_STAGING = existsSync('.env.staging.local')
+// Igual que `sqlDeStaging` (e2e/ayudas.ts): en un worktree el archivo está en la carpeta principal.
+export const HAY_STAGING = ['.env.staging.local', '../../../.env.staging.local'].some((a) => existsSync(a))
 export const MOTIVO_SIN_STAGING = 'Hace falta `npm run dev:staging` y `.env.staging.local` (base de staging)'
 
 export const TEMAS = { bien: 'Fracciones equivalentes', regular: 'Suma de fracciones', flojo: 'Resta de fracciones' } as const
@@ -135,13 +136,26 @@ export async function hacerLaTarea(pagina: Page, materia: string) {
     await expect(pagina.getByText(new RegExp(`^${i}/${TOTAL_DE_PREGUNTAS}$`))).toBeVisible({ timeout: 30_000 })
     const delFlojo = await pagina.getByText(new RegExp(`${TEMAS.flojo} \\(\\d+\\)`)).first().isVisible().catch(() => false)
     await pagina.getByRole('radio').filter({ hasText: delFlojo ? /errada uno/ : /acertada/ }).first().click()
+    // LS117: se espera la respuesta del servidor, no un plazo. Con el dev server ocupado el pedido tarda lo que tarde y el texto aparece recién después.
     const verificar = pagina.getByRole('button', { name: /^Verificar/ })
-    if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) await verificar.click()
+    if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) {
+      // «Verificar» corrige en el servidor (POST …/corregir); con la respuesta, «Siguiente» ya se pinta enseguida.
+      const corregida = pagina.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/student\/assignments\/[^/]+\/corregir/.test(r.url()), { timeout: 90_000 })
+      await verificar.click()
+      await corregida
+    }
     const siguiente = pagina.getByRole('button', { name: /^(Siguiente|Ver resultados|Terminar)/ }).first()
     await expect(siguiente).toBeVisible({ timeout: 15_000 })
+    // Al cerrar la última, el resultado se manda con POST /api/quiz/save-result: se registra antes de apretar para no perderlo.
+    const guardada =
+      i === TOTAL_DE_PREGUNTAS
+        ? pagina.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/api/quiz/save-result'), { timeout: 90_000 })
+        : null
     await siguiente.click()
+    await guardada
   }
-  await expect(pagina.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
+  // Con la respuesta del servidor ya recibida, «Guardado» sólo espera el repintado (y un reintento, si el primer envío fue un 5xx).
+  await expect(pagina.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 30_000 })
 }
 
 /** Cierra los tres pasos de la primera vez si aparecen (para los specs que no los prueban). */
@@ -171,4 +185,14 @@ export async function sinViolacionesGraves(page: Page, etiqueta: string, incluir
 export async function limpiar(sql: Sql, docenteId: string, ids: string[], contextos: BrowserContext[]) {
   for (const c of contextos) await c.close().catch(() => {})
   await borrarTodo(sql, docenteId, ids)
+}
+
+/**
+ * LS66 · Espera a que la página recién abierta esté hidratada antes de tocar algo. El HTML del servidor ya dibuja los
+ * botones, pero un click antes de que React hidrate se pierde (con el servidor de desarrollo compilando, pasa).
+ * No hay una señal de hidratación confiable en el caparazón, así que se espera a que la red quede quieta; con un tope
+ * corto (5 s) y sin fallar: si no llega, se sigue y el click lo decide.
+ */
+export async function esperarHidratacion(pagina: Page) {
+  await pagina.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }

@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ExternalLink } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -17,7 +17,9 @@ import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
+import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
  * AB5 · «Esta semana» en el panel: una frase («3 de tus 4 alumnos practicaron
@@ -46,7 +48,7 @@ export function EstaSemana({
   const { datos, fallo, leer } = lectura ?? propia
   const [copiado, setCopiado] = useState<'nada' | 'resumen' | 'link' | 'fallo'>('nada')
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   // AG · En el celular la lista por alumno va plegada: la frase ya resume la semana.
   const [detalleAbierto, setDetalleAbierto] = useState(false)
   // AT2 · Con alumnos particulares y de curso, la pestaña que se mira.
@@ -103,6 +105,8 @@ export function EstaSemana({
     )
   }
   const { resumen } = datos
+  // LS153 · Los que todavía no entraron con su link: para ellos la acción es el link, no un recordatorio.
+  const sinEntrar = resumen.filas.filter((f) => f.todaviaNoEntro)
   // AT2 · Los cursos tienen su fila por curso; los particulares, uno por uno. Con una sola clase, sin pestañas.
   const cursos = datos.cursos ?? []
   const clases = repartirPorClase(resumen.filas)
@@ -123,7 +127,7 @@ export function EstaSemana({
 
   return (
     <Aparecer>
-      <section aria-labelledby="esta-semana-titulo" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5" data-esta-semana>
+      <section aria-labelledby="esta-semana-titulo" className={cn('space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5', MARGEN_LATERAL_DEL_REPORTE)} data-esta-semana>
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="esta-semana-titulo" className="cuerpo font-bold text-texto">
             {T.titulo}
@@ -135,7 +139,7 @@ export function EstaSemana({
         </p>
 
         {!sinExamenes && (datos.examenes?.length ?? 0) > 0 && (
-          <ul aria-label={T.examenes} className="space-y-1" data-examenes>
+          <ul role="list" aria-label={T.examenes} className="space-y-1" data-examenes>
             {(datos.examenes ?? []).map((examen) => (
               <li key={examen.clave} className="cuerpo-s font-semibold text-texto">
                 {examen.frase}
@@ -168,23 +172,23 @@ export function EstaSemana({
         )}
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          {resumen.nadie && resumen.filas.every((f) => f.todaviaNoEntro) ? (
-            // AR0 · Nadie entró: lo que sirve es el link de la invitación, no ir a Tareas.
+          {resumen.nadie && sinEntrar.length > 0 ? (
+            // AR0 · Nadie entró (o, LS153, algunos no entraron): lo que sirve es el link de la invitación, no ir a Tareas.
             <Boton asChild variante="secundario">
-              <Link href={resumen.filas.length === 1 && resumen.filas[0].invitacionId ? `/teacher/alumnos/invitacion/${resumen.filas[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
-                {resumen.filas.length === 1 ? T.verSuLink : T.verSusLinks}
+              <Link href={sinEntrar.length === 1 && sinEntrar[0].invitacionId ? `/teacher/alumnos/invitacion/${sinEntrar[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
+                {sinEntrar.length === 1 ? T.verSuLink : T.verSusLinks}
               </Link>
             </Boton>
           ) : resumen.nadie && mensaje ? (
             <>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
-                <span aria-live="polite">{copiado === 'link' ? T.copiado : T.reenviar}</span>
+                {/* LS153 · Ya entraron y no practicaron: se lo recuerdan, no se les reenvía una invitación que ya usaron. */}
+                <span aria-live="polite">{copiado === 'link' ? T.copiado : T.recordar}</span>
               </Boton>
               <Boton asChild variante="secundario" className="gap-1.5">
-                <a href={linkDeWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer">
+                <EnlaceExterno href={linkDeWhatsApp(mensaje)}>
                   {T.abrirWhatsApp}
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                </a>
+                </EnlaceExterno>
               </Boton>
             </>
           ) : resumen.nadie && datos.programaPendiente ? (
@@ -195,7 +199,8 @@ export function EstaSemana({
               <Boton
                 variante="secundario"
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(datos.programaPendiente.nombre)}
-                onClick={() => setSubiendo(datos.programaPendiente?.materiaId ?? null)}
+                onClick={() => subirPrograma.abrir(datos.programaPendiente?.materiaId ?? null)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
@@ -211,11 +216,7 @@ export function EstaSemana({
         </div>
         {copiado === 'fallo' && <p className="nota text-flojo">{T.noSeCopio}</p>}
         <SubirPrograma
-          programaId={subiendo}
-          abierto={subiendo !== null}
-          onCambiar={(abierto) => {
-            if (!abierto) setSubiendo(null)
-          }}
+          {...subirPrograma.dialogoProps}
           alSubir={() => void leer()}
         />
       </section>
@@ -241,7 +242,7 @@ function DetalleDeAlumnos({ filas, abierto, alAlternar }: { filas: FilaDeLaSeman
         {abierto ? T.ocultarDetalle : T.verDetalle(filas.length)}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
       </button>
-      <ul id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !abierto && 'hidden')}>
+      <ul role="list" id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !abierto && 'hidden')}>
         {filas.map((fila, i) => (
           <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />
         ))}
@@ -253,7 +254,7 @@ function DetalleDeAlumnos({ filas, abierto, alAlternar }: { filas: FilaDeLaSeman
 /** AT2 · Una fila por curso: «3.º B · 12 entregaron · 18 no», con «Ver quién» y «Recordarles». */
 function ListaDeCursos({ cursos }: { cursos: CursoDeLaSemana[] }) {
   return (
-    <ul aria-label={T.cursos.lista} className="divide-y divide-borde rounded-md border border-borde" data-cursos-semana>
+    <ul role="list" aria-label={T.cursos.lista} className="divide-y divide-borde rounded-md border border-borde" data-cursos-semana>
       {cursos.map((curso) => (
         <FilaDeCurso key={curso.grupoId} curso={curso} />
       ))}

@@ -10,11 +10,12 @@ import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { DIAS_DE_AVISO } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 const T = PLAN.vencimiento
 
 const fechaCorta = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+  fechaCompletaAR(iso)
 
 /** Qué mostrar arriba del panel según el plan: nada, el aviso de días o la pantalla de vencido. */
 export function queMostrar(datos: PlanDelPanel | null): 'nada' | 'por-vencer' | 'vencido' {
@@ -52,7 +53,7 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
           <Clock className="mt-0.5 h-5 w-5 shrink-0 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           <div>
             <p className="cuerpo-s font-bold text-texto">{titulo}</p>
-            <p className="nota text-texto-suave">
+            <p className="nota text-texto">
               {despues}
               {!entraEnGratis && (
                 <>
@@ -72,8 +73,8 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
             </Boton>
             <Dialog open={planesAbiertos} onOpenChange={setPlanesAbiertos}>
               <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
-                <DialogTitle className="titulo-m text-texto">{T.planesTitulo}</DialogTitle>
-                <DialogDescription className="cuerpo-s text-texto-suave">
+                <DialogTitle className="text-texto">{T.planesTitulo}</DialogTitle>
+                <DialogDescription className="text-texto-suave">
                   {titulo} {despues}
                 </DialogDescription>
                 <OpcionesDePago opcion={renovar} />
@@ -111,7 +112,7 @@ function Lista({ titulo, items, icono }: { titulo: string; items: readonly strin
   return (
     <div>
       <p className="etiqueta mb-2 text-texto-suave">{titulo}</p>
-      <ul className="space-y-1.5">
+      <ul role="list" className="space-y-1.5">
         {items.map((item) => (
           <li key={item} className="flex gap-2 cuerpo-s text-texto">
             <Icono

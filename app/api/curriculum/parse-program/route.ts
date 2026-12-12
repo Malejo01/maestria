@@ -9,216 +9,121 @@
  * but skips the DOCENTE role check and DB persistence.
  */
 import { NextResponse } from 'next/server'
-import { generateObject } from 'ai'
-import { AREA_IDS, CARACTERES } from '@/lib/areas'
-import { completarAreaDelPrograma } from '@/lib/area-del-programa'
-import { granularizarUnidades } from '@/lib/temas-granulares'
-import { z } from 'zod'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
+import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
+import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
+import { armarRespuestaDelPrograma, leerProgramaConModelo, leerProgramaDeArchivoConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
 
 export const runtime = 'nodejs'
-
-// ── Zod schema ────────────────────────────────────────────────────────────────
-
-const parsedSchema = z.object({
-  units: z.array(
-    z.object({
-      name: z.string().min(1),
-      topics: z.array(z.object({ name: z.string().min(1) })).min(1),
-      // Ronda T · A2: cálculos o conceptos.
-      caracter: z.enum(CARACTERES).nullable().optional(),
-    })
-  ).min(1),
-  // Ronda T · A2: el área, en la misma llamada.
-  area: z.enum(AREA_IDS).nullable().optional(),
-  areaConfianza: z.number().min(0).max(1).nullable().optional(),
-})
-
-// ── Text extraction helpers ───────────────────────────────────────────────────
-
-function normalizeLine(line: string): string {
-  return line.replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim()
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|eje|bloque)\s*\d*/i.test(line)
-}
-
-function splitTopics(line: string): string[] {
-  const cleaned = line.replace(/^[\-•*\d\.\)\s]+/, '').trim()
-  if (!cleaned) return ['Tema principal']
-  const parts = cleaned.split(',').map((p) => p.trim()).filter(Boolean)
-  return parts.length > 1 ? parts : [cleaned]
-}
-
-function parseHeuristic(text: string): z.infer<typeof parsedSchema> {
-  const lines = text.split(/\r?\n/).map(normalizeLine).filter((l) => l.length > 2).slice(0, 220)
-  const units: z.infer<typeof parsedSchema>['units'] = []
-  let cur: (typeof units)[number] | null = null
-
-  for (const line of lines) {
-    if (isLikelyUnitLine(line)) {
-      cur = { name: line.replace(/[:\-\s]+$/, '').trim(), topics: [] }
-      units.push(cur)
-      continue
-    }
-    if (!cur) { cur = { name: 'Unidad 1', topics: [] }; units.push(cur) }
-    splitTopics(line).forEach((t) => cur!.topics.push({ name: t }))
-  }
-
-  const sanitized = units
-    .map((u, i) => ({ name: u.name || `Unidad ${i + 1}`, topics: u.topics.filter((t) => t.name.trim()) }))
-    .filter((u) => u.topics.length > 0)
-
-  return sanitized.length > 0 ? { units: sanitized } : { units: [{ name: 'Unidad 1', topics: [{ name: 'Temas del programa' }] }] }
-}
-
-async function extractText(file: File, buffer: Buffer, mime: string): Promise<string> {
-  if (mime === 'application/pdf') {
-    const mod = await import('pdf-parse')
-    const fn = (mod as unknown as { default?: (b: Buffer) => Promise<{ text?: string }> }).default
-    if (typeof fn === 'function') return (await fn(buffer))?.text?.trim() ?? ''
-  }
-  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-    const m = await import('mammoth')
-    return (await m.extractRawText({ buffer })).value.trim()
-  }
-  if (mime === 'application/msword') {
-    const m = await import('word-extractor')
-    const extractor = new m.default()
-    return String((await extractor.extract(buffer)).getBody() ?? '').trim()
-  }
-  return ''
-}
-
-function resolveMime(file: File): string {
-  const n = file.name.toLowerCase()
-  if (n.endsWith('.pdf')) return 'application/pdf'
-  if (n.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  if (n.endsWith('.doc')) return 'application/msword'
-  return file.type
-}
 
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) {
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
-  const formData = await req.formData()
-  const file = formData.get('file') as File | null
+  // LS381: si el pedido ya declara más de lo que cabe, no se junta en memoria para recién después mirar el tamaño.
+  if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+  // LS365: un cuerpo que no es un formulario (JSON, vacío, otro tipo) hace lanzar a `formData()`: 400, no un error sin atrapar.
+  const formData = await req.formData().catch(() => null)
+  const subido = formData?.get('file') ?? null
+  const file = subido !== null && typeof subido !== 'string' ? subido : null // un campo de texto con ese nombre no es un archivo
 
-  if (!file) return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 })
+  if (!file) return NextResponse.json({ error: 'Falta subir un archivo.' }, { status: 400 })
 
-  const mime = resolveMime(file)
+  const mime = normalizarMimeDePrograma(file.name, file.type)
   const validMimes = [
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/msword',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
   ]
   if (!validMimes.includes(mime)) {
-    return NextResponse.json({ error: 'Solo se aceptan PDF, DOCX y DOC' }, { status: 400 })
+    const error = esFotoDeIphone(file.name, file.type)
+      ? `${LECTURA_DE_PROGRAMA.tipoNoAceptado} ${LECTURA_DE_PROGRAMA.fotoDeIphone}`
+      : LECTURA_DE_PROGRAMA.tipoNoAceptado
+    return NextResponse.json({ error }, { status: 400 })
   }
-  if (file.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: 'El archivo supera el límite de 5 MB' }, { status: 400 })
+  if (file.size > PESO_MAXIMO_BYTES) {
+    return NextResponse.json({ error: mensajeDePesoExcedido(file.size) }, { status: 400 })
+  }
+  // BK1: la cabecera tiene que ser la del tipo (un .png que no es PNG no gasta IA ni abre el guard).
+  const cabecera = new Uint8Array(await file.slice(0, BYTES_DE_CABECERA).arrayBuffer())
+  if (!cabeceraCoincideConElTipo(mime, cabecera)) {
+    return NextResponse.json({ error: LECTURA_DE_PROGRAMA.archivoNoCoincide }, { status: 400 })
   }
 
-  // Después de validar tipo y tamaño: rebotar un archivo inválido no debería
-  // gastar cupo. Antes de extraer texto, que en un PDF escaneado significa OCR.
+  // BI7a: el texto se extrae ANTES de abrir el guard. Un archivo que no se puede
+  // leer no gasta IA: no abre fila en ai_usage_log y no cuenta para el tope por
+  // hora de program_upload (antes dejaba a la persona bloqueada ~55 minutos).
+  const buffer = Buffer.from(await file.arrayBuffer())
+  let text = ''
+  let paginas = 0
+  let fallo = false
+  try {
+    const leido = await extraerTextoDePrograma(buffer, mime)
+    text = quitarMarcasDePagina(leido.texto)
+    paginas = leido.paginas
+  } catch (parsingError) {
+    fallo = true
+    captureFileParsingFailure(parsingError, {
+      parser: parserPara(mime),
+      mimeType: mime,
+      sizeBytes: file.size,
+    })
+    // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
+  }
+
+  // BK1: una foto, o un PDF sin capa de texto (un escaneo), va entero al modelo
+  // en vez de rebotar. Un archivo que ni se pudo abrir (PDF roto) sigue siendo 422.
+  const modo = fallo ? 'texto' : comoLeerPrograma({ mimeType: mime, texto: text, paginas })
+  const noSePudoLeer = () => NextResponse.json({ error: LECTURA_DE_PROGRAMA.noSePudoLeer }, { status: 422 })
+
+  if (modo === 'texto' && (!text || text.length < 80)) return noSePudoLeer()
+  if (fallo && esImagen(mime)) return noSePudoLeer()
+
+  // Después de validar tipo, tamaño y contenido: rebotar un archivo inválido no gasta cupo.
   const guard = await guardAiCall({ bucket: 'program_upload', uso: 'leer_programa' })
   if (!guard.ok) return guard.response
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const text = await extractText(file, buffer, mime).catch((parsingError) => {
-      captureFileParsingFailure(parsingError, {
-        parser:
-          mime === 'application/pdf'
-            ? 'pdf-parse'
-            : mime === 'application/msword'
-              ? 'word-extractor'
-              : 'mammoth',
-        mimeType: mime,
-        sizeBytes: file.size,
-      })
-      // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
-      return ''
-    })
-
-    if (!text || text.length < 80) {
-      await guard.fail()
-      return NextResponse.json({ error: 'No se pudo extraer contenido útil del archivo.' }, { status: 422 })
-    }
-
-    let parsed: z.infer<typeof parsedSchema>
+    let parsed: ProgramaLeido
     let method: 'ai' | 'heuristic' = 'ai'
 
-    try {
-      const { object, usage } = await generateObject({
-        model: modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo,
-        schema: parsedSchema,
-        schemaName: 'programStructure',
-        schemaDescription: 'Estructura curricular con unidades y temas',
-        system: 'Sos un asistente académico. Extrae la estructura curricular jerárquica del programa.',
-        prompt: `Extrae las Unidades y sus Temas del siguiente programa de materia.
-Normaliza ejes, bloques o módulos como "Unidad".
-No inventes contenido que no esté en el documento.
-Además: "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
-
-PROGRAMA:
-${text.slice(0, 20000)}`,
-        temperature: 0.2,
-        maxOutputTokens: 2500,
-      })
-      parsed = parsedSchema.parse(object)
-      await guard.finish(usage)
-    } catch (schemaError) {
-      captureAiSchemaFailure(schemaError, {
+    const modelo = modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo
+    const leido =
+      modo === 'archivo'
+        ? await leerProgramaDeArchivoConModelo({ buffer, mimeType: mime, modelo })
+        : await leerProgramaConModelo({ texto: text, modelo })
+    if (leido.ok) {
+      parsed = leido.parsed
+      await guard.finish(leido.usage)
+    } else {
+      captureAiSchemaFailure(leido.error, {
         endpoint: '/api/curriculum/parse-program',
         fallback: 'heuristic',
         uso: 'leer_programa',
       })
       // El fallback heurístico no llama al modelo, pero el intento que falló sí
       // se facturó: la fila queda como error y sigue contando.
-      await guard.fail()
+      await guard.fail(leido.usage)
+      // Sin texto no hay respaldo heurístico: si el modelo no leyó nada útil, el aviso claro.
+      if (modo === 'archivo') return noSePudoLeer()
       parsed = parseHeuristic(text)
       method = 'heuristic'
     }
 
-    // Normalize IDs for frontend use
-    const conArea = completarAreaDelPrograma({
-      materia: file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
-      perfil:
-        method === 'ai' && parsed.area
-          ? { area: parsed.area, areaConfianza: parsed.areaConfianza ?? 0.5, areaOrigen: 'ia' as const }
-          : {},
-      // D1: los temas largos se parten también acá (determinista).
-      unidades: granularizarUnidades(parsed.units).map((unit, ui) => ({
-        id: `u-${ui + 1}`,
-        name: unit.name,
-        ...(unit.caracter ? { caracter: unit.caracter } : {}),
-        topics: unit.topics.map((topic, ti) => ({
-          id: `u-${ui + 1}-t-${ti + 1}`,
-          name: topic.name,
-        })),
-      })),
-    })
-    const units = conArea.unidades
-
-    return NextResponse.json({
-      units,
-      area: conArea.perfil.area,
-      areaConfianza: conArea.perfil.areaConfianza,
-      areaOrigen: conArea.perfil.areaOrigen,
-      extractionMethod: method,
-      topicCount: units.reduce((s, u) => s + u.topics.length, 0),
-    })
+    return NextResponse.json(armarRespuestaDelPrograma(parsed, method, file.name))
   } catch (error) {
     captureRouteFailure(error, {
       endpoint: '/api/curriculum/parse-program',
@@ -226,10 +131,12 @@ ${text.slice(0, 20000)}`,
       operation: 'parse_program',
       uso: 'leer_programa',
     })
+    // LS240b: la fila que reservó el guard no se queda «pending» (idempotente: no pisa un cierre ya hecho).
+    await guard.fail()
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
-      { error: 'Error al procesar el archivo', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer el archivo. Probá con otro o de nuevo en un momento.' },
       { status: 500 }
     )
   }

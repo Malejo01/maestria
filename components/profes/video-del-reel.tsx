@@ -23,6 +23,7 @@ export function VideoDelReel({
     const el = video.current
     if (!el) return
     if (typeof IntersectionObserver === 'undefined') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sin IntersectionObserver en el navegador, el video se muestra directo
       setVisible(true)
       return
     }

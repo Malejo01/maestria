@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+/** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
+const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: sesion.rol } }, status: 'authenticated' }) }))
+vi.mock('@/components/autodidacta/lo-leido', () => ({ LoLeido: () => null }))
+// LS270b: el selector de archivo se reemplaza por un botón que «elige» un programa (lo que importa es el formulario de abajo).
+vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
+  ArchivoDelPrograma: ({ onElegido }: { onElegido: (f: File) => void }) => (
+    <button type="button" onClick={() => onElegido(new File(['x'], 'programa.pdf', { type: 'application/pdf' }))}>
+      Elegir programa de prueba
+    </button>
+  ),
+}))
+
+import Pagina from './page'
+import { limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
+import { AUTODIDACTA } from '@/lib/textos'
+
+let estadoDeLaLista: Record<string, unknown>
+beforeEach(() => {
+  estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => estadoDeLaLista,
+    })),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('/autodidacta · «Tengo un código de mi profe»', () => {
+  it('un alumno lo ve y lleva al campo del código', async () => {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    const enlace = await screen.findByRole('link', { name: 'Tengo un código de mi profe' })
+    expect(enlace.getAttribute('href')).toBe('/aulas?codigo=1#join-code')
+  })
+  it('un docente en vista previa no lo ve', async () => {
+    sesion.rol = 'DOCENTE'
+    render(<Pagina />)
+    await screen.findByText('Historia')
+    expect(screen.queryByRole('link', { name: 'Tengo un código de mi profe' })).toBeNull()
+  })
+})
+
+describe('/autodidacta · BO2 · sin declaración de mayor de 18 al entrar', () => {
+  it('sin mayor_de_18_el se ve la lista y el formulario, no «Antes de empezar» ni «mayores de 18»', async () => {
+    estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] }
+    render(<Pagina />)
+    expect(await screen.findByText('Historia')).toBeTruthy()
+    expect(screen.queryByText(/Antes de empezar/)).toBeNull()
+    expect(screen.queryByText(/mayores? de 18/i)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+})
+
+describe('/autodidacta · BK5c', () => {
+  it('con todas aprobadas y ninguna activa: «Tus materias aprobadas están más abajo», sin «Todavía no subiste…»', async () => {
+    estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [{ id: 9, nombre: 'Álgebra' }] }
+    render(<Pagina />)
+    expect(await screen.findByText('Tus materias aprobadas están más abajo.')).toBeTruthy()
+    expect(screen.queryByText(/Todavía no subiste/)).toBeNull()
+  })
+  it('la pantalla vacía: el botón lleva al formulario y le da el foco', async () => {
+    estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [] }
+    Element.prototype.scrollIntoView = vi.fn()
+    render(<Pagina />)
+    const boton = await screen.findByRole('link', { name: /Subir mi primera materia/ })
+    fireEvent.click(boton)
+    expect(document.activeElement?.closest('form')?.querySelector('#nueva-materia')).not.toBeNull()
+  })
+  it('con la fecha pasada, la lista dice cuándo fue', async () => {
+    estadoDeLaLista = { ...estadoDeLaLista, materias: [{ id: 1, nombre: 'Historia', fechaExamen: '2020-03-04', temas: 3 }] }
+    render(<Pagina />)
+    expect(await screen.findByText(/El examen fue el 4\/3\/2020/)).toBeTruthy()
+    expect(screen.queryByText(/El examen es hoy/)).toBeNull()
+  })
+})
+
+describe('/autodidacta · LS270b · la fecha del examen al crear la materia', () => {
+  const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
+  const posts: { url: string; cuerpo: unknown }[] = []
+  let respuestaDeCrear: { ok: boolean; status: number; cuerpo: unknown }
+
+  beforeEach(() => {
+    posts.length = 0
+    estadoDeLaLista = { disponible: true, materias: [], archivadas: [] }
+    respuestaDeCrear = { ok: true, status: 200, cuerpo: { id: 77 } }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+        if (url === '/api/curriculum/parse-program') {
+          return { ok: true, status: 200, json: async () => ({ units: [{ name: 'Unidad 1', topics: [{ name: 'Cultura' }] }], titulo: 'Antropología' }) }
+        }
+        if (init?.method === 'POST') {
+          posts.push({ url, cuerpo: init.body ? JSON.parse(init.body) : null })
+          return { ok: respuestaDeCrear.ok, status: respuestaDeCrear.status, json: async () => respuestaDeCrear.cuerpo }
+        }
+        return { ok: true, status: 200, json: async () => estadoDeLaLista }
+      }),
+    )
+  })
+
+  async function abrirElFormulario() {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir programa de prueba' }))
+    await screen.findByLabelText(AUTODIDACTA.nombre)
+    await waitFor(() => expect((screen.getByLabelText(AUTODIDACTA.nombre) as HTMLInputElement).value).not.toBe(''))
+    return screen.getByLabelText(AUTODIDACTA.fechaExamen) as HTMLInputElement
+  }
+
+  it('el campo lleva min = hoy y max = hoy + 2 años (los límites que acepta el servidor)', async () => {
+    const campo = await abrirElFormulario()
+    const { min, max } = limitesDeLaFechaDeExamen()
+    expect(campo.min).toBe(min)
+    expect(campo.max).toBe(max)
+  })
+
+  it('una fecha fuera del rango no viaja: el error va junto al campo, con foco y aria-describedby', async () => {
+    const campo = await abrirElFormulario()
+    fireEvent.change(campo, { target: { value: '2099-12-31' } })
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+    const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.getAttribute('role')).toBe('alert')
+    expect(aviso?.textContent).toBe(AUTODIDACTA.fechaInvalida)
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(campo)
+    expect(posts).toEqual([])
+    fireEvent.change(campo, { target: { value: enDias(30) } })
+    expect(screen.queryByText(AUTODIDACTA.fechaInvalida)).toBeNull()
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('si el servidor responde con la fecha inválida, se dice junto al campo y el foco vuelve a él (no falla en silencio)', async () => {
+    respuestaDeCrear = { ok: false, status: 400, cuerpo: { error: AUTODIDACTA.fechaInvalida } }
+    const campo = await abrirElFormulario()
+    fireEvent.change(campo, { target: { value: enDias(30) } })
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+    await waitFor(() => expect(screen.getByText(AUTODIDACTA.fechaInvalida)).toBeTruthy())
+    expect(posts).toHaveLength(1)
+    expect(document.activeElement).toBe(campo)
+    expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe(AUTODIDACTA.fechaInvalida)
+    expect(screen.getAllByText(AUTODIDACTA.fechaInvalida)).toHaveLength(1)
+  })
+
+  it('LS412 · crear con el nombre vacío: el error queda unido al campo, con foco, y no se pide nada', async () => {
+    const campo = await abrirElFormulario()
+    fireEvent.change(campo, { target: { value: enDias(30) } })
+    const nombre = screen.getByLabelText(AUTODIDACTA.nombre) as HTMLInputElement
+    fireEvent.change(nombre, { target: { value: '   ' } })
+    expect(nombre.getAttribute('aria-required')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+    expect(nombre.getAttribute('aria-invalid')).toBe('true')
+    const aviso = document.getElementById(nombre.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.textContent).toBe(AUTODIDACTA.faltaNombre)
+    expect(document.activeElement).toBe(nombre)
+    expect(posts).toEqual([])
+    fireEvent.change(nombre, { target: { value: 'Antropología' } })
+    expect(nombre.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('LS377 · con «atrás» desde la materia creada, el formulario que vuelve del caché se recarga; antes de crear no', async () => {
+    const original = window.location
+    const assign = vi.fn()
+    const reload = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...original, assign, reload }, writable: true, configurable: true })
+    try {
+      const campo = await abrirElFormulario()
+      const volver = () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+      volver()
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.change(campo, { target: { value: enDias(30) } })
+      fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('/autodidacta/77'))
+      volver()
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      Object.defineProperty(window, 'location', { value: original, writable: true, configurable: true })
+    }
+  })
+})
+
+describe('/autodidacta · LS454 · «Volver a la lista» de una materia aprobada', () => {
+  it('dos clics seguidos mandan un solo PATCH', async () => {
+    estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [{ id: 9, nombre: 'Álgebra' }] }
+    const f = vi.fn(async (url: string, init?: { method?: string }) => {
+      if (init?.method === 'PATCH') return new Promise<Response>(() => {})
+      return new Response(JSON.stringify(estadoDeLaLista), { status: 200 })
+    })
+    vi.stubGlobal('fetch', f)
+    render(<Pagina />)
+    const boton = await screen.findByRole('button', { name: AUTODIDACTA.archivadas.volverALaLista })
+    await act(async () => {
+      boton.click()
+      boton.click()
+    })
+    expect(f.mock.calls.filter(([, i]) => (i as { method?: string } | undefined)?.method === 'PATCH')).toHaveLength(1)
+  })
+})

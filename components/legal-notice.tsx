@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { LEGALES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, LEGALES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -19,16 +19,17 @@ export function LegalNotice({
   className?: string
 }) {
   const texto = LEGALES.aviso(action)
-  const enlace = 'underline underline-offset-2 hover:text-texto'
+  // LS33: el link en medio del párrafo mide lo que una línea (15 px); el ::after agranda la zona táctil a ~47 px sin mover el texto.
+  const enlace = 'relative underline underline-offset-2 hover:text-texto after:absolute after:inset-x-0 after:-inset-y-4 after:content-[""]'
 
   return (
     <p data-aviso-legal className={cn('nota text-texto-suave', className)}>
       {texto.antes}
-      <Link href="/terminos" className={enlace}>
+      <Link href="/terminos" prefetch={false} className={enlace}>
         {LEGALES.terminos}
       </Link>
       {texto.medio}
-      <Link href="/privacidad" className={enlace}>
+      <Link href="/privacidad" prefetch={false} className={enlace}>
         {LEGALES.privacidad}
       </Link>
       {texto.despues}
@@ -40,11 +41,11 @@ export function LegalNotice({
 export function EnlacesLegales({ className }: { className?: string }) {
   const enlace = 'inline-flex min-h-11 items-center hover:text-texto'
   return (
-    <nav aria-label="Legales" className={cn('nota flex flex-wrap items-center gap-x-5 text-texto-suave', className)}>
-      <Link href="/terminos" className={enlace}>
+    <nav aria-label={ETIQUETAS_ACCESIBLES.legales} className={cn('nota flex flex-wrap items-center gap-x-5 text-texto-suave', className)}>
+      <Link href="/terminos" prefetch={false} className={enlace}>
         {LEGALES.terminos}
       </Link>
-      <Link href="/privacidad" className={enlace}>
+      <Link href="/privacidad" prefetch={false} className={enlace}>
         {LEGALES.privacidad}
       </Link>
     </nav>

@@ -16,7 +16,7 @@ export function TarjetaEntrada({ children, className }: { children: ReactNode; c
   return (
     <section
       className={cn(
-        'w-full max-w-[380px] rounded-3xl border border-borde bg-superficie-tarjeta px-6 py-8',
+        'w-full max-w-[380px] rounded-[var(--radio-xl)] border border-borde bg-superficie-tarjeta px-6 py-8',
         className,
       )}
     >
@@ -30,8 +30,10 @@ export function TarjetaEntrada({ children, className }: { children: ReactNode; c
   )
 }
 
-export function TituloEntrada({ children, className }: { children: ReactNode; className?: string }) {
-  return <h1 className={cn('titulo-l text-texto', className)}>{children}</h1>
+/** Es el h1 de la pantalla; en la portada, que ya tiene el suyo (el titular), la tarjeta usa `nivel={2}`. */
+export function TituloEntrada({ children, className, nivel = 1 }: { children: ReactNode; className?: string; nivel?: 1 | 2 }) {
+  const clases = cn('titulo-l text-texto', className)
+  return nivel === 2 ? <h2 className={clases}>{children}</h2> : <h1 className={clases}>{children}</h1>
 }
 
 export function BajadaEntrada({ children, className }: { children: ReactNode; className?: string }) {

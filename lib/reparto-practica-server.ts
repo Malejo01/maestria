@@ -342,13 +342,18 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
   if (marcado.length === 0) return null
   const resultado: ResultadoDeDeshacer = { retiradas: 0, cerradas: 0, descartadas: 0, fueraDePlazo: 0 }
 
+  // LS484 · Los intentos de todas las tareas en una sola consulta (antes, una por práctica).
+  const tareas = reparto.practicas.flatMap((p) => (p.assignmentId === null ? [] : [p.assignmentId]))
+  const intentosPorTarea = new Map<number, number>()
+  if (tareas.length > 0) {
+    const cuentas = (await sql`
+      SELECT assignment_id, COUNT(*)::int AS total FROM quiz_attempts WHERE assignment_id = ANY(${tareas}::int[]) GROUP BY assignment_id
+    `) as Fila[]
+    for (const c of cuentas) intentosPorTarea.set(Number(c.assignment_id), Number(c.total ?? 0))
+  }
+
   for (const practica of reparto.practicas) {
-    const intentos =
-      practica.assignmentId === null
-        ? 0
-        : Number(
-            ((await sql`SELECT COUNT(*)::int AS total FROM quiz_attempts WHERE assignment_id = ${practica.assignmentId}`) as Fila[])[0]?.total ?? 0,
-          )
+    const intentos = practica.assignmentId === null ? 0 : (intentosPorTarea.get(practica.assignmentId) ?? 0)
     const accion = accionAlDeshacer({ assignmentId: practica.assignmentId, asignadaEl: practica.asignadaEl, intentos }, ahora)
     if (accion === 'dejar') resultado.fueraDePlazo++
     else if (accion === 'cerrar') {

@@ -1,0 +1,19 @@
+{
+  "persona": "Martín",
+  "ancho": 1280,
+  "iaReal": true,
+  "segundosDeLaLecturaDelTemario": 15.1,
+  "segundosDeLaGeneracionDelDiagnostico": 75.1,
+  "diagnostico": {
+    "preguntas": 27,
+    "partes": 3
+  },
+  "segundosHastaLaPrimeraPreguntaDeLaPractica": 23.2,
+  "segundosTotales": 254.4,
+  "erroresDeConsola": [],
+  "respuestas5xx": [],
+  "gasto": {
+    "totalUsd": 0.0657,
+    "llamadas": 15
+  }
+}

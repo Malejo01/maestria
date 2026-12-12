@@ -24,6 +24,7 @@ import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { rutaDelListado } from '@/lib/alumnos-docente'
+import { primerosPasosAbiertosPorDefecto } from '@/lib/onboarding-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -59,6 +60,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
     crearGrupoDesdeLaUrl,
     userProfile,
     teacherPrograms,
+    tareasLeidas,
     teacherQuizzes,
     teacherSection,
     version,
@@ -66,7 +68,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   // El plan se relee cuando el docente crea o borra algo: cambia cuántos
   // alumnos tiene contra su cupo.
   const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
-    `${teacherPrograms.length}-${teacherQuizzes.length}-${version}`,
+    // LS7: hasta que no terminó de leerse la lista no hay «cambio» que releer (sería el propio arranque).
+    tareasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
     planInicial,
   )
 
@@ -79,24 +82,32 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   const [perfilGuardado, setPerfilGuardado] = useState<PerfilDeInicio | null>(null)
   const [perfilLeido, setPerfilLeido] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
     setPerfilGuardado(leerPerfilGuardado())
     setPerfilLeido(true)
   }, [])
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
   // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
-  const [primerosPasosAbiertos, setPrimerosPasosAbiertos] = useState(false)
-  const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number } | null>(null)
+  // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
+  const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
+  const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number; mandada: boolean } | null>(null)
+  const primerosPasosAbiertos = conteoDePasos
+    ? primerosPasosAbiertosPorDefecto({ hechos: conteoDePasos.hechos, total: conteoDePasos.total, tareasMandadas: conteoDePasos.mandada ? 1 : 0 }, eleccionDePasos)
+    : eleccionDePasos === true
+  const reservaDePasos = arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
   useEffect(() => {
     try {
-      setPrimerosPasosAbiertos(window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS) === '1')
+      const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
+      if (guardado === '1' || guardado === '0') setEleccionDePasos(guardado === '1')
     } catch {
-      /* sin storage: plegada */
+      /* sin storage: vale el valor por defecto */
     }
   }, [])
   function alternarPrimerosPasos() {
     const abierto = !primerosPasosAbiertos
-    setPrimerosPasosAbiertos(abierto)
+    setEleccionDePasos(abierto)
     try {
       window.localStorage.setItem(CLAVE_PRIMEROS_PASOS_ABIERTOS, abierto ? '1' : '0')
     } catch {
@@ -149,7 +160,9 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
       {seccionDeLaBarra === 'hoy' && (
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
-          {/* AN3 · La primera pantalla: «Tus primeros pasos» (plegada, así los cuatro accesos entran en 390 × 844) y los accesos grandes con el buscador. */}
+          {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
+          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          {/* AN3 · «Tus primeros pasos», plegada. */}
           {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
           {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
           {arranqueMostrado === 'lista' && (
@@ -171,7 +184,12 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             </button>
           )}
           {/* Sigue montada aunque esté plegada: es la que avisa qué mostrar y se relee sola. */}
-          <div id="primeros-pasos-plegable" hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos}>
+          <div
+            id="primeros-pasos-plegable"
+            // BF5 · Mientras llega el conteo (y sin elección guardada) se reserva el alto de la lista desplegada: no corre lo de abajo.
+            className={reservaDePasos ? 'min-h-72' : undefined}
+            hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos && !reservaDePasos}
+          >
             {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
             <PrimerosPasos
               refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
@@ -180,7 +198,6 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
               modalidad={modalidad}
             />
           </div>
-          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
           <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
@@ -195,6 +212,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
+          {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
+          {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
         </div>

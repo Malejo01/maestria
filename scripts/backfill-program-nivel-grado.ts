@@ -47,7 +47,7 @@ async function run() {
     FROM teacher_programs
     WHERE nivel IS NULL
     ORDER BY id
-  `) as Record<string, any>[]
+  `) as Record<string, unknown>[]
 
   if (rows.length === 0) {
     console.log('No hay materias pendientes de completar nivel/grado.')

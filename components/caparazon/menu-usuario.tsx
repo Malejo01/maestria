@@ -21,11 +21,14 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MI_CUENTA, MI_INICIO, PRIMEROS_PASOS } from '@/lib/textos'
 import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { Modalidad } from '@/lib/modalidad'
-import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
 import type { UserRole } from '@/lib/types'
+import { fetchCompartido } from '@/lib/pedir-json'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
 
@@ -104,12 +107,12 @@ export function MenuUsuario({
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
-            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion hover:border-borde-fuerte"
+            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[0.9375rem] font-extrabold text-accion-hover hover:border-borde-fuerte"
           >
             <span aria-hidden="true">{inicial}</span>
             <DistintivoPlan distintivo={enElAvatar.distintivo} punto={enElAvatar.punto} caer={caer} />
             {nuevos > 0 && (
-              <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accion px-1 text-[11px] font-bold leading-5 text-texto-sobre-accion">
+              <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-accion px-1 text-[0.6875rem] font-bold leading-5 text-texto-sobre-accion">
                 {nuevos}
                 <span className="sr-only">{BUZON.menuNuevos(nuevos)}</span>
               </span>
@@ -122,8 +125,8 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
               <Link href="/cuenta" data-menu-mi-cuenta>
                 <span className="min-w-0 flex-1">
-                  <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-                  {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+                  <span title={nombre} className="cuerpo-s block break-words font-bold text-texto">{nombre}</span>
+                  {email && <span title={email} className="nota block break-all text-texto-suave">{email}</span>}
                   <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
                   <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {MI_CUENTA.enMenuDetalle}</span>
                 </span>
@@ -132,8 +135,8 @@ export function MenuUsuario({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuLabel className="px-3 pb-3 font-normal">
-              <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-              {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+              <span title={nombre} className="cuerpo-s block break-words font-bold text-texto">{nombre}</span>
+              {email && <span title={email} className="nota block break-all text-texto-suave">{email}</span>}
               <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
             </DropdownMenuLabel>
           )}
@@ -144,13 +147,13 @@ export function MenuUsuario({
 
           {rol === 'DOCENTE' && !vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
-              <a href="/aulas" target="_blank" rel="noopener noreferrer">
+              <EnlaceExterno href="/aulas" conIcono={false} sinAviso>
                 <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 <span>
                   {CUENTA.verComoAlumno}
                   <span className="nota block text-texto-suave">{CUENTA.verComoAlumnoDetalle}</span>
                 </span>
-              </a>
+              </EnlaceExterno>
             </DropdownMenuItem>
           )}
 
@@ -235,7 +238,7 @@ export function MenuUsuario({
  * acá no choca con la hidratación.
  */
 function ItemPrimerosPasos() {
-  const [terminada] = useState(() => leerMarcas(almacenLocal()).felicitado)
+  const [terminada] = useState(() => leerMarcas(almacenDelNavegador()).felicitado)
   if (terminada) return null
   return (
     <DropdownMenuItem asChild className={ITEM}>
@@ -243,7 +246,7 @@ function ItemPrimerosPasos() {
         href="/teacher"
         data-menu-primeros-pasos
         onClick={() => {
-          guardarMarcas(almacenLocal(), { cerrado: false })
+          guardarMarcas(almacenDelNavegador(), { cerrado: false })
           window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
         }}
       >
@@ -304,7 +307,7 @@ function usePlanEnElAvatar(activo: boolean): { plan: ResumenDelPlan | null; caer
     if (!activo) return
     let vigente = true
     Promise.resolve()
-      .then(() => fetch('/api/teacher/plan'))
+      .then(() => fetchCompartido('/api/teacher/plan'))
       .then((r) => (r?.ok ? r.json() : null))
       .then((datos: { plan?: ResumenDelPlan } | null) => {
         if (!vigente || !datos?.plan) return

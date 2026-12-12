@@ -14,9 +14,10 @@
  *      Mandar la tarea -> los alumnos responden -> seguimiento en vivo (en-vivo.webp)  ->  reel.mp4 + reel-poster.webp
  *   6. borra TODO lo que creó (siempre, también si algo falla). `--limpiar` sólo borra restos (`stg-au1-*`).
  */
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- script de QA fuera del build; el nocheck cubre todo el archivo y no tiene equivalente con expect-error
 // @ts-nocheck — script de QA con Playwright y SQL dinámicos; se corre con tsx, no entra en el build.
 import { createRequire } from 'node:module'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { resolveDbTarget } from '../lib/db-target'
@@ -144,7 +145,7 @@ async function crearMateria(page) {
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de/ }).first().click()
+  await d.getByRole('button', { name: /Sumar toda la unidad: / }).first().click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Ejercicios graduales, con un ejemplo resuelto antes de cada tema.')
   await d.getByRole('button', { name: 'Crear materia' }).click()

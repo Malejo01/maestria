@@ -25,9 +25,21 @@ afterEach(() => {
 
 const dibujar = () => render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
 const elegirAlumnos = async () => {
-  const radio = await screen.findByLabelText(T.quien.elegirAlumnos)
+  const radio = (await screen.findByLabelText(T.quien.elegirAlumnos)) as HTMLInputElement
+  // LS212: el radio existe antes de que termine de leerse la lista y mientras tanto está deshabilitado; un clic ahí no hace nada.
+  await waitFor(() => expect(radio.disabled).toBe(false))
   fireEvent.click(radio)
 }
+
+describe('ElegirAlumnos (BD6) · nombres accesibles', () => {
+  it('cada radio tiene nombre y el grupo también', async () => {
+    dibujar()
+    expect(await screen.findByRole('radio', { name: T.quien.todoElGrupo })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: T.quien.elegirAlumnos })).toBeTruthy()
+    expect(screen.getByRole('group', { name: T.quien.leyenda })).toBeTruthy()
+    for (const radio of screen.getAllByRole('radio')) expect(radio.id).not.toBe('')
+  })
+})
 
 describe('ElegirAlumnos (AS2)', () => {
   it('por defecto es todo el grupo, sin destinatarios', async () => {
@@ -40,6 +52,7 @@ describe('ElegirAlumnos (AS2)', () => {
     respuesta = { disponible: false, permitido: false, alumnos: [] }
     const { container } = dibujar()
     await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
   })

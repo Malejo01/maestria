@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { sinPrimeraVez } from './ar1-ayudas'
 import { desplegarPrimerosPasos, entrarConId, marca, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
@@ -44,7 +45,7 @@ async function crearMateria(page: Page) {
   await d.getByRole('button', { name: 'Continuar' }).click()
   // AS4: antes de elegir temas, la pregunta del archivo.
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
+  await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática de humo.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
@@ -81,7 +82,7 @@ async function crearYMandarTarea(page: Page) {
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
   if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible()
   const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
   codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo, 'el link del grupo').toMatch(/^[A-Z0-9]{4,}$/)
@@ -117,7 +118,7 @@ test('1 · entrada y materia de ejemplo', async ({ page }) => {
   await page.goto('/teacher')
   const aviso = page.locator('[data-materia-de-ejemplo]')
   await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
-  await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
   await expect(aviso).toHaveCount(0, { timeout: 30_000 })
 })
 
@@ -135,6 +136,8 @@ test('3 · un invitado hace la tarea y el docente ve su ficha', async ({ browser
   test.setTimeout(240_000)
   test.skip(!codigo, 'Sin el grupo del paso 2')
   const contexto = await browser.newContext()
+  // AZ1: la guía de la primera vez tapa «Empezar tarea» al invitado que entra: este recorrido no la prueba.
+  await sinPrimeraVez(contexto)
   const invitada = await contexto.newPage()
   await invitada.goto(`/aula/${codigo}`)
   await invitada.getByRole('textbox').first().fill(INVITADO)

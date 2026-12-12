@@ -120,3 +120,29 @@ describe('QuizPista · la IA no responde (BA3)', () => {
     expect(screen.queryByText(PISTA.error)).toBeNull()
   })
 })
+
+describe('QuizPista · LS118b · la región viva existe antes del texto', () => {
+  it('la región está desde el primer render, vacía, y la pista entra en ese mismo nodo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pista: 'Releé el enunciado.' })))
+    render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+    // LS118b2 · Tailwind 4 pone el margen del `space-y` en todo hijo que no es el último: una región vacía y última se lo sumaría al hermano anterior. El contenedor usa flex + gap (la región absoluta no cuenta).
+    expect(region.parentElement?.className).not.toMatch(/space-y/)
+    expect(region.parentElement?.className).toMatch(/flex-col/)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toContain('Releé el enunciado.')
+  })
+
+  it('el aviso (409) también entra en la región que ya estaba', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'x' }, { status: 409 })))
+    render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
+    const region = screen.getByRole('status')
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(screen.getByText('Ya pediste la pista de esta pregunta.')).toBeTruthy())
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toContain('Ya pediste la pista de esta pregunta.')
+  })
+})

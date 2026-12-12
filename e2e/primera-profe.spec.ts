@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
+import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { PRIMEROS_PASOS } from '../lib/textos'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * AM11 · La primera profe, de punta a punta en el celular (390 px).
@@ -172,8 +174,9 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await desplegarPrimerosPasos(page)
     const lista = page.locator('[data-arranque="lista"]')
     await expect(lista).toBeVisible({ timeout: 60_000 })
-    await expect(lista.getByText('Tus primeros pasos', { exact: true })).toBeVisible()
-    await expect(lista.getByText('0 de 5', { exact: true })).toBeVisible()
+    // LS103: la lista lleva su título y la barra dice cuántos van (ya no hay un «N de 5» escrito).
+    await expect(lista.getByText(PRIMEROS_PASOS.titulo, { exact: true })).toBeVisible()
+    await expect(lista.getByRole('progressbar', { name: PRIMEROS_PASOS.etiqueta })).toHaveAttribute('aria-valuetext', PRIMEROS_PASOS.progresoAria(0, 5))
     await foto(page, 2, 'tus-primeros-pasos-0-de-5')
 
     // ── 3 · «Mostrame dónde» en el paso 1: el globo y «Entendido» ──────────
@@ -195,7 +198,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await page.goto('/teacher')
     const ejemplo = page.locator('[data-materia-de-ejemplo]')
     await toque(ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }))
-    await toque(ejemplo.getByRole('button', { name: 'Borrar el ejemplo' }))
+    await toque(page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }))  // LS444b: la confirmación es un diálogo
     await expect(ejemplo).toHaveCount(0, { timeout: 30_000 })
 
     // ── 4b · La materia de verdad (la de ejemplo no cuenta para los pasos) ──
@@ -210,7 +213,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await toque(d.getByRole('button', { name: 'Continuar' }))
     // AS4: antes de elegir temas, la pregunta del archivo.
     await toque(d.getByRole('button', { name: 'No, elegir del plan oficial' }))
-    await toque(d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }))
+    await toque(d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }))
     await toque(d.getByRole('button', { name: 'Continuar' }))
     await escribir(d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }), 'Clases con mapas y casos reales.')
     await toque(d.getByRole('button', { name: 'Crear materia' }))
@@ -274,7 +277,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await foto(page, 11, 'asignar-a-un-grupo')
     await toque(mandar.getByRole('button', { name: 'Mandar la tarea' }))
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    // AU6c: con un solo alumno en la materia (particular) dice «para <nombre>», no «en el grupo».
+    await expect(page.getByRole('heading', { name: /^La tarea ya está (en el (grupo|curso)|para .+)\.$/ })).toBeVisible({ timeout: 60_000 })
     const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
     const codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
     expect(codigo, 'el código del grupo').toMatch(/^[A-Z0-9]{4,}$/)
@@ -283,6 +287,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
 
     // ── 11 · La alumna entra por el código, responde y practica (sin pista: ver HALLAZGO) ─────────────────
     contextoInvitada = await browser.newContext({ viewport: VIEWPORT })
+    // AZ1: la guía de la primera vez tapa «Empezar tarea»: este recorrido no la prueba.
+    await sinPrimeraVez(contextoInvitada)
     const alumna = await contextoInvitada.newPage()
     await simularGeneracionConStream(alumna)
     await alumna.goto(`/aula/${codigo}`)

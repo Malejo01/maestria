@@ -17,17 +17,123 @@
  */
 
 export const MIME_PDF = 'application/pdf'
-export const MIME_IMAGENES = ['image/jpeg', 'image/png'] as const
+export const MIME_IMAGENES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
 /** Menos que esto en todo el PDF, y es un escaneo (con algún sello o número de página suelto). */
 export const MINIMO_DE_TEXTO = 200
 /** Menos que esto por página, también: un escaneo con una carátula tipeada no es un PDF digital. */
 export const MINIMO_POR_PAGINA = 40
 
+/**
+ * BK1: pdf-parse agrega «-- 1 of 6 --» entre páginas. Un escaneo de 6 páginas
+ * «tenía texto» (92 caracteres de marcas) y pasaba el umbral de la ruta del alumno.
+ * El texto que cuenta es el que queda sin esas marcas.
+ */
+export function quitarMarcasDePagina(texto: string): string {
+  return texto.replace(/^\s*--\s*\d+\s+of\s+\d+\s*--\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim()
+}
+
 /** Cuánto se espera al modelo. La ruta tiene `maxDuration = 90`: nunca más los 300 s. */
 export const TIEMPO_MAXIMO_DEL_MODELO_MS = 60_000
 
+/**
+ * LS240b · Cuánto puede durar TODO el pedido de leer un programa. La ruta tiene `maxDuration = 90`: pasado eso la plataforma
+ * la corta sin dejar cerrar la fila de uso. Con este plazo, lo que ya no entra (la división de párrafos por IA) se saltea
+ * y la respuesta sale a tiempo.
+ */
+export const PLAZO_TOTAL_DE_LA_LECTURA_MS = 80_000
+/** Con menos que esto por delante no se abre otra llamada a la IA para dividir un párrafo. */
+export const MINIMO_PARA_DIVIDIR_MS = 5_000
+/** Cada cuánto el servidor manda un latido mientras espera al modelo (menos que `ESPERA_SIN_NOVEDADES_MS` del cliente). */
+export const INTERVALO_DEL_LATIDO_MS = 10_000
+
 export type ComoLeer = 'texto' | 'archivo'
+
+export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+export const MIME_DOC = 'application/msword'
+
+/**
+ * El MIME de verdad de un programa, mirando también la extensión (los navegadores mandan cualquier cosa).
+ * Una sola función para todas las rutas que leen programas. Si nada coincide, devuelve el tipo que vino.
+ */
+export function normalizarMimeDePrograma(nombre: string, tipo: string): string {
+  const n = nombre.toLowerCase()
+  if (n.endsWith('.doc') || tipo === MIME_DOC) return MIME_DOC
+  if (n.endsWith('.png') || tipo === 'image/png') return 'image/png'
+  if (n.endsWith('.jpg') || n.endsWith('.jpeg') || tipo === 'image/jpeg') return 'image/jpeg'
+  if (n.endsWith('.webp') || tipo === 'image/webp') return 'image/webp'
+  if (n.endsWith('.docx')) return MIME_DOCX
+  if (n.endsWith('.pdf')) return MIME_PDF
+  return tipo
+}
+
+/** Los primeros bytes que tiene que traer cada tipo (la cabecera del formato). */
+const CABECERAS: Record<string, number[]> = {
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+  [MIME_PDF]: [0x25, 0x50, 0x44, 0x46], // %PDF
+  [MIME_DOCX]: [0x50, 0x4b, 0x03, 0x04], // zip: PK\x03\x04
+  [MIME_DOC]: [0xd0, 0xcf, 0x11, 0xe0], // OLE
+}
+
+/**
+ * BK1: ¿los primeros bytes del archivo son los del tipo que dice ser? Un `.png` que es otra cosa no gasta IA.
+ * WEBP es «RIFF....WEBP». Un tipo que no conocemos devuelve true: ese lo rechaza quien valida el tipo.
+ */
+export function cabeceraCoincideConElTipo(mimeType: string, bytes: Uint8Array): boolean {
+  if (mimeType === 'image/webp') {
+    const en = (desde: number, texto: string) => [...texto].every((c, i) => bytes[desde + i] === c.charCodeAt(0))
+    return bytes.length >= 12 && en(0, 'RIFF') && en(8, 'WEBP')
+  }
+  const esperada = CABECERAS[mimeType]
+  if (!esperada) return true
+  return bytes.length >= esperada.length && esperada.every((b, i) => bytes[i] === b)
+}
+
+/** Cuántos bytes hace falta mirar para `cabeceraCoincideConElTipo`. */
+export const BYTES_DE_CABECERA = 12
+
+/** LS286 · Lo más que puede ocupar un .docx descomprimido (un Word de 5 MB con fotos ronda los 10 a 30 MB). */
+export const ZIP_MAXIMO_DESCOMPRIMIDO_BYTES = 100 * 1024 * 1024
+/** Y cuántas partes: un docx real tiene decenas; una bomba suele tener miles. */
+export const ZIP_MAXIMO_DE_ENTRADAS = 5_000
+
+/**
+ * LS286 · Antes de abrir un .docx (un zip) con mammoth: ¿lo que dice el directorio central que ocupa descomprimido es razonable?
+ * Un zip de 4 MB puede declarar gigas de ceros («zip bomb») y la librería los descomprime enteros en memoria. Se lee solo el
+ * directorio central, sin descomprimir nada. Los tamaños los declara el propio archivo: lo que miente sobre ellos lo rechaza la
+ * librería al abrirlo, pero esta revisión corta lo que dice la verdad, que es el caso de una bomba común.
+ */
+export function revisarZip(bytes: Uint8Array): { ok: true } | { ok: false; motivo: string } {
+  const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  // El fin del directorio central (EOCD) está en los últimos 22 bytes, más un comentario de hasta 65535.
+  let fin = -1
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (vista.getUint32(i, true) === 0x06054b50) {
+      fin = i
+      break
+    }
+  }
+  if (fin < 0) return { ok: false, motivo: 'sin directorio central' }
+  const entradas = vista.getUint16(fin + 10, true)
+  const tamanoCentral = vista.getUint32(fin + 12, true)
+  let posicion = vista.getUint32(fin + 16, true)
+  if (entradas > ZIP_MAXIMO_DE_ENTRADAS) return { ok: false, motivo: 'demasiadas entradas' }
+  if (posicion + tamanoCentral > bytes.length) return { ok: false, motivo: 'directorio central fuera de rango' }
+  let total = 0
+  for (let n = 0; n < entradas; n++) {
+    if (posicion + 46 > bytes.length || vista.getUint32(posicion, true) !== 0x02014b50) return { ok: false, motivo: 'entrada ilegible' }
+    total += vista.getUint32(posicion + 24, true)
+    if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return { ok: false, motivo: 'descomprimido demasiado grande' }
+    posicion += 46 + vista.getUint16(posicion + 28, true) + vista.getUint16(posicion + 30, true) + vista.getUint16(posicion + 32, true)
+  }
+  return { ok: true }
+}
+
+/** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
+export function esFotoDeIphone(nombre: string, tipo: string): boolean {
+  return /\.(heic|heif)$/i.test(nombre) || /^image\/hei[cf]/i.test(tipo)
+}
 
 export function esImagen(mimeType: string): boolean {
   return (MIME_IMAGENES as readonly string[]).includes(mimeType)
@@ -82,4 +188,16 @@ export const ESPERA_SIN_NOVEDADES_MS = 45_000
 export function mensajeDePesoExcedido(bytes: number): string {
   const mb = (bytes / (1024 * 1024)).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return `Tu archivo pesa ${mb} MB y el máximo es 5 MB. Si es un escaneo, sacale una foto sólo a la página de los contenidos.`
+}
+
+/**
+ * BK1: lo que ofrece el selector de archivos al subir el programa de una materia
+ * (el alumno, el selector de currículum y «Me preparo solo»): PDF, Word o una foto.
+ */
+export const ACEPTA_PROGRAMA =
+  '.pdf,.docx,.doc,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/jpeg,image/png,image/webp'
+
+/** El aviso de peso antes de subir, o null si el archivo entra en el tope de 5 MB. */
+export function avisoDePesoDelPrograma(bytes: number): string | null {
+  return bytes > PESO_MAXIMO_BYTES ? mensajeDePesoExcedido(bytes) : null
 }

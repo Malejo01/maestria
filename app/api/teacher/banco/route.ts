@@ -1,37 +1,44 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerBanco } from '@/lib/banco-server'
+import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
 import { QUESTION_TYPE_VALUES } from '@/lib/quiz-generation'
 import type { QuestionType } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Ronda W · W1 — GET /api/teacher/banco?texto=&materia=&unidad=&tema=&tipo=&valoracion=
  * Las preguntas del banco del docente, filtradas, y lo que se puede elegir en cada filtro.
+ * BO5: `&claves=12:3,g:5` devuelve sólo esas (Armar las vuelve a pedir al llegar del Banco). Siempre se lee el banco de
+ * quien pide: una clave de otro docente no existe en el suyo y no vuelve.
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const q = new URL(req.url).searchParams
   const tipo = q.get('tipo')
   const valoracion = q.get('valoracion')
   const materia = Number(q.get('materia'))
+  const claves = q.get('claves')
   try {
     return NextResponse.json(
       await leerBanco(teacher.id, {
         texto: q.get('texto')?.slice(0, 100) || undefined,
-        materiaId: Number.isInteger(materia) && materia > 0 ? materia : null,
+        materiaId: esIdDeLaBase(materia) ? materia : null,
         unidad: q.get('unidad') || null,
         tema: q.get('tema') || null,
         tipo: tipo && (QUESTION_TYPE_VALUES as readonly string[]).includes(tipo) ? (tipo as QuestionType) : null,
         soloGuardadas: q.get('guardadas') === '1',
+        ...(claves !== null ? { claves: clavesDeLaUrl(claves.split(',')) } : {}),
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
       }),
     )
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer el banco' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos leer el banco. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -27,6 +27,22 @@ function servidor() {
   })
 }
 
+describe('BM2h · mientras genera', () => {
+  it('dice cuánto suele tardar', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/teacher/diagnosticos') return new Response(JSON.stringify({ diagnosticoId: 7 }), { status: 200 })
+      return new Promise<Response>(() => {})
+    }))
+    render(
+      <ArmarDiagnostico abierto onCambiar={() => {}} destino={{ alumno: 'u9' }} nombre="Bruno" materia="Matemática" unidades={unidades} temasDificiles={[]} alTerminar={() => {}} />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: /Integral/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar' }))
+    expect(await screen.findByText(DIAGNOSTICO.dialogo.generando(1, 1))).toBeTruthy()
+    expect(screen.getByText(DIAGNOSTICO.dialogo.tardaHasta)).toBeTruthy()
+  })
+})
+
 describe('L1 · al terminar de generar el diagnóstico', () => {
   it('dice que falta aprobar; antes de aprobar no se ofrece editar y sí revisá y aprobá', async () => {
     vi.stubGlobal('fetch', servidor())

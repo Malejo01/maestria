@@ -33,7 +33,7 @@ async function quien(
     const invitacion = (await leerInvitaciones(teacherId)).find((i) => i.id === destino.invitacionId && i.grupoId === classroomId)
     return invitacion ? { nombre: invitacion.nombre, userId: null, invitacionId: invitacion.id } : null
   }
-  const miembro = (await leerMiembros(teacherId)).find((m) => m.userId === destino.userId && m.grupoId === classroomId)
+  const miembro = (await leerMiembros(teacherId, null, destino.userId)).find((m) => m.grupoId === classroomId)
   return miembro ? { nombre: miembro.nombre, userId: miembro.userId, invitacionId: null } : null
 }
 

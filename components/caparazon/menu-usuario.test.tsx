@@ -50,7 +50,7 @@ afterEach(() => {
 })
 
 async function pedirElCambio() {
-  const usuario = userEvent.setup()
+  const usuario = userEvent.setup({ delay: null })
   render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
   await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
   await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
@@ -59,6 +59,11 @@ async function pedirElCambio() {
 
 describe('MenuUsuario — cambiar de rol', () => {
   it('guarda el rol nuevo y DESPUÉS refresca la sesión', async () => {
+    // Al terminar, el diálogo navega con `location.assign`: jsdom no navega y avisa «Not implemented». Se cambia por un espía.
+    const original = Object.getOwnPropertyDescriptor(window, 'location')!
+    const asignar = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, assign: asignar }, configurable: true })
+    try {
     fetchMock.mockImplementation(async () => {
       pasos.push('guardar el rol')
       return new Response('{}', { status: 200 })
@@ -75,6 +80,10 @@ describe('MenuUsuario — cambiar de rol', () => {
     expect(JSON.parse(pedido.body)).toEqual({ role: 'DOCENTE' })
     // Con argumento: sin él, Auth.js no vuelve a leer la base.
     expect(update).toHaveBeenCalledWith({})
+    await waitFor(() => expect(asignar).toHaveBeenCalled())
+    } finally {
+      Object.defineProperty(window, 'location', original)
+    }
   })
 
   it('si el rol no se pudo guardar, no refresca nada y lo dice', async () => {
@@ -89,7 +98,7 @@ describe('MenuUsuario — cambiar de rol', () => {
   })
 
   it('no cambia nada sin confirmación: abrir el menú y elegir la opción no alcanza', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
@@ -100,7 +109,7 @@ describe('MenuUsuario — cambiar de rol', () => {
   })
 
   it('al cerrar la confirmación el foco vuelve al avatar y la página no queda bloqueada', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
     const avatar = screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' })
     await usuario.click(avatar)
@@ -113,7 +122,7 @@ describe('MenuUsuario — cambiar de rol', () => {
 
 describe('MenuUsuario — link de admin (H4, P1)', () => {
   async function abrir(props: { esAdmin?: boolean; rol?: 'DOCENTE' | 'ALUMNO' }) {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Irina Álvarez" email="irina@x.com" rol={props.rol ?? 'DOCENTE'} vistaPrevia={false} esAdmin={props.esAdmin} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
@@ -142,7 +151,7 @@ describe('MenuUsuario — link de admin (H4, P1)', () => {
 describe('MenuUsuario — qué hay en el menú (AG2)', () => {
   async function abrir(props: { rol: 'DOCENTE' | 'ALUMNO'; vistaPrevia?: boolean; esAdmin?: boolean }) {
     fetchMock.mockResolvedValue(new Response('{}', { status: 404 }))
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Irina Ejemplo" email="irina@x.com" rol={props.rol} vistaPrevia={props.vistaPrevia ?? false} esAdmin={props.esAdmin} />)
     await usuario.click(screen.getByRole('button', { name: /Abrir el menú de tu cuenta/ }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
@@ -221,13 +230,17 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
       window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: true, vistaIncompleta: true, felicitado: false }))
       const avisos = vi.fn()
       window.addEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      // El renglón es un `<a href>`: jsdom no navega y avisa «Not implemented». Se frena la navegación (después de los handlers de React).
+      const frenar = (e: Event) => e.preventDefault()
+      document.addEventListener('click', frenar)
       await abrir({ rol: 'DOCENTE' })
       const entrada = item(/^Tus primeros pasos/)
       expect(entrada?.getAttribute('href')).toBe('/teacher')
-      await userEvent.setup().click(entrada!)
+      await userEvent.setup({ delay: null }).click(entrada!)
       expect(leerMarcas(window.localStorage).cerrado).toBe(false)
       expect(avisos).toHaveBeenCalled()
       window.removeEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      document.removeEventListener('click', frenar)
     })
 
     it('no está para el alumno, en la vista previa, ni después de la felicitación', async () => {
@@ -246,10 +259,10 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
 
 describe('MenuUsuario — Mi inicio (AN1)', () => {
   async function abrir(inicio: 'alumnos' | 'cursos' | 'ambos' | null, modalidad: 'particular' | 'curso' | null = 'curso') {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Laura" email="l@x.com" rol="DOCENTE" vistaPrevia={false} modalidad={modalidad} inicio={inicio} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
-    await screen.findByRole('menuitemradio', { name: 'Los dos' })
+    await screen.findByRole('menuitemradio', { name: 'Las dos' })
     return usuario
   }
 
@@ -259,12 +272,12 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Mis cursos' }).getAttribute('aria-checked')).toBe('false')
   })
 
-  it('elegir «Los dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
+  it('elegir «Las dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
     window.localStorage.clear()
     const recargar = vi.fn()
     Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://localhost/teacher', reload: recargar, assign: vi.fn() }, configurable: true })
     const usuario = await abrir('cursos')
-    await usuario.click(screen.getByRole('menuitemradio', { name: 'Los dos' }))
+    await usuario.click(screen.getByRole('menuitemradio', { name: 'Las dos' }))
     expect(window.localStorage.getItem('maestria:inicio')).toBe('ambos')
     expect(document.cookie).toContain('maestria_inicio=ambos')
     expect(recargar).toHaveBeenCalled()
@@ -273,7 +286,7 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
   })
 
   it('el alumno no ve «Mi inicio»', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<MenuUsuario nombre="Ana" email={null} rol="ALUMNO" vistaPrevia={false} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitem', { name: 'Cerrar sesión' })

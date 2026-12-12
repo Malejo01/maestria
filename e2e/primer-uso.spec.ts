@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -62,7 +63,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
   await contestarPreguntaDelArchivo(d, 'plan')
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
+  await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
@@ -113,11 +114,12 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await guardarYSeguir(page, 'Mandar la tarea')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible()
   await page.keyboard.press('Escape')
 
   // 15–16 · La alumna la hace.
   await pa.goto('/aulas')
+  await esperarHidratacion(pa)
   await pa.getByRole('listitem').filter({ hasText: MATERIA }).first().getByRole('button', { name: 'Empezar tarea' }).click()
   for (let i = 1; i <= 5; i++) {
     await expect(pa.getByText(new RegExp(`^${i}/5$`))).toBeVisible()

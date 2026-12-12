@@ -1,12 +1,14 @@
 'use client'
 
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
 import { revanchaPermitida } from '@/lib/revancha'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
@@ -179,6 +181,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false)
   /** L2: la confirmación de salir, con el Dialog del sistema. */
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
+  const seguirRespondiendoRef = useRef<HTMLButtonElement>(null)
+  /** LS72: el contenedor de la pregunta: adonde vuelve el foco al seguir respondiendo si nada lo tenía al abrir la salida (Esc). */
+  const preguntaRef = useRef<HTMLElement>(null)
+  /** LS388: «Siguiente» (o «Volver al editor»): adonde va el foco si «Verificar» desaparece y el foco se perdió. */
+  const siguienteRef = useRef<HTMLButtonElement>(null)
+  /** LS72: el contenedor de la respuesta (opciones, campos, botones de ordenar): ahí se busca adónde vuelve el foco, sin tocar «Editar» ni el encabezado. */
+  const respuestaRef = useRef<HTMLDivElement>(null)
+  /** LS72: ¿había un elemento con foco al abrir la salida? Si lo había, `Dialog` se lo devuelve (la X). */
+  const salidaAbiertaConFoco = useRef(false)
   /** L2: la ayuda de atajos que abre `?`. */
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [pendingAction, setPendingAction] = useState<'exit' | 'next' | 'prev' | 'cancel-edit' | null>(null)
@@ -192,10 +203,38 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   // AL0: la corrección la hace el servidor (sin la respuesta correcta en el navegador).
   const enServidor = Boolean(config?.correccionEnServidor) && !isPreviewMode && Boolean(config?.assignmentId)
   // AO1: su docente ve en vivo qué pregunta tiene abierta (este componente se monta de nuevo con cada pregunta).
+  const latidoEnviado = useRef(false)
   useEffect(() => {
+    if (latidoEnviado.current) return
+    latidoEnviado.current = true
     if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por pregunta abierta
+  }, [enServidor, config?.assignmentId, preguntaDelAlumno.id])
+  // LS157: al abrir el cuestionario (y en cada pregunta, que monta de nuevo este componente) el foco queda en la
+  // pregunta, no en el <body>: quien llega con teclado o lector de pantalla empieza ahí. Si el foco ya está en un
+  // control de la pantalla (por ejemplo, uno que se enfocó a propósito), no se lo roba.
+  useEffect(() => {
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== document.documentElement) return
+    preguntaRef.current?.focus({ preventScroll: true })
   }, [])
+  // LS388: tras «Verificar», si el foco quedó en el <body> (el botón desapareció o se deshabilitó), va a «Siguiente». Si la persona
+  // ya se movió a otro control, no se lo roba.
+  useEffect(() => {
+    if (!answerState.submitted || alFinal) return
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== document.documentElement && activo.isConnected) return
+    siguienteRef.current?.focus({ preventScroll: true })
+  }, [answerState.submitted, alFinal])
+  const veredictoAnunciado =
+    !answerState.submitted || alFinal
+      ? null
+      : answerState.isCorrect === true
+        ? VEREDICTO.correcto
+        : answerState.isCorrect === false
+          ? VEREDICTO.incorrecto
+          : currentQuestion.type === 'essay'
+            ? VEREDICTO.enCorreccion
+            : VEREDICTO.sinCalificar
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -378,7 +417,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       if (!response.ok) {
         // Si fue un corte del guard (límite, presupuesto de invitados), su
         // mensaje dice qué pasó y cómo seguir; el genérico no.
-        markUngraded((await aiCutoffMessage(response)) ?? 'No pudimos corregir esta respuesta.')
+        markUngraded((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
 
@@ -387,7 +426,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Un 200 con un cuerpo que no trae un booleano es tan poco una
       // corrección como un 500. Se exige el tipo en vez de coercionar.
       if (typeof data?.isCorrect !== 'boolean') {
-        markUngraded('No pudimos corregir esta respuesta.')
+        markUngraded(ERRORES.corregir)
         return
       }
 
@@ -395,7 +434,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: data.isCorrect }))
       answerQuestion(buildAnswer(question, selection, data.isCorrect))
     } catch {
-      markUngraded('No pudimos conectarnos para corregir.')
+      markUngraded(ERRORES.corregirSinConexion)
     } finally {
       setIsGradingShortAnswer(false)
     }
@@ -452,13 +491,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado }),
       })
       if (!response.ok) {
-        sinCalificar((await aiCutoffMessage(response)) ?? 'No pudimos corregir esta respuesta.')
+        sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
       const data = await response.json()
       const completa = data?.pregunta as Question | undefined
       if (!completa || typeof data?.isCorrect !== 'boolean') {
-        sinCalificar('No pudimos corregir esta respuesta.')
+        sinCalificar(ERRORES.corregir)
         return
       }
       // El servidor fija la primera selección de cada pregunta: si ya había una
@@ -472,7 +511,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       setAnswerState({ selection: enLaCompleta, submitted: true, isCorrect: data.isCorrect })
       answerQuestion({ ...conSeleccion(buildAnswer(completa, enLaCompleta, data.isCorrect), typeof data.veredicto === 'string' ? data.veredicto : undefined), seleccionServidor: efectiva })
     } catch {
-      sinCalificar('No pudimos conectarnos para corregir.')
+      sinCalificar(ERRORES.corregirSinConexion)
     } finally {
       setIsGradingShortAnswer(false)
     }
@@ -778,8 +817,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     // L2: el Dialog del sistema, no el confirm() nativo.
+    salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== preguntaRef.current
     setConfirmandoSalida(true)
-  }, [isPreviewMode, requestOrRunAction])
+  }, [isPreviewMode, requestOrRunAction, setActiveView])
 
   // L2: atajos de teclado, sólo en escritorio (puntero fino, 768 px o más).
   const esEscritorio = useEsEscritorio()
@@ -827,16 +867,16 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
       {/* Teacher Preview Banner */}
       {isPreviewMode && (
-        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold z-30">
+        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 nota sm:text-sm font-semibold z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-4 h-4 text-flojo dark:text-flojo shrink-0" />
-            <span className="truncate">Modo Vista Previa (Docente) — Estás simulando la experiencia del alumno.</span>
+            <span className="break-words">Modo Vista Previa (Docente) — Estás simulando la experiencia del alumno.</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={handleExit}
-            className="h-8 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
+            className="min-h-11 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
           >
             Volver al Editor
           </Button>
@@ -844,14 +884,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       )}
 
       {/* Header with Progress */}
-      <header className="sticky top-0 z-20 bg-card border-b-2 border-border">
+      <header className="sticky top-0 z-20 bg-superficie-tarjeta border-b-2 border-borde">
         <div className="px-4 py-3 flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={handleExit}
             aria-label={CUESTIONARIO_ACCESIBLE.salir}
-            className="shrink-0 rounded-xl hover:bg-destructive/10 hover:text-destructive"
+            className="min-h-11 min-w-11 shrink-0 rounded-lg hover:bg-flojo/10 hover:text-flojo"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </Button>
@@ -860,25 +900,25 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Progress
               value={progress}
               aria-label={CUESTIONARIO_ACCESIBLE.avance}
-              className="h-3 bg-muted [&>div]:bg-[var(--algebra)]"
+              className="h-3 bg-superficie-base [&>div]:bg-[var(--algebra)]"
             />
           </div>
           {segundosRestantes !== null && (
             <div
               role="timer"
               aria-label={SIMULACRO.tiempoRestante(formatearTiempo(segundosRestantes))}
-              className={`shrink-0 rounded-full border px-3 py-1 text-sm font-bold tabular-nums ${segundosRestantes <= 60 ? 'border-flojo bg-flojo-fondo text-flojo' : 'border-borde bg-superficie-suave text-texto'}`}
+              className={`shrink-0 rounded-full border px-3 py-1 cuerpo-s font-bold tabular-nums ${segundosRestantes <= 60 ? 'border-flojo bg-flojo-fondo text-flojo' : 'border-borde bg-superficie-suave text-texto'}`}
             >
               {formatearTiempo(segundosRestantes)}
             </div>
           )}
           {/* P8: en oscuro, el azul sobre su tinte no llegaba a 4,5:1 (axe). Texto del sistema. */}
-          <div className="shrink-0 rounded-full border border-borde bg-superficie-suave px-3 py-1 text-sm font-bold text-texto">
+          <div className="shrink-0 rounded-full border border-borde bg-superficie-suave px-3 py-1 cuerpo-s font-bold text-texto">
             {currentIndex + 1}/{questions.length}
           </div>
         </div>
         <div className="px-4 pb-3">
-          <span title={currentQuestion.topicName} className="text-xs font-semibold text-muted-foreground tracking-wider">
+          <span title={currentQuestion.topicName} className="nota font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
               ? `Previsualizacion - ${temaCortoParaAlumno(currentQuestion.topicName)}`
               : alFinal
@@ -893,10 +933,16 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           de reporte que ahora se apoya encima (h-12 + separación), más el
           safe-area: si no, la última opción de la pregunta termina abajo de
           uno de los dos cuando el contenido llega al final del scroll. */}
-      <main className="flex-1 px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
+          {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo, no cambia el espaciado del space-y): el aviso de «vale tu primera respuesta» entra en ella. */}
+          <Anuncio texto={answerState.submitted && valeLaPrimera ? CORRECCION_FIJADA.valeLaPrimera : null} />
+          {/* LS388: el veredicto, en una región viva siempre montada. Cambia una sola vez por verificación (el motor se monta de nuevo en
+              cada pregunta, así que al pasar de pregunta arranca vacío). Con la devolución al final no se dice nada: no hay veredicto. */}
+          <Anuncio data-veredicto="" texto={veredictoAnunciado} />
           {/* Question */}
-          <Card className="p-6 border-2 border-border bg-card/90">
+          <Card className="p-6 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">
               {isPreviewMode && currentQuestion.type === 'multiple_choice' && (
                 <div className="flex flex-wrap gap-2">
@@ -915,7 +961,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
               {!isEditingQuestion ? (
                 <>
-                  <h2 className="text-xl font-bold text-foreground leading-relaxed">
+                  <h2 className="text-xl font-bold text-texto leading-relaxed">
                     <LaTeXRenderer content={currentQuestion.question} />
                   </h2>
                   {/* X3: el gráfico de la función, si la pregunta lo trae. */}
@@ -924,20 +970,20 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               ) : (
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">Pregunta / Enunciado</span>
-                    <textarea
-                      className="w-full min-h-28 border rounded-lg p-3 bg-background text-sm"
+                    <span className="nota font-semibold text-texto-suave">Pregunta / Enunciado</span>
+                    <textarea autoComplete="off"
+                      className="w-full min-h-28 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={questionDraft}
                       onChange={(event) => setQuestionDraft(event.target.value)}
                     />
                   </label>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="nota text-texto-suave">
                     Editá el texto de cada opción abajo y tocá su letra para marcar cuál es la correcta.
                   </p>
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">Explicación</span>
-                    <textarea
-                      className="w-full min-h-20 border rounded-lg p-3 bg-background text-sm"
+                    <span className="nota font-semibold text-texto-suave">Explicación</span>
+                    <textarea autoComplete="off"
+                      className="w-full min-h-20 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={explanationDraft}
                       onChange={(event) => setExplanationDraft(event.target.value)}
                       placeholder="Qué se le muestra al alumno después de responder."
@@ -961,6 +1007,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {/* Answer input */}
+          <div ref={respuestaRef}>
           <AnswerInput
             question={currentQuestion}
             selection={answerState.selection}
@@ -979,6 +1026,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               })
             }}
           />
+          </div>
 
           {/* L2: la pista de atajos (ocultable) y la ayuda que abre `?`, sólo en escritorio. */}
           {esEscritorio && !answerState.submitted && !isEditingQuestion &&
@@ -986,24 +1034,24 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {esEscritorio && ayudaAbierta && <AyudaDeAtajos alCerrar={() => setAyudaAbierta(false)} />}
 
           {isGradingShortAnswer && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
+            <div className="flex items-center gap-2 cuerpo-s text-texto-suave px-1">
               <Cargando className="w-4 h-4" />
-              Corrigiendo tu respuesta...
+              {ESPERANDO.corrigiendoRespuesta}
             </div>
           )}
 
           {/* Feedback after answer - correct */}
           {answerState.submitted && answerState.isCorrect && (
-            <Card className="p-5 border-2 border-logrado bg-logrado-fondo fade-in-50 slide-in-from-bottom-4">
+            <Card className="p-5 border-2 border-logrado bg-logrado-fondo">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-logrado flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-logrado flex items-center justify-center shrink-0">
                   <Check className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div>
                   <h3 className="font-bold text-logrado mb-1">Correcto</h3>
-                  <p className="text-sm text-foreground/80 leading-relaxed">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
-                  </p>
+                  <div className="cuerpo-s text-texto leading-relaxed">
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
+                  </div>
                 </div>
               </div>
             </Card>
@@ -1016,29 +1064,29 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type === 'essay' && (
             <Card className="p-4 sm:p-5 border-2 border-borde bg-superficie-suave space-y-2 max-w-full min-w-0" data-en-correccion>
               <h3 className="font-bold text-texto text-lg">{ENSAYO.enCorreccion}</h3>
-              <p className="text-sm text-texto-suave leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
+              <p className="cuerpo-s text-texto leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
             </Card>
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-xl bg-flojo flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">Sin calificar</h3>
 
-                  <p className="text-sm text-foreground/80 leading-relaxed">
-                    {shortAnswerFeedback ?? 'No pudimos corregir esta respuesta.'}{' '}
+                  <p className="cuerpo-s text-texto leading-relaxed">
+                    {shortAnswerFeedback ?? ERRORES.corregir}{' '}
                     <strong>No cuenta como error en tu nota.</strong>
                   </p>
 
                   {/* La respuesta esperada igual se muestra: que la corrección
                       haya fallado no es razón para que el alumno se quede sin
                       saber cuál era. */}
-                  <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
+                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
                   <Button
@@ -1046,7 +1094,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     variant="outline"
                     onClick={retryShortAnswerGrading}
                     disabled={isGradingShortAnswer}
-                    className="h-11 rounded-xl border-flojo/50 text-flojo hover:bg-flojo-fondo font-bold gap-2"
+                    className="min-h-11 h-auto whitespace-normal rounded-lg border-flojo/50 text-flojo hover:bg-flojo-fondo font-bold gap-2"
                   >
                     {isGradingShortAnswer
                       ? <Cargando className="w-4 h-4" />
@@ -1059,31 +1107,31 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && valeLaPrimera && (
-            <p className="nota text-center text-texto-suave" role="status">
+            <p className="nota text-center text-texto-suave" aria-hidden="true">
               {CORRECCION_FIJADA.valeLaPrimera}
             </p>
           )}
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-destructive/30 bg-destructive/5 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-xl bg-destructive flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-destructive text-lg">Respuesta incorrecta</h3>
+                  <h3 className="font-bold text-flojo text-lg">Respuesta incorrecta</h3>
 
                   {currentAnswer && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
-                    <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                      <LaTeXRenderer content={shortAnswerFeedback} />
+                    <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                      <ExplicacionMarkdown content={shortAnswerFeedback} />
                     </div>
                   )}
 
-                  <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
+                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
                   {/* Acciones directas post-error — Revancha y "Explicar con IA" están
@@ -1098,7 +1146,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                             setModalInitialMode('revancha')
                             setShowExplanationModal(true)
                           }}
-                          className="w-full sm:flex-1 h-12 rounded-xl bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
+                          className="w-full sm:flex-1 min-h-12 h-auto rounded-lg bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
                         >
                           <Zap className="w-4 h-4 fill-texto-sobre-accion shrink-0" />
                           <span>Tomarme la revancha ahora</span>
@@ -1109,9 +1157,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                         variant="outline"
                         onClick={handleExplainError}
                         disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 h-12 rounded-xl border-2 border-primary/40 bg-background text-texto font-bold text-xs gap-1.5 hover:bg-primary/10 whitespace-normal leading-tight px-3"
+                        className="w-full sm:flex-1 min-h-12 h-auto rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold text-xs gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
                       >
-                        <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                        <Sparkles className="w-4 h-4 text-accion shrink-0" />
                         <span>Explicar mi error con la IA</span>
                       </Button>
                     </div>
@@ -1136,7 +1184,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       <div
         data-quiz-action-bar=""
         ref={refDeLaBarra}
-        className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] bg-card/95 border-t-2 border-border z-20"
+        className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
           {isPreviewMode ? (
@@ -1149,14 +1197,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   onClick={handleSubmit}
                   disabled={!isAnswerReady || isGradingShortAnswer || isEditingQuestion}
                   className={cn(
-                    'h-14 w-full text-base font-bold rounded-2xl transition-all',
+                    'min-h-14 h-auto whitespace-normal w-full text-base font-bold rounded-lg transition-all',
                     ' bg-[var(--algebra)]',
                     ' hover:scale-[1.02] active:scale-[0.98]',
                     'disabled:opacity-50 disabled:shadow-none disabled:scale-100'
                   )}
                 >
                   {isGradingShortAnswer ? (
-                    <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> Corrigiendo...</span>
+                    <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
                   ) : (
                     'Verificar'
                   )}
@@ -1167,23 +1215,25 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={handlePrevious}
                   disabled={isFirstQuestion}
-                  className="flex-1 h-14 rounded-2xl border-2 font-bold gap-2"
+                  className="flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 font-bold gap-2"
                 >
                   <ChevronLeft className="w-5 h-5" />
                   Anterior
                 </Button>
                 {isLastQuestion ? (
                   <Button
+                    ref={siguienteRef}
                     onClick={handleExit}
-                    className="flex-1 h-14 text-base font-bold gap-2 rounded-2xl bg-flojo text-texto-sobre-accion hover:bg-flojo "
+                    className="flex-1 min-h-14 h-auto whitespace-normal text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
                     <Pencil className="w-5 h-5 shrink-0" />
-                    <span className="truncate">Volver al editor</span>
+                    <span className="break-words">Volver al editor</span>
                   </Button>
                 ) : (
                   <Button
+                    ref={siguienteRef}
                     onClick={handleNext}
-                    className="flex-1 h-14 text-lg font-bold gap-2 rounded-2xl"
+                    className="flex-1 min-h-14 h-auto whitespace-normal text-lg font-bold gap-2 rounded-lg"
                   >
                     Siguiente
                     <ChevronRight className="w-5 h-5" />
@@ -1202,10 +1252,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     setModalInitialMode('revancha')
                     setShowExplanationModal(true)
                   }}
-                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
+                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
-                  <span className="truncate">Revancha</span>
+                  <span className="break-words">Revancha</span>
                 </Button>
               )}
 
@@ -1214,17 +1264,17 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={handleExplainError}
                   disabled={isLoadingExplanation}
-                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-primary/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-primary/10 transition-all"
+                  className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-accion-tenue transition-all"
                 >
                   {isLoadingExplanation ? (
                     <>
-                      <Cargando className="w-4 h-4 text-primary shrink-0" />
-                      <span className="truncate">Analizando...</span>
+                      <Cargando className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">{ESPERANDO.analizando}</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 text-primary shrink-0" />
-                      <span className="truncate">Explicar con IA</span>
+                      <Sparkles className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">Explicar con IA</span>
                     </>
                   )}
                 </Button>
@@ -1237,7 +1287,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               onClick={handleSubmit}
               disabled={!isAnswerReady || isGradingShortAnswer}
               className={cn(
-                'flex-1 h-14 text-base font-bold rounded-2xl transition-all',
+                'flex-1 min-h-14 h-auto whitespace-normal text-base font-bold rounded-lg transition-all',
                 // P8: el hover de shadcn baja el fondo al 90 % y el texto blanco
                 // queda debajo de 4,5:1 (axe, color-contrast). El hover es la escala.
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
@@ -1246,7 +1296,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               )}
             >
               {isGradingShortAnswer ? (
-                <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> Corrigiendo...</span>
+                <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
               ) : alFinal ? (
                 isLastQuestion ? DIAGNOSTICO.alumno.terminar : DIAGNOSTICO.alumno.siguiente
               ) : (
@@ -1255,9 +1305,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             </Button>
           ) : (
             <Button
+              ref={siguienteRef}
               onClick={handleNext}
               className={cn(
-                'min-w-0 flex-1 h-14 text-xs sm:text-sm font-bold gap-1.5 rounded-2xl transition-all',
+                'min-w-0 flex-1 min-h-14 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
                 answerState.isCorrect
@@ -1265,7 +1316,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
               )}
             >
-              <span className="truncate">{isLastQuestion ? 'Ver resultados' : 'Siguiente'}</span>
+              <span className="break-words">{isLastQuestion ? 'Ver resultados' : 'Siguiente'}</span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </Button>
           )}
@@ -1276,20 +1327,46 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
       {/* L2: salir del cuestionario. Antes era un confirm() nativo; Esc lo abre. */}
       <Dialog open={confirmandoSalida} onOpenChange={setConfirmandoSalida}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
-          <DialogTitle className="titulo-m text-texto">{ATAJOS.salir.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
+        <DialogContent
+          className="rounded-lg border-borde sm:max-w-[420px]"
+          // LS46: lo seguro primero: el foco abre en «Seguir respondiendo», no en el botón que pierde lo respondido.
+          onOpenAutoFocus={(evento) => {
+            evento.preventDefault()
+            seguirRespondiendoRef.current?.focus()
+          }}
+          // LS72: si se abrió con Esc, el foco no estaba en ningún elemento y `Dialog` no tiene a quién devolverlo (caía en <body>):
+          // vuelve a la pregunta (la opción activa, el primer campo o el propio contenedor). Con la X, `Dialog` la devuelve a la X.
+          onCloseAutoFocus={(evento) => {
+            if (salidaAbiertaConFoco.current) return
+            const main = preguntaRef.current
+            if (!main) return
+            // La opción activa y habilitada; si no hay (ya se respondió y quedaron deshabilitadas), el primer campo, opción o botón
+            // habilitado de la RESPUESTA (ordenar, completar, respuesta múltiple usan botones sin `role="radio"`); si tampoco, el contenedor.
+            const respuesta = respuestaRef.current ?? main
+            const objetivo =
+              respuesta.querySelector<HTMLElement>('[role="radio"][tabindex="0"]:not([disabled])') ??
+              respuesta.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), [role="radio"]:not([disabled]), [role="checkbox"]:not([disabled]), button:not([disabled])') ??
+              main
+            evento.preventDefault()
+            objetivo.focus()
+          }}
+        >
+          <DialogTitle className="text-texto">{ATAJOS.salir.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setConfirmandoSalida(false)}>
-              {ATAJOS.salir.quedarme}
-            </Boton>
+            {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
             <Boton
+              variante="secundario"
+              data-salir
               onClick={() => {
                 setConfirmandoSalida(false)
                 setActiveView('dashboard')
               }}
             >
               {ATAJOS.salir.confirmar}
+            </Boton>
+            <Boton ref={seguirRespondiendoRef} data-seguir-respondiendo onClick={() => setConfirmandoSalida(false)}>
+              {ATAJOS.salir.quedarme}
             </Boton>
           </div>
         </DialogContent>
@@ -1362,7 +1439,7 @@ function AvisoDeDiagnostico({
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
       <h1 className="titulo-l text-texto">{titulo}</h1>
       <p className="cuerpo text-texto-suave">{aviso}</p>
-      <Button onClick={onEmpezar} className="h-14 rounded-2xl text-base font-bold">
+      <Button onClick={onEmpezar} className="min-h-14 h-auto whitespace-normal rounded-lg text-base font-bold">
         {DIAGNOSTICO.alumno.empezar}
       </Button>
     </div>

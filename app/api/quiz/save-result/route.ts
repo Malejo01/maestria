@@ -1,15 +1,15 @@
 import { sql } from '@/lib/db'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarPorEntregaDespues } from '@/lib/hitos-server'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
 import { NextResponse, after } from 'next/server'
-import { debugLog } from '@/lib/utils'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, ERRORES_API } from '@/lib/textos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
@@ -19,7 +19,10 @@ import { avisarQuePractico } from '@/lib/mail-practico-server'
 import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
-import { reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
+import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { resultadoDelClienteValido } from '@/lib/resultado-del-cliente'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -63,13 +66,13 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     LIMIT 1
   `) as AssignmentContextRow[]
 
-  if (rows.length === 0) return { error: 'No encontramos ese cuestionario en tus aulas.', status: 404 as const }
+  if (rows.length === 0) return { error: 'No encontramos esa tarea en tus grupos.', status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
   const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
-    return { error: 'Este cuestionario es para otro alumno.', status: 403 as const }
+    return { error: 'Esta tarea es para otro alumno.', status: 403 as const }
   }
   const attemptRows = (await sql`
     SELECT COUNT(*)::int AS used FROM quiz_attempts
@@ -110,7 +113,6 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
 
 export async function POST(req: Request) {
   try {
-    debugLog('[v0] Save-result API called')
 
     // Guests count: they're a real users row, so their attempts, mastery and
     // tips are stored exactly like a signed-in student's.
@@ -118,11 +120,11 @@ export async function POST(req: Request) {
     const userId = viewer?.id ?? null
 
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
-    const body = await req.json()
-    debugLog('[v0] Request body received, subject:', body.subject)
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const {
       subject,
       mode,
@@ -141,6 +143,10 @@ export async function POST(req: Request) {
     let score = notaDelCliente
     let answers = respuestasDelCliente
 
+    // LS365: la forma de lo que manda el cliente se mira antes de tocar la base (400, no un 500 que el cliente reintenta). Una tarea
+    // recalcula las cifras; la práctica libre las guarda tal cual, así que ahí se exigen.
+    if (!resultadoDelClienteValido(body, { conTarea: esIdDeLaBase(Number(body.assignmentId)) })) return pedidoIlegible()
+
     const cleanSubject = subject || 'Matemática'
 
     // M1: un reintento del mismo resultado (mismo `clientAttemptId`) devuelve
@@ -158,12 +164,16 @@ export async function POST(req: Request) {
 
     // Attempts made inside an aula carry the link; free practice doesn't.
     const rawAssignmentId = Number(body?.assignmentId)
-    const hasAssignment = Number.isFinite(rawAssignmentId) && rawAssignmentId > 0
+    const hasAssignment = esIdDeLaBase(rawAssignmentId)
+    // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
+    if (!hasAssignment && rawAssignmentId > 0) {
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
+    }
 
     let classroomId: number | null = null
     let assignmentId: number | null = null
     const rawPracticaExtraId = Number(body?.practicaExtraId)
-    let practicaExtraId: number | null = Number.isInteger(rawPracticaExtraId) && rawPracticaExtraId > 0 ? rawPracticaExtraId : null
+    let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
 
     if (hasAssignment) {
@@ -183,7 +193,7 @@ export async function POST(req: Request) {
       if (classroomId === null) practicaExtraId = null
     } else {
       const rawClassroomId = Number(body?.classroomId)
-      if (Number.isFinite(rawClassroomId) && rawClassroomId > 0) {
+      if (esIdDeLaBase(rawClassroomId)) {
         // Free practice inside an aula: tag it so the teacher sees the
         // activity, but only if the student really belongs to that aula.
         const membership = await sql`
@@ -199,19 +209,26 @@ export async function POST(req: Request) {
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
     if (assignmentId !== null) {
-      const preguntas = await preguntasDeLaTarea(assignmentId)
+      // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
+      const tarea = assignmentId
+      const intento = attemptNumber ?? 1
+      const [preguntas, fijadas, feedbacks] = await Promise.all([
+        preguntasDeLaTarea(tarea),
+        // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
+        tieneLa057().then((hay) => (hay ? reveladasDelIntento(userId, tarea, intento) : undefined)),
+        feedbacksDelIntento(userId, tarea, intento),
+      ])
       // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
       if (preguntas.length === 0) {
         return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
       }
-      // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
-      const fijadas = (await tieneLa057()) ? await reveladasDelIntento(userId, assignmentId, attemptNumber ?? 1) : undefined
       const recalculado = recalcularIntento(
         preguntas,
         Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
         (respuesta, texto) =>
           leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
         fijadas,
+        feedbacks,
       )
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
@@ -265,7 +282,6 @@ export async function POST(req: Request) {
     // con la mitad de las respuestas, y con el reintento idempotente ese
     // intento a medias pasaría por bueno. El id se reserva primero porque las
     // consultas de una transacción del driver HTTP no se pasan resultados.
-    debugLog('[v0] Creating quiz attempt...')
     const reservado = (await sql`
       SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id
     `) as { id: number }[]
@@ -310,10 +326,18 @@ export async function POST(req: Request) {
       consultas.push(sql`UPDATE quiz_attempts SET practica_extra_id = ${practicaExtraId} WHERE id = ${quizAttemptId}`)
     }
 
+    // BJ7: el intento de una materia de «Me preparo solo» lleva el id de la materia (sólo si es personal y de este alumno,
+    // y sólo si no es de una tarea ni de un grupo). Sin la 068, `materiaPersonalDelAlumno` da null y no se escribe nada.
+    if (assignmentId === null && classroomId === null) {
+      const materiaPersonalId = await materiaPersonalDelAlumno(userId, body?.materiaPersonalId)
+      if (materiaPersonalId !== null) {
+        consultas.push(sql`UPDATE quiz_attempts SET materia_personal_id = ${materiaPersonalId} WHERE id = ${quizAttemptId}`)
+      }
+    }
+
     // Cada respuesta. multiple_choice sigue escribiendo las columnas
     // legacy (options/selected_answer/correct_answer) para no romper lectores
     // existentes; el resto usa answer_payload (ver migracion 013).
-    debugLog('[v0] Saving', answers.length, 'answers...')
     // Ronda T · F2 a F7: sin la 042, un tipo como en Moodle se guarda como
     // respuesta corta (el tipo real viaja en el payload). Se pregunta una vez.
     const tiposMoodle: string[] = [...new Set<string>(answers.map((a: { type?: string }) => String(a.type ?? '')).filter(esTipoMoodle))]
@@ -351,6 +375,8 @@ export async function POST(req: Request) {
         answerPayload = JSON.stringify({
           selectedText: answer.selectedText,
           acceptedAnswers: answer.acceptedAnswers,
+          // BO3: lo que corrigió la IA y su motivo, para que la docente lo revise.
+          ...(answer.correccionIa ? { correccionIa: answer.correccionIa } : {}),
           // Sólo se escribe cuando NO se pudo corregir: la ausencia del campo
           // es "corregida", que es lo que son todas las filas anteriores.
           ...(answer.gradingStatus === 'ungraded'
@@ -397,9 +423,49 @@ export async function POST(req: Request) {
       `)
     }
 
+    // LS272: el tope de intentos también lo hace cumplir la base. Entre el conteo de arriba y el INSERT, otra entrega del mismo
+    // alumno (con otro `clientAttemptId`) podía pasar por el mismo conteo y guardar un intento de más. Un candado por
+    // (tarea, alumno) al empezar la transacción hace esperar a la segunda hasta que la primera termine, y la comprobación del final
+    // (dividir por cero si ya hay más intentos que el tope) deshace todo si igual se pasó. Un intento legítimo nunca la dispara:
+    // `attemptNumber` ya salió de contar con el tope delante.
+    if (assignmentId !== null) {
+      // LS282: el número del intento también se calcula acá, ya con el candado. El de arriba (`attemptNumber`) salió de un conteo
+      // anterior al candado: con un tope de más de uno, dos entregas simultáneas leían el mismo y quedaban dos intentos con el mismo número.
+      // Se cuentan los demás intentos (y el mayor número ya usado, por los que no lo tienen) y se suma uno. Va justo después del INSERT.
+      consultas.splice(
+        1,
+        0,
+        sql`
+          UPDATE quiz_attempts
+          SET attempt_number = (
+            SELECT GREATEST(COUNT(*), COALESCE(MAX(attempt_number), 0)) + 1
+            FROM quiz_attempts o
+            WHERE o.assignment_id = ${assignmentId} AND o.user_id = ${userId} AND o.id <> ${quizAttemptId}
+          )
+          WHERE id = ${quizAttemptId}
+          RETURNING attempt_number
+        `,
+      )
+      consultas.unshift(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`tope-de-intentos:${assignmentId}:${userId}`}::text, 0))`)
+      consultas.push(sql`
+        SELECT CASE
+                 WHEN a.max_attempts IS NOT NULL
+                  AND (SELECT COUNT(*) FROM quiz_attempts q WHERE q.assignment_id = a.id AND q.user_id = ${userId}) > a.max_attempts
+                 THEN 1 / (a.max_attempts - a.max_attempts)
+               END AS excedido
+        FROM classroom_assignments a
+        WHERE a.id = ${assignmentId}
+      `)
+    }
+
+    let resultados: unknown[] = []
     try {
-      await sql.transaction(consultas)
+      resultados = (await sql.transaction(consultas)) as unknown[]
     } catch (error) {
+      // 22012 = división por cero: la comprobación de arriba. Se pasó del tope por una entrega simultánea.
+      if (assignmentId !== null && (error as { code?: string })?.code === '22012') {
+        return NextResponse.json({ error: ASSIGNMENT_STATE_LABEL.sin_intentos }, { status: 403 })
+      }
       // Dos envíos del mismo resultado al mismo tiempo: el índice único de la
       // 029 frena al segundo, que devuelve el que ganó.
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {
@@ -409,8 +475,12 @@ export async function POST(req: Request) {
       }
       throw error
     }
-    debugLog('[v0] Quiz attempt created with ID:', quizAttemptId)
-    debugLog('[v0] All answers saved')
+
+    // LS282: el número que dio la base (el UPDATE va tercero: candado, INSERT, UPDATE). Sin él, el del conteo de antes.
+    if (assignmentId !== null) {
+      const dado = Number((resultados[2] as { attempt_number?: unknown }[] | undefined)?.[0]?.attempt_number)
+      if (esIdDeLaBase(dado)) attemptNumber = dado
+    }
 
     // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).
 
@@ -420,7 +490,11 @@ export async function POST(req: Request) {
 
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
-    await resolverPorAciertos(userId)
+    // LS314 (revisor): se espera ANTES de responder. Historial y «Ya lo dominás» leen lo que escribe, y el alumno
+    // va ahí apenas guarda: con after() había una carrera. Nunca lanza; si algo se escapara, va a Sentry.
+    await resolverPorAciertos(userId).catch((error) =>
+      captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'resolverPorAciertos' }),
+    )
 
     // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
     try {
@@ -430,7 +504,6 @@ export async function POST(req: Request) {
       void avisarQuePractico(quizAttemptId)
     }
 
-    debugLog('[v0] Save completed successfully')
     return NextResponse.json({
       success: true,
       quizAttemptId,
@@ -445,7 +518,7 @@ export async function POST(req: Request) {
     // Sentry sólo por la integración de consola, sin tags para filtrar.
     captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Error al guardar el resultado', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

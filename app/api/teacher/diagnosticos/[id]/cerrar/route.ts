@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { cerrarDiagnostico, leerDiagnostico } from '@/lib/diagnostico-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,21 +16,21 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const diagnosticoId = Number((await params).id)
-  if (!Number.isInteger(diagnosticoId) || diagnosticoId <= 0) {
-    return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(diagnosticoId)) {
+    return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
   try {
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
-    if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
+    if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const cerrados = await cerrarDiagnostico(teacher.id, diagnostico)
     return NextResponse.json({ ok: true, cerrados })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cerrar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo cerrar el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos cerrar el diagnóstico. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

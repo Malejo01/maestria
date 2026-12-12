@@ -32,6 +32,19 @@ describe('/sign-in · AQ4', () => {
     expect(screen.getByRole('alert').textContent).toBe(INGRESO.errores.generico)
   })
 
+  it('LS118d · el aviso ya viene dibujado: el foco pasa a él al montar, para que el lector de pantalla lo anuncie', () => {
+    busqueda = 'rol=docente&error=OAuthAccountNotLinked'
+    render(<IngresoCliente conEmail />)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(aviso)
+  })
+
+  it('LS118d · sin error el foco no se mueve', () => {
+    render(<IngresoCliente conEmail />)
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('sin error no hay aviso', () => {
     render(<IngresoCliente conEmail />)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -40,6 +53,11 @@ describe('/sign-in · AQ4', () => {
   it('el aviso legal está una sola vez en la tarjeta (el pie de la entrada se esconde si hay uno)', () => {
     render(<IngresoCliente conEmail />)
     expect(document.querySelectorAll('[data-aviso-legal]')).toHaveLength(1)
+  })
+
+  it('LS33 · el aviso legal deja 16 px (mt-4) para que su zona táctil no tape el botón de arriba', () => {
+    render(<IngresoCliente conEmail />)
+    expect(document.querySelector('[data-aviso-legal]')!.className).toContain('mt-4')
   })
 
   it('al abrir el camino del email, Google sigue arriba pero pasa a ser la alternativa', async () => {

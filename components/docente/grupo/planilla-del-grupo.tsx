@@ -3,9 +3,11 @@
 import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
 import Link from 'next/link'
+import { formatearNumero } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ClassroomStudentDialog } from '@/components/classroom-student-dialog'
@@ -17,8 +19,11 @@ import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
+
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { armarCsv } from '@/lib/csv-seguro'
 
 const T = PAGINA_DEL_GRUPO.planilla
 
@@ -27,8 +32,8 @@ const T = PAGINA_DEL_GRUPO.planilla
  * cosas importan porque el archivo va derecho a una planilla de notas.
  */
 export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
-  const escapar = (valor: string) => `"${String(valor).replace(/"/g, '""')}"`
-  const contenido = '﻿' + filas.map((fila) => fila.map(escapar).join(';')).join('\r\n')
+  // LS381: un nombre que empieza con = + - @ no se abre como fórmula en la planilla.
+  const contenido = armarCsv(filas)
   const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const enlace = document.createElement('a')
@@ -38,7 +43,7 @@ export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
   URL.revokeObjectURL(url)
 }
 
-const notaCsv = (nota: number | null) => (nota === null ? '' : nota.toFixed(1).replace('.', ','))
+export const notaCsv = (nota: number | null) => (nota === null ? '' : formatearNumero(nota, { decimales: 1 }))
 
 /** Las filas del CSV, en el orden en que se ven. */
 export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
@@ -134,7 +139,8 @@ export function PlanillaDelGrupo({
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/members/${alumno.memberId}`, { method: 'DELETE' })
     setOcupado(false)
     setPorQuitar(null)
-    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : null)
+    // LS444 · Al terminar se avisa con el nombre; el foco lo rescata el marco si la fila que lo tenía ya no está.
+    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : CONFIRMAR.quitarAlumno.listo(alumno.displayName))
     alCambiar()
   }
 
@@ -157,7 +163,7 @@ export function PlanillaDelGrupo({
             otrosGrupos={otrosGrupos}
             yaEstan={yaEstan}
             alTraer={(r) => {
-              setAviso('error' in r ? r.error : T.copiados(r.copiados))
+              setAviso('error' in r ? errorParaMostrar(r) : T.copiados(r.copiados))
               alCambiar()
             }}
           />
@@ -180,8 +186,10 @@ export function PlanillaDelGrupo({
         </div>
       </div>
 
+      {/* LS118: errores incluidos (siguen por `status`); la región ya está montada cuando entra el texto. */}
+      <Anuncio texto={aviso} />
       {aviso && (
-        <p className="nota text-texto-suave" role="status">
+        <p className="nota text-texto-suave" aria-hidden="true">
           {aviso}
         </p>
       )}
@@ -213,7 +221,7 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <Desplazable className={cn(C.contenedor, 'overscroll-x-contain')}>
+          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain')}>
             <table className={C.tabla}>
               <caption className="sr-only">{T.titulo}</caption>
               <thead>
@@ -261,9 +269,9 @@ export function PlanillaDelGrupo({
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
                     <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
-                      {formatScore(alumno.averageScore)}
+                      {formatScore(alumno.averageScore, false)}
                     </td>
-                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore, false)}</td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
                       {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
                     </td>
@@ -314,7 +322,7 @@ export function PlanillaDelGrupo({
                 ))}
               </tbody>
             </table>
-          </Desplazable>
+          </TablaConScroll>
         </>
       )}
 
@@ -322,13 +330,13 @@ export function PlanillaDelGrupo({
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus onClick={() => setPorQuitar(null)}>
               {CONFIRMAR.quitarAlumno.no}
             </Boton>
-            <Boton disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
+            <Boton variante="destructivo" disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
               {CONFIRMAR.quitarAlumno.si}
             </Boton>
           </div>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -22,7 +22,13 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
+// LS136 · «Mis materias» lee `/api/teacher/ejemplo` al montar: sin un servidor, contestaba con un error después de la última
+// aserción y movía el estado fuera de act (11 avisos). Por defecto la lectura queda colgada.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(async () => {
+  vi.unstubAllGlobals()
   cleanup()
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
@@ -115,6 +121,18 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
     expect(panel.setShowDetailDialog).toHaveBeenCalledWith(true)
     await userEvent.keyboard(' ')
     expect(panel.setShowDetailDialog).toHaveBeenCalledTimes(2)
+  })
+
+  it('BM2j · dos materias con el mismo nombre: Editar y Eliminar llevan el nombre completo y no se repiten', () => {
+    const a = programa(1, 'Matemática', { nivel: 'Secundario', grado: '2.º Sec.' })
+    const b = programa(2, 'Matemática', { nivel: 'Superior', grado: '1.º Sup.' })
+    dibujar(armarPanel({ teacherPrograms: [a, b] }))
+    const nombres = screen.getAllByRole('button').map((x) => x.getAttribute('aria-label') ?? '')
+    const editar = nombres.filter((n) => n.startsWith('Editar '))
+    const eliminar = nombres.filter((n) => n.startsWith('Eliminar '))
+    expect(editar).toHaveLength(2)
+    expect(new Set(editar).size).toBe(2)
+    expect(new Set(eliminar).size).toBe(2)
   })
 
   it('AQ4: Tab se detiene una vez por tarjeta (el detalle); el lápiz y el tacho siguen ahí para el mouse y el dedo', async () => {
@@ -327,7 +345,7 @@ describe('Mis materias — el foco de los diálogos (AF3)', () => {
     render(<MisMateriasConEstado programas={programas} />)
     const tacho = screen.getByRole('button', { name: MIS_MATERIAS.eliminar('Física de Prueba') })
     await userEvent.click(tacho)
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(await screen.findByRole('button', { name: MIS_MATERIAS.borrarDialogo.cancelar }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(tacho))
   })

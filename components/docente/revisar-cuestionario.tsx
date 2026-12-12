@@ -1,12 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
+import { Campo } from '@/components/sistema/campo'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
@@ -65,6 +68,8 @@ export interface RevisarCuestionarioProps {
   onReintentar?: () => void
   /** AS5: «Mandar la tarea» (principal) y «Probarlo yo». */
   despuesDeGuardar?: { onMandar: () => void; onProbar: () => void }
+  /** BM2f · El nombre de la tarea (opcional): con el sugerido de placeholder; vacío = se usa el sugerido. */
+  nombreDeLaTarea?: { valor: string; sugerido: string; onCambiar: (valor: string) => void }
 }
 
 /**
@@ -98,6 +103,7 @@ export function RevisarCuestionario({
   onReintentar,
   bancoMateria,
   iaNoDisponible = false,
+  nombreDeLaTarea,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
@@ -117,15 +123,20 @@ export function RevisarCuestionario({
 
   // El foco tras rehacer, borrar o agregar.
   const refDeLaLista = useRef<HTMLOListElement>(null)
-  const porAtributo = (atributo: string, valor: string) =>
-    Array.from(refDeLaLista.current?.querySelectorAll<HTMLElement>(`[${atributo}]`) ?? []).find((el) => el.getAttribute(atributo) === valor) ?? null
+  const porAtributo = useCallback(
+    (atributo: string, valor: string) =>
+      Array.from(refDeLaLista.current?.querySelectorAll<HTMLElement>(`[${atributo}]`) ?? []).find((el) => el.getAttribute(atributo) === valor) ?? null,
+    [],
+  )
+  // Sólo cuando llega un pedido nuevo (cambia la clave): el pedido se lee en ese momento.
+  const pedidoDeFoco = useUltimo(foco)
+  const claveDeFoco = foco?.clave
   useEffect(() => {
-    if (!foco) return
-    const el = foco.id ? porAtributo('data-titulo-de', foco.id) : refDelTitulo.current
+    const pedido = pedidoDeFoco.current
+    if (!pedido) return
+    const el = pedido.id ? porAtributo('data-titulo-de', pedido.id) : refDelTitulo.current
     ;(el ?? refDelTitulo.current)?.focus()
-    // Sólo cuando llega un pedido nuevo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foco?.clave])
+  }, [claveDeFoco, pedidoDeFoco, porAtributo])
 
   // Al borrar, el foco se queda donde está la persona: en «Deshacer».
   const vistasBorrandose = useRef<Set<string>>(new Set())
@@ -136,7 +147,7 @@ export function RevisarCuestionario({
       porAtributo('data-deshacer', id)?.focus()
     }
     for (const id of [...vistasBorrandose.current]) if (!borrandoIds.includes(id)) vistasBorrandose.current.delete(id)
-  }, [borrandoIds])
+  }, [borrandoIds, porAtributo])
 
   // Lo que se anuncia: «Llegaron N de M» mientras se genera, agrupado (no pregunta por pregunta); después, «N preguntas».
   const [anuncio, setAnuncio] = useState('')
@@ -144,6 +155,7 @@ export function RevisarCuestionario({
     // AS8: sin ninguna pregunta no se anuncia «0 preguntas» (la tarjeta de aviso ya lo dice); guardado, se anuncia que se guardó.
     const texto = guardado ? T.tituloGuardado : estado === 'generando' ? T.llegaron(llegaron, total) : llegaron === 0 ? '' : T.cuantas(llegaron)
     if (estado !== 'generando') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- el anuncio mantiene lo último que se leyó hasta que vence la espera de `generando`; derivarlo del render cambiaría qué lee el lector de pantalla y cuándo
       setAnuncio(texto)
       return
     }
@@ -219,14 +231,27 @@ export function RevisarCuestionario({
           {anuncioDeAccion}
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
+        {nombreDeLaTarea && !guardado && !sinNinguna && (
+          <Campo autoComplete="off"
+            id="nombre-de-la-tarea"
+            etiqueta={T.nombreDeLaTarea}
+            ayuda={T.nombreDeLaTareaAyuda}
+            value={nombreDeLaTarea.valor}
+            placeholder={nombreDeLaTarea.sugerido}
+            maxLength={120}
+            onChange={(e) => nombreDeLaTarea.onCambiar(e.target.value)}
+            className="max-w-xl pt-2"
+          />
+        )}
         {estado === 'generando' && (
           <>
             <p className="nota text-texto-suave">{T.dejaAbierta}</p>
             <p className="nota text-texto-suave">{T.armandoContador(llegaron, total)}</p>
           </>
         )}
+        <Anuncio texto={avisos.join(' ')} />
         {avisos.map((aviso) => (
-          <p key={aviso} role="status" className="nota text-texto-suave">
+          <p key={aviso} aria-hidden="true" className="nota text-texto-suave">
             {aviso}
           </p>
         ))}
@@ -239,7 +264,7 @@ export function RevisarCuestionario({
         )}
       </header>
 
-      <ol ref={refDeLaLista} className="min-w-0 space-y-3">
+      <ol role="list" ref={refDeLaLista} className="min-w-0 space-y-3">
         {preguntas.map((item) => {
           const enEdicion = editandoId === item.id && borrador !== null
           if (borrandoIds.includes(item.id)) {
@@ -306,7 +331,8 @@ export function RevisarCuestionario({
                       </Boton>
                       <Boton
                         variante="secundario"
-                        aria-label={T.aria.rehacer(item.indice)}
+                        // Mientras rehace, el botón dice «Rehaciendo…»: ese texto visible es su nombre (WCAG 2.5.3).
+                        aria-label={rehaciendo.includes(item.id) ? undefined : T.aria.rehacer(item.indice)}
                         disabled={rehaciendo.includes(item.id)}
                         onClick={() => onRehacer(item.id)}
                       >
@@ -314,8 +340,7 @@ export function RevisarCuestionario({
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
                       </Boton>
                       <Boton
-                        variante="secundario"
-                        className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                        variante="destructivo"
                         aria-label={T.aria.borrar(item.indice)}
                         onClick={() => onBorrar(item.id)}
                       >
@@ -360,12 +385,7 @@ export function RevisarCuestionario({
         </Boton>
       )}
 
-      {guardado && (
-        <p role="status" className="cuerpo text-texto">
-          {T.guardado}
-        </p>
-      )}
-
+      {/* BD12: el título ya dice «Tu cuestionario está guardado» y se anuncia por la zona viva de arriba: sin una tercera línea igual. */}
       {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&

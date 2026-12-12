@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { TeacherSubjectWizard } from './teacher-subject-wizard'
 import { SUBIR_PROGRAMA, WIZARD_TEMARIO } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
@@ -14,6 +14,11 @@ import type { TeacherProgram } from '@/lib/types'
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
+// LS136 · Las listas del plan oficial se piden con fetch: sin un servidor, contestaban con un error después de la última aserción
+// y movían el estado fuera de act (22 avisos). Por defecto la lectura queda colgada; el test que necesita una respuesta pone la suya.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(async () => {
   toast.mockClear()
   cleanup()
@@ -242,6 +247,7 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     irAlUltimoPaso()
     expect(toast).toHaveBeenCalled()
     expect(red.guardados()).toHaveLength(0)
+    await act(async () => {}) // LS136b · la lectura del plan oficial queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
   })
 
   it('un error del servidor muestra el aviso, no cierra y deja volver a intentar', async () => {
@@ -418,7 +424,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     await llegarAlTemarioDelPlan()
 
     expect(await screen.findByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Crear una unidad con todos los temas de Movimiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar toda la unidad: Movimiento' }))
     await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
   })
 
@@ -432,7 +438,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
   })
 
-  it('si la materia no está en el plan oficial no se promete «Todo el eje»', async () => {
+  it('si la materia no está en el plan oficial no se promete «Sumar toda la unidad»', async () => {
     simularPlanOficial()
     montar({ initialPath: 'curriculum' })
     fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
@@ -504,6 +510,37 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
   })
 
+  it('LS8 · «Sí, subirlo» abre el selector de archivos sin otro toque; el plan oficial no', async () => {
+    simularPlanOficial()
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    montar()
+    await llegarALaPregunta()
+    expect(abrir).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    expect((abrir.mock.instances[0] as HTMLInputElement).id).toBe('program-file')
+    // «Leer el archivo» sigue siendo explícito.
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(true)
+    abrir.mockRestore()
+  })
+
+  it('LS8 · «Sí, subirlo» → Atrás → Continuar no vuelve a abrir el selector', async () => {
+    simularPlanOficial()
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    montar()
+    await llegarALaPregunta()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.atras }))
+    await screen.findByLabelText('Nombre de la materia')
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    abrir.mockRestore()
+  })
+
   it('«O escribir los temas a mano» arma una unidad en blanco y se puede volver a la pregunta', async () => {
     simularPlanOficial()
     montar()
@@ -549,5 +586,79 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
   it('al editar no hay pregunta', () => {
     montar({ programToEdit: programa() })
     expect(screen.queryByText(WIZARD_TEMARIO.pregunta.titulo)).toBeNull()
+  })
+})
+
+describe('BM2f · crear materia a 390 px', () => {
+  it('muestra «Paso N de 4 · Nombre» (la barra de pasos queda para pantallas anchas)', () => {
+    montar({ initialPath: 'curriculum' })
+    expect(document.querySelector('[data-paso-corto]')?.textContent).toBe(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1]))
+    // LS127: la línea se ve en el celular y en pantallas anchas queda solo para lectores de pantalla (`sm:sr-only`), no oculta (`sm:hidden` = display:none no se anuncia).
+    expect(document.querySelector('[data-paso-corto]')?.className).toContain('sm:sr-only')
+    expect(document.querySelector('ol')?.className).toContain('hidden')
+  })
+
+  it('LS127 · la región del paso sigue montada en escritorio: no lleva `hidden` ni `sm:hidden`, sí `sm:sr-only`, y es una región viva', () => {
+    montar({ initialPath: 'curriculum' })
+    const region = document.querySelector('[data-paso-corto]') as HTMLElement
+    const clases = region.className.split(/\s+/)
+    expect(clases).not.toContain('hidden')
+    expect(clases).not.toContain('sm:hidden')
+    expect(clases).toContain('sm:sr-only')
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    // El texto cambia en la misma región al pasar de paso (es lo que se anuncia).
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[2]) }))
+    expect(document.querySelector('[data-paso-corto]')).toBe(region)
+  })
+
+  it('al elegir el nivel, el campo del año se acerca con scrollIntoView', async () => {
+    const scroll = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      simularPlanOficial()
+      montar({ initialPath: 'curriculum' })
+      scroll.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+      const llamadas = scroll.mock.instances as HTMLElement[]
+      expect(llamadas.some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(true)
+      await act(async () => {}) // LS136b · la lectura de los años queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('al abrir con el nivel ya elegido (edición) no hay scroll al año', () => {
+    const scroll = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      montar({ programToEdit: programa() })
+      fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!)
+      expect((scroll.mock.instances as HTMLElement[]).some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(false)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('en el temario, el pie fijo dice «Tu temario: N unidad(es) · M temas» y se actualiza al sumar', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+    const linea = () => document.querySelector('[data-tu-temario]')?.textContent
+    await waitFor(() => expect(linea()).toBe(WIZARD_TEMARIO.tuTemario(0, 0)))
+    expect(linea()).toBe('Tu temario: 0 unidades · 0 temas')
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar MRU' }))
+    await waitFor(() => expect(linea()).toBe('Tu temario: 1 unidad · 1 tema'))
+  })
+
+  it('«Sumar toda la unidad» reemplaza a «Todo el eje»', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+    expect((await screen.findAllByText(WIZARD_TEMARIO.plan.todoElEje)).length).toBeGreaterThan(0)
+    expect(WIZARD_TEMARIO.plan.todoElEje).toBe('Sumar toda la unidad')
+    expect(screen.queryByText('Todo el eje')).toBeNull()
   })
 })

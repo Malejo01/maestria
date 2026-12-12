@@ -5,19 +5,22 @@ import { BadgeCheck, Download } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
 import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { EnVivo } from './en-vivo'
-import { descargarCsv } from './planilla-del-grupo'
+import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -33,6 +36,8 @@ export interface AlumnoEnTarea {
   mejor: number | null
   promedio: number | null
   ultimo: string | null
+  /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
+  aciertos?: { correctas: number; total: number } | null
 }
 
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
@@ -52,8 +57,6 @@ export function filasDeTarea(alumnos: AlumnoEnTarea[]): FilaDeTarea[] {
     alumno,
   }))
 }
-
-const notaCsv = (nota: number | null) => (nota === null ? '' : nota.toFixed(1).replace('.', ','))
 
 /**
  * M4: la planilla de UNA tarea —quién la hizo, cuántas veces, con qué nota—,
@@ -76,6 +79,7 @@ export function PlanillaDeTarea({
   cerrada?: boolean
 }) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
+  const [materia, setMateria] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
@@ -84,12 +88,13 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(respuesta.error)
+      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])
+        setMateria(respuesta.data.tarea?.materia ?? null)
       }
     })
     return () => {
@@ -134,7 +139,7 @@ export function PlanillaDeTarea({
         </Boton>
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
-      <EnVivo grupoId={grupoId} tareaId={tareaId} />
+      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
@@ -151,7 +156,7 @@ export function PlanillaDeTarea({
           <p className="nota text-texto-suave" aria-live="polite">
             {TP.mostrando(visibles.length, todas.length)}
           </p>
-          <div className={C.contenedor}>
+          <TablaConScroll etiqueta={T.titulo(titulo)} className={C.contenedor}>
             <table className={cn(C.tabla, 'min-w-[520px]')}>
               <caption className="sr-only">{T.titulo(titulo)}</caption>
               <thead>
@@ -184,23 +189,23 @@ export function PlanillaDeTarea({
                               <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
                             )
                           ) : (
-                            <BotonWhatsApp
+                            <ContarComoLeFue
                               etiqueta={W.contarComoLeFue}
                               para={alumno.nombre}
-                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [] })}
+                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
                             />
                           )}
                         </span>
                       )}
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.intentos}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor)}</td>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor, false)}</td>
                     <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.ultimo)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TablaConScroll>
         </>
       )}
     </div>

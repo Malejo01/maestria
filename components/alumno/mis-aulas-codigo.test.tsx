@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
+import { MisAulas } from './mis-aulas'
+
+/** BK7 · `?codigo=1` lleva el foco al campo del código cuando la pantalla terminó de cargar. */
+const consulta = vi.hoisted(() => ({ actual: '' }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(consulta.actual), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }))
+vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) })),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('MisAulas · ?codigo=1 (BK7)', () => {
+  it('con ?codigo el campo del código recibe el foco y se muestra', async () => {
+    consulta.actual = 'codigo=1'
+    render(<MisAulas />)
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById('join-code')))
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  })
+  it('sin ?codigo no roba el foco', async () => {
+    consulta.actual = ''
+    render(<MisAulas />)
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    expect(document.activeElement).not.toBe(document.getElementById('join-code'))
+  })
+  it('LS157 · el cuadro «Sumarme a otro grupo» no está mientras carga: aparece al final, sin empujarse', async () => {
+    consulta.actual = ''
+    render(<MisAulas />)
+    expect(document.getElementById('join-code')).toBeNull()
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+  })
+})
+
+describe('MisAulas · LS359 · doble envío', () => {
+  it('Enter dos veces en el código manda un solo pedido de unirse', async () => {
+    consulta.actual = ''
+    const f = vi.fn(async (url: string) => {
+      if (url === '/api/classrooms/join') return { ok: true, status: 200, json: async () => ({ classroomId: 1, classroomName: 'Grupo de Prueba' }) }
+      return { ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }
+    })
+    vi.stubGlobal('fetch', f)
+    render(<MisAulas />)
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    const campo = document.getElementById('join-code') as HTMLInputElement
+    fireEvent.change(campo, { target: { value: 'ABC234' } })
+    // LS452: es un formulario; Enter lo manda (user-event hace el envío implícito del navegador).
+    campo.focus()
+    await userEvent.keyboard('{Enter}{Enter}')
+    await new Promise((r) => setTimeout(r, 30))
+    expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
+  })
+})
+
+describe('MisAulas · LS412 · código incompleto', () => {
+  it('con menos de 6 caracteres el error queda junto al campo (aria-invalid + aria-describedby), con foco, y se va al escribir; no se pide nada', async () => {
+    consulta.actual = ''
+    const f = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }))
+    vi.stubGlobal('fetch', f)
+    render(<MisAulas />)
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    const campo = document.getElementById('join-code') as HTMLInputElement
+    const llamadas = f.mock.calls.length
+    fireEvent.change(campo, { target: { value: 'AB' } })
+    // LS452: Enter en el campo envía el formulario.
+    fireEvent.submit(campo.form!)
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.textContent).toContain('6 caracteres')
+    expect(document.activeElement).toBe(campo)
+    expect(f.mock.calls.length).toBe(llamadas)
+    fireEvent.change(campo, { target: { value: 'ABC' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    expect(document.getElementById('join-code-error')).toBeNull()
+  })
+})
+
+describe('MisAulas · LS425 · «Mis tareas» vacío', () => {
+  it('sin ningún grupo: dice qué pasa y «Sumarme» lleva al campo del código', async () => {
+    consulta.actual = ''
+    render(<MisAulas />)
+    expect(screen.queryByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeNull() // cargando no es vacío
+    expect(await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeTruthy()
+    expect(screen.getByText(MIS_TAREAS_ALUMNO.sinGrupo.detalle)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }))
+    expect(document.activeElement).toBe(document.getElementById('join-code'))
+  })
+})

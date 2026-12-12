@@ -9,10 +9,11 @@
  * menos los primitivos vendored de `components/ui/`. El pase que llevó las
  * pantallas viejas a los tokens está en scripts/codemod-tokens.py.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { COLOR_DE_BARRA_DEL_NAVEGADOR } from '@/lib/tema'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 
@@ -69,7 +70,7 @@ function sinComentarios(codigo: string): string {
 }
 
 function infractores(patron: RegExp): string[] {
-  return FUENTES.filter((ruta) => patron.test(sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))))
+  return FUENTES.filter((ruta) => patron.test(sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))))
 }
 
 describe('sistema de diseño — lo ya rediseñado', () => {
@@ -101,7 +102,7 @@ describe('sistema de diseño — lo ya rediseñado', () => {
     const fondo = new RegExp(String.raw`bg-${color}/(?:\d+|\[[^\]]+\])`)
     const texto = new RegExp(String.raw`(?<![-:/\w])text-(?:${color}|\[var\(--(?:accion|flojo|logrado)\)\])(?![-/\w])`)
     const mismo = (codigo: string) => (codigo.match(/(?:"[^"\n]*"|'[^'\n]*'|`[^`]*`)/g) ?? []).some((c) => fondo.test(c) && texto.test(c))
-    expect(FUENTES.filter((ruta) => mismo(sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))))).toEqual([])
+    expect(FUENTES.filter((ruta) => mismo(sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))))).toEqual([])
   })
 
   it('nunca rojo: lo flojo es naranja y sale del token', () => {
@@ -116,10 +117,10 @@ describe('sistema de diseño — lo ya rediseñado', () => {
   // useReducedMotion(): tiene su propia forma de respetar la preferencia, y
   // estos dos tests son los que la sostienen (accesibilidad.md, "Movimiento").
   it('el papel picado no se dispara con prefers-reduced-motion', () => {
-    const conConfetti = FUENTES.filter((ruta) => /\bconfetti\(/.test(sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))))
+    const conConfetti = FUENTES.filter((ruta) => /\bconfetti\(/.test(sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))))
     expect(conConfetti.length).toBeGreaterThan(0)
     for (const ruta of conConfetti) {
-      const codigo = sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))
+      const codigo = sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))
       const llamadas = codigo.match(/\bconfetti\(\{[\s\S]*?\}\)/g) ?? []
       expect(llamadas.length, ruta).toBeGreaterThan(0)
       for (const llamada of llamadas) expect(llamada, ruta).toContain('disableForReducedMotion: true')
@@ -127,7 +128,7 @@ describe('sistema de diseño — lo ya rediseñado', () => {
   })
 
   it('globals.css apaga las transiciones y animaciones de CSS con prefers-reduced-motion', () => {
-    const css = sinComentarios(readFileSync(join(RAIZ, 'app/globals.css'), 'utf8'))
+    const css = sinComentarios(leerFuente(join(RAIZ, 'app/globals.css'), 'utf8'))
     const bloque = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0] ?? ''
     expect(bloque).toContain('transition-duration: 0.01ms !important')
     expect(bloque).toContain('animation-duration: 0.01ms !important')
@@ -143,7 +144,7 @@ describe('sistema de diseño — lo ya rediseñado', () => {
 })
 
 describe('tokens', () => {
-  const tokens = readFileSync(join(RAIZ, 'app/tokens.css'), 'utf8')
+  const tokens = leerFuente(join(RAIZ, 'app/tokens.css'), 'utf8')
 
   /** Valor de un token dentro del bloque que arranca en `selector`. */
   function valor(selector: string, token: string): string | undefined {
@@ -162,7 +163,7 @@ describe('tokens', () => {
   })
 
   it('globals.css no define ningún color propio: sólo conecta roles con tokens', () => {
-    const globals = sinComentarios(readFileSync(join(RAIZ, 'app/globals.css'), 'utf8'))
+    const globals = sinComentarios(leerFuente(join(RAIZ, 'app/globals.css'), 'utf8'))
     expect(globals).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     expect(globals).not.toMatch(/\boklch\(/)
   })
@@ -211,7 +212,7 @@ describe('emojis — los textos de interfaz que viven en lib/ (H2)', () => {
   it('ninguno, tampoco en lib/ ni en hooks/', () => {
     const conEmoji = FUENTES_LIB.filter((ruta) =>
       /\p{Extended_Pictographic}/u.test(
-        sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8')).replace(SIMBOLOS_DE_CONTENIDO, ''),
+        sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8')).replace(SIMBOLOS_DE_CONTENIDO, ''),
       ),
     )
     expect(conEmoji).toEqual([])
@@ -262,7 +263,7 @@ function tarjetasConClic(codigo: string): string[] {
   return halladas
 }
 
-const leer = (ruta: string) => sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))
+const leer = (ruta: string) => sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))
 
 describe('sistema de diseño — las pantallas de la tanda AF', () => {
   it.each(PANTALLAS_AF)('%s está dentro de lo que se revisa', (ruta) => {
@@ -290,5 +291,38 @@ describe('sistema de diseño — las pantallas de la tanda AF', () => {
     expect(tarjetasConClic('<Card className="a" onClick={() => x()}>')).toHaveLength(1)
     expect(tarjetasConClic('<Card\n  key={1}\n  className={`${a ? 1 : 2}`}\n  onDoubleClick={() => y()}\n>')).toHaveLength(1)
     expect(tarjetasConClic('<Card className="a"><button onClick={() => x()} /></Card>')).toEqual([])
+  })
+})
+
+/**
+ * LS178 · Las pantallas de «programas compartidos» (tanda BR). La regla léxica de arriba ya mira todo `app/` y `components/`; esto
+ * fija QUÉ pantallas son, para que un movimiento de archivo no las saque de la mira, y comprueba que sus textos viven en `lib/textos.ts`.
+ *
+ * Las de BR2, BR3 y BR4 se suman a esta lista cuando entren a `loop4` (hoy están en sus ramas; se las revisó con las mismas reglas y pasan):
+ *  - `app/(publica)/preparar/pagina-del-programa.tsx`, `app/(publica)/preparar/empezar-con-el-programa.tsx` (BR2);
+ *  - `components/admin/alumnos-del-programa.tsx`, `components/autodidacta/compartir-con-profe.tsx` (BR3);
+ *  - `components/autodidacta/encuesta.tsx`, `app/admin/opiniones/page.tsx` (BR4).
+ */
+const PANTALLAS_BR = [
+  'app/admin/programas/page.tsx',
+  'app/admin/programas/[clave]/page.tsx',
+  'components/admin/subir-programas.tsx',
+  'components/admin/editor-de-programa.tsx',
+  'components/admin/compartir-programa.tsx',
+]
+
+describe('sistema de diseño — las pantallas de la tanda BR (LS178)', () => {
+  it.each(PANTALLAS_BR)('%s está dentro de lo que se revisa', (ruta) => {
+    expect(FUENTES).toContain(ruta)
+  })
+
+  it('ninguna está en TODAVIA_VIEJOS', () => {
+    for (const ruta of PANTALLAS_BR) expect(TODAVIA_VIEJOS).not.toContain(ruta)
+  })
+
+  it('sus textos van en lib/textos.ts: ni un rótulo ni un aria-label en español escrito en el archivo', () => {
+    // Texto de JSX entre una etiqueta que abre y una que cierra, con inicial mayúscula (los genéricos y las flechas no cuentan).
+    const conLiteral = PANTALLAS_BR.filter((ruta) => /(aria-label|placeholder|title)="[^"]*[a-záéíóú]{3,}|(?<![=\-])>\s*[A-ZÁÉÍÓÚ¿¡][^<>{}();=]*[a-záéíóú]{3,}[^<>{}]*<\//.test(leer(ruta)))
+    expect(conLiteral).toEqual([])
   })
 })

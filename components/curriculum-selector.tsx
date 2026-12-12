@@ -1,9 +1,10 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { tiposSugeridosDelArea } from '@/lib/areas'
 import { inferirArea } from '@/lib/inferir-area'
 import { useSession } from 'next-auth/react'
@@ -32,7 +33,8 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { CARGANDO, contar, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE, ESPERANDO } from '@/lib/textos'
+import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +80,8 @@ export interface CurriculumSelection {
 interface CurriculumSelectorProps {
   onStartQuiz: (selection: CurriculumSelection) => void
   onCancel?: () => void
+  /** BK7: el texto del «Volver» de arriba, si no es el de siempre («Volver a Mis tareas»). */
+  volverTexto?: string
   /** Pre-seeds nivel/grado from the student's saved profile so returning
    *  students skip straight to the materia step instead of re-selecting
    *  nivel/grado every session. Omit (or pass null) to start at 'nivel' as before. */
@@ -87,7 +91,14 @@ interface CurriculumSelectorProps {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initialGrado }: CurriculumSelectorProps) {
+/**
+ * `carrera` viaja como query param sólo cuando tiene valor. Ausente, la API
+ * filtra por `carrera IS NULL`, que es lo correcto para Primario y Secundario
+ * y lo que evita que una materia de una tecnicatura aparezca en 4to año.
+ */
+const carreraParam = (c: string) => (c ? `&carrera=${encodeURIComponent(c)}` : '')
+
+export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initialNivel, initialGrado }: CurriculumSelectorProps) {
   const { data: session } = useSession()
   const isDocente = session?.user?.role === 'DOCENTE'
   /**
@@ -113,6 +124,9 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
   //
   // When both initialNivel/initialGrado are provided, we start straight at 'materia'.
   type Step = 'nivel' | 'grado' | 'materia' | 'topics' | 'params' | 'superior-form' | 'superior-carrera'
+  const idCarrera = useId()
+  const idAnio = useId()
+  const idPrograma = useId()
   const [step, setStep] = useState<Step>(
     hasPreseed ? 'materia' : isSuperiorPreseed ? 'superior-carrera' : 'nivel'
   )
@@ -169,69 +183,78 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
 
   // ─── Data fetching ──────────────────────────────────────────────────────────
 
+  // LS131b · La lectura más nueva manda (mismo patrón que `mis-aulas`: un número por lectura y un `montado`).
+  // Una respuesta vieja del mismo tipo (carreras, años, materias o temas) no pisa su lista; y la carga y el error,
+  // que comparten los cuatro pasos, sólo los toca la última lectura que salió, sea del tipo que sea.
+  const ultimaLectura = useRef(0)
+  const ultimaPorTipo = useRef({ carreras: 0, anios: 0, materias: 0, temas: 0 })
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
+
   /**
-   * `carrera` viaja como query param sólo cuando tiene valor. Ausente, la API
-   * filtra por `carrera IS NULL`, que es lo correcto para Primario y Secundario
-   * y lo que evita que una materia de una tecnicatura aparezca en 4to año.
+   * LS131 · El ciclo que comparten las cuatro lecturas de la cascada (carreras, años, materias y temas):
+   * se prende la carga, se limpia el error, se lee con `pedirJson` (que ya resuelve la sesión vencida) y se
+   * apaga la carga pase lo que pase. Qué hacer con los datos, o con el fallo, lo decide cada paso.
+   * Devuelve `false` si la respuesta ya no vale (hay una lectura más nueva del mismo tipo, o el selector se desmontó).
    */
-  const carreraParam = (c: string) => (c ? `&carrera=${encodeURIComponent(c)}` : '')
-
-  const fetchCareers = async (n: Nivel) => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ careers?: string[] }>(
-        `/api/curriculum/careers?nivel=${encodeURIComponent(n)}`
-      )
-      if ('error' in res) {
-        // Este es el único de los cuatro que degrada en vez de cortar: sin lista
-        // de carreras el alumno todavía puede subir su programa propio, y
-        // dejarlo sin ese camino sería peor que el error. Pero se registra, así
-        // que la pantalla puede decirlo en vez de fingir que no hay ninguna.
-        setLoadError(res.error)
-        return []
+  const leer = useCallback(
+    async <T,>(tipo: keyof typeof ultimaPorTipo.current, ruta: string, alTraer: (datos: T) => void, alFallar: () => void = () => {}) => {
+      const lectura = ++ultimaLectura.current
+      const delTipo = ++ultimaPorTipo.current[tipo]
+      const sigueVigente = () => montado.current && delTipo === ultimaPorTipo.current[tipo]
+      setLoadingData(true)
+      setLoadError(null)
+      try {
+        const res = await pedirJson<T>(ruta)
+        if (!montado.current) return false
+        if ('error' in res) {
+          if (sigueVigente()) alFallar()
+          if (lectura === ultimaLectura.current) setLoadError(res.error)
+          return sigueVigente()
+        }
+        if (!sigueVigente()) return false
+        alTraer(res.data)
+        return true
+      } finally {
+        if (montado.current && lectura === ultimaLectura.current) setLoadingData(false)
       }
-      return res.data.careers ?? []
-    } finally {
-      setLoadingData(false)
-    }
-  }
+    },
+    [],
+  )
 
-  const fetchGrades = async (n: Nivel, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ grades?: string[] }>(
-        `/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`
-      )
-      if ('error' in res) {
-        setGrades([])
-        setLoadError(res.error)
-        return
-      }
-      setGrades(res.data.grades ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }
+  const fetchCareers = useCallback(async (n: Nivel) => {
+    // Es el único de los cuatro que degrada en vez de cortar: sin lista de carreras el alumno todavía puede
+    // subir su programa propio, y dejarlo sin ese camino sería peor que el error. Pero el error queda registrado
+    // (`loadError`), así que la pantalla puede decirlo en vez de fingir que no hay ninguna.
+    // `null` = esta lectura ya no vale (hay una más nueva o el selector se desmontó): quien la pidió no sigue.
+    let lista: string[] = []
+    const vale = await leer<{ careers?: string[] }>('carreras', `/api/curriculum/careers?nivel=${encodeURIComponent(n)}`, (d) => {
+      lista = d.careers ?? []
+    })
+    return vale ? lista : null
+  }, [leer])
 
-  const fetchSubjects = async (n: Nivel, g: string, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ subjects?: string[] }>(
-        `/api/curriculum/subjects?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}${carreraParam(c)}`
-      )
-      if ('error' in res) {
-        setSubjects([])
-        setLoadError(res.error)
-        return
-      }
-      setSubjects(res.data.subjects ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }
+  const fetchGrades = useCallback(
+    (n: Nivel, c = '') =>
+      leer<{ grades?: string[] }>('anios', `/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`, (d) => setGrades(d.grades ?? []), () => setGrades([])),
+    [leer],
+  )
+
+  const fetchSubjects = useCallback(
+    (n: Nivel, g: string, c = '') =>
+      leer<{ subjects?: string[] }>(
+        'materias',
+        `/api/curriculum/subjects?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}${carreraParam(c)}`,
+        (d) => setSubjects(d.subjects ?? []),
+        () => setSubjects([]),
+      ),
+    [leer],
+  )
 
   /**
    * Distingue "la materia no tiene temas cargados" de "la consulta falló".
@@ -243,47 +266,55 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
    * cargamos el temario". Un fallo disfrazado de dato ausente no se reporta
    * solo: hay que ir a buscarlo, y nadie va a buscar lo que parece normal.
    */
-  const fetchTopics = async (n: Nivel, g: string, m: string, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ axes?: Eje[] }>(
-        `/api/curriculum/topics?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}&materia=${encodeURIComponent(m)}${carreraParam(c)}`
-      )
-      setSelected({})
-      if ('error' in res) {
-        setAxes([])
-        setLoadError(res.error)
-        return
-      }
-      setAxes(res.data.axes ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }
+  const fetchTopics = useCallback(
+    (n: Nivel, g: string, m: string, c = '') =>
+      leer<{ axes?: Eje[] }>(
+        'temas',
+        `/api/curriculum/topics?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}&materia=${encodeURIComponent(m)}${carreraParam(c)}`,
+        (d) => {
+          setSelected({})
+          setAxes(d.axes ?? [])
+        },
+        () => {
+          setSelected({})
+          setAxes([])
+        },
+      ),
+    [leer],
+  )
 
   // Pre-seeded return visit: skip straight to materia, fetching subjects
   // for the saved nivel/grado immediately instead of waiting for a click.
   // El alumno de Superior arranca en la carrera (ver `isSuperiorPreseed`), así
   // que lo que se precarga ahí es la lista de carreras, no la de materias.
-  useEffect(() => {
+  const precargado = useRef(false)
+  // LS8: la carga que trae la visita (nivel y grado ya elegidos) sale de `useCargaInicial`; el candado la deja en una sola vez.
+  const cargarPrecargado = useCallback(() => {
+    // Una sola vez por montaje: es la visita que ya trae nivel/grado, no un efecto que siga a las props.
+    if (precargado.current) return
+    precargado.current = true
     if (hasPreseed) {
       fetchSubjects(initialNivel!, initialGrado!)
       return
     }
     if (isSuperiorPreseed) {
       fetchCareers('Superior').then((list) => {
+        if (!list) return
         setCareers(list)
         setSuperiorPath(list.length > 0 ? null : 'propio')
         if (list.length === 0) setStep('superior-form')
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hasPreseed, isSuperiorPreseed, initialNivel, initialGrado, fetchSubjects, fetchCareers])
+  useCargaInicial(cargarPrecargado)
 
   // ─── Step handlers ──────────────────────────────────────────────────────────
 
+  // LS131b · `handleNivel` espera la lista de carreras antes de cambiar de paso: si en el medio se eligió otro nivel,
+  // la respuesta tardía de Superior no puede llevar a la persona a un paso que ya dejó.
+  const ultimoNivelElegido = useRef(0)
   const handleNivel = async (n: Nivel) => {
+    const turno = ++ultimoNivelElegido.current
     setNivel(n)
     setGrado('')
     setMateria('')
@@ -293,6 +324,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
     setLoadError(null)
     if (n === 'Superior') {
       const list = await fetchCareers(n)
+      if (!list || turno !== ultimoNivelElegido.current) return
       setCareers(list)
       setSuperiorPath(list.length > 0 ? null : 'propio')
       // Sin ninguna carrera cargada, el paso intermedio no ofrecería más que un
@@ -339,6 +371,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    // BK1: el tope de 5 MB se avisa antes de subir, con el peso de verdad.
+    const pesado = avisoDePesoDelPrograma(file.size)
+    if (pesado) {
+      setUploadedFile(null)
+      setParsedUnits([])
+      setUploadError(pesado)
+      return
+    }
     setUploadedFile(file)
     setUploadError(null)
     setParsedUnits([])
@@ -510,8 +550,9 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* Back button */}
         {step !== 'nivel' ? (
           <button
+            type="button"
             onClick={goBack}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+            className="flex min-h-11 items-center gap-2 cuerpo-s text-texto-suave hover:text-texto mb-2 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Volver
@@ -519,11 +560,12 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         ) : (
           onCancel && (
             <button
+              type="button"
               onClick={onCancel}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+              className="flex min-h-11 items-center gap-2 cuerpo-s text-texto-suave hover:text-texto mb-2 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              {isDocente ? PRACTICAR_DOCENTE.volver : PRACTICAR_DOCENTE.volverAlumno}
+              {volverTexto ?? PRACTICAR_DOCENTE.volverAlumno}
             </button>
           )
         )}
@@ -531,29 +573,25 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Nivel ─────────────────────────────────────────────────── */}
         {step === 'nivel' && (
           <div>
-            {isDocente && (
-              <p role="note" className="mb-4 rounded-md border border-borde bg-superficie-suave p-3 text-sm text-texto" data-practicar-docente>
-                {PRACTICAR_DOCENTE.aviso}
-              </p>
-            )}
-            <h1 className="text-2xl font-bold text-foreground mb-1">¿Qué nivel querés trabajar?</h1>
-            <p className="text-muted-foreground text-sm mb-8">Seleccioná el nivel educativo para comenzar.</p>
+            <h1 className="titulo-l text-texto mb-1">¿Qué nivel querés trabajar?</h1>
+            <p className="text-texto-suave cuerpo-s mb-8">Seleccioná el nivel educativo para comenzar.</p>
 
             <div className="grid gap-4">
               {NIVEL_OPTIONS.map(({ value, label, sub, Icon, color }) => (
                 <button
+                  type="button"
                   key={value}
                   onClick={() => handleNivel(value)}
-                  className="flex items-center gap-5 p-5 rounded-2xl border border-border bg-card hover:border-primary transition-all duration-200 active:scale-95 text-left"
+                  className="flex items-center gap-5 p-5 rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion transition-colors text-left"
                 >
-                  <div className={`w-12 h-12 rounded-xl ${color} flex items-center justify-center flex-shrink-0`}>
+                  <div className={`w-12 h-12 rounded-lg ${color} flex items-center justify-center flex-shrink-0`}>
                     <Icon className="w-6 h-6 text-texto-sobre-accion" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-semibold text-foreground">{label}</p>
-                    <p className="text-xs text-muted-foreground">{sub}</p>
+                    <p className="font-semibold text-texto">{label}</p>
+                    <p className="nota text-texto-suave">{sub}</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                  <ChevronRight className="w-5 h-5 text-texto-suave" />
                 </button>
               ))}
             </div>
@@ -563,14 +601,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Carrera (Superior) ────────────────────────────────────── */}
         {step === 'superior-carrera' && (
           <div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">Nivel Superior</p>
-            <h1 className="text-2xl font-bold text-foreground mb-1">¿Qué carrera cursás?</h1>
-            <p className="text-muted-foreground text-sm mb-8">
+            <p className="etiqueta uppercase text-accion mb-1">Nivel Superior</p>
+            <h1 className="titulo-l text-texto mb-1">¿Qué carrera cursás?</h1>
+            <p className="text-texto-suave cuerpo-s mb-8">
               Elegí tu carrera para ver las materias de su plan de estudios.
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-primary" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               /* Acá el error NO deja al alumno sin salida: abajo sigue el botón
                  de subir el programa propio, que es el camino que existía antes
@@ -580,22 +618,23 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 que="las carreras"
                 detalle={loadError}
                 onReintentar={() => {
-                  fetchCareers('Superior').then(setCareers)
+                  fetchCareers('Superior').then((list) => list && setCareers(list))
                 }}
               />
             ) : (
               <div className="grid gap-3">
                 {careers.map((c) => (
                   <button
+                    type="button"
                     key={c}
                     onClick={() => handleCarrera(c)}
-                    className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 transition-all active:scale-95 text-left"
+                    className="flex items-center gap-4 p-4 rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue transition-colors text-left"
                   >
                     <div className="w-10 h-10 rounded-lg bg-logrado flex items-center justify-center flex-shrink-0">
                       <GraduationCap className="w-5 h-5 text-texto-sobre-accion" />
                     </div>
-                    <span className="flex-1 font-semibold text-sm text-foreground">{c}</span>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                    <span className="flex-1 font-semibold cuerpo-s text-texto">{c}</span>
+                    <ChevronRight className="w-5 h-5 text-texto-suave" />
                   </button>
                 ))}
               </div>
@@ -604,12 +643,13 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
             {/* Escape hatch: el flujo que existía antes de que hubiera carreras
                 precargadas sigue disponible para quien no está en la lista. */}
             <button
+              type="button"
               onClick={() => {
                 setSuperiorPath('propio')
                 setCarrera('')
                 setStep('superior-form')
               }}
-              className="mt-6 w-full flex items-center justify-center gap-2 p-4 rounded-xl border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:border-primary transition-all"
+              className="mt-6 w-full flex min-h-11 items-center justify-center gap-2 p-4 rounded-lg border border-dashed border-borde cuerpo-s text-texto-suave hover:text-texto hover:border-accion transition-colors"
             >
               <Upload className="w-4 h-4" />
               Mi carrera no está en la lista — subir mi programa
@@ -620,18 +660,18 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Grado ─────────────────────────────────────────────────── */}
         {step === 'grado' && (
           <div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">
+            <p className="etiqueta uppercase text-accion mb-1">
               {nivel === 'Superior' && carrera ? `${nivel} · ${carrera}` : nivel}
             </p>
-            <h1 className="text-2xl font-bold text-foreground mb-1">
+            <h1 className="titulo-l text-texto mb-1">
               {nivel === 'Primario' ? '¿Qué grado?' : '¿Qué año?'}
             </h1>
-            <p className="text-muted-foreground text-sm mb-8">
+            <p className="text-texto-suave cuerpo-s mb-8">
               {nivel === 'Primario' ? 'Elegí el grado para ver las materias disponibles.' : 'Elegí el año para ver las materias disponibles.'}
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-primary" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los años"
@@ -639,14 +679,15 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 onReintentar={() => fetchGrades(nivel!, carrera)}
               />
             ) : grades.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-12">No hay contenidos cargados para este nivel todavía.</p>
+              <p className="text-texto-suave cuerpo-s text-center py-12">No hay contenidos cargados para este nivel todavía.</p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {grades.map((g) => (
                   <button
+                    type="button"
                     key={g}
                     onClick={() => handleGrado(g)}
-                    className="p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 font-semibold text-sm text-foreground transition-all active:scale-95"
+                    className="p-4 text-left rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
                   >
                     {nivel === 'Primario' ? g.replace(/Año/gi, 'Grado') : g}
                   </button>
@@ -659,14 +700,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Materia ────────────────────────────────────────────────── */}
         {step === 'materia' && (
           <div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">
+            <p className="etiqueta uppercase text-accion mb-1">
               {breadcrumb}
             </p>
-            <h1 className="text-2xl font-bold text-foreground mb-1">¿Qué materia?</h1>
-            <p className="text-muted-foreground text-sm mb-8">Seleccioná la materia para ver los ejes y temas.</p>
+            <h1 className="titulo-l text-texto mb-1">¿Qué materia?</h1>
+            <p className="text-texto-suave cuerpo-s mb-8">Seleccioná la materia para ver los ejes y temas.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-primary" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="las materias"
@@ -674,17 +715,18 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 onReintentar={() => fetchSubjects(nivel!, grado, carrera)}
               />
             ) : subjects.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-12">No hay materias cargadas para este nivel todavía.</p>
+              <p className="text-texto-suave cuerpo-s text-center py-12">No hay materias cargadas para este nivel todavía.</p>
             ) : (
               <div className="grid gap-3">
                 {subjects.map((s) => (
                   <button
+                    type="button"
                     key={s}
                     onClick={() => handleMateria(s)}
-                    className="flex items-center justify-between p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 font-semibold text-sm text-foreground transition-all active:scale-95"
+                    className="flex items-center justify-between gap-3 p-4 text-left rounded-lg border border-borde bg-superficie-tarjeta hover:border-accion hover:bg-accion-tenue font-semibold cuerpo-s text-texto transition-colors"
                   >
                     {s}
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    <ChevronRight className="w-4 h-4 text-texto-suave" />
                   </button>
                 ))}
               </div>
@@ -695,14 +737,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Topics (Ejes + Temas checkboxes) ───────────────────────── */}
         {step === 'topics' && (
           <div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">
+            <p className="etiqueta uppercase text-accion mb-1">
               {breadcrumb} · {materia}
             </p>
-            <h1 className="text-2xl font-bold text-foreground mb-1">Seleccioná los temas</h1>
-            <p className="text-muted-foreground text-sm mb-6">Elegí uno o más temas. Podés seleccionar ejes completos.</p>
+            <h1 className="titulo-l text-texto mb-1">Seleccioná los temas</h1>
+            <p className="text-texto-suave cuerpo-s mb-6">Elegí uno o más temas. Podés seleccionar ejes completos.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-primary" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los temas"
@@ -710,56 +752,60 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 onReintentar={() => fetchTopics(nivel!, grado, materia, carrera)}
               />
             ) : axes.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-12">No hay temas cargados para esta materia todavía.</p>
+              <p className="text-texto-suave cuerpo-s text-center py-12">No hay temas cargados para esta materia todavía.</p>
             ) : (
               <>
                 <div className="space-y-4 mb-6">
                   {axes.map((ax) => {
                     const state = ejeState(ax)
                     return (
-                      <div key={ax.eje} className="border border-border rounded-xl overflow-hidden">
+                      <div key={ax.eje} className="border border-borde rounded-lg overflow-hidden">
                         {/* Eje header */}
                         <button
+                          type="button"
+                          aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
                           onClick={() => toggleEje(ax)}
-                          className="flex items-center gap-3 w-full px-4 py-3 bg-secondary/50 hover:bg-secondary transition-colors text-left"
+                          className="flex min-h-11 items-center gap-3 w-full px-4 py-3 bg-superficie-suave hover:bg-accion-tenue transition-colors text-left"
                         >
-                          <span className="flex-shrink-0 text-primary">
+                          <span className="flex-shrink-0 text-accion">
                             {state === 'all' ? (
                               <CheckSquare className="w-5 h-5" />
                             ) : state === 'some' ? (
                               <Minus className="w-5 h-5" />
                             ) : (
-                              <Square className="w-5 h-5 text-muted-foreground" />
+                              <Square className="w-5 h-5 text-texto" />
                             )}
                           </span>
-                          <span className="font-semibold text-sm text-foreground flex-1">{ax.eje}</span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="font-semibold cuerpo-s text-texto flex-1">{ax.eje}</span>
+                          <span className="nota text-texto">
                             {ax.temas.filter((t) => selected[topicKey(ax.eje, t)]).length}/{ax.temas.length}
                           </span>
                         </button>
 
                         {/* Temas */}
-                        <div className="divide-y divide-border/50">
+                        <div className="divide-y divide-borde">
                           {ax.temas.map((tema) => {
                             const k = topicKey(ax.eje, tema)
                             const checked = !!selected[k]
                             return (
                               <button
+                                type="button"
                                 key={k}
+                                aria-pressed={checked}
                                 onClick={() => toggleTema(ax.eje, tema)}
                                 className={cn(
-                                  'flex items-center gap-3 w-full px-4 py-2.5 text-left transition-colors',
-                                  checked ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-secondary/40'
+                                  'flex min-h-11 items-center gap-3 w-full px-4 py-2.5 text-left transition-colors',
+                                  checked ? 'bg-accion-tenue hover:bg-superficie-suave' : 'hover:bg-accion-tenue'
                                 )}
                               >
                                 <span className="flex-shrink-0">
                                   {checked ? (
-                                    <CheckSquare className="w-4 h-4 text-primary" />
+                                    <CheckSquare className="w-4 h-4 text-accion" />
                                   ) : (
-                                    <Square className="w-4 h-4 text-muted-foreground" />
+                                    <Square className="w-4 h-4 text-texto-suave" />
                                   )}
                                 </span>
-                                <span className={cn('text-sm', checked ? 'text-foreground font-medium' : 'text-muted-foreground')}>
+                                <span className={cn('cuerpo-s', checked ? 'text-texto font-medium' : 'text-texto-suave')}>
                                   {tema}
                                 </span>
                               </button>
@@ -772,14 +818,15 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 </div>
 
                 {/* Sticky confirm bar */}
-                <div className="sticky bottom-4 flex items-center justify-between gap-4 p-4 bg-card/90 border border-border rounded-2xl">
-                  <span className="text-sm text-muted-foreground">
+                <div className="sticky bottom-4 flex items-center justify-between gap-4 p-4 bg-superficie-tarjeta border border-borde rounded-lg">
+                  <span className="cuerpo-s text-texto-suave">
                     {selectedCount === 0 ? 'Ningún tema seleccionado' : `${selectedCount} tema${selectedCount > 1 ? 's' : ''} seleccionado${selectedCount > 1 ? 's' : ''}`}
                   </span>
                   <button
+                    type="button"
                     onClick={handleConfirmTopics}
                     disabled={selectedCount === 0}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                    className="flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-lg bg-accion text-texto-sobre-accion font-bold cuerpo-s hover:bg-accion-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Configurar cuestionario
                     <ChevronRight className="w-4 h-4" />
@@ -793,89 +840,96 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Superior custom form ────────────────────────────── */}
         {step === 'superior-form' && (
           <div>
-            <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">Nivel Superior / Terciario</p>
-            <h1 className="text-2xl font-bold text-foreground mb-1">Datos de la carrera</h1>
-            <p className="text-muted-foreground text-sm mb-8">
-              Ingresá la carrera y subí el programa de la materia en PDF o Word.
+            <p className="etiqueta uppercase text-accion mb-1">Nivel Superior / Terciario</p>
+            <h1 className="titulo-l text-texto mb-1">Datos de la carrera</h1>
+            <p className="text-texto-suave cuerpo-s mb-8">
+              {LECTURA_DE_PROGRAMA.indicacionSuperior}
             </p>
 
             <div className="space-y-5 mb-6">
               {/* Carrera */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-1.5">
-                  Nombre de la carrera <span className="text-destructive">*</span>
+                <label htmlFor={idCarrera} className="block cuerpo-s font-semibold text-texto mb-1.5">
+                  Nombre de la carrera <span className="text-flojo" aria-hidden="true">*</span>
                 </label>
-                <input
+                <input autoComplete="off"
+                  id={idCarrera}
+                  autoCapitalize="words"
                   type="text"
                   value={carrera}
+                  aria-required="true"
                   onChange={(e) => setCarrera(e.target.value)}
-                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                  placeholder="Ej: Ingeniería en Sistemas, Licenciatura en Enfermería…"
+                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
 
               {/* Año */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-1.5">
+                <label htmlFor={idAnio} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   Año de la carrera
                 </label>
-                <input
+                <input autoComplete="off"
+                  id={idAnio}
                   type="text"
                   value={anioCarrera}
                   onChange={(e) => setAnioCarrera(e.target.value)}
-                  placeholder="Ej: 1er año, 3er año..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                  placeholder="Ej: 1er año, 3er año…"
+                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
 
               {/* Programa (PDF/DOCX) */}
               <div>
-                <label className="block text-sm font-semibold text-foreground mb-1.5">
-                  Programa de la materia (PDF o Word)
-                </label>
+                {/* LS185: el input de archivo está oculto y lo abre el botón, así que no hay control al que atar un <label>: es un texto que el botón referencia. */}
+                <p id={idPrograma} className="block cuerpo-s font-semibold text-texto mb-1.5">
+                  {LECTURA_DE_PROGRAMA.etiquetaSuperior}
+                </p>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept={ACEPTA_PROGRAMA}
                   className="hidden"
                   onChange={handleFileChange}
                 />
                 <button
                   type="button"
                   aria-pressed={Boolean(uploadedFile && !uploadError)}
+                  aria-describedby={idPrograma}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadLoading}
                   className={cn(
-                    'w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border-2 border-dashed transition-all',
+                    'w-full flex min-h-11 items-center justify-center gap-3 px-4 py-3 rounded-lg border-2 border-dashed transition-colors',
                     uploadedFile && !uploadError
-                      ? 'border-primary bg-primary/5 text-texto'
-                      : 'border-border hover:border-primary/50 text-muted-foreground hover:text-foreground'
+                      ? 'border-accion bg-accion-tenue text-texto'
+                      : 'border-borde hover:border-borde-fuerte text-texto-suave hover:text-texto'
                   )}
                 >
                   {uploadLoading ? (
-                    <><Cargando className="w-4 h-4" /><span className="text-sm">Leyendo el archivo...</span></>
+                    <><Cargando className="w-4 h-4" /><span className="cuerpo-s">{ESPERANDO.leyendoArchivo}</span></>
                   ) : uploadedFile && !uploadError ? (
-                    <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="text-sm font-medium">{uploadedFile.name}</span></>
+                    <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="cuerpo-s font-medium">{uploadedFile.name}</span></>
                   ) : (
-                    <><Upload className="w-4 h-4" /><span className="text-sm">Subir programa (PDF, DOCX, DOC)</span></>
+                    <><Upload className="w-4 h-4" /><span className="cuerpo-s">{LECTURA_DE_PROGRAMA.botonSuperior}</span></>
                   )}
                 </button>
 
                 {uploadError && (
-                  <p className="mt-2 text-xs text-destructive">{uploadError}</p>
+                  <p className="mt-2 nota text-flojo">{uploadError}</p>
                 )}
                 {parsedUnits.length > 0 && (
-                  <p className="mt-2 text-xs text-logrado dark:text-logrado">
-                    ✓ {parsedUnits.length} unidades · {parsedUnits.reduce((s, u) => s + u.topics.length, 0)} temas detectados
+                  <p className="mt-2 nota text-logrado">
+                    ✓ {contar(parsedUnits.length, 'unidad', 'unidades')} · {contar(parsedUnits.reduce((s, u) => s + u.topics.length, 0), 'tema detectado', 'temas detectados')}
                   </p>
                 )}
               </div>
             </div>
 
             <button
+              type="button"
               onClick={handleSuperiorContinue}
               disabled={!carrera.trim() || (!!uploadedFile && uploadLoading)}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+              className="w-full flex min-h-11 items-center justify-center gap-2 py-3 rounded-lg bg-accion text-texto-sobre-accion font-bold cuerpo-s hover:bg-accion-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {parsedUnits.length > 0 ? 'Seleccionar temas' : 'Continuar sin programa'}
               <ChevronRight className="w-4 h-4" />
@@ -887,20 +941,20 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {step === 'params' && (
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <Settings2 className="w-5 h-5 text-primary" />
-              <p className="text-xs font-semibold text-primary uppercase tracking-widest">Configuración</p>
+              <Settings2 className="w-5 h-5 text-accion" />
+              <p className="etiqueta uppercase text-accion">Configuración</p>
             </div>
-            <h1 className="text-2xl font-bold text-foreground mb-1">Parámetros del cuestionario</h1>
+            <h1 className="titulo-l text-texto mb-1">Parámetros del cuestionario</h1>
             {nivel !== 'Superior' && (
-              <p className="text-muted-foreground text-sm mb-8">
+              <p className="text-texto-suave cuerpo-s mb-8">
                 {selectedCount} tema{selectedCount !== 1 ? 's' : ''} de <strong>{materia}</strong> · {nivel === 'Primario' ? grado.replace(/Año/gi, 'Grado') : grado} · {nivel}
               </p>
             )}
 
             <div className="space-y-6 mb-8">
               {/* Tipo */}
-              <div>
-                <label className="block text-sm font-semibold text-foreground mb-3">Tipo de cuestionario</label>
+              <fieldset className="min-w-0">
+                <legend className="block cuerpo-s font-semibold text-texto mb-3">Tipo de cuestionario</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {(['teorico', 'practico', 'mixto'] as QuizMode[]).map((m) => (
                     <button
@@ -909,10 +963,10 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       aria-pressed={mode === m}
                       onClick={() => setMode(m)}
                       className={cn(
-                        'inline-flex items-center justify-center gap-1.5 p-3 rounded-xl border text-sm font-semibold transition-all',
+                        'inline-flex min-h-11 items-center justify-center gap-1.5 p-3 rounded-lg border cuerpo-s font-semibold transition-colors',
                         mode === m
-                          ? 'border-primary bg-primary/10 text-texto'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/50'
+                          ? 'border-accion bg-superficie-suave text-texto'
+                          : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-borde-fuerte'
                       )}
                     >
                       {mode === m && <Check className="size-4 shrink-0" aria-hidden="true" />}
@@ -920,13 +974,13 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Cantidad */}
-              <div>
-                <label className="block text-sm font-semibold text-foreground mb-3">
-                  Cantidad de preguntas: <span className="text-primary">{questionCount}</span>
-                </label>
+              <fieldset className="min-w-0">
+                <legend className="block cuerpo-s font-semibold text-texto mb-3">
+                  Cantidad de preguntas: <span className="text-accion">{questionCount}</span>
+                </legend>
                 <div className="flex gap-2 flex-wrap">
                   {[5, 10, 15, 20, 30, 40].map((n) => (
                     <button
@@ -935,10 +989,10 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       aria-pressed={questionCount === n}
                       onClick={() => setQuestionCount(n)}
                       className={cn(
-                        'min-w-12 h-10 px-2 inline-flex items-center justify-center gap-1 rounded-xl border text-sm font-bold transition-all',
+                        'min-w-12 min-h-11 px-2 inline-flex items-center justify-center gap-1 rounded-lg border cuerpo-s font-bold transition-colors',
                         questionCount === n
-                          ? 'border-primary bg-primary/10 text-texto'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/50'
+                          ? 'border-accion bg-superficie-suave text-texto'
+                          : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-borde-fuerte'
                       )}
                     >
                       {questionCount === n && <Check className="size-4 shrink-0" aria-hidden="true" />}
@@ -946,11 +1000,11 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Dificultad */}
-              <div>
-                <label className="block text-sm font-semibold text-foreground mb-3">Dificultad</label>
+              <fieldset className="min-w-0">
+                <legend className="block cuerpo-s font-semibold text-texto mb-3">Dificultad</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {(['basico', 'intermedio', 'avanzado'] as const).map((d) => (
                     <button
@@ -959,10 +1013,10 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       aria-pressed={difficulty === d}
                       onClick={() => setDifficulty(d)}
                       className={cn(
-                        'inline-flex items-center justify-center gap-1.5 p-3 rounded-xl border text-sm font-semibold transition-all',
+                        'inline-flex min-h-11 items-center justify-center gap-1.5 p-3 rounded-lg border cuerpo-s font-semibold transition-colors',
                         difficulty === d
-                          ? 'border-primary bg-primary/10 text-texto'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/50'
+                          ? 'border-accion bg-superficie-suave text-texto'
+                          : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-borde-fuerte'
                       )}
                     >
                       {difficulty === d && <Check className="size-4 shrink-0" aria-hidden="true" />}
@@ -970,13 +1024,17 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                     </button>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Tipos de pregunta */}
-              <div>
-                <label className="block text-sm font-semibold text-foreground mb-3">Tipos de pregunta</label>
+              <fieldset className="min-w-0">
+                <legend className="block cuerpo-s font-semibold text-texto mb-3">Tipos de pregunta</legend>
                 <QuestionTypeSelector
                   conMasTipos={isDocente}
+                  primerToqueReemplaza={isDocente}
+                  esDocente={isDocente}
+                  tocado={questionTypesTouched}
+                  onTocar={() => setQuestionTypesTouched(true)}
                   variante={isDocente ? 'docente' : 'alumno'}
                   sugeridos={tiposSugeridos}
                   value={questionTypes}
@@ -985,22 +1043,24 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                     setQuestionTypes(next)
                   }}
                 />
-              </div>
+              </fieldset>
             </div>
 
             {/* CTA diferenciado por rol */}
             <div className="space-y-3">
               {isDocente ? (
                 <button
+                  type="button"
                   onClick={handleStart}
-                  className="w-full py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
+                  className="w-full min-h-11 py-3.5 rounded-lg bg-accion text-texto-sobre-accion cuerpo hover:bg-accion-hover transition-colors"
                 >
                   Generar el cuestionario
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleStart}
-                  className="w-full py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
+                  className="w-full min-h-11 py-3.5 rounded-lg bg-accion text-texto-sobre-accion cuerpo hover:bg-accion-hover transition-colors"
                 >
                   Empezar la práctica
                 </button>

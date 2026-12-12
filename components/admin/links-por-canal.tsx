@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { CANALES, linkDeCanal, NOMBRE_DEL_CANAL, normalizarRef, type Canal } from '@/lib/origen'
 import { ORIGEN } from '@/lib/textos'
 
@@ -15,13 +16,14 @@ const T = ORIGEN.links
 export function LinksPorCanal({ base }: { base: string }) {
   const [ref, setRef] = useState('')
   const [copiado, setCopiado] = useState<Canal | null>(null)
+  const apagarAviso = useAvisoTemporal(2000)
   const codigo = normalizarRef(ref)
 
   async function copiar(canal: Canal, link: string) {
     try {
       await navigator.clipboard.writeText(link)
       setCopiado(canal)
-      setTimeout(() => setCopiado((c) => (c === canal ? null : c)), 2000)
+      apagarAviso(() => setCopiado((c) => (c === canal ? null : c)))
     } catch {
       // Sin permiso de portapapeles: el link igual se ve y se puede seleccionar.
     }
@@ -35,14 +37,14 @@ export function LinksPorCanal({ base }: { base: string }) {
       <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       <label className="block max-w-xs space-y-1">
         <span className="nota font-semibold text-texto">{T.ref}</span>
-        <input
+        <input autoComplete="off"
           className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto"
           value={ref}
           maxLength={40}
           onChange={(e) => setRef(e.target.value)}
         />
       </label>
-      <ul className="divide-y divide-borde">
+      <ul role="list" className="divide-y divide-borde">
         {CANALES.map((canal) => {
           const link = linkDeCanal(base, canal, codigo)
           return (
@@ -53,7 +55,7 @@ export function LinksPorCanal({ base }: { base: string }) {
                 type="button"
                 onClick={() => copiar(canal, link)}
                 className="nota inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded-md border border-borde px-3 font-semibold text-texto hover:border-borde-fuerte sm:self-auto"
-                aria-label={`${T.copiar} ${NOMBRE_DEL_CANAL[canal]}`}
+                aria-label={copiado === canal ? undefined : `${T.copiar} ${NOMBRE_DEL_CANAL[canal]}`}
               >
                 {copiado === canal ? <Check className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
                 {copiado === canal ? T.copiado : T.copiar}

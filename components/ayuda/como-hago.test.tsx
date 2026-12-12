@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ComoHago } from './como-hago'
 import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
@@ -17,7 +17,10 @@ function red(estado: number, cuerpo: unknown) {
 async function preguntar(texto = 'cómo mando una tarea a un grupo') {
   render(<ComoHago />)
   fireEvent.change(screen.getByLabelText(T.etiqueta), { target: { value: texto } })
-  fireEvent.click(screen.getByRole('button', { name: T.preguntar }))
+  // LS136b: el clic dentro de un act asíncrono, para que la respuesta (o el error) que llega enseguida no caiga fuera de act.
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: T.preguntar }))
+  })
 }
 
 beforeEach(() => {

@@ -1,18 +1,26 @@
 'use client'
 
+import { anioEnAR, fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaYHoraNumAR } from '@/lib/fecha-ar'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 
+/** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». LS47b: con el año («29/11/2025») si es de otro año que el actual. */
+function formatDay(value: string): string {
+  const fecha = new Date(value)
+  const otroAnio = anioEnAR(fecha) !== anioEnAR(new Date())
+  return otroAnio ? fechaConCeroYAnioAR(fecha) : fechaCortaConCeroAR(fecha)
+}
+
 function formatDate(value: string | null): string {
   if (!value) return ''
-  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+  return fechaYHoraNumAR(value)
 }
 
 /**
@@ -46,6 +54,8 @@ export function TarjetaDeTarea({
   extra?: ReactNode
 }) {
   const disponible = assignment.state === 'disponible'
+  // LS47: vencida no admite intentos: sin «Te queda… intento» y sin un botón apagado que no lleva a nada.
+  const vencida = assignment.state === 'vencida' && assignment.dueAt !== null
   // AD1: un diagnóstico no es una tarea con nota: lleva su etiqueta y su aviso, y nunca muestra «tu mejor nota».
   const esDiagnostico = assignment.tipo === 'diagnostico'
   return (
@@ -62,10 +72,10 @@ export function TarjetaDeTarea({
         <p className="nota mt-1 text-texto-suave">
           {[
             assignment.questionCount > 0 ? tamanoDeTarea(assignment.questionCount) : null,
-            disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
+            vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
-            T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
-            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(formatearNumero(Number(assignment.bestScore), { decimales: 1 })) : null,
+            vencida ? (assignment.attemptsUsed > 0 ? T.hechaAntesDeCerrar(assignment.attemptsUsed) : null) : T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
+            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(notaConEscala(assignment.bestScore)) : null,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -81,15 +91,17 @@ export function TarjetaDeTarea({
         )}
         {esDiagnostico && <p className="nota mt-1 text-texto-suave">{T.diagnostico.aviso}</p>}
       </div>
-      <Boton
-        variante={principal ? 'principal' : 'secundario'}
-        className="shrink-0"
-        disabled={!disponible || abriendo}
-        onClick={alEmpezar}
-      >
-        {abriendo && <Cargando />}
-        {esDiagnostico ? (assignment.attemptsUsed > 0 ? T.diagnostico.hecho : T.diagnostico.empezar) : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar}
-      </Boton>
+      {!vencida && (
+        <Boton
+          variante={principal ? 'principal' : 'secundario'}
+          className="shrink-0"
+          disabled={!disponible || abriendo}
+          onClick={alEmpezar}
+        >
+          {abriendo && <Cargando />}
+          {esDiagnostico ? (assignment.attemptsUsed > 0 ? T.diagnostico.hecho : T.diagnostico.empezar) : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar}
+        </Boton>
+      )}
       {extra && <div className="sm:basis-full">{extra}</div>}
     </li>
   )

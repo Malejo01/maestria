@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { firmarBaja } from '../lib/email/baja'
 import { armarMail, type DatosDeMail } from '../lib/email/plantillas'
 import { MAILS_DOCENTE } from '../lib/textos'
-import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, capturaCompleta } from './ayudas'
 
 /**
  * BORRADOR · Tanda AI · AI6 — Los mails al docente, de punta a punta en staging.
@@ -113,7 +113,7 @@ async function capturarMail(page: Page, tipo: DatosDeMail['tipo']) {
   expect(await page.locator('img').count(), `${tipo}: no lleva imágenes`).toBe(0)
   for (const ancho of [1280, 390]) {
     await page.setViewportSize({ width: ancho, height: 900 })
-    await page.screenshot({ path: `${DIR}/${tipo}-${ancho}.png`, fullPage: true })
+    await capturaCompleta(page, `${DIR}/${tipo}-${ancho}.png`)
   }
 }
 
@@ -175,7 +175,7 @@ test('1 · al elegir rol docente llega la bienvenida 1, una sola vez', async ({ 
   await expect.poll(async () => (await enviados(CONFIG.tipos.bienvenida1)).length, { timeout: 30_000 }).toBe(1)
   // Recargar y volver a entrar no repite el mail (idempotente).
   await page.reload()
-  await page.waitForTimeout(2_000)
+  await page.waitForTimeout(2_000) // espera negativa: se prueba que NO sale otro mail; no hay señal de algo que no ocurre
   expect(await enviados(CONFIG.tipos.bienvenida1)).toHaveLength(1)
   await capturarMail(page, CONFIG.tipos.bienvenida1)
 })
@@ -214,7 +214,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await elegirYGenerar(page, 5)
   await guardarYSeguir(page, 'Mandar la tarea')
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
   codigoDelGrupo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigoDelGrupo).toMatch(/^[A-Z0-9]{4,}$/)
@@ -237,7 +237,7 @@ test('4 · el alumno practica → «Tu alumno practicó» (uno por día)', async
   console.log('con error:', await conError())
   // Un segundo alumno el mismo día se junta para el siguiente: sigue habiendo uno.
   await alumnoPractica(browser, codigoDelGrupo, 'Alumna Prueba AI6')
-  await page.waitForTimeout(3_000)
+  await page.waitForTimeout(3_000) // espera negativa: se prueba que NO sale otro mail; no hay señal de algo que no ocurre
   expect(await enviados(CONFIG.tipos.practico), 'máximo uno por día').toHaveLength(1)
   await capturarMail(page, CONFIG.tipos.practico)
 })
@@ -250,12 +250,12 @@ test('5 · la baja desde el link (con clic de confirmación, sin sesión) apaga 
   await pagina.goto(`${CONFIG.baja.rutaPublica}?t=${encodeURIComponent(t)}`)
   // Abrir el link NO aplica la baja: pregunta y espera la confirmación.
   await expect(pagina.getByText(MAILS_DOCENTE.baja.pregunta('practico'))).toBeVisible({ timeout: 30_000 })
-  await pagina.screenshot({ path: `${DIR}/baja-pregunta-390.png`, fullPage: true })
+  await capturaCompleta(pagina, `${DIR}/baja-pregunta-390.png`)
   const prefsAntes = (await sql`SELECT practico FROM mails_preferencias WHERE user_id = ${ID}`) as { practico: boolean }[]
   expect(prefsAntes[0]?.practico ?? true, 'sólo abrir el link no da de baja').toBe(true)
   await pagina.getByRole('button', { name: MAILS_DOCENTE.baja.darmeDeBaja }).click()
   await expect(pagina.getByText(MAILS_DOCENTE.baja.listoDe('practico'))).toBeVisible({ timeout: 30_000 })
-  await pagina.screenshot({ path: `${DIR}/baja-listo-390.png`, fullPage: true })
+  await capturaCompleta(pagina, `${DIR}/baja-listo-390.png`)
   // Un link inválido no rompe: dice que venció y ofrece entrar a la cuenta.
   await pagina.goto(`${CONFIG.baja.rutaPublica}?t=basura`)
   await expect(pagina.getByText(MAILS_DOCENTE.baja.linkVencido)).toBeVisible()

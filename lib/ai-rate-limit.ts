@@ -96,7 +96,7 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
    */
   autodidacta: {
     guest: { perDay: 0, perHour: 0 },
-    alumno: { perDay: 12, perHour: 6 },
+    alumno: { perDay: 12, perHour: 10 },
     docente: { perDay: 12, perHour: 6 },
   },
   /**

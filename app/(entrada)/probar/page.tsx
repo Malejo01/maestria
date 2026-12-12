@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { NIVELES_DE_MUESTRA, segmentoDeNivel } from '@/lib/muestra'
-import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { PRACTICA_SIN_CUENTA, TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.probar }
 
 const T = PRACTICA_SIN_CUENTA.muestra
 
@@ -18,7 +20,7 @@ export default function ProbarPage() {
         <h1 className="titulo-l text-balance text-texto">{T.titulo}</h1>
         <p className="cuerpo text-pretty text-texto-suave">{T.bajada}</p>
       </div>
-      <ul className="flex w-full flex-col gap-3">
+      <ul role="list" className="flex w-full flex-col gap-3">
         {NIVELES_DE_MUESTRA.map((nivel) => (
           <li key={nivel}>
             <Link

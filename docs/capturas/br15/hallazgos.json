@@ -1,0 +1,17 @@
+{
+  "hallazgos": [],
+  "notas": [
+    "Lista: «N alumnos entraron» visible = 1",
+    "Diálogo con cambios sin guardar: aviso visible = 1",
+    "GET compartir (Agus) = {\"deProgramaCompartido\":true,\"compartir\":true,\"respondio\":true}",
+    "Orden BR8 (práctica de hoy antes de «Compartir con tu profe»): {\"practica\":true,\"compartir\":true,\"practicaPrimero\":true}",
+    "«Dejarlo así» devuelve la línea = 1; foco en «Cambiar» = true",
+    "Quien nunca contestó: ve la línea = 0 (debería ser 0) y «Dejarlo así» = 0 (debería ser 0)"
+  ],
+  "escriturasAbortadas": [
+    "POST /api/student/contexto",
+    "POST /api/student/contexto",
+    "POST /api/student/contexto",
+    "POST /api/student/contexto"
+  ]
+}

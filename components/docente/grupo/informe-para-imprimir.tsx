@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
@@ -32,7 +33,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
     return filasDelCsv(visibles)
   }, [informe, estado])
 
-  const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const hoy = fechaLargaConAnioAR(new Date())
   const filtro = descripcionDelEstado(estado)
 
   return (
@@ -58,7 +59,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
         <article className="hoja-impresa flex flex-col gap-6 text-texto">
           <header>
             <p className="nota text-texto-suave">{materia}</p>
-            <h1 className="titulo-l">{T.titulo(nombre)}</h1>
+            <h1 className="titulo-l break-after-avoid">{T.titulo(nombre)}</h1>
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
@@ -67,30 +68,31 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
           </header>
 
           <section className="flex flex-col gap-2">
-            <h2 className="titulo-m">{T.planilla}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.planilla}</h2>
             {filtro && <p className="nota text-texto-suave">{filtro}</p>}
             {planilla.length <= 1 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinAlumnos}</p>
             ) : (
-              <Tabla filas={planilla} />
+              <Tabla etiqueta={T.planilla} filas={planilla} />
             )}
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.temas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.temas}</h2>
             {informe.topics.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
-              <Tabla filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
+              <Tabla etiqueta={T.temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
             )}
           </section>
 
           <section className="flex flex-col gap-2 break-inside-avoid">
-            <h2 className="titulo-m">{T.tareas}</h2>
+            <h2 className="titulo-m break-after-avoid">{T.tareas}</h2>
             {tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length).length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
               <Tabla
+                etiqueta={T.tareas}
                 filas={[[...T.tareasColumnas], ...tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length)]}
               />
             )}
@@ -102,12 +104,13 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
 }
 
 /** Una tabla para papel: la primera fila es el encabezado; las filas no se parten entre páginas. */
-function Tabla({ filas }: { filas: string[][] }) {
+function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
     <div className="overflow-x-auto print:overflow-visible">
-      <table className="nota w-full border-collapse text-left">
-        <thead>
+      <table className="cuerpo-s w-full border-collapse text-left">
+        <caption className="sr-only">{etiqueta}</caption>
+        <thead className="table-header-group">
           <tr>
             {encabezado.map((c) => (
               <th key={c} scope="col" className="border-b-2 border-texto px-2 py-1 font-bold">
@@ -119,11 +122,18 @@ function Tabla({ filas }: { filas: string[][] }) {
         <tbody>
           {cuerpo.map((fila, i) => (
             <tr key={i} className="break-inside-avoid border-b border-borde">
-              {fila.map((c, j) => (
-                <td key={j} className="px-2 py-1 align-top">
-                  {c}
-                </td>
-              ))}
+              {fila.map((c, j) =>
+                // LS422 · La primera columna nombra la fila (el alumno, el tema, la tarea).
+                j === 0 ? (
+                  <th key={j} scope="row" className="px-2 py-1 text-left align-top font-normal">
+                    {c}
+                  </th>
+                ) : (
+                  <td key={j} className="px-2 py-1 align-top">
+                    {c}
+                  </td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>

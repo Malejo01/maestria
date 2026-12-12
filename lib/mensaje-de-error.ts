@@ -56,13 +56,21 @@ function esParaPersonas(mensaje: string): boolean {
   return !TECNICAS_EN_INGLES.test(mensaje) && !/^\d{3}$/.test(mensaje)
 }
 
+/** LS491 · ¿Es una falla de conexión (sin red, sin servidor al que llegar)? Es lo que `textoDelError` traduce a «sin conexión». */
+export function esErrorDeRed(causa: unknown): boolean {
+  const mensaje = causa instanceof Error ? causa.message : typeof causa === 'string' ? causa : ''
+  const limpio = mensaje.trim()
+  // Un tope de red (pedirApi/AbortController) ya trae el texto de sin conexión: también es de red.
+  return DE_RED.test(limpio) || limpio === ERRORES.sinConexion
+}
+
 /**
  * El texto para mostrar. `alternativa` es lo que decimos cuando el motivo no
  * sirve para una persona (por defecto, el genérico de ERRORES).
  */
 export function textoDelError(causa: unknown, alternativa: string = ERRORES.generico): string {
+  if (esErrorDeRed(causa)) return ERRORES.sinConexion
   const mensaje = causa instanceof Error ? causa.message : typeof causa === 'string' ? causa : ''
   const limpio = mensaje.trim()
-  if (DE_RED.test(limpio)) return ERRORES.sinConexion
   return esParaPersonas(limpio) ? limpio : alternativa
 }

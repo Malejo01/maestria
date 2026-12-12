@@ -11,9 +11,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { REPORTAR, ERRORES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES, ESPERANDO } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
+import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 /**
  * Lo que se adjunta al reporte, congelado en el momento de abrir el panel.
@@ -73,6 +75,7 @@ export function FeedbackButton() {
   const pathname = usePathname()
   const reduceMotion = useReducedMotion()
   const panelId = useId()
+  const idDelCampo = `${panelId}-descripcion`
 
   const activeView = useAppStore((state) => state.activeView)
   const currentQuiz = useAppStore((state) => state.currentQuiz)
@@ -89,6 +92,7 @@ export function FeedbackButton() {
 
   const triggerRef = useRef<HTMLButtonElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const cerrarGraciasRef = useRef<HTMLButtonElement>(null)
 
   const open = context !== null
 
@@ -222,19 +226,42 @@ export function FeedbackButton() {
     if (!open) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        close()
-      }
+      if (event.key !== 'Escape') return
+      // LS477 · Si hay un diálogo modal de Radix encima, ese Escape es suyo: el panel no es modal y se queda.
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return
+      event.stopPropagation()
+      close()
     }
 
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open, close])
 
+  // LS477 · WCAG 1.4.13: el rótulo que se despliega al pasar el puntero o al enfocar (y la píldora de la primera vez) se descarta
+  // con Escape sin mover el mouse. Sigue ahí mientras el puntero esté encima: sólo Escape o salir lo achican. Un Escape que descartó
+  // algo se consume (el cuestionario no abre «¿Salís?»); sin nada que descartar, no se toca.
+  const hayRotulo = (pildora || sobre) && !open
+  useEffect(() => {
+    if (!hayRotulo) return
+    const alEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setPildora(false)
+      setSobre(false)
+    }
+    document.addEventListener('keydown', alEscape)
+    return () => document.removeEventListener('keydown', alEscape)
+  }, [hayRotulo])
+
   useEffect(() => {
     if (open) textareaRef.current?.focus()
   }, [open])
+
+  // LS400 · Al enviar, el formulario (con el foco adentro) se reemplaza por el «Gracias»: el foco pasa a su botón, no a <body>.
+  useEffect(() => {
+    if (open && status === 'sent') cerrarGraciasRef.current?.focus()
+  }, [open, status])
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -244,6 +271,8 @@ export function FeedbackButton() {
     if (!text) {
       setStatus('error')
       setErrorMessage('Contanos qué pasó antes de enviar.')
+      // LS412 · El error es del campo: el foco va a él.
+      textareaRef.current?.focus()
       return
     }
 
@@ -295,8 +324,8 @@ export function FeedbackButton() {
         'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',
         // Los guiones bajos son espacios: dentro de calc(), el `+` necesita
         // espacio a los lados o el valor entero es inválido.
-        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
-        'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
+        POSICION_DEL_REPORTE.celular,
+        POSICION_DEL_REPORTE.escritorio,
         // env(safe-area-inset-bottom) es 0px en un monitor y ~34px en un
         // teléfono con barra de gestos: sin esto el botón queda debajo de la
         // barrita de "home" en iPhone y en los Android de gestos.
@@ -318,19 +347,20 @@ export function FeedbackButton() {
             transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
             id={panelId}
             role="dialog"
-            aria-label="Reportar un problema"
-            className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-3xl border border-border/60 bg-card "
+            aria-labelledby={`${panelId}-titulo`}
+            aria-describedby={`${panelId}-detalle`}
+            className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-lg border border-borde bg-superficie-tarjeta"
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
               <div>
-                <h2 className="text-sm font-bold text-foreground">Reportar un problema</h2>
-                <p className="text-xs text-muted-foreground">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
+                <h2 id={`${panelId}-titulo`} className="cuerpo-s font-bold text-texto">Reportar un problema</h2>
+                <p id={`${panelId}-detalle`} className="nota text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
               </div>
               <button
                 type="button"
                 onClick={close}
                 aria-label={REPORTAR.cerrar}
-                className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -338,17 +368,18 @@ export function FeedbackButton() {
 
             {status === 'sent' ? (
               <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto px-5 py-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado-fondo text-logrado">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-logrado-fondo text-logrado">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-foreground">Gracias. Quedó registrado.</p>
-                  <p className="text-xs text-muted-foreground">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
+                  <p className="cuerpo-s font-bold text-texto">Gracias. Quedó registrado.</p>
+                  <p className="nota text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
                 </div>
                 <button
+                  ref={cerrarGraciasRef}
                   type="button"
                   onClick={close}
-                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm font-semibold text-foreground transition-colors hover:bg-secondary/80"
+                  className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"
                 >
                   Cerrar
                 </button>
@@ -361,25 +392,28 @@ export function FeedbackButton() {
                     {REPORTAR.sobreLaPregunta(context.questionIndex + 1, context.quizTitle)}
                   </p>
                 )}
-                <Textarea
+                <Textarea autoComplete="off"
                   ref={textareaRef}
+                  id={idDelCampo}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={4000}
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
-                  aria-label="Descripción del problema"
-                  className="min-h-24 resize-none rounded-2xl bg-background text-sm"
+                  aria-label={ETIQUETAS_ACCESIBLES.descripcionDelProblema}
+                  aria-required="true"
+                  {...propsDeError(idDelCampo, errorMessage)}
+                  className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta text-sm"
                 />
 
                 {/* Transparencia: lo que se adjunta se muestra antes de enviar. */}
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="nota text-texto-suave">
                   Se adjunta automáticamente la página en la que estás
                   {context?.questionId ? ' y el identificador de la pregunta actual' : ''}, más tu usuario y tu rol.
                 </p>
 
                 {errorMessage && (
-                  <p role="alert" className="text-xs font-medium text-destructive">
+                  <p id={idDelError(idDelCampo)} role="alert" className="nota font-medium text-flojo">
                     {errorMessage}
                   </p>
                 )}
@@ -387,10 +421,10 @@ export function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={status === 'sending' || !description.trim()}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground transition-all hover:bg-primary/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion cuerpo-s font-bold text-texto-sobre-accion transition-all hover:bg-accion-hover active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {status === 'sending' && <Cargando className="h-4 w-4" />}
-                  {status === 'sending' ? 'Enviando...' : 'Enviar reporte'}
+                  {status === 'sending' ? ESPERANDO.enviando : 'Enviar reporte'}
                 </button>
               </form>
             )}
@@ -425,22 +459,23 @@ export function FeedbackButton() {
         data-recorrido="reportar"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? REPORTAR.cerrar : verTexto ? undefined : REPORTAR.abrir}
+        // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
+        aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
         className={cn(
           // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
           // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
-          'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
-          verTexto ? 'px-3.5' : 'px-0',
-          open && 'bg-secondary'
+          'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
+          verTexto ? 'px-0 sm:px-3.5' : 'px-0',
+          open && 'bg-superficie-suave'
         )}
       >
-        <MessageSquareWarning className="h-5 w-5 shrink-0 text-primary" />
+        <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
         {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
             que dice lo mismo aunque el texto no esté desplegado. */}
         {verTexto && (
           <motion.span
             layout={reduceMotion ? false : 'position'}
-            className="ml-2 whitespace-nowrap"
+            className="ml-2 hidden whitespace-nowrap sm:inline"
           >
             {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
           </motion.span>

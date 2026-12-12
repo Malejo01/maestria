@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
-import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
@@ -17,14 +17,20 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import type { Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { useSearchParams } from 'next/navigation'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
  * (y en J4, el diagnóstico) antes de mandarle el link. Cuando el alumno entra
  * con ese link y con el mismo nombre, la ficha pasa a ser suya.
  */
-export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
+// LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
+
+export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacionId: number; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
   const [datos, setDatos] = useState<FichaLeida | null>(null)
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -33,30 +39,32 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   // J6: marcar los temas que falló cambia la ficha; se relee y se vuelve a montar.
   const [version, setVersion] = useState(0)
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   const url = `/api/teacher/fichas?invitacion=${invitacionId}`
   const urlPreparacion = `/api/teacher/alumnos/invitaciones/${invitacionId}`
   // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     // «No existe» (404: la invitación se usó porque el alumno entró) no es lo mismo que «falló la consulta».
     let respuesta: Response
     try {
       respuesta = await fetch(url)
     } catch (causa) {
+      if (!sigueVigente(v)) return
       setError(textoDelError(causa, ERRORES.generico))
       return
     }
+    if (!sigueVigente(v)) return
     if (respuesta.status === 404) {
       setYaEntro(true)
       setError(null)
       return
     }
     const cuerpo = await respuesta.json().catch(() => ({}) as Record<string, unknown>)
+    if (!sigueVigente(v)) return
     if (!respuesta.ok) {
-      const detalle = [cuerpo?.details, cuerpo?.error].find((t): t is string => typeof t === 'string' && t.length > 0)
-      setError(detalle ?? `HTTP ${respuesta.status}`)
+      setError(typeof cuerpo?.error === 'string' && cuerpo.error ? cuerpo.error : ERRORES.generico)
       return
     }
     const leida = cuerpo as unknown as FichaLeida
@@ -68,15 +76,14 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     try {
       const res = await fetch(urlPreparacion)
       const lectura = res.ok ? await res.json() : null
+      if (!sigueVigente(v)) return
       setPreparacion(lectura ? { hayLa051: Boolean(lectura.hayLa051), grupos: Array.isArray(lectura.grupos) ? lectura.grupos : [] } : null)
     } catch {
-      setPreparacion(null)
+      if (sigueVigente(v)) setPreparacion(null)
     }
   }, [url, urlPreparacion])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
   const parametros = useSearchParams()
@@ -86,6 +93,8 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
         nombre: nombre || MIGAS.ficha,
         volver: parametros?.get('volver'),
         grupo: parametros?.get('grupo'),
+        modalidad,
+        inicio,
       })}
     />
   )
@@ -127,7 +136,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
       <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:items-start sm:p-6">
         <span
           aria-hidden="true"
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
         >
           {(nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
@@ -153,7 +162,8 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
               <Boton
                 variante="secundario"
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(materiaDelGrupo.nombre)}
-                onClick={() => setSubiendo(materiaDelGrupo.id)}
+                onClick={() => subirPrograma.abrir(materiaDelGrupo.id)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
@@ -171,19 +181,15 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
         </div>
         {datos.grupo && (
           <Boton variante="secundario" className="shrink-0" asChild>
-            <a href={`/aula/${datos.grupo.codigo}`} target="_blank" rel="noopener noreferrer">
+            <EnlaceExterno href={`/aula/${datos.grupo.codigo}`}>
               {T.verLink}
-            </a>
+            </EnlaceExterno>
           </Boton>
         )}
       </header>
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={() => {
           setVersion((v) => v + 1)
           void leer()

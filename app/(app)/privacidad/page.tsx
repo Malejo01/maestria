@@ -4,7 +4,7 @@ import { PRIVACIDAD_META as META } from '@/lib/textos'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidad | MaestrIA',
+  title: 'Política de privacidad',
   description: 'Política de tratamiento de datos personales de MaestrIA, conforme a la Ley 25.326 de la República Argentina.',
 }
 
@@ -12,7 +12,7 @@ export default function PrivacidadPage() {
   return (
     <div className="max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
       <h1>Política de Privacidad y Tratamiento de Datos Personales</h1>
-      <p className="text-muted-foreground">Última actualización: {LEGAL_LAST_UPDATED}</p>
+      <p className="text-texto-suave">Última actualización: {LEGAL_LAST_UPDATED}</p>
 
       <section className="mt-8">
         <h2>1. Identidad del Responsable</h2>
@@ -47,7 +47,7 @@ export default function PrivacidadPage() {
           electrónico</strong>— más el <strong>nivel educativo y el grado o año</strong> que la persona declara al
           configurar su perfil, que usamos para adecuar el vocabulario y la dificultad del material generado.
         </p>
-        <ul>
+        <ul role="list">
           <li>
             <strong>Advertencia sobre menores de edad:</strong> esta vía implica entregar una dirección de correo
             electrónico, que es un dato personal identificante. Si la persona que se registra es menor de edad,
@@ -71,7 +71,7 @@ export default function PrivacidadPage() {
           Los alumnos acceden a las aulas creadas por sus docentes mediante un código, operando como &quot;Invitados&quot;,
           <strong> sin crear ninguna cuenta</strong>.
         </p>
-        <ul>
+        <ul role="list">
           <li><strong>Datos recolectados:</strong> Nombre de pila o seudónimo proporcionado por el alumno, respuestas a los cuestionarios, interacciones con nuestra Inteligencia Artificial (dudas, consultas pedagógicas) y métricas de desempeño.</li>
           <li><strong>Datos excluidos:</strong> No solicitamos correo electrónico, teléfono ni información personal sensible.</li>
           <li><strong>Mecanismo técnico:</strong> La sesión del invitado se sostiene mediante una cookie en el navegador del usuario que contiene un identificador interno <em>firmado criptográficamente</em> (HMAC-SHA256). La firma impide que el identificador sea alterado o falsificado por terceros; no es un mecanismo de cifrado, y la cookie no contiene el nombre del alumno ni ningún otro dato personal. La actividad queda asociada únicamente a ese identificador, al alias elegido y al código del aula.</li>
@@ -131,16 +131,16 @@ export default function PrivacidadPage() {
           a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto (art. 14, inc. 3 de la Ley Nº 25.326).
           Asimismo, tiene derecho a solicitar la rectificación, actualización o supresión de sus datos.
         </p>
-        <ul>
+        <ul role="list">
           <li><strong>Docentes y Alumnos con cuenta propia:</strong> Pueden ejercer sus derechos escribiendo desde la casilla de correo asociada a su cuenta, lo que nos permite verificar su identidad.</li>
           <li><strong>Representantes legales de un menor con cuenta propia:</strong> Pueden solicitar el acceso, la rectificación o la supresión de los datos de su representado por el mismo canal, indicando la casilla de correo con la que se creó la cuenta.</li>
           <li><strong>Alumnos Invitados:</strong> Al no poseer un correo electrónico vinculado en nuestra base de datos que permita verificar de forma unívoca su identidad remotamente, el ejercicio de supresión de datos se realiza a través de su Docente administrador del aula, o bien mediante la eliminación de los datos locales del navegador (cookies).</li>
         </ul>
         <p>
           Para el ejercicio de estos derechos, o para cualquier duda o consulta sobre esta Política, puede contactarnos a: <br/>
-          <strong>Correo electrónico:</strong> <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-primary hover:underline">{LEGAL_CONTACT_EMAIL}</a>
+          <strong>Correo electrónico:</strong> <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-accion hover:underline">{LEGAL_CONTACT_EMAIL}</a>
         </p>
-        <p className="text-sm text-muted-foreground mt-4 border-l-4 border-muted pl-4">
+        <p className="cuerpo-s text-texto-suave mt-4 border-l-4 border-muted pl-4">
           La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326,
           tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus 
           derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.

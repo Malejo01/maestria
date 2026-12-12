@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const guia = esGuia(slug) ? await leerGuia(slug) : null
-  return guia ? { title: `${guia.titulo} · Ayuda · MaestrIA`, description: guia.resumen } : { title: 'Ayuda · MaestrIA' }
+  return guia ? { title: `${guia.titulo} · Ayuda`, description: guia.resumen } : { title: 'Ayuda' }
 }
 
 export default async function GuiaPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -40,10 +40,11 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
         </header>
         {guia.partes.map((p, i) =>
           p.tipo === 'texto' ? (
-            <ExplicacionMarkdown key={i} content={p.markdown} />
+            <ExplicacionMarkdown key={i} content={p.markdown} nivelBase={2} />
           ) : (
+            // LS236: la leyenda ya dice qué muestra la captura; un `alt` igual la haría leer dos veces.
             <figure key={i} className="space-y-1">
-              <Image src={p.src} alt={p.alt} width={900} height={600} sizes="(min-width: 672px) 620px, 100vw" className="h-auto w-auto max-w-full rounded-md border border-borde" />
+              <Image src={p.src} alt="" width={900} height={600} sizes="(min-width: 672px) 620px, 100vw" className="h-auto w-auto max-w-full rounded-md border border-borde dark:brightness-90" />
               <figcaption className="nota text-texto-suave">{p.alt}</figcaption>
             </figure>
           ),
@@ -57,7 +58,7 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
       {otras.length > 0 && (
         <nav aria-label={AYUDA.otras} className="space-y-2">
           <h2 className="cuerpo font-bold text-texto">{AYUDA.otras}</h2>
-          <ul className="flex flex-wrap gap-2">
+          <ul role="list" className="flex flex-wrap gap-2">
             {otras.map((g) => (
               <li key={g.slug}>
                 <Link href={`/ayuda/${g.slug}`} className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 text-texto hover:border-borde-fuerte">

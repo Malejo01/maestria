@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
+import { pedidoAutorizado } from '@/lib/respaldo'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function POST(req: Request) {
-  const authHeader = req.headers.get('authorization')
-  const expected = `Bearer ${process.env.CRON_SECRET}`
-
-  if (!process.env.CRON_SECRET || authHeader !== expected) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // LS375: la misma comparación de largo fijo (sin cortar en el primer carácter distinto) que usan los cron.
+  if (!pedidoAutorizado(req.headers.get('authorization'), process.env.CRON_SECRET?.trim())) {
+    return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   }
 
   try {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/cleanup-temp', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Cleanup failed', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos limpiar los archivos temporales.' },
       { status: 500 }
     )
   }

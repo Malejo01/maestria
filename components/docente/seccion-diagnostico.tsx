@@ -1,11 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
+import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
+import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -16,6 +19,9 @@ import type { EstadoTema } from '@/lib/alumnos-docente'
 import { DIAGNOSTICO as T } from '@/lib/textos'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { sinEmojis } from '@/lib/sin-emojis'
+import { fechaCortaAR } from '@/lib/fecha-ar'
+import { textoPlano } from '@/lib/lectura-docente'
 
 const R = T.resultado
 
@@ -31,7 +37,7 @@ export interface EstadoDiagnostico {
 /** El color del chip: acertó en verde, falló en naranja, sin respuesta en gris. El estado va escrito igual. */
 const CHIP: Record<EstadoDeTema, EstadoTema> = { acerto: 'dominado', fallo: 'flojo', no_respondio: 'sin_datos' }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = fechaCortaAR
 
 /**
  * La sección Diagnóstico de la ficha (J4 + J6): armar el diagnóstico y, cuando
@@ -42,30 +48,40 @@ export function SeccionDiagnostico({
   destino,
   nombre = null,
   alMarcarTemas,
+  inicial,
 }: {
   destino: { alumno: string } | { invitacion: number }
   /** L1: para el "Listo. … asignados a {nombre}". */
   nombre?: string | null
   /** Para que la ficha vuelva a leer "Qué le cuesta" después de marcar. */
   alMarcarTemas?: () => void
+  /** BD4 · Lo que la página ya leyó en el servidor: la sección está desde el primer pintado. */
+  inicial?: EstadoDiagnostico
 }) {
   const consulta = 'alumno' in destino ? `alumno=${encodeURIComponent(destino.alumno)}` : `invitacion=${destino.invitacion}`
-  const [estado, setEstado] = useState<EstadoDiagnostico | null>(null)
+  const [estado, setEstado] = useState<EstadoDiagnostico | null>(inicial ?? null)
   const [armando, setArmando] = useState(false)
 
+  // LS95: un error de lectura no es «no hay diagnóstico»: se dice que falló y se puede reintentar.
+  const [errorDeLectura, setErrorDeLectura] = useState<string | null>(null)
   const leer = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/teacher/diagnosticos?${consulta}`)
-      setEstado(res.ok ? await res.json() : { disponible: false })
-    } catch {
-      setEstado({ disponible: false })
+    const res = await pedirJson<EstadoDiagnostico>(`/api/teacher/diagnosticos?${consulta}`)
+    if ('error' in res) {
+      // La sesión vencida ya la dice la franja global: acá no se suma un segundo cartel.
+      setErrorDeLectura(errorParaMostrar(res))
+      return
     }
+    setErrorDeLectura(null)
+    setEstado(res.data)
   }, [consulta])
 
+  const traido = useRef(Boolean(inicial))
   useEffect(() => {
+    if (traido.current) return
     void leer()
   }, [leer])
 
+  if (errorDeLectura && !estado?.disponible) return <CargaFallida que={T.queCargamos} detalle={errorDeLectura} onReintentar={() => void leer()} />
   if (!estado?.disponible || !estado.grupo) return null
   const diagnosticos = estado.diagnosticos ?? []
   // Una respuesta de antes de la 028 no trae el campo: se trata como que falta.
@@ -159,7 +175,7 @@ function Resultado({
     <article className="flex flex-col gap-4 border-t border-borde pt-4 first:border-t-0 first:pt-0">
       <p className="nota font-semibold text-texto-suave">{T.armado(fechaCorta(d.creadoEl), d.modo)}</p>
 
-      <ul className="flex flex-col">
+      <ul role="list" className="flex flex-col">
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
@@ -189,7 +205,7 @@ function Resultado({
         <>
           <div>
             <h3 className="cuerpo-s font-bold text-texto">{R.porUnidad}</h3>
-            <ul className="mt-2 flex flex-col gap-3">
+            <ul role="list" className="mt-2 flex flex-col gap-3">
               {d.unidades.map((u) => {
                 const porcentaje = u.total > 0 ? Math.round((u.bien / u.total) * 100) : 0
                 return (
@@ -206,7 +222,7 @@ function Resultado({
 
           <div>
             <h3 className="cuerpo-s font-bold text-texto">{R.porTema}</h3>
-            <ul className="mt-2 flex flex-col">
+            <ul role="list" className="mt-2 flex flex-col">
               {d.temas.map((t) => (
                 <li key={t.temaId} className="border-b border-borde py-2 last:border-b-0">
                   <div className="flex items-start justify-between gap-3">
@@ -219,7 +235,7 @@ function Resultado({
                   </div>
                   {t.error && (
                     <p className="nota mt-1 border-l-2 border-flojo pl-2 text-texto-suave">
-                      <span className="font-semibold">{R.errorDetectado}</span> {t.error}
+                      <span className="font-semibold">{R.errorDetectado}</span> {textoPlano(sinEmojis(t.error))}
                     </p>
                   )}
                 </li>
@@ -271,13 +287,13 @@ function MarcarFallados({
       <Boton variante="secundario" className="whitespace-normal text-left" onClick={() => setAbierto(true)}>
         {R.marcar(temas.length)}
       </Boton>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'listo' ? R.marcados : ''}
       </p>
       <Dialog open={abierto} onOpenChange={(siguiente) => estado !== 'enviando' && setAbierto(siguiente)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{R.marcarTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{R.marcarDetalle}</DialogDescription>
+          <DialogTitle className="text-texto">{R.marcarTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{R.marcarDetalle}</DialogDescription>
           {estado === 'fallo' && (
             <p className="nota text-flojo" role="alert">
               {R.marcarFallo}

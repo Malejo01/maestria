@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { PlayCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -113,13 +114,13 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
  */
 export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}) {
   const estado = useMateriaDeEjemplo()
-  const router = useRouter()
   const reducido = useReducedMotion()
   const { arrancar, creando, error } = useDemo()
   const [descartada, setDescartada] = useState(true)
   const [falloDelMenu, setFalloDelMenu] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar, y se vuelve a leer cuando cambia el estado de la materia de ejemplo
     setDescartada(leer(CLAVE_OFERTA) === 'no')
   }, [estado])
 
@@ -162,7 +163,16 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
         <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>
         <p className="cuerpo-s max-w-prose text-texto-suave">{T.oferta.detalle}</p>
         <div className="flex flex-wrap gap-2">
-          <Boton disabled={creando} onClick={() => void arrancar()}>
+          {/* LS103: el texto de «armando» es largo (parte la línea en 390 px) y deshabilitado no baja la opacidad: se lee con el estilo tenue del sistema. */}
+          <Boton
+            disabled={creando}
+            aria-busy={creando}
+            onClick={() => void arrancar()}
+            className={cn(
+              'h-auto min-w-0 max-w-full shrink whitespace-normal text-left',
+              creando && 'border border-accion-tenue-borde bg-accion-tenue text-texto hover:bg-accion-tenue disabled:border-accion-tenue-borde disabled:bg-accion-tenue disabled:text-texto',
+            )}
+          >
             {creando ? <Cargando /> : null}
             {creando ? T.oferta.armando : T.oferta.ver}
           </Boton>
@@ -198,6 +208,7 @@ export function AccionesDeLaDemo() {
   const aMedias = useDemoEnCurso()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [])
   if (!iniciada || aMedias) return null

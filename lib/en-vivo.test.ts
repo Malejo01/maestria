@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/lib/types'
 import { base, preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
-import { BYTES_MAXIMOS_RESPUESTA, armarFilas, estadoVisible, minutosSinLatido, resumenDeCasillas, textoDeLaCorrecta, seleccionAcotada, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { BYTES_MAXIMOS_RESPUESTA, estadoVisible, minutosSinLatido, resumenDeCasillas, seleccionAcotada, numerarPreguntas, ordenDelAlumno, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { armarFilas, textoDeLaCorrecta, textoDeLaRespuesta } from './en-vivo-filas'
 
 /** AO1 · el armado de la fila «1 2 3 …». Datos ficticios. */
 const mc = (id: string, enunciado: string): Question => ({ ...base, id, type: 'multiple_choice', question: enunciado, options: ['A', 'B', 'C'], correctAnswer: 1 })
@@ -225,5 +226,21 @@ describe('AO7 · «rindiendo» que envejece', () => {
   it('resume la fila larga', () => {
     const c = (estado: 'respondida' | 'sin_responder', acierto: boolean | null) => ({ numero: 1, id: 'x', estado, acierto, respuesta: null, correcta: null, pidioPista: false })
     expect(resumenDeCasillas([c('respondida', true), c('respondida', false), c('respondida', null), c('sin_responder', null)])).toEqual({ respondidas: 3, total: 4, correctas: 1, incorrectas: 1 })
+  })
+})
+
+import { abiertaVigente as abiertaVigenteLS13 } from '@/lib/en-vivo'
+describe('LS13 · abiertaVigente', () => {
+  const ahora = Date.parse('2026-12-09T12:00:00Z')
+  const hace = (ms: number) => new Date(ahora - ms).toISOString()
+  it('latido viejo (más de 2 min) → sin «hace X»', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(3 * 60_000) }, ahora)).toBe(false)
+  })
+  it('abierta desde hace 58 h → no vigente', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(58 * 3_600_000) }, ultimaActividad: hace(10_000) }, ahora)).toBe(false)
+  })
+  it('latido fresco y abierta reciente → vigente; sin abierta → no', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(10_000) }, ahora)).toBe(true)
+    expect(abiertaVigenteLS13({ abierta: null, ultimaActividad: hace(10_000) }, ahora)).toBe(false)
   })
 })

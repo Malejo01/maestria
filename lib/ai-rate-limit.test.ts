@@ -27,6 +27,18 @@ describe('AS8 · la pista del invitado', () => {
   })
 })
 
+describe('BJ6 · el tope por hora de «Me preparo solo»', () => {
+  it('el alumno tiene 10 por hora y 12 por día; el docente no cambia', () => {
+    expect(AI_LIMITS.autodidacta.alumno).toEqual({ perDay: 12, perHour: 10 })
+    expect(AI_LIMITS.autodidacta.docente).toEqual({ perDay: 12, perHour: 6 })
+  })
+
+  it('un recorrido completo (5) con un reintento no deja bloqueado al alumno', () => {
+    expect(evaluate('autodidacta', 'alumno', 6, 6).allowed).toBe(true)
+    expect(evaluate('autodidacta', 'alumno', 10, 10).allowed).toBe(false)
+  })
+})
+
 describe('evaluateAiRateLimit — el límite corta', () => {
   it('deja pasar al invitado hasta el tope diario y corta en el siguiente', () => {
     const limit = AI_LIMITS.quiz_generation.guest.perDay

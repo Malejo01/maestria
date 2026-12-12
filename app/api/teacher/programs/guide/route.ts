@@ -1,13 +1,16 @@
-import { auth } from '@/auth'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { errorParaLog } from '@/lib/log-seguro'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { generateObject } from 'ai'
 import { sql } from '@/lib/db'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
+import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { guideRequestSchema } from '@/lib/guia-pedido'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
   NO_SE_PUDO_LEER,
@@ -24,6 +27,10 @@ import {
 } from '@/lib/lectura-programa-server'
 import { REGLAS_DE_TEMAS, granularizarUnidades } from '@/lib/temas-granulares'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
+import { ERRORES_API } from '@/lib/textos'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -38,25 +45,7 @@ const continuationSchema = z.object({
   ).min(1),
 })
 
-const guideRequestSchema = z.object({
-  sourceFileName: z.string().min(1),
-  seedUnitName: z.string().min(1),
-  seedTopics: z.array(z.string().min(1)).min(2),
-  anchorUnitName: z.string().optional(),
-  rejectedUnitNames: z.array(z.string().min(1)).optional(),
-  rejectedTopicNames: z.array(z.string().min(1)).optional(),
-  guidanceNote: z.string().max(1000).optional(),
-  retryCount: z.number().int().min(0).max(12).optional(),
-})
-
 type ParsedProgram = z.infer<typeof continuationSchema>
-
-function normalizeLine(line: string): string {
-  return line
-    .replace(/\u00A0/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim()
-}
 
 function extractCurriculumSection(rawText: string): string {
   const lines = rawText.split(/\r?\n/).map(normalizeLine)
@@ -154,10 +143,6 @@ function findAnchorIndex(lines: string[], seeds: string[]): { index: number; sco
   }
 
   return { index: bestIndex, score: bestScore }
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*\d*/i.test(line)
 }
 
 function splitTopicsFromLine(line: string): string[] {
@@ -365,41 +350,35 @@ async function saveGlobalPattern(signature: unknown, confidence: number) {
         quality_score = ROUND((((curriculum_structure_patterns.quality_score * curriculum_structure_patterns.use_count) + ${confidence}) / (curriculum_structure_patterns.use_count + 1))::numeric, 4)
     `
   } catch (error) {
-    console.error('No se pudo guardar patron estructural global', error)
+    console.error('No se pudo guardar patron estructural global', errorParaLog(error))
   }
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && rows[0].role === 'DOCENTE'
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  // LS240b: la fila de uso que reservó el guard, para cerrarla en el catch externo si algo salta antes de que se cierre sola.
+  let guardAbierto: { fail: () => Promise<void> } | null = null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  if (!viewer || !userId) {
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden usar guiado' }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const body = await req.json()
-    const payload = guideRequestSchema.parse(body)
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
+    const pedidoValido = guideRequestSchema.safeParse(body)
+    if (!pedidoValido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
+    const payload = pedidoValido.data
     const rejectedUnitNames = Array.isArray(payload.rejectedUnitNames) ? payload.rejectedUnitNames : []
     const rejectedTopicNames = Array.isArray(payload.rejectedTopicNames) ? payload.rejectedTopicNames : []
     const guidanceNote = payload.guidanceNote?.trim() || ''
@@ -418,8 +397,7 @@ export async function POST(req: Request) {
     if (uploads.length === 0) {
       return NextResponse.json(
         {
-          error: 'No se encontro el archivo temporal para guiado',
-          details: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
+          error: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
         },
         { status: 404 }
       )
@@ -429,6 +407,7 @@ export async function POST(req: Request) {
     // antes de costar nada y no tiene por qué consumir cupo.
     const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'guia_programa' })
     if (!guard.ok) return guard.response
+    guardAbierto = guard
 
     const upload = uploads[0] as { file_name: string; mime_type: string; file_data: Buffer | Uint8Array }
     const mimeType = normalizarMimeDePrograma(upload.file_name, upload.mime_type)
@@ -513,6 +492,8 @@ Contexto de seccion curricular:
 ${section.slice(0, 12000)}`,
           }
 
+    // LS414: lo que gastó la lectura del modelo, aunque lo que vino después falle.
+    let gastado: AiSdkUsage | undefined
     try {
       const { object, usage } = await generateObject({
         model: modeloPara('guia_programa', { alRespaldo: guard.alRespaldo }).modelo,
@@ -525,6 +506,7 @@ ${section.slice(0, 12000)}`,
         maxOutputTokens: 8000,
         abortSignal: AbortSignal.timeout(TIEMPO_MAXIMO_DEL_MODELO_MS),
       })
+      gastado = usage
 
       parsed = continuationSchema.parse(object)
       parsed = { ...parsed, units: granularizarUnidades(parsed.units) }
@@ -539,8 +521,8 @@ ${section.slice(0, 12000)}`,
           uso: 'guia_programa',
         })
       }
-      // El heurístico no llama al modelo; el intento fallido igual se facturó.
-      await guard.fail()
+      // El heurístico no llama al modelo; el intento fallido igual se facturó (LS414: con los tokens que gastó).
+      await guard.fail(gastado ?? usoDelError(schemaError))
       // Sin texto no hay heurístico: la imagen o el escaneo sólo los lee el modelo.
       if (modo === 'archivo') {
         // BA3: si la IA no responde, se le dice qué pasa (no «no se pudo leer»).
@@ -573,7 +555,7 @@ ${section.slice(0, 12000)}`,
   } catch (error) {
     if (error instanceof z.ZodError) {
       // Body mal formado: es culpa del cliente, no un incidente. No se reporta.
-      return NextResponse.json({ error: 'Parametros de guiado invalidos', details: error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: 'Revisá los datos del autocompletado y probá de nuevo.', details: error.flatten() }, { status: 400 })
     }
 
     captureRouteFailure(error, {
@@ -582,11 +564,12 @@ ${section.slice(0, 12000)}`,
       operation: 'guide_program',
       uso: 'guia_programa',
     })
+    // LS240b (idempotente: no pisa un cierre ya hecho); el cierre nunca tumba la respuesta y, si falla, cerrarComoFallida lo avisa (LS318)
+    if (guardAbierto) await cerrarComoFallida(guardAbierto as { fail: () => Promise<void> })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No se pudo generar la guia de autocompletado',
-        details: error instanceof Error ? error.message : String(error),
+        error: 'No pudimos generar la guia de autocompletado. Probá de nuevo en un momento.',
       },
       { status: 500 }
     )

@@ -12,12 +12,13 @@
  * ahí la generación.
  */
 import { guardAiCall } from '@/lib/ai-guard'
-import { preguntasAEvitar } from '@/lib/valoraciones-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
+import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
-import { IA_NO_DISPONIBLE } from '@/lib/textos'
+import { IA_NO_DISPONIBLE, ERRORES_API } from '@/lib/textos'
 import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { idModeloPara } from '@/lib/modelos-ia'
+import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
@@ -38,14 +39,16 @@ import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { TIPOS_PEDIDOS } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export async function POST(req: Request) {
-  const body = await req.json()
+  const body = await leerCuerpoJson(req)
+  if (!body) return pedidoIlegible({ questions: [] })
 
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.
   const practicaExtraId = Number((body as { practicaExtraId?: unknown } | null)?.practicaExtraId)
-  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId)
+  if (esIdDeLaBase(practicaExtraId)) return generarPracticaExtra(practicaExtraId, req.signal)
 
   const resolved = resolveQuizRequest(body)
 
@@ -127,7 +130,10 @@ export async function POST(req: Request) {
   }
   // O8: los pulgares abajo del docente en esa materia ("Evitá esto"), también
   // para la práctica de sus alumnos en el grupo. Nunca lanza.
-  if (params.teacherProgramId) params.evitar = await preguntasAEvitar(params.teacherProgramId)
+  // BL1: solo con una materia propia o de un grupo propio; con la de otra persona, sin esa sección.
+  if (params.teacherProgramId && viewer && (await materiaVisibleParaElViewer(viewer.id, params.teacherProgramId))) {
+    params.evitar = await preguntasAEvitar(params.teacherProgramId)
+  }
 
   // E2: la materia personal del modo autodidacta. Sólo la usa su dueño, con lo
   // gratis (diagnóstico y dos prácticas) o con el pase; y la IA va a su propio
@@ -181,8 +187,18 @@ export async function POST(req: Request) {
     return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal })
   }
 
+  // BE1: al alumno (y al invitado) la práctica le llega con las claves verificadas, igual que las tareas.
+  const anotacionesDelVerificador: Promise<void>[] = []
   try {
-    const result = await generateQuiz(params, collectUsage, observar, { alRespaldo: guard.alRespaldo })
+    // Las filas del verificador se esperan siempre, también si generateQuiz lanza (finally).
+    const result = await generateQuiz(
+      params,
+      collectUsage,
+      observar,
+      verificaParaElAlumno(guard.viewer)
+        ? { alRespaldo: guard.alRespaldo, signal: req.signal, ...conVerificadorDelAlumno(guard.viewer, anotacionesDelVerificador) }
+        : { alRespaldo: guard.alRespaldo },
+    ).finally(() => Promise.allSettled(anotacionesDelVerificador))
     await guard.anotarGeneracion?.(cuentas)
 
     if (!result.ok) {
@@ -198,8 +214,8 @@ export async function POST(req: Request) {
     return Response.json({ questions: result.questions, ...(result.avisosDeTipos ? { avisosDeTipos: result.avisosDeTipos } : {}) })
   } catch (error) {
     // La fila queda en 'error' y sigue contando: si Gemini alcanzó a responder
-    // antes de romperse, ese consumo ya se facturó.
-    await guard.fail()
+    // antes de romperse, ese consumo ya se facturó (LS414: y queda anotado).
+    await guard.fail(sumUsage(...usageParts))
 
     captureRouteFailure(error, {
       endpoint: '/api/generate-quiz',
@@ -232,7 +248,6 @@ export async function POST(req: Request) {
       {
         questions: [],
         error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.',
-        details: err.message || 'Error interno al generar el quiz',
       },
       { status: 502 }
     )
@@ -286,6 +301,8 @@ function respuestaEnVivo(ctx: {
           alRespaldo: guard.alRespaldo,
           signal: corte.signal,
           verificador: {
+            // BE1: el alumno nunca ve una pregunta «sin verificar»: se reemplaza o se descarta.
+            ...(verificaParaElAlumno(guard.viewer) ? { soloVerificadas: true } : {}),
             alUso: ({ ok, usage }) => {
               anotaciones.push(registrarLlamadaDeVerificador({ userId: guard.viewer.id, isGuest: guard.viewer.isGuest, model: modeloDelVerificador, ok, usage }))
             },
@@ -358,9 +375,9 @@ function respuestaEnVivo(ctx: {
  * /api/student/practica-extra). Sólo para quien la reservó; los parámetros
  * salen de la tarea; el límite de IA es el del docente de la tarea.
  */
-async function generarPracticaExtra(practicaExtraId: number) {
+async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSignal) {
   const viewer = await getViewer()
-  if (!viewer) return Response.json({ questions: [], error: 'unauthenticated' }, { status: 401 })
+  if (!viewer) return Response.json({ questions: [], error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
   if (!practica) return Response.json({ questions: [], error: 'Esta práctica ya no está disponible.' }, { status: 404 })
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }
@@ -374,6 +391,9 @@ async function generarPracticaExtra(practicaExtraId: number) {
   if (!guard.ok) return guard.response
   const usageParts: (AiSdkUsage | undefined)[] = []
   const cuentas = { crudas: 0, descartadas: 0 }
+  // BE1: la práctica extra también sale con las claves verificadas. La IA se le cobra al docente, pero la
+  // llamada del verificador se anota a quien practica (el alumno), como en el resto de la práctica.
+  const anotacionesDelVerificador: Promise<void>[] = []
   try {
     const result = await generateQuiz(params, (usage) => usageParts.push(usage), {
       tanda: (ps) => {
@@ -382,18 +402,51 @@ async function generarPracticaExtra(practicaExtraId: number) {
       descarte: () => {
         cuentas.descartadas++
       },
-    }, { alRespaldo: guard.alRespaldo })
+    }, { alRespaldo: guard.alRespaldo, ...(verificaParaElAlumno(viewer) ? { signal, ...conVerificadorDelAlumno(viewer, anotacionesDelVerificador) } : {}) }).finally(() => Promise.allSettled(anotacionesDelVerificador))
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
     if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })
     return Response.json({ questions: result.questions })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(sumUsage(...usageParts))
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
     if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })
     return Response.json(
       { questions: [], error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.' },
       { status: 502 },
     )
+  }
+}
+
+/** BE1: ¿esta práctica pasa por el verificador de claves con el criterio del alumno? Todo el que no es docente. */
+function verificaParaElAlumno(viewer: { role?: string | null } | undefined): boolean {
+  if (!viewer || viewer.role === 'DOCENTE' || verificadorApagado()) return false
+  // Si el modelo del verificador no se puede armar, el camino secuencial de siempre: nunca el paralelo sin verificar.
+  try {
+    modeloPara('verificar_pregunta')
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * BE1 · Las opciones de `generateQuiz` para la respuesta JSON del alumno: la generación en paralelo (que es la que
+ * verifica) sin emitir nada hacia afuera, el verificador con `soloVerificadas` (nunca sale una pregunta marcada)
+ * y cada llamada del verificador anotada en `ai_usage_log` con quien la hace.
+ */
+function conVerificadorDelAlumno(
+  viewer: { id: string; isGuest: boolean },
+  anotaciones: Promise<void>[],
+): Pick<NonNullable<Parameters<typeof generateQuiz>[3]>, 'enVivo' | 'verificador'> {
+  const model = idModeloPara('verificar_pregunta')
+  return {
+    enVivo: { alPregunta: () => {} },
+    verificador: {
+      soloVerificadas: true,
+      alUso: ({ ok, usage }) => {
+        anotaciones.push(registrarLlamadaDeVerificador({ userId: viewer.id, isGuest: viewer.isGuest, model, ok, usage }))
+      },
+    },
   }
 }

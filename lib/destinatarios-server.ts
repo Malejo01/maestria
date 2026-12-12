@@ -3,6 +3,7 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * AD3a · Una tarea para varios alumnos del grupo (migración 052). La regla de
@@ -118,6 +119,7 @@ export type MotivoSinTarea =
   | 'alumnoAjeno'
   | 'yaAsignada'
   | 'borrador'
+  | 'sinAprobar'
   | 'sinChequeo'
 
 export type ResultadoDeCrearTarea = { ok: true; assignmentId: number } | { ok: false; motivo: MotivoSinTarea }
@@ -164,16 +166,19 @@ export async function crearTareaParaAlumnos(
   if (aulaSinPrograma(grupo.units)) return { ok: false, motivo: 'sinPrograma' }
 
   const cuestionario = (await sql`
-    SELECT id, teacher_program_id FROM teacher_quizzes WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} LIMIT 1
+    SELECT id, teacher_program_id, status FROM teacher_quizzes WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} LIMIT 1
   `) as Fila[]
   if (cuestionario.length === 0) return { ok: false, motivo: 'cuestionarioAjeno' }
   if (Number(cuestionario[0].teacher_program_id) !== Number(grupo.teacher_program_id)) return { ok: false, motivo: 'otraMateria' }
   // AM5: un borrador no se asigna.
   try {
     if (await cuestionarioEsBorrador(datos.teacherQuizId, teacherId)) return { ok: false, motivo: 'borrador' }
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/destinatarios-server', status: 503, operation: 'esBorrador' }) // LS318
     return { ok: false, motivo: 'sinChequeo' }
   }
+  // LS229c · AC2 en el servidor: una tarea sin aprobar no se asigna, y asignar ya no la pasa a «saved».
+  if (cuestionario[0].status === 'pending_share') return { ok: false, motivo: 'sinAprobar' }
 
   const opensAt = datos.opensAt ?? null
   const dueAt = datos.dueAt ?? null
@@ -213,11 +218,6 @@ export async function crearTareaParaAlumnos(
   `) as Fila[]
   if (filas.length === 0) throw new Error('No se pudo crear la tarea para los alumnos')
 
-  // Como al mandar al grupo entero: el cuestionario deja de estar «pendiente».
-  await sql`
-    UPDATE teacher_quizzes SET status = 'saved', updated_at = NOW()
-    WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} AND status = 'pending_share'
-  `
   marcarHitoDespues(teacherId, 'primera_tarea', { deGrupo: classroomId }) // AW1
   return { ok: true, assignmentId: Number(filas[0].assignment_id) }
 }

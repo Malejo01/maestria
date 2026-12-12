@@ -1,7 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
@@ -16,6 +16,7 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { IngresoConEmail } from '@/components/entrada/ingreso-con-email'
+import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
@@ -74,6 +75,12 @@ function Ingreso({
   const router = useRouter()
   const { status } = useSession()
   const [abriendo, setAbriendo] = useState(false)
+  // LS118d: el error viene del servidor y ya está dibujado al cargar; un role="alert" que no aparece después del primer dibujo
+  // puede no anunciarse. El foco al montar sí lo hace leer, no mueve nada en pantalla y el aviso queda antes del botón de Google en el orden de Tab.
+  const avisoDeError = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (errorDeAuth) avisoDeError.current?.focus({ preventScroll: true })
+  }, [errorDeAuth])
   // Con el camino del email abierto, el formulario es lo principal y Google queda arriba como alternativa.
   const [conEmailAbierto, setConEmailAbierto] = useState(false)
 
@@ -90,6 +97,8 @@ function Ingreso({
     // El rol tiene que sobrevivir a la ida y vuelta a Google: la bienvenida lo
     // lee al volver y no pregunta de nuevo. Ver lib/rol-elegido.ts.
     if (rol) guardarRolElegido(rol)
+    // Quien entra por acá no viene de /preparar: la marca de otro alumno no le toca.
+    olvidarVieneDePreparar(almacenLocal())
     void signIn('google', { callbackUrl })
   }
 
@@ -99,7 +108,7 @@ function Ingreso({
       <BajadaEntrada>{callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
 
       {errorDeAuth && (
-        <p role="alert" data-error-de-ingreso className="cuerpo-s mb-4 rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
+        <p ref={avisoDeError} tabIndex={-1} role="alert" data-error-de-ingreso className="cuerpo-s mb-4 outline-none rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
           {errorDeAuth}
         </p>
       )}
@@ -122,7 +131,7 @@ function Ingreso({
         </>
       )}
 
-      <LegalNotice action="ingresar" className="mt-3" />
+      <LegalNotice action="ingresar" className="mt-4" />
 
       {rol === 'alumno' && (
         <>

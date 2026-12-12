@@ -86,6 +86,25 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     vi.restoreAllMocks()
   })
 
+  it('LS162 · como página, el título es el h1; dentro de otra pantalla o de un diálogo no agrega otro h1', () => {
+    const { unmount } = render(<TeacherQuizReview tituloComoPagina quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('heading', { level: 1, name: quiz.title })).toBeTruthy()
+    unmount()
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByText(quiz.title)).toBeTruthy()
+  })
+
+  it('LS162 · los botones de la barra y de valorar llegan a 44 px', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    for (const nombre of ['Volver', /^Guardar/]) {
+      expect(screen.getByRole('button', { name: nombre }).className).toContain('min-h-11')
+    }
+    for (const b of screen.getAllByRole('button', { name: /Está bien|Está mal/ })) {
+      expect(b.className).toContain('min-h-11')
+    }
+  })
+
   it('AU6c · el título puede ir en dos líneas y las acciones de cada pregunta llevan rótulo visible en el celular', () => {
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
     const titulo = screen.getByText(quiz.title)
@@ -100,7 +119,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('arranca limpio y se ensucia al editar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
 
     expect(screen.getByText('Todo guardado')).toBeTruthy()
@@ -115,7 +134,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('queda limpio después de guardar, aunque el servidor devuelva las claves en otro orden', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
@@ -147,7 +166,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('después de guardar, salir NO pide confirmación', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
 
     vi.mocked(fetch).mockResolvedValue({
@@ -173,7 +192,7 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
   })
 
   it('con cambios pendientes, salir SÍ pide confirmación', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onClose = vi.fn()
 
     render(<TeacherQuizReview quiz={quiz} onClose={onClose} onSaved={() => {}} />)
@@ -222,7 +241,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
   }
 
   it('acepta la propuesta: manda el índice y la nota, muestra la comparación y ensucia el estado', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
       status: 200,
@@ -253,7 +272,7 @@ describe('TeacherQuizReview · regenerar una pregunta', () => {
   })
 
   it('el 502 real ({question: null, error}) no abre la comparación ni toca la pregunta', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     vi.mocked(fetch).mockResolvedValue({
       ok: false,
       status: 502,
@@ -326,9 +345,9 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
 
   it('"Editar" abre el editor de esa pregunta', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
     expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Terminar edición' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
   })
 
   it('una afirmación bien escrita no muestra nada', () => {
@@ -356,13 +375,52 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('el paso se llama «Revisá y aprobá» y el contador sube al aprobar una', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.getByText('Revisá y aprobá')).toBeTruthy()
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('0 de 2 revisadas')
     await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('1 de 2 revisadas')
-    expect(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Aprobada: pregunta 1' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('LS195 · el nombre accesible de cada botón de la pregunta empieza con su texto visible', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    const primera = () => screen.getByRole('button', { name: 'Quitar la pregunta 1' }).parentElement as HTMLElement
+    const revisar = () => {
+      for (const boton of Array.from(primera().querySelectorAll('button'))) {
+        const visible = (boton.textContent ?? '').trim()
+        const nombre = boton.getAttribute('aria-label') ?? ''
+        expect(nombre.startsWith(visible), `«${nombre}» no empieza con «${visible}»`).toBe(true)
+      }
+    }
+    revisar()
+    await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
+    revisar()
+    await user.click(screen.getAllByRole('button', { name: 'Editar pregunta' })[0])
+    revisar()
+  })
+
+  it('LS230 · la cabecera a 390: «Volver» solo (con salto), título en su línea y el progreso con el estado de guardado; desde sm, como antes', () => {
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} tituloComoPagina />)
+    const volver = screen.getByRole('button', { name: 'Volver' })
+    const salto = volver.nextElementSibling as HTMLElement
+    expect(salto.hasAttribute('data-salto-de-cabecera')).toBe(true)
+    expect(salto.getAttribute('aria-hidden')).toBe('true')
+    expect(salto.className).toContain('basis-full')
+    expect(salto.className).toContain('sm:hidden')
+    const bloque = salto.nextElementSibling as HTMLElement
+    expect(bloque.hasAttribute('data-titulo-de-cabecera')).toBe(true)
+    expect(bloque.className).toContain('contents')
+    expect(bloque.className).toContain('sm:block')
+    const titulo = screen.getByRole('heading', { level: 1 })
+    expect(titulo.className).toContain('basis-full')
+    // El orden del DOM no cambia: título, progreso, estado de guardado.
+    const progreso = document.querySelector('[data-contador-revisadas]')!.parentElement as HTMLElement
+    expect(titulo.compareDocumentPosition(progreso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(progreso.className).toContain('flex-1')
+    expect(progreso.compareDocumentPosition(screen.getByText('Todo guardado')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('sin onAprobarYMandar no aparece el botón de mandar', () => {
@@ -371,7 +429,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('«Aprobar todas y mandar» sin cambios: aprueba todas y manda sin guardar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
@@ -386,7 +444,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('«Aprobar todas y mandar» con cambios: primero guarda y manda lo guardado', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     // Una respuesta nueva por llamada (el cuerpo se lee una sola vez); el PATCH devuelve lo guardado.
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
@@ -407,7 +465,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('AG: con alguna revisada, «Aprobar todas y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
@@ -421,7 +479,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 
   it('si el servidor pide decidir (ya hay intentos), no manda', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
       (init as RequestInit | undefined)?.method === 'PATCH'
@@ -438,6 +496,21 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
   })
 })
 
+describe('TeacherQuizReview · LS371b, «Aprobar todas y mandar» en curso', () => {
+  afterEach(() => cleanup())
+  const uno: TeacherQuiz = { ...quiz, questions: [pregunta()], questionCount: 1 }
+
+  it('con `mandando` el botón queda apagado y ocupado; sin eso, habilitado', () => {
+    const { rerender } = render(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    const boton = () => screen.getByRole('button', { name: /Aprobar todas y mandar/ }) as HTMLButtonElement
+    expect(boton().disabled).toBe(false)
+    expect(boton().getAttribute('aria-busy')).toBe('false')
+    rerender(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} mandando />)
+    expect(boton().disabled).toBe(true)
+    expect(boton().getAttribute('aria-busy')).toBe('true')
+  })
+})
+
 describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
@@ -449,7 +522,7 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
   })
 
   it('«Aprobar todas y mandar» la deja aprobada (status saved) aunque no haya cambios, y manda la aprobada', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const onAprobarYMandar = vi.fn()
     vi.mocked(fetch).mockImplementation(async (_url, init) =>
       (init as RequestInit | undefined)?.method === 'PATCH'
@@ -474,23 +547,23 @@ describe('AG5: quitar una pregunta pregunta antes', () => {
   })
 
   it('«Quitar» abre la confirmación y no saca nada hasta confirmar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     expect(screen.getByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeTruthy()
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
     expect(screen.getByText('Todo guardado')).toBeTruthy()
   })
 
   it('«No quitar» la deja; «Sí, quitarla» la saca y marca cambios sin guardar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.no }))
     await waitFor(() => expect(screen.queryByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeNull())
     expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
 
-    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: 'Quitar la pregunta 1' }))
     await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.si }))
     await waitFor(() => expect(screen.queryByText('El grado de p(x) es:')).toBeNull())
     expect(screen.getByText('La raíz de x - 2 es:')).toBeTruthy()

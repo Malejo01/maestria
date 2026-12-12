@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta, capturaCompleta } from './ayudas'
 
 /**
  * Tanda AK · AK4 — recorrido de «evaluación y práctica separadas» (BORRADOR).
@@ -64,7 +64,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
   await page.goto('/')
   await page.locator('[data-camino="curso"]').locator('..').getByRole('link').click()
   await page.waitForURL(/\/sign-in\?.*modalidad=curso/)
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(500) // sin señal: la pantalla de ingreso guarda la modalidad en localStorage, sin ningún cambio visible
   await page.evaluate(() => localStorage.setItem('maestria-rol-elegido', 'docente'))
   await entrarConId(page, ID)
   await page.goto('/teacher')
@@ -143,7 +143,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
 
     await pa.goto('/aulas')
     await expect(CONFIG.alumno.seccionTareas(pa)).toBeVisible({ timeout: 60_000 })
@@ -172,7 +172,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
     await expect(hTareas).toBeVisible()
     await expect(hPracticar).toBeVisible()
     expect((await hTareas.boundingBox())!.y, 'son dos secciones distintas').not.toBe((await hPracticar.boundingBox())!.y)
-    await pa.screenshot({ path: `${DIR}/02-alumna-tareas-y-practicar-390.png`, fullPage: true })
+    await capturaCompleta(pa, `${DIR}/02-alumna-tareas-y-practicar-390.png`)
   } finally {
     await ctx.close()
   }
@@ -184,5 +184,5 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
   await expect(cuerpo.getByText(CONFIG.ficha.rotuloTareas).first()).toBeVisible({ timeout: 60_000 })
   await expect(cuerpo.getByText(CONFIG.ficha.rotuloPractica).first()).toBeVisible()
   await expect(cuerpo.getByText(CONFIG.ficha.promedioMezclado), 'nunca un promedio que mezcle poblaciones').toHaveCount(0)
-  await page.screenshot({ path: `${DIR}/03-ficha-separada-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-ficha-separada-1280.png`)
 })

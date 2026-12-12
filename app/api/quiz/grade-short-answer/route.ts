@@ -1,13 +1,16 @@
+import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
+import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, NoObjectGeneratedError } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure } from '@/lib/observability'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { LARGO_MAXIMO_RESPUESTA_CORTA, gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 const gradeSchema = z.object({
   isCorrect: z.boolean(),
@@ -83,14 +86,15 @@ function usageOfFailedAttempt(error: unknown): AiSdkUsage | undefined {
 }
 
 export async function POST(req: Request) {
-  const cuerpo = await req.json()
+  const cuerpo = await leerCuerpoJson(req)
+  if (!cuerpo) return pedidoIlegible()
   const { question, acceptedAnswers, studentAnswer, materia } = cuerpo
   // AL0: nivel y grado sólo valen si son valores conocidos; el resto se ignora.
   const nivel = nivelConocido(cuerpo.nivel)
   const grado = gradoConocido(cuerpo.grado)
 
   if (typeof question !== 'string' || !Array.isArray(acceptedAnswers) || typeof studentAnswer !== 'string') {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
   // AL0: lo que escribe el alumno tiene tope; lo demás también, por las dudas.
   if (
@@ -99,7 +103,7 @@ export async function POST(req: Request) {
     acceptedAnswers.length > 30 ||
     acceptedAnswers.some((a: unknown) => typeof a !== 'string' || a.length > 1000)
   ) {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
   // Corrección determinista ANTES del guard, y por lo tanto antes de abrir la
@@ -188,14 +192,15 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
       // ('generateText' | 'heuristic' | 'none') y ninguno describe "reintento
       // del mismo camino". Si algún día queremos la métrica de cuántas veces
       // salva el reintento, la unión se amplía en lib/observability.ts.
-      console.warn('[grade-short-answer] Objeto truncado, reintentando una vez:', error)
+      console.warn('[grade-short-answer] Objeto truncado, reintentando una vez:', errorParaLog(error))
       result = await gradeWithAi()
     }
 
     await guard.finish(sumUsage(firstAttemptUsage, result.usage))
     return Response.json(result.object)
   } catch (error) {
-    await guard.fail()
+    // LS414: el primer intento (si cortó) y el que acaba de fallar gastaron igual.
+    await guard.fail(sumUsage(firstAttemptUsage, usoDelError(error)))
     // Sin fallback: si la IA no corrige, el alumno se queda sin nota en esa
     // pregunta. Es el que más directo impacta en lo que ve un estudiante.
     captureAiSchemaFailure(error, {
@@ -203,9 +208,9 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
       fallback: 'none',
       nivel,
     })
-    console.error('[grade-short-answer] Error:', error)
+    console.error('[grade-short-answer] Error:', errorParaLog(error))
     return Response.json(
-      { error: 'No se pudo corregir la respuesta', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_DE_RUTA.corregir },
       { status: 500 }
     )
   }

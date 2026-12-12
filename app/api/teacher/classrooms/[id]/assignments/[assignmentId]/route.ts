@@ -7,6 +7,9 @@ import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,8 +21,8 @@ async function loadContext(
   const classroomId = Number(id)
   const parsedAssignmentId = Number(assignmentId)
 
-  if (!Number.isFinite(classroomId) || classroomId <= 0) return null
-  if (!Number.isFinite(parsedAssignmentId) || parsedAssignmentId <= 0) return null
+  if (!esIdDeLaBase(classroomId)) return null
+  if (!esIdDeLaBase(parsedAssignmentId)) return null
 
   const classroom = await getOwnedClassroom(classroomId, teacherId)
   return classroom ? { classroomId, assignmentId: parsedAssignmentId } : null
@@ -35,6 +38,8 @@ interface FilaDeAlumnoEnTarea {
   mejor: string | number | null
   promedio: string | number | null
   ultimo: string | null
+  mejor_correctas: number | null
+  mejor_calificadas: number | null
 }
 
 /**
@@ -45,43 +50,53 @@ interface FilaDeAlumnoEnTarea {
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; assignmentId: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver el seguimiento' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesSeguimiento }, { status: 403 })
   }
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
-    const tareas = (await sql`
-      SELECT a.id, q.title,
-             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
-             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
-      FROM classroom_assignments a
-      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
-      WHERE a.id = ${context.assignmentId} AND a.classroom_id = ${context.classroomId}
-      LIMIT 1
-    `) as { id: number; title: string; solo_user_id: string | null; solo_invitacion_id: string | null }[]
+    // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
+    // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
+    const [tareasLeidas, filasLeidas] = await Promise.allSettled([
+      sql`
+        SELECT a.id, q.title, q.subject_name,
+               to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+               to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+        FROM classroom_assignments a
+        JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+        WHERE a.id = ${context.assignmentId} AND a.classroom_id = ${context.classroomId}
+        LIMIT 1
+      ` as unknown as Promise<{ id: number; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]>,
+      sql`
+        SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
+               COUNT(a.id)::int    AS intentos,
+               MAX(a.score)        AS mejor,
+               AVG(a.score)        AS promedio,
+               MAX(a.completed_at) AS ultimo,
+               (SELECT b.correct_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_correctas,
+               (SELECT b.correct_answers + b.incorrect_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_calificadas
+        FROM classroom_members m
+        LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
+        WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
+        GROUP BY m.id, m.user_id, m.display_name, m.is_verified
+        ORDER BY m.display_name
+      ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
+    ])
 
+    // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
+    if (tareasLeidas.status === 'rejected') throw tareasLeidas.reason
+    const tareas = tareasLeidas.value
     if (!tareas[0]) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
+    if (filasLeidas.status === 'rejected') throw filasLeidas.reason
+    const filas = filasLeidas.value
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
     const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
-
-    const filas = (await sql`
-      SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
-             COUNT(a.id)::int    AS intentos,
-             MAX(a.score)        AS mejor,
-             AVG(a.score)        AS promedio,
-             MAX(a.completed_at) AS ultimo
-      FROM classroom_members m
-      LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
-      WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
-      GROUP BY m.id, m.user_id, m.display_name, m.is_verified
-      ORDER BY m.display_name
-    `) as FilaDeAlumnoEnTarea[]
 
     const destinatario = destinatarioDeFila(tarea as unknown as Record<string, unknown>)
     const numero = (v: string | number | null) => (v === null ? null : Number(v))
@@ -93,7 +108,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       }) : []
 
     return NextResponse.json({
-      tarea: { id: Number(tarea.id), titulo: tarea.title },
+      tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
       invitados,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
@@ -106,12 +121,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           mejor: numero(f.mejor),
           promedio: numero(f.promedio),
           ultimo: f.ultimo,
+          // BM2b: los aciertos del mejor intento (para «Contarle cómo le fue»); null si no hay ninguno calificado.
+          aciertos: f.mejor_calificadas !== null && Number(f.mejor_calificadas) > 0 ? { correctas: Number(f.mejor_correctas ?? 0), total: Number(f.mejor_calificadas) } : null,
         })),
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la tarea', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer la tarea. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -126,7 +143,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
@@ -138,10 +155,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `
 
     if (existing.length === 0) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const parsedOpensAt = parseOptionalDate(body?.opensAt)
     const parsedDueAt = parseOptionalDate(body?.dueAt)
     const parsedMaxAttempts = parseOptionalPositiveInt(body?.maxAttempts)
@@ -177,7 +195,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar la asignación', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos actualizar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -193,7 +211,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
   const context = await loadContext(params, teacher.id)
   if (!context) {
-    return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 
   try {
@@ -204,14 +222,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deleted.length === 0) {
-      return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar la asignación', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos quitar la asignación. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

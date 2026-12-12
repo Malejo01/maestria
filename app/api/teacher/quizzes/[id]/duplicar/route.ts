@@ -4,6 +4,8 @@ import { sql } from '@/lib/db'
 import { preguntasDeLaCopia, tituloDeCopia } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { frenoPorBorrador } from '@/lib/borrador-docente-server'
+import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,9 +16,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
   try {
     const [original] = (await sql`
       SELECT id, teacher_program_id, title, subject_name, mode, selected_topics, questions, pedagogy_context
@@ -41,6 +43,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ quiz: copia })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/duplicar', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo duplicar la tarea' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos duplicar la tarea. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -10,7 +11,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { fraseDeEvidencia, hayEvidencia, type Evidencia } from '@/lib/evidencia-del-muro'
 import { pedirJson } from '@/lib/pedir-json'
-import { ALUMNOS_POR_BLOQUE, formatearPesos } from '@/lib/planes'
+import { ALUMNOS_POR_BLOQUE } from '@/lib/planes'
 import { MURO as T, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -35,14 +36,14 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
   const conEvidencia = hayEvidencia(evidencia)
   return (
     <div className="flex flex-col gap-4" data-muro>
-      <DialogTitle className="titulo-m text-texto">{T.titulo(cupoGratis)}</DialogTitle>
+      <DialogTitle className="text-texto">{T.titulo(cupoGratis)}</DialogTitle>
 
       <section
         aria-label={T.evidencia}
         className={cn('rounded-lg border p-4', conEvidencia ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-suave')}
         data-evidencia={conEvidencia ? 'si' : 'no'}
       >
-        <DialogDescription className="cuerpo text-texto">
+        <DialogDescription className="text-texto">
           {evidencia === undefined ? T.cargando : fraseDeEvidencia(evidencia, ahora, cupoGratis)}
         </DialogDescription>
       </section>
@@ -51,7 +52,7 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
         <p className="cuerpo font-bold text-texto" data-oferta>
           {T.oferta(precioBloque === null ? null : formatearPesos(precioBloque), ALUMNOS_POR_BLOQUE)}
         </p>
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           <li className="cuerpo-s flex items-start gap-2 text-texto">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {T.garantia}

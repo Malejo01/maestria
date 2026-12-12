@@ -40,16 +40,6 @@ export interface Persona {
   expertRubric: string
 }
 
-/**
- * Preguntas por persona y por corrida.
- *
- * Diez es el punto donde el costo sigue siendo ruido (~USD 0,10 de evaluación
- * por persona) y la muestra ya alcanza para que un defecto sistemático aparezca
- * más de una vez. Un defecto que aparece una sola vez en diez es ruido del
- * generador; uno que aparece en cuatro de diez es la rúbrica encontrando algo.
- */
-export const QUESTIONS_PER_PERSONA = 10
-
 export const PERSONAS: readonly Persona[] = [
   {
     id: 'primario-inicial-matematica',

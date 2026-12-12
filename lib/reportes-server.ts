@@ -10,6 +10,7 @@ import {
   type EstadoDeReporte,
 } from '@/lib/reportes'
 import type { Question } from '@/lib/types'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * M6 · El buzón en el servidor: guardar un reporte con su contexto, listarlos
@@ -22,8 +23,7 @@ import type { Question } from '@/lib/types'
 
 /** Postgres: columna o tabla inexistente (la 029 no corrió). */
 function faltaLaMigracion(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42703' || code === '42P01'
+  return esFaltaDeMigracion(error)
 }
 
 /** Postgres: violación de un CHECK (el de estados, sin la 029). */

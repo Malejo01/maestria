@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
@@ -8,6 +9,8 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
+import { temasConNombre } from '@/lib/tarea-docente'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,13 +27,13 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
   }
 
   const { id } = await params
   const assignmentId = Number(id)
-  if (!Number.isFinite(assignmentId) || assignmentId <= 0) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+  if (!esIdDeLaBase(assignmentId)) {
+    return NextResponse.json({ error: 'No reconocemos esa tarea del grupo. Elegí otra y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -51,17 +54,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
              q.pedagogy_context,
              q.subject_name,
              to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
-             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+             -- LS313 · P4: el tipo (J5; sin la 027 sale NULL y vale 'tarea') y los intentos del alumno, en la misma consulta.
+             to_jsonb(q) ->> 'tipo'               AS tipo,
+             (SELECT COUNT(*)::int FROM quiz_attempts qa WHERE qa.assignment_id = a.id AND qa.user_id = ${viewer.id}) AS attempts_used
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${viewer.id} AND m.status = 'active'
       WHERE a.id = ${assignmentId}
       LIMIT 1
-    `) as Record<string, any>[]
+    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos ese cuestionario en tus aulas.' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos esa tarea en tus grupos.' }, { status: 404 })
     }
 
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
@@ -70,16 +76,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // L0: una asignación individual de otra persona no se abre, aunque el
     // alumno sea del mismo grupo y tenga el id.
     if (!visibleParaAlumno(destinatarioDeFila(row), viewer.id)) {
-      return NextResponse.json({ error: 'Este cuestionario es para otro alumno.' }, { status: 403 })
+      return NextResponse.json({ error: 'Esta tarea es para otro alumno.' }, { status: 403 })
     }
 
-    const attemptRows = (await sql`
-      SELECT COUNT(*)::int AS attempts_used
-      FROM quiz_attempts
-      WHERE assignment_id = ${assignmentId} AND user_id = ${viewer.id}
-    `) as { attempts_used: number }[]
-
-    const attemptsUsed = Number(attemptRows[0]?.attempts_used ?? 0)
+    const attemptsUsed = Number(row.attempts_used ?? 0)
 
     const window = {
       opensAt: row.opens_at ? new Date(row.opens_at).toISOString() : null,
@@ -96,7 +96,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       )
     }
 
-    const tipo = await tipoDeCuestionario(Number(row.quiz_id))
+    // J5: un diagnóstico se rinde sin devolución hasta el final; todo lo demás (o sin la 027) es una tarea.
+    const tipo: 'tarea' | 'diagnostico' = row.tipo === 'diagnostico' ? 'diagnostico' : 'tarea'
 
     return NextResponse.json({
       assignment: {
@@ -115,7 +116,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         questionCount: Number(row.question_count),
         // AL0: sin la respuesta correcta ni la explicación; eso vuelve al corregir (POST .../corregir).
         questions: preguntasParaElAlumno(preguntasGuardadas(row.questions)),
-        selectedTopics: Array.isArray(row.selected_topics) ? row.selected_topics : [],
+        selectedTopics: temasConNombre(row.selected_topics),
         pedagogyContext: row.pedagogy_context ?? undefined,
         attemptsUsed,
         ...window,
@@ -125,25 +126,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo abrir el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos abrir la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
-  }
-}
-
-/**
- * J5: el tipo del cuestionario ('tarea' o 'diagnostico'). Va en su propia
- * consulta, no en la de arriba, para que esta ruta —la que usan los alumnos
- * para rendir— no dependa de la 027: sin la columna, todo es 'tarea'.
- */
-async function tipoDeCuestionario(quizId: number): Promise<'tarea' | 'diagnostico'> {
-  try {
-    const filas = (await sql`SELECT tipo FROM teacher_quizzes WHERE id = ${quizId} LIMIT 1`) as { tipo?: string }[]
-    return filas[0]?.tipo === 'diagnostico' ? 'diagnostico' : 'tarea'
-  } catch (error) {
-    if ((error as { code?: string })?.code !== '42703') {
-      captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'tipo' })
-    }
-    return 'tarea'
   }
 }

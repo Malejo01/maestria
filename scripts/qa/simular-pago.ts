@@ -55,7 +55,7 @@ async function main() {
       monto = cuerpo.items[0].unit_price
       return new Response(JSON.stringify({ id: `pref-sim-${referencia}`, init_point: 'https://mp.simulado/real', sandbox_init_point: 'https://mp.simulado/sandbox' }))
     }
-    return new Response(JSON.stringify({ id: `sim-${referencia}`, status: 'approved', external_reference: referencia, transaction_amount: monto }))
+    return new Response(JSON.stringify({ id: `sim-${referencia}`, status: 'approved', external_reference: referencia, transaction_amount: monto, currency_id: 'ARS' }))
   }
 
   const checkout = await iniciarCheckout({
@@ -65,6 +65,8 @@ async function main() {
       ? { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: Number(arg('materia')) }
       : { plan: 'particular', forma: 'mensual', cantidad: Number(arg('cantidad') ?? 1) },
     textoDelCodigo: arg('codigo') ?? '',
+    // BO2: el pase pide la declaración «mayor de 18 o adulto responsable»; el script la da como la casilla.
+    declaroAdulto: true,
     urlBase: 'http://localhost:3000',
     pedir: falso,
   })

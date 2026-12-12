@@ -4,6 +4,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { mensajeDelAdmin, nombreDePila } from '@/lib/avisos-de-reporte'
 import { esEstadoDeReporte } from '@/lib/reportes'
 import { cambiarEstadoDeReporte } from '@/lib/reportes-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
 
   const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Id inválido' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Id inválido' }, { status: 400 })
 
   const cuerpo = (await req.json().catch(() => null)) as { estado?: unknown; mensaje?: unknown } | null
   if (!esEstadoDeReporte(cuerpo?.estado)) return NextResponse.json({ error: 'Estado inválido' }, { status: 400 })

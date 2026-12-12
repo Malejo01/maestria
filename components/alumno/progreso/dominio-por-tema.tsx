@@ -3,7 +3,7 @@
 import { ChevronDown, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ElementType } from 'react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { MI_PROGRESO } from '@/lib/textos'
 import type { TopicMastery } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -81,14 +81,14 @@ export function DominioPorTema({
               </button>
               {/* Plegada no está en el árbol; por eso aria-controls sólo se pone con la lista abierta. */}
               {abierta && (
-              <ul id={idLista} className="flex flex-col border-t border-borde">
+              <ul role="list" id={idLista} className="flex flex-col border-t border-borde">
                   {lista.map((tema) => (
                     <li key={`${tema.subject}-${tema.topic_id}`} className="flex items-center gap-3 border-b border-borde p-3 last:border-b-0">
                       <span className="cuerpo-s min-w-0 flex-1 break-words text-texto">{tema.topic_name}</span>
                       <span className="shrink-0 text-right">
                         <span className="flex items-center justify-end gap-1 font-bold text-accion">
                           <TrendingUp aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-                          <span className="cuerpo-s">{formatearNumero(Number(tema.max_score), { decimales: 1 })}</span>
+                          <span className="cuerpo-s">{notaConEscala(tema.max_score)}</span>
                         </span>
                         <span className="nota text-texto-suave">{MI_PROGRESO.intentos(Number(tema.attempts_count))}</span>
                       </span>

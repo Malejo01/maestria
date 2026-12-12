@@ -4,12 +4,15 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
 import { type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 export interface GrupoParaImportar {
   id: number
@@ -20,11 +23,17 @@ interface LecturaDelGrupo {
   existentes: string[]
   libres: number | null
   limite: CuerpoDeBloqueo | null
+  /** LS1: qué tope frena, y el número si es el del curso. */
+  frena?: 'curso' | 'plan' | null
+  topeCurso?: number | null
 }
 
 interface Resultado {
   creados: number
   saltados: { nombre: string; motivo: string }[]
+  /** LS18: si frenó el tope del curso (pasa en una carrera), se dice con su número. */
+  frena?: 'curso' | 'plan' | null
+  topeCurso?: number | null
 }
 
 const etiquetaDeEstado = (estado: EstadoDeFila) =>
@@ -56,6 +65,7 @@ export function ImportarAlumnos({
   const [texto, setTexto] = useState('')
   const [archivo, setArchivo] = useState<string | null>(null)
   const [avisoDeArchivo, setAvisoDeArchivo] = useState<string | null>(null)
+  const campoDelArchivo = useRef<HTMLInputElement>(null)
   const [lectura, setLectura] = useState<LecturaDelGrupo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
@@ -82,7 +92,7 @@ export function ImportarAlumnos({
         return
       }
       setError(null)
-      setLectura({ existentes: r.data.existentes ?? [], libres: r.data.libres ?? null, limite: r.data.limite ?? null })
+      setLectura({ existentes: r.data.existentes ?? [], libres: r.data.libres ?? null, limite: r.data.limite ?? null, frena: r.data.frena ?? null, topeCurso: r.data.topeCurso ?? null })
     })
     return () => {
       vigente = false
@@ -120,11 +130,13 @@ export function ImportarAlumnos({
     if (esArchivoDeExcel(archivoElegido.name)) {
       setArchivo(null)
       setAvisoDeArchivo(T.excel)
+      campoDelArchivo.current?.focus()
       return
     }
     if (archivoElegido.size > TOPE_DE_ARCHIVO) {
       setArchivo(null)
       setAvisoDeArchivo(T.archivoGrande)
+      campoDelArchivo.current?.focus()
       return
     }
     try {
@@ -133,6 +145,7 @@ export function ImportarAlumnos({
       setArchivo(archivoElegido.name)
     } catch {
       setAvisoDeArchivo(T.archivoIlegible)
+      campoDelArchivo.current?.focus()
     }
   }
 
@@ -147,10 +160,10 @@ export function ImportarAlumnos({
     })
     setImportando(false)
     if ('error' in r) {
-      setError(r.error)
+      setError(errorParaMostrar(r))
       return
     }
-    setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [] })
+    setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [], frena: r.data.frena ?? null, topeCurso: r.data.topeCurso ?? null })
     alImportar({ creados: Number(r.data.creados ?? 0) })
   }
 
@@ -168,8 +181,15 @@ export function ImportarAlumnos({
             <DialogDescription>{T.detalle}</DialogDescription>
           </DialogHeader>
 
-          {resultado ? (
-            <div className="flex flex-col gap-3" role="status">
+          {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el resultado entra adentro: una región que nace con el texto no se anuncia. */}
+          <div role="status" className="empty:sr-only">
+            {resultado && (
+            <div className="flex flex-col gap-3">
+              {resultado.creados === 0 && resultado.frena === 'curso' && resultado.topeCurso ? (
+                <p className="cuerpo-s text-texto" data-curso-lleno>
+                  {T.cupo.cursoLleno(resultado.topeCurso)}
+                </p>
+              ) : null}
               <p className="cuerpo font-bold text-texto">{T.resultado.creados(resultado.creados)}</p>
               {resultado.saltados.length > 0 && (
                 <div>
@@ -187,7 +207,9 @@ export function ImportarAlumnos({
                 <Boton onClick={() => abrirOCerrar(false)}>{T.cerrar}</Boton>
               </DialogFooter>
             </div>
-          ) : (
+            )}
+          </div>
+          {!resultado && (
             <>
               {grupos.length > 1 && (
                 <label className="flex flex-col gap-1">
@@ -213,7 +235,7 @@ export function ImportarAlumnos({
                 <label htmlFor={`${id}-lista`} className="nota font-semibold text-texto-suave">
                   {T.pegar.etiqueta}
                 </label>
-                <textarea
+                <textarea autoComplete="off"
                   id={`${id}-lista`}
                   rows={5}
                   value={texto}
@@ -226,7 +248,7 @@ export function ImportarAlumnos({
                   }}
                   aria-describedby={`${id}-ayuda`}
                   placeholder={T.pegar.ejemplo}
-                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave"
                 />
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}
@@ -239,10 +261,12 @@ export function ImportarAlumnos({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-archivo`} className="nota font-semibold text-texto-suave">
+                <span id={`${id}-subir`} className="nota font-semibold text-texto-suave">
                   {T.subir}
-                </label>
+                </span>
+                {/* El selector nativo sale en inglés: el input se oculta y la etiqueta hace de botón (el foco se ve en la etiqueta). */}
                 <input
+                  ref={campoDelArchivo}
                   id={`${id}-archivo`}
                   type="file"
                   accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain"
@@ -250,11 +274,19 @@ export function ImportarAlumnos({
                     void leerArchivo(e.target.files?.[0])
                     e.target.value = ''
                   }}
-                  className="cuerpo-s text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:text-texto"
+                  disabled={importando}
+                  {...propsDeError(`${id}-archivo`, avisoDeArchivo, `${id}-subir`)}
+                  className="peer sr-only"
                 />
+                <label
+                  htmlFor={`${id}-archivo`}
+                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                >
+                  {T.subirBoton}
+                </label>
                 {archivo && <p className="nota text-texto-suave">{T.archivo(archivo)}</p>}
                 {avisoDeArchivo && (
-                  <p className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
+                  <p id={idDelError(`${id}-archivo`)} className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
                     {avisoDeArchivo}
                   </p>
                 )}
@@ -279,7 +311,11 @@ export function ImportarAlumnos({
                       {excedeElCupo && lectura.libres !== null && (
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo>
                           <p className="cuerpo-s text-texto">
-                            {T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
+                            {lectura.frena === 'curso' && lectura.topeCurso
+                              ? lectura.libres === 0
+                                ? T.cupo.cursoLleno(lectura.topeCurso)
+                                : T.cupo.cursoQuedan(lectura.topeCurso, lectura.libres)
+                              : T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
                           </p>
                           <p className="cuerpo-s mt-1 text-texto">
                             {T.cupo.faltan(vista.entran.length + vista.sinCupo.length, vista.sinCupo.length)}
@@ -292,15 +328,15 @@ export function ImportarAlumnos({
                         </div>
                       )}
 
-                      <ul className="cuerpo-s text-texto" data-resumen>
+                      <ul role="list" className="cuerpo-s text-texto" data-resumen>
                         {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
                         {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
                         {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}
                         {vista.sinCupo.length > 0 && <li>{T.resumen.sinCupo(vista.sinCupo.length)}</li>}
                       </ul>
 
-                      <div className="max-h-64 overflow-auto rounded-md border border-borde">
-                        <table className="w-full border-separate border-spacing-0 text-sm">
+                      <TablaConScroll etiqueta={T.tablaDescripcion} className="max-h-64 overflow-auto rounded-md border border-borde">
+                        <table className="w-full border-separate border-spacing-0 cuerpo-s">
                           <caption className="sr-only">{T.tablaDescripcion}</caption>
                           <thead>
                             <tr>
@@ -325,7 +361,7 @@ export function ImportarAlumnos({
                             ))}
                           </tbody>
                         </table>
-                      </div>
+                      </TablaConScroll>
                     </>
                   )}
                 </section>

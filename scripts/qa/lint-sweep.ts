@@ -86,7 +86,6 @@ function summarize(findings: Finding[], label: (index: number) => string) {
   const byRule = new Map<string, { count: number; severity: string; samples: string[] }>()
   for (const f of findings) {
     // Agrupar por el prefijo de la justificación (antes del primer "—" o ":")
-    const key = `${f.dimension} · ${f.severity} · ${f.justification.replace(/\(.*?\)/g, '').slice(0, 80)}`
     const ruleKey = f.justification
       .replace(/^(Enunciado|Explicación): /, '')
       .replace(/".*?"/g, '"…"')

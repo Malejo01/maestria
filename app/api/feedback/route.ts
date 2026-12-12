@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { TIPOS_MOODLE } from '@/lib/tipos-moodle'
 import { sql } from '@/lib/db'
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ id })
   } catch (error) {
-    console.error('[POST /api/feedback] Error:', error)
+    console.error('[POST /api/feedback] Error:', errorParaLog(error))
     return NextResponse.json(
       { error: 'No pudimos guardar tu reporte. Intentá de nuevo en un momento.' },
       { status: 500 }

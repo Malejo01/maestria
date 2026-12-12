@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './route'
+import { olvidarLaBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 
 /**
  * M1. Reintentar el guardado de un resultado no crea dos intentos: con un
@@ -83,6 +84,8 @@ function pedido(cuerpo: Record<string, unknown>) {
 const ID = '3f2b8c1e-7a4d-4b1e-9c2a-5d6e7f8a9b0c'
 
 beforeEach(() => {
+  // LS420: la válvula de la 042 recuerda su respuesta entre pedidos; cada test parte sin recuerdo.
+  olvidarLaBaseAceptaElTipo()
   ejecutadas.length = 0
   enTransaccion.length = 0
   fallarTransaccion = null
@@ -241,5 +244,30 @@ describe('Ronda T · F2: una respuesta de varias correctas (y la válvula de la 
     const fila = insertada()
     expect(fila.valores[4]).toBe('short_answer')
     expect(JSON.parse(String(fila.valores[8]))).toMatchObject({ tipo: 'multiple_response', selectedText: 'A) Se aprende' })
+  })
+})
+
+describe('LS480b · una tarea con un id que no puede existir no se guarda como práctica suelta', () => {
+  beforeEach(() => {
+    ejecutadas.length = 0
+    enTransaccion.length = 0
+    responder = () => []
+    fallarTransaccion = null
+  })
+
+  it.each([1.5, 99_999_999_999, 3_000_000_000])('assignmentId %s → 400 «no reconocemos la tarea», sin guardar nada', async (assignmentId) => {
+    const respuesta = await POST(pedido({ assignmentId }))
+    expect(respuesta.status).toBe(400)
+    const { ERRORES_API } = await import('@/lib/textos')
+    expect((await respuesta.json()).error).toBe(ERRORES_API.noReconocemosLaTarea)
+    expect(enTransaccion).toEqual([])
+    expect(ejecutadas.some((c) => /insert/i.test(c.texto))).toBe(false)
+  })
+
+  it.each([0, -1, null, ''])('assignmentId %s sigue siendo práctica suelta (no 400 por la tarea)', async (assignmentId) => {
+    const respuesta = await POST(pedido({ assignmentId }))
+    const cuerpo = await respuesta.json().catch(() => ({}))
+    const { ERRORES_API } = await import('@/lib/textos')
+    expect(cuerpo.error).not.toBe(ERRORES_API.noReconocemosLaTarea)
   })
 })

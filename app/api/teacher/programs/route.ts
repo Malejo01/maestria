@@ -1,5 +1,7 @@
-﻿import { auth } from '@/auth'
+﻿import { getViewer } from '@/lib/auth-session'
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
@@ -9,36 +11,22 @@ import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  if (rows.length === 0) {
-    return false
-  }
-
-  return isTeacherRole(rows[0].role)
-}
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { identificadorCorto, leerCampo, mensajeDeCampo, metadatoLimpio } from '@/lib/texto-de-campo'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ programs: [] })
     }
@@ -82,6 +70,7 @@ export async function GET(req: Request) {
     const degreeFilter = searchParams.get('degree')?.trim().toLowerCase() || ''
     const createdAfter = searchParams.get('createdAfter')?.trim() || ''
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
     const filteredPrograms = programs.filter((program: Record<string, any>) => {
       const pedagogyProfile = (program.pedagogy_profile || {}) as PedagogyProfile
       const matchesName = nameFilter.length === 0 || String(program.subject_name || '').toLowerCase().includes(nameFilter)
@@ -113,42 +102,52 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ programs: conArea })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los programas', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos obtener las materias. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  if (!viewer || !userId) {
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden crear programas' }, { status: 403 })
+      return NextResponse.json({ error: 'Solo docentes pueden crear materias' }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const body = await req.json()
-    const subjectName = String(body?.subjectName ?? '').trim()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
+    // LS404: el nombre, texto y sin caracteres de control (el vacío y el largo los dicen los mensajes de más abajo).
+    const nombreLeido = leerCampo(body?.subjectName, { max: Infinity })
+    if (!nombreLeido.ok) return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, TOPES_DOCENTE.nombreDeMateria) }, { status: 400 })
+    const subjectName = nombreLeido.valor
     const units = body?.units as ProgramUnit[]
     const pedagogyProfile = body?.pedagogyProfile as PedagogyProfile
-    const sourceFileName = body?.sourceFileName ? String(body.sourceFileName) : null
-    const sourceMimeType = body?.sourceMimeType ? String(body.sourceMimeType) : null
-    const sourceFileSizeBytes = body?.sourceFileSizeBytes ? Number(body.sourceFileSizeBytes) : null
-    const iconName = (body?.iconName ? String(body.iconName) : 'book-open') as SubjectIconName
-    const colorName = (body?.colorName ? String(body.colorName) : 'teal') as SubjectColorName
+    // LS404: metadatos del archivo subido: sin controles y con tope (un nombre de archivo no pasa de 255).
+    const sourceFileName = metadatoLimpio(body?.sourceFileName, 255)
+    const sourceMimeType = metadatoLimpio(body?.sourceMimeType, 100)
+    const sourceFileSizeBytes = pesoValido(body?.sourceFileSizeBytes)
+    const iconName = identificadorCorto(body?.iconName, 'book-open') as SubjectIconName
+    const colorName = identificadorCorto(body?.colorName, 'teal') as SubjectColorName
     const nivel = parseNivel(body?.nivel)
-    const jurisdiccion = body?.jurisdiccion ? String(body.jurisdiccion).trim() : DEFAULT_JURISDICTION
+    const jurisdiccionLeida = body?.jurisdiccion ? leerCampo(body.jurisdiccion, { max: TOPES_DOCENTE.jurisdiccion }) : null
+    if (jurisdiccionLeida && !jurisdiccionLeida.ok) {
+      return NextResponse.json({ error: mensajeDeCampo(jurisdiccionLeida.motivo, TOPES_DOCENTE.jurisdiccion) }, { status: 400 })
+    }
+    const jurisdiccion = jurisdiccionLeida?.valor || DEFAULT_JURISDICTION
     // Snap "6" / "sexto" to the curriculum's own "6to Año" — grado is a join
     // key, and a mismatched spelling silently empties the topic panel.
     const grado = await resolveGradoForNivel(nivel, body?.grado ?? null, jurisdiccion)
@@ -165,6 +164,10 @@ export async function POST(req: Request) {
     if (!Array.isArray(units) || units.length === 0) {
       return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
     }
+
+    // LS273: topes de tamaño antes de tocar la base.
+    const excedido = errorDeTopesDePrograma({ subjectName, units })
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     const conArea = completarAreaDelPrograma({
@@ -244,13 +247,14 @@ export async function POST(req: Request) {
         nivel,
       })
     } catch (registryError) {
-      console.error('No se pudo registrar la materia en el indice de materias', registryError)
+      console.error('No se pudo registrar la materia en el indice de materias', errorParaLog(registryError))
     }
 
     return NextResponse.json({ program: createdProgram })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos crear la materia. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

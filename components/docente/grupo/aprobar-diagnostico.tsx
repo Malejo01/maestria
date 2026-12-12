@@ -5,7 +5,7 @@ import { ClipboardCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { TeacherQuizReview } from '@/components/teacher-quiz-review'
+import { TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
@@ -41,6 +41,8 @@ export function AprobarDiagnostico({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
+  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function abrir() {
@@ -57,12 +59,15 @@ export function AprobarDiagnostico({
   }
 
   async function mandar(aprobado: TeacherQuiz) {
+    if (mandando) return
+    setMandando(true)
     setError(null)
     const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/diagnosticos/${diagnosticoId}/aprobar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ quizId: aprobado.id }),
     })
+    setMandando(false)
     if ('error' in respuesta) {
       // Quedó aprobado pero no se asignó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
@@ -90,7 +95,7 @@ export function AprobarDiagnostico({
       <Dialog open={tarea !== null} onOpenChange={(abierto) => !abierto && setTarea(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto rounded-lg border-borde sm:max-w-3xl">
           <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle(titulo)}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{T.detalle(titulo)}</DialogDescription>
           {error && tarea && (
             <p className="nota text-flojo" role="alert">
               {error}
@@ -102,6 +107,7 @@ export function AprobarDiagnostico({
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}
               onAprobarYMandar={mandar}
+              mandando={mandando}
             />
           )}
         </DialogContent>

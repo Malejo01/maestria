@@ -3,7 +3,9 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, RESULTADOS } from '@/lib/textos'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
+import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
@@ -23,7 +25,7 @@ import { cn } from '@/lib/utils'
 import papelPicado from 'canvas-confetti'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
-import { QuizModeDialog } from './quiz-mode-dialog'
+import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { ExplanationModal } from './explanation-modal'
 import { answerRecapLine } from './answer-recap'
 import { useSession } from 'next-auth/react'
@@ -31,7 +33,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
-import { nuevoClientAttemptId } from '@/lib/guardado-pendiente'
+import { idDelIntentoDeLaCorrida } from '@/lib/guardado-pendiente'
 import { almacenDelNavegador, descartarBorrador, idDeBorrador } from '@/lib/borrador-cuestionario'
 import { EstadoDelGuardado } from './estado-del-guardado'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -70,6 +72,12 @@ export function ResultsScreen() {
   const isAlumno = session?.user?.role === 'ALUMNO'
   /** Se marca recién con el 200 del servidor (M1). */
   const hasSavedRef = useRef(false)
+  // LS400 · Al llegar a los resultados el foco queda en el título (la pregunta que lo tenía ya no está), no en <body>.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const activo = document.activeElement
+    if (!activo || activo === document.body) titulo.current?.focus({ preventScroll: true })
+  }, [])
   /** El guardado del intento en curso, para esperarlo al salir (K4). */
   const guardadoRef = useRef<Promise<void> | null>(null)
   const router = useRouter()
@@ -110,7 +118,7 @@ export function ResultsScreen() {
   // siempre el mismo `clientAttemptId` para que reintentar no cree dos intentos.
   const { cola, viewerId } = usePendientesDeGuardado()
   // Se genera una sola vez, antes del primer envío, y viaja en cada reintento.
-  const [clientAttemptId] = useState(() => nuevoClientAttemptId())
+  const [clientAttemptId] = useState(() => idDelIntentoDeLaCorrida(currentQuiz.startedAt))
   const encoladoRef = useRef(false)
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
 
@@ -123,6 +131,8 @@ export function ResultsScreen() {
     if ((!isSignedIn && !isAulaQuiz) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
+    // LS377 · Pantalla montada de nuevo (volvió atrás) con un resultado que ya se mandó: no se manda otra vez.
+    if (cola.estado(clientAttemptId)) return
 
     const quedoEscrito = cola.encolar(clientAttemptId, {
       subject: config.subjectName,
@@ -138,6 +148,8 @@ export function ResultsScreen() {
       classroomId: config.classroomId ?? null,
       assignmentId: config.assignmentId ?? null,
       ...(config.practicaExtraId ? { practicaExtraId: config.practicaExtraId } : {}),
+      // BJ7: de qué materia de «Me preparo solo» es (el servidor verifica que sea personal y del alumno).
+      ...(config.autodidacta ? { materiaPersonalId: config.autodidacta.programId } : {}),
       answers: answers.map(a => ({
         ...a,
         explanation: a.explanation || '',
@@ -294,24 +306,44 @@ export function ResultsScreen() {
   }, [explanations, config, esDiagnostico])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
-  const conRevancha = revanchaPermitida(config)
+  // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
+  const esDiagnosticoAutodidacta = config?.autodidacta?.tipo === 'diagnostico'
+  // BK5a: el simulacro tampoco se rehace: mide cómo venís hoy. Sólo la práctica de «Me preparo solo» ofrece revancha.
+  const esSimulacroAutodidacta = config?.autodidacta?.tipo === 'simulacro'
+  const sinRevanchaAutodidacta = esDiagnosticoAutodidacta || esSimulacroAutodidacta
+  const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
   // para el plan hasta el examen. Lo que no se pudo corregir no cuenta.
   // Volver al plan espera a que se guarde: si no, la navegación corta el envío
   // y el plan se lee sin este resultado.
   const autodidactaGuardadoRef = useRef<Promise<unknown> | null>(null)
-  useEffect(() => {
+  // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
+  // hijo corre antes que éste y la ref todavía sería null).
+  const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
+  // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
+  const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
-    if (!ad || autodidactaGuardadoRef.current || answers.length === 0) return
+    if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
+    setFalloAutodidacta(false)
     autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null }),
       keepalive: true,
-    }).catch(() => {})
+    })
+      .then((res) => {
+        if (!res.ok) setFalloAutodidacta(true)
+      })
+      .catch(() => setFalloAutodidacta(true))
+    setAutodidactaGuardado(autodidactaGuardadoRef.current)
   }, [config?.autodidacta, answers, results.graded, results.score])
+  useEffect(() => {
+    if (!config?.autodidacta || autodidactaGuardadoRef.current || answers.length === 0) return
+    guardarAutodidacta()
+  }, [config?.autodidacta, answers.length, guardarAutodidacta])
 
   const handleRetry = useCallback(async (mode: 'teorico' | 'practico' | 'mixto') => {
     if (!config) return
@@ -342,9 +374,10 @@ export function ResultsScreen() {
       })
       
       const cutoff = await aiCutoffMessage(response)
-      const data = await response.json()
+      // LS144: un 4xx/5xx (con o sin JSON) es un cuestionario que no se armó, no datos: cae al aviso de abajo.
+      const data = response.ok ? await response.json().catch(() => null) : null
       
-      if (data.questions && data.questions.length === config.questionCount) {
+      if (data?.questions && data.questions.length === config.questionCount) {
         startQuiz({ ...config, mode }, data.questions)
       } else {
         // Antes volvía a resultados sin decir nada: el botón parecía no andar.
@@ -386,9 +419,24 @@ export function ResultsScreen() {
   }
 
   const isPrimario = config?.nivel === 'Primario'
+  // BE2: la práctica sin nota no muestra porcentaje ni «x/10» ni rojo; sólo «7 de 10 bien».
+  const sinNota = esPracticaSinNota(config)
 
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
+    // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
+    if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
+      const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
+      return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+    }
+    if (sinNota) {
+      return {
+        badgeText: RESULTADOS.practica.insignia,
+        title: RESULTADOS.practica.titulo(isPrimario, results.passed),
+        subtitle: RESULTADOS.practica.subtitulo(isPrimario, results.passed),
+        badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
+      }
+    }
     if (!aprueba(results.score)) {
       return {
         badgeText: 'A seguir practicando',
@@ -427,15 +475,15 @@ export function ResultsScreen() {
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
         <div className={cn(
-          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs',
+          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota',
           emotionalInfo.badgeClass
         )}>
           <span>{emotionalInfo.badgeText}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+        <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed">
+        <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
           {emotionalInfo.subtitle}
         </p>
       </header>
@@ -444,13 +492,25 @@ export function ResultsScreen() {
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} />
+        {falloAutodidacta && (
+          <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
+            <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
+            <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+              {GUARDADO_DEL_RESULTADO.reintentar}
+            </button>
+          </div>
+        )}
 
         {/* Score Card */}
         <Card className={cn(
-          'p-6 text-center border-2 overflow-hidden relative rounded-3xl',
-          results.passed 
-            ? 'border-logrado/30 bg-logrado-fondo' 
-            : 'border-flojo bg-flojo-fondo '
+          // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
+          sinNota ? 'p-4' : 'p-6',
+          'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
+          sinNota
+            ? 'border-borde bg-superficie-tarjeta'
+            : results.passed 
+              ? 'border-logrado/30 bg-logrado-fondo' 
+              : 'border-flojo bg-flojo-fondo '
         )}>
           {results.passed && (
             <>
@@ -461,11 +521,16 @@ export function ResultsScreen() {
           
           {/* `w-fit`: la insignia de tendencia se ancla a la esquina del
               recuadro, no a un cuarto del ancho de la tarjeta. */}
+          {sinNota ? (
+            <p className="titulo-l text-texto" data-resultado-practica>
+              {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
+            </p>
+          ) : (
           <div className="relative mx-auto w-fit">
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
-              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-3xl px-5',
+              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
               'border-4',
               results.passed 
                 ? 'border-logrado bg-superficie-tarjeta' 
@@ -478,12 +543,12 @@ export function ResultsScreen() {
                 )}>
                   {formatearNumero(results.score)}
                 </span>
-                <span className="text-lg text-muted-foreground font-bold">/10</span>
+                <span className="text-lg text-texto-suave font-bold">/10</span>
               </div>
             </div>
 
             <div className={cn(
-              'absolute -right-4 -top-3 w-12 h-12 rounded-2xl flex items-center justify-center',
+              'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
               results.passed 
                 ?' bg-logrado' 
                 :' bg-flojo '
@@ -495,23 +560,43 @@ export function ResultsScreen() {
               )}
             </div>
           </div>
+          )}
 
+          {(!sinNota || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
-            <p className="text-xl font-bold text-foreground">
-              {results.correct} de {results.total} correctas
-            </p>
-            {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
-            <p className="text-sm text-texto font-medium">
-              {Math.round(results.percentage)}% de aciertos
-            </p>
+            {!sinNota && (
+              <>
+                <p className="text-xl font-bold text-texto">
+                  {results.correct} de {results.total} correctas
+                </p>
+                {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
+                <p className="cuerpo-s text-texto font-medium">
+                  {Math.round(results.percentage)}% de aciertos
+                </p>
+              </>
+            )}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
-              <p className="text-sm text-texto" data-en-correccion-resultados>
+              <p className="cuerpo-s text-texto" data-en-correccion-resultados>
                 {ENSAYO.enCorreccionResultados(results.ungradedAnswers.filter((a) => a.type === 'essay').length)}
               </p>
             )}
           </div>
+          )}
         </Card>
+
+        {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
+        {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (
+          <ProgresoTrasPractica
+            materiaId={config.autodidacta.programId}
+            esperar={autodidactaGuardado}
+            irA={async (destino) => {
+              await autodidactaGuardadoRef.current
+              resetQuiz()
+              window.location.assign(destino)
+            }}
+          />
+        )}
 
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} />}
@@ -545,17 +630,19 @@ export function ResultsScreen() {
             onClick={() => { setShowIncorrect(!showIncorrect); setShowCorrect(false) }}
             className={cn(
               'cursor-pointer rounded-lg border p-4 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
-              showIncorrect ? 'border-flojo bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta hover:border-flojo'
+              showIncorrect
+                ? (sinNota ? 'border-accion bg-accion-tenue' : 'border-flojo bg-flojo-fondo')
+                : (sinNota ? 'border-borde bg-superficie-tarjeta hover:border-accion' : 'border-borde bg-superficie-tarjeta hover:border-flojo')
             )}
           >
             <span className="flex flex-col items-center">
-              <span className="mb-2 flex size-12 items-center justify-center rounded-md bg-flojo">
+              <span className={cn('mb-2 flex size-12 items-center justify-center rounded-md', sinNota ? 'bg-accion' : 'bg-flojo')}>
                 <XCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
               </span>
-              <span className="titulo-l text-flojo">{results.incorrectAnswers.length}</span>
+              <span className={cn('titulo-l', sinNota ? 'text-texto' : 'text-flojo')}>{results.incorrectAnswers.length}</span>
               {/* P8: gris suave sobre el tinte de error no llegaba a 4,5:1. */}
               <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Incorrectas</span>
-              <span className="mt-2 flex items-center gap-1 text-flojo">
+              <span className={cn('mt-2 flex items-center gap-1', sinNota ? 'text-accion' : 'text-flojo')}>
                 <span className="nota font-semibold">Ver</span>
                 {showIncorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
               </span>
@@ -565,8 +652,8 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
-            <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
+          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3">
+            <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
             </h2>
@@ -574,20 +661,20 @@ export function ResultsScreen() {
               <Card key={answer.questionId} className="p-4 border-2 border-logrado/30 bg-logrado-fondo">
                 <div className="space-y-2">
                   <div className="flex items-start gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-logrado text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-logrado text-texto-sobre-accion nota font-bold flex items-center justify-center shrink-0">
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
                   <div className="ml-8 p-2 bg-superficie-tarjeta rounded-lg border border-logrado/20">
-                    <p className="text-sm text-logrado font-semibold">
+                    <p className="cuerpo-s text-logrado font-semibold">
                       <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                     </p>
                   </div>
@@ -599,36 +686,36 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
-            <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
-              <XCircle className="w-5 h-5 text-destructive" />
-              Respuestas Incorrectas
+          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3">
+            <h2 className="font-bold text-texto flex items-center gap-2 px-1">
+              <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-flojo')} />
+              {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}
             </h2>
             {results.incorrectAnswers.map((answer, i) => (
-              <Card key={answer.questionId} className="p-4 border-2 border-destructive/30 bg-destructive/5">
+              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-flojo/30 bg-flojo/5')}>
                 <div className="space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-destructive text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-flojo', 'text-texto-sobre-accion nota font-bold flex items-center justify-center shrink-0')}>
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
                   
                   <div className="ml-8 space-y-2">
-                    <div className="p-2 bg-destructive/10 rounded-lg border border-destructive/20">
-                      <p className="text-sm text-destructive font-semibold">
+                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
+                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-texto')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
                     <div className="p-2 bg-logrado-fondo rounded-lg border border-logrado/20">
-                      <p className="text-sm text-logrado font-semibold">
+                      <p className="cuerpo-s text-logrado font-semibold">
                         Correcta: <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                       </p>
                     </div>
@@ -682,12 +769,13 @@ export function ResultsScreen() {
         // P8: es una región con nombre (axe, region): "Practicar otra vez" y su texto no quedan sueltos.
         role="region"
         aria-label={RESULTADOS.acciones}
-        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-borde bg-superficie-tarjeta px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
-        <div className="max-w-md mx-auto space-y-2.5">
+        {/* LS118a3: `flex flex-col gap-2.5` y no `space-y-2.5`: ese margen va a todo hijo menos el último, y la región viva de PracticaExtra (sr-only, absoluta) puede quedar última sin mostrar nada. Con `gap` solo cuentan los hijos que ocupan lugar. Mismo espacio de 10 px, mismo orden. */}
+        <div className="max-w-md mx-auto flex flex-col gap-2.5">
           {/* E1: del modo autodidacta se vuelve al plan de la materia. */}
           {config?.autodidacta && (
-            <Button asChild className="h-auto min-h-13 w-full whitespace-normal rounded-2xl py-2 font-bold">
+            <Button asChild className="h-auto min-h-13 w-full whitespace-normal rounded-lg py-2 font-bold">
               <a
                 href={`/autodidacta/${config.autodidacta.programId}`}
                 onClick={async (e) => {
@@ -698,7 +786,7 @@ export function ResultsScreen() {
                   window.location.assign(destino)
                 }}
               >
-                {AUTODIDACTA.volverAMiPlan}
+                {esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
               </a>
             </Button>
           )}
@@ -710,34 +798,40 @@ export function ResultsScreen() {
             <Button
               onClick={() => handleRetry('practico')}
               disabled={isRetrying}
-              className="w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all"
+              // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
+              variant={config?.autodidacta ? 'outline' : undefined}
+              className={cn(
+                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
+                config?.autodidacta ? 'border-2 text-texto' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
+              )}
             >
               {isRetrying ? (
                 <>
-                  <Cargando className="w-5 h-5 fill-texto-sobre-accion" />
-                  <span>Generando Revancha...</span>
+                  <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
+                  <span>{ESPERANDO.generandoRevancha}</span>
                 </>
               ) : (
                 <>
-                  <RotateCcw className="w-5 h-5 text-texto-sobre-accion" />
+                  <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
                   <span>Tomar revancha de todo el cuestionario</span>
                 </>
               )}
             </Button>
           )}
 
+          {!sinRevanchaAutodidacta && (
           <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
                 variant="outline"
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-xs sm:text-sm"
               >
                 {isRetrying ? (
                   <>
                     <Cargando className="w-4 h-4" />
-                    <span>Generando...</span>
+                    <span>{ESPERANDO.generando}</span>
                   </>
                 ) : (
                   <>
@@ -748,23 +842,25 @@ export function ResultsScreen() {
               </Button>
             )}
 
-            {isAlumno && (
+            {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
+            {isAlumno && !config?.autodidacta && (
               <Button
                 variant="outline"
                 onClick={handleGoToHistory}
-                // P8: sin hover:text-primary ni dark:bg-transparent, el outline de shadcn
+                // P8: sin hover:text-accion ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-texto border-accion/30 text-xs sm:text-sm hover:bg-accion-tenue hover:text-texto dark:bg-transparent dark:hover:bg-accion-tenue"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>
               </Button>
             )}
 
+            {!config?.autodidacta && (
             <Button
               onClick={handleGoHome}
               className={cn(
-                'min-w-36 flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
+                'min-w-36 flex-1 h-13 gap-2 rounded-lg font-bold text-sm text-texto-sobre-accion',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1).
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98] transition-all'
@@ -773,7 +869,9 @@ export function ResultsScreen() {
               <Home className="w-4 h-4" />
               <span>Continuar</span>
             </Button>
+            )}
           </div>
+          )}
         </div>
       </div>
 
@@ -795,7 +893,8 @@ export function ResultsScreen() {
           question={selectedModalAnswer.questionText}
           userAnswer={answerRecapLine(selectedModalAnswer, 'selected')}
           correctAnswer={answerRecapLine(selectedModalAnswer, 'correct')}
-          explanation={selectedModalExplanation || 'Preparando la explicación...'}
+          explanation={selectedModalExplanation}
+          cargando={!selectedModalExplanation}
           topic={selectedModalAnswer.topic}
           topicName={selectedModalAnswer.topicName}
           subject={config?.subjectName}

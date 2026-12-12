@@ -1,5 +1,8 @@
 import type { AssignmentState, ClassroomAssignmentWindow } from '@/lib/types'
 
+/** LS291 · Tope de intentos de una tarea: un entero de 1 a 1000 (más desbordaría el entero de la base). Lo usan el servidor (LS272) y el formulario (LS278). */
+export const MAXIMO_DE_INTENTOS = 1000
+
 /**
  * No I, O, 0 or 1: the code gets read off a whiteboard and typed by a
  * ten-year-old, so ambiguous glyphs are more expensive than the extra entropy
@@ -7,6 +10,9 @@ import type { AssignmentState, ClassroomAssignmentWindow } from '@/lib/types'
  */
 export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const JOIN_CODE_LENGTH = 6
+
+/** LS272: el nombre de un grupo no pasa de esto (al crearlo y al renombrarlo). */
+export const LARGO_MAXIMO_NOMBRE_DE_GRUPO = 120
 
 export function generateJoinCode(length: number = JOIN_CODE_LENGTH): string {
   const bytes = new Uint8Array(length)
@@ -73,16 +79,6 @@ export const ASSIGNMENT_STATE_LABEL: Record<AssignmentState, string> = {
   sin_intentos: 'Sin intentos disponibles',
   cerrada: 'Aula cerrada',
 }
-
-/**
- * Cupo diario de generación para invitados.
- *
- * @deprecated La política de límites vive en `lib/ai-rate-limit.ts`
- * (`AI_LIMITS.quiz_generation.guest`), que cubre todos los endpoints de IA y no
- * sólo la generación. Esta constante queda como referencia del valor histórico;
- * no la uses para decidir cortes nuevos.
- */
-export const GUEST_DAILY_GENERATION_LIMIT = 3
 
 export type GuestCapStatus = 'ok' | 'near' | 'reached'
 

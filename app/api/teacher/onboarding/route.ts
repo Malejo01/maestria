@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerOnboardingDocente } from '@/lib/onboarding-docente-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
 
   try {
@@ -22,7 +23,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer tu progreso', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos leer tu progreso. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
