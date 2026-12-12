@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { contar, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -393,7 +393,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           title: data.copiado ? 'Guardado como copia' : 'Cuestionario guardado',
           description: data.copiado
             ? `El original quedó intacto con los intentos ya rendidos. ${data.reasignadas} asignación(es) ahora usan la versión nueva.`
-            : `${normalizado.questions.length} preguntas.`,
+            : `${contar(normalizado.questions.length, 'pregunta', 'preguntas')}.`,
         })
         return normalizado
       } catch (err) {

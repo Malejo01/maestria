@@ -2,6 +2,7 @@
 
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { contar } from '@/lib/textos'
 import { AlertTriangle, Users } from 'lucide-react'
 import {
   CHANCE_FLOOR,
@@ -79,7 +80,7 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
             <p className="font-bold cuerpo-s text-texto">Qué no dice este reporte</p>
             <p className="text-texto">
               <strong className="text-texto">
-                Las {report.shortAnswerTotal} respuestas escritas quedaron afuera.
+                {report.shortAnswerTotal === 1 ? 'La respuesta escrita quedó afuera.' : `Las ${report.shortAnswerTotal} respuestas escritas quedaron afuera.`}
               </strong>{' '}
               {report.shortAnswerMarkedWrong} se guardaron como incorrectas sin que el corrector
               llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de
@@ -103,8 +104,10 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
             )}
             {report.unattributedAttempts > 0 && (
               <p className="text-texto">
-                {report.unattributedAttempts} de {report.attempts} cuestionarios mezclaban temas de
-                varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.
+                {report.unattributedAttempts} de {contar(report.attempts, 'cuestionario', 'cuestionarios')}{' '}
+                {report.unattributedAttempts === 1
+                  ? 'mezclaba temas de varias unidades y no se puede asignar a una sola: quedó fuera del corte.'
+                  : 'mezclaban temas de varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.'}
               </p>
             )}
           </div>
@@ -245,7 +248,7 @@ function UnitSection({
 
           {unit.excludedShortAnswers > 0 && (
             <p className="nota text-texto-suave">
-              {unit.excludedShortAnswers} respuestas escritas excluidas en esta unidad.
+              {contar(unit.excludedShortAnswers, 'respuesta escrita excluida', 'respuestas escritas excluidas')} en esta unidad.
             </p>
           )}
         </Card>

@@ -39,6 +39,7 @@
  */
 
 import type { Modalidad } from '@/lib/modalidad'
+import { contar } from '@/lib/textos'
 
 export type EstadoPlan = 'exento' | 'prueba' | 'activo' | 'gratis' | 'vencido'
 export type NivelPlan = 0 | 1 | 2 | 3 | 4 | 5
@@ -434,7 +435,7 @@ export interface CuerpoDeBloqueo {
 }
 
 export function mensajeVencido(cupoGratisVigente: number): string {
-  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear o sumar alumnos hace falta un plan. Si quedás con ${cupoGratisVigente} alumnos o menos, seguís gratis.`
+  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear o sumar alumnos hace falta un plan. Si quedás con ${contar(cupoGratisVigente, 'alumno', 'alumnos')} o menos, seguís gratis.`
 }
 export const MENSAJE_SIN_CUPO = 'Llegaste al cupo de alumnos de tu plan.'
 /** Lo que ve un alumno que intenta entrar a un grupo de un docente sin lugar. */
@@ -476,7 +477,7 @@ export function cuerpoDeBloqueo(
 }
 
 export function mensajeTopeCuestionarios(tope: number): string {
-  return `El plan gratis genera hasta ${tope} cuestionarios cada 30 días, y ya llegaste.`
+  return `El plan gratis genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
 }
 
 /** Para la UI: lee un 402 y devuelve el bloqueo, o null si el cuerpo no es eso. */
@@ -611,7 +612,7 @@ export const MENSAJE_SOLO_PARTICULAR = 'Las fichas, el diagnóstico y las tareas
 export const MENSAJE_CON_UN_PLAN = 'El informe para imprimir y la exportación a Moodle vienen con un plan pago.'
 
 export function mensajeTopeCuestionariosAula(tope: number): string {
-  return `El plan Aula genera hasta ${tope} cuestionarios cada 30 días, y ya llegaste.`
+  return `El plan Aula genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
 }
 
 /**
