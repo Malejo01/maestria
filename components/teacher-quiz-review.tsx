@@ -300,7 +300,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           toast({
             variant: 'destructive',
             title: 'No pudimos regenerar la pregunta',
-            description: data?.error || `HTTP ${res.status}`,
+            description: data?.error || ERRORES.generico,
           })
           return
         }
@@ -353,7 +353,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           toast({
             variant: 'destructive',
             title: 'No se pudo guardar',
-            description: data?.error || `HTTP ${res.status}`,
+            description: data?.error || ERRORES.generico,
           })
           return null
         }
