@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MisAulas } from './mis-aulas'
 
 /** BK7 · `?codigo=1` lleva el foco al campo del código cuando la pantalla terminó de cargar. */
@@ -55,8 +56,9 @@ describe('MisAulas · LS359 · doble envío', () => {
     await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
     const campo = document.getElementById('join-code') as HTMLInputElement
     fireEvent.change(campo, { target: { value: 'ABC234' } })
-    fireEvent.keyDown(campo, { key: 'Enter' })
-    fireEvent.keyDown(campo, { key: 'Enter' })
+    // LS452: es un formulario; Enter lo manda (user-event hace el envío implícito del navegador).
+    campo.focus()
+    await userEvent.keyboard('{Enter}{Enter}')
     await new Promise((r) => setTimeout(r, 30))
     expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
   })
