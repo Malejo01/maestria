@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * M1 · Reintentar el guardado de un resultado no crea dos intentos.
@@ -35,8 +36,7 @@ export type BusquedaDePrevio =
 
 /** Postgres: columna inexistente. */
 export function faltaLaColumna(error: unknown): boolean {
-  const code = (error as { code?: string })?.code
-  return code === '42703' || code === '42P01'
+  return esFaltaDeMigracion(error)
 }
 
 /** Postgres: violación de un índice único (dos envíos simultáneos del mismo id). */

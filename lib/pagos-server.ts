@@ -12,6 +12,7 @@ import { consultarPago, crearPreferencia, esDePrueba, type Pedir } from '@/lib/m
 import { captureRouteFailure } from '@/lib/observability'
 import { premiarReferidos, validarCodigoDeReferido } from '@/lib/referidos-server'
 import { PAGAR as T } from '@/lib/textos'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · C2 — Pagar desde la app: el resumen, el checkout y el webhook.
@@ -20,7 +21,6 @@ import { PAGAR as T } from '@/lib/textos'
  * lo de antes: el link fijo de Mercado Pago y la acreditación a mano; con un
  * código, "Escribile a Mauro para pagar con tu código" con WhatsApp.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 export interface ResumenDelPago {
   cobro: Cobro | null

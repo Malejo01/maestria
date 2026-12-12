@@ -22,7 +22,7 @@ export function diaEnAR(fecha: Date): number {
 
 const COMPLETA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'numeric', year: 'numeric' })
 
-/** LS350 · «10/12/2026», en hora de Argentina (para `toLocaleDateString('es-AR')` sin zona, que en el servidor da UTC). */
+/** LS350 · LS335 · «7/12/2026»: día, mes y año en hora de Argentina; vacío si la fecha no es válida (para `toLocaleDateString('es-AR')` sin zona, que en el servidor da UTC). */
 export function fechaCompletaAR(fecha: Date | string): string {
   const f = new Date(fecha)
   return Number.isNaN(f.getTime()) ? '' : COMPLETA.format(f)
@@ -46,4 +46,14 @@ export function fechaHoraCortaAR(fecha: Date | string): string {
   if (Number.isNaN(fecha_.getTime())) return ''
   const p = Object.fromEntries(FECHA_HORA.formatToParts(fecha_).map((x) => [x.type, x.value]))
   return `${p.day} ${String(p.month).replace('.', '')} · ${p.hour}:${p.minute}`
+}
+
+/** LS335 · «8 de diciembre de 2026», desde un día AAAA-MM-DD (se toma el mediodía para que ninguna zona cambie el día). */
+export function fechaDeDiaAR(ymd: string): string {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_AR })
+}
+
+/** LS335 · «8 de diciembre», desde un día AAAA-MM-DD. */
+export function fechaLargaDeDiaAR(ymd: string): string {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: ZONA_AR })
 }
