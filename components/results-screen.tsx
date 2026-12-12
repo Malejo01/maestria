@@ -652,7 +652,7 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3">
             <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
@@ -686,7 +686,7 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3">
             <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-flojo')} />
               {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}

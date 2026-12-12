@@ -357,7 +357,7 @@ export function ExplanationModal({
 
         {/* ── MODE: ACTIVE REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'active' && revanchaQuestion && (
-          <div className="space-y-5 mt-3 fade-in-50">
+          <div className="space-y-5 mt-3">
             <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-lg">
               <p className="nota font-bold text-flojo uppercase tracking-wider mb-1">
                 Desafío de Revancha · {revanchaQuestion.topicName}
@@ -402,7 +402,7 @@ export function ExplanationModal({
 
         {/* ── MODE: SUCCESS ────────────────────────────────────────────────────── */}
         {revanchaState === 'success' && (
-          <div className="py-8 text-center space-y-5 zoom-in-95">
+          <div className="py-8 text-center space-y-5">
             <div className="w-16 h-16 rounded-lg bg-logrado-fondo text-logrado flex items-center justify-center mx-auto border-2 border-logrado">
               <Award className="w-9 h-9" />
             </div>
@@ -433,7 +433,7 @@ export function ExplanationModal({
 
         {/* ── MODE: FAILED REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'failed' && (
-          <div className="py-6 text-center space-y-4 fade-in-50">
+          <div className="py-6 text-center space-y-4">
             <div className="w-12 h-12 rounded-lg bg-flojo-fondo flex items-center justify-center mx-auto">
               <XCircle className="w-7 h-7 text-flojo" />
             </div>
