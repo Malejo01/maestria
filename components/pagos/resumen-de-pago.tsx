@@ -1,7 +1,7 @@
 'use client'
 
 import { formatearPesos } from '@/lib/numeros'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -53,6 +53,13 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       vigente = false
     }
   }, [clave, aplicado, pedidoRef])
+
+  // LS412 · Un código que no sirve ya marca el campo (aria-invalid + el motivo como descripción); además, el foco vuelve a él.
+  const campoDelCodigo = useRef<HTMLInputElement>(null)
+  const motivoDelCodigo = resumen?.codigo && !resumen.codigo.ok ? resumen.codigo.motivo : null
+  useEffect(() => {
+    if (motivoDelCodigo) campoDelCodigo.current?.focus()
+  }, [motivoDelCodigo])
 
   function aplicar(evento: FormEvent) {
     evento.preventDefault()
@@ -123,6 +130,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         </label>
         <div className="flex gap-2">
           <input
+            ref={campoDelCodigo}
             id="codigo"
             className={CAMPO}
             value={codigo}

@@ -1,6 +1,7 @@
 'use client'
 
 import { intentosDelFormulario } from '@/lib/intentos-de-tarea'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
@@ -94,6 +95,13 @@ function ShareQuizDialogConEstado({
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
+  // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
+  const [errorDeIntentos, setErrorDeIntentos] = useState<string | null>(null)
+  const [enfocarIntentos, setEnfocarIntentos] = useState(0)
+  const campoDeIntentos = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (enfocarIntentos > 0) campoDeIntentos.current?.focus()
+  }, [enfocarIntentos])
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
@@ -173,9 +181,13 @@ function ShareQuizDialogConEstado({
 
     const validados = intentosDelFormulario(intentos)
     if (!validados.ok) {
-      setError(T.mandar.intentosInvalidos)
+      setError(null)
+      setErrorDeIntentos(T.mandar.intentosInvalidos)
+      setConOpciones(true)
+      setEnfocarIntentos((n) => n + 1)
       return
     }
+    setErrorDeIntentos(null)
     const maximo = validados.maximo
 
     setMandando(true)
@@ -420,14 +432,23 @@ function ShareQuizDialogConEstado({
                           type="number"
                           min={1}
                           inputMode="numeric"
+                          ref={campoDeIntentos}
                           value={intentos}
-                          onChange={(evento) => setIntentos(evento.target.value)}
-                          aria-describedby={`${id}-intentos-ayuda`}
+                          onChange={(evento) => {
+                            setIntentos(evento.target.value)
+                            setErrorDeIntentos(null)
+                          }}
+                          {...propsDeError(`${id}-intentos`, errorDeIntentos, `${id}-intentos-ayuda`)}
                           className={`${CAMPO} max-w-[10rem]`}
                         />
                         <p id={`${id}-intentos-ayuda`} className="nota mt-1 text-texto-suave">
                           {T.mandar.intentosAyuda}
                         </p>
+                        {errorDeIntentos && (
+                          <p id={idDelError(`${id}-intentos`)} className="nota mt-1 text-flojo" role="alert">
+                            {errorDeIntentos}
+                          </p>
+                        )}
                       </div>
                     </Aparecer>
                   )}

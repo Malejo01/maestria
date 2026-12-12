@@ -61,3 +61,25 @@ describe('MisAulas · LS359 · doble envío', () => {
     expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
   })
 })
+
+describe('MisAulas · LS412 · código incompleto', () => {
+  it('con menos de 6 caracteres el error queda junto al campo (aria-invalid + aria-describedby), con foco, y se va al escribir; no se pide nada', async () => {
+    consulta.actual = ''
+    const f = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }))
+    vi.stubGlobal('fetch', f)
+    render(<MisAulas />)
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    const campo = document.getElementById('join-code') as HTMLInputElement
+    const llamadas = f.mock.calls.length
+    fireEvent.change(campo, { target: { value: 'AB' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.textContent).toContain('6 caracteres')
+    expect(document.activeElement).toBe(campo)
+    expect(f.mock.calls.length).toBe(llamadas)
+    fireEvent.change(campo, { target: { value: 'ABC' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    expect(document.getElementById('join-code-error')).toBeNull()
+  })
+})

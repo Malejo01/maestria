@@ -15,6 +15,7 @@ import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 
 /**
  * Lo que se adjunta al reporte, congelado en el momento de abrir el panel.
@@ -74,6 +75,7 @@ export function FeedbackButton() {
   const pathname = usePathname()
   const reduceMotion = useReducedMotion()
   const panelId = useId()
+  const idDelCampo = `${panelId}-descripcion`
 
   const activeView = useAppStore((state) => state.activeView)
   const currentQuiz = useAppStore((state) => state.currentQuiz)
@@ -245,6 +247,8 @@ export function FeedbackButton() {
     if (!text) {
       setStatus('error')
       setErrorMessage('Contanos qué pasó antes de enviar.')
+      // LS412 · El error es del campo: el foco va a él.
+      textareaRef.current?.focus()
       return
     }
 
@@ -364,12 +368,15 @@ export function FeedbackButton() {
                 )}
                 <Textarea
                   ref={textareaRef}
+                  id={idDelCampo}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={4000}
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
                   aria-label={ETIQUETAS_ACCESIBLES.descripcionDelProblema}
+                  aria-required="true"
+                  {...propsDeError(idDelCampo, errorMessage)}
                   className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta text-sm"
                 />
 
@@ -380,7 +387,7 @@ export function FeedbackButton() {
                 </p>
 
                 {errorMessage && (
-                  <p role="alert" className="nota font-medium text-flojo">
+                  <p id={idDelError(idDelCampo)} role="alert" className="nota font-medium text-flojo">
                     {errorMessage}
                   </p>
                 )}

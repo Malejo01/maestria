@@ -116,3 +116,23 @@ describe('ResumenDePago · BO2 · la declaración al pagar el pase', () => {
     expect(container.querySelector('[data-pago-manual] a')).not.toBeNull()
   })
 })
+
+describe('ResumenDePago · LS412 · el código que no sirve', () => {
+  it('queda unido al campo (aria-invalid + aria-describedby al motivo), con foco, y desaparece con un código que sí sirve', async () => {
+    pedirMock.mockResolvedValueOnce({ error: 'x' } as never)
+    const { container } = render(<ResumenDePago pedido={pedido(2)} />)
+    await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(1))
+    const campo = container.querySelector('#codigo') as HTMLInputElement
+    expect(campo.getAttribute('aria-invalid')).toBe('false')
+    pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: false, motivo: 'Ese código no existe.' } } } as never)
+    fireEvent.change(campo, { target: { value: 'NOEXISTE' } })
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement)
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
+    expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Ese código no existe.')
+    expect(document.activeElement).toBe(campo)
+    pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: true, texto: 'BUENO', porcentaje: 10 } } } as never)
+    fireEvent.change(campo, { target: { value: 'BUENO' } })
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement)
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('false'))
+  })
+})

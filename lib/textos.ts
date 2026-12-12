@@ -3008,6 +3008,8 @@ export const AUTODIDACTA = {
   guardandoFecha: 'Guardando…',
   cancelar: 'Cancelar',
   fechaInvalida: 'Elegí una fecha de hoy en adelante.',
+  /** LS412 · «Crear» con el nombre de la materia vacío. */
+  faltaNombre: 'Ponele un nombre a la materia.',
   fechaCambiada: 'Listo, cambiamos la fecha del examen.',
   cambiarNombre: 'Cambiar el nombre',
   nombreDeLaMateria: 'Nombre de la materia',

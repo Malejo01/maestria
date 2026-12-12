@@ -194,3 +194,21 @@ describe('LS184 · tokens del sistema', () => {
     expect(container.innerHTML).not.toMatch(SUELTAS)
   })
 })
+
+describe('LS412 · el error del reporte es del campo', () => {
+  it('enviar vacío (con Enter en el formulario): el error queda unido a la descripción y el foco va a ella', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    const campo = screen.getByLabelText('Descripción del problema') as HTMLTextAreaElement
+    expect(campo.getAttribute('aria-required')).toBe('true')
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    campo.blur()
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe('Contanos qué pasó antes de enviar.')
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(campo.getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(campo)
+  })
+})
