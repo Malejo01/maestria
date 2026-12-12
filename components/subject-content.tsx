@@ -620,6 +620,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           </div>
           {rolConocido && !esDocente && (
             <Progress
+              aria-hidden="true"
               value={progressPercentage}
               className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
             />
