@@ -94,7 +94,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         {invitaciones.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
-          <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {invitaciones.map((inv) => (
               <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-invitacion={inv.id}>
                 <div className="space-y-0.5">
@@ -114,7 +114,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       <section aria-labelledby="gestion-docentes" className="space-y-3" data-docentes-de-la-institucion>
         <h2 id="gestion-docentes" ref={tituloDeDocentes} tabIndex={-1} className="titulo-m text-texto outline-none">{g.docentes.titulo}</h2>
         <p className="cuerpo-s text-texto-suave">{g.docentes.detalle}</p>
-        <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+        <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {docentes.map((d) => (
             <li key={d.userId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <span className="cuerpo-s font-semibold text-texto">

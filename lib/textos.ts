@@ -798,8 +798,8 @@ export const FICHA_ALUMNO = {
     practicaLibre: 'Práctica libre',
     /** BM2e · Una fila por tarea; el botón abre cada intento. */
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
-    intentos: (n: number) => `${n} intentos`,
-    verTodo: (n: number) => `Ver todo (${n} intentos)`,
+    intentos: (n: number) => contar(n, 'intento', 'intentos'),
+    verTodo: (n: number) => `Ver todo (${contar(n, 'intento', 'intentos')})`,
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
@@ -1161,7 +1161,7 @@ export const LECTURA_DE_ARCHIVO = {
     pocosDatosTitulo: 'Faltan datos',
     pocosDatos: 'Para guiar, completá 1 unidad y al menos 2 temas.',
     vistaPreviaTitulo: 'Vista previa lista',
-    vistaPrevia: (unidades: number, temas: number) => `${unidades} unidades y ${temas} temas listos para revisar.`,
+    vistaPrevia: (unidades: number, temas: number) => `${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')} listos para revisar.`,
     noGuioTitulo: 'No pudimos guiar la lectura',
     errorDesconocido: 'Probá de nuevo en un momento.',
     revisarFormato: 'revisá el formato',
@@ -1186,7 +1186,7 @@ export const LECTURA_DE_ARCHIVO = {
     analizando: 'Leyendo el documento…',
     actualizar: 'Actualizar vista previa con correcciones',
     generar: 'Generar vista previa guiada',
-    resumen: (unidades: number, temas: number) => `Vista previa: ${unidades} unidades y ${temas} temas. Revisala antes de aplicar.`,
+    resumen: (unidades: number, temas: number) => `Vista previa: ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}. Revisala antes de aplicar.`,
     previa: 'Vista previa antes de aplicar',
     unidadMarcada: 'Unidad marcada como incorrecta',
     unidadMal: 'Esta unidad está mal',
@@ -1321,6 +1321,8 @@ export const MIS_TAREAS = {
   diagnostico: 'Diagnóstico',
   tipos: { etiqueta: 'Qué mostrar', todas: 'Todas', tarea: 'Tareas', diagnostico: 'Diagnósticos' },
   sinDelTipo: 'No hay ninguna de este tipo con este filtro.',
+  /** LS425 · La acción del vacío del filtro: sacarlo. */
+  verTodas: 'Ver todas',
 } as const
 
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
@@ -2117,6 +2119,11 @@ export const PAGINA_DEL_GRUPO = {
     cargando: 'Buscando tus tareas…',
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
+    /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
+    exportacionLista: 'Exportación lista',
+    seDescargo: (archivo: string) => `Se descargó ${archivo}`,
+    noSePudoExportar: 'No pudimos exportar',
+    noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
 } as const
 
@@ -2262,9 +2269,12 @@ export const MIS_TAREAS_ALUMNO = {
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
     /** BE6 · Aviso fijo mientras se arma la práctica de un tema. */
-    armandoAviso: (n: number) => `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
+    armandoAviso: (n: number) =>
+      n === 1
+        ? 'Armando tu pregunta y revisando que la respuesta esté bien. Tarda unos segundos.'
+        : `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
     /** BE6 · Llegaron menos preguntas que las pedidas. */
-    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${n} preguntas de ${pedidas}: las demás no pasaron la revisión.`,
+    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${contar(n, 'pregunta', 'preguntas')} de ${pedidas}: las demás no pasaron la revisión.`,
     /** BE6 · No llegó ninguna. */
     ningunaBuena: 'No pudimos armar preguntas buenas para este tema. Probá con otro o de nuevo en un rato.',
     noSePudo: 'No pudimos armar la práctica',
@@ -2320,7 +2330,7 @@ export const RESULTADOS = {
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',
-  cargando: 'Cargando…',
+  cargando: 'Armando la explicación…',
 } as const
 
 export const MI_PROGRESO = {
@@ -2818,6 +2828,8 @@ export const ADMIN = {
 /** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
 export const REGIONES = {
   intentosDelAlumno: 'Cuestionarios que resolvió',
+  /** LS422 · El título (para lector) de la tabla de aciertos por tipo de pregunta del informe del diagnóstico del curso. */
+  aciertosPorTipo: 'Aciertos por tipo de pregunta',
   cursosDeLaInstitucion: 'Cursos de la institución',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
@@ -3001,6 +3013,8 @@ export const AUTODIDACTA = {
   guardandoFecha: 'Guardando…',
   cancelar: 'Cancelar',
   fechaInvalida: 'Elegí una fecha de hoy en adelante.',
+  /** LS412 · «Crear» con el nombre de la materia vacío. */
+  faltaNombre: 'Ponele un nombre a la materia.',
   fechaCambiada: 'Listo, cambiamos la fecha del examen.',
   cambiarNombre: 'Cambiar el nombre',
   nombreDeLaMateria: 'Nombre de la materia',
@@ -3445,6 +3459,7 @@ export const PROGRAMAS_ADMIN = {
     noExiste: 'Ese programa no existe.',
     sinArchivos: 'No llegó ningún archivo.',
     demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
+    pedidoGrande: 'Los archivos pesan demasiado juntos. Subí menos por vez (cada programa, hasta 5 MB).',
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
     cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
@@ -4250,6 +4265,7 @@ export const ENSAYO = {
     sugerir: 'Sugerir nota',
     sugiriendo: 'Corrigiendo…',
     noSePudoSugerir: 'No se pudo sugerir la corrección. Corregila vos o probá de nuevo.',
+    notaInvalida: 'La nota va de 0 a 10.',
     niveles: { logrado: 'Logrado', parcial: 'Parcial', no_logrado: 'No logrado' },
     devolucionDelCriterio: 'Devolución',
     nota: 'Nota (0 a 10)',
@@ -4815,13 +4831,99 @@ const ERRORES_GENERICO = 'Algo salió mal de nuestro lado. Probá de nuevo en un
 
 /** AZ7 · La pantalla de espera mientras se arma el cuestionario. */
 export const ESPERA = {
-  pocas: 'Esto puede tardar unos segundos...',
+  pocas: 'Esto puede tardar unos segundos…',
   muchas: 'Armando tus preguntas. Con muchas puede tardar medio minuto.',
 } as const
 
+/** LS396 · Los textos de espera de los botones y las pantallas: con «…» (un solo carácter), nunca con tres puntos. */
+export const ESPERANDO = {
+  corrigiendo: 'Corrigiendo…',
+  corrigiendoRespuesta: 'Corrigiendo tu respuesta…',
+  analizando: 'Analizando…',
+  generando: 'Generando…',
+  generandoRevancha: 'Generando la revancha…',
+  creandoRevancha: 'Creando tu desafío de revancha…',
+  enviando: 'Enviando…',
+  leyendoArchivo: 'Leyendo el archivo…',
+  preparandoExplicacion: 'Preparando la explicación…',
+  tutoria: 'Preparando tu tutoría personalizada según tu grado…',
+  /** Los que rotan mientras se arma la explicación de un error. */
+  explicacion: [
+    'Analizando tu respuesta e identificando el concepto…',
+    'Detectando el posible malentendido o inconveniente…',
+    'Formulando el camino a la solución correcta…',
+    'Afinando los detalles pedagógicos según tu nivel…',
+  ],
+  /** Los que rotan en la pantalla de espera del cuestionario. */
+  pantalla: {
+    temario: 'Analizando el temario…',
+    preguntas: 'Armando tus preguntas…',
+    dificultad: 'Calibrando dificultad…',
+    opciones: 'Preparando opciones…',
+    casiListo: 'Casi listo…',
+  },
+} as const
+
 /** LS12 · Una pregunta de tarea se corrige con la PRIMERA respuesta de cada intento. */
+/** LS388 · El veredicto de una pregunta, dicho a quien no ve el panel de color: se anuncia una vez por verificación. */
+export const VEREDICTO = {
+  correcto: 'Tu respuesta es correcta',
+  incorrecto: 'Tu respuesta es incorrecta',
+  sinCalificar: 'Esta respuesta quedó sin calificar',
+  /** Un ensayo no se corrige al instante. */
+  enCorreccion: 'Tu respuesta quedó en corrección',
+} as const
+
 export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
+} as const
+
+/**
+ * LS417 · Los textos de error que las rutas de la API devuelven en `error:` y que se repiten (3 veces o más). Voseo, sin tecnicismos,
+ * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
+ */
+export const ERRORES_API = {
+  soloDocentes: 'Esto es solo para docentes. Entrá con tu cuenta de docente.',
+  /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
+  soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
+  necesitasEntrar: 'Necesitás entrar con tu cuenta',
+  pedidoIlegible: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
+  sinPermiso: 'No tenés permiso para hacer esto.',
+  noPudimosGuardarElCambio: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
+  alumnoFueraDeTusGrupos: 'Ese alumno no está en tus grupos',
+  materiaNoEncontrada: 'Materia no encontrada',
+  tareaNoEncontrada: 'Tarea no encontrada',
+  asignacionNoEncontrada: 'Asignación no encontrada',
+  noReconocemosLaMateria: 'No reconocemos esa materia. Elegí otra y probá de nuevo.',
+  noReconocemosElGrupoDeLaLista: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.',
+  noPudimosCargarLosDatos: 'No pudimos cargar los datos. Probá de nuevo en un momento.',
+  grupoNoEncontrado: 'Grupo no encontrado',
+  necesitasEntrarCorto: 'Necesitás entrar',
+  revisaLosDatos: 'Revisá los datos y probá de nuevo.',
+  noEntendimosEso: 'No pudimos entender eso. Revisá lo que cargaste y probá de nuevo.',
+  noReconocemosElGrupo: 'No reconocemos ese grupo. Elegí otro y probá de nuevo.',
+  faltaElAlumno: 'Falta el alumno',
+  diagnosticoNoEsTuyo: 'Ese diagnóstico no es tuyo',
+  materiaNoValida: 'Esa materia no es válida.',
+  soloDocentesSeguimiento: 'Solo docentes pueden ver el seguimiento',
+  tareaNoValida: 'Esa tarea no es válida.',
+  todaviaNoDisponible: 'Todavía no está disponible.',
+  noPudimosLeerLosAvisos: 'No pudimos leer los avisos. Probá de nuevo en un momento.',
+  noReconocemosLaPregunta: 'No reconocemos esa pregunta. Recargá la pantalla y probá de nuevo.',
+  preguntaDeOtraTarea: 'Esa pregunta no es de esta tarea.',
+  noReconocemosLaTarea: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.',
+  entraAlGrupoParaResolver: 'Entrá al grupo con tu código para resolver la tarea.',
+  noReconocemosLaInvitacion: 'No reconocemos esa invitación. Pedí un link nuevo.',
+  invitacionNoExiste: 'Esa invitación no existe',
+  noPudimosQuitarlo: 'No pudimos quitarlo. Probá de nuevo en un momento.',
+  bancoNoDisponible: 'El banco todavía no está disponible.',
+  noEntendimosLaRespuesta: 'No pudimos entender esa respuesta. Revisala y probá de nuevo.',
+  respuestaNoEncontrada: 'No encontramos esa respuesta.',
+  diagnosticoNoDisponible: 'El diagnóstico todavía no está disponible.',
+  fichaNoDisponible: 'La ficha todavía no está disponible.',
+  repartoNoEsTuyo: 'Ese reparto no es tuyo',
+  noReconocemosLaTareaDeLaLista: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.',
+  usuarioNoEncontrado: 'No encontramos tu usuario.',
 } as const
 
 export const ERRORES = {
@@ -4846,6 +4948,14 @@ export const ERRORES = {
   guardarMateria: { titulo: 'No pudimos guardar la materia', detalle: 'Probá de nuevo en un momento.' },
   leerArchivo: 'No pudimos leer el archivo. Probá de nuevo o con otro archivo.',
   guiarLectura: { titulo: 'No pudimos guiar la lectura', detalle: 'Probá de nuevo en un momento.' },
+  /** LS392 · Borrar una materia o un cuestionario y que el servidor (o la red) diga que no. */
+  borrarMateria: { titulo: 'No pudimos borrar la materia', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  borrarCuestionario: { titulo: 'No pudimos borrar el cuestionario', detalle: 'No se borró nada. Probá de nuevo en un momento.' },
+  /** LS401 · Borrar algo que ya no existe (otra pestaña, otro dispositivo): no es un error, es lo que se quería. */
+  yaNoEstaba: { materia: 'Esa materia ya no estaba', cuestionario: 'Ese cuestionario ya no estaba' },
+  /** LS392 · La segunda lectura de la ficha del alumno (preparación y fecha del examen). */
+  leerPreparacion: 'No pudimos traer la preparación de este alumno. Probá de nuevo.',
+  reintentar: 'Probar de nuevo',
 } as const
 
 /**
@@ -4935,8 +5045,30 @@ export const DOS_POBLACIONES = {
 
 /** AL3: lo que dice (y lee un lector de pantalla) el hueco reservado mientras baja un bloque de la pantalla. */
 export const CARGANDO = {
-  pantalla: 'Cargando…',
+  /** LS391 · Ningún «Cargando…» pelado: todos dicen qué se carga. `pantalla` es el de las rutas que no tienen uno propio. */
+  pantalla: 'Cargando la pantalla…',
+  practica: 'Cargando tu práctica…',
+  cuenta: 'Cargando tu cuenta…',
+  banco: 'Cargando tu banco de preguntas…',
+  tarea: 'Cargando la tarea…',
+  correcciones: 'Cargando las correcciones…',
+  institucion: 'Cargando tu institución…',
+  calendario: 'Cargando el calendario…',
   cuestionario: 'Abriendo el cuestionario…',
+  /** LS368 · Los giradores y los esqueletos dicen qué cargan (el lector de pantalla no ve el ícono). */
+  panelDelDocente: 'Cargando tu espacio de docente…',
+  grupo: 'Cargando el grupo…',
+  ficha: 'Cargando la ficha del alumno…',
+  historial: 'Cargando tu progreso…',
+  intentos: 'Cargando tus intentos…',
+  materiaPropia: 'Cargando tu materia…',
+  admin: 'Cargando el panel de administración…',
+  carrerasYMaterias: 'Cargando las opciones…',
+  diagnosticos: 'Cargando los diagnósticos…',
+  resumenDePago: 'Calculando el resumen del pago…',
+  /** La espera corta de las preguntas; a los pocos segundos pasa a decir cuánto puede tardar. */
+  armandoPreguntas: 'Armando tus preguntas…',
+  corrigiendoTrabajo: 'Corrigiendo tu trabajo…',
 } as const
 
 /** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
@@ -5806,6 +5938,17 @@ export const NO_ENCONTRADA = {
   tituloPestana: 'Página no encontrada',
 } as const
 
+/**
+ * LS390 · Cuando una pantalla se rompe al dibujarse (un error de render): la pantalla de error de cada sección, dentro de su
+ * marco (la barra sigue). Sin detalles técnicos: el error va a Sentry, no a la pantalla.
+ */
+export const ERROR_DE_SECCION = {
+  titulo: 'Algo se rompió de nuestro lado',
+  detalle: 'Ya nos llegó el aviso. Probá de nuevo; si sigue igual, volvé al inicio y seguí desde ahí.',
+  probarDeNuevo: 'Probar de nuevo',
+  irAlInicio: 'Ir al inicio',
+} as const
+
 /** BD15 · La pestaña del grupo que se está mirando, en el título del navegador («Lengua · Tareas · MaestrIA»). */
 export const TITULOS_PESTANAS_DEL_GRUPO = {
   alumnos: 'Alumnos',
@@ -6067,6 +6210,13 @@ export const ALUMNOS_DEL_PROGRAMA = {
  * Regla WCAG 2.5.3: si el control muestra un texto, ese texto va al principio del nombre.
  */
 export const ETIQUETAS_ACCESIBLES = {
+  /**
+   * LS373 · Un botón o enlace repetido en una lista («Reabrir», «Borrar», «Cerrar»…) dice sobre qué actúa. Empieza igual que el texto
+   * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
+   */
+  conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
+  deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */
   irAlInicio: 'MaestrIA, ir al inicio',
   /** Logo suelto de la ayuda pública: el texto visible del logo es «MaestrIA». */

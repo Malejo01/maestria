@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 import { iniciarPrueba } from '@/lib/planes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   // La válvula está adentro: un error leyendo el plan nunca cierra el panel.
   return NextResponse.json(await planDelPanel(teacher.id, teacher.email))
@@ -29,7 +30,7 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const body = await req.json().catch(() => null)
   if (body?.accion !== 'empezar-prueba') {

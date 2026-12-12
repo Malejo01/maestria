@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     dataId,
     secreto: process.env.MERCADOPAGO_WEBHOOK_SECRET,
   })
-  if (!valida) return NextResponse.json({ error: 'Firma inválida' }, { status: 401 })
+  if (!valida) return NextResponse.json({ error: 'No pudimos confirmar el pedido. Recargá la pantalla y probá de nuevo.' }, { status: 401 })
   if (tipo !== 'payment' || !dataId) return NextResponse.json({ ok: true })
 
   try {

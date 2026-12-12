@@ -1,4 +1,4 @@
-import { ERRORES_DE_RUTA } from '@/lib/textos'
+import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       !textoDentroDelLargo(misconceptionType, LARGOS_DEL_PEDIDO.tema) ||
       !textoDentroDelLargo(tip, LARGOS_DEL_PEDIDO.contexto) || typeof tip !== 'string'
     ) {
-      return NextResponse.json({ error: 'Campos inválidos' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noEntendimosEso }, { status: 400 })
     }
 
     if (!userId) {

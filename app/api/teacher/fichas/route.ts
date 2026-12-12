@@ -5,6 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { fichaSchema, normalizarFicha } from '@/lib/fichas'
 import { faltaLa027, guardarFicha, leerFicha, type Destino } from '@/lib/fichas-server'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,19 +28,19 @@ function destinoDe(url: string): Destino | null {
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const destino = destinoDe(req.url)
-  if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
+  if (!destino) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
 
   try {
     const ficha = await leerFicha(teacher.id, destino)
-    if (!ficha) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!ficha) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     return NextResponse.json(ficha)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la ficha' },
+      { error: 'No pudimos leer la ficha. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -48,10 +49,10 @@ export async function GET(req: Request) {
 /** PUT /api/teacher/fichas?alumno=… | ?invitacion=… — la ficha entera, nombre incluido. */
 export async function PUT(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const destino = destinoDe(req.url)
-  if (!destino) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
+  if (!destino) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
   // B1: la ficha es una función individual (plan Particular).
   const soloParticular = await bloqueoIndividual(teacher.id, teacher.email)
   if (soloParticular) return soloParticular
@@ -64,15 +65,15 @@ export async function PUT(req: Request) {
   try {
     const { nombre, ...resto } = datos.data
     const guardada = await guardarFicha(teacher.id, destino, nombre, normalizarFicha(resto))
-    if (!guardada) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (!guardada) return NextResponse.json({ error: ERRORES_API.alumnoFueraDeTusGrupos }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     if (faltaLa027(error)) {
-      return NextResponse.json({ error: 'La ficha todavía no está disponible.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.fichaNoDisponible }, { status: 409 })
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'PUT' })
     return NextResponse.json(
-      { error: 'No se pudo guardar la ficha' },
+      { error: 'No pudimos guardar la ficha. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

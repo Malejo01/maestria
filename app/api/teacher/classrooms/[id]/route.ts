@@ -6,6 +6,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,34 +29,36 @@ function parseClassroomId(raw: string): number | null {
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden editar aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden editar grupos' }, { status: 403 })
   }
 
   const { id } = await params
   const classroomId = parseClassroomId(id)
   if (!classroomId) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
 
     // LS404: si viene, tiene que ser texto y sin caracteres de control (antes un objeto se guardaba como «[object Object]»).
-    const nombreLeido = body?.name === undefined ? ({ ok: true, valor: String(classroom.name) } as const) : leerCampo(body.name, { max: Infinity })
+    // LS404b: el nombre guardado se puede reenviar igual aunque traiga controles de antes.
+    const mismoNombre = typeof body?.name === 'string' && body.name.trim() === String(classroom.name).trim()
+    const nombreLeido = body?.name === undefined || mismoNombre ? ({ ok: true, valor: String(classroom.name) } as const) : leerCampo(body.name, { max: Infinity })
     if (!nombreLeido.ok) {
       return NextResponse.json({ error: mensajeDeCampo(nombreLeido.motivo, LARGO_MAXIMO_NOMBRE_DE_GRUPO) }, { status: 400 })
     }
     const name = nombreLeido.valor
     if (!name) {
-      return NextResponse.json({ error: 'El nombre del aula no puede quedar vacío' }, { status: 400 })
+      return NextResponse.json({ error: 'El nombre del grupo no puede quedar vacío' }, { status: 400 })
     }
-    if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
+    if (!mismoNombre && name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
     }
 
@@ -75,7 +78,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el aula' },
+      { error: 'No pudimos actualizar el grupo. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -87,13 +90,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden eliminar aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden eliminar grupos' }, { status: 403 })
   }
 
   const { id } = await params
   const classroomId = parseClassroomId(id)
   if (!classroomId) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
@@ -104,14 +107,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     `
 
     if (deleted.length === 0) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el aula' },
+      { error: 'No pudimos eliminar el grupo. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

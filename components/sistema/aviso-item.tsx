@@ -94,7 +94,7 @@ export function AvisoItem({
               </span>
             </>
           ) : (
-            <span className="nota block truncate text-texto-suave">{aviso.detalle}</span>
+            <span title={aviso.detalle} className="nota line-clamp-2 break-words text-texto-suave">{aviso.detalle}</span>
           )}
           <span className="nota block text-texto-suave">{horaRelativa(aviso.fecha, ahora)}</span>
         </span>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -8,6 +8,7 @@ import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caractere
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { ENSAYO } from '@/lib/textos'
@@ -46,6 +47,9 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   const nivelCompleto = b.niveles.every((n) => n !== '')
   const notaNumero = Number(b.nota.replace(',', '.'))
   const notaValida = b.nota.trim() !== '' && Number.isFinite(notaNumero) && notaNumero >= 0 && notaNumero <= 10
+  // LS434 · La nota tiene su propia validación (0 a 10): vacía todavía no es un error, escrita y fuera de rango sí.
+  const idNota = useId()
+  const errorDeNota = b.nota.trim() !== '' && !notaValida ? T.notaInvalida : null
 
   const cambiarNivel = (i: number, n: Nivel) =>
     setB((prev) => {
@@ -115,7 +119,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
       </div>
 
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
             <fieldset className="space-y-2">
@@ -150,12 +154,19 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
           <input
             className={`${CAMPO} h-11`}
             inputMode="decimal"
+            id={idNota}
+            {...propsDeError(idNota, errorDeNota)}
             value={b.nota}
             onChange={(e) => {
               setSugerida(false)
               setB((prev) => ({ ...prev, nota: e.target.value }))
             }}
           />
+          {errorDeNota && (
+            <span id={idDelError(idNota)} className="nota block text-flojo">
+              {errorDeNota}
+            </span>
+          )}
         </label>
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.devolucionGeneral}</span>

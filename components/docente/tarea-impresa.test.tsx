@@ -38,10 +38,11 @@ describe('TareaImpresa (AP2)', () => {
     expect(screen.getByRole('button', { name: T.imprimir }).parentElement!.className).toContain('print:hidden')
   })
 
-  it('LS206 · todo el contenido va dentro de un único <main> (landmark-one-main y region de axe), sin perder las clases de impresión', () => {
+  it('LS206 · todo el contenido va dentro de un solo bloque raíz, sin perder las clases de impresión (LS411: el <main> único es el de `app/(focus)/layout.tsx`, así que la hoja es un <div>)', () => {
     const { container } = render(<TareaImpresa titulo="Tabla del 7" materia="Matemática" preguntas={preguntas} />)
-    expect(container.querySelectorAll('main')).toHaveLength(1)
-    expect(container.firstElementChild?.tagName).toBe('MAIN')
+    expect(container.querySelectorAll('main')).toHaveLength(0)
+    expect(container.children).toHaveLength(1)
+    expect(container.firstElementChild?.tagName).toBe('DIV')
     expect(container.firstElementChild?.className).toContain('print:max-w-none')
     expect(container.firstElementChild?.querySelector('[data-hoja-del-alumno]')).toBeTruthy()
     expect(container.firstElementChild?.querySelector('[data-hoja-de-respuestas]')).toBeTruthy()

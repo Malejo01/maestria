@@ -36,7 +36,7 @@ export function TemasPorUnidad({
     })
 
   return (
-    <ul className="flex flex-col gap-2" data-temas-por-unidad="">
+    <ul role="list" className="flex flex-col gap-2" data-temas-por-unidad="">
       {unidades.map((unidad, n) => {
         const abierta = abiertas.has(unidad.id)
         const panel = `${base}-${n}`
@@ -58,7 +58,7 @@ export function TemasPorUnidad({
               </button>
             </h4>
             {abierta && (
-              <ul id={panel} className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
+              <ul role="list" id={panel} className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
                 {unidad.topics.map((tema) => (
                   <li key={tema.id}>
                     <PracticarTema classroom={classroom} tema={{ id: tema.id, name: tema.name }} soloTema bloqueado={bloqueado} alCambiar={alCambiar} />

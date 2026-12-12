@@ -59,9 +59,9 @@ export function PasoMateria({
                   onClick={() => onElegirMateria(materia)}
                 >
                   {/* Nombres como «Espacio Institucional de Tutoría y Espacios de Definición
-                      Institucional» son más largos que la tarjeta: min-w-0 + truncate para
-                      que el chip se achique en vez de salirse del borde. */}
-                  <span className="min-w-0 truncate">{materia}</span>
+                      Institucional» son más largos que la tarjeta: min-w-0 + line-clamp-2 para
+                      que el chip crezca en alto (dos renglones) en vez de salirse del borde. */}
+                  <span title={materia} className="min-w-0 line-clamp-2 break-words">{materia}</span>
                 </Opcion>
               ))}
             </div>

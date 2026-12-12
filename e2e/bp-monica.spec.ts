@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test'
 import { entrarConId, IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream, sinPrimeraVez } from './ar1-ayudas'
-import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
+import { guardarGasto, guardarMedidas, segundos, vigilar } from './bp-ayudas'
 
 /**
  * BP2 · Mónica (390 × 844), particular, con IA REAL: generar y mandar una tarea (1 generación de 5 preguntas, Haiku + verificador
@@ -176,6 +176,9 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await expect(page.locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
     await foto('06-armar-con-las-preguntas')
   } finally {
+    // LS426b · El gasto sale de ai_usage_log ANTES de borrar a la docente (el log cae con ella): docs/capturas/bp/monica/gasto.json.
+    medidas.gasto = await guardarGasto(sql, 'monica', `stg-bp-monica-${SUFIJO}`, DOCENTE_ID)
+    guardarMedidas('monica', medidas)
     await borrarTodo(sql, DOCENTE_ID)
   }
 })
@@ -317,6 +320,9 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     expect(cincoXX, 'respuestas 5xx').toEqual([])
   } finally {
     await alumno?.contexto.close().catch(() => {})
+    // LS426b · Igual que arriba: el gasto de BO3 (docente `stg-bp-monica-bo3-…` y su alumno), antes de borrar. Va a docs/capturas/bp/monica-bo3/gasto.json.
+    medidas.gasto = await guardarGasto(sql, 'monica-bo3', `stg-bp-monica-bo3-${SUFIJO}`, DOCENTE_BO3)
+    guardarMedidas('monica-bo3', medidas)
     await borrarTodo(sql, DOCENTE_BO3, alumno ? [alumno.id] : [])
   }
 })

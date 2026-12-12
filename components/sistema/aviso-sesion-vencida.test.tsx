@@ -43,7 +43,12 @@ describe('AvisoSesionVencida (BJ5)', () => {
   })
 
   it('destinoParaVolverAEntrar', () => {
-    expect(destinoParaVolverAEntrar(true, '/aulas')).toBe('/aula')
     expect(destinoParaVolverAEntrar(false, '/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
+  })
+
+  it('LS372 · el invitado vuelve a la página del grupo donde entra con su nombre; sin ella, al ingreso (`/aula` a secas no existe)', () => {
+    expect(destinoParaVolverAEntrar(true, '/aula/ABC234')).toBe('/aula/ABC234')
+    expect(destinoParaVolverAEntrar(true, '/aula/ABC234?x=1')).toBe('/aula/ABC234')
+    expect(destinoParaVolverAEntrar(true, '/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
   })
 })

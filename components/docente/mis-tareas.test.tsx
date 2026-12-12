@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
 import { olvidarLecturas } from '@/lib/pedir-json'
-import { MIS_TAREAS as T, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
+import { MIS_TAREAS as T, PANEL_DOCENTE, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
@@ -68,7 +68,7 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
   it('una tarea sin aprobar tiene una sola acción principal: «Revisá y aprobá para mandar»', async () => {
     const sinAprobar = { ...quiz, status: 'pending_share' } as unknown as TeacherQuiz
     render(<MisTareas panel={panel({ teacherQuizzes: [sinAprobar] })} />)
-    expect(screen.getByRole('button', { name: REVISA_Y_APROBA.revisarParaMandar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: new RegExp('^' + REVISA_Y_APROBA.revisarParaMandar) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Mandar/ })).toBeNull()
     expect(screen.queryByRole('button', { name: T.revisar })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
@@ -136,7 +136,7 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
       await act(async () => {
         render(<MisTareas panel={panel()} />)
       })
-      expect(await screen.findByRole('button', { name: T.mandarSegun('curso', 12) })).toBeTruthy()
+      expect(await screen.findByRole('button', { name: new RegExp('^' + T.mandarSegun('curso', 12)) })).toBeTruthy()
     } finally {
       vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
       olvidarLecturas()
@@ -153,5 +153,40 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     expect(p.handleDeleteQuiz).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: T.confirmarBorrado }))
     expect(p.handleDeleteQuiz).toHaveBeenCalledWith(5)
+  })
+})
+
+describe('«Mis tareas» · LS425 · vacíos', () => {
+  it('sin ninguna tarea: dice qué pasa y ofrece «Armar una tarea» (un toque)', () => {
+    const setTeacherSection = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [], setTeacherSection })} />)
+    expect(screen.getByText(T.vacio.titulo)).toBeTruthy()
+    expect(screen.getByText(T.vacio.detalle)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: PANEL_DOCENTE.tareas.armar }))
+    expect(setTeacherSection).toHaveBeenCalledWith('crear')
+  })
+
+  it('mientras las tareas no se leyeron no hay vacío (es «cargando»)', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [], tareasLeidas: false })} />)
+    expect(screen.queryByText(T.vacio.titulo)).toBeNull()
+    expect(screen.queryByText(T.sinHechas.titulo)).toBeNull()
+  })
+
+  it('«Hechas» sin ninguna: dice qué es y ofrece armar una tarea', async () => {
+    const setTeacherSection = vi.fn()
+    render(<MisTareas panel={panel({ performedQuizzes: [], setTeacherSection })} />)
+    await userEvent.click(screen.getByRole('tab', { name: T.hechas(0) }))
+    expect(await screen.findByText(T.sinHechas.titulo)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: T.sinHechas.armar }))
+    expect(setTeacherSection).toHaveBeenCalledWith('crear')
+  })
+
+  it('con el filtro «Tareas» y solo diagnósticos: dice que no hay y ofrece «Ver todas»', async () => {
+    const solo = { ...quiz, id: 7, tipo: 'diagnostico' } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [solo] })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.tipos.tarea }))
+    expect(screen.getByText(T.sinDelTipo)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: T.verTodas }))
+    expect(screen.queryByText(T.sinDelTipo)).toBeNull()
   })
 })

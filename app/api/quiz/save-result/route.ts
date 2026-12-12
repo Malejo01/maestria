@@ -9,7 +9,7 @@ import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, ERRORES_API } from '@/lib/textos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
@@ -22,6 +22,7 @@ import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { resultadoDelClienteValido } from '@/lib/resultado-del-cliente'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -65,13 +66,13 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     LIMIT 1
   `) as AssignmentContextRow[]
 
-  if (rows.length === 0) return { error: 'No encontramos ese cuestionario en tus aulas.', status: 404 as const }
+  if (rows.length === 0) return { error: 'No encontramos esa tarea en tus grupos.', status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
   const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
-    return { error: 'Este cuestionario es para otro alumno.', status: 403 as const }
+    return { error: 'Esta tarea es para otro alumno.', status: 403 as const }
   }
   const attemptRows = (await sql`
     SELECT COUNT(*)::int AS used FROM quiz_attempts
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
     const userId = viewer?.id ?? null
 
     if (!userId) {
-      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+      return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -142,6 +143,10 @@ export async function POST(req: Request) {
     let score = notaDelCliente
     let answers = respuestasDelCliente
 
+    // LS365: la forma de lo que manda el cliente se mira antes de tocar la base (400, no un 500 que el cliente reintenta). Una tarea
+    // recalcula las cifras; la práctica libre las guarda tal cual, así que ahí se exigen.
+    if (!resultadoDelClienteValido(body, { conTarea: esIdDeLaBase(Number(body.assignmentId)) })) return pedidoIlegible()
+
     const cleanSubject = subject || 'Matemática'
 
     // M1: un reintento del mismo resultado (mismo `clientAttemptId`) devuelve
@@ -162,7 +167,7 @@ export async function POST(req: Request) {
     const hasAssignment = esIdDeLaBase(rawAssignmentId)
     // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
     if (!hasAssignment && Number.isFinite(rawAssignmentId) && rawAssignmentId > 0) {
-      return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
 
     let classroomId: number | null = null

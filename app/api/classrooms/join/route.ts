@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     const nombreDelInvitado = nombreDeInvitacion || requestedName
     if (!nombreDelInvitado) {
       return NextResponse.json(
-        { error: 'Escribí tu nombre y apellido para entrar al aula.', needsName: true },
+        { error: 'Escribí tu nombre y apellido para entrar al grupo.', needsName: true },
         { status: 400 }
       )
     }
@@ -221,7 +221,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
     // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
-    return NextResponse.json({ error: 'No se pudo entrar al aula' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos entrar al grupo. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

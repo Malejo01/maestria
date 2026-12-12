@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { notFound } from 'next/navigation'
 import { AcreditarPlan } from '@/components/admin/acreditar-plan'
@@ -7,7 +8,6 @@ import { candidatosALaGarantia } from '@/lib/garantia-server'
 import { diasQueQuedan, type PagoParaLaGarantia } from '@/lib/garantia'
 import { GARANTIA } from '@/lib/textos'
 import { PAGAR } from '@/lib/textos'
-import { formatearPesos } from '@/lib/planes'
 import { DISTINTIVO_DEL_PLAN } from '@/lib/textos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarDocentesConPlan, type DocenteEnPlanes } from '@/lib/planes-server'
@@ -58,7 +58,7 @@ export default async function PlanesAdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">Planes</h1>
         <p className="cuerpo-s text-texto-suave">
@@ -76,7 +76,7 @@ export default async function PlanesAdminPage() {
         ) : garantia.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{GARANTIA.ninguno}</p>
         ) : (
-          <ul className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
             {garantia.map((p) => (
               <li key={p.pagoId} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2" data-candidato={p.pagoId}>
                 <span className="cuerpo-s text-texto">
@@ -100,7 +100,7 @@ export default async function PlanesAdminPage() {
         {pagos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{PAGAR.admin.ninguno}</p>
         ) : (
-          <ul className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
             {pagos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2" data-pago={p.id}>
                 <span className="cuerpo-s text-texto">
@@ -125,7 +125,7 @@ export default async function PlanesAdminPage() {
       {docentes && docentes.length === 0 && <p className="cuerpo-s text-texto-suave">Todavía no hay docentes.</p>}
 
       {docentes && docentes.length > 0 && (
-        <ul className="space-y-3">
+        <ul role="list" className="space-y-3">
           {docentes.map((docente) => {
             const estado = ESTADO[docente.resumen.estado]
             return (
@@ -188,6 +188,6 @@ export default async function PlanesAdminPage() {
           })}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

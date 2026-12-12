@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { crearMateriaPersonal, leerAutodidacta } from '@/lib/autodidacta-server'
 import { fechaDeExamenValida } from '@/lib/autodidacta'
-import { AUTODIDACTA } from '@/lib/textos'
+import { AUTODIDACTA, ERRORES_API } from '@/lib/textos'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
 
@@ -24,7 +24,7 @@ const esquema = z.object({
 
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const datos = esquema.safeParse(await req.json().catch(() => null))
   if (!datos.success) return NextResponse.json({ error: 'Faltan el nombre, la fecha del examen o el temario.' }, { status: 400 })
   // LS270: la misma fecha que acepta el cambio de fecha (real, de hoy en adelante, a menos de dos años). El pase vale hasta
@@ -32,13 +32,13 @@ export async function POST(req: Request) {
   if (!fechaDeExamenValida(datos.data.fechaExamen, new Date())) return NextResponse.json({ error: AUTODIDACTA.fechaInvalida }, { status: 400 })
   try {
     const estado = await leerAutodidacta(viewer.id)
-    if (!estado.disponible) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
+    if (!estado.disponible) return NextResponse.json({ error: ERRORES_API.todaviaNoDisponible }, { status: 409 })
     const id = await crearMateriaPersonal(viewer.id, datos.data)
     // BJ3: sin grupos, la barra pasa a «Mis materias».
     await escribirContextoDelAlumno(viewer.id)
     return NextResponse.json({ id })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/materias', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo crear la materia' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos crear la materia. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

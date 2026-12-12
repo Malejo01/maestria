@@ -5,15 +5,17 @@ import { proponerRubrica } from '@/lib/ensayo-ia'
 import { MINIMO_CRITERIOS } from '@/lib/ensayo'
 import { captureAiSchemaFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
 /** Ronda W · W5 — POST { consigna, guia, materia }: la IA propone de 3 a 5 criterios; el docente los edita. */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const body = (await req.json().catch(() => null)) as { consigna?: unknown; guia?: unknown; materia?: unknown } | null
-  const consigna = String(body?.consigna ?? '').trim().slice(0, 2000)
+  // LS365: solo texto: `String({})` daba «[object Object]», que pasaba el mínimo y llegaba a la IA.
+  const consigna = (typeof body?.consigna === 'string' ? body.consigna : '').trim().slice(0, 2000)
   if (consigna.length < 10) return NextResponse.json({ error: 'Falta la consigna' }, { status: 400 })
 
   const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'rubrica_ensayo' })
@@ -31,8 +33,8 @@ export async function POST(req: Request) {
     if (criterios.length < MINIMO_CRITERIOS) return NextResponse.json({ error: 'No alcanzaron los criterios' }, { status: 502 })
     return NextResponse.json({ rubrica: criterios })
   } catch (error) {
-    await guard.fail()
+    await guard.fail(usage)
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/ensayos/rubrica', fallback: 'none' })
-    return NextResponse.json({ error: 'No se pudieron proponer criterios' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos proponer criterios. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

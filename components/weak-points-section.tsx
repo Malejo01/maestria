@@ -265,6 +265,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center text-texto-suave hover:text-flojo transition-colors"
+                            aria-label={E.sacar}
                             title={E.sacar}
                           >
                             <X className="w-3.5 h-3.5" />

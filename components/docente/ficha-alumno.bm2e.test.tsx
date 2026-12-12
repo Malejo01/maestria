@@ -100,3 +100,25 @@ describe('LS122 · «Guardado» del contexto se anuncia en una región que ya es
     expect(campo.closest('form')!.querySelector('[role="status"]')).toBe(region)
   })
 })
+
+describe('LS412 · si no se pudo guardar el contexto, el campo lo dice', () => {
+  it('aria-invalid + aria-describedby al mensaje, que sigue en la región viva', async () => {
+    const original = fetch
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    try {
+      render(<FichaAlumno userId="alu-1" inicial={{ ...inicial, pedagogica: { disponible: false, materias: [] } } as unknown as FichaInicial} />)
+      const campo = screen.getByLabelText(FICHA_ALUMNO.contexto.etiqueta)
+      expect(campo.getAttribute('aria-invalid')).toBeNull()
+      fireEvent.change(campo, { target: { value: 'Análisis I' } })
+      fireEvent.click(screen.getByRole('button', { name: FICHA_ALUMNO.contexto.guardar }))
+      await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
+      const mensaje = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+      expect(mensaje?.textContent).toBe(FICHA_ALUMNO.contexto.fallo)
+      expect(mensaje?.getAttribute('role')).toBe('status')
+      fireEvent.change(campo, { target: { value: 'Análisis II' } })
+      expect(campo.getAttribute('aria-invalid')).toBeNull()
+    } finally {
+      vi.stubGlobal('fetch', original)
+    }
+  })
+})

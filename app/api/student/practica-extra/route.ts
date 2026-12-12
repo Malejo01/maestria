@@ -3,7 +3,7 @@ import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerEstadoDePracticaExtra, reservarPracticaExtra } from '@/lib/practica-extra-server'
-import { PRACTICA_EXTRA } from '@/lib/textos'
+import { PRACTICA_EXTRA, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,20 +21,20 @@ const idDe = (v: unknown) => {
 
 export async function GET(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarCorto }, { status: 401 })
   const asignacion = idDe(new URL(req.url).searchParams.get('asignacion'))
   if (!asignacion) return NextResponse.json({ error: 'Falta la tarea' }, { status: 400 })
   try {
     return NextResponse.json(await leerEstadoDePracticaExtra(viewer.id, asignacion))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/practica-extra', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })
   }
 }
 
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrarCorto }, { status: 401 })
   const asignacion = idDe(((await req.json().catch(() => null)) as { asignacion?: unknown } | null)?.asignacion)
   if (!asignacion) return NextResponse.json({ error: 'Falta la tarea' }, { status: 400 })
   try {
@@ -46,6 +46,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: PRACTICA_EXTRA.noDisponible, estado: reserva.estado }, { status: 403 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/practica-extra', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo armar la práctica' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos armar la práctica. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

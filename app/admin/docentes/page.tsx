@@ -28,7 +28,7 @@ export default async function DocentesAdminPage() {
   const docentes = await listarDocentes()
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -37,7 +37,7 @@ export default async function DocentesAdminPage() {
       {docentes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+        <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {docentes.map((d) => (
             <li key={d.id} className="border-b border-borde last:border-b-0">
               <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="block px-4 py-3 hover:bg-superficie-suave">
@@ -86,6 +86,6 @@ export default async function DocentesAdminPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

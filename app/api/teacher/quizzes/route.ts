@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
+import { ERRORES_API } from '@/lib/textos'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 
 /**
@@ -41,7 +42,7 @@ interface TeacherQuizRow {
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ quizzes: [] })
@@ -58,43 +59,52 @@ export async function GET(req: Request) {
     const createdAfter = searchParams.get('createdAfter')
 
     if (hasProgramFilter && !esIdDeLaBase(programId)) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
-    const rows = (hasProgramFilter
-      ? await sql`
-          SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
-                 to_jsonb(q) ->> 'tipo' AS tipo,
-                 to_jsonb(q) ->> 'borrador' AS borrador
-          FROM teacher_quizzes q
-          WHERE user_id = ${userId} AND teacher_program_id = ${programId}
-          ORDER BY created_at DESC
-        `
-      : await sql`
-          SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
-                 to_jsonb(q) ->> 'tipo' AS tipo,
-                 to_jsonb(q) ->> 'borrador' AS borrador
-          FROM teacher_quizzes q
-          WHERE user_id = ${userId}
-          ORDER BY created_at DESC
-        `) as TeacherQuizRow[]
+    // LS379: el modo y la fecha se filtran en la base (antes se traía toda la lista, con las preguntas de cada tarea, y se
+    // filtraba acá). Mismo criterio que tenía el filtro de JavaScript: un modo vacío no filtra; una fecha inválida no
+    // filtra; una fila sin fecha cuenta como la época. La materia por texto sigue en JavaScript: el `lower()` de la base
+    // y `toLowerCase()` no coinciden en todas las letras, y un cambio ahí haría desaparecer tareas.
+    const modo = modeFilter && modeFilter.length > 0 ? modeFilter : null
+    const createdAfterTime = createdAfter ? new Date(createdAfter).getTime() : Number.NaN
+    // LS379b: se acota a [época, 9999-12-31] para que Postgres siempre pueda leerla (un año de 5 cifras o negativo
+    // daba 500). No cambia el resultado: toda fila cuenta desde la época, y después del 9999 no hay ninguna.
+    const desde = Number.isNaN(createdAfterTime)
+      ? null
+      : new Date(Math.min(Math.max(createdAfterTime, 0), Date.UTC(9999, 11, 31, 23, 59, 59))).toISOString()
+    const programa = hasProgramFilter ? programId : null
+    // LS383: `?resumen=1` es la misma lista sin `questions` (la base ni las lee): para quien solo muestra título y cantidad.
+    const resumen = searchParams.get('resumen') === '1'
 
-    const filteredRows = rows.filter((quiz) => {
-      const matchesMode = !modeFilter || modeFilter.length === 0 || quiz.mode === modeFilter
-      const matchesSubject = subjectFilter.length === 0 || (quiz.subject_name || '').toLowerCase().includes(subjectFilter)
-      // `?? 0` conserva el comportamiento previo: `new Date(null)` ya era la época.
-      const createdAtTime = new Date(quiz.created_at ?? 0).getTime()
-      const createdAfterTime = createdAfter ? new Date(createdAfter).getTime() : Number.NaN
-      const matchesDate = Number.isNaN(createdAfterTime) || createdAtTime >= createdAfterTime
+    const rows = (await sql`
+      SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count,
+             CASE WHEN ${resumen}::boolean THEN NULL ELSE questions END AS questions,
+             pedagogy_context, created_at, updated_at,
+             to_jsonb(q) ->> 'tipo' AS tipo,
+             to_jsonb(q) ->> 'borrador' AS borrador
+      FROM teacher_quizzes q
+      WHERE user_id = ${userId}
+        AND (${programa}::int IS NULL OR teacher_program_id = ${programa}::int)
+        AND (${modo}::text IS NULL OR mode = ${modo}::text)
+        AND (${desde}::timestamptz IS NULL OR COALESCE(created_at, 'epoch'::timestamptz) >= ${desde}::timestamptz)
+      ORDER BY created_at DESC
+    `) as TeacherQuizRow[]
 
-      return matchesMode && matchesSubject && matchesDate
-    })
+    const filteredRows = rows
+      .filter((quiz) => subjectFilter.length === 0 || (quiz.subject_name || '').toLowerCase().includes(subjectFilter))
+      .map((quiz) => {
+        if (!resumen) return quiz
+        const { questions: _sinPreguntas, ...sinPreguntas } = quiz
+        void _sinPreguntas
+        return sinPreguntas
+      })
 
     return NextResponse.json({ quizzes: filteredRows })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los cuestionarios' },
+      { error: 'No pudimos obtener las tareas. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -103,10 +113,10 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden guardar tareas' }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -138,7 +148,7 @@ export async function POST(req: Request) {
     const pedagogyContext = contextoLeido?.valor || null
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
     if (!title) {
@@ -169,7 +179,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'La materia no pertenece al docente autenticado' }, { status: 403 })
+      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
     }
 
     const rows = await sql`
@@ -221,7 +231,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el cuestionario' },
+      { error: 'No pudimos guardar la tarea. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

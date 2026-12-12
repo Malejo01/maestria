@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
   entorno: 'production' as string | null,
+  captura: vi.fn(),
   correr: vi.fn(async (_ahora: Date) => ({ bienvenida_2: { enviados: 1, omitidos: 0, errores: 0 } })),
 }))
 
 vi.mock('@/lib/email/enviar-server', () => ({ produccionRealAhora: vi.fn(async () => m.entorno === 'production') }))
 vi.mock('@/lib/mails-bienvenida-server', () => ({ correrMailsDelDocente: m.correr }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 
 import { GET } from '@/app/api/cron/mails-docente/route'
 
@@ -53,5 +54,22 @@ describe('GET /api/cron/mails-docente', () => {
   it('si algo falla responde 500 sin lanzar', async () => {
     m.correr.mockRejectedValueOnce(new Error('boom'))
     expect((await GET(pedido('Bearer secreto-del-cron'))).status).toBe(500)
+  })
+})
+
+describe('LS375 · el corte por tiempo se ve en Sentry', () => {
+  it('cortado por tiempo: 200 con el resumen y un aviso a Sentry', async () => {
+    m.captura.mockClear()
+    m.correr.mockResolvedValueOnce({ bienvenida_2: { enviados: 1, omitidos: 0, errores: 0 }, cortadoPorTiempo: true, revisados: 40 } as never)
+    const res = await GET(pedido('Bearer secreto-del-cron'))
+    expect(res.status).toBe(200)
+    expect(m.captura).toHaveBeenCalledTimes(1)
+    expect(m.captura.mock.calls[0][1]).toMatchObject({ operation: 'cortadoPorTiempo' })
+  })
+
+  it('sin corte no avisa', async () => {
+    m.captura.mockClear()
+    await GET(pedido('Bearer secreto-del-cron'))
+    expect(m.captura).not.toHaveBeenCalled()
   })
 })

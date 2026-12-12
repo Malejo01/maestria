@@ -60,7 +60,7 @@ export function TarjetaDeExamen({ evento, curso }: { evento: EventoDeExamen; cur
 
 function ListaDeExamenes({ eventos, curso }: { eventos: EventoDeExamen[]; curso: boolean }) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul role="list" className="flex flex-col gap-3">
       {eventos.map((e) => (
         <TarjetaDeExamen key={e.clave} evento={e} curso={curso} />
       ))}

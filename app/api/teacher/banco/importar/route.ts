@@ -8,7 +8,7 @@ import { validarPregunta } from '@/lib/banco-guardadas'
 import { guardarEnElBanco, materiaDe, tieneLa061 } from '@/lib/banco-guardadas-server'
 import { clasificar, MAXIMO_POR_PEDIDO } from '@/lib/importar-al-banco'
 import { captureRouteFailure } from '@/lib/observability'
-import { IMPORTAR_MOODLE as T } from '@/lib/textos'
+import { IMPORTAR_MOODLE as T, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +31,7 @@ const MAXIMO_BYTES_DEL_PEDIDO = 3 * 1024 * 1024
 
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const largo = Number(req.headers.get('content-length'))
   if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
   // LS286: el content-length puede faltar (chunked) o mentir: el tope también vale sobre lo que se leyó de verdad.
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     leido = null
   }
   const datos = cuerpo.safeParse(leido)
-  if (!datos.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
+  if (!datos.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   // Para guardar hace falta una materia: se corta antes de tocar la base (la pantalla ya la exige; el servidor también).
   if (datos.data.confirmar && !datos.data.materiaId) return NextResponse.json({ error: T.banco.sinMateria }, { status: 400 })
   try {
@@ -82,6 +82,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ items, guardadas, tope })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/importar', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo importar al banco.' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos importar al banco. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

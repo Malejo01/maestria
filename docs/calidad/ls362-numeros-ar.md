@@ -34,3 +34,9 @@ Tests: `lib/gasto-ia.test.ts` (dos decimales, miles, hasta 4 decimales, negativo
 | `lib/pagos-server.ts:285,322` | `${fila.monto} ARS` y `Mercado Pago cobró ${pago.monto}` van a Sentry y a la revisión del pago, no a la gente: punto decimal a propósito. |
 | `lib/grafico.ts:236` | `String(Math.round(n * 100) / 100).replace('.', ',')`: coma a mano, pero sin punto de miles. Es el texto de un gráfico en la pantalla; para valores < 1000 es igual. |
 | `lib/embudo-hitos.ts` `formatearPesos` | Vive en el módulo del embudo pero lo usa la pantalla de precios: conviene moverlo a `lib/numeros.ts` en otro ítem. |
+
+## Resuelto en LS366
+
+- `formatearPesos` (precios, sin centavos, antes en `lib/planes.ts`) pasó a `lib/numeros.ts`; la del embudo (hasta dos decimales y «—», antes también `formatearPesos` en `lib/embudo-hitos.ts`) quedó con otro nombre, `formatearPesosConCentavos`, en el mismo módulo. Se actualizaron todos los importadores; no queda reexport.
+- `pesos` de `app/admin/salud/page.tsx` era el mismo formato que `formatearPesos`: ahora usa `formatearPesos`. La guardia `tests/numeros-ar.test.ts` suma que `currency: 'ARS'` solo vive en `lib/numeros.ts`.
+- `formatear` de `lib/grafico.ts` usa `formatearNumero(n, { maximoDecimales: 2, sinMiles: true })` (opciones nuevas). Da exactamente lo mismo que antes, sin punto de miles: el texto sale también a Moodle/GIFT, donde «12.345» se leería como decimal.

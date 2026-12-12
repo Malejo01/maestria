@@ -1,5 +1,6 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -10,7 +11,6 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
-import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
@@ -340,7 +340,7 @@ export default function MateriaAutodidactaPage() {
           <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
+              <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
               {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto" data-sin-bien-aun="">{T.sinBienAun}</p>}
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
@@ -414,7 +414,7 @@ export default function MateriaAutodidactaPage() {
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
               </h2>
-              <ol id="plan-filas" className="space-y-1">
+              <ol role="list" id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}

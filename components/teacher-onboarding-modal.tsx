@@ -40,7 +40,7 @@ export function TeacherOnboardingModal({ open, onOpenChange, onSelectPath }: Tea
         <DialogTitle className="text-texto">{CAMINOS_TEMARIO.titulo}</DialogTitle>
         <DialogDescription className="text-texto-suave">{CAMINOS_TEMARIO.detalle}</DialogDescription>
 
-        <ul className="flex flex-col gap-3">
+        <ul role="list" className="flex flex-col gap-3">
           {CAMINOS.map(({ id, icono: Icono }) => {
             const textos = CAMINOS_TEMARIO[id]
             return (

@@ -9,9 +9,9 @@ import { FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const CAMPO =
-  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const AREA =
-  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -56,6 +56,8 @@ export function FichaPedagogica({
     evento.preventDefault()
     if (!nombre.trim()) {
       setEstado('sin_nombre')
+      // LS358: el foco va al campo con el error.
+      document.getElementById(`${id}-nombre`)?.focus()
       return
     }
     setEstado('guardando')
@@ -124,7 +126,7 @@ export function FichaPedagogica({
             autoComplete="off"
             required
             aria-invalid={estado === 'sin_nombre'}
-            aria-describedby={`${id}-nombre-ayuda`}
+            aria-describedby={estado === 'sin_nombre' ? `${id}-nombre-ayuda ${id}-estado` : `${id}-nombre-ayuda`}
             className={CAMPO}
           />
           <p id={`${id}-nombre-ayuda`} className="nota mt-2 text-texto-suave">
@@ -258,6 +260,7 @@ export function FichaPedagogica({
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
         <p
+          id={`${id}-estado`}
           role="status"
           data-estado-del-guardado
           className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
@@ -313,7 +316,7 @@ function TemasQueLeCuestan({
       {unidades.map((unidad) => (
         <fieldset key={unidad.id} className="min-w-0">
           <legend className="cuerpo-s mb-2 font-bold text-texto">{unidad.name}</legend>
-          <ul className="flex flex-col">
+          <ul role="list" className="flex flex-col">
             {unidad.topics.map((tema) => (
               <li key={tema.id}>
                 <label

@@ -67,7 +67,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ADMIN.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ADMIN.detalle}</p>
@@ -85,7 +85,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         {SECCIONES_ADMIN.filter((s) => s.id !== 'inicio').map((s) => (
           <li key={s.id}>
             <Link
@@ -108,6 +108,6 @@ export default async function AdminPage() {
 
       {/* V1: los links de difusión, uno por canal. */}
       <LinksPorCanal base={urlDelSitio()} />
-    </main>
+    </div>
   )
 }

@@ -40,7 +40,7 @@ export default async function OpinionesAdminPage() {
   const comentarios = lista.filter((f) => !f.cerrada && f.comentario)
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10" data-opiniones>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -93,6 +93,7 @@ export default async function OpinionesAdminPage() {
             <h2 id="op-materias" className="titulo-m text-texto">{T.porMateria}</h2>
             <Desplazable etiqueta={T.porMateria} className="rounded-lg border border-borde bg-superficie-tarjeta">
               <table className="w-full min-w-[32rem] text-left cuerpo-s">
+                <caption className="sr-only">{T.porMateria}</caption>
                 <thead className="border-b border-borde nota text-texto-suave">
                   <tr>
                     <th scope="col" className="p-3">{T.columnas.materia}</th>
@@ -123,7 +124,7 @@ export default async function OpinionesAdminPage() {
             {comentarios.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinComentarios}</p>
             ) : (
-              <ul className="space-y-3">
+              <ul role="list" className="space-y-3">
                 {comentarios.map((f, i) => (
                   <li key={`${f.fecha}-${i}`} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                     <p className="nota text-texto-suave">
@@ -137,6 +138,6 @@ export default async function OpinionesAdminPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 import { generateObject } from 'ai'
 import { z } from 'zod'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { divisionFiel } from '@/lib/temas-granulares'
 import { MINIMO_PARA_DIVIDIR_MS } from '@/lib/lectura-programa'
 import { captureRouteFailure } from '@/lib/observability'
@@ -44,6 +44,9 @@ ${parrafo}`,
       const temas = object.temas.map((t) => t.trim()).filter(Boolean)
       if (divisionFiel(parrafo, temas)) divisiones.set(parrafo.replace(/\s+/g, ' ').trim(), temas)
     } catch (error) {
+      // LS414: una llamada que falló con uso en el error (corte por `length`) también gastó.
+      const usoDelFallo = usoDelError(error)
+      if (usoDelFallo) usos.push(usoDelFallo)
       // Sin división: el tema queda como vino (el docente lo puede separar a mano, D2). LS318: la falla de la IA se avisa.
       // Una sola vez por llamada: si la IA está caída fallan los cinco párrafos y alcanza con un aviso.
       if (!avisado) {

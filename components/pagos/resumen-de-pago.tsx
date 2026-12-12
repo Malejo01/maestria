@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { formatearPesos } from '@/lib/numeros'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
-import { formatearPesos } from '@/lib/planes'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
-import { PAGAR as T } from '@/lib/textos'
+import { CARGANDO, PAGAR as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
@@ -30,6 +31,8 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   // BO2: el pase de alumno pide la declaración al pagar (no al entrar a «Me preparo solo»).
   const [declaro, setDeclaro] = useState(false)
   const pideDeclaracion = pedido.plan === 'pase_alumno'
+  // LS377 · Volver atrás desde Mercado Pago devuelve la página con «Yendo…» puesto: se destraba.
+  useAlVolverDelCache(() => setPagando(false))
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
@@ -53,6 +56,13 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       vigente = false
     }
   }, [clave, aplicado, pedidoRef])
+
+  // LS412 · Un código que no sirve ya marca el campo (aria-invalid + el motivo como descripción); además, el foco vuelve a él.
+  const campoDelCodigo = useRef<HTMLInputElement>(null)
+  const motivoDelCodigo = resumen?.codigo && !resumen.codigo.ok ? resumen.codigo.motivo : null
+  useEffect(() => {
+    if (motivoDelCodigo) campoDelCodigo.current?.focus()
+  }, [motivoDelCodigo])
 
   function aplicar(evento: FormEvent) {
     evento.preventDefault()
@@ -88,7 +98,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
   return (
     <div className="space-y-4" data-resumen-de-pago="">
-      {!resumen && !error && <Cargando />}
+      {!resumen && !error && <CargandoConNombre etiqueta={CARGANDO.resumenDePago} visible className="justify-start" />}
 
       {cobro && (
         <dl className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -122,7 +132,21 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           {T.tenesUnCodigo}
         </label>
         <div className="flex gap-2">
-          <input id="codigo" className={CAMPO} value={codigo} maxLength={40} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-…" />
+          <input
+            ref={campoDelCodigo}
+            id="codigo"
+            className={CAMPO}
+            value={codigo}
+            maxLength={40}
+            onChange={(e) => setCodigo(e.target.value)}
+            placeholder="FUNDADORA-…"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={resumen?.codigo?.ok === false}
+            aria-describedby={resumen?.codigo ? 'codigo-resultado' : undefined}
+          />
           <Boton type="submit" variante="secundario">
             {T.aplicar}
           </Boton>
@@ -130,7 +154,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. */}
         <div role="status" className="empty:sr-only">
           {resumen?.codigo && (
-            <p className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
+            <p id="codigo-resultado" className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
               {resumen.codigo.ok ? T.codigoAplicado(resumen.codigo.texto, resumen.codigo.porcentaje) : resumen.codigo.motivo}
             </p>
           )}

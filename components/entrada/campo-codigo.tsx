@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { JOIN_CODE_LENGTH, isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { ENTRADA } from '@/lib/textos'
@@ -21,6 +21,7 @@ import { ENTRADA } from '@/lib/textos'
 export function CampoCodigo() {
   const router = useRouter()
   const id = useId()
+  const campo = useRef<HTMLInputElement>(null)
   const [codigo, setCodigo] = useState('')
   const [incompleto, setIncompleto] = useState(false)
 
@@ -28,6 +29,8 @@ export function CampoCodigo() {
     evento.preventDefault()
     if (!isValidJoinCode(codigo)) {
       setIncompleto(true)
+      // LS358: el foco vuelve al campo con el error (el envío con el botón lo dejaba en el botón).
+      campo.current?.focus()
       return
     }
     router.push(`/aula/${normalizeJoinCode(codigo)}`)
@@ -40,6 +43,7 @@ export function CampoCodigo() {
       </label>
       <div className="flex gap-2">
         <input
+          ref={campo}
           id={id}
           type="text"
           value={codigo}
@@ -51,9 +55,10 @@ export function CampoCodigo() {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
+          enterKeyHint="go"
           aria-invalid={incompleto}
           aria-describedby={incompleto ? `${id}-error` : undefined}
-          className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
         />
         <button
           type="submit"

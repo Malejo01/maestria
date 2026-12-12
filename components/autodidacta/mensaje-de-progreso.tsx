@@ -22,7 +22,7 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
   return (
     <section aria-labelledby="mensaje-progreso" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-mensaje-de-progreso={mensaje.situacion}>
       <h2 id="mensaje-progreso" className="etiqueta text-accion">{T.titulo}</h2>
-      <ul className="cuerpo-s space-y-1 text-texto">
+      <ul role="list" className="cuerpo-s space-y-1 text-texto">
         {mensaje.situacion === 'primera' && <li>{T.primera}</li>}
         {mensaje.situacion === 'igual' && <li>{T.igual}</li>}
         {mensaje.subieron.slice(0, TOPE_DE_LINEAS).map((s) => (

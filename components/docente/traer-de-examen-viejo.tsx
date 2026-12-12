@@ -30,6 +30,8 @@ export function TraerDeExamenViejo() {
   const [temas, setTemas] = useState<string[]>([])
   const [resultados, setResultados] = useState<ResultadoDeAceptar[]>([])
   const [error, setError] = useState<string | null>(null)
+  // LS434 · Tras un «Guardar» que se frenó por un campo mal, ese campo se marca (el aviso de arriba dice cuál pregunta).
+  const [marcar, setMarcar] = useState(false)
   const [falloMaterias, setFalloMaterias] = useState(false)
 
   useEffect(() => {
@@ -69,10 +71,11 @@ export function TraerDeExamenViejo() {
   async function guardar() {
     const elegidas = items.filter((x) => x.incluir)
     const preguntas: Record<string, unknown>[] = []
+    setMarcar(false)
     for (const x of elegidas) {
-      if (x.borrador.tipo === 'short_answer' && !x.borrador.respuesta.trim()) return setError(`${T.pregunta(x.candidata.numero)}: ${T.respuestaVacia}`)
+      if (x.borrador.tipo === 'short_answer' && !x.borrador.respuesta.trim()) return (setMarcar(true), setError(`${T.pregunta(x.candidata.numero)}: ${T.respuestaVacia}`))
       const p = preguntaDeBorrador(x.borrador, x.candidata.pregunta)
-      if (!p) return setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`)
+      if (!p) return (setMarcar(true), setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`))
       preguntas.push(p)
     }
     setError(null)
@@ -116,7 +119,7 @@ export function TraerDeExamenViejo() {
     return conVivo(
       <div className="space-y-3" data-listo>
         <h2 className="cuerpo font-bold text-texto">{T.resultado.titulo}</h2>
-        <ul className="cuerpo-s space-y-1 text-texto">
+        <ul role="list" className="cuerpo-s space-y-1 text-texto">
           <li>{T.resultado.guardadas(nuevas)}</li>
           {yaEstaban > 0 && <li>{T.resultado.yaEstaban(yaEstaban)}</li>}
           {mal > 0 && <li data-para-revisar>{T.resultado.paraRevisar(mal)}</li>}
@@ -144,12 +147,12 @@ export function TraerDeExamenViejo() {
           {items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)}
         </p>
         {items.map((x, i) => (
-          <Tarjeta key={x.candidata.numero} item={x} temas={temas} onCambiar={(c) => cambiar(i, c)} onIncluir={(v) => setItems((xs) => xs.map((y, j) => (j === i ? { ...y, incluir: v } : y)))} />
+          <Tarjeta key={x.candidata.numero} item={x} temas={temas} marcar={marcar} onCambiar={(c) => cambiar(i, c)} onIncluir={(v) => setItems((xs) => xs.map((y, j) => (j === i ? { ...y, incluir: v } : y)))} />
         ))}
         {salteadas.length > 0 && (
           <section className="space-y-2">
             <h2 className="cuerpo-s font-bold text-texto">{T.noSePuede}</h2>
-            <ul className="space-y-1 rounded-md border border-borde p-3">
+            <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
               {salteadas.map((s) => (
                 <li key={s.numero} className="cuerpo-s text-texto-suave" data-salteada>
                   <span className="font-semibold text-texto">{T.pregunta(s.numero)}:</span> {s.motivo}
@@ -223,7 +226,7 @@ export function TraerDeExamenViejo() {
   )
 }
 
-function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: string[]; onCambiar: (c: Partial<Borrador>) => void; onIncluir: (v: boolean) => void }) {
+function Tarjeta({ item, temas, marcar, onCambiar, onIncluir }: { item: Item; temas: string[]; marcar: boolean; onCambiar: (c: Partial<Borrador>) => void; onIncluir: (v: boolean) => void }) {
   const { borrador: b, candidata: c } = item
   const n = c.numero
   const opciones = b.opciones.split('\n').filter((o) => o.trim())
@@ -237,7 +240,7 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
         <span className="cuerpo-s text-texto">{T.incluir}</span>
       </label>
       {c.revisar.length > 0 && (
-        <ul className="space-y-1" data-avisos>
+        <ul role="list" className="space-y-1" data-avisos>
           {c.revisar.map((r) => (
             <li key={r} className="nota font-semibold text-texto">
               {T.revisar[r]}
@@ -279,13 +282,13 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
       {b.tipo === 'numeric' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.numero}</span>
-          <input className={CAMPO} inputMode="decimal" value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
+          <input className={CAMPO} inputMode="decimal" aria-invalid={marcar && item.incluir && preguntaDeBorrador(b, c.pregunta) === null} value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
         </label>
       )}
       {b.tipo === 'short_answer' && (
         <label className="block space-y-1">
           <span className="nota text-texto-suave">{T.campos.respuesta}</span>
-          <textarea className={CAMPO} rows={2} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
+          <textarea className={CAMPO} rows={2} aria-invalid={marcar && item.incluir && !b.respuesta.trim()} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
         </label>
       )}
       <label className="block space-y-1">

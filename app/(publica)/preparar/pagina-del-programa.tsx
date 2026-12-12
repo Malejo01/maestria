@@ -64,7 +64,7 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
         // LS213: la frase y las líneas van en un mismo bloque (el mismo aire entre todas), no una suelta con el espacio de la página.
         <div className="space-y-2">
           <p className="cuerpo font-normal text-texto">{T.programa.paraEstaMateria}</p>
-          <ul className="cuerpo space-y-2 font-normal text-texto">
+          <ul role="list" className="cuerpo space-y-2 font-normal text-texto">
             {T.programaLineas.map((linea) => (
               <li key={linea}>{linea}</li>
             ))}

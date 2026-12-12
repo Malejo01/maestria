@@ -30,7 +30,7 @@ const fechaDia = fechaLargaDeDiaAR
 function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string[]; clase: string; maximo?: number }) {
   const { visibles, resto } = maximo ? partirTemas(temas, maximo) : { visibles: temas, resto: [] as string[] }
   const chips = (lista: string[]) => (
-    <ul className="flex flex-wrap gap-2">
+    <ul role="list" className="flex flex-wrap gap-2">
       {lista.map((t) => (
         <li key={t} className={`cuerpo-s break-words rounded-md border px-3 py-1 ${clase}`}>
           {t}
@@ -72,7 +72,7 @@ export default async function InformePage({ params }: { params: Promise<{ token:
   }
 
   return (
-    <article className="w-full max-w-xl space-y-6 rounded-lg border border-borde bg-superficie-tarjeta p-6 print:max-w-none print:border-0 print:bg-white print:p-0" data-informe-familia>
+    <article className="w-full max-w-xl space-y-6 rounded-lg border border-borde bg-superficie-tarjeta p-6 print:max-w-none print:border-0 print:bg-superficie-tarjeta print:p-0" data-informe-familia>
       <header className="space-y-2">
         <Logo />
         <h1 className="titulo-l text-texto">{T.titulo(informe.nombre)}</h1>
@@ -89,7 +89,7 @@ export default async function InformePage({ params }: { params: Promise<{ token:
             </p>
           )}
           {informe.proximosPasos && (
-            <div className="space-y-2 rounded-md bg-superficie-suave p-4 print:border print:border-borde print:bg-white">
+            <div className="space-y-2 rounded-md bg-superficie-suave p-4 print:border print:border-borde print:bg-superficie-tarjeta">
               <h3 className="cuerpo font-bold text-texto">{T.proximosPasos}</h3>
               <p className="cuerpo-s whitespace-pre-line text-texto">{informe.proximosPasos}</p>
             </div>
@@ -106,7 +106,7 @@ export default async function InformePage({ params }: { params: Promise<{ token:
 
       {informe.enCamino.length > 0 && <Lista titulo={T.enCamino} temas={informe.enCamino} clase="border-borde-fuerte text-texto" />}
       <Lista titulo={T.dominados} temas={informe.dominados} clase="border-logrado text-logrado" />
-      <Lista titulo={T.aReforzar} temas={informe.aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-white" maximo={5} />
+      <Lista titulo={T.aReforzar} temas={informe.aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-superficie-tarjeta" maximo={5} />
 
       <ImprimirInforme />
 

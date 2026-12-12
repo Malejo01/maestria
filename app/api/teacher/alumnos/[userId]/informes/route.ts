@@ -7,6 +7,7 @@ import { examenesDelAlumno } from '@/lib/informe-examenes-server'
 import { crearLinkDeInforme, informesDisponibles, linksDelAlumno } from '@/lib/informe-familia-server'
 import { urlDelPedido } from '@/lib/sitio'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ function idDecodificado(valor: string): string | null {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const { userId } = await params
   try {
     if (!(await informesDisponibles())) return NextResponse.json({ disponible: false, links: [] })
@@ -51,14 +52,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
 
 export async function POST(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const { userId } = await params
   const cuerpo = (await req.json().catch(() => null)) as { proximosPasos?: unknown } | null
   try {
     // LS413: más largo que el tope se avisa; antes los próximos pasos se cortaban sin decirlo.
     const pasos = String(cuerpo?.proximosPasos ?? '').trim()
     if (pasos.length > LARGO_MAXIMO_PROXIMOS_PASOS) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_MAXIMO_PROXIMOS_PASOS) }, { status: 400 })
-    if (!(await informesDisponibles())) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
+    if (!(await informesDisponibles())) return NextResponse.json({ error: ERRORES_API.todaviaNoDisponible }, { status: 409 })
     // LS273: un id con codificación rota no es un alumno de nadie (antes: 500).
     const alumno = idDecodificado(userId)
     if (alumno === null) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
@@ -67,6 +68,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
     return NextResponse.json({ link: `${urlDelPedido(req)}/informe/${creado.token}`, venceEl: creado.venceEl })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo armar el link' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos armar el link. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

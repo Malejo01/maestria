@@ -37,7 +37,7 @@ export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
           {cambios.length === 0 ? (
             <p className="cuerpo-s text-texto">{P.sinCambios}</p>
           ) : (
-            <ul className="cuerpo-s space-y-0.5 text-texto">
+            <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
               {cambios.map((c) => (
                 <li key={c.tema} className="break-words">{textoDelCambio(c)}</li>
               ))}
@@ -84,7 +84,7 @@ export function ProgresoPorUnidad({
             </span>
             <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-texto motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="mt-2 space-y-3">
+          <ul role="list" className="mt-2 space-y-3">
             {u.temas.map((t) => (
               <li key={t.tema} className="space-y-1" data-tema={t.tema} data-nivel={t.nivel}>
                 <div className="flex items-start justify-between gap-2">
@@ -145,14 +145,14 @@ export function TemasAReforzar({
   if (temas.length === 0) return <p className="cuerpo-s text-texto">{P.ningunoFlojo}</p>
   return (
     <>
-      <ul className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
+      <ul role="list" className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
       {resto.length > 0 && (
         <details ref={otrosRef} className="group" data-otros-temas="">
           <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
             {P.verOtrosTemas(resto.length)}
             <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
+          <ul role="list" className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
         </details>
       )}
       {!puedePracticar && <p className="nota text-texto">{P.sinPracticaGratis}</p>}

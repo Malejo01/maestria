@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Subject } from '@/lib/types'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
@@ -235,6 +235,24 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     await waitFor(() => expect(screen.getByText('Del banco: 2')).toBeTruthy())
     expect(String(fetchMock.mock.calls[0][0])).toBe('/api/teacher/banco?materia=5&claves=1%3A0%2Cg%3A5')
     expect(screen.getByText('Cargamos 2 preguntas de tu banco. Una tarea lleva al menos 5: MaestrIA arma las que faltan.')).toBeTruthy()
+  })
+  it('LS395 · si cambian las preguntas pedidas, la respuesta lenta de las anteriores no pisa a la nueva', async () => {
+    tienda.query = 'armar=1&banco=1&preguntas=1:0'
+    let soltarLaVieja: (r: unknown) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((resolver) => (soltarLaVieja = resolver)))
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('g:5', 'Otra')] }) })
+    const { rerender } = render(<SubjectContent subject={subject} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    tienda.query = 'armar=1&banco=1&preguntas=g:5'
+    rerender(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 1')
+    // Llega tarde la de la primera: no se suma ni cambia el aviso.
+    await act(async () => {
+      soltarLaVieja({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
+      await new Promise((r) => setTimeout(r, 10))
+    })
+    expect(screen.getByText('Del banco: 1')).toBeTruthy()
+    expect(screen.queryByText('Del banco: 2')).toBeNull()
   })
   it('al generar, las elegidas van tal cual en la tarea', async () => {
     tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'

@@ -1000,3 +1000,15 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
   })
 })
+
+describe('/history · LS425 · «Errores que se repiten» sin ninguno', () => {
+  it('dice que no hay y ofrece «Empezar a practicar» a un toque', async () => {
+    simularRed({ attempts: [], mastery: [], totals: [], reinforce: [], dominados: [], aReforzar: [] })
+    await dibujar()
+    await userEvent.click(await screen.findByRole('tab', { name: MI_PROGRESO.pestanas.reforzar(0) }))
+    expect(screen.getByText(MI_PROGRESO.sinPendientes.titulo)).toBeTruthy()
+    expect(screen.getByText(MI_PROGRESO.sinPendientes.detalle)).toBeTruthy()
+    const empezar = screen.getAllByRole('link', { name: MI_PROGRESO.empezar }).at(-1) as HTMLAnchorElement
+    expect(empezar.getAttribute('href')).toBe('/')
+  })
+})
