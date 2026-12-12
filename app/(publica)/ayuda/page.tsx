@@ -32,7 +32,7 @@ export default async function AyudaPage() {
           <ComoHago />
         </section>
       )}
-      <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-guias>
+      <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-guias>
         {guias.map((g) => (
           <li key={g.slug} className="border-b border-borde last:border-b-0">
             <Link href={`/ayuda/${g.slug}`} className="flex min-h-11 items-center gap-3 px-4 py-3 hover:bg-superficie-suave">

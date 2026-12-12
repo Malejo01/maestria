@@ -104,7 +104,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
       <AvisoDeArmado preguntas={armando !== null ? cuantas : undefined} />
-      <ul id="lista-de-temas" className="flex flex-col gap-3">
+      <ul role="list" id="lista-de-temas" className="flex flex-col gap-3">
         {visibles.map((t) => {
           const clave = `${t.materia}|${t.tema}`
           return (

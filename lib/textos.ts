@@ -1320,6 +1320,8 @@ export const MIS_TAREAS = {
   diagnostico: 'Diagnóstico',
   tipos: { etiqueta: 'Qué mostrar', todas: 'Todas', tarea: 'Tareas', diagnostico: 'Diagnósticos' },
   sinDelTipo: 'No hay ninguna de este tipo con este filtro.',
+  /** LS425 · La acción del vacío del filtro: sacarlo. */
+  verTodas: 'Ver todas',
 } as const
 
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
@@ -2119,7 +2121,7 @@ export const PAGINA_DEL_GRUPO = {
     /** LS385 · Exportar a Moodle desde este diálogo: la tarea completa se pide recién al tocar «Exportar». */
     exportacionLista: 'Exportación lista',
     seDescargo: (archivo: string) => `Se descargó ${archivo}`,
-    noSePudoExportar: 'No se pudo exportar',
+    noSePudoExportar: 'No pudimos exportar',
     noSeLeyoLaTarea: 'No pudimos leer la tarea para exportarla. Probá de nuevo.',
   },
 } as const
@@ -2825,6 +2827,8 @@ export const ADMIN = {
 /** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
 export const REGIONES = {
   intentosDelAlumno: 'Cuestionarios que resolvió',
+  /** LS422 · El título (para lector) de la tabla de aciertos por tipo de pregunta del informe del diagnóstico del curso. */
+  aciertosPorTipo: 'Aciertos por tipo de pregunta',
   cursosDeLaInstitucion: 'Cursos de la institución',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
@@ -3008,6 +3012,8 @@ export const AUTODIDACTA = {
   guardandoFecha: 'Guardando…',
   cancelar: 'Cancelar',
   fechaInvalida: 'Elegí una fecha de hoy en adelante.',
+  /** LS412 · «Crear» con el nombre de la materia vacío. */
+  faltaNombre: 'Ponele un nombre a la materia.',
   fechaCambiada: 'Listo, cambiamos la fecha del examen.',
   cambiarNombre: 'Cambiar el nombre',
   nombreDeLaMateria: 'Nombre de la materia',
@@ -4258,6 +4264,7 @@ export const ENSAYO = {
     sugerir: 'Sugerir nota',
     sugiriendo: 'Corrigiendo…',
     noSePudoSugerir: 'No se pudo sugerir la corrección. Corregila vos o probá de nuevo.',
+    notaInvalida: 'La nota va de 0 a 10.',
     niveles: { logrado: 'Logrado', parcial: 'Parcial', no_logrado: 'No logrado' },
     devolucionDelCriterio: 'Devolución',
     nota: 'Nota (0 a 10)',
@@ -4876,14 +4883,15 @@ export const CORRECCION_FIJADA = {
  */
 export const ERRORES_API = {
   soloDocentes: 'Esto es solo para docentes. Entrá con tu cuenta de docente.',
+  /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
+  soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
   necesitasEntrar: 'Necesitás entrar con tu cuenta',
   pedidoIlegible: 'No pudimos entender el pedido. Recargá la pantalla y probá de nuevo.',
   sinPermiso: 'No tenés permiso para hacer esto.',
   noPudimosGuardarElCambio: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
   alumnoFueraDeTusGrupos: 'Ese alumno no está en tus grupos',
   materiaNoEncontrada: 'Materia no encontrada',
-  aulaNoEncontrada: 'Aula no encontrada',
-  cuestionarioNoEncontrado: 'Cuestionario no encontrado',
+  tareaNoEncontrada: 'Tarea no encontrada',
   asignacionNoEncontrada: 'Asignación no encontrada',
   noReconocemosLaMateria: 'No reconocemos esa materia. Elegí otra y probá de nuevo.',
   noReconocemosElGrupoDeLaLista: 'No reconocemos ese grupo. Volvé a la lista y elegilo de nuevo.',
@@ -4897,13 +4905,13 @@ export const ERRORES_API = {
   diagnosticoNoEsTuyo: 'Ese diagnóstico no es tuyo',
   materiaNoValida: 'Esa materia no es válida.',
   soloDocentesSeguimiento: 'Solo docentes pueden ver el seguimiento',
-  cuestionarioNoValido: 'Ese cuestionario no es válido.',
+  tareaNoValida: 'Esa tarea no es válida.',
   todaviaNoDisponible: 'Todavía no está disponible.',
   noPudimosLeerLosAvisos: 'No pudimos leer los avisos. Probá de nuevo en un momento.',
   noReconocemosLaPregunta: 'No reconocemos esa pregunta. Recargá la pantalla y probá de nuevo.',
-  preguntaDeOtroCuestionario: 'Esa pregunta no es de este cuestionario.',
+  preguntaDeOtraTarea: 'Esa pregunta no es de esta tarea.',
   noReconocemosLaTarea: 'No reconocemos esa tarea. Elegí otra y probá de nuevo.',
-  entraAlAulaParaResolver: 'Entrá al aula con tu código para resolver el cuestionario.',
+  entraAlGrupoParaResolver: 'Entrá al grupo con tu código para resolver la tarea.',
   noReconocemosLaInvitacion: 'No reconocemos esa invitación. Pedí un link nuevo.',
   invitacionNoExiste: 'Esa invitación no existe',
   noPudimosQuitarlo: 'No pudimos quitarlo. Probá de nuevo en un momento.',
@@ -4913,7 +4921,6 @@ export const ERRORES_API = {
   diagnosticoNoDisponible: 'El diagnóstico todavía no está disponible.',
   fichaNoDisponible: 'La ficha todavía no está disponible.',
   repartoNoEsTuyo: 'Ese reparto no es tuyo',
-  programaNoEncontrado: 'Programa no encontrado',
   noReconocemosLaTareaDeLaLista: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.',
   usuarioNoEncontrado: 'No encontramos tu usuario.',
 } as const
@@ -5982,8 +5989,6 @@ export const TITULOS = {
   autodidacta: 'Me preparo solo para un examen',
   unirseAUnGrupo: 'Unirte a un grupo',
   probar: 'Probar sin cuenta',
-  /** LS403 · El cuestionario de muestra de un nivel: su título cambia al elegir el nivel, así el lector de pantalla anuncia el cambio. */
-  probarNivel: (nivel: string) => `Probar sin cuenta · ${nivel}`,
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',

@@ -25,7 +25,6 @@ export function cumpleErroresDeCampo(fuente: string): boolean {
 const EXCEPCIONES: Record<string, string> = {
   'components/admin/acreditar-plan.tsx': 'Herramienta interna del admin: el resultado del envío (ok o error del servidor) es de todo el formulario, no de un campo.',
   'components/admin/codigos.tsx': 'Herramienta interna del admin: el error del servidor es de todo el formulario, no de un campo.',
-  'components/admin/gasto-anuncios.tsx': 'Herramienta interna del admin: el aviso es del pedido entero, no de un campo.',
   'components/docente/compartir-informe.tsx': 'El error de armar o revocar un informe es de la acción (servidor), no del cuadro de «próximos pasos», que es opcional.',
   'components/docente/ficha-alumno.tsx': 'El cuadro de «contexto» sólo falla si no se puede guardar (red o servidor): no hay validación del texto, que es opcional.',
   'components/admin/subir-programas.tsx': 'Los errores son una lista de archivos que no se pudieron subir (un aviso por archivo), no de un campo.',

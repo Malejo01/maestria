@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
+import { ERRORES_API } from '@/lib/textos'
 import { esInformeDeFamilia, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
@@ -83,7 +84,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
     const pathname = rutaNormalizada(nextUrl.pathname)
     if (pathname === '/api/teacher' || pathname.startsWith('/api/teacher/')) {
       return NextResponse.json(
-        { error: 'Acceso denegado: Los alumnos no tienen permitido el acceso a endpoints de docente.' },
+        { error: ERRORES_API.soloDocentesConSesionDeAlumno },
         { status: 403 }
       )
     }

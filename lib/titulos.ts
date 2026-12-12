@@ -27,6 +27,11 @@ export function tituloDelGrupo(nombre: string | null | undefined, pestana: Pesta
   return `${tituloConNombre(nombre, TITULOS.grupo)} · ${TITULOS_PESTANAS_DEL_GRUPO[pestana]}`
 }
 
+/** LS403 · El cuestionario de muestra de un nivel: su título cambia al elegir el nivel, así el lector de pantalla anuncia el cambio. */
+export function tituloDeMuestra(nivel: string): string {
+  return `${TITULOS.probar} · ${nivel}`
+}
+
 /** LS364 · «Embudo · Administración»: cada página de /admin lleva el nombre de su sección (la marca la agrega el template). */
 export function tituloDeAdmin(pagina: string): string {
   return `${pagina} · ${TITULOS.admin}`

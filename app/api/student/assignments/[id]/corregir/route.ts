@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: ERRORES_API.entraAlAulaParaResolver }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
   }
 
   const { id } = await params
@@ -56,11 +56,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Un diagnóstico no devuelve nada mientras se rinde.
     if (tarea.tipo === 'diagnostico') {
-      return NextResponse.json({ error: 'Este cuestionario no da devolución mientras lo rendís.' }, { status: 409 })
+      return NextResponse.json({ error: 'Esta tarea no da devolución mientras la rendís.' }, { status: 409 })
     }
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
-    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtroCuestionario }, { status: 404 })
+    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
     // Sin respuesta (null, hueco vacío, texto en blanco) no se corrige: sólo serviría para ver la clave.
     if (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion)) {
       return NextResponse.json({ error: 'Respondé la pregunta antes de verificarla.' }, { status: 400 })

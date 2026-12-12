@@ -44,7 +44,7 @@ export function LinksPorCanal({ base }: { base: string }) {
           onChange={(e) => setRef(e.target.value)}
         />
       </label>
-      <ul className="divide-y divide-borde">
+      <ul role="list" className="divide-y divide-borde">
         {CANALES.map((canal) => {
           const link = linkDeCanal(base, canal, codigo)
           return (

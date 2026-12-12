@@ -228,7 +228,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {GRUPO.sosAlguno}
               </h2>
               <p className="nota mb-3 mt-1 text-texto-suave">{GRUPO.sosAlgunoDetalle}</p>
-              <ul className="flex flex-col gap-2">
+              <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
                     <Boton ancho variante="secundario" disabled={isJoining} onClick={() => join(undefined, p.id)}>

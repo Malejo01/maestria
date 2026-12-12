@@ -66,13 +66,13 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     LIMIT 1
   `) as AssignmentContextRow[]
 
-  if (rows.length === 0) return { error: 'No encontramos ese cuestionario en tus aulas.', status: 404 as const }
+  if (rows.length === 0) return { error: 'No encontramos esa tarea en tus grupos.', status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
   const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
-    return { error: 'Este cuestionario es para otro alumno.', status: 403 as const }
+    return { error: 'Esta tarea es para otro alumno.', status: 403 as const }
   }
   const attemptRows = (await sql`
     SELECT COUNT(*)::int AS used FROM quiz_attempts

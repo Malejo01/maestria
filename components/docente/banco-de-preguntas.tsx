@@ -260,7 +260,7 @@ export function ListaDelBanco({
         />
       ))}
 
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {visibles.map((p) => {
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (

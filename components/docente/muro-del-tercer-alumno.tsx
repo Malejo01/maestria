@@ -52,7 +52,7 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
         <p className="cuerpo font-bold text-texto" data-oferta>
           {T.oferta(precioBloque === null ? null : formatearPesos(precioBloque), ALUMNOS_POR_BLOQUE)}
         </p>
-        <ul className="space-y-1">
+        <ul role="list" className="space-y-1">
           <li className="cuerpo-s flex items-start gap-2 text-texto">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {T.garantia}

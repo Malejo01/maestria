@@ -1,7 +1,7 @@
 import { generateObject } from 'ai'
 import { z } from 'zod'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 import { rolEspecialista, esAreaId } from '@/lib/areas'
 import { REGLA_VOSEO } from '@/lib/education-context'
 import { NIVELES } from '@/lib/ensayo'
@@ -74,7 +74,7 @@ export async function generarConsignas(p: PedidoDeConsignas): Promise<Consigna[]
   const paraCadaConsigna = temasParaLasConsignas(p.temas)
   if (paraCadaConsigna.length === 0) return null
   const rol = rolEspecialista(esAreaId(p.area) ? p.area : null, p.materia)
-  const { object, usage } = await generateObject({
+  const { object, usage } = await conUsoAunqueFalle(() => generateObject({
     model: modeloPara('rubrica_ensayo', { alRespaldo: p.alRespaldo }).modelo,
     schema: esquemaDeConsignas,
     temperature: 0.5,
@@ -94,7 +94,7 @@ Para cada una devolvé:
 - criterios: de 2 a 4 frases cortas con lo que tiene que tener una buena respuesta, observables y distintos entre sí.
 
 Quedate dentro del programa: no pidas nada fuera de ese tema y no uses preguntas de exámenes reales.`,
-  })
+  }), p.onUsage)
   p.onUsage?.(usage)
   // En los trabajos de un tipo, todas las consignas son de ese tipo, diga lo que diga la IA.
   return consignasValidas(object.consignas, p.temas, tipoDeTrabajo === 'variado' ? undefined : (tipoDeTrabajo as TipoDeConsigna))
@@ -115,7 +115,7 @@ export interface PedidoDeCorreccion {
 
 export async function corregirRespuestas(p: PedidoDeCorreccion): Promise<CorreccionDeConsigna[] | null> {
   const rol = rolEspecialista(esAreaId(p.area) ? p.area : null, p.materia)
-  const { object, usage } = await generateObject({
+  const { object, usage } = await conUsoAunqueFalle(() => generateObject({
     model: modeloPara('ensayo', { alRespaldo: p.alRespaldo }).modelo,
     schema: esquemaDeCorrecciones,
     temperature: 0.2,
@@ -142,7 +142,7 @@ ${sinTripleComilla(r)}
 """`
   })
   .join('\n\n')}`,
-  })
+  }), p.onUsage)
   p.onUsage?.(usage)
   const crudas = object.correcciones.map((c) => ({ ...c, nivel: aNivelTP(c.nivel) }))
   return correccionesValidas(crudas, p.consignas)

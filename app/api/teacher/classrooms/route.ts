@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden ver grupos' }, { status: 403 })
   }
 
   try {
@@ -72,7 +72,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener las aulas. Probá de nuevo en un momento.' },
+      { error: 'No pudimos obtener los grupos. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
@@ -83,7 +83,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden crear aulas' }, { status: 403 })
+    return NextResponse.json({ error: 'Solo docentes pueden crear grupos' }, { status: 403 })
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
     }
 
     if (!name) {
-      return NextResponse.json({ error: 'Poné un nombre al aula (por ejemplo "3° A turno mañana")' }, { status: 400 })
+      return NextResponse.json({ error: 'Poné un nombre al grupo (por ejemplo "3° A turno mañana")' }, { status: 400 })
     }
     if (name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO) {
       return NextResponse.json({ error: `El nombre del aula puede tener hasta ${LARGO_MAXIMO_NOMBRE_DE_GRUPO} caracteres.` }, { status: 400 })
@@ -148,7 +148,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos crear el aula. Probá de nuevo en un momento.' },
+      { error: 'No pudimos crear el grupo. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }
