@@ -217,9 +217,9 @@ describe('RevisarCuestionario', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
   })
 
-  it('después de guardar el título dice «Tu cuestionario está guardado»', () => {
+  it('después de guardar el título dice «Tu tarea está guardada»', () => {
     render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Tu cuestionario está guardado' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu tarea está guardada' })).toBeTruthy()
   })
 
   it('«Borrar» lleva el token de acción destructiva (flojo) y el cuerpo de la pregunta un ancho de lectura', () => {
@@ -239,9 +239,9 @@ describe('RevisarCuestionario — al guardar (AS8)', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Guardado. ¿Qué querés hacer ahora?')).toBeTruthy()
     // BD12: el título y la zona viva (sólo para lector de pantalla); ninguna tercera línea igual.
-    expect(screen.getAllByText('Tu cuestionario está guardado')).toHaveLength(2)
-    expect(screen.queryByText('Cuestionario guardado')).toBeNull()
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu cuestionario está guardado')
+    expect(screen.getAllByText('Tu tarea está guardada')).toHaveLength(2)
+    expect(screen.queryByText('Tarea guardada')).toBeNull()
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu tarea está guardada')
     expect(screen.getByRole('button', { name: /Probarlo yo/ }).getAttribute('aria-describedby')).toBe('detalle-probar')
     expect(document.getElementById('detalle-probar')?.textContent).toBe('Resolvelo como si fueras el alumno')
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))

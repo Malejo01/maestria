@@ -385,7 +385,7 @@ export function RevisarCuestionario({
         </Boton>
       )}
 
-      {/* BD12: el título ya dice «Tu cuestionario está guardado» y se anuncia por la zona viva de arriba: sin una tercera línea igual. */}
+      {/* BD12: el título ya dice «Tu tarea está guardada» y se anuncia por la zona viva de arriba: sin una tercera línea igual. */}
       {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&
