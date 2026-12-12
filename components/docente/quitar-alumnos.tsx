@@ -106,10 +106,10 @@ export function ConfirmarQuitar({
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Boton variante="secundario" onClick={cerrar} disabled={enviando}>
+          <Boton variante="secundario" autoFocus onClick={cerrar} disabled={enviando}>
             {Q.cancelar}
           </Boton>
-          <Boton onClick={confirmar} disabled={enviando || n === 0}>
+          <Boton variante="destructivo" onClick={confirmar} disabled={enviando || n === 0}>
             {enviando && <Cargando />}
             {enviando ? Q.quitando : lote ? L.confirmar(n) : Q.confirmar}
           </Boton>

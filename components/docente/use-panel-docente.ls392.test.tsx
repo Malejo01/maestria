@@ -54,13 +54,14 @@ describe('usePanelDocente · LS392 · borrar con error', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: ERRORES.borrarCuestionario.titulo, description: ERRORES.sinConexion }))
   })
 
-  it('borrado bien: no avisa nada', async () => {
+  it('borrado bien: avisa que se borró, sin error (LS444)', async () => {
     borrado = () => new Response('{}', { status: 200 })
     const { result } = renderHook(() => usePanelDocente())
     await act(async () => {
       await result.current.handleDeleteQuiz(77)
     })
-    expect(toast).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(toast.mock.calls[0][0]).not.toMatchObject({ variant: 'destructive' })
   })
 
   it('una materia que el servidor no borra: avisa, y la materia y el diálogo siguen', async () => {

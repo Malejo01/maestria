@@ -345,7 +345,7 @@ describe('Mis materias — el foco de los diálogos (AF3)', () => {
     render(<MisMateriasConEstado programas={programas} />)
     const tacho = screen.getByRole('button', { name: MIS_MATERIAS.eliminar('Física de Prueba') })
     await userEvent.click(tacho)
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(await screen.findByRole('button', { name: MIS_MATERIAS.borrarDialogo.cancelar }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(tacho))
   })

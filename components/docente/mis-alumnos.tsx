@@ -25,6 +25,7 @@ import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -121,6 +122,9 @@ export function MisAlumnos({
   // LS359: un doble clic en «Sí, quitarlo» no manda dos DELETE (el segundo daría 404 y un aviso falso).
   const [quitando, setQuitando] = useState(false)
 
+  // LS444 · Al terminar se avisa por voz con el nombre de a quién se quitó.
+  const [avisoDeQuitada, setAvisoDeQuitada] = useState<string | null>(null)
+
   async function quitar(invitacionId: number) {
     if (quitando) return
     setQuitando(true)
@@ -128,6 +132,7 @@ export function MisAlumnos({
     const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
     setQuitando(false)
     if (!respuesta?.ok) return setFallaAlQuitar(true)
+    setAvisoDeQuitada(CONFIRMAR.quitarInvitacion.listo(invitacionAQuitar?.nombre ?? ''))
     setInvitacionAQuitar(null)
     void releerTrasCambio()
   }
@@ -358,6 +363,7 @@ export function MisAlumnos({
 
       <ListaQuitados quitados={quitados} alCambiar={releerTrasCambio} materias={materias} />
 
+      <Anuncio texto={avisoDeQuitada} />
       <Dialog open={invitacionAQuitar !== null} onOpenChange={(abierto) => !abierto && setInvitacionAQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
           <DialogTitle className="text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
@@ -371,7 +377,7 @@ export function MisAlumnos({
             <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
               {CONFIRMAR.quitarInvitacion.no}
             </Boton>
-            <Boton disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+            <Boton variante="destructivo" disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
           </div>
         </DialogContent>
       </Dialog>

@@ -443,7 +443,8 @@ export function usePanelDocente() {
 
       // LS401: un 404 es que ya estaba borrada (otra pestaña, otro dispositivo): se saca de la lista y se cierra el diálogo, con un aviso suave.
       if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.materia })
-      else if (!response.ok) {
+      else if (response.ok) toast({ title: ERRORES.borrada.materia(activeTeacherProgram.subjectName) })
+      else {
         // LS392: antes no pasaba nada y el diálogo quedaba abierto, como si el botón no anduviera.
         toast({ variant: 'destructive', title: ERRORES.borrarMateria.titulo, description: ERRORES.borrarMateria.detalle })
         return
@@ -462,7 +463,8 @@ export function usePanelDocente() {
     try {
       const response = await fetch(`/api/teacher/quizzes/${quizId}`, { method: 'DELETE' })
       if (response.status === 404) toast({ title: ERRORES.yaNoEstaba.cuestionario })
-      else if (!response.ok) {
+      else if (response.ok) toast({ title: ERRORES.borrada.tarea(teacherQuizzes.find((q) => q.id === quizId)?.title ?? '') })
+      else {
         toast({ variant: 'destructive', title: ERRORES.borrarCuestionario.titulo, description: ERRORES.borrarCuestionario.detalle })
         return
       }
