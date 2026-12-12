@@ -3,6 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
@@ -324,6 +325,11 @@ function TeacherSubjectWizardConEstado({
   const [customTopicDraft, setCustomTopicDraft] = useState<Record<string, string>>({})
   const [showFileImport, setShowFileImport] = useState(arranque.secciones.importar)
   const [isSaving, setIsSaving] = useState(false)
+  // LS446 · Con el asistente abierto y algo escrito (nombre, temario o cómo das la materia) distinto de lo que traía al abrirse, cerrar la pestaña o salir avisa.
+  const firmaAlAbrir = useMemo(() => JSON.stringify([arranque.subjectName, arranque.adoptadas.units, arranque.pedagogy]), [arranque])
+  const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, units, pedagogy]), [subjectName, units, pedagogy])
+  // Sucio mientras guarda: si el guardado falla, los cambios siguen sin guardar.
+  useCambiosSinGuardar(open && firmaDeAhora !== firmaAlAbrir)
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
