@@ -30,6 +30,7 @@ import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDe
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
+import { TOPE_POR_LLAMADA, repartirEnLlamadas } from '@/lib/reparto-en-llamadas'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
@@ -894,21 +895,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
   }
 }
 
-/**
- * LS409 · Lo máximo que se le pide al modelo en UNA llamada. Con `maxOutputTokens: 8000`, un diagnóstico integral de 27
- * preguntas no entra (cortaba por `length` dos veces y devolvía 502); las tandas de la generación en vivo son de 3–4 y
- * las comunes de 10, que entran de sobra. Un pedido más grande se reparte en llamadas parejas (27 → 9 + 9 + 9).
- */
-export const TOPE_POR_LLAMADA = 12
-
-/** LS409 · Cuántas preguntas lleva cada llamada: parejas y ninguna pasa del tope. */
-export function repartirEnLlamadas(total: number, tope: number = TOPE_POR_LLAMADA): number[] {
-  if (total <= tope) return [total]
-  const n = Math.ceil(total / tope)
-  const base = Math.floor(total / n)
-  const resto = total % n
-  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0))
-}
+export { TOPE_POR_LLAMADA, repartirEnLlamadas }
 
 /** Reparte una cuota entera entre las llamadas, de a una por vez, sin pasar del tamaño de cada una. */
 function repartirCuotaEnLlamadas(cuota: number, partes: readonly number[]): number[] {
