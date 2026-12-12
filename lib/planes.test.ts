@@ -19,7 +19,6 @@ import {
   precioMensual,
   precioPase,
   puedeGenerar,
-  puedeQuitarAlumno,
   puedeSumarAlumno,
   sumarDias,
   type DatosDelPlan,
@@ -314,13 +313,7 @@ describe('plan gratis', () => {
 
   it('en vencido con 3 alumnos, quitar uno lo devuelve al gratis', () => {
     expect(estadoDelPlan(datos({ ...vencida, alumnosActuales: 3 }), {})).toBe('vencido')
-    expect(puedeQuitarAlumno(true)).toBe(true)
     expect(estadoDelPlan(datos({ ...vencida, alumnosActuales: 2 }), {})).toBe('gratis')
-  })
-
-  it('quitar alumnos: en cualquier estado, salvo que el grupo no sea suyo', () => {
-    expect(puedeQuitarAlumno(true)).toBe(true)
-    expect(puedeQuitarAlumno(false)).toBe(false)
   })
 
   it('en gratis el cuestionario 10 se genera y el 11 se frena (ronda T: 10, antes 20)', () => {

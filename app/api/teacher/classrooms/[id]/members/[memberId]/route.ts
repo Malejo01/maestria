@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,12 +42,17 @@ export async function DELETE(
       UPDATE classroom_members
       SET status = 'removed', updated_at = NOW()
       WHERE id = ${parsedMemberId} AND classroom_id = ${classroomId}
-      RETURNING id
+      RETURNING id, user_id
     `
 
     if (updated.length === 0) {
       return NextResponse.json({ error: 'El alumno no pertenece a esta aula' }, { status: 404 })
     }
+
+    // LS328b: si ya no le queda ningún grupo activo con esta docente, sus links del informe para la familia se revocan.
+    // Nunca lanza: si falla, avisa a Sentry y el quitar responde igual.
+    const quitado = (updated[0] as { user_id?: unknown }).user_id
+    if (typeof quitado === 'string' && quitado) await revocarInformesDelQuitado(teacher.id, quitado)
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -124,11 +124,6 @@ export interface CorreccionDeConsigna {
   sugerencia: string
 }
 
-export interface ResultadoDelTP {
-  correcciones: CorreccionDeConsigna[]
-  porTema: ResultadoDeTema[]
-}
-
 const normal = sinTildesYEspacios
 
 const recortar = (v: unknown, max = LARGO_MAXIMO_TEXTO) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)

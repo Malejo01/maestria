@@ -365,15 +365,6 @@ export function puedeSumarAlumno(
 }
 
 /**
- * Quitar alumnos se puede en cualquier estado, también en solo lectura: es
- * la forma de volver al plan gratis. Lo único que lo impide es no ser el
- * dueño del grupo.
- */
-export function puedeQuitarAlumno(esDuenoDelGrupo: boolean): boolean {
-  return esDuenoDelGrupo
-}
-
-/**
  * Días que le quedan, redondeando para arriba (vence mañana a cualquier hora:
  * 1). Cero si ya venció; null si no vence (exento, gratis, sin fecha).
  */

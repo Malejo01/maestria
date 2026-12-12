@@ -1,16 +1,11 @@
-import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
+import { etagDe } from '@/lib/etag-del-cuerpo'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
-
-/** La huella del cuerpo: si nada cambió, es la misma y el navegador recibe 304. */
-export function etagDe(cuerpo: string): string {
-  return `"${createHash('sha1').update(cuerpo).digest('base64url')}"`
-}
 
 /** ¿El `If-None-Match` del pedido incluye esta huella (o `*`)? */
 function coincide(cabecera: string | null, etag: string): boolean {

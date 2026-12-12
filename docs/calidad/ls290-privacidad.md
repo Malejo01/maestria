@@ -26,7 +26,7 @@ Revisión de lectura del código y del esquema, sin funciones nuevas. Repo públ
 
 - Quitar es **suave**: `classroom_members.status = 'removed'` (con `removed_at`). No se borra nada: intentos, respuestas, errores y dominio siguen en la base, y «Volver a sumar» o entrar de nuevo con el link lo devuelve con su historia.
 - Lo que ve el docente: el alumno desaparece de los listados (la mayoría de las consultas del docente filtran `status = 'active'`), pero sus respuestas viejas siguen asociadas al grupo y a las tareas. Es lo correcto para que quitar a alguien no reescriba el historial del docente.
-- **El link del informe para la familia** (`informes_compartidos`) de ese alumno sigue vigente hasta su vencimiento (30 días) o hasta que el docente lo revoque; quitar al alumno no lo revoca.
+- **El link del informe para la familia** (`informes_compartidos`) de ese alumno: desde LS328b, al quitarlo (de todos sus grupos con esa docente) sus links quedan **revocados** y «Volver a sumar» no los resucita. Antes no se revocaba: el link dejaba de mostrar datos (no hay ficha sin membresía activa) pero revivía al volver a sumar al alumno. Ver `ls328-informe-familia.md`.
 - El alumno no tiene «salir del grupo» propio en la API (solo lo quita el docente).
 
 ## 4. Sentry y logs
@@ -44,4 +44,4 @@ Revisión de lectura del código y del esquema, sin funciones nuevas. Repo públ
 
 1. Definir el procedimiento de supresión (hoy manual): quién lo corre, y qué hacer con `pagos` y con los textos libres de `feedback_reports`. Un script `scripts/` con `--env=staging` primero, si se quiere.
 2. Decidir si el claim debe mover también las 7 tablas que quedan con el invitado (ítem aparte, con cuidado por las claves compuestas).
-3. Decidir si quitar a un alumno revoca su link de informe.
+3. ~~Decidir si quitar a un alumno revoca su link de informe.~~ Resuelto en LS328b: lo revoca (queda «para revisar» por Mauro).

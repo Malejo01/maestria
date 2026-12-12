@@ -11,7 +11,6 @@
  */
 
 export type GrupoDePlan = 'gratis' | 'pago'
-export const GRUPOS_DE_PLAN: readonly GrupoDePlan[] = ['gratis', 'pago']
 
 /** Un tope. Cada campo es opcional: sin campo, ese eje no tiene tope. */
 export interface Tope {
