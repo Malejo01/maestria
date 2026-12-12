@@ -107,6 +107,22 @@ const TABLA: Record<string, Fila> = {
     cliente: 200,
     servidores: [{ campo: 'cada pedazo de un tema', valor: { archivo: 'lib/separar-guardado.ts', patron: /p\.length > (\d+)\)\) return null/ }, aplicadoEn: { archivo: 'lib/separar-guardado.ts', contiene: 'tieneControles(String(p ?? \'\'), true)' } }],
   },
+  'components/docente/grupo/crear-grupo.tsx|LARGO_MAXIMO_NOMBRE_DE_GRUPO': {
+    cliente: constante('lib/classrooms.ts', 'LARGO_MAXIMO_NOMBRE_DE_GRUPO'),
+    servidores: [{ campo: 'nombre del grupo', valor: constante('lib/classrooms.ts', 'LARGO_MAXIMO_NOMBRE_DE_GRUPO'), aplicadoEn: { archivo: 'app/api/teacher/classrooms/route.ts', contiene: 'name.length > LARGO_MAXIMO_NOMBRE_DE_GRUPO' } }],
+  },
+  'components/temario/paso-materia.tsx|TOPES_DOCENTE.nombreDeMateria': {
+    cliente: propiedad('lib/topes-docente.ts', 'TOPES_DOCENTE', 'nombreDeMateria'),
+    servidores: [{ campo: 'nombre de la materia', valor: propiedad('lib/topes-docente.ts', 'TOPES_DOCENTE', 'nombreDeMateria'), aplicadoEn: { archivo: 'lib/topes-docente.ts', contiene: 'TOPES_DOCENTE.nombreDeMateria' } }],
+  },
+  'components/docente/correcciones.tsx|LARGO_MAXIMO_DEVOLUCION': {
+    cuenta: 2,
+    cliente: constante('lib/ensayo.ts', 'LARGO_MAXIMO_DEVOLUCION'),
+    servidores: [
+      { campo: 'devolución de un criterio', valor: constante('lib/ensayo.ts', 'LARGO_MAXIMO_DEVOLUCION'), aplicadoEn: { archivo: 'lib/ensayo.ts', contiene: 'v.trim().length > LARGO_MAXIMO_DEVOLUCION' } },
+      { campo: 'devolución general', valor: constante('lib/ensayo.ts', 'LARGO_MAXIMO_DEVOLUCION'), aplicadoEn: { archivo: 'app/api/teacher/correcciones/[answerId]/confirmar/route.ts', contiene: 'excedeLaDevolucion(cuerpo)' } },
+    ],
+  },
   // ─── Alumno ────────────────────────────────────────────────────────────────
   'components/entrada/link-de-grupo.tsx|80': {
     cliente: 80,
@@ -176,6 +192,49 @@ describe('maxLengths', () => {
   it('lee el de llaves y el de comillas, y nada más', () => {
     expect(maxLengths('<input maxLength={80} /><input maxLength={LARGO.corto} /><textarea maxLength="12" />')).toEqual(['80', 'LARGO.corto', '12'])
     expect(maxLengths('<input minLength={2} />')).toEqual([])
+  })
+})
+
+/** El texto que el usuario escribe y la pantalla corta con `.slice` antes de guardarlo, sin avisar. */
+export function recortesAlEscribir(fuente: string): number {
+  return [...fuente.matchAll(/target\.value\)?\.slice\(/g)].length
+}
+
+/** LS413 · Los `max={…}` de cada `<ContadorDeCaracteres>`. */
+export function maximosDeContadores(fuente: string): string[] {
+  return [...fuente.matchAll(/<ContadorDeCaracteres\b[^>]*?\bmax=\{([^}]+)\}/g)].map((m) => m[1].trim())
+}
+
+describe('recortesAlEscribir / maximosDeContadores', () => {
+  it('cuentan lo que dicen', () => {
+    expect(recortesAlEscribir('onChange={(e) => f(e.target.value.slice(0, 5))} g(normalizar(ev.target.value).slice(0, 6))')).toBe(2)
+    expect(recortesAlEscribir('onChange={(e) => f(e.target.value)}')).toBe(0)
+    expect(maximosDeContadores('<ContadorDeCaracteres largo={a.length} max={LARGO.largo} />')).toEqual(['LARGO.largo'])
+  })
+})
+
+/** Dónde se corta lo que se escribe a propósito, sin contador (con su motivo). Esta lista sólo se achica. */
+const RECORTES_SIN_CONTADOR: Record<string, string> = {
+  'components/entrada/bienvenida.tsx': 'Código del grupo: se normaliza a 6 caracteres mientras se escribe; no es texto libre.',
+  'components/entrada/campo-codigo.tsx': 'Código del grupo: se normaliza a 6 caracteres mientras se escribe; no es texto libre.',
+}
+
+describe('LS413 · lo que la pantalla corta mientras se escribe se ve', () => {
+  const sinAviso: string[] = []
+  const contadoresSinCampo: string[] = []
+  for (const dir of ['components', 'app']) {
+    for (const abs of archivos(join(RAIZ, dir))) {
+      const rel = abs.slice(RAIZ.length + 1).replace(/\\/g, '/')
+      const fuente = leerFuente(abs)
+      if (recortesAlEscribir(fuente) > 0 && maximosDeContadores(fuente).length === 0 && !(rel in RECORTES_SIN_CONTADOR)) sinAviso.push(rel)
+      const tope = new Set(maxLengths(fuente))
+      for (const max of maximosDeContadores(fuente)) if (!tope.has(max)) contadoresSinCampo.push(`${rel}: max={${max}}`)
+    }
+  }
+  it('un `.slice` sobre lo que se escribe lleva un contador al lado', () => expect(sinAviso).toEqual([]))
+  it('el max de cada contador es el maxLength de un campo del mismo archivo', () => expect(contadoresSinCampo).toEqual([]))
+  it('las excepciones siguen existiendo', () => {
+    for (const rel of Object.keys(RECORTES_SIN_CONTADOR)) expect(recortesAlEscribir(leerFuente(join(RAIZ, rel))), rel).toBeGreaterThan(0)
   })
 })
 

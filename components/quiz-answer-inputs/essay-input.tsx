@@ -1,5 +1,6 @@
 'use client'
 
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import type { EssayQuestion } from '@/lib/types'
 import { LARGO_MAXIMO_RESPUESTA } from '@/lib/ensayo'
 import { ENSAYO } from '@/lib/textos'
@@ -44,6 +45,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
         className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion"
       />
       <p className="nota text-right text-texto-suave">{ENSAYO.palabras(palabras)}</p>
+      <ContadorDeCaracteres largo={value.length} max={LARGO_MAXIMO_RESPUESTA} />
     </div>
   )
 }

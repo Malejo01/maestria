@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
+import { LARGO_MAXIMO_NOMBRE_DE_GRUPO } from '@/lib/classrooms'
 import { pedirJson } from '@/lib/pedir-json'
 import { CREAR_GRUPO as T, MODALIDAD } from '@/lib/textos'
 import Link from 'next/link'
@@ -131,6 +133,7 @@ export function CrearGrupo({
             <input
               id={idNombre}
               value={nombre}
+              maxLength={LARGO_MAXIMO_NOMBRE_DE_GRUPO}
               onChange={(evento) => setNombre(evento.target.value)}
               onKeyDown={(evento) => {
                 if (evento.key === 'Enter') void crear()
@@ -138,6 +141,7 @@ export function CrearGrupo({
               placeholder={T.ejemplo}
               className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
             />
+            <ContadorDeCaracteres largo={nombre.length} max={LARGO_MAXIMO_NOMBRE_DE_GRUPO} />
           </div>
 
           {error && (

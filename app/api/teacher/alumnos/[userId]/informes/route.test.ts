@@ -36,3 +36,18 @@ describe('POST /api/teacher/alumnos/[userId]/informes · LS273', () => {
     expect(crear).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/teacher/alumnos/[userId]/informes · LS413', () => {
+  const con = (proximosPasos: string) =>
+    POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ proximosPasos }) }), { params: Promise.resolve({ userId: 'a' }) })
+  it('próximos pasos de más de 800 caracteres: 400 con el tope y no arma el link (antes se cortaba sin avisar)', async () => {
+    const res = await con('a'.repeat(801))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('800')
+    expect(crear).not.toHaveBeenCalled()
+  })
+  it('de 800 justos pasa', async () => {
+    crear.mockResolvedValue({ token: 't', venceEl: '2026-12-31' })
+    expect((await con('a'.repeat(800))).status).toBe(200)
+  })
+})

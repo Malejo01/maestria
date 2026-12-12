@@ -106,12 +106,24 @@ describe('LS266 · BO3 · la docente sale de la sesión y lo ajeno no existe', (
     }
     expect(m.leidas).toEqual([])
   })
-  it('la nota se limpia y tiene tope: una nota enorme o con controles no llega tal cual', async () => {
-    await post({ respuestaId: 5, valoracion: 'mal', nota: 'a'.repeat(5000) })
-    expect(String(m.revisadas[0][3]).length).toBeLessThanOrEqual(300)
+  it('la nota se limpia y tiene tope: una enorme da 400 (LS413: ya no se corta en silencio); con controles o sin ser texto, no llega tal cual', async () => {
+    expect((await post({ respuestaId: 5, valoracion: 'mal', nota: 'a'.repeat(5000) })).status).toBe(400)
+    expect(m.revisadas).toHaveLength(0)
     await post({ respuestaId: 5, valoracion: 'mal', nota: 'hola\u0000chau' })
-    expect(m.revisadas[1][3]).toBe('holachau')
+    expect(m.revisadas[0][3]).toBe('holachau')
     await post({ respuestaId: 5, valoracion: 'mal', nota: 42 })
-    expect(m.revisadas[2][3]).toBeNull()
+    expect(m.revisadas[1][3]).toBeNull()
+  })
+})
+
+describe('BO3 · POST /api/teacher/correcciones/cortas · LS413', () => {
+  it('una nota de más de 300 caracteres: 400 con el tope, no revisa (antes se cortaba sin avisar)', async () => {
+    const res = await post({ respuestaId: 5, valoracion: 'bien', nota: 'a'.repeat(301) })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('300')
+    expect(m.revisadas).toHaveLength(0)
+  })
+  it('de 300 justos pasa', async () => {
+    expect((await post({ respuestaId: 5, valoracion: 'bien', nota: 'a'.repeat(300) })).status).toBe(200)
   })
 })

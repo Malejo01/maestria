@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { esIdDeTexto } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { examenParaElInforme } from '@/lib/informe-familia'
+import { examenParaElInforme, LARGO_MAXIMO_PROXIMOS_PASOS } from '@/lib/informe-familia'
+import { mensajeDeCampo } from '@/lib/texto-de-campo'
 import { examenesDelAlumno } from '@/lib/informe-examenes-server'
 import { crearLinkDeInforme, informesDisponibles, linksDelAlumno } from '@/lib/informe-familia-server'
 import { urlDelPedido } from '@/lib/sitio'
@@ -54,6 +55,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
   const { userId } = await params
   const cuerpo = (await req.json().catch(() => null)) as { proximosPasos?: unknown } | null
   try {
+    // LS413: más largo que el tope se avisa; antes los próximos pasos se cortaban sin decirlo.
+    const pasos = String(cuerpo?.proximosPasos ?? '').trim()
+    if (pasos.length > LARGO_MAXIMO_PROXIMOS_PASOS) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_MAXIMO_PROXIMOS_PASOS) }, { status: 400 })
     if (!(await informesDisponibles())) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
     // LS273: un id con codificación rota no es un alumno de nadie (antes: 500).
     const alumno = idDecodificado(userId)
