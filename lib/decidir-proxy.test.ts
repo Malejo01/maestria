@@ -92,6 +92,13 @@ describe('LS299 · decidirProxy y la vista previa del grupo', () => {
   it('las demás páginas no cuentan', () => {
     for (let i = 0; i < 400; i++) expect(decidirProxy(ver('/aulas', '3.3.3.3')).status).toBe(200)
   })
+
+  it('LS349 · la página /informe/<token> pasa 300 veces por hora desde una IP y la 301 recibe 429', () => {
+    for (let i = 0; i < 300; i++) expect(decidirProxy(ver('/informe/tokenDeLaFamilia', '4.4.4.4')).status).toBe(200)
+    const r = decidirProxy(ver('/informe/tokenDeLaFamilia', '4.4.4.4'))
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+  })
 })
 
 describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {

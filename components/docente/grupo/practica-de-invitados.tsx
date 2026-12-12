@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
-import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { Boton } from '@/components/sistema/boton'
+import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA } from '@/lib/textos'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = PRACTICA_SIN_CUENTA.docente
@@ -17,11 +18,14 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
   const [estado, setEstado] = useState<{ disponible: boolean; activa: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS336b: la lectura falló (distinto de «no está disponible»): se avisa y se puede reintentar.
+  const [falloLaLectura, setFalloLaLectura] = useState(false)
 
   const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ disponible: boolean; activa: boolean }>(`/api/teacher/classrooms/${grupoId}/practica-invitados`)
     if (!sigueVigente(v)) return
-    if ('error' in respuesta) return setEstado({ disponible: false, activa: true })
+    if ('error' in respuesta) return setFalloLaLectura(true)
+    setFalloLaLectura(false)
     setEstado(respuesta.data)
   }, [grupoId])
 
@@ -40,6 +44,21 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
     setEstado((e) => (e ? { ...e, activa: respuesta.data.activa } : e))
   }
 
+  if (falloLaLectura) {
+    return (
+      <section aria-labelledby="practica-invitados" className="flex flex-col gap-2 border-t border-borde pt-4">
+        <h2 id="practica-invitados" className="cuerpo-s font-bold text-texto-suave">
+          {T.titulo}
+        </h2>
+        <div role="alert" className="nota flex flex-wrap items-center gap-2 text-texto">
+          <span>{T.noSePudoLeer}</span>
+          <Boton variante="secundario" onClick={() => void leer()}>
+            {GUARDADO_DEL_RESULTADO.reintentar}
+          </Boton>
+        </div>
+      </section>
+    )
+  }
   if (!estado?.disponible) return null
 
   return (

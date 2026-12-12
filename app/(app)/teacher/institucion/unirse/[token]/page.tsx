@@ -34,7 +34,7 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
           <AceptarInvitacion token={token} />
         </>
       ) : (
-        <EstadoVacio titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
+        <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
       )}
     </div>
   )

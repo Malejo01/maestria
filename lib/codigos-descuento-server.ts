@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { codigoDesdeFila, normalizarCodigo, type AplicaA, type CodigoDeDescuento, type FormaDePago } from '@/lib/codigos-descuento'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · C1 — La base de los códigos de descuento (migración 038).
@@ -8,7 +9,6 @@ import { codigoDesdeFila, normalizarCodigo, type AplicaA, type CodigoDeDescuento
  * devuelve 'sin_migracion' y buscar un código devuelve null (al pagar no se
  * aceptan códigos). Nada da 500 por eso.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 export interface CodigoEnLista extends CodigoDeDescuento {
   creadoPor: string | null

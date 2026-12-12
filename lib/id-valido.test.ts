@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta } from './id-valido'
+import { esIdDeLaBase, esIdDeTexto, ID_DE_TEXTO_MAXIMO, ID_MAXIMO_DE_LA_BASE, idDeTextoSchema, idPositivoDeRuta, idDeLaBaseDeRuta } from './id-valido'
 
 describe('idPositivoDeRuta', () => {
   it('acepta enteros positivos', () => {
@@ -70,5 +70,15 @@ describe('LS360 · ids de parámetros de búsqueda', () => {
     expect(consultaDeDestino({ alumno: 'a\u0000b', invitacion: '4' })).toBeNull()
     expect(consultaDeDestino({ grupo: 'abc', invitacion: '4' }, { conGrupo: true })).toBeNull()
     expect(consultaDeDestino({})).toBeNull()
+  })
+})
+
+describe('idDeLaBaseDeRuta (LS335)', () => {
+  it('un entero positivo que entra en un int4', () => {
+    expect(idDeLaBaseDeRuta('7')).toBe(7)
+    expect(idDeLaBaseDeRuta('2147483647')).toBe(2147483647)
+  })
+  it('lo demás es null', () => {
+    for (const v of ['0', '-3', '1.5', 'abc', '', '2147483648', 'NaN']) expect(idDeLaBaseDeRuta(v)).toBeNull()
   })
 })

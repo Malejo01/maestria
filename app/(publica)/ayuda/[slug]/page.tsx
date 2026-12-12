@@ -40,7 +40,7 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
         </header>
         {guia.partes.map((p, i) =>
           p.tipo === 'texto' ? (
-            <ExplicacionMarkdown key={i} content={p.markdown} />
+            <ExplicacionMarkdown key={i} content={p.markdown} nivelBase={2} />
           ) : (
             // LS236: la leyenda ya dice qué muestra la captura; un `alt` igual la haría leer dos veces.
             <figure key={i} className="space-y-1">

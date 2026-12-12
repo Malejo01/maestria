@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { tamanoDeTarea } from '@/lib/diagnostico'
-import { exportarParaMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -116,7 +116,7 @@ export function MandarTareaAlGrupo({
         }}
         quiz={elegida}
         grupoInicial={grupoId}
-        onExportMoodle={(formato) => elegida && exportarParaMoodle(elegida, formato)}
+        onExportMoodle={(formato) => elegida && void exportarParaMoodleAlPedirlo(elegida, formato)}
       />
     </>
   )

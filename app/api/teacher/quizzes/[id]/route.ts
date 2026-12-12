@@ -7,6 +7,7 @@ import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/
 import { BORRADOR } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -36,8 +37,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
     }
     return filas[0]?.tipo ?? 'tarea'
   } catch (error) {
-    const code = (error as { code?: string })?.code
-    if (code === '42703' || code === '42P01') return 'tarea'
+    if (esFaltaDeMigracion(error)) return 'tarea'
     throw error
   }
 }

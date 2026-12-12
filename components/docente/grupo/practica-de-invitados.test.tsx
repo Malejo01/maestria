@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PracticaDeInvitados } from './practica-de-invitados'
-import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
-import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
+import { GUARDADO_DEL_RESULTADO, PRACTICA_SIN_CUENTA } from '@/lib/textos'
 
 /** AG8 · La opción secundaria del grupo y su válvula (sin la 055 no se dibuja). Fetch simulado. */
 const T = PRACTICA_SIN_CUENTA.docente
@@ -34,15 +33,19 @@ describe('PracticaDeInvitados (AG8)', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('si la lectura falla tampoco dibuja nada (la práctica sigue prendida en el servidor)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
-    const { container } = render(<PracticaDeInvitados grupoId={4} />)
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
-    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await act(async () => {
-      await vaciarPromesas()
-    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
-    expect(container.innerHTML).toBe('')
+  it('LS336b · si la lectura falla, dice por qué no está el interruptor (role=alert) y se puede reintentar', async () => {
+    let falla = true
+    const fetchMock = vi.fn(async () => (falla ? new Response(JSON.stringify({ error: 'x' }), { status: 500 }) : new Response(JSON.stringify({ disponible: true, activa: true }))))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<PracticaDeInvitados grupoId={4} />)
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toContain(T.noSePudoLeer)
+    expect(screen.queryByRole('switch')).toBeNull()
+    falla = false
+    fireEvent.click(screen.getByRole('button', { name: GUARDADO_DEL_RESULTADO.reintentar }))
+    expect(await screen.findByRole('switch')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('con la 055: aparece prendida por defecto, con título y el detalle de los 3 por día', async () => {

@@ -19,6 +19,7 @@
 import { comodinesDe, evaluarFormula } from '@/lib/evaluar-formula'
 import { aleatorioConSemilla } from '@/lib/calculada'
 import { partesDelTexto } from '@/lib/tipos-moodle'
+import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
 
 export type ProblemaDeCalidad =
   | 'emparejamiento-cantidad'
@@ -248,11 +249,7 @@ function variasCorrectas(q: Record<string, unknown>): ProblemaDeCalidad | null {
 const SOLO = '(?<![\\p{L}\\d_])'
 const FIN = '(?![\\p{L}\\d_])'
 
-const sinTildes = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+const sinTildes = sinTildesEnMinuscula
 
 const EN_UNA_FRASE_DADA = new RegExp(
   `${SOLO}(?:en|de|segun|con)\\s+(?:la|el|las|los|esta|este)\\s+(?:oracion|oraciones|frase|verso|fragmento|enunciado|parrafo|expresion|refran|titulo)${FIN}`,

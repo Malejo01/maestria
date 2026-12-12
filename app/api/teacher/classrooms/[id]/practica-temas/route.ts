@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
 import { fijarTemasAbiertos, temasDeLaPracticaDelGrupo } from '@/lib/practica-temas-server'
 import { PRACTICA_TEMAS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
+// LS298c: un id que no entra en un int4 no puede existir; se corta acá en vez de dar 500 desde la base.
 function idDe(raw: string): number | null {
   const n = Number(raw)
-  return Number.isInteger(n) && n > 0 ? n : null
+  return esIdDeLaBase(n) ? n : null
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { Question } from '@/lib/types'
 import { PISTA } from '@/lib/textos'
+import { sinTildesEnMinuscula, sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * Ronda X · X1 — La pista antes de responder.
@@ -47,12 +48,7 @@ function quitarInvisibles(texto: string): string {
 
 /** Sin tildes, en minúsculas y con los espacios juntos: para comparar texto. */
 function normalizar(texto: string): string {
-  return quitarInvisibles(texto)
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sinTildesYEspacios(quitarInvisibles(texto))
 }
 
 /** Los números de un texto, con coma o punto decimal, como números. */
@@ -308,9 +304,7 @@ const SENAL_DE_RECUERDO = /(?<![\p{L}\d_])(?:quien(?:es)?|cuando|donde|en que (?
 const SENAL_DE_RAZONAR = /(?<![\p{L}\d_])(?:calcula\w*|resolve\w*|cuanto|cuantos|cuantas|por que|explica\w*|justifica\w*|compara\w*|interpreta\w*|deduci\w*|que pasaria|que ocurriria|que sucederia|cual es el resultado|aplicando|segun el texto|a partir de|suponiendo)(?![\p{L}\d_])/u
 const HAY_CUENTA = /\d\s*[-+×x*/÷^=]\s*\d|[a-z]\s*[=²³]|\d{3,}/i
 
-function sinTildes(t: string): string {
-  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
+const sinTildes = sinTildesEnMinuscula
 
 /**
  * AM2: ¿la pregunta es de puro recuerdo? Ahí la pista no puede dar contenido: enseña a pensar.

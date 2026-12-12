@@ -23,7 +23,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  * Válvula: sin la 036 (42P01 / 42703) no hay práctica extra (el botón no
  * aparece) y el guardado de intentos no cambia.
  */
-const faltaLaMigracion = (e: unknown) => ['42P01', '42703'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 interface FilaDeTarea {
   id: number
