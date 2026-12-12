@@ -19,9 +19,11 @@ import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
+
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { armarCsv } from '@/lib/csv-seguro'
 
 const T = PAGINA_DEL_GRUPO.planilla
 
@@ -30,8 +32,8 @@ const T = PAGINA_DEL_GRUPO.planilla
  * cosas importan porque el archivo va derecho a una planilla de notas.
  */
 export function descargarCsv(nombreDeArchivo: string, filas: string[][]) {
-  const escapar = (valor: string) => `"${String(valor).replace(/"/g, '""')}"`
-  const contenido = '﻿' + filas.map((fila) => fila.map(escapar).join(';')).join('\r\n')
+  // LS381: un nombre que empieza con = + - @ no se abre como fórmula en la planilla.
+  const contenido = armarCsv(filas)
   const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const enlace = document.createElement('a')

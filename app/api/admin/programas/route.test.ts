@@ -88,3 +88,17 @@ describe('/api/admin/programas (BR1): subir', () => {
     expect((await GET()).status).toBe(409)
   })
 })
+
+describe('LS386 · el peso total del lote se mira antes de leerlo', () => {
+  it('un pedido que declara más de 5 archivos de 5 MB (más el formulario) da 413 sin leerlo', async () => {
+    const res = await POST(new Request('http://x', { method: 'POST', body: 'x', headers: { 'content-length': String(26 * 1024 * 1024 + 600 * 1024) } }))
+    expect(res.status).toBe(413)
+    expect(leerArchivoDePrograma).not.toHaveBeenCalled()
+    expect(crearBorrador).not.toHaveBeenCalled()
+  })
+
+  it('un lote de 5 archivos que cabe sigue pasando', async () => {
+    const res = await subir('a.pdf', 'b.pdf')
+    expect(res.status).toBe(200)
+  })
+})

@@ -3452,6 +3452,7 @@ export const PROGRAMAS_ADMIN = {
     noExiste: 'Ese programa no existe.',
     sinArchivos: 'No llegó ningún archivo.',
     demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
+    pedidoGrande: 'Los archivos pesan demasiado juntos. Subí menos por vez (cada programa, hasta 5 MB).',
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
     cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
