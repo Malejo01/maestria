@@ -4828,6 +4828,15 @@ export const ESPERA = {
 } as const
 
 /** LS12 · Una pregunta de tarea se corrige con la PRIMERA respuesta de cada intento. */
+/** LS388 · El veredicto de una pregunta, dicho a quien no ve el panel de color: se anuncia una vez por verificación. */
+export const VEREDICTO = {
+  correcto: 'Tu respuesta es correcta',
+  incorrecto: 'Tu respuesta es incorrecta',
+  sinCalificar: 'Esta respuesta quedó sin calificar',
+  /** Un ensayo no se corrige al instante. */
+  enCorreccion: 'Tu respuesta quedó en corrección',
+} as const
+
 export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
 } as const
