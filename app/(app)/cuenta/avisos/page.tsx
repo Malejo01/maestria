@@ -33,8 +33,8 @@ export default async function AvisosDeLaCuentaPage() {
   try {
     conMigracion = await tieneLa054()
     if (conMigracion) {
-      preferencias = await leerPreferencias(viewer.id)
-      verificado = await tieneEmailVerificado(viewer.id)
+      // LS489: las dos lecturas juntas, después de saber que existe la migración.
+      ;[preferencias, verificado] = await Promise.all([leerPreferencias(viewer.id), tieneEmailVerificado(viewer.id)])
     }
   } catch {
     conMigracion = false

@@ -38,13 +38,16 @@ export default async function FichaAlumnoPage({ params }: { params: Promise<{ us
   const { userId: crudo } = await params
   const userId = idDeTextoDeRuta(crudo)
   if (userId === null) notFound()
-  let inicial = null
-  try {
-    const docente = await getTeacherViewer()
-    if (docente) inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
+  const leerInicial = async () => {
+    try {
+      const docente = await getTeacherViewer()
+      return docente ? await leerFichaInicial({ id: docente.id, email: docente.email }, userId) : null
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
+      return null
+    }
   }
-  const { modalidad, inicio } = await modalidadEInicioDelDocente()
+  // LS489: la modalidad del docente no depende de la ficha; la ficha sigue chequeando el permiso dentro de leerFichaInicial.
+  const [inicial, { modalidad, inicio }] = await Promise.all([leerInicial(), modalidadEInicioDelDocente()])
   return <FichaAlumno userId={userId} inicial={inicial ?? undefined} modalidad={modalidad} inicio={inicio} />
 }
