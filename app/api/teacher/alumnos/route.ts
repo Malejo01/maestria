@@ -86,8 +86,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: T.fallo }, { status: 400 })
     }
 
-    const hayLa051 = await tieneLa051()
-    const materias = await leerMateriasDelDocente(teacher.id)
+    // LS489: dos lecturas independientes (la validación del cuerpo ya pasó; las escrituras vienen después).
+    const [hayLa051, materias] = await Promise.all([tieneLa051(), leerMateriasDelDocente(teacher.id)])
     const c = cuerpo.data
     const nivel = (NIVELES as readonly string[]).includes(c.nivel ?? '') ? (c.nivel as Nivel) : null
     const validado = validarAlta(

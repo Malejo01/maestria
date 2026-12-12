@@ -59,36 +59,44 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   try {
-    const tareas = (await sql`
-      SELECT a.id, q.title, q.subject_name,
-             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
-             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
-      FROM classroom_assignments a
-      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
-      WHERE a.id = ${context.assignmentId} AND a.classroom_id = ${context.classroomId}
-      LIMIT 1
-    `) as { id: number; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]
+    // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
+    // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
+    const [tareasLeidas, filasLeidas] = await Promise.allSettled([
+      sql`
+        SELECT a.id, q.title, q.subject_name,
+               to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+               to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+        FROM classroom_assignments a
+        JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+        WHERE a.id = ${context.assignmentId} AND a.classroom_id = ${context.classroomId}
+        LIMIT 1
+      ` as unknown as Promise<{ id: number; title: string; subject_name: string | null; solo_user_id: string | null; solo_invitacion_id: string | null }[]>,
+      sql`
+        SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
+               COUNT(a.id)::int    AS intentos,
+               MAX(a.score)        AS mejor,
+               AVG(a.score)        AS promedio,
+               MAX(a.completed_at) AS ultimo,
+               (SELECT b.correct_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_correctas,
+               (SELECT b.correct_answers + b.incorrect_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_calificadas
+        FROM classroom_members m
+        LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
+        WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
+        GROUP BY m.id, m.user_id, m.display_name, m.is_verified
+        ORDER BY m.display_name
+      ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
+    ])
 
+    // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
+    if (tareasLeidas.status === 'rejected') throw tareasLeidas.reason
+    const tareas = tareasLeidas.value
     if (!tareas[0]) {
       return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
+    if (filasLeidas.status === 'rejected') throw filasLeidas.reason
+    const filas = filasLeidas.value
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
     const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
-
-    const filas = (await sql`
-      SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,
-             COUNT(a.id)::int    AS intentos,
-             MAX(a.score)        AS mejor,
-             AVG(a.score)        AS promedio,
-             MAX(a.completed_at) AS ultimo,
-             (SELECT b.correct_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_correctas,
-             (SELECT b.correct_answers + b.incorrect_answers FROM quiz_attempts b WHERE b.user_id = m.user_id AND b.assignment_id = ${context.assignmentId} ORDER BY b.score DESC NULLS LAST, b.completed_at DESC LIMIT 1) AS mejor_calificadas
-      FROM classroom_members m
-      LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
-      WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
-      GROUP BY m.id, m.user_id, m.display_name, m.is_verified
-      ORDER BY m.display_name
-    `) as FilaDeAlumnoEnTarea[]
 
     const destinatario = destinatarioDeFila(tarea as unknown as Record<string, unknown>)
     const numero = (v: string | number | null) => (v === null ? null : Number(v))

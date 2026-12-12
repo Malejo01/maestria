@@ -40,9 +40,12 @@ export default async function PlanesAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
   // C2: los pagos desde la app, arriba (también los pendientes y rechazados).
-  const pagos = await pagosRecientes().catch(() => [])
   // AB8: los candidatos a la garantía de 14 días. Sin la 039, «sin dato».
-  const garantia = await candidatosALaGarantia().catch(() => null as PagoParaLaGarantia[] | null)
+  // LS489: después del chequeo de admin, las lecturas van juntas (cada una con su propio manejo de error).
+  const [pagos, garantia] = await Promise.all([
+    pagosRecientes().catch(() => []),
+    candidatosALaGarantia().catch(() => null as PagoParaLaGarantia[] | null),
+  ])
 
   let docentes: DocenteEnPlanes[] | null = null
   let error: string | null = null

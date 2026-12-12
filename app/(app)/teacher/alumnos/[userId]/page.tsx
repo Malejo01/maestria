@@ -38,19 +38,20 @@ export default async function FichaAlumnoPage({ params }: { params: Promise<{ us
   const { userId: crudo } = await params
   const userId = idDeTextoDeRuta(crudo)
   if (userId === null) notFound()
-  let inicial = null
   // LS458 · Que no exista y que sea de otro docente es lo mismo (la lectura da null): la 404 de siempre. Un fallo de lectura no: la pantalla lo pide de nuevo.
-  let noEsDeEstaDocente = false
-  try {
-    const docente = await getTeacherViewer()
-    if (docente) {
-      inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
-      noEsDeEstaDocente = inicial === null
+  const leerInicial = async () => {
+    try {
+      const docente = await getTeacherViewer()
+      if (!docente) return { inicial: null, noEsDeEstaDocente: false }
+      const ficha = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
+      return { inicial: ficha, noEsDeEstaDocente: ficha === null }
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
+      return { inicial: null, noEsDeEstaDocente: false }
     }
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
   }
+  // LS489: la modalidad del docente no depende de la ficha; la ficha sigue chequeando el permiso dentro de leerFichaInicial.
+  const [{ inicial, noEsDeEstaDocente }, { modalidad, inicio }] = await Promise.all([leerInicial(), modalidadEInicioDelDocente()])
   if (noEsDeEstaDocente) notFound()
-  const { modalidad, inicio } = await modalidadEInicioDelDocente()
   return <FichaAlumno userId={userId} inicial={inicial ?? undefined} modalidad={modalidad} inicio={inicio} />
 }

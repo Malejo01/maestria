@@ -48,8 +48,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (!(await diagnosticoDisponible()) || !(await tieneLa053())) return NextResponse.json({ disponible: false })
     const datos = await proponerDelDiagnostico(teacher.id, classroomId, diagnosticoId)
     if (!datos) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
-    const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
-    const plan = await resumenDelPlan(teacher.id, teacher.email)
+    // LS489: después de comprobar que el diagnóstico es suyo, las dos lecturas del plan van juntas.
+    const [bloqueo, plan] = await Promise.all([bloqueoIndividual(teacher.id, teacher.email), resumenDelPlan(teacher.id, teacher.email)])
     return NextResponse.json({
       disponible: true,
       // En el Aula las tareas a un subconjunto no vienen (B1): se dice antes de armar nada.
