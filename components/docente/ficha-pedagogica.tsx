@@ -5,7 +5,8 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { esMenor, LARGO, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
-import { FICHA_PEDAGOGICA as T } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES, FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const CAMPO =
@@ -43,7 +44,7 @@ export function FichaPedagogica({
   const id = useId()
   const [nombre, setNombre] = useState(nombreInicial)
   const [ficha, setFicha] = useState<DatosFicha>(inicial)
-  const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_nombre'>('quieto')
+  const [estado, setEstado] = useState<'quieto' | 'guardando' | 'guardado' | 'fallo' | 'sin_conexion' | 'sin_nombre'>('quieto')
 
   function cambiar<K extends keyof DatosFicha>(campo: K, valor: DatosFicha[K]) {
     setFicha((actual) => ({ ...actual, [campo]: valor }))
@@ -70,8 +71,9 @@ export function FichaPedagogica({
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       setEstado('guardado')
       alGuardar?.(nombre.trim())
-    } catch {
-      setEstado('fallo')
+    } catch (error) {
+      // LS483: sin red, el aviso lo dice (y lo escrito sigue ahí); un rechazo del servidor sigue siendo «No se pudo guardar».
+      setEstado(textoDelError(error, '') === ERRORES.sinConexion ? 'sin_conexion' : 'fallo')
     }
   }
 
@@ -264,9 +266,9 @@ export function FichaPedagogica({
           id={`${id}-estado`}
           role="status"
           data-estado-del-guardado
-          className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
+          className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_conexion' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >
-          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}
+          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_conexion' ? ERRORES.sinConexion : estado === 'sin_nombre' ? T.sinNombre : ''}
         </p>
       </div>
       <p className="nota text-texto-suave">{T.privacidad}</p>
