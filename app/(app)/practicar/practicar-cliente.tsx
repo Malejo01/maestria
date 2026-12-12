@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AUTODIDACTA, CARGANDO, PRACTICAR_DOCENTE, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
@@ -33,6 +33,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   const router = useRouter()
 
   const [isGenerating, setIsGenerating] = useState(false)
+  // LS454: la traba va en una ref, en el mismo evento: `isGenerating` recién se ve al volver a dibujar.
+  const arrancando = useRef(false)
   const [cuantas, setCuantas] = useState<number | undefined>(undefined)
 
   const isDocente = session?.user?.role === 'DOCENTE'
@@ -119,6 +121,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   }
 
   const handleStartQuiz = async (selection: CurriculumSelection) => {
+    if (arrancando.current) return
+    arrancando.current = true
     setCuantas(selection.questionCount)
     setIsGenerating(true)
 
@@ -154,6 +158,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         description: errorMsg,
       })
     } finally {
+      arrancando.current = false
       setIsGenerating(false)
     }
   }

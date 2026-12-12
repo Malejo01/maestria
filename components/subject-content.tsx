@@ -126,6 +126,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
   // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
   const refDeLaBarra = useBarraDeAccion()
+  const arrancando = useRef(false)
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -389,13 +390,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       return
     }
 
-    setShowModeDialog(false)
+    // LS454: un solo arranque por vez, aunque el segundo clic llegue antes de que el diálogo se cierre.
+    if (arrancando.current) return
+    arrancando.current = true
+    try {
+      setShowModeDialog(false)
 
-    if (esDocente) {
-      empezarRevision(mode, parsedQuestionCount)
-      return
+      if (esDocente) {
+        empezarRevision(mode, parsedQuestionCount)
+        return
+      }
+      await realizarAhora(mode, parsedQuestionCount)
+    } finally {
+      arrancando.current = false
     }
-    await realizarAhora(mode, parsedQuestionCount)
   }
 
   /**

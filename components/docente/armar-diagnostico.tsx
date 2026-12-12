@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { hastaEsteTema, planDiagnostico, resumirPlan, type CuestionarioPlaneado, type ModoDiagnostico } from '@/lib/diagnostico'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DIAGNOSTICO } from '@/lib/textos'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -70,6 +71,7 @@ export function ArmarDiagnostico({
   const [temasExcluidos, setTemasExcluidos] = useState<Set<string>>(new Set())
   const [titulo, setTitulo] = useState('')
   const [paso, setPaso] = useState<Paso>({ tipo: 'elegir' })
+  const { enviar, ocupado: enviando } = useEnvioUnico()
   const [error, setError] = useState<string | null>(null)
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
   // AD1: los cuestionarios que ya se aprobaron y se mandaron desde este diálogo.
@@ -148,35 +150,38 @@ export function ArmarDiagnostico({
     alTerminar()
   }
 
-  async function generar() {
+  function generar() {
     if (plan.length === 0) return
-    setError(null)
-    try {
-      const res = await fetch('/api/teacher/diagnosticos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...destino, modo }),
-      })
-      const datos = await res.json().catch(() => null)
-      if (res.status === 402) {
-        const frenado = leerBloqueo(datos)
-        if (frenado) {
-          setBloqueo(frenado)
-          return
+    // LS454: una sola generación a la vez; la traba se pone en el mismo evento, antes del primer await.
+    return enviar(async () => {
+      setError(null)
+      try {
+        const res = await fetch('/api/teacher/diagnosticos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...destino, modo }),
+        })
+        const datos = await res.json().catch(() => null)
+        if (res.status === 402) {
+          const frenado = leerBloqueo(datos)
+          if (frenado) {
+            setBloqueo(frenado)
+            return
+          }
         }
+        if (!res.ok || !datos?.diagnosticoId) throw new Error(datos?.error)
+        const inicial: Paso & { tipo: 'generando' } = {
+          tipo: 'generando',
+          diagnosticoId: datos.diagnosticoId,
+          estados: plan.map(() => 'pendiente' as const),
+          ids: plan.map(() => null),
+        }
+        setPaso(inicial)
+        await correr(datos.diagnosticoId, plan.map((_, i) => i), inicial)
+      } catch {
+        setError(T.fallo)
       }
-      if (!res.ok || !datos?.diagnosticoId) throw new Error(datos?.error)
-      const inicial: Paso & { tipo: 'generando' } = {
-        tipo: 'generando',
-        diagnosticoId: datos.diagnosticoId,
-        estados: plan.map(() => 'pendiente' as const),
-        ids: plan.map(() => null),
-      }
-      setPaso(inicial)
-      await correr(datos.diagnosticoId, plan.map((_, i) => i), inicial)
-    } catch {
-      setError(T.fallo)
-    }
+    })
   }
 
   function reintentar() {
@@ -276,7 +281,7 @@ export function ArmarDiagnostico({
                   <Boton variante="secundario" onClick={() => cerrar(false)}>
                     {T.cancelar}
                   </Boton>
-                  <Boton onClick={generar} disabled={plan.length === 0}>
+                  <Boton onClick={generar} disabled={plan.length === 0 || enviando} aria-busy={enviando}>
                     {T.generar}
                   </Boton>
                 </div>

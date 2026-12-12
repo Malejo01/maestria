@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
 const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' }))
@@ -170,5 +170,23 @@ describe('/autodidacta · LS270b · la fecha del examen al crear la materia', ()
     } finally {
       Object.defineProperty(window, 'location', { value: original, writable: true, configurable: true })
     }
+  })
+})
+
+describe('/autodidacta · LS454 · «Volver a la lista» de una materia aprobada', () => {
+  it('dos clics seguidos mandan un solo PATCH', async () => {
+    estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [{ id: 9, nombre: 'Álgebra' }] }
+    const f = vi.fn(async (url: string, init?: { method?: string }) => {
+      if (init?.method === 'PATCH') return new Promise<Response>(() => {})
+      return new Response(JSON.stringify(estadoDeLaLista), { status: 200 })
+    })
+    vi.stubGlobal('fetch', f)
+    render(<Pagina />)
+    const boton = await screen.findByRole('button', { name: AUTODIDACTA.archivadas.volverALaLista })
+    await act(async () => {
+      boton.click()
+      boton.click()
+    })
+    expect(f.mock.calls.filter(([, i]) => (i as { method?: string } | undefined)?.method === 'PATCH')).toHaveLength(1)
   })
 })
