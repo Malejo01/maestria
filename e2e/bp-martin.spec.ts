@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { contestarPreguntaDelArchivo, IA_REAL, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { GENERACION_FALLO } from '../lib/textos'
 import { contestar, guardarMedidas, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 
 /**
@@ -106,7 +107,11 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
     await armar.getByRole('radio', { name: /Integral/ }).check()
     t = Date.now()
     await armar.getByRole('button', { name: 'Generar', exact: true }).click()
-    await expect(armar.getByText(/^Listo\. Quedaron armados/)).toBeVisible({ timeout: 480_000 })
+    // LS254 · Falla rápido: si la pantalla muestra el error de la generación, no se espera el tope de 480 s.
+    const listo = armar.getByText(/^Listo\. Quedaron armados/)
+    const fallo = armar.getByText(GENERACION_FALLO.noSePudoArmar)
+    await expect(listo.or(fallo)).toBeVisible({ timeout: 480_000 })
+    expect(await fallo.isVisible(), `el diagnóstico no se armó: la pantalla dijo «${GENERACION_FALLO.noSePudoArmar}»`).toBe(false)
     medidas.segundosDeLaGeneracionDelDiagnostico = segundos(t)
     await armar.getByRole('button', { name: 'Cerrar', exact: true }).click()
     await expect(armar).toBeHidden()

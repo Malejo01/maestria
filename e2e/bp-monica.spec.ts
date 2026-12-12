@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test'
-import { IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
+import { entrarConId, IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream, sinPrimeraVez } from './ar1-ayudas'
 import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
 
@@ -143,7 +143,8 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.goto('/teacher?seccion=alumnos&vista=alumnos')
     await page.getByText(ALUMNO).first().click()
     await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 60_000 })
-    await expect(page.getByRole('button', { name: 'Compartir informe' }).first()).toBeVisible({ timeout: 60_000 })
+    // El alumno todavía no entró: la ficha no ofrece «Compartir informe» (no hay nada que informar); alcanza con ver el título y «Mandarle una tarea».
+    await expect(page.getByRole('button', { name: 'Mandarle una tarea' }).first()).toBeVisible({ timeout: 60_000 })
     medidas.segundosHastaLaFicha = segundos(t)
     await foto('04-ficha')
 
@@ -181,7 +182,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
 
 /**
  * BO3 · Corregir una respuesta corta que la IA dio por mala (390 px). Datos: una docente `stg-bp-monica-bo3-<sufijo>`, su materia, su
- * grupo, una tarea con una respuesta corta y un alumno invitado con su intento sembrado por SQL (con lo que «dijo la IA» en el
+ * grupo, una tarea con una respuesta corta y una alumna con cuenta (ingreso de desarrollo) con su intento sembrado por SQL (con lo que «dijo la IA» en el
  * payload: lo que se prueba es la pantalla de la docente y lo que ve el alumno, no la corrección de la IA).
  *   1. «Hoy» avisa «1 respuesta corta para revisar.» y lleva a Corregir respuestas;
  *   2. la tarjeta muestra lo que escribió el alumno, lo que dijo la IA y su motivo; la docente elige Parcial y deja una nota;
@@ -194,12 +195,23 @@ const CURSO_BO3 = `${PREFIJO} BP 2.º A ${SUFIJO}`
 const NOMBRE_BO3 = 'Julieta Prueba BP'
 const NOTA_BO3 = 'Casi: te faltó nombrar el año.'
 
-async function alumnoConSesion(browser: Browser, codigo: string) {
+/**
+ * La alumna de BO3 entra con CUENTA (ingreso de desarrollo de staging) y se une al aula con el código. Con una sesión de invitado
+ * no vería su historial: la pantalla «Mi progreso» del invitado solo trae «Por tema» (BE2), así que «Revisada por tu profe» no le llega.
+ */
+async function alumnoConSesion(browser: Browser, sql: Awaited<ReturnType<typeof sqlDeStaging>>, codigo: string) {
+  const id = `stg-bp-monica-bo3-alumna-${SUFIJO}`
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
+    VALUES (${id}, ${`${id}@staging.invalid`}, ${NOMBRE_BO3}, 'ALUMNO', true, NOW(), NOW())
+  `
   const contexto = await browser.newContext({ viewport: VIEWPORT, baseURL: BASE })
   await sinPrimeraVez(contexto)
-  const unido = await contexto.request.post('/api/classrooms/join', { data: { code: codigo, displayName: NOMBRE_BO3 } })
+  const pagina = await contexto.newPage()
+  await entrarConId(pagina, id)
+  const unido = await contexto.request.post('/api/classrooms/join', { data: { code: codigo } })
   expect(unido.ok(), await unido.text()).toBe(true)
-  const id = ((await (await contexto.request.get('/api/student/viewer')).json()) as { id: string }).id
+  await pagina.close()
   return { contexto, id }
 }
 
@@ -244,7 +256,7 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     const aula = await page.request.post('/api/teacher/classrooms', { data: { teacherProgramId: programaId, name: CURSO_BO3 } })
     expect(aula.ok(), await aula.text()).toBe(true)
     const { id: grupoId, join_code: codigo } = ((await aula.json()) as { classroom: { id: number; join_code: string } }).classroom
-    alumno = await alumnoConSesion(browser, codigo)
+    alumno = await alumnoConSesion(browser, sql, codigo)
     const [quiz] = (await sql`SELECT id FROM teacher_quizzes WHERE user_id = ${DOCENTE_BO3} ORDER BY id DESC LIMIT 1`) as { id: number }[]
     const asignada = await page.request.post(`/api/teacher/classrooms/${grupoId}/assignments`, { data: { teacherQuizId: quiz.id } })
     expect(asignada.ok(), await asignada.text()).toBe(true)

@@ -71,7 +71,7 @@ test('BP · Agus (20): del link con código a «¿Cómo te fue?», con la IA rea
     // 4 · Diagnóstico.
     t = Date.now()
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click({ timeout: 90_000 }) // la app avisa «puede tardar hasta medio minuto»: el plazo por defecto (20 s) es menor
     medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
     medidas.preguntasDelDiagnostico = await responderSinDevolucion(page, 30)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
