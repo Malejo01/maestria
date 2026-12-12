@@ -66,7 +66,11 @@ export async function GET(req: Request) {
     // y `toLowerCase()` no coinciden en todas las letras, y un cambio ahí haría desaparecer tareas.
     const modo = modeFilter && modeFilter.length > 0 ? modeFilter : null
     const createdAfterTime = createdAfter ? new Date(createdAfter).getTime() : Number.NaN
-    const desde = Number.isNaN(createdAfterTime) ? null : new Date(createdAfterTime).toISOString()
+    // LS379b: se acota a [época, 9999-12-31] para que Postgres siempre pueda leerla (un año de 5 cifras o negativo
+    // daba 500). No cambia el resultado: toda fila cuenta desde la época, y después del 9999 no hay ninguna.
+    const desde = Number.isNaN(createdAfterTime)
+      ? null
+      : new Date(Math.min(Math.max(createdAfterTime, 0), Date.UTC(9999, 11, 31, 23, 59, 59))).toISOString()
     const programa = hasProgramFilter ? programId : null
 
     const rows = (await sql`

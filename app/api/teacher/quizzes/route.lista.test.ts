@@ -62,6 +62,13 @@ describe('GET /api/teacher/quizzes · LS379 filtros', () => {
     expect(ultimaConsulta().params.some((p) => typeof p === 'string' && p.startsWith('20'))).toBe(false)
   })
 
+  it('LS379b: una fecha que JavaScript acepta pero Postgres no (año de 5 cifras o negativo) se acota y sigue siendo ISO de 4 cifras', async () => {
+    await pedir('?createdAfter=' + encodeURIComponent('+275760-09-13T00:00:00Z'))
+    expect(ultimaConsulta().params).toContain('9999-12-31T23:59:59.000Z')
+    await pedir('?createdAfter=' + encodeURIComponent('-000100-01-01T00:00:00Z'))
+    expect(ultimaConsulta().params).toContain('1970-01-01T00:00:00.000Z')
+  })
+
   it('la materia del programa llega al WHERE; sin programId trae todas', async () => {
     await pedir('?programId=3')
     expect(ultimaConsulta().params).toContain(3)
