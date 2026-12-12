@@ -10,6 +10,7 @@ import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
     const nombreLeido = leerCampo(body?.name, { max: Infinity })
     const name = nombreLeido.ok ? nombreLeido.valor : ''
 
-    if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
+    if (!esIdDeLaBase(teacherProgramId)) {
       return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
     }
 

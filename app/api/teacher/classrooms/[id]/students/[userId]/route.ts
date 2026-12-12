@@ -8,6 +8,7 @@ import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,7 +52,7 @@ export async function GET(
   const classroomId = Number(id)
   const studentId = String(userId ?? '').trim()
 
-  if (!Number.isFinite(classroomId) || classroomId <= 0 || !studentId) {
+  if (!esIdDeLaBase(classroomId) || !studentId) {
     return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 
@@ -181,7 +182,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const studentId = String(userId ?? '').trim()
   const cuerpo = (await req.json().catch(() => null)) as { misconceptionId?: unknown; superado?: unknown } | null
   const misconceptionId = Number(cuerpo?.misconceptionId)
-  if (!Number.isInteger(classroomId) || classroomId <= 0 || !studentId || !Number.isInteger(misconceptionId) || misconceptionId <= 0 || typeof cuerpo?.superado !== 'boolean') {
+  if (!esIdDeLaBase(classroomId) || !studentId || !esIdDeLaBase(misconceptionId) || typeof cuerpo?.superado !== 'boolean') {
     return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
 

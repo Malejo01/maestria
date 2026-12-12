@@ -9,6 +9,7 @@ import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,7 +83,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
+  if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 

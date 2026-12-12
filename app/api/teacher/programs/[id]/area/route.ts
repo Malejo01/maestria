@@ -6,6 +6,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { captureRouteFailure } from '@/lib/observability'
 import type { PedagogyProfile, ProgramUnit } from '@/lib/types'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const { id } = await params
   const programId = Number(id)
-  if (!Number.isInteger(programId) || programId <= 0) return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
+  if (!esIdDeLaBase(programId)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
 
   const body = (await req.json().catch(() => null)) as { area?: unknown; unidadId?: unknown; caracter?: unknown } | null
   const cambiaArea = body?.area !== undefined
