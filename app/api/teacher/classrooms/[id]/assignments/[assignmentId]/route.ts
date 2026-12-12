@@ -60,7 +60,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     // LS489: la lista de alumnos con sus intentos no depende de la tarea (el grupo ya se comprobó en loadContext): se leen juntas.
     // Si la tarea no existe, se responde 404 igual que antes (la lectura de alumnos se descarta).
-    const [tareas, filas] = await Promise.all([
+    const [tareasLeidas, filasLeidas] = await Promise.allSettled([
       sql`
         SELECT a.id, q.title, q.subject_name,
                to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -86,9 +86,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,
     ])
 
+    // LS489b: la tarea manda. Si no existe, 404 aunque la lectura de alumnos haya fallado; si existe, una falla de cualquiera de las dos es la de siempre.
+    if (tareasLeidas.status === 'rejected') throw tareasLeidas.reason
+    const tareas = tareasLeidas.value
     if (!tareas[0]) {
       return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
     }
+    if (filasLeidas.status === 'rejected') throw filasLeidas.reason
+    const filas = filasLeidas.value
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
     const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
 
