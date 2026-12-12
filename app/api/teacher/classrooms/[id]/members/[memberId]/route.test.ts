@@ -58,7 +58,7 @@ describe('DELETE /api/teacher/classrooms/[id]/members/[memberId]', () => {
     m.aula = null
     const res = await quitar('5', '9')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('Aula no encontrada')
+    expect((await res.json()).error).toBe('Grupo no encontrado')
     expect(m.consultas).toHaveLength(0)
   })
 

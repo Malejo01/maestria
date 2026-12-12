@@ -61,7 +61,7 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios (AE3)', () => {
     const res = await pedir()
     expect(m.validarCuestionario).toHaveBeenCalled()
     expect(res.status).toBe(400)
-    expect((await res.json()).error).toBe('Ese reparto no corresponde al programa')
+    expect((await res.json()).error).toBe('Ese reparto no corresponde a la materia')
   })
 
   it('diagnóstico ajeno: 404 y no mira el programa', async () => {

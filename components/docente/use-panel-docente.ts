@@ -484,7 +484,7 @@ export function usePanelDocente() {
       toast({ title: 'Exportacion lista', description: `Se descargo ${fileName}` })
     } catch (error) {
       toast({
-        title: 'No se pudo exportar',
+        title: 'No pudimos exportar',
         description: error instanceof Error ? error.message : 'Error desconocido al exportar a Moodle.',
       })
     } finally {

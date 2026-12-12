@@ -57,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const cuestionario = validarCuestionario(pedido.data, grupo.unidades, diagnostico.modo)
-    if (!cuestionario) return NextResponse.json({ error: 'Ese reparto no corresponde al programa' }, { status: 400 })
+    if (!cuestionario) return NextResponse.json({ error: 'Ese reparto no corresponde a la materia' }, { status: 400 })
 
     const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
     if (bloqueo) return bloqueo

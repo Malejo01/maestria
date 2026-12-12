@@ -79,4 +79,38 @@ describe('LS408 · textos de error de la API', () => {
     expect(new Set(valores).size).toBe(valores.length)
     for (const v of valores) expect(TECNICISMOS.some((t) => t.test(v)), v).toBe(false)
   })
+
+  /**
+   * LS430 · Vocabulario de la interfaz: «grupo» (no «aula»), «tarea» (no «cuestionario»), «materia» (no «programa»). Excepciones, con motivo:
+   *  - `generate-quiz`: «cuestionario» es lo que se genera (el botón dice «Crear cuestionario»);
+   *  - `teacher/diagnosticos/`: el diagnóstico arma «cuestionarios» y la pantalla los llama así;
+   *  - `teacher/programs/extract` y `autodidacta/`: «programa» es el documento que se sube o el programa compartido, no la materia.
+   */
+  const PROHIBIDAS: { palabra: RegExp; nombre: string; excepciones: string[] }[] = [
+    { palabra: /\baulas?\b/i, nombre: 'aula → grupo', excepciones: [] },
+    { palabra: /\bcuestionarios?\b/i, nombre: 'cuestionario → tarea', excepciones: ['generate-quiz/', 'teacher/diagnosticos/'] },
+    { palabra: /\bprogramas?\b/i, nombre: 'programa → materia', excepciones: ['teacher/programs/extract/', 'autodidacta/'] },
+  ]
+
+  it('LS430 · los textos de error dicen grupo, tarea y materia (no aula, cuestionario ni programa)', () => {
+    const malos: string[] = []
+    const textos = Object.entries(ERRORES_API).map(([clave, t]) => ({ ruta: `ERRORES_API.${clave}`, texto: t as string }))
+    for (const ruta of todas) {
+      const fuente = readFileSync(join(RAIZ, ruta), 'utf8')
+      for (const m of fuente.matchAll(LITERAL)) textos.push({ ruta, texto: m[2] })
+    }
+    for (const { ruta, texto } of textos) {
+      for (const p of PROHIBIDAS) {
+        if (p.excepciones.some((e) => ruta.includes(e))) continue
+        if (p.palabra.test(texto)) malos.push(`${ruta}: «${texto}» (${p.nombre})`)
+      }
+    }
+    expect(malos).toEqual([])
+  })
+
+  it('LS430 · un alumno con sesión en una ruta de docente recibe un texto que le sirve (lo decide el proxy, que sabe el rol)', () => {
+    expect(ERRORES_API.soloDocentesConSesionDeAlumno).toBe('Esta parte es para docentes. Volvé a tu inicio.')
+    expect(ERRORES_API.soloDocentesConSesionDeAlumno).not.toMatch(/Entrá/)
+    expect(readFileSync(join(RAIZ, 'lib/decidir-proxy.ts'), 'utf8')).toContain('ERRORES_API.soloDocentesConSesionDeAlumno')
+  })
 })
