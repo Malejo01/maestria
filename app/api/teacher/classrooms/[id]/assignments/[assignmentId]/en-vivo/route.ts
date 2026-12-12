@@ -5,6 +5,7 @@ import { etagDe } from '@/lib/etag-del-cuerpo'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id, assignmentId } = await params
   const classroomId = Number(id)
   const tareaId = Number(assignmentId)
-  if (!Number.isInteger(classroomId) || classroomId <= 0 || !Number.isInteger(tareaId) || tareaId <= 0) {
+  if (!esIdDeLaBase(classroomId) || !esIdDeLaBase(tareaId)) {
     return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
   }
 

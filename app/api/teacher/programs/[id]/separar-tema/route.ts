@@ -8,6 +8,7 @@ import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { aplicarSeparacion, validarPedazos, type UnidadGuardada } from '@/lib/separar-guardado'
 import { captureRouteFailure } from '@/lib/observability'
 import { SEPARAR_EN_TEMAS as T, ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 export const dynamic = 'force-dynamic'
 
 /**
@@ -25,7 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!docente) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   const programId = Number((await params).id)
   const cuerpo = (await req.json().catch(() => null)) as { unidadId?: unknown; temaId?: unknown; accion?: unknown; pedazos?: unknown } | null
-  if (!Number.isInteger(programId) || programId <= 0 || typeof cuerpo?.unidadId !== 'string' || typeof cuerpo?.temaId !== 'string') {
+  if (!esIdDeLaBase(programId) || typeof cuerpo?.unidadId !== 'string' || typeof cuerpo?.temaId !== 'string') {
     return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 

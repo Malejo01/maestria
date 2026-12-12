@@ -9,6 +9,7 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,8 +21,8 @@ async function loadContext(
   const classroomId = Number(id)
   const parsedAssignmentId = Number(assignmentId)
 
-  if (!Number.isFinite(classroomId) || classroomId <= 0) return null
-  if (!Number.isFinite(parsedAssignmentId) || parsedAssignmentId <= 0) return null
+  if (!esIdDeLaBase(classroomId)) return null
+  if (!esIdDeLaBase(parsedAssignmentId)) return null
 
   const classroom = await getOwnedClassroom(classroomId, teacherId)
   return classroom ? { classroomId, assignmentId: parsedAssignmentId } : null

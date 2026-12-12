@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const quizId = Number(id)
-  if (!Number.isFinite(quizId) || quizId <= 0) {
+  if (!esIdDeLaBase(quizId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })
   }
 

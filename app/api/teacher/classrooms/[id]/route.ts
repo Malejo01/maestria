@@ -7,6 +7,7 @@ import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server
 import { captureRouteFailure } from '@/lib/observability'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic'
 
 function parseClassroomId(raw: string): number | null {
   const parsed = Number(raw)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+  return esIdDeLaBase(parsed) ? parsed : null
 }
 
 /**
