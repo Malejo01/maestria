@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import * as Sentry from '@sentry/nextjs'
 import { Boton } from '@/components/sistema/boton'
@@ -27,6 +27,13 @@ export function PantallaDeError({
   /** A dónde lleva «Ir al inicio» en esta sección. */
   inicio: string
 }) {
+  const titulo = useRef<HTMLHeadingElement>(null)
+  // LS475 · Al aparecer, el foco va al título: quien navega con teclado o lector de pantalla empieza a leer desde lo que pasó,
+  // no desde el botón que apretó antes (que ya no está).
+  useEffect(() => {
+    titulo.current?.focus()
+  }, [])
+
   useEffect(() => {
     Sentry.captureException(error, { tags: { seccion, origen: 'error.tsx' }, extra: { digest: error.digest } })
   }, [error, seccion])
@@ -35,7 +42,9 @@ export function PantallaDeError({
     <div role="alert" className="flex min-h-[60dvh] items-center justify-center bg-superficie-base p-6">
       <div className="flex max-w-md flex-col items-start gap-4">
         <Isotipo size={40} decorativo />
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <h1 ref={titulo} tabIndex={-1} className="titulo-l text-texto outline-none">
+          {T.titulo}
+        </h1>
         <p className="cuerpo font-normal text-texto-suave">{T.detalle}</p>
         <div className="flex flex-wrap gap-3">
           <Boton onClick={reset}>{T.probarDeNuevo}</Boton>
