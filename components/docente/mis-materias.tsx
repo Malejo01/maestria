@@ -324,21 +324,21 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="grid sm:grid-cols-2 gap-2">
                   <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
-                    placeholder="Filtrar por nombre"
+                    placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
-                    placeholder="Filtrar por nivel"
+                    placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input autoComplete="off"
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
-                    placeholder="Filtrar por carrera"
+                    placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
