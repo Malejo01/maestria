@@ -67,3 +67,22 @@ describe('QuizOverlay · estadísticas al terminar (LS24)', () => {
     expect(acciones.addWeakPoint).not.toHaveBeenCalled()
   })
 })
+
+describe('QuizOverlay · LS400 · el foco al cerrar', () => {
+  it('al terminar y cerrar el cuestionario, el foco vuelve al botón que lo abrió', () => {
+    const opener = document.createElement('button')
+    opener.textContent = 'Empezar'
+    document.body.appendChild(opener)
+    opener.focus()
+    estado.activeView = 'dashboard'
+    const { rerender } = render(<QuizOverlay />)
+    estado.activeView = 'quiz'
+    rerender(<QuizOverlay />)
+    // Mientras está abierto, el foco se fue a otro lado (la pregunta, o <body> porque la app de atrás quedó inerte).
+    opener.blur()
+    estado.activeView = 'dashboard'
+    rerender(<QuizOverlay />)
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+})

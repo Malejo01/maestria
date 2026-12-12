@@ -72,6 +72,12 @@ export function ResultsScreen() {
   const isAlumno = session?.user?.role === 'ALUMNO'
   /** Se marca recién con el 200 del servidor (M1). */
   const hasSavedRef = useRef(false)
+  // LS400 · Al llegar a los resultados el foco queda en el título (la pregunta que lo tenía ya no está), no en <body>.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const activo = document.activeElement
+    if (!activo || activo === document.body) titulo.current?.focus({ preventScroll: true })
+  }, [])
   /** El guardado del intento en curso, para esperarlo al salir (K4). */
   const guardadoRef = useRef<Promise<void> | null>(null)
   const router = useRouter()
@@ -474,7 +480,7 @@ export function ResultsScreen() {
         )}>
           <span>{emotionalInfo.badgeText}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-texto">
+        <h1 ref={titulo} tabIndex={-1} className="text-2xl sm:text-3xl font-black text-texto outline-none">
           {emotionalInfo.title}
         </h1>
         <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
