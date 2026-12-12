@@ -1,3 +1,4 @@
+import { captureRouteFailure } from '@/lib/observability'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -26,7 +27,13 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
   if (!esGuia(slug)) notFound()
   const guia = await leerGuia(slug)
   if (!guia) notFound()
-  const otras = (await leerGuias()).filter((g) => g.slug !== slug)
+  // LS497: «otras guías» es un extra al pie: si la lectura del listado falla, la guía se lee igual, sin ese bloque.
+  const otras = (
+    await leerGuias().catch((error) => {
+      captureRouteFailure(error, { endpoint: '/ayuda/[slug]', operation: 'otras-guias' })
+      return []
+    })
+  ).filter((g) => g.slug !== slug)
 
   return (
     <div className="w-full max-w-2xl space-y-6">
