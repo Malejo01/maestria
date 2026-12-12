@@ -156,7 +156,7 @@ export function SeccionPlanOficial({
                   </div>
 
                   {!isCollapsed && (
-                    <ul className="divide-y divide-borde">
+                    <ul role="list" className="divide-y divide-borde">
                       {axis.temas.map((tema) => {
                         const isAdded = addedTopicKeys.has(normalizeTopicKey(tema))
                         return (

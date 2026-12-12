@@ -286,7 +286,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
                   <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
                 )}
-                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {visibles.map((quiz) => (
                     <li key={quiz.id} className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
                       <div>
@@ -399,7 +399,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     accion={<Boton onClick={() => setTeacherSection('crear')}>{T.sinHechas.armar}</Boton>}
                   />
                 )}
-                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {performedQuizzes.map((attempt) => (
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>

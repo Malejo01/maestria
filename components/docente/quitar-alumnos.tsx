@@ -87,7 +87,7 @@ export function ConfirmarQuitar({
         {lote && quienes && (
           <div>
             <p className="nota mb-2 font-semibold text-texto-suave">{L.lista}</p>
-            <ul className="cuerpo-s flex max-h-60 flex-col gap-1 overflow-y-auto rounded-md border border-borde bg-superficie-base p-3 text-texto">
+            <ul role="list" className="cuerpo-s flex max-h-60 flex-col gap-1 overflow-y-auto rounded-md border border-borde bg-superficie-base p-3 text-texto">
               {quienes.map((q) => (
                 <li key={q.userId} className="flex flex-wrap justify-between gap-x-3">
                   <span className="min-w-0">{q.nombre}</span>
@@ -167,7 +167,7 @@ export function ListaQuitados({
         <div className="mt-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{V.titulo(quitados.length)}</h2>
           <p className="nota mt-1 text-texto-suave">{V.detalle}</p>
-          <ul className="mt-3 flex flex-col">
+          <ul role="list" className="mt-3 flex flex-col">
             {quitados.map((q) => (
               <li
                 key={q.userId}

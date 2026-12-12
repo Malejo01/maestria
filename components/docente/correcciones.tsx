@@ -114,7 +114,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
         {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
       </div>
 
-      <ol className="space-y-3">
+      <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
             <fieldset className="space-y-2">

@@ -58,7 +58,7 @@ export default async function GuiaPage({ params }: { params: Promise<{ slug: str
       {otras.length > 0 && (
         <nav aria-label={AYUDA.otras} className="space-y-2">
           <h2 className="cuerpo font-bold text-texto">{AYUDA.otras}</h2>
-          <ul className="flex flex-wrap gap-2">
+          <ul role="list" className="flex flex-wrap gap-2">
             {otras.map((g) => (
               <li key={g.slug}>
                 <Link href={`/ayuda/${g.slug}`} className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 text-texto hover:border-borde-fuerte">

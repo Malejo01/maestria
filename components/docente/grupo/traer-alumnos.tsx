@@ -150,7 +150,7 @@ export function TraerAlumnos({
                   {T.ninguno}
                 </Boton>
               </div>
-              <ul className="flex flex-col gap-1">
+              <ul role="list" className="flex flex-col gap-1">
                 {miembros.map((m) => {
                   const esta = yaEstan.has(m.user_id)
                   const id = `traer-${m.user_id}`

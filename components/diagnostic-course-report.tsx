@@ -18,6 +18,7 @@ import {
   type TeachingStrategy,
   type TypeTally,
 } from '@/lib/diagnostic-report'
+import { REGIONES } from '@/lib/textos'
 
 export interface CourseUnitReport {
   unit: string
@@ -171,12 +172,13 @@ function UnitSection({
               la columna "Lectura" es la que carga el sentido, y en un teléfono
               era justo la que se cortaba. */}
           <table className="w-full cuerpo-s border-collapse">
+            <caption className="sr-only">{REGIONES.aciertosPorTipo}</caption>
             <thead>
               <tr className="nota uppercase tracking-wide text-texto-suave">
-                <th className="text-left font-semibold pb-1">Tipo · piso de azar</th>
-                <th className="text-right font-semibold pb-1 pr-2">Resp.</th>
-                <th className="text-right font-semibold pb-1 pr-2">Acierto</th>
-                <th className="text-right font-semibold pb-1">Lectura</th>
+                <th scope="col" className="text-left font-semibold pb-1">Tipo · piso de azar</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">Resp.</th>
+                <th scope="col" className="text-right font-semibold pb-1 pr-2">Acierto</th>
+                <th scope="col" className="text-right font-semibold pb-1">Lectura</th>
               </tr>
             </thead>
             <tbody>
@@ -185,12 +187,12 @@ function UnitSection({
                 const verdict = chanceVerdict(type, tally)
                 return (
                   <tr key={type} className="border-t border-borde/60 align-baseline">
-                    <td className="py-1.5 pr-2">
+                    <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                       <span className="text-texto-suave">{QUESTION_TYPE_LABEL[type]}</span>{' '}
                       <span className="nota text-texto-suave tabular-nums whitespace-nowrap">
                         {CHANCE_FLOOR[type] > 0 ? `· ${pct(CHANCE_FLOOR[type])}` : '· sin piso'}
                       </span>
-                    </td>
+                    </th>
                     <td className="py-1.5 text-right tabular-nums text-texto-suave pr-2">
                       {tally.total}
                     </td>

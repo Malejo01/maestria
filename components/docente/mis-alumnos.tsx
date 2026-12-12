@@ -265,7 +265,7 @@ export function MisAlumnos({
                   {seccion.titulo}
                 </h2>
               )}
-              <ul className="flex flex-col gap-3">
+              <ul role="list" className="flex flex-col gap-3">
                 {seccion.alumnos.map((alumno) => (
                   <li key={alumno.clave}>
                     <Fila

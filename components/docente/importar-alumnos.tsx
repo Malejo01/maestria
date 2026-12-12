@@ -321,7 +321,7 @@ export function ImportarAlumnos({
                         </div>
                       )}
 
-                      <ul className="cuerpo-s text-texto" data-resumen>
+                      <ul role="list" className="cuerpo-s text-texto" data-resumen>
                         {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
                         {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
                         {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}

@@ -116,7 +116,7 @@ export function TraerDeExamenViejo() {
     return conVivo(
       <div className="space-y-3" data-listo>
         <h2 className="cuerpo font-bold text-texto">{T.resultado.titulo}</h2>
-        <ul className="cuerpo-s space-y-1 text-texto">
+        <ul role="list" className="cuerpo-s space-y-1 text-texto">
           <li>{T.resultado.guardadas(nuevas)}</li>
           {yaEstaban > 0 && <li>{T.resultado.yaEstaban(yaEstaban)}</li>}
           {mal > 0 && <li data-para-revisar>{T.resultado.paraRevisar(mal)}</li>}
@@ -149,7 +149,7 @@ export function TraerDeExamenViejo() {
         {salteadas.length > 0 && (
           <section className="space-y-2">
             <h2 className="cuerpo-s font-bold text-texto">{T.noSePuede}</h2>
-            <ul className="space-y-1 rounded-md border border-borde p-3">
+            <ul role="list" className="space-y-1 rounded-md border border-borde p-3">
               {salteadas.map((s) => (
                 <li key={s.numero} className="cuerpo-s text-texto-suave" data-salteada>
                   <span className="font-semibold text-texto">{T.pregunta(s.numero)}:</span> {s.motivo}
@@ -237,7 +237,7 @@ function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: str
         <span className="cuerpo-s text-texto">{T.incluir}</span>
       </label>
       {c.revisar.length > 0 && (
-        <ul className="space-y-1" data-avisos>
+        <ul role="list" className="space-y-1" data-avisos>
           {c.revisar.map((r) => (
             <li key={r} className="nota font-semibold text-texto">
               {T.revisar[r]}

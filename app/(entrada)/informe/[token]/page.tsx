@@ -30,7 +30,7 @@ const fechaDia = fechaLargaDeDiaAR
 function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string[]; clase: string; maximo?: number }) {
   const { visibles, resto } = maximo ? partirTemas(temas, maximo) : { visibles: temas, resto: [] as string[] }
   const chips = (lista: string[]) => (
-    <ul className="flex flex-wrap gap-2">
+    <ul role="list" className="flex flex-wrap gap-2">
       {lista.map((t) => (
         <li key={t} className={`cuerpo-s break-words rounded-md border px-3 py-1 ${clase}`}>
           {t}

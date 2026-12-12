@@ -58,7 +58,7 @@ export default function ProfesPage() {
         <p className="cuerpo-l font-semibold text-texto">{T.bajada}</p>
       </header>
 
-      <ol className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
+      <ol role="list" className="flex flex-col gap-3" aria-label={T.titulo(gratis)}>
         {T.puntos.map((punto, i) => (
           <li key={punto} className="flex gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <span

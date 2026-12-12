@@ -40,7 +40,7 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
             <span className="border-b border-borde-fuerte">&nbsp;</span>
           </div>
         </header>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {preguntas.map((p) => (
             <Pregunta key={p.numero} p={p} />
           ))}
@@ -52,7 +52,7 @@ export function TareaImpresa({ titulo, materia, preguntas }: { titulo: string; m
         <p className="nota mt-1 text-texto-suave">
           {titulo} · {T.noEntregar}
         </p>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {preguntas.map((p) => (
             <li key={p.numero} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-1.5 last:border-b-0">
               <span className="font-bold">{p.numero}.</span>

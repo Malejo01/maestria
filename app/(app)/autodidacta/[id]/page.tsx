@@ -340,7 +340,7 @@ export default function MateriaAutodidactaPage() {
           <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
+              <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
               {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto" data-sin-bien-aun="">{T.sinBienAun}</p>}
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
@@ -414,7 +414,7 @@ export default function MateriaAutodidactaPage() {
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
               </h2>
-              <ol id="plan-filas" className="space-y-1">
+              <ol role="list" id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}

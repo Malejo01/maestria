@@ -2817,6 +2817,8 @@ export const ADMIN = {
 /** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
 export const REGIONES = {
   intentosDelAlumno: 'Cuestionarios que resolvió',
+  /** LS422 · El título (para lector) de la tabla de aciertos por tipo de pregunta del informe del diagnóstico del curso. */
+  aciertosPorTipo: 'Aciertos por tipo de pregunta',
   cursosDeLaInstitucion: 'Cursos de la institución',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
@@ -5846,8 +5848,6 @@ export const TITULOS = {
   autodidacta: 'Me preparo solo para un examen',
   unirseAUnGrupo: 'Unirte a un grupo',
   probar: 'Probar sin cuenta',
-  /** LS403 · El cuestionario de muestra de un nivel: su título cambia al elegir el nivel, así el lector de pantalla anuncia el cambio. */
-  probarNivel: (nivel: string) => `Probar sin cuenta · ${nivel}`,
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',

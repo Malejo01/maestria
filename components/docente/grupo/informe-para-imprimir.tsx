@@ -73,7 +73,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
             {planilla.length <= 1 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinAlumnos}</p>
             ) : (
-              <Tabla filas={planilla} />
+              <Tabla etiqueta={T.planilla} filas={planilla} />
             )}
           </section>
 
@@ -82,7 +82,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
             {informe.topics.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
             ) : (
-              <Tabla filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
+              <Tabla etiqueta={T.temas} filas={[[...T.temasColumnas], ...temasParaImprimir(informe.topics)]} />
             )}
           </section>
 
@@ -92,6 +92,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
               <p className="cuerpo-s text-texto-suave">{T.sinTareas}</p>
             ) : (
               <Tabla
+                etiqueta={T.tareas}
                 filas={[[...T.tareasColumnas], ...tareasParaImprimir(informe.assignments, informe.summary?.studentCount ?? informe.students.length)]}
               />
             )}
@@ -103,11 +104,12 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
 }
 
 /** Una tabla para papel: la primera fila es el encabezado; las filas no se parten entre páginas. */
-function Tabla({ filas }: { filas: string[][] }) {
+function Tabla({ etiqueta, filas }: { etiqueta: string; filas: string[][] }) {
   const [encabezado, ...cuerpo] = filas
   return (
     <div className="overflow-x-auto print:overflow-visible">
       <table className="nota w-full border-collapse text-left">
+        <caption className="sr-only">{etiqueta}</caption>
         <thead>
           <tr>
             {encabezado.map((c) => (
@@ -120,11 +122,18 @@ function Tabla({ filas }: { filas: string[][] }) {
         <tbody>
           {cuerpo.map((fila, i) => (
             <tr key={i} className="break-inside-avoid border-b border-borde">
-              {fila.map((c, j) => (
-                <td key={j} className="px-2 py-1 align-top">
-                  {c}
-                </td>
-              ))}
+              {fila.map((c, j) =>
+                // LS422 · La primera columna nombra la fila (el alumno, el tema, la tarea).
+                j === 0 ? (
+                  <th key={j} scope="row" className="px-2 py-1 text-left align-top font-normal">
+                    {c}
+                  </th>
+                ) : (
+                  <td key={j} className="px-2 py-1 align-top">
+                    {c}
+                  </td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>

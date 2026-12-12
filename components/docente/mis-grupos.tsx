@@ -220,7 +220,7 @@ export function MisGrupos({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul role="list" className="flex flex-col gap-4">
           {abiertos.map((g) => (
             <TarjetaDeGrupo
               key={g.id}
@@ -254,7 +254,7 @@ export function MisGrupos({
             />
           </button>
           {cerradosAbiertos && (
-            <ul className="flex flex-col border-t border-borde">
+            <ul role="list" className="flex flex-col border-t border-borde">
               {cerrados.map((g) => (
                 <li key={g.id} className="flex flex-col gap-3 border-b border-borde p-4 last:border-b-0 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">

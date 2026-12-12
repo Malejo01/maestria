@@ -93,7 +93,7 @@ export default async function RaizPage() {
         <h2 id="portada-caminos" className="titulo-m text-center text-texto">
           {PORTADA.caminosTitulo}
         </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul role="list" className="grid gap-4 md:grid-cols-3">
           {CAMINOS_DE_LA_PORTADA.map((camino, i) => {
             const t = PORTADA.caminos[camino]
             return (
@@ -128,7 +128,7 @@ export default async function RaizPage() {
           <h2 id="portada-testimonios" className="titulo-m text-center text-texto">
             {PORTADA.testimonios}
           </h2>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul role="list" className="grid gap-4 md:grid-cols-2">
             {testimonios.map((t) => (
               <li key={`${t.nombre}-${t.texto.slice(0, 20)}`} className="rounded-lg border border-borde bg-superficie-tarjeta p-5">
                 <blockquote className="cuerpo text-texto">{t.texto}</blockquote>

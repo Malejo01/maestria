@@ -82,7 +82,7 @@ export function MandarTareaAlGrupo({
               </Link>
             </div>
           ) : (
-            <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-md border border-borde">
+            <ul role="list" className="flex max-h-[50vh] flex-col overflow-y-auto rounded-md border border-borde">
               {tareas.map((tarea, i) => (
                 <li key={tarea.id} className="border-b border-borde last:border-b-0">
                   <button

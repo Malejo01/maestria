@@ -90,7 +90,7 @@ export function SepararTema({
       <p className="cuerpo-s font-semibold text-texto">{T.titulo}</p>
       <p className="nota text-texto-suave">{T.detalle}</p>
       {viaIA && <p className="nota text-texto-suave">{T.conIA}</p>}
-      <ol className="space-y-1.5">
+      <ol role="list" className="space-y-1.5">
         {pedazos.map((p, i) => (
           <li key={i} className="flex items-center gap-2">
             <input

@@ -390,9 +390,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                       accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
                     />
                   )}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { showCreateQuizAction: true }))}
-                  </div>
+                  {/* LS422 · Las materias se leen como lista (`role="list"` explícito: Safari pierde el rol con `list-style: none`). */}
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
+                  </ul>
                 </>
               )}
             </div>
@@ -420,9 +421,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
 
                 {teacherPrograms.length > 0 && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { alClic: 'elegir' }))}
-                  </div>
+                  <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => <li key={program.id} className="grid">{renderTeacherProgramCard(program, { alClic: 'elegir' })}</li>)}
+                  </ul>
                 )}
               </div>
             )}

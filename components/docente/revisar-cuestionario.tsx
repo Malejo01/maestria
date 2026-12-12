@@ -264,7 +264,7 @@ export function RevisarCuestionario({
         )}
       </header>
 
-      <ol ref={refDeLaLista} className="min-w-0 space-y-3">
+      <ol role="list" ref={refDeLaLista} className="min-w-0 space-y-3">
         {preguntas.map((item) => {
           const enEdicion = editandoId === item.id && borrador !== null
           if (borrandoIds.includes(item.id)) {

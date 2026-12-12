@@ -63,7 +63,7 @@ export default async function ProgramasAdminPage() {
             {programas.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.lista.vacia}</p>
             ) : (
-              <ul className="space-y-3">
+              <ul role="list" className="space-y-3">
                 {programas.map((p) => (
                   <li key={p.id} data-programa={p.slug ?? p.id}>
                     <Link

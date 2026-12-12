@@ -175,7 +175,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
             <p className="nota text-texto-suave">{T.revisar.enPie(reparto.practicas.length, sinAprobar)}</p>
             {sinAprobar > 0 && <p className="nota text-texto-suave">{T.revisar.detalle}</p>}
           </div>
-          <ul className="flex flex-col gap-2">
+          <ul role="list" className="flex flex-col gap-2">
             {reparto.practicas.map((p) => (
               <li key={p.id} className="flex flex-col gap-2 rounded-md border border-borde p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -275,7 +275,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
                 </p>
               )}
               {/* B1: la lista y sus casillas se ven siempre, también con todos destildados: así se puede volver a tildar. */}
-              <ul className="flex flex-col gap-3">
+              <ul role="list" className="flex flex-col gap-3">
                 {vista.propuesta.practicas.map((practica) => {
                   const vigente = practicas.find((p) => p.clave === practica.clave)
                   return (
@@ -290,7 +290,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
                           </p>
                         )}
                       </div>
-                      <ul className="flex flex-col gap-1">
+                      <ul role="list" className="flex flex-col gap-1">
                         {practica.alumnos.map((alumno) => (
                           <li key={alumno.userId}>
                             <label className="flex min-h-11 cursor-pointer items-center gap-3 cuerpo-s text-texto">

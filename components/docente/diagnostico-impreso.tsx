@@ -93,7 +93,7 @@ export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; cons
             <span className="border-b border-borde-fuerte">&nbsp;</span>
           </div>
         </header>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {datos.preguntas.map((p) => (
             <li key={p.indice} className="break-inside-avoid border-b border-borde py-4 last:border-b-0">
               <div className="cuerpo flex gap-2">
@@ -101,7 +101,7 @@ export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; cons
                 <LaTeXRenderer content={p.enunciado} className="min-w-0 flex-1" />
               </div>
               {p.tipo === 'multiple_choice' ? (
-                <ul className="cuerpo-s mt-3 flex flex-col gap-2 pl-6">
+                <ul role="list" className="cuerpo-s mt-3 flex flex-col gap-2 pl-6">
                   {p.opciones.map((opcion, i) => (
                     <li key={i} className="flex gap-2">
                       <span aria-hidden="true" className="mt-0.5 inline-block size-4 shrink-0 rounded-full border border-texto" />
@@ -130,7 +130,7 @@ export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; cons
         <p className="nota mt-1 text-texto-suave">
           {datos.titulo} · {datos.alumno} · {T.noEntregar}
         </p>
-        <ol className="mt-4 flex flex-col">
+        <ol role="list" className="mt-4 flex flex-col">
           {datos.preguntas.map((p) => (
             <li key={p.indice} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-2 last:border-b-0">
               <span className="font-bold">{p.indice + 1}.</span>
@@ -208,7 +208,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
         <p className="nota mt-2 text-texto-suave">{T.cargaDetalle}</p>
       </header>
 
-      <ol className="flex flex-col gap-3">
+      <ol role="list" className="flex flex-col gap-3">
         {datos.preguntas.map((p) => (
           <li key={p.indice} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <p className="nota font-semibold text-texto-suave">{T.pregunta(p.indice + 1)}</p>
