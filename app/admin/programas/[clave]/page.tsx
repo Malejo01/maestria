@@ -39,9 +39,9 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   const programa = await obtenerPrograma((await params).clave)
   if (programa === 'sin_migracion') {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-4 py-8">
         <p className="cuerpo-s text-flojo">{T.faltaMigracion}</p>
-      </main>
+      </div>
     )
   }
   if (!programa) notFound()
@@ -49,7 +49,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   const codigos = await leerCodigos()
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-2">
         <Link href="/admin/programas" className="nota inline-flex min-h-11 items-center font-semibold text-accion hover:underline">
           {T.editor.volver}
@@ -79,6 +79,6 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
           temario: programa.temario,
         }}
       />
-    </main>
+    </div>
   )
 }

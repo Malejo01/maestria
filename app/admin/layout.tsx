@@ -27,8 +27,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="flex min-h-dvh flex-col bg-superficie-base md:flex-row">
       <NavAdmin />
       <FocoAlNavegar />
-      {/* LS406 · `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla (cada página trae su propio <main>). */}
-      <div id="contenido" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</div>
+      {/* LS411 · El único <main> de /admin (las páginas son <div>); `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla. */}
+      <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</main>
     </div>
   )
 }

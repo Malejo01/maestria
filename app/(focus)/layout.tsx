@@ -10,8 +10,8 @@ export default async function FocusLayout({ children }: { children: React.ReactN
     <SessionProvider session={session}>
       <AppGuards>
         <FocoAlNavegar />
-        {/* LS406 · `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla. */}
-        <div id="contenido" tabIndex={-1} className="min-h-screen outline-none">{children}</div>
+        {/* LS411 · El único <main> de la sección (las hojas son <div>); `id` y `tabIndex`: adonde va el foco si se pierde al cambiar de pantalla. */}
+        <main id="contenido" tabIndex={-1} className="min-h-screen outline-none">{children}</main>
       </AppGuards>
     </SessionProvider>
   )
