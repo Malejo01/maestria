@@ -83,12 +83,14 @@ const clicsDe = (page: Page) => page.evaluate(() => Number(sessionStorage.getIte
 async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>, conFecha = true) {
   const t = Date.now()
   await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+  // Con IA real el diagnóstico se arma en hasta medio minuto: el botón «Empezar» aparece recién entonces.
+  await page.getByRole('button', { name: 'Empezar', exact: true }).click({ timeout: IA_REAL ? 120_000 : 20_000 })
   medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
   medidas.preguntasDelDiagnostico = await responderSinDevolucion(page, 30)
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
   // El plan día por día necesita fecha de examen: quien eligió «No sé todavía» vuelve a la materia, sin ese bloque.
   if (conFecha) await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
+  // Quien no marcó nada no «contestó»: ve el control completo, con «No» elegido.
   else await expect(page.getByRole('heading', { name: COMPARTIR_PROGRESO.titulo })).toBeVisible({ timeout: 60_000 })
 }
 
@@ -277,7 +279,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     expect(fila, 'la materia es de Agus').toBeTruthy()
     expect(fila.programa_compartido_id, 'queda enlazada al programa').not.toBeNull()
     expect(fila.compartir_con_profe, 'aceptó compartir').toBe(true)
-    await expect(page.getByRole('heading', { name: COMPARTIR_PROGRESO.titulo })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(COMPARTIR_PROGRESO.lineaSi)).toBeVisible({ timeout: 60_000 })
     await foto('03-la-materia')
 
     // 3 · Diagnóstico sin nota (IA real con BP_IA_REAL=1).
@@ -293,8 +295,12 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
     const bloque = page.locator('[data-practicar-a-medida]')
     await bloque.scrollIntoViewIfNeeded()
-    await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
-    await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
+    // El servidor de desarrollo puede recompilar y reiniciar el estado del bloque: se vuelve a elegir hasta que «Empezar» aparezca.
+    await expect(async () => {
+      await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
+      await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
+      await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 60_000 })
     t2 = Date.now()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 180_000 })
@@ -320,7 +326,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     await encuesta.getByRole('button', { name: ENCUESTA.enviar }).click()
     await expect(encuesta.getByText(ENCUESTA.gracias)).toBeVisible()
     await page.reload()
-    await expect(page.getByRole('heading', { name: COMPARTIR_PROGRESO.titulo })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(COMPARTIR_PROGRESO.lineaSi)).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('heading', { name: ENCUESTA.segundaPractica.titulo })).toHaveCount(0)
     await foto('06-sin-encuesta-de-nuevo')
 
