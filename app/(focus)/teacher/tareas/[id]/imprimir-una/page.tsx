@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { armarTareaImpresa } from '@/lib/tarea-impresa'
 import { TareaImpresa } from '@/components/docente/tarea-impresa'
 import { TITULOS as TIT } from '@/lib/textos'
@@ -16,8 +17,8 @@ export const dynamic = 'force-dynamic'
 export default async function Pagina({ params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) notFound()
-  const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) notFound()
+  const id = idPositivoDeRuta((await params).id)
+  if (id === null) notFound()
   const [q] = (await sql`
     SELECT id, title, subject_name, questions FROM teacher_quizzes q
     WHERE id = ${id} AND user_id = ${teacher.id} AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false

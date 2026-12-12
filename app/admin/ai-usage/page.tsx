@@ -3,7 +3,9 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { readAiUsageReport, type GroupedSpendRow } from '@/lib/ai-usage'
 import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
+import { formatearUsd } from '@/lib/gasto-ia'
 import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * Vista interna de costo de IA, previa al lanzamiento.
@@ -18,10 +20,11 @@ import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
  * La vuelta a la app y a las otras secciones la da el layout de /admin (P1),
  * no la navbar de (app): ésa arrastraría sus guards.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.usoDeIA) }
+
 export const dynamic = 'force-dynamic'
 
-const money = (value: number) =>
-  value.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const money = (value: number) => formatearUsd(value)
 
 const compact = (value: number) => value.toLocaleString('es-AR')
 

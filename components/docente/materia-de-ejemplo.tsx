@@ -118,12 +118,16 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
   const demoAMedias = useDemoEnCurso()
   const [confirmando, setConfirmando] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  const [falloAlBorrar, setFalloAlBorrar] = useState(false)
   const ejemplo = estado?.ejemplos[0]
 
   async function borrar() {
     setBorrando(true)
-    await pedirJson('/api/teacher/ejemplo', { method: 'DELETE' })
+    setFalloAlBorrar(false)
+    const res = await pedirJson('/api/teacher/ejemplo', { method: 'DELETE' })
     setBorrando(false)
+    // LS336: si el servidor falló, la confirmación sigue abierta con el aviso (no se cierra como si se hubiera borrado).
+    if ('error' in res) return setFalloAlBorrar(true)
     setConfirmando(false)
     window.dispatchEvent(new Event(EVENTO_EJEMPLO))
   }
@@ -145,6 +149,11 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
           {confirmando ? (
             <div className="space-y-2">
               <p className="cuerpo-s text-texto">{T.confirmar}</p>
+              {falloAlBorrar && (
+                <p className="cuerpo-s text-flojo" role="alert">
+                  {T.noSeBorro}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Boton onClick={borrar} disabled={borrando}>
                   {borrando ? T.borrando : T.borrar}

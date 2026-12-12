@@ -11,9 +11,16 @@ export function avisarSesionVencida(): void {
   window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA))
 }
 
-/** Adónde vuelve a entrar quien perdió la sesión: la cuenta, al ingreso; el invitado, a donde entra con su nombre. */
+/**
+ * Adónde vuelve a entrar quien perdió la sesión: la cuenta, al ingreso; el invitado, a la página del grupo donde entra
+ * con su nombre (`/aula/<código>`). LS372: antes iba a `/aula` a secas, que no existe (404); sin una página de grupo
+ * de donde volver, también va al ingreso.
+ */
 export function destinoParaVolverAEntrar(esInvitado: boolean, rutaActual: string): string {
-  if (esInvitado) return '/aula'
+  if (esInvitado) {
+    const pagina = rutaActual.match(/^\/aula\/[^/?#]+/)
+    if (pagina) return pagina[0]
+  }
   return `/sign-in?callbackUrl=${encodeURIComponent(rutaActual)}`
 }
 

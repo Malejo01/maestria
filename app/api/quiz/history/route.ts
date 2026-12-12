@@ -2,6 +2,7 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
@@ -63,7 +64,7 @@ function leerCursor(bruto: string | null): { cuando: string; id: number } | null
   if (!bruto) return null
   const [cuando, id, ...sobra] = bruto.split('|')
   const numero = Number(id)
-  if (sobra.length > 0 || !cuando || !Number.isInteger(numero) || numero <= 0) return null
+  if (sobra.length > 0 || !cuando || !esIdDeLaBase(numero)) return null
   if (cuando === 'infinity') return { cuando, id: numero }
   const m = FECHA_DE_CURSOR.exec(cuando)
   if (!m || Number.isNaN(new Date(`${m[1]}T${m[2]}Z`).getTime())) return null

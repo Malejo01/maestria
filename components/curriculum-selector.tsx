@@ -763,6 +763,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                         {/* Eje header */}
                         <button
                           type="button"
+                          aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false}
                           onClick={() => toggleEje(ax)}
                           className="flex min-h-11 items-center gap-3 w-full px-4 py-3 bg-superficie-suave hover:bg-accion-tenue transition-colors text-left"
                         >
@@ -790,6 +791,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                               <button
                                 type="button"
                                 key={k}
+                                aria-pressed={checked}
                                 onClick={() => toggleTema(ax.eje, tema)}
                                 className={cn(
                                   'flex min-h-11 items-center gap-3 w-full px-4 py-2.5 text-left transition-colors',

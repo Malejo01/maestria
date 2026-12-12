@@ -1,5 +1,6 @@
 'use client'
 
+import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ExternalLink } from 'lucide-react'
@@ -7,7 +8,6 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
-import { formatearPesos } from '@/lib/planes'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { CARGANDO, PAGAR as T } from '@/lib/textos'
@@ -122,7 +122,20 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           {T.tenesUnCodigo}
         </label>
         <div className="flex gap-2">
-          <input id="codigo" className={CAMPO} value={codigo} maxLength={40} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-…" />
+          <input
+            id="codigo"
+            className={CAMPO}
+            value={codigo}
+            maxLength={40}
+            onChange={(e) => setCodigo(e.target.value)}
+            placeholder="FUNDADORA-…"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={resumen?.codigo?.ok === false}
+            aria-describedby={resumen?.codigo ? 'codigo-resultado' : undefined}
+          />
           <Boton type="submit" variante="secundario">
             {T.aplicar}
           </Boton>
@@ -130,7 +143,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. */}
         <div role="status" className="empty:sr-only">
           {resumen?.codigo && (
-            <p className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
+            <p id="codigo-resultado" className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
               {resumen.codigo.ok ? T.codigoAplicado(resumen.codigo.texto, resumen.codigo.porcentaje) : resumen.codigo.motivo}
             </p>
           )}

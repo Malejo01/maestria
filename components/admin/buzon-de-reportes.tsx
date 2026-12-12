@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR } from '@/lib/fecha-ar'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -14,12 +15,12 @@ import { pedirJson } from '@/lib/pedir-json'
 import { ESTADOS_DE_REPORTE, numeroDePregunta, siguienteEstado, type EstadoDeReporte } from '@/lib/reportes'
 import type { ReporteParaLeer } from '@/lib/reportes-server'
 import { rutaDeRevision } from '@/lib/tarea-docente'
-import { BUZON as T } from '@/lib/textos'
+import { BUZON as T, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA_AR })
 
 /** La respuesta correcta de una pregunta guardada, en texto. */
 function correcta(p: Question): string {
@@ -159,7 +160,7 @@ export function BuzonDeReportes() {
 
                 <div className="flex flex-wrap gap-2">
                   {r.pregunta && (
-                    <Boton variante="secundario" aria-expanded={abierto === r.id} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
+                    <Boton variante="secundario" aria-expanded={abierto === r.id} aria-label={ETIQUETAS_ACCESIBLES.conContexto(abierto === r.id ? T.cerrar : T.abrir, quien)} onClick={() => setAbierto(abierto === r.id ? null : r.id)}>
                       <ChevronDown
                         aria-hidden="true"
                         className={cn('transition-transform', abierto === r.id && 'rotate-180')}

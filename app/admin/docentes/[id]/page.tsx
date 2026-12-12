@@ -1,28 +1,36 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { TITULOS } from '@/lib/textos'
+import { tituloDeAdmin } from '@/lib/titulos'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { idDeTextoDeRuta } from '@/lib/id-valido'
 import { getAdminViewer } from '@/lib/auth-session'
 import { fichaDeDocente } from '@/lib/admin/docentes-server'
 import { CLASE_DEL_PLAN } from '@/lib/admin/portada'
 import { ADMIN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 
 /**
  * P1 · Un docente: sus materias y sus grupos, sólo lectura. De los alumnos,
  * sólo cuántos hay por grupo: ni nombres ni notas.
  */
+export const metadata = { title: tituloDeAdmin(TITULOS.adminDocente) }
+
 export const dynamic = 'force-dynamic'
 
 const T = ADMIN.docentes
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : T.nunca)
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : T.nunca)
 
 export default async function DocenteAdminPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
   const { id } = await params
-  const ficha = await fichaDeDocente(decodeURIComponent(id))
+  const docenteId = idDeTextoDeRuta(id)
+  if (docenteId === null) notFound()
+  const ficha = await fichaDeDocente(docenteId)
   if (!ficha) notFound()
   const { docente, materias, grupos } = ficha
 

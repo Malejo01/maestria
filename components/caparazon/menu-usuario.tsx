@@ -21,7 +21,8 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MI_CUENTA, MI_INICIO, PRIMEROS_PASOS } from '@/lib/textos'
 import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { Modalidad } from '@/lib/modalidad'
-import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
@@ -105,7 +106,7 @@ export function MenuUsuario({
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
-            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion hover:border-borde-fuerte"
+            className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[15px] font-extrabold text-accion-hover hover:border-borde-fuerte"
           >
             <span aria-hidden="true">{inicial}</span>
             <DistintivoPlan distintivo={enElAvatar.distintivo} punto={enElAvatar.punto} caer={caer} />
@@ -123,8 +124,8 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
               <Link href="/cuenta" data-menu-mi-cuenta>
                 <span className="min-w-0 flex-1">
-                  <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-                  {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+                  <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+                  {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
                   <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
                   <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {MI_CUENTA.enMenuDetalle}</span>
                 </span>
@@ -133,8 +134,8 @@ export function MenuUsuario({
             </DropdownMenuItem>
           ) : (
             <DropdownMenuLabel className="px-3 pb-3 font-normal">
-              <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
-              {email && <span className="nota block truncate text-texto-suave">{email}</span>}
+              <span title={nombre} className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
+              {email && <span title={email} className="nota block truncate text-texto-suave">{email}</span>}
               <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
             </DropdownMenuLabel>
           )}
@@ -236,7 +237,7 @@ export function MenuUsuario({
  * acá no choca con la hidratación.
  */
 function ItemPrimerosPasos() {
-  const [terminada] = useState(() => leerMarcas(almacenLocal()).felicitado)
+  const [terminada] = useState(() => leerMarcas(almacenDelNavegador()).felicitado)
   if (terminada) return null
   return (
     <DropdownMenuItem asChild className={ITEM}>
@@ -244,7 +245,7 @@ function ItemPrimerosPasos() {
         href="/teacher"
         data-menu-primeros-pasos
         onClick={() => {
-          guardarMarcas(almacenLocal(), { cerrado: false })
+          guardarMarcas(almacenDelNavegador(), { cerrado: false })
           window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
         }}
       >

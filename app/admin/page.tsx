@@ -10,7 +10,7 @@ import { LinksPorCanal } from '@/components/admin/links-por-canal'
 import { urlDelSitio } from '@/lib/sitio'
 import { alertasActuales } from '@/lib/salud-server'
 import { DocentesSobreElTope } from '@/components/admin/docentes-sobre-el-tope'
-import { docentesQuePasaronElTope, topeDeObservacion } from '@/lib/gasto-ia'
+import { docentesQuePasaronElTope, formatearUsd, topeDeObservacion } from '@/lib/gasto-ia'
 import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
 import { TopesPorPlan } from '@/components/admin/topes-por-plan'
 import { leerTopesObservados } from '@/lib/topes-por-plan-server'
@@ -22,7 +22,7 @@ import { leerTopesObservados } from '@/lib/topes-por-plan-server'
  */
 export const dynamic = 'force-dynamic'
 
-const usd = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const usd = (v: number) => formatearUsd(v)
 const num = (v: number | null) => (v === null ? ADMIN.sinDato : v.toLocaleString('es-AR'))
 
 function Numero({ etiqueta, valor, ayuda }: { etiqueta: string; valor: number | null; ayuda?: string }) {

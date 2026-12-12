@@ -43,6 +43,9 @@ export async function GET(req: Request) {
     }
     const alerta_gasto = await alerta
     if (!resumen) return NextResponse.json({ ok: false, error: 'No se pudieron mandar los mails', alerta_gasto }, { status: 500 })
+    if (resumen.cortadoPorTiempo) {
+      captureRouteFailure(new Error(`La corrida de mails se cortó por tiempo: se revisaron ${resumen.revisados} docentes`), { endpoint: '/api/cron/mails-docente', operation: 'cortadoPorTiempo' })
+    }
     return NextResponse.json({ ok: true, ...resumen, alerta_gasto })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'GET' })

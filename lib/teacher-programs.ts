@@ -1,5 +1,6 @@
 import { esCaracter } from './areas'
 import { extractGradoNumber } from '@/lib/grado'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 import type {
   Nivel,
   PedagogyProfile,
@@ -127,13 +128,7 @@ function meaningful(value: string | undefined | null): string {
 }
 
 function sameText(a: string, b: string): boolean {
-  const normalize = (value: string) =>
-    value
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/\s+/g, ' ')
-      .trim()
+  const normalize = sinTildesYEspacios
   return Boolean(a) && normalize(a) === normalize(b)
 }
 

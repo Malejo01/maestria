@@ -201,3 +201,17 @@ describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
     expect(llamada.messages?.[0].content.map((c) => c.type)).toEqual(['text', 'file'])
   })
 })
+
+describe('POST /api/curriculum/parse-program — LS381: el peso se mira antes de leer el pedido', () => {
+  it('un pedido que declara más de 5 MB (más el formulario) da 413 sin abrir el guard', async () => {
+    const res = await POST(new Request('http://localhost/api/curriculum/parse-program', { method: 'POST', body: 'x', headers: { 'content-length': String(6 * 1024 * 1024) } }))
+    expect(res.status).toBe(413)
+    expect(guardia).not.toHaveBeenCalled()
+  })
+
+  it('un archivo vacío no pasa la cabecera: 400 sin abrir el guard', async () => {
+    const res = await POST(pedido(Buffer.alloc(0), 'vacio.pdf', 'application/pdf'))
+    expect(res.status).toBe(400)
+    expect(guardia).not.toHaveBeenCalled()
+  })
+})

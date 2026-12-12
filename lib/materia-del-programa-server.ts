@@ -3,6 +3,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { nombreDeLaMateriaDelPrograma } from '@/lib/preparar-programa'
 import type { ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { normalizeUnits } from '@/lib/teacher-programs'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * BR2 · La materia de «Me preparo solo» que sale de un programa compartido (migración 071).
@@ -14,7 +15,7 @@ import { normalizeUnits } from '@/lib/teacher-programs'
  * LA VÁLVULA: sin la 071 (42703 / 42P01) no hay programa publicado que mostrar (`obtenerPublicadoPorSlug` da null), así que
  * estas funciones no se alcanzan; si igual se llaman, devuelven null en vez de dar 500.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 /** La materia activa del alumno que salió de este programa, si ya la tiene. */
 export async function materiaDelProgramaDe(userId: string, programaId: number): Promise<number | null> {

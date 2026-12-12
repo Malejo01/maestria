@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { confirmarCorreccion, ensayoDelDocente } from '@/lib/correcciones-server'
 import { correccionConfirmada } from '@/lib/ensayo'
 import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
     await confirmarCorreccion(teacher.id, ensayo, correccion)
     return NextResponse.json({ ok: true, correccion })
   } catch (error) {
-    if (['42P01', '42703'].includes((error as { code?: string })?.code ?? '')) {
+    if (esFaltaDeMigracion(error)) {
       return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/confirmar', operation: 'POST' })

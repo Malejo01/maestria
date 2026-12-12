@@ -77,7 +77,7 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
           <AlertTriangle className="w-5 h-5 text-flojo dark:text-flojo shrink-0 mt-0.5" />
           <div className="space-y-2 nota leading-relaxed">
             <p className="font-bold cuerpo-s text-texto">Qué no dice este reporte</p>
-            <p className="text-texto-suave">
+            <p className="text-texto">
               <strong className="text-texto">
                 Las {report.shortAnswerTotal} respuestas escritas quedaron afuera.
               </strong>{' '}
@@ -85,7 +85,7 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
               llegara a leerlas, y no hay forma de distinguirlas de un error real. Ningún número de
               acá las usa.
             </p>
-            <p className="text-texto-suave">
+            <p className="text-texto">
               <strong className="text-texto">
                 Los porcentajes no son comparables entre sí.
               </strong>{' '}
@@ -95,14 +95,14 @@ export function DiagnosticCourseReport({ report }: { report: CourseDiagnostic })
             </p>
             {/* O6: este renglón es del programa de Sistemas; leído contra otra materia no aplica. */}
             {!report.programa && (
-              <p className="text-texto-suave">
+              <p className="text-texto">
                 <strong className="text-texto">Faltan 5 de las 7 unidades del programa.</strong>{' '}
                 El diagnóstico midió el currículum de Secundario 4to, así que no dice nada sobre
                 lógica, conjuntos, matrices, límites ni derivadas.
               </p>
             )}
             {report.unattributedAttempts > 0 && (
-              <p className="text-texto-suave">
+              <p className="text-texto">
                 {report.unattributedAttempts} de {report.attempts} cuestionarios mezclaban temas de
                 varias unidades y no se pueden asignar a una sola: quedaron fuera del corte.
               </p>

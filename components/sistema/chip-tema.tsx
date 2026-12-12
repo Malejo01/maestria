@@ -48,7 +48,7 @@ export function ChipTema({
         className,
       )}
     >
-      <span className="truncate">{tema}</span>
+      <span title={tema} className="truncate">{tema}</span>
       {anuncio !== null && <span className="sr-only">: {anuncio ?? CHIP_TEMA[estado]}</span>}
     </span>
   )

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
@@ -12,6 +13,7 @@ import { consultarPago, crearPreferencia, esDePrueba, type Pedir } from '@/lib/m
 import { captureRouteFailure } from '@/lib/observability'
 import { premiarReferidos, validarCodigoDeReferido } from '@/lib/referidos-server'
 import { PAGAR as T } from '@/lib/textos'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · C2 — Pagar desde la app: el resumen, el checkout y el webhook.
@@ -20,7 +22,6 @@ import { PAGAR as T } from '@/lib/textos'
  * lo de antes: el link fijo de Mercado Pago y la acreditación a mano; con un
  * código, "Escribile a Mauro para pagar con tu código" con WhatsApp.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 export interface ResumenDelPago {
   cobro: Cobro | null
@@ -257,8 +258,9 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
   if (!token) return 'desconocido'
   const pago = await consultarPago(paymentId, token, pedir)
-  const pagoId = Number(pago.externalReference)
-  if (!Number.isInteger(pagoId) || pagoId <= 0) return 'desconocido'
+  // LS369: solo dígitos y dentro de int4 (`Number('4.1e1')` daba 41 y un número enorme hacía fallar el UPDATE con «out of range»).
+  const pagoId = idPositivoDeRuta(pago.externalReference ?? '')
+  if (pagoId === null) return 'desconocido'
   const estado = estadoDelPago(pago.status)
 
   if (estado !== 'aprobado') {
@@ -266,6 +268,8 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
       UPDATE pagos SET estado = ${estado}, mp_payment_id = COALESCE(mp_payment_id, ${pago.id}), actualizado_el = NOW()
       WHERE id = ${pagoId} AND estado <> 'aprobado'
     `
+    // LS369: un reembolso o contracargo de un pago que YA se acreditó no desacredita (decisión pendiente): al menos se avisa.
+    if (estado === 'cancelado') await avisarSiYaEstabaAcreditado(pagoId, pago.id, 'reembolsoDeUnPagoAcreditado', `el pago ${pago.id} figura «${pago.status}»`)
     return estado === 'pendiente' ? 'pendiente' : 'rechazado'
   }
 
@@ -276,7 +280,11 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
     RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
   `) as Record<string, unknown>[]
   const fila = filas[0]
-  if (!fila) return 'ya_estaba'
+  if (!fila) {
+    // LS369: otro pago aprobado de Mercado Pago contra una fila que ya acreditó con otro pago: la persona pagó dos veces.
+    await avisarSiYaEstabaAcreditado(pagoId, pago.id, 'pagoDuplicado')
+    return 'ya_estaba'
+  }
 
   // BQ2b · Lo que no se puede comprobar no se acredita: la moneda tiene que ser pesos argentinos y el monto, el que pedimos.
   // Si Mercado Pago no informa uno de los dos, tampoco: queda para revisar con su motivo.
@@ -313,6 +321,26 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
     Number.isFinite(monto) ? () => enviarEventoDeHito({ userId: pagador, evento: 'Purchase', hito: 'primer_pago', valor: monto, moneda: 'ARS' }) : undefined,
   )
   return 'acreditado'
+}
+
+/**
+ * LS369 · Avisa (Sentry, nunca lanza) cuando la fila ya estaba acreditada y lo que llega es otra cosa: un reembolso, o un segundo pago
+ * (otro `mp_payment_id`) aprobado para la misma fila. No cambia el estado: devolver la plata o quitar el plan lo decide una persona.
+ * Una notificación repetida del MISMO pago (mismo id) no avisa.
+ */
+async function avisarSiYaEstabaAcreditado(pagoId: number, mpPaymentId: string, operation: string, detalle?: string): Promise<void> {
+  try {
+    const filas = (await sql`SELECT mp_payment_id FROM pagos WHERE id = ${pagoId} AND estado = 'aprobado'`) as { mp_payment_id: string | null }[]
+    const acreditado = filas[0]
+    if (!acreditado) return
+    if (operation === 'pagoDuplicado' && String(acreditado.mp_payment_id ?? '') === mpPaymentId) return
+    captureRouteFailure(new Error(`Pago ${pagoId} (acreditado con el pago de Mercado Pago ${acreditado.mp_payment_id}): ${detalle ?? `llegó otro pago aprobado, ${mpPaymentId}`}`), {
+      endpoint: '/api/pagos/mercadopago',
+      operation,
+    })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/pagos/mercadopago', operation: 'avisar_si_ya_estaba_acreditado' })
+  }
 }
 
 /** BQ2b · Por qué un pago aprobado no se acredita solo, o null si moneda y monto coinciden con lo pedido. */

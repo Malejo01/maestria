@@ -249,7 +249,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
         ))}
       </ol>
 
-      <div className="sticky bottom-20 flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:bottom-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-20 print:hidden flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:bottom-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="cuerpo-s text-texto" aria-live="polite">
           {T.resumen(cuenta('bien'), cuenta('mal'), cuenta('sin_responder'))}
         </p>

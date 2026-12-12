@@ -2,12 +2,15 @@ import { notFound } from 'next/navigation'
 import { BuzonDeReportes } from '@/components/admin/buzon-de-reportes'
 import { getAdminViewer } from '@/lib/auth-session'
 import { BUZON } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * M6: /admin/reportes. El buzón (`feedback_reports`) no tenía dónde leerse:
  * los 9 reportes de producción seguían en 'nuevo', incluidos los de
  * septiembre. Como /admin/planes: sólo ADMIN_EMAILS (al resto, 404).
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.reportes) }
+
 export const dynamic = 'force-dynamic'
 
 export default async function ReportesAdminPage() {

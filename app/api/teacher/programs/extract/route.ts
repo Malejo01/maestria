@@ -36,7 +36,10 @@ import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { iniciarLatido } from '@/lib/latido'
 import { sumUsage } from '@/lib/ai-usage'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { esDocenteEnLaBase } from '@/lib/es-docente-server'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
 
 export const runtime = 'nodejs'
 // Un escaneo o una foto van enteros al modelo, que tiene 60 s
@@ -67,13 +70,6 @@ const parsedProgramSchema = z.object({
 })
 
 type ParsedProgram = z.infer<typeof parsedProgramSchema>
-
-function normalizeLine(line: string): string {
-  return line
-    .replace(/\u00A0/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .trim()
-}
 
 function extractCurriculumSection(rawText: string): string {
   const lines = rawText.split(/\r?\n/).map(normalizeLine)
@@ -126,10 +122,6 @@ function extractCurriculumSection(rawText: string): string {
 
   const section = lines.slice(startIndex, endIndex).join('\n').trim()
   return section.length > 0 ? section : rawText.slice(0, 12000)
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*\d*/i.test(line)
 }
 
 function splitTopicsFromLine(line: string): string[] {
@@ -238,17 +230,6 @@ function estimateConfidence(parsed: ParsedProgram, extractionMethod: 'ai' | 'heu
     unitCount,
     topicCount,
   }
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && rows[0].role === 'DOCENTE'
 }
 
 function normalizeUnits(parsed: ParsedProgram) {
@@ -531,7 +512,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const isTeacher = await requireTeacher(userId)
+    const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
       return NextResponse.json({ error: 'Solo docentes pueden subir programas' }, { status: 403 })
     }
@@ -540,8 +521,11 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    // LS381: el pedido que ya declara más de lo que cabe no se junta en memoria; y un cuerpo que no es un formulario es un 400, no un 500.
+    if (pedidoDeclaraMasDe(req, PESO_MAXIMO_BYTES)) return NextResponse.json({ error: mensajeDePesoExcedido(Number(req.headers.get('content-length'))) }, { status: 413 })
+    const formData = await req.formData().catch(() => null)
+    const subido = formData?.get('file') ?? null
+    const file = subido !== null && typeof subido !== 'string' ? subido : null
 
     if (!file) {
       return NextResponse.json({ error: 'Falta subir un archivo' }, { status: 400 })

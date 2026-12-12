@@ -8,6 +8,7 @@ import { armarMail } from '@/lib/email/plantillas'
 import { urlDelSitio } from '@/lib/sitio'
 import { captureRouteFailure } from '@/lib/observability'
 import { AVISO_SEMANAL } from '@/lib/textos'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 export interface ResultadoDelAvisoSemanal {
   docentes: number
@@ -76,7 +77,7 @@ async function leerDocentes(clave: string, conMails: boolean = process.env.MAEST
       ORDER BY hecho, md5(u.id || ${clave}), u.created_at
     `) as Docente[]
   } catch (error) {
-    if (!['42P01', '42703'].includes((error as { code?: string })?.code ?? '')) throw error
+    if (!esFaltaDeMigracion(error)) throw error
     return (await sql`
       SELECT id, name, COALESCE((to_jsonb(users) ->> 'ejemplo')::boolean, false) AS ejemplo
       FROM users

@@ -1,15 +1,18 @@
 import { NextResponse } from 'next/server'
+import { leerCuerpoJson } from '@/lib/cuerpo-json'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
 import { fijarTemasAbiertos, temasDeLaPracticaDelGrupo } from '@/lib/practica-temas-server'
 import { PRACTICA_TEMAS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
+// LS298c: un id que no entra en un int4 no puede existir; se corta acá en vez de dar 500 desde la base.
 function idDe(raw: string): number | null {
   const n = Number(raw)
-  return Number.isInteger(n) && n > 0 ? n : null
+  return esIdDeLaBase(n) ? n : null
 }
 
 /**
@@ -43,7 +46,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const classroomId = idDe((await params).id)
   if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
 
-  const cuerpo = (await req.json().catch(() => null)) as { temas?: unknown } | null
+  // LS365: `leerCuerpoJson` también descarta un texto o un número suelto (`'temas' in 123` lanzaba y daba 500).
+  const cuerpo = (await leerCuerpoJson(req)) as { temas?: unknown } | null
   if (!cuerpo || !('temas' in cuerpo)) return NextResponse.json({ error: 'Faltan los temas' }, { status: 400 })
 
   try {

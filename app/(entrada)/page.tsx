@@ -109,7 +109,7 @@ export default async function RaizPage() {
                       alt={t.captura}
                       fill
                       sizes="(min-width: 768px) 320px, 100vw"
-                      className={camino === 'curso' ? 'object-contain' : 'object-cover object-top'}
+                      className={camino === 'curso' ? 'object-contain dark:brightness-90' : 'object-cover object-top dark:brightness-90'}
                     />
                   </div>
                   <Boton asChild variante="secundario">
@@ -143,7 +143,7 @@ export default async function RaizPage() {
 
       <section id="entrar" aria-label={PORTADA.entrar} className="flex w-full scroll-mt-6 flex-col items-center">
         <TarjetaEntrada>
-          <TituloEntrada>{ENTRADA.titulo}</TituloEntrada>
+          <TituloEntrada nivel={2}>{ENTRADA.titulo}</TituloEntrada>
           <BajadaEntrada>{ENTRADA.bajada}</BajadaEntrada>
           <ElegirRol hrefDe={(rol) => `/sign-in?rol=${rol}`} />
           <Separador>{ENTRADA.separador}</Separador>

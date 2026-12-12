@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { idDeTextoDeRuta } from '@/lib/id-valido'
 import { nombreDelAlumno } from '@/lib/alumnos-docente-server'
 import { TITULOS } from '@/lib/textos'
 import { tituloConNombre } from '@/lib/titulos'
@@ -17,9 +19,9 @@ export const dynamic = 'force-dynamic'
  */
 export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }): Promise<Metadata> {
   try {
-    const { userId } = await params
+    const userId = idDeTextoDeRuta((await params).userId)
     const docente = await getTeacherViewer()
-    if (!docente) return { title: TITULOS.ficha }
+    if (!docente || userId === null) return { title: TITULOS.ficha }
     return { title: tituloConNombre(await nombreDelAlumno(docente.id, userId), TITULOS.ficha) }
   } catch {
     return { title: TITULOS.ficha }
@@ -34,7 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ userId: s
  */
 export default async function FichaAlumnoPage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId: crudo } = await params
-  const userId = decodeURIComponent(crudo)
+  const userId = idDeTextoDeRuta(crudo)
+  if (userId === null) notFound()
   let inicial = null
   try {
     const docente = await getTeacherViewer()

@@ -189,12 +189,6 @@ export function parsearMonto(texto: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
-/** «$ 1.234,50» o «—». */
-export function formatearPesos(valor: number | null): string {
-  if (valor === null || !Number.isFinite(valor)) return '—'
-  return `$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-}
-
 /** «40 %» o «—». */
 export function formatearConversion(valor: number | null): string {
   return valor === null ? '—' : `${Math.round(valor * 100)} %`

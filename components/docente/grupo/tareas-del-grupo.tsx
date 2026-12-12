@@ -1,9 +1,10 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
-import { exportarParaMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -19,7 +20,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
@@ -30,8 +31,7 @@ const MAX_TARJETAS_EN_VIVO = 8
 
 /** «29/11». */
 function diaYMes(iso: string): string {
-  const f = new Date(iso)
-  return `${f.getDate()}/${f.getMonth() + 1}`
+  return fechaCortaAR(iso)
 }
 
 const T = PAGINA_DEL_GRUPO.tareas
@@ -262,17 +262,18 @@ export function TareasDelGrupo({
                 data-recorrido="grupo-quienes"
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan, tarea.title)}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
               >
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan}
               </Boton>
               {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
-                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
+                <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, tarea.title)} disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
                   {T.reabrir}
                 </Boton>
               ) : (
-                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => setPorCerrar(tarea)}>
+                <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.cerrar, tarea.title)} disabled={ocupada === tarea.id} onClick={() => setPorCerrar(tarea)}>
                   {T.cerrar}
                 </Boton>
               )}
@@ -283,6 +284,7 @@ export function TareasDelGrupo({
                 <Button
                   variant="ghost"
                   className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(DUPLICAR_TAREA.botonGrupo, tarea.title)}
                   disabled={ocupada === tarea.id}
                   onClick={() => void duplicar(tarea)}
                 >
@@ -292,6 +294,7 @@ export function TareasDelGrupo({
               <Button
                 variant="ghost"
                 className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.quitar, tarea.title)}
                 disabled={ocupada === tarea.id}
                 onClick={() => setPorQuitar(tarea)}
               >
@@ -383,7 +386,7 @@ export function TareasDelGrupo({
           }
         }}
         quiz={copia}
-        onExportMoodle={(formato) => copia && exportarParaMoodle(copia, formato)}
+        onExportMoodle={(formato) => copia && void exportarParaMoodleAlPedirlo(copia, formato)}
       />
     </section>
   )

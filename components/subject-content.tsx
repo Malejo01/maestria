@@ -20,7 +20,8 @@ import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
@@ -495,7 +496,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     }
   }
 
-  const handleExportPendingShare = (formato: FormatoMoodle) => {
+  const handleExportPendingShare = async (formato: FormatoMoodle) => {
     if (!pendingSharedQuiz) {
       toast({ title: 'No hay cuestionario para exportar', description: 'Generá o seleccioná un cuestionario primero.' })
       return
@@ -503,7 +504,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
     try {
       setIsExportingMoodle(true)
-      const fileName = exportarParaMoodle(pendingSharedQuiz, formato)
+      const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
       toast({ title: 'Exportación lista', description: `Se descargó ${fileName}` })
       setShowShareDialog(false)
     } catch (error) {
@@ -847,7 +848,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
-              'w-full h-16 text-lg font-bold gap-3 rounded-lg transition-all duration-300',
+              'w-full min-h-16 h-auto whitespace-normal text-lg font-bold gap-3 rounded-lg transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
                 : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-borde'

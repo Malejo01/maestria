@@ -100,6 +100,12 @@ interface TeacherQuizReviewProps {
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
   /**
+   * LS371b: quien recibe `onAprobarYMandar` avisa que el envío está en curso.
+   * Apaga «Aprobar todas y mandar» (disabled + aria-busy) para que un segundo
+   * clic no mande dos veces.
+   */
+  mandando?: boolean
+  /**
    * LS162: el título es el h1 solo cuando la revisión es la página entera
    * (/teacher/tareas/[id]/revisar). En «Mis tareas» y en los diálogos ya hay un
    * h1 o un DialogTitle: ahí queda como texto.
@@ -114,7 +120,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, tituloComoPagina = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -463,7 +469,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button
             size="sm"
             className="min-h-11"
-            disabled={guardando || questions.length === 0}
+            disabled={guardando || mandando || questions.length === 0}
+            aria-busy={mandando}
             // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
             onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
@@ -480,7 +487,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
-          <Button size="sm" disabled={guardando} onClick={() => void aprobarTodasYMandar()}>
+          <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
             {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
           </Button>
         </div>
@@ -566,7 +573,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
@@ -578,7 +585,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -589,7 +596,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     </Button>
                     <Button
                       size="sm"
-                      className="h-11"
+                      className="min-h-11 h-auto whitespace-normal"
                       variant="outline"
                       disabled={regenerando !== null}
                       onClick={() => {
@@ -609,7 +616,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-11 text-flojo hover:text-flojo"
+                      className="min-h-11 h-auto whitespace-normal text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
@@ -644,7 +651,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>
@@ -787,7 +794,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
             <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 cuerpo-s">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
-                  <span className="truncate">{a.classroomName}</span>
+                  <span title={a.classroomName} className="truncate">{a.classroomName}</span>
                   <span className="shrink-0 text-texto-suave">
                     {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
                     {a.attempts === 1 ? '' : 's'}
@@ -891,6 +898,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
                 {String.fromCharCode(65 + i)}.
               </span>
               <LaTeXRenderer content={opcion} />
+              {i === question.correctAnswer && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {i === question.correctAnswer && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}
@@ -906,6 +914,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
             >
               <span className="shrink-0 nota text-texto">{String.fromCharCode(65 + i)}.</span>
               <LaTeXRenderer content={opcion} />
+              {question.correctAnswers.includes(i) && <span className="sr-only">{ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
               {question.correctAnswers.includes(i) && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
           ))}

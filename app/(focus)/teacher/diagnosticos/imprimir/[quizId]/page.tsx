@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { idPositivoDeRuta } from '@/lib/id-valido'
+import { consultaDeDestino, idPositivoDeRuta } from '@/lib/id-valido'
 import { ImprimirDiagnostico } from '@/components/docente/diagnostico-impreso'
 import { TITULOS as TIT } from '@/lib/textos'
 
@@ -16,12 +16,10 @@ export default async function Pagina({
   const { quizId: crudo } = await params
   const quizId = idPositivoDeRuta(crudo)
   if (quizId === null) notFound()
-  const { alumno, invitacion, grupo } = await searchParams
+  const destino = await searchParams
   // L4: `grupo=…` imprime la hoja para todo el grupo, sin nombre.
-  const consulta = alumno
-    ? `alumno=${encodeURIComponent(alumno)}`
-    : grupo
-      ? `grupo=${Number(grupo)}`
-      : `invitacion=${Number(invitacion)}`
+  // LS360: sin un alumno, grupo o invitación válidos, 404 (antes viajaba `invitacion=NaN`).
+  const consulta = consultaDeDestino(destino, { conGrupo: true })
+  if (consulta === null) notFound()
   return <ImprimirDiagnostico quizId={quizId} consulta={consulta} />
 }

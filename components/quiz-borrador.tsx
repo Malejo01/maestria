@@ -126,10 +126,10 @@ export function RetomarCuestionario({
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
       <p className="cuerpo text-texto-suave">{T.detalle}</p>
       <div className="flex flex-col gap-2">
-        <Boton onClick={onSeguir} className="h-14 text-base">
+        <Boton onClick={onSeguir} className="min-h-14 h-auto whitespace-normal text-base">
           {T.seguir}
         </Boton>
-        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="h-12">
+        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
           {T.empezarDeNuevo}
         </Boton>
       </div>

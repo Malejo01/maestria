@@ -15,7 +15,7 @@ import {
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda V · V2 — Crea y borra la materia de ejemplo de un docente: materia,
@@ -24,7 +24,7 @@ import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
  * a la IA. Todo va con `ejemplo = TRUE` (migración 045).
  */
 
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 /** Si la 045 corrió (la válvula: sin ella, el botón no aparece). */
 export async function ejemploDisponible(): Promise<boolean> {

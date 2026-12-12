@@ -8,6 +8,7 @@
  */
 import { AUTODIDACTA } from '@/lib/textos'
 import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -34,13 +35,7 @@ export const PREGUNTAS_POR_DIA = 10
 /** El diagnóstico: una pregunta por tema, entre 5 y 20. */
 export const PREGUNTAS_DIAGNOSTICO = { min: 5, max: 20 }
 
-const normal = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+const normal = sinTildesYEspacios
 
 /**
  * El estado de cada tema del programa, sumando todo lo que hizo (diagnóstico,

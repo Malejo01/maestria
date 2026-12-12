@@ -1,7 +1,9 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { diaArgentino } from '@/lib/autodidacta'
 import { claveDeConsentimiento, consentimientoVigente, decideNombreDesde, armarVistaDelPrograma, type AlumnoCrudo, type Consentimiento, type ResultadoCrudo, type UnidadBase, type VistaDelPrograma } from '@/lib/progreso-compartido'
 import type { DecideNombre } from '@/lib/opiniones'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -10,7 +12,7 @@ import type { DecideNombre } from '@/lib/opiniones'
  * `leerConsentimiento` devuelve null, `cambiarConsentimiento` 'sin_migracion', la vista queda vacía y
  * el nombre nunca se muestra. Nada da 500 por eso.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
 export interface EstadoDelConsentimiento extends Consentimiento {
@@ -89,7 +91,7 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
     const alumnos: AlumnoCrudo[] = materias.map((m) => ({
       userId: String(m.user_id),
       nombre: typeof m.name === 'string' ? m.name : null,
-      fechaExamen: m.fecha_examen ? new Date(String(m.fecha_examen)).toISOString().slice(0, 10) : null,
+      fechaExamen: fechaDeColumna(m.fecha_examen),
       archivada: m.status === 'archived',
       consentimiento: consentimientoDe(m),
       diagnosticos: Number(m.n_diagnosticos ?? 0),

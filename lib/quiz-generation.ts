@@ -1156,6 +1156,11 @@ export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
     return { ok: false, error: TOPES.pedidoGrande }
   }
 
+  // LS365: sin materia, temas o modo no hay qué generar (`{}` pasaba, abría un uso de IA y recién después fallaba al recorrer los temas).
+  if (typeof subject !== 'string' || subject.trim() === '' || typeof mode !== 'string' || !Array.isArray(topics) || !topics.every((t) => typeof t === 'object' && t !== null && typeof t.name === 'string')) {
+    return { ok: false, error: 'Faltan la materia, los temas o el modo.' }
+  }
+
   const parsedQuestionCount = Number(rawQuestionCount)
   const questionCount = Number.isInteger(parsedQuestionCount) && parsedQuestionCount >= 1 ? parsedQuestionCount : 10
 

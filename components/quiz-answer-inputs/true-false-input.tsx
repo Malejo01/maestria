@@ -3,7 +3,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
-import { ATAJOS } from '@/lib/textos'
+import { ATAJOS, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { TrueFalseQuestion } from '@/lib/types'
 
@@ -47,6 +47,7 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
             type="button"
             role="radio"
             aria-checked={isSelected}
+            aria-label={showCorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.correcta(label) : showIncorrect ? ETIQUETAS_ACCESIBLES.verdaderoFalso.incorrecta(label) : undefined}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}

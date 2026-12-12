@@ -85,7 +85,7 @@ export function bloquesDeNivel(nivel: NivelPlan): number | null {
 
 type Entorno = Record<string, string | undefined>
 
-function montoDe(env: Entorno, clave: string): number | null {
+export function montoDe(env: Entorno, clave: string): number | null {
   const crudo = env[clave]?.trim()
   if (!crudo) return null
   const monto = Number(crudo)
@@ -113,17 +113,6 @@ export function linkDePago(tipo: TipoDePago, nivel: NivelPlan, env: Entorno = pr
   if (nivel === 0) return null
   const url = env[`MAESTRIA_LINK_${tipo === 'mensual' ? 'MENSUAL' : 'PASE'}_${nivel}`]?.trim()
   return url && /^https:\/\//.test(url) ? url : null
-}
-
-const formatoPesos = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
-/** "$ 20.000": siempre pesos argentinos, en es-AR. */
-export function formatearPesos(monto: number): string {
-  return formatoPesos.format(monto)
 }
 
 export interface OpcionDePago {

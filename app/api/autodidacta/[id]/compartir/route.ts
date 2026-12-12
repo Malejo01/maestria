@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { esIdDeLaBase } from '@/lib/id-valido'
+import { idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { yaRespondio } from '@/lib/progreso-compartido'
 import { cambiarConsentimiento, leerConsentimiento } from '@/lib/progreso-compartido-server'
@@ -14,8 +14,7 @@ export const dynamic = 'force-dynamic'
  * PUT { compartir: boolean } → lo cambia; retirar apaga el detalle en el momento. Solo la dueña; ajena: 404.
  */
 async function leerId(params: Promise<{ id: string }>) {
-  const id = Number((await params).id)
-  return esIdDeLaBase(id) ? id : null
+  return idDeLaBaseDeRuta((await params).id)
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {

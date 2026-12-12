@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR } from '@/lib/fecha-ar'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { useCallback, useState } from 'react'
 import { ChevronRight, Lock } from 'lucide-react'
@@ -46,7 +47,7 @@ export function useDiagnosticosDelGrupo(grupoId: number) {
   return { datos, leer }
 }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: ZONA_AR })
 
 /** M3: la pestaña Diagnósticos (lo de L4, que antes vivía plegado en la tarjeta). */
 export function DiagnosticosDelGrupo({

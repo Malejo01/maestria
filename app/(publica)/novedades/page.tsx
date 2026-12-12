@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { leerNovedades } from '@/lib/novedades-server'
 import { NOVEDADES as T } from '@/lib/textos'
+import { fechaDeDiaAR } from '@/lib/fecha-ar'
 
 /** Ronda Y · Y3 — /novedades: lo nuevo de MaestrIA (content/novedades/*.md), de lo más nuevo a lo más viejo. */
 export const metadata: Metadata = { title: `${T.titulo}`, description: T.detalle }
 
-const fecha = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaDeDiaAR
 
 export default async function NovedadesPage() {
   const novedades = await leerNovedades()

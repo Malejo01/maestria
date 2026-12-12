@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
+import { CREAR_GRUPO as T } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 afterEach(cleanup)
@@ -47,5 +48,21 @@ describe('CrearGrupo · AG, la materia viene elegida', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
     expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('button', { name: /Física/ }).getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
+describe('LS359 · doble envío', () => {
+  it('Enter dos veces en el nombre manda un solo POST', async () => {
+    const f = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ classroom: { id: 5 } }), { status: 200 }))
+    vi.stubGlobal('fetch', f)
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    const campo = screen.getByPlaceholderText(T.ejemplo)
+    fireEvent.change(campo, { target: { value: '3.º B' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'POST')).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 })

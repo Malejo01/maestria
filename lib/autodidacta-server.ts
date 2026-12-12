@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
@@ -16,6 +17,7 @@ import {
 } from '@/lib/autodidacta'
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -28,7 +30,7 @@ import type { ProgramUnit } from '@/lib/types'
  * LA VÁLVULA: sin la 040 (42703 / 42P01), `disponible: false` y la entrada
  * "Me preparo solo para un examen" no se muestra.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 export interface MateriaPersonal {
   id: number
@@ -65,7 +67,7 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
       materias: filas.map((f) => ({
         id: Number(f.id),
         nombre: String(f.subject_name),
-        fechaExamen: f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null,
+        fechaExamen: fechaDeColumna(f.fecha_examen),
         temas: normalizeUnits(f.units).reduce((s, u) => s + u.topics.length, 0),
         area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
       })),
@@ -158,7 +160,7 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
   const unidades = normalizeUnits(f.units)
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
-  const fechaExamen = f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null
+  const fechaExamen = fechaDeColumna(f.fecha_examen)
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
@@ -236,7 +238,7 @@ export async function materiaParaElPase(userId: string, programId: number): Prom
       WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
     `) as Record<string, unknown>[]
     if (!f) return null
-    return { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: f.fecha_examen ? new Date(String(f.fecha_examen)).toISOString().slice(0, 10) : null }
+    return { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen) }
   } catch (error) {
     if (faltaLaMigracion(error)) return null
     throw error

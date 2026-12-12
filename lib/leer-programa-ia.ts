@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { AREA_IDS, CARACTERES } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { granularizarUnidades } from '@/lib/temas-granulares'
+import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
 
 export const parsedSchema = z.object({
   units: z
@@ -32,14 +33,6 @@ export const parsedSchema = z.object({
   materia: z.string().nullable().optional().catch(null),
 })
 export type ProgramaLeido = z.infer<typeof parsedSchema>
-
-function normalizeLine(line: string): string {
-  return line.replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim()
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|eje|bloque)\s*\d*/i.test(line)
-}
 
 function splitTopics(line: string): string[] {
   const cleaned = line.replace(/^[\-•*\d\.\)\s]+/, '').trim()

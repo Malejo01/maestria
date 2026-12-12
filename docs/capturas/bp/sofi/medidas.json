@@ -1,0 +1,16 @@
+{
+  "persona": "Sofi (17)",
+  "ancho": 390,
+  "iaReal": true,
+  "segundosHastaLaPrimeraPreguntaDelDiagnostico": 12.2,
+  "preguntasDelDiagnostico": 5,
+  "segundosHastaLaPrimeraPreguntaDeLaPractica": 27.6,
+  "preguntasDeLaPractica": 10,
+  "segundosHastaLasConsignas": 8.8,
+  "segundosHastaLaDevolucionDelTP": 6.6,
+  "segundosTotales": 101,
+  "erroresDeConsola": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict) @ /precios/pagar"
+  ],
+  "respuestas5xx": []
+}
