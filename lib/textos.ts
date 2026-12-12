@@ -797,8 +797,8 @@ export const FICHA_ALUMNO = {
     practicaLibre: 'Práctica libre',
     /** BM2e · Una fila por tarea; el botón abre cada intento. */
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
-    intentos: (n: number) => `${n} intentos`,
-    verTodo: (n: number) => `Ver todo (${n} intentos)`,
+    intentos: (n: number) => contar(n, 'intento', 'intentos'),
+    verTodo: (n: number) => `Ver todo (${contar(n, 'intento', 'intentos')})`,
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
@@ -1160,7 +1160,7 @@ export const LECTURA_DE_ARCHIVO = {
     pocosDatosTitulo: 'Faltan datos',
     pocosDatos: 'Para guiar, completá 1 unidad y al menos 2 temas.',
     vistaPreviaTitulo: 'Vista previa lista',
-    vistaPrevia: (unidades: number, temas: number) => `${unidades} unidades y ${temas} temas listos para revisar.`,
+    vistaPrevia: (unidades: number, temas: number) => `${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')} listos para revisar.`,
     noGuioTitulo: 'No pudimos guiar la lectura',
     errorDesconocido: 'Probá de nuevo en un momento.',
     revisarFormato: 'revisá el formato',
@@ -1185,7 +1185,7 @@ export const LECTURA_DE_ARCHIVO = {
     analizando: 'Leyendo el documento…',
     actualizar: 'Actualizar vista previa con correcciones',
     generar: 'Generar vista previa guiada',
-    resumen: (unidades: number, temas: number) => `Vista previa: ${unidades} unidades y ${temas} temas. Revisala antes de aplicar.`,
+    resumen: (unidades: number, temas: number) => `Vista previa: ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}. Revisala antes de aplicar.`,
     previa: 'Vista previa antes de aplicar',
     unidadMarcada: 'Unidad marcada como incorrecta',
     unidadMal: 'Esta unidad está mal',
@@ -2261,9 +2261,12 @@ export const MIS_TAREAS_ALUMNO = {
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
     /** BE6 · Aviso fijo mientras se arma la práctica de un tema. */
-    armandoAviso: (n: number) => `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
+    armandoAviso: (n: number) =>
+      n === 1
+        ? 'Armando tu pregunta y revisando que la respuesta esté bien. Tarda unos segundos.'
+        : `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
     /** BE6 · Llegaron menos preguntas que las pedidas. */
-    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${n} preguntas de ${pedidas}: las demás no pasaron la revisión.`,
+    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${contar(n, 'pregunta', 'preguntas')} de ${pedidas}: las demás no pasaron la revisión.`,
     /** BE6 · No llegó ninguna. */
     ningunaBuena: 'No pudimos armar preguntas buenas para este tema. Probá con otro o de nuevo en un rato.',
     noSePudo: 'No pudimos armar la práctica',

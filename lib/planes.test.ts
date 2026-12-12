@@ -1,3 +1,4 @@
+import { formatearPesos } from './numeros'
 import { describe, expect, it } from 'vitest'
 import {
   CORTE_DOCENTES_PREVIOS,
@@ -10,7 +11,6 @@ import {
   diasRestantes,
   diasDePrueba,
   estadoDelPlan,
-  formatearPesos,
   leerBloqueo,
   linkDePago,
   nivelQueAlcanza,
