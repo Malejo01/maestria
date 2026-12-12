@@ -29,3 +29,15 @@ Rutas y pantallas revisadas: `POST /api/teacher/programs/extract` y `POST /api/c
 ## Verificación
 
 `npx vitest run` de los archivos tocados y los vecinos (csv, moodle, peso del pedido, extract, parse-program, examen-viejo, opiniones, planilla, importar, admin/programas, tests/sistema, tests/cuerpo-json): 362 verdes en 30 archivos más 84 de la tanda de rutas; `tsc` y eslint limpios.
+
+## LS386 · El lote del admin y el resto de las rutas con `formData()`
+
+Se buscaron en `app/` todas las lecturas de cuerpo entero (`req.formData()`, `req.arrayBuffer()`, `req.blob()`): quedaban cuatro rutas, y solo `POST /api/admin/programas` (el lote de programas del admin) no cortaba por `Content-Length`.
+
+- **`/api/admin/programas`:** acepta hasta 5 archivos (`MAXIMO_POR_PEDIDO`) de 5 MB cada uno (`PESO_MAXIMO_BYTES`). Ahora, si el pedido declara más de 5 × 5 MB (más los 512 KB de formulario de `peso-del-pedido`), responde 413 sin leerlo, con un texto nuevo en `PROGRAMAS_ADMIN.errores.pedidoGrande` (voseo). Antes juntaba todo en memoria y recién después miraba el peso de cada archivo.
+- **Las otras tres** (`extract`, `parse-program`, `examen-viejo`) ya lo hacían desde LS381; no se tocó `parse-program` en esta tanda.
+- **Candado:** `tests/subidas-con-tope-de-pedido.test.ts` falla si una ruta de `app/` lee el pedido entero y no llama a `pedidoDeclaraMasDe` antes (lista de excepciones vacía, solo se achica). Una subida nueva ya no puede olvidarse del tope.
+- **Test de la ruta:** 413 sin llamar a `leerArchivoDePrograma` ni `crearBorrador`, y un lote que cabe sigue pasando.
+- Sigue sin cubrirse el pedido sin `Content-Length` (chunked): lo frena la plataforma. Sin migraciones ni dependencias.
+
+Verificación: `npx vitest run app/api/admin/programas tests/subidas-con-tope-de-pedido tests/sistema tests/textos` verde; `tsc` y eslint limpios.
