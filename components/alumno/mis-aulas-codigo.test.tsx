@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import { MisAulas } from './mis-aulas'
 
@@ -56,8 +57,9 @@ describe('MisAulas · LS359 · doble envío', () => {
     await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
     const campo = document.getElementById('join-code') as HTMLInputElement
     fireEvent.change(campo, { target: { value: 'ABC234' } })
-    fireEvent.keyDown(campo, { key: 'Enter' })
-    fireEvent.keyDown(campo, { key: 'Enter' })
+    // LS452: es un formulario; Enter lo manda (user-event hace el envío implícito del navegador).
+    campo.focus()
+    await userEvent.keyboard('{Enter}{Enter}')
     await new Promise((r) => setTimeout(r, 30))
     expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
   })
@@ -73,7 +75,8 @@ describe('MisAulas · LS412 · código incompleto', () => {
     const campo = document.getElementById('join-code') as HTMLInputElement
     const llamadas = f.mock.calls.length
     fireEvent.change(campo, { target: { value: 'AB' } })
-    fireEvent.keyDown(campo, { key: 'Enter' })
+    // LS452: Enter en el campo envía el formulario.
+    fireEvent.submit(campo.form!)
     expect(campo.getAttribute('aria-invalid')).toBe('true')
     const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
     expect(aviso?.textContent).toContain('6 caracteres')

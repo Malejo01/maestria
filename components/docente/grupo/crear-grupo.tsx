@@ -175,7 +175,7 @@ export function CrearGrupo({
                 }
               }}
               onKeyDown={(evento) => {
-                if (evento.key === 'Enter') void crear()
+                if (evento.key === 'Enter' && !evento.nativeEvent.isComposing) void crear()
               }}
               placeholder={T.ejemplo}
               className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"

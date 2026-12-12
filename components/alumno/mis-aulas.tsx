@@ -595,7 +595,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
           {T.sumarme.etiqueta}
         </label>
-        <div className="flex max-w-sm gap-2">
+        {/* LS452 · Un formulario: Enter en el código se une, igual que el botón (y no durante una composición de teclado). */}
+        <form
+          className="flex max-w-sm gap-2"
+          onSubmit={(evento) => {
+            evento.preventDefault()
+            void handleJoin()
+          }}
+        >
           <input
             ref={campoDelCodigo}
             id="join-code"
@@ -606,9 +613,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               setJoinCode(event.target.value.toUpperCase())
               setErrorDelCodigo(null)
             }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') handleJoin()
-            }}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -616,11 +620,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             maxLength={12}
             className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
-          <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
+          <Boton type="submit" variante="secundario" disabled={isJoining}>
             {isJoining && <Cargando />}
             {T.sumarme.boton}
           </Boton>
-        </div>
+        </form>
         {/* LS412 · Región viva siempre montada (vacía no ocupa lugar): el error entra adentro y se anuncia. */}
         <div role="status" className="empty:sr-only">
           {errorDelCodigo && (
