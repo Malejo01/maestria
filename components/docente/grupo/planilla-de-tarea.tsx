@@ -139,7 +139,7 @@ export function PlanillaDeTarea({
         </Boton>
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
-      <EnVivo grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
+      <EnVivo key={tareaId} grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (

@@ -296,4 +296,31 @@ describe('EnVivo · LS481 · lo que se anuncia al refrescar', () => {
     expect(cambios).toEqual([T.anuncio.termino(['Ana']), T.anuncio.empezo(['Beto'])])
     expect(anuncio.textContent).not.toMatch(/hace|\d+ ?s\b/)
   })
+
+  it('LS487 · si en el mismo refresco uno termina y otro empieza, se dicen las dos cosas en un solo texto', async () => {
+    actual = { ...datos, alumnos: [ana('rindiendo'), datos.alumnos[1]] }
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(actual, `"v${++n}"`)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    actual = { ...datos, alumnos: [ana('termino'), beto] }
+    await refrescar()
+    await refrescar()
+    expect((container.querySelector('[data-en-vivo-anuncio]') as HTMLElement).textContent).toBe(`${T.anuncio.termino(['Ana'])} ${T.anuncio.empezo(['Beto'])}`)
+  })
+
+  it('LS487 · un nombre vacío no da « terminó.»: dice «Un alumno terminó.»', async () => {
+    const sinNombre = (estado: 'rindiendo' | 'termino') => ({ ...datos.alumnos[0], nombre: '  ', estado })
+    actual = { ...datos, alumnos: [sinNombre('rindiendo')] }
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(actual, `"v${++n}"`)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    actual = { ...datos, alumnos: [sinNombre('termino')] }
+    await refrescar()
+    await refrescar()
+    const texto = (container.querySelector('[data-en-vivo-anuncio]') as HTMLElement).textContent
+    expect(texto).toBe(T.anuncio.termino([T.anuncio.sinNombre]))
+    expect(texto).not.toMatch(/^\s/)
+  })
 })

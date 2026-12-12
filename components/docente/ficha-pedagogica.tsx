@@ -7,7 +7,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { esMenor, LARGO, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
-import { textoDelError } from '@/lib/mensaje-de-error'
+import { esErrorDeRed } from '@/lib/mensaje-de-error'
 import { ERRORES, FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -80,7 +80,7 @@ export function FichaPedagogica({
       alGuardar?.(nombre.trim())
     } catch (error) {
       // LS483: sin red, el aviso lo dice (y lo escrito sigue ahí); un rechazo del servidor sigue siendo «No se pudo guardar».
-      setEstado(textoDelError(error, '') === ERRORES.sinConexion ? 'sin_conexion' : 'fallo')
+      setEstado(esErrorDeRed(error) ? 'sin_conexion' : 'fallo')
     }
   }
 

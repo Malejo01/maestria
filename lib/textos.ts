@@ -2016,6 +2016,8 @@ export const PAGINA_DEL_GRUPO = {
       noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
       /** LS481 · Lo que se anuncia (una vez, polite) cuando el refresco trae algo nuevo: quién empezó o terminó. Nunca «actualizado hace N s». */
       anuncio: {
+        /** LS487 · Un alumno sin nombre cargado: el anuncio dice esto en vez de « terminó.». */
+        sinNombre: 'Un alumno',
         empezo: (nombres: readonly string[]) => (nombres.length === 1 ? `${nombres[0]} empezó.` : `${nombres.length} alumnos empezaron.`),
         termino: (nombres: readonly string[]) => (nombres.length === 1 ? `${nombres[0]} terminó.` : `${nombres.length} alumnos terminaron.`),
       },
@@ -4951,6 +4953,11 @@ export const ERRORES = {
   /** Título del aviso cuando falla una exportación (LS430: «No pudimos…»). */
   exportar: 'No pudimos exportar',
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
+  /** LS487 · La corrección de una respuesta (con IA o en el servidor) no llegó: la respuesta queda «sin calificar» con su botón de reintento. */
+  corregir: 'No pudimos corregir esta respuesta.',
+  corregirSinConexion: 'No pudimos conectarnos para corregir.',
+  /** LS487 · Título del aviso cuando falla unirse a un grupo con su código. */
+  sumarte: 'No pudimos sumarte',
   generico: ERRORES_GENERICO,
   subirArchivo: 'No pudimos subir el archivo. Probá de nuevo o con otro archivo.',
   leerFicha: 'No pudimos abrir la ficha. Probá de nuevo en un momento.',

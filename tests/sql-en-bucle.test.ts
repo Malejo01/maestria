@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 
 /**
- * LS484 · Una consulta `sql` escrita DENTRO de un bucle (for, while, map, forEach, flatMap, reduce) es un N+1 en potencia: las vueltas dependen de los datos.
+ * LS484 · Una consulta `sql` escrita DENTRO de un bucle (for, while, map, forEach, flatMap, reduce, filter, some, every, find) es un N+1 en potencia: las vueltas dependen de los datos.
  * Los casos que quedan están acá con su motivo y su cantidad exacta (la lista solo puede achicarse). Una lectura nueva en bucle se resuelve con
  * `= ANY(${ids})`, `unnest` o un JOIN. Alcance: `app` y `lib`; no ve una consulta escondida en una función que el bucle llama.
  */
@@ -15,7 +15,7 @@ export function sqlEnBucle(texto: string, nombre = 'x.ts'): number[] {
     let b = enBucle
     if (ts.isForStatement(n) || ts.isForOfStatement(n) || ts.isForInStatement(n) || ts.isWhileStatement(n) || ts.isDoStatement(n)) b = true
     if (ts.isTaggedTemplateExpression(n) && n.tag.getText(fuente) === 'sql' && b) lineas.push(fuente.getLineAndCharacterOfPosition(n.getStart(fuente)).line + 1)
-    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ['map', 'forEach', 'flatMap', 'reduce'].includes(n.expression.name.text)) {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ['map', 'forEach', 'flatMap', 'reduce', 'filter', 'some', 'every', 'find'].includes(n.expression.name.text)) {
       // Solo la función que se repite es un bucle; lo que se recorre (`(await sql...).map`) se consulta una vez.
       visitar(n.expression.expression, b)
       n.arguments.forEach((c) => visitar(c, true))
@@ -54,15 +54,34 @@ describe('LS484 · sql dentro de un bucle', () => {
     expect(sqlEnBucle('const r = (await sql`SELECT 1`).map((f) => f.id)')).toHaveLength(0)
   })
 
+  it('detecta también filter, some, every y find con un sql adentro', () => {
+    for (const metodo of ['filter', 'some', 'every', 'find']) {
+      expect(sqlEnBucle(`const r = a.${metodo}(async (x) => (await sql\`SELECT \${x}\`).length > 0)`), metodo).toHaveLength(1)
+      expect(sqlEnBucle(`const r = (await sql\`SELECT 1\`).${metodo}((f) => f.id)`), metodo + ' afuera').toHaveLength(0)
+    }
+  })
+
+  it('cuenta las líneas, no solo cuántos', () => {
+    expect(sqlEnBucle('async function f(a){\n  for (const x of a) {\n    await sql`SELECT ${x}`\n  }\n}')).toEqual([3])
+  })
+
   it('solo hay bucles con sql en la lista con motivo (y la lista no tiene de más)', () => {
-    const cuenta: Record<string, number> = {}
+    const lineas: Record<string, number[]> = {}
     for (const dir of ['app', 'lib']) {
       for (const r of archivos(join(__dirname, '..', dir))) {
         const rel = relative(join(__dirname, '..'), r).replace(/\\/g, '/')
-        const n = sqlEnBucle(readFileSync(r, 'utf8'), rel).length
-        if (n > 0) cuenta[rel] = n
+        const l = sqlEnBucle(readFileSync(r, 'utf8'), rel)
+        if (l.length > 0) lineas[rel] = l
       }
     }
-    expect(cuenta).toEqual(Object.fromEntries(Object.entries(PERMITIDOS).map(([k, v]) => [k, v.consultas])))
+    // Cada desvío dice archivo y líneas: un sql en bucle nuevo se encuentra sin buscar.
+    const problemas = [...new Set([...Object.keys(lineas), ...Object.keys(PERMITIDOS)])].flatMap((rel) => {
+      const hay = lineas[rel]?.length ?? 0
+      const permitidas = PERMITIDOS[rel]?.consultas ?? 0
+      if (hay === permitidas) return []
+      const donde = hay > 0 ? ` (líneas ${lineas[rel].map((l) => `${rel}:${l}`).join(', ')})` : ''
+      return [`${rel}: ${hay} sql en bucle, permitidos ${permitidas}${donde}${PERMITIDOS[rel] ? '' : ' · no está en PERMITIDOS: resolvelo con ANY(${ids}), unnest o un JOIN'}`]
+    })
+    expect(problemas).toEqual([])
   })
 })

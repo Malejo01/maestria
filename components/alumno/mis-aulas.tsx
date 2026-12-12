@@ -298,7 +298,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         await load()
         setActiveId(Number(data.classroomId))
       } catch (error) {
-        toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
+        toast({ title: ERRORES.sumarte, description: textoDelError(error, ERRORES.generico) })
       }
     })
   }

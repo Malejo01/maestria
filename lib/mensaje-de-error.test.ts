@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { textoDelError } from './mensaje-de-error'
+import { esErrorDeRed, textoDelError } from './mensaje-de-error'
 import { ERRORES } from './textos'
 
 describe('AG5 · textoDelError', () => {
@@ -72,5 +72,20 @@ describe('AG5 · ERRORES.guardarCuestionario.detalle', () => {
     expect(ERRORES.guardarCuestionario.detalle('Llegaste al tope de tu plan.')).toBe(`Llegaste al tope de tu plan. ${corto}`)
     expect(ERRORES.guardarCuestionario.detalle('Llegaste al tope de tu plan')).toBe(`Llegaste al tope de tu plan. ${corto}`)
     expect(ERRORES.guardarCuestionario.detalle('¿Seguro?!')).not.toMatch(/[.!?]{2}/)
+  })
+})
+
+describe('LS491 · esErrorDeRed', () => {
+  it('es verdadero para los cortes de red y solo para ellos', () => {
+    for (const m of ['Failed to fetch', 'Load failed', 'net::ERR_INTERNET_DISCONNECTED', 'NetworkError when attempting to fetch resource.']) {
+      expect(esErrorDeRed(new Error(m)), m).toBe(true)
+    }
+    expect(esErrorDeRed('Failed to fetch')).toBe(true)
+    for (const c of [new Error('Ese código no existe.'), new Error('HTTP 500'), '', null, undefined, 42]) expect(esErrorDeRed(c)).toBe(false)
+  })
+  it('textoDelError dice «sin conexión» exactamente cuando esErrorDeRed es verdadero', () => {
+    for (const c of [new Error('Failed to fetch'), new Error('Ese código no existe.'), new Error('HTTP 500')]) {
+      expect(textoDelError(c, '') === ERRORES.sinConexion).toBe(esErrorDeRed(c))
+    }
   })
 })

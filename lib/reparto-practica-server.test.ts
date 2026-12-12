@@ -489,6 +489,18 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     expect(con('FROM quiz_attempts')[0].valores).toEqual([[60, 61, 62]])
   })
 
+  it('LS491 · dos prácticas con la misma tarea (ids repetidos) dan el mismo resultado que una consulta por práctica', async () => {
+    intentosPorTarea.set(60, 4)
+    m.responder = repartoBase([
+      practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) }),
+      practica({ id: 2, teacher_quiz_id: 51, assignment_id: 60, asignada_el: horasAtras(2) }),
+    ])
+    const r = await deshacerReparto('docente-a', 41, AHORA)
+    expect(r).toEqual({ retiradas: 0, cerradas: 2, descartadas: 0, fueraDePlazo: 0 })
+    expect(con('FROM quiz_attempts')).toHaveLength(1)
+    expect(con('FROM quiz_attempts')[0].texto).toContain('::int[]')
+  })
+
   it('pasadas las 24 h: no se toca (fueraDePlazo), tenga o no intentos', async () => {
     intentosPorTarea.set(61, 2)
     m.responder = repartoBase([

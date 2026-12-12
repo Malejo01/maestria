@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ESPERANDO, VEREDICTO } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -417,7 +417,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       if (!response.ok) {
         // Si fue un corte del guard (límite, presupuesto de invitados), su
         // mensaje dice qué pasó y cómo seguir; el genérico no.
-        markUngraded((await aiCutoffMessage(response)) ?? 'No pudimos corregir esta respuesta.')
+        markUngraded((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
 
@@ -426,7 +426,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       // Un 200 con un cuerpo que no trae un booleano es tan poco una
       // corrección como un 500. Se exige el tipo en vez de coercionar.
       if (typeof data?.isCorrect !== 'boolean') {
-        markUngraded('No pudimos corregir esta respuesta.')
+        markUngraded(ERRORES.corregir)
         return
       }
 
@@ -434,7 +434,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: data.isCorrect }))
       answerQuestion(buildAnswer(question, selection, data.isCorrect))
     } catch {
-      markUngraded('No pudimos conectarnos para corregir.')
+      markUngraded(ERRORES.corregirSinConexion)
     } finally {
       setIsGradingShortAnswer(false)
     }
@@ -491,13 +491,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado }),
       })
       if (!response.ok) {
-        sinCalificar((await aiCutoffMessage(response)) ?? 'No pudimos corregir esta respuesta.')
+        sinCalificar((await aiCutoffMessage(response)) ?? ERRORES.corregir)
         return
       }
       const data = await response.json()
       const completa = data?.pregunta as Question | undefined
       if (!completa || typeof data?.isCorrect !== 'boolean') {
-        sinCalificar('No pudimos corregir esta respuesta.')
+        sinCalificar(ERRORES.corregir)
         return
       }
       // El servidor fija la primera selección de cada pregunta: si ya había una
@@ -511,7 +511,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       setAnswerState({ selection: enLaCompleta, submitted: true, isCorrect: data.isCorrect })
       answerQuestion({ ...conSeleccion(buildAnswer(completa, enLaCompleta, data.isCorrect), typeof data.veredicto === 'string' ? data.veredicto : undefined), seleccionServidor: efectiva })
     } catch {
-      sinCalificar('No pudimos conectarnos para corregir.')
+      sinCalificar(ERRORES.corregirSinConexion)
     } finally {
       setIsGradingShortAnswer(false)
     }
@@ -1078,7 +1078,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   <h3 className="font-bold text-flojo text-lg">Sin calificar</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
-                    {shortAnswerFeedback ?? 'No pudimos corregir esta respuesta.'}{' '}
+                    {shortAnswerFeedback ?? ERRORES.corregir}{' '}
                     <strong>No cuenta como error en tu nota.</strong>
                   </p>
 

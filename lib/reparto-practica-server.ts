@@ -347,7 +347,7 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
   const intentosPorTarea = new Map<number, number>()
   if (tareas.length > 0) {
     const cuentas = (await sql`
-      SELECT assignment_id, COUNT(*)::int AS total FROM quiz_attempts WHERE assignment_id = ANY(${tareas}) GROUP BY assignment_id
+      SELECT assignment_id, COUNT(*)::int AS total FROM quiz_attempts WHERE assignment_id = ANY(${tareas}::int[]) GROUP BY assignment_id
     `) as Fila[]
     for (const c of cuentas) intentosPorTarea.set(Number(c.assignment_id), Number(c.total ?? 0))
   }

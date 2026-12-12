@@ -79,8 +79,8 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
   // B3 y AB3: con sesión de docente, su plan queda marcado y, si usa el Aula,
   // los otros planes arrancan abiertos. `?camino=aula` también los abre.
   const pedido = leerCamino((await searchParams)?.camino)
-  const { conSesion, plan: miPlan } = await planDelDocente()
-  const pixelId = await pixelParaVisitante()
+  // LS489: dos lecturas que no dependen una de otra.
+  const [{ conSesion, plan: miPlan }, pixelId] = await Promise.all([planDelDocente(), pixelParaVisitante()])
   const camino: Camino | null = pedido ?? caminoDelDocente(miPlan)
   const porCurso = alumnosMaximosPorCurso()
   const filas = NIVELES_PAGOS.map((nivel) => ({
