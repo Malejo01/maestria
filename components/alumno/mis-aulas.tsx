@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { AVISOS_DE_EXITO, ENTRADA, ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -84,7 +85,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [joinCode, setJoinCode] = useState('')
-  const [isJoining, setIsJoining] = useState(false)
+  // LS454b: la traba es una ref que se pone en el mismo evento (dos submits en el mismo tick mandan uno solo); `isJoining` es el espejo para dibujar.
+  const { enviar, ocupado: isJoining } = useEnvioUnico()
   // LS412 · El «código incompleto» es del campo: se dice junto a él (antes era un aviso que se va solo), con foco en el campo.
   const [errorDelCodigo, setErrorDelCodigo] = useState<string | null>(null)
   const campoDelCodigo = useRef<HTMLInputElement>(null)
@@ -253,8 +255,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
-    // LS359: el botón se apaga con `isJoining`, pero Enter en el campo llega acá igual.
-    if (isJoining) return
     const code = normalizeJoinCode(joinCode)
     if (!isValidJoinCode(code)) {
       setErrorDelCodigo(ENTRADA.codigo.incompleto(6))
@@ -263,37 +263,36 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }
     setErrorDelCodigo(null)
 
-    setIsJoining(true)
-    try {
-      const response = await fetch('/api/classrooms/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      })
-      const data = await response.json()
+    return enviar(async () => {
+      try {
+        const response = await fetch('/api/classrooms/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        })
+        const data = await response.json()
 
-      if (!response.ok) {
-        // A brand-new guest needs to give a name; that flow lives on the join page.
-        if (data?.needsName) {
-          // Recarga completa a propósito: la página de unirse arma la sesión de invitado en el servidor.
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.href = `/aula/${code}`
-          return
+        if (!response.ok) {
+          // A brand-new guest needs to give a name; that flow lives on the join page.
+          if (data?.needsName) {
+            // Recarga completa a propósito: la página de unirse arma la sesión de invitado en el servidor.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.href = `/aula/${code}`
+            return
+          }
+          throw new Error(data?.error || 'No pudimos sumarte al aula')
         }
-        throw new Error(data?.error || 'No pudimos sumarte al aula')
-      }
 
-      toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
-      setJoinCode('')
-      // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
-      olvidarLectura('/api/student/classrooms')
-      await load()
-      setActiveId(Number(data.classroomId))
-    } catch (error) {
-      toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
-    } finally {
-      setIsJoining(false)
-    }
+        toast({ title: AVISOS_DE_EXITO.unirseAlGrupo(data.classroomName) })
+        setJoinCode('')
+        // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
+        olvidarLectura('/api/student/classrooms')
+        await load()
+        setActiveId(Number(data.classroomId))
+      } catch (error) {
+        toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
+      }
+    })
   }
 
   const handleStartAssignment = async (assignmentId: number, classroom: StudentClassroom) => {

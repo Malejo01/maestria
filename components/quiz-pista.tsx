@@ -42,7 +42,7 @@ export function QuizPista({
 }) {
   const { status } = useSession()
   const sinMovimiento = useReducedMotion()
-  const { enviar, ocupado } = useEnvioUnico()
+  const { enviar, ocupado } = useEnvioUnico(question.id)
   const [porPregunta, setPorPregunta] = useState<Record<string, Estado>>({})
   const estado = porPregunta[question.id] ?? { tipo: 'quieto' }
 
