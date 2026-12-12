@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import type { Lectura } from '@/lib/avisos/tipos'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { esFaltaDeMigracion, faltaLaTabla } from '@/lib/valvula-de-migracion'
+import { aIso as iso } from '@/lib/a-iso'
 
 /**
  * P3 · Hasta cuándo alguien marcó sus avisos como leídos, para cualquier rol
@@ -11,9 +12,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  *     antes; sin la 034 tampoco, sin "no leídos".
  *   - alumno o invitado → la campanita sin "no leídos" ni "Marcar todo".
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 const faltaColumna = (e: unknown) => esFaltaDeMigracion(e)
-const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
 
 async function lecturaDeLa034(userId: string): Promise<Lectura> {
   try {

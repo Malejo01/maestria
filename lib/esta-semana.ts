@@ -14,6 +14,7 @@
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
 import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 
 export const DIAS_DE_LA_SEMANA = 7
 
@@ -309,7 +310,7 @@ export function renglonDelAlumno(f: FilaDeLaSemana): string {
   return `${hecho}${falta}`
 }
 
-const fecha = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`
+const fecha = (d: Date) => fechaCortaAR(d) // LS350: días de Argentina, no los del servidor (UTC)
 
 /** El texto plano para «Copiar resumen»: para pegar en el WhatsApp del profe o mandárselo a quien quiera. */
 export function textoParaCopiar(resumen: ResumenDeLaSemana, ahora: Date, cursos: readonly CursoDeLaSemana[] = []): string {

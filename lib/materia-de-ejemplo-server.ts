@@ -15,8 +15,7 @@ import {
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda V · V2 — Crea y borra la materia de ejemplo de un docente: materia,

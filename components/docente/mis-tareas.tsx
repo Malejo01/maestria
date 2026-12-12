@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
@@ -404,7 +405,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>
                       <p className="nota text-texto-suave">
                         {notaConEscala(attempt.score as number | string) ? `${T.nota(notaConEscala(attempt.score as number | string))} · ` : ''}
-                        {new Date(String(attempt.completed_at)).toLocaleDateString('es-AR')}
+                        {fechaCompletaAR(String(attempt.completed_at))}
                       </p>
                     </li>
                   ))}

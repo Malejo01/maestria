@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowLeft } from 'lucide-react'
@@ -106,7 +107,7 @@ export function RevisionEnVivo({
   // lista llega después, el sugerido se recalcula cuando llega («(2)» incluido). El propio borrador no cuenta como repetido.
   const tareasDelCliente = useAppStore((s) => s.teacherQuizzes)
   const [borradorId, setBorradorId] = useState<number | null>(null)
-  const [hoy] = useState(() => new Date().toLocaleDateString('es-AR'))
+  const [hoy] = useState(() => fechaCompletaAR(new Date()))
   const nombreSugerido = useMemo(
     () =>
       fuente.tipo === 'generar'

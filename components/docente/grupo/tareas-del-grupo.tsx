@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
@@ -30,8 +31,7 @@ const MAX_TARJETAS_EN_VIVO = 8
 
 /** «29/11». */
 function diaYMes(iso: string): string {
-  const f = new Date(iso)
-  return `${f.getDate()}/${f.getMonth() + 1}`
+  return fechaCortaAR(iso)
 }
 
 const T = PAGINA_DEL_GRUPO.tareas

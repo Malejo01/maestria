@@ -1,5 +1,6 @@
 'use client'
 
+import { ZONA_AR } from '@/lib/fecha-ar'
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
@@ -32,7 +33,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
     return filasDelCsv(visibles)
   }, [informe, estado])
 
-  const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_AR })
   const filtro = descripcionDelEstado(estado)
 
   return (

@@ -36,7 +36,7 @@ export interface ResumenDeSeguimiento {
 
 const vacio = (): ResumenDeTipo => ({ enviados: 0, omitidos: 0, errores: 0 })
 
-function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
+export function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
   if (resultado.estado === 'enviado') r.enviados++
   else if (resultado.estado === 'error') r.errores++
   else r.omitidos++

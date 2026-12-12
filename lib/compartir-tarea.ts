@@ -7,6 +7,7 @@
  * docente no puso fecha, ni nombra a un alumno si la tarea va para varios.
  */
 import { temaCorto } from '@/lib/alumnos-docente'
+import { diaDeLaSemanaEnAR, fechaCortaAR } from '@/lib/fecha-ar'
 
 export interface DatosDelMensaje {
   /** Nombre del alumno, sólo si la tarea va para una sola persona. */
@@ -23,7 +24,8 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 
 /** "el viernes 12/12": día de la semana para ubicarse, fecha para no confundirse. */
 export function fechaParaMensaje(fecha: Date): string {
-  return `el ${DIAS[fecha.getDay()]} ${fecha.getDate()}/${fecha.getMonth() + 1}`
+  // LS350: día y día de la semana de Argentina (en el servidor, en UTC, un plazo de las 23:59 pasaba al día siguiente).
+  return `el ${DIAS[diaDeLaSemanaEnAR(fecha)]} ${fechaCortaAR(fecha)}`
 }
 
 /** De qué es la tarea, en minúscula y sin vueltas: "límites", "límites y derivadas", o la materia. */
