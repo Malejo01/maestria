@@ -539,20 +539,10 @@ export function lineaDeAcreditacion(params: {
  * (no suma: un alumno en dos grupos es un lugar, y con el plan vencido sus
  * alumnos actuales siguen respondiendo), y quien viene a ocupar una invitación
  * de ese grupo con su nombre (el docente ya lo sumó).
- */
-export async function grupoTieneLugarPara(params: {
-  teacherId: string
-  classroomId: number
-  userId: string | null
-  nombre: string
-}): Promise<boolean> {
-  return (await motivoSinLugarEnElGrupo(params)) === null
-}
-
-/**
- * Lo mismo, con el motivo: null si entra; 'curso_completo' (B1: el curso del
- * Aula o del gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar'
- * (el cupo de siempre).
+ *
+ * Devuelve null si entra; 'curso_completo' (B1: el curso del Aula o del
+ * gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar' (el cupo de
+ * siempre).
  */
 export async function motivoSinLugarEnElGrupo(params: {
   teacherId: string
