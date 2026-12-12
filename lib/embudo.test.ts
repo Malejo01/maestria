@@ -57,6 +57,6 @@ describe('ordenar y contar', () => {
 describe('/admin/embudo', () => {
   it('un docente no admin recibe 404', async () => {
     getAdminViewer.mockResolvedValue(null)
-    await expect(EmbudoAdminPage()).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(EmbudoAdminPage({})).rejects.toThrow('NEXT_NOT_FOUND')
   })
 })

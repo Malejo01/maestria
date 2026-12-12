@@ -48,7 +48,7 @@ function Fila({ d }: { d: DocenteEnElEmbudo }) {
   )
 }
 
-export default async function EmbudoAdminPage({ searchParams = Promise.resolve({}) }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
+export default async function EmbudoAdminPage({ searchParams = Promise.resolve({}) }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const admin = await getAdminViewer()
   if (!admin) notFound()
   // BF3: el filtro por campaña y anuncio (UTM) viaja por la URL.

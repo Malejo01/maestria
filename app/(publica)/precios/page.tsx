@@ -74,7 +74,7 @@ const NIVELES_PAGOS = NIVELES.filter((nivel) => nivel > 0)
  * (lib/planes.ts); ninguno está escrito acá. Si falta uno, se muestra "—".
  * Donde hay link de pago, el monto es un botón que lleva al link.
  */
-export default async function PreciosPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
+export default async function PreciosPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const gratis = cupoGratis()
   // B3 y AB3: con sesión de docente, su plan queda marcado y, si usa el Aula,
   // los otros planes arrancan abiertos. `?camino=aula` también los abre.
