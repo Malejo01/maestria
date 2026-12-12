@@ -249,6 +249,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
+    // LS359: el botón se apaga con `isJoining`, pero Enter en el campo llega acá igual.
+    if (isJoining) return
     const code = normalizeJoinCode(joinCode)
     if (!isValidJoinCode(code)) {
       toast({ title: 'Código incompleto', description: 'Tiene que tener 6 caracteres.' })
@@ -597,8 +599,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               if (event.key === 'Enter') handleJoin()
             }}
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="go"
             maxLength={12}
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
           />
           <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
             {isJoining && <Cargando />}

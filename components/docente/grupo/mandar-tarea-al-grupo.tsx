@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
+import { useToast } from '@/hooks/use-toast'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -39,11 +41,32 @@ export function MandarTareaAlGrupo({
   const etiquetas = etiquetasDeTareas((tareas ?? []).map((t) => ({ titulo: t.title, creada: t.createdAt, preguntas: t.questionCount })))
   const [error, setError] = useState<string | null>(null)
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const { toast } = useToast()
+
+  // LS385: la lista viene sin las preguntas (`?resumen=1`); la tarea completa se pide recién al exportar.
+  async function exportar(formato: FormatoMoodle) {
+    if (!elegida || exportando) return
+    setExportando(true)
+    try {
+      const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${elegida.id}`)
+      if ('error' in respuesta || !respuesta.data.quiz) {
+        toast({ title: T.noSePudoExportar, description: T.noSeLeyoLaTarea })
+        return
+      }
+      const archivo = await exportarParaMoodleAlPedirlo(tareaDesdeFila(respuesta.data.quiz), formato)
+      toast({ title: T.exportacionLista, description: T.seDescargo(archivo) })
+    } catch (error) {
+      toast({ title: T.noSePudoExportar, description: error instanceof Error ? error.message : T.noSeLeyoLaTarea })
+    } finally {
+      setExportando(false)
+    }
+  }
 
   useEffect(() => {
     if (!abierto) return
     let vigente = true
-    void pedirJson<{ quizzes: Record<string, unknown>[] }>(`/api/teacher/quizzes?programId=${materiaId}`).then((respuesta) => {
+    void pedirJson<{ quizzes: Record<string, unknown>[] }>(`/api/teacher/quizzes?programId=${materiaId}&resumen=1`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
         setError(respuesta.error)
@@ -116,7 +139,8 @@ export function MandarTareaAlGrupo({
         }}
         quiz={elegida}
         grupoInicial={grupoId}
-        onExportMoodle={(formato) => elegida && void exportarParaMoodleAlPedirlo(elegida, formato)}
+        onExportMoodle={(formato) => void exportar(formato)}
+        isExporting={exportando}
       />
     </>
   )

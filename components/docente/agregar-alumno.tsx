@@ -39,7 +39,7 @@ import { ErrorDeCampo } from '@/components/docente/error-de-campo'
 const L = ONBOARDING_DOCENTE.link
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**

@@ -83,6 +83,11 @@ export function leerXml(xml: string): { raiz: NodoXml | null; problemas: string[
       i = fin + 2
     } else if (xml.startsWith('</', lt)) {
       const fin = xml.indexOf('>', lt)
+      if (fin === -1) {
+        // LS381: un archivo cortado en medio de «</quiz» no puede seguir: con fin = -1 el índice volvía a 0 y la lectura no terminaba nunca.
+        problemas.push('Una etiqueta de cierre no se cierra.')
+        break
+      }
       const nombre = xml.slice(lt + 2, fin).trim()
       const abierto = pila.pop()
       if (!abierto || abierto.nombre !== nombre) {

@@ -89,6 +89,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
           type="text"
           role="combobox"
           autoComplete="off"
+          enterKeyHint="search"
           aria-expanded={lista && resultados.length > 0}
           aria-controls={idListado}
           aria-autocomplete="list"

@@ -225,3 +225,20 @@ describe('MandarPractica · LS118 · el resultado se anuncia en una región que 
     expect(document.querySelectorAll('[data-anuncio]')[1]).toBe(region)
   })
 })
+
+describe('MandarPractica · LS371 · doble envío', () => {
+  it('un doble clic en «Sí, deshacer» manda un solo POST', async () => {
+    vista = { ...vista, reparto: repartoEnPie([practicaGuardada(1, 'mandada')]) }
+    const f = vi.fn(async (url: string) =>
+      new Response(JSON.stringify(String(url).includes('/deshacer') ? { retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0 } : vista), { status: 200 }),
+    )
+    vi.stubGlobal('fetch', f)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: REPARTO.deshacer.boton }))
+    const si = screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton })
+    fireEvent.click(si)
+    fireEvent.click(si)
+    await waitFor(() => expect(screen.getAllByText(REPARTO.deshacer.hecho(1, 0, 0, 0)).length).toBeGreaterThan(0))
+    expect(f.mock.calls.filter(([url]) => String(url).includes('/deshacer'))).toHaveLength(1)
+  })
+})

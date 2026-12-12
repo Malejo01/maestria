@@ -242,7 +242,7 @@ export function ImportarAlumnos({
                   }}
                   aria-describedby={`${id}-ayuda`}
                   placeholder={T.pegar.ejemplo}
-                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave"
                 />
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}

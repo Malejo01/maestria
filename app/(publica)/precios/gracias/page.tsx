@@ -1,10 +1,10 @@
+import { formatearPesos } from '@/lib/numeros'
 import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
 import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { leerPago } from '@/lib/pagos-server'
-import { formatearPesos } from '@/lib/planes'
 import { PAGAR as T, TITULOS } from '@/lib/textos'
 
 export const metadata = { title: TITULOS.pagoRecibido, robots: { index: false, follow: false } }

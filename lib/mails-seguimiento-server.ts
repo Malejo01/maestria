@@ -89,7 +89,7 @@ async function docentesConFichaConExamenEnUnHito(ahora: Date): Promise<string[]>
   }
 }
 
-export async function correrMailsDeSeguimiento(ahora: Date, env: Env, tope: number): Promise<ResumenDeSeguimiento & { intentos: number }> {
+export async function correrMailsDeSeguimiento(ahora: Date, env: Env, tope: number, sinTiempo: () => boolean = () => false): Promise<ResumenDeSeguimiento & { intentos: number }> {
   const resumen = { invitado_sin_entrar: vacio(), examen_cerca: vacio(), intentos: 0 }
   const conInvitados = mailDeSeguimientoPrendido(env, 'invitado_sin_entrar')
   const conExamen = mailDeSeguimientoPrendido(env, 'examen_cerca')
@@ -102,7 +102,7 @@ export async function correrMailsDeSeguimiento(ahora: Date, env: Env, tope: numb
   if (conInvitados) {
     try {
       for (const docenteId of await docentesConInvitadosQueCumplen(ahora)) {
-        if (resumen.intentos >= tope) break
+        if (resumen.intentos >= tope || sinTiempo()) break
         const invitaciones = invitacionesQueCumplieronEnElDia(
           (await invitacionesSinUsarDelDocente(docenteId)).map((f) => ({ id: f.id, nombre: f.nombre, grupoNombre: f.grupoNombre, codigo: f.codigo, creadaEl: f.creadaEl })),
           ahora,
@@ -127,7 +127,7 @@ export async function correrMailsDeSeguimiento(ahora: Date, env: Env, tope: numb
     try {
       const candidatos = [...new Set([...(await docentesConExamenEnUnHito(ahora)), ...(await docentesConFichaConExamenEnUnHito(ahora))])]
       for (const docenteId of candidatos) {
-        if (resumen.intentos >= tope) break
+        if (resumen.intentos >= tope || sinTiempo()) break
         const paraMail = await leerExamenesCercanos(docenteId, ahora)
         const lineas = lineasDeExamen(alumnosEnUnHitoDeExamen(paraMail, ahora))
         if (lineas.length === 0) continue

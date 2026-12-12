@@ -1,6 +1,6 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
+import { Cargando, CargandoConNombre } from '@/components/sistema/cargando'
 
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -33,7 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { CARGANDO, ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE } from '@/lib/textos'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -608,7 +608,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               /* Acá el error NO deja al alumno sin salida: abajo sigue el botón
                  de subir el programa propio, que es el camino que existía antes
@@ -671,7 +671,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             </p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los años"
@@ -707,7 +707,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <p className="text-texto-suave cuerpo-s mb-8">Seleccioná la materia para ver los ejes y temas.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="las materias"
@@ -744,7 +744,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <p className="text-texto-suave cuerpo-s mb-6">Elegí uno o más temas. Podés seleccionar ejes completos.</p>
 
             {loadingData ? (
-              <div className="flex justify-center py-12"><Cargando className="w-6 h-6 text-accion" /></div>
+              <CargandoConNombre etiqueta={CARGANDO.carrerasYMaterias} className="py-12" />
             ) : loadError ? (
               <CargaFallida
                 que="los temas"

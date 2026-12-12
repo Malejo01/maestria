@@ -100,6 +100,12 @@ interface TeacherQuizReviewProps {
    */
   onAprobarYMandar?: (quiz: TeacherQuiz) => void
   /**
+   * LS371b: quien recibe `onAprobarYMandar` avisa que el envío está en curso.
+   * Apaga «Aprobar todas y mandar» (disabled + aria-busy) para que un segundo
+   * clic no mande dos veces.
+   */
+  mandando?: boolean
+  /**
    * LS162: el título es el h1 solo cuando la revisión es la página entera
    * (/teacher/tareas/[id]/revisar). En «Mis tareas» y en los diálogos ya hay un
    * h1 o un DialogTitle: ahí queda como texto.
@@ -114,7 +120,7 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
   return question.origin ?? 'ai'
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, tituloComoPagina = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -463,7 +469,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button
             size="sm"
             className="min-h-11"
-            disabled={guardando || questions.length === 0}
+            disabled={guardando || mandando || questions.length === 0}
+            aria-busy={mandando}
             // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
             onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
@@ -480,7 +487,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
             {REVISA_Y_APROBA.sinRevisar.volver}
           </Button>
-          <Button size="sm" disabled={guardando} onClick={() => void aprobarTodasYMandar()}>
+          <Button size="sm" disabled={guardando || mandando} aria-busy={mandando} onClick={() => void aprobarTodasYMandar()}>
             {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
           </Button>
         </div>
@@ -644,7 +651,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                           {regenerando === index ? TIPO_INCOHERENTE.convirtiendo : TIPO_INCOHERENTE.pasarAOpcionMultiple}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setEditando(index)}>
+                      <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
                       </Button>

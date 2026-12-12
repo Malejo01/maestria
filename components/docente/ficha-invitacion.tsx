@@ -135,7 +135,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
       <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:items-start sm:p-6">
         <span
           aria-hidden="true"
-          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion"
+          className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
         >
           {(nombre.trim()[0] ?? '?').toUpperCase()}
         </span>

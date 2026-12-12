@@ -107,6 +107,8 @@ export function SeccionPlanOficial({
             ocultarEtiqueta
             placeholder={T.buscar}
             value={topicSearch}
+            autoComplete="off"
+            enterKeyHint="search"
             onChange={(event) => onBuscar(event.target.value)}
           />
         )}

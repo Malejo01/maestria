@@ -1,4 +1,5 @@
 import { RegistrarPwa } from '@/components/pwa/registrar-pwa'
+import { ImpresionEnClaro } from '@/components/sistema/impresion-en-claro'
 import { urlDelSitio } from '@/lib/sitio'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
@@ -96,6 +97,8 @@ export default function RootLayout({
         {children}
         {/* X4: el service worker (sólo la cáscara) y el aviso de instalación. */}
         <RegistrarPwa />
+        {/* LS376: la hoja impresa sale siempre en modo claro (el fondo no se imprime). */}
+        <ImpresionEnClaro />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

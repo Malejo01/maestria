@@ -134,6 +134,9 @@ export function IngresoConEmail({
           type="email"
           inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="go"
           autoFocus
           placeholder={T.ejemploEmail}
           value={email}
@@ -170,6 +173,7 @@ export function IngresoConEmail({
         etiqueta={T.etiquetaCodigo}
         inputMode="numeric"
         autoComplete="one-time-code"
+        enterKeyHint="go"
         pattern="[0-9]*"
         maxLength={7}
         autoFocus

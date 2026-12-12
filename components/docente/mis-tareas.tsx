@@ -37,7 +37,7 @@ import { useToast } from '@/hooks/use-toast'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
+import { BORRADOR, CORREGIR_TIPOS, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
@@ -309,19 +309,24 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                       {/* N2: lo marcado se corrige de una vez, con antes → después. */}
                       {contarMarcadas(quiz.questions) > 0 && (
-                        <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => setCorrigiendo(quiz)}>
+                        <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => setCorrigiendo(quiz)}>
                           {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
                         </Boton>
                       )}
 
                       {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
                       {quiz.borrador ? (
-                        <Boton className="self-start" disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
+                        <Boton className="self-start" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.seguirRevisando, quiz.title)} disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
                           {BORRADOR.seguirRevisando}
                         </Boton>
                       ) : (
                         /* Una sola acción principal por tarea: mandarla. */
-                        <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
+                        <Boton
+                          className="self-start"
+                          data-recorrido="asignar"
+                          aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan), quiz.title)}
+                          onClick={() => mandarOAprobar(quiz)}
+                        >
                           {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
                         </Boton>
                       )}
@@ -347,7 +352,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                                 </Boton>
                               </>
                             ) : (
-                              <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
+                              <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
                                 {BORRADOR.borrar}
                               </Boton>
                             )}

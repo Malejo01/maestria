@@ -5,6 +5,8 @@ import { validarTemario } from '@/lib/programas-compartidos'
 import { crearBorrador, listarProgramas } from '@/lib/programas-compartidos-server'
 import { leerArchivoDePrograma } from '@/lib/programas-compartidos-lectura-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
+import { PESO_MAXIMO_BYTES } from '@/lib/lectura-programa'
 
 /**
  * BR1 · Programas compartidos del admin. GET: la lista. POST: sube uno o más archivos (campo `file`);
@@ -42,6 +44,8 @@ export async function POST(req: Request) {
   const admin = await getAdminViewer()
   if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
 
+  // LS386: el tope TOTAL del lote (hasta MAXIMO_POR_PEDIDO archivos del peso máximo de un programa) se mira antes de juntar el pedido en memoria.
+  if (pedidoDeclaraMasDe(req, MAXIMO_POR_PEDIDO * PESO_MAXIMO_BYTES)) return NextResponse.json({ error: T.errores.pedidoGrande }, { status: 413 })
   const formData = await req.formData().catch(() => null)
   const archivos = (formData?.getAll('file') ?? []).filter((f): f is File => typeof f !== 'string')
   if (archivos.length === 0) return NextResponse.json({ error: T.errores.sinArchivos }, { status: 400 })

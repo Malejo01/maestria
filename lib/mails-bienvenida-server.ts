@@ -73,6 +73,8 @@ export interface ResumenDeLaCorrida {
   /** Cuántos mails se mandaron o fallaron antes de llegar al tope. */
   tope: number
   cortadoPorElTope: boolean
+  /** LS375: la corrida llegó a su límite de tiempo (antes del de la función) y dejó docentes para el día siguiente. */
+  cortadoPorTiempo: boolean
   /** Docentes revisados (tope aparte: MAX_CANDIDATOS_REVISADOS). */
   revisados: number
 }
@@ -108,7 +110,17 @@ async function candidatos(ahora: Date): Promise<{ id: string; nombre: string | n
   }))
 }
 
-export async function correrMailsDelDocente(ahora: Date, env: Env = process.env): Promise<ResumenDeLaCorrida> {
+/** LS375 · La función del cron tiene 300 s (`maxDuration`); la corrida corta antes, como el aviso semanal, para devolver su resumen en vez de que Vercel la mate a mitad de un mail. */
+export const LIMITE_DE_LA_CORRIDA_MS = 240_000
+
+export async function correrMailsDelDocente(
+  ahora: Date,
+  env: Env = process.env,
+  opciones: { reloj?: () => number; limiteMs?: number } = {},
+): Promise<ResumenDeLaCorrida> {
+  const reloj = opciones.reloj ?? Date.now
+  const empezo = reloj()
+  const sinTiempo = () => reloj() - empezo >= (opciones.limiteMs ?? LIMITE_DE_LA_CORRIDA_MS)
   const resumen: ResumenDeLaCorrida = {
     bienvenida_2: vacio(),
     bienvenida_3: vacio(),
@@ -117,6 +129,7 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
     examen_cerca: vacio(),
     tope: topeDeLaCorrida(env.MAESTRIA_MAILS_TOPE_CORRIDA),
     cortadoPorElTope: false,
+    cortadoPorTiempo: false,
     revisados: 0,
   }
   // Si los mails no están prendidos no se gasta ni una consulta: la puerta los omitiría a todos.
@@ -131,6 +144,10 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
   for (const d of await candidatos(ahora)) {
     if (intentos >= resumen.tope) {
       resumen.cortadoPorElTope = true
+      break
+    }
+    if (sinTiempo()) {
+      resumen.cortadoPorTiempo = true
       break
     }
     resumen.revisados++
@@ -206,6 +223,10 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
         resumen.cortadoPorElTope = true
         break
       }
+      if (sinTiempo()) {
+        resumen.cortadoPorTiempo = true
+        break
+      }
       const r = await juntarPendientesDelDia(String(f.user_id), ayer)
       if (r) {
         intentos++
@@ -218,10 +239,13 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
   }
 
   // AY2 / AY3: el resumen diario de invitados sin entrar y de exámenes cercanos (cada uno, detrás de su variable).
-  if (intentos < resumen.tope) {
-    const seguimiento = await correrMailsDeSeguimiento(ahora, env, resumen.tope - intentos)
+  if (resumen.cortadoPorTiempo || sinTiempo()) {
+    resumen.cortadoPorTiempo = true
+  } else if (intentos < resumen.tope) {
+    const seguimiento = await correrMailsDeSeguimiento(ahora, env, resumen.tope - intentos, sinTiempo)
     resumen.invitado_sin_entrar = seguimiento.invitado_sin_entrar
     resumen.examen_cerca = seguimiento.examen_cerca
+    if (sinTiempo()) resumen.cortadoPorTiempo = true
   } else {
     resumen.cortadoPorElTope = true
   }

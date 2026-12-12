@@ -345,7 +345,7 @@ describe('TeacherQuizReview · consigna que no encaja con su tipo (M2)', () => {
 
   it('"Editar" abre el editor de esa pregunta', async () => {
     render(<TeacherQuizReview quiz={{ ...quiz, questions: [clarita] }} onClose={() => {}} onSaved={() => {}} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Editar: pregunta 1' }))
     expect(screen.queryByText('Esta consigna no encaja con su tipo')).toBeNull()
     expect(screen.getByRole('button', { name: 'Listo: terminar edición' })).toBeTruthy()
   })
@@ -493,6 +493,21 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(true))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
+  })
+})
+
+describe('TeacherQuizReview · LS371b, «Aprobar todas y mandar» en curso', () => {
+  afterEach(() => cleanup())
+  const uno: TeacherQuiz = { ...quiz, questions: [pregunta()], questionCount: 1 }
+
+  it('con `mandando` el botón queda apagado y ocupado; sin eso, habilitado', () => {
+    const { rerender } = render(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
+    const boton = () => screen.getByRole('button', { name: /Aprobar todas y mandar/ }) as HTMLButtonElement
+    expect(boton().disabled).toBe(false)
+    expect(boton().getAttribute('aria-busy')).toBe('false')
+    rerender(<TeacherQuizReview quiz={uno} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} mandando />)
+    expect(boton().disabled).toBe(true)
+    expect(boton().getAttribute('aria-busy')).toBe('true')
   })
 })
 

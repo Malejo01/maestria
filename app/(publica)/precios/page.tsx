@@ -1,3 +1,4 @@
+import { formatearPesos } from '@/lib/numeros'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -11,7 +12,6 @@ import {
   NIVELES,
   cupoDeNivel,
   cupoGratis,
-  formatearPesos,
   linkDePago,
   precioMensual,
   precioPase,

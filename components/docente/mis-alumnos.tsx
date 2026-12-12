@@ -34,7 +34,7 @@ import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -118,9 +118,15 @@ export function MisAlumnos({
   const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
   const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
 
+  // LS359: un doble clic en «Sí, quitarlo» no manda dos DELETE (el segundo daría 404 y un aviso falso).
+  const [quitando, setQuitando] = useState(false)
+
   async function quitar(invitacionId: number) {
+    if (quitando) return
+    setQuitando(true)
     setFallaAlQuitar(false)
     const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    setQuitando(false)
     if (!respuesta?.ok) return setFallaAlQuitar(true)
     setInvitacionAQuitar(null)
     void releerTrasCambio()
@@ -365,7 +371,7 @@ export function MisAlumnos({
             <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
               {CONFIRMAR.quitarInvitacion.no}
             </Boton>
-            <Boton onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+            <Boton disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
           </div>
         </DialogContent>
       </Dialog>
@@ -401,7 +407,7 @@ function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion"
+      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
     >
       {(nombre.trim()[0] ?? '?').toUpperCase()}
     </span>
@@ -457,7 +463,7 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer">
+              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
                 {T.verLink}
               </a>
             </Boton>

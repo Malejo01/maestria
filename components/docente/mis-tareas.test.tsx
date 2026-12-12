@@ -68,7 +68,7 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
   it('una tarea sin aprobar tiene una sola acción principal: «Revisá y aprobá para mandar»', async () => {
     const sinAprobar = { ...quiz, status: 'pending_share' } as unknown as TeacherQuiz
     render(<MisTareas panel={panel({ teacherQuizzes: [sinAprobar] })} />)
-    expect(screen.getByRole('button', { name: REVISA_Y_APROBA.revisarParaMandar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: new RegExp('^' + REVISA_Y_APROBA.revisarParaMandar) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Mandar/ })).toBeNull()
     expect(screen.queryByRole('button', { name: T.revisar })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
@@ -136,7 +136,7 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
       await act(async () => {
         render(<MisTareas panel={panel()} />)
       })
-      expect(await screen.findByRole('button', { name: T.mandarSegun('curso', 12) })).toBeTruthy()
+      expect(await screen.findByRole('button', { name: new RegExp('^' + T.mandarSegun('curso', 12)) })).toBeTruthy()
     } finally {
       vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
       olvidarLecturas()

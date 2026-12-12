@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { MisAulas } from './mis-aulas'
 
 /** BK7 · `?codigo=1` lleva el foco al campo del código cuando la pantalla terminó de cargar. */
@@ -40,5 +40,24 @@ describe('MisAulas · ?codigo=1 (BK7)', () => {
     render(<MisAulas />)
     expect(document.getElementById('join-code')).toBeNull()
     await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+  })
+})
+
+describe('MisAulas · LS359 · doble envío', () => {
+  it('Enter dos veces en el código manda un solo pedido de unirse', async () => {
+    consulta.actual = ''
+    const f = vi.fn(async (url: string) => {
+      if (url === '/api/classrooms/join') return { ok: true, status: 200, json: async () => ({ classroomId: 1, classroomName: 'Grupo de Prueba' }) }
+      return { ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) }
+    })
+    vi.stubGlobal('fetch', f)
+    render(<MisAulas />)
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    const campo = document.getElementById('join-code') as HTMLInputElement
+    fireEvent.change(campo, { target: { value: 'ABC234' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(f.mock.calls.filter(([u]) => u === '/api/classrooms/join')).toHaveLength(1)
   })
 })

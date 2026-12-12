@@ -112,7 +112,9 @@ export function BarraDePlanilla({
           value={estado.busqueda}
           onChange={(evento) => onCambiar({ ...estado, busqueda: evento.target.value })}
           placeholder={T.buscar}
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          autoComplete="off"
+          enterKeyHint="search"
+          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
       </div>
       <div role="group" aria-label={T.filtros.etiqueta} className="flex flex-wrap gap-2">
