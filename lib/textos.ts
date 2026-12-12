@@ -2538,10 +2538,10 @@ export const PLAN = {
   limite: {
     titulo: (alumnos: number, cupo: number) => `Tenés ${alumnos} de ${contar(cupo, 'alumno', 'alumnos')}`,
     detalle: (nivel: number) =>
-      `Para sumar a uno más pasá a ${nivel === 5 ? 'el tope, de hasta 150 alumnos' : nombreDeNivel(nivel)}. Pagás una clase por cada cinco alumnos que seguís.`,
+      `Para sumar a uno más pasá ${nivel === 5 ? 'al tope, de hasta 150 alumnos' : aNivel(nivel)}. Pagás una clase por cada cinco alumnos que seguís.`,
     /** H7: el docente en el plan gratis quiere sumar al que no entra. */
     detalleGratis: (cupo: number, nivel: number, cupoDelNivel: number) =>
-      `El plan gratis llega hasta ${contar(cupo, 'alumno', 'alumnos')}. Para sumar a uno más pasá a ${nombreDeNivel(nivel)}: son ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total, no se suman a los ${cupo} gratis.`,
+      `El plan gratis llega hasta ${contar(cupo, 'alumno', 'alumnos')}. Para sumar a uno más pasá ${aNivel(nivel)}: son ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total, no se suman a los ${cupo} gratis.`,
     /** H7: el tope de cuestionarios del gratis. */
     tituloCuestionarios: (generados: number, tope: number) => `Generaste ${generados} de ${contar(tope, 'cuestionario', 'cuestionarios')}`,
     detalleCuestionarios: (tope: number, nivel: number | null) =>
@@ -2598,6 +2598,11 @@ export const PLAN = {
 /** "1 bloque", "3 bloques", "el tope". */
 function nombreDeNivel(nivel: number): string {
   return nivel === 5 ? 'el tope' : nivel === 1 ? '1 bloque' : `${nivel} bloques`
+}
+
+/** LS456 · «a 3 bloques», «al tope»: la preposición va con el nombre («a el tope» no existe). */
+function aNivel(nivel: number): string {
+  return nivel === 5 ? 'al tope' : `a ${nombreDeNivel(nivel)}`
 }
 
 /** G5 y H5: /precios. Lo que un docente lee en el celular cuando Mauro le pasa el link. */
