@@ -99,7 +99,7 @@ export function Campanita({
             {sinLeer > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[11px] font-bold leading-5 text-texto-sobre-accion"
+                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[0.6875rem] font-bold leading-5 text-texto-sobre-accion"
               >
                 {sinLeer > 9 ? '9+' : sinLeer}
               </span>

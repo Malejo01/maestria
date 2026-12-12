@@ -249,7 +249,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             href={entrada.href}
             aria-current={esActiva ? 'page' : undefined}
             className={cn(
-              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-[14px]',
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727]',
               esActiva ? 'text-texto' : 'text-texto-suave',
             )}
           >

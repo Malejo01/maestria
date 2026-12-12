@@ -330,7 +330,7 @@ export function MisAlumnos({
         <div className="mt-1 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <p className="etiqueta uppercase text-texto-suave">{T.resumen.estaSemana}</p>
-            <p className="mt-1 font-titulo text-[27px] font-extrabold leading-8 tracking-[-0.02em] text-texto">
+            <p className="mt-1 font-titulo text-[1.6875rem] font-extrabold leading-8 tracking-[-0.02em] text-texto">
               {resumen.tareasEstaSemana}
             </p>
             <p className="nota text-texto-suave">{T.resumen.tareasEntregadas(resumen.tareasEstaSemana)}</p>
@@ -407,7 +407,7 @@ function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion-hover"
+      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
     >
       {(nombre.trim()[0] ?? '?').toUpperCase()}
     </span>

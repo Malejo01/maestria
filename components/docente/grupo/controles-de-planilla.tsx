@@ -114,7 +114,7 @@ export function BarraDePlanilla({
           placeholder={T.buscar}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[15px] text-texto placeholder:text-texto-suave"
+          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
       </div>
       <div role="group" aria-label={T.filtros.etiqueta} className="flex flex-wrap gap-2">
