@@ -22,6 +22,7 @@ import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { resultadoDelClienteValido } from '@/lib/resultado-del-cliente'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -141,6 +142,10 @@ export async function POST(req: Request) {
     let rawUngradedAnswers = sinCalificarDelCliente
     let score = notaDelCliente
     let answers = respuestasDelCliente
+
+    // LS365: la forma de lo que manda el cliente se mira antes de tocar la base (400, no un 500 que el cliente reintenta). Una tarea
+    // recalcula las cifras; la práctica libre las guarda tal cual, así que ahí se exigen.
+    if (!resultadoDelClienteValido(body, { conTarea: esIdDeLaBase(Number(body.assignmentId)) })) return pedidoIlegible()
 
     const cleanSubject = subject || 'Matemática'
 

@@ -29,8 +29,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
-  const formData = await req.formData()
-  const file = formData.get('file') as File | null
+  // LS365: un cuerpo que no es un formulario (JSON, vacío, otro tipo) hace lanzar a `formData()`: 400, no un error sin atrapar.
+  const formData = await req.formData().catch(() => null)
+  const subido = formData?.get('file') ?? null
+  const file = subido !== null && typeof subido !== 'string' ? subido : null // un campo de texto con ese nombre no es un archivo
 
   if (!file) return NextResponse.json({ error: 'Falta subir un archivo.' }, { status: 400 })
 

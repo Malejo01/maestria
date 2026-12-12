@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { leerCuerpoJson } from '@/lib/cuerpo-json'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -43,7 +44,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const classroomId = idDe((await params).id)
   if (!classroomId) return NextResponse.json({ error: 'Grupo inválido' }, { status: 400 })
 
-  const cuerpo = (await req.json().catch(() => null)) as { temas?: unknown } | null
+  // LS365: `leerCuerpoJson` también descarta un texto o un número suelto (`'temas' in 123` lanzaba y daba 500).
+  const cuerpo = (await leerCuerpoJson(req)) as { temas?: unknown } | null
   if (!cuerpo || !('temas' in cuerpo)) return NextResponse.json({ error: 'Faltan los temas' }, { status: 400 })
 
   try {
