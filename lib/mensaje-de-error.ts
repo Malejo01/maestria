@@ -59,7 +59,9 @@ function esParaPersonas(mensaje: string): boolean {
 /** LS491 · ¿Es una falla de conexión (sin red, sin servidor al que llegar)? Es lo que `textoDelError` traduce a «sin conexión». */
 export function esErrorDeRed(causa: unknown): boolean {
   const mensaje = causa instanceof Error ? causa.message : typeof causa === 'string' ? causa : ''
-  return DE_RED.test(mensaje.trim())
+  const limpio = mensaje.trim()
+  // Un tope de red (pedirApi/AbortController) ya trae el texto de sin conexión: también es de red.
+  return DE_RED.test(limpio) || limpio === ERRORES.sinConexion
 }
 
 /**
