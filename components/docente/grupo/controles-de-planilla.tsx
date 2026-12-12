@@ -112,6 +112,8 @@ export function BarraDePlanilla({
           value={estado.busqueda}
           onChange={(evento) => onCambiar({ ...estado, busqueda: evento.target.value })}
           placeholder={T.buscar}
+          autoComplete="off"
+          enterKeyHint="search"
           className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
         />
       </div>

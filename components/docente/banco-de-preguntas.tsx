@@ -202,7 +202,7 @@ export function ListaDelBanco({
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-0 flex-1 basis-60 space-y-1">
           <span className="nota font-semibold text-texto">{T.buscar}</span>
-          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" />
+          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" autoComplete="off" enterKeyHint="search" />
         </label>
         <label
           className={cn(

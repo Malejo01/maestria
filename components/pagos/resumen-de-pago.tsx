@@ -122,7 +122,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           {T.tenesUnCodigo}
         </label>
         <div className="flex gap-2">
-          <input id="codigo" className={CAMPO} value={codigo} maxLength={40} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-…" />
+          <input id="codigo" className={CAMPO} value={codigo} maxLength={40} onChange={(e) => setCodigo(e.target.value)} placeholder="FUNDADORA-…" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" />
           <Boton type="submit" variante="secundario">
             {T.aplicar}
           </Boton>

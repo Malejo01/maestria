@@ -597,6 +597,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               if (event.key === 'Enter') handleJoin()
             }}
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            enterKeyHint="go"
             maxLength={12}
             className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
           />

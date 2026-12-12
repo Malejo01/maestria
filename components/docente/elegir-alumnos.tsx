@@ -196,6 +196,7 @@ export function ElegirAlumnos({
                   value={texto}
                   onChange={(evento) => setTexto(evento.target.value)}
                   autoComplete="off"
+                  enterKeyHint="search"
                   aria-describedby={`${id}-buscar-ayuda`}
                   className={CAMPO}
                 />

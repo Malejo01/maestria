@@ -270,6 +270,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   aria-describedby={errorNombre ? `${idNombre}-error` : undefined}
                   placeholder={GRUPO.nombre.ejemplo}
                   autoComplete="name"
+                  enterKeyHint="go"
                   maxLength={80}
                   className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
                 />
