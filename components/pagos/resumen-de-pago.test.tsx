@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { ResumenDePago } from './resumen-de-pago'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PedidoDePago } from '@/lib/pagos'
@@ -134,5 +134,20 @@ describe('ResumenDePago · LS412 · el código que no sirve', () => {
     fireEvent.change(campo, { target: { value: 'BUENO' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('false'))
+  })
+})
+
+describe('ResumenDePago · LS377 · volver atrás desde Mercado Pago', () => {
+  it('si la página vuelve del caché con «Te llevamos…» puesto, el botón de pagar se destraba', async () => {
+    pedirMock.mockResolvedValueOnce({ data: { conCheckout: true, cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30, pedido: pedido(1) }, codigo: null } } as never)
+    const { findByText, getByText } = render(<ResumenDePago pedido={pedido(1)} />)
+    const boton = (await findByText('Pagar con Mercado Pago')).closest('button') as HTMLButtonElement
+    pedirMock.mockReturnValueOnce(new Promise(() => {}) as never) // el checkout nunca responde: la página «se fue»
+    fireEvent.click(boton)
+    await waitFor(() => expect(getByText('Te llevamos a Mercado Pago…').closest('button')?.disabled).toBe(true))
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    })
+    expect((getByText('Pagar con Mercado Pago').closest('button') as HTMLButtonElement).disabled).toBe(false)
   })
 })

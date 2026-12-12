@@ -17,6 +17,7 @@ import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-li
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
+import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -214,6 +215,12 @@ function NuevaMateria() {
   const [errorDeNombre, setErrorDeNombre] = useState('')
   const campoNombre = useRef<HTMLInputElement>(null)
   const idNombre = useId()
+  const yaCreo = useRef(false)
+  // LS377 · Con «atrás» desde la materia recién creada el navegador puede devolver este formulario tal como quedó (lleno y con «creando»):
+  // se recarga para que muestre la lista al día y un formulario vacío, no uno listo para crear la misma materia otra vez.
+  useAlVolverDelCache(() => {
+    if (yaCreo.current) window.location.reload()
+  })
   const [error, setError] = useState<string | null>(null)
   // LS270b: el error de la fecha va junto al campo, con foco (patrón de LS154), no perdido abajo del formulario.
   const [errorDeFecha, setErrorDeFecha] = useState('')
@@ -270,6 +277,7 @@ function NuevaMateria() {
       setError(errorParaMostrar(res))
       return
     }
+    yaCreo.current = true
     // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/autodidacta/${res.data.id}`)

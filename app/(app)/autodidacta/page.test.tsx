@@ -167,4 +167,24 @@ describe('/autodidacta · LS270b · la fecha del examen al crear la materia', ()
     fireEvent.change(nombre, { target: { value: 'Antropología' } })
     expect(nombre.getAttribute('aria-invalid')).toBeNull()
   })
+
+  it('LS377 · con «atrás» desde la materia creada, el formulario que vuelve del caché se recarga; antes de crear no', async () => {
+    const original = window.location
+    const assign = vi.fn()
+    const reload = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...original, assign, reload }, writable: true, configurable: true })
+    try {
+      const campo = await abrirElFormulario()
+      const volver = () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+      volver()
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.change(campo, { target: { value: enDias(30) } })
+      fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('/autodidacta/77'))
+      volver()
+      expect(reload).toHaveBeenCalledTimes(1)
+    } finally {
+      Object.defineProperty(window, 'location', { value: original, writable: true, configurable: true })
+    }
+  })
 })
