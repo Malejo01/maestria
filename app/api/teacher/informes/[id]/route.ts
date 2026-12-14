@@ -12,12 +12,12 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const id = Number((await params).id)
-  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Ese link no es válido. Pedí uno nuevo.' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.eseLinkNoEsValidoPedi }, { status: 400 })
   try {
     const ok = await revocarLinkDeInforme(teacher.id, id)
-    return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Ese link no es tuyo o ya estaba revocado' }, { status: 404 })
+    return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: ERRORES_API.eseLinkNoEsTuyoO }, { status: 404 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/informes/[id]', operation: 'DELETE' })
-    return NextResponse.json({ error: 'No pudimos revocar. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosRevocarProbaDeNuevo }, { status: 500 })
   }
 }

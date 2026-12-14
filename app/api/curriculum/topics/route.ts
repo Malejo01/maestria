@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { captureRouteFailure } from '@/lib/observability'
 import { parseQuestionTypeMix } from '@/lib/question-mix'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,7 +90,7 @@ export async function GET(req: Request) {
   const carrera = searchParams.get('carrera')?.trim() || null
 
   if (!nivel || !grado || !materia) {
-    return NextResponse.json({ error: 'Elegí el nivel, el grado y la materia.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.elegiElNivelElGradoY }, { status: 400 })
   }
 
   try {
@@ -127,7 +128,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'No pudimos cargar los temas. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCargarLosTemasProba },
       { status: 500 }
     )
   }

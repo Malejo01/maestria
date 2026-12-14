@@ -5,7 +5,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { CANALES } from '@/lib/origen'
 import { CAMPANA_MAX, normalizarCampanaDelGasto, semanaDelGasto } from '@/lib/embudo-hitos'
 import { guardarGasto, quitarGasto } from '@/lib/embudo-hitos-server'
-import { EMBUDO_HITOS as T } from '@/lib/textos'
+import { EMBUDO_HITOS as T, ERRORES_API } from '@/lib/textos'
 
 /**
  * POST /api/admin/gasto-anuncios — { semana, canal, campana?, montoArs }
@@ -23,7 +23,7 @@ const esquema = z.object({
 
 export async function POST(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
   const datos = esquema.safeParse(await req.json().catch(() => null))
   const semana = datos.success ? semanaDelGasto(datos.data.semana) : null
   const campana = datos.success ? normalizarCampanaDelGasto(datos.data.campana) : null
@@ -58,7 +58,7 @@ const esquemaQuitar = z.object({
 
 export async function DELETE(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
   const datos = esquemaQuitar.safeParse(await req.json().catch(() => null))
   const semana = datos.success ? semanaDelGasto(datos.data.semana) : null
   const campana = datos.success ? normalizarCampanaDelGasto(datos.data.campana) : null

@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const datos = esquema.safeParse(await req.json().catch(() => null))
-  if (!datos.success) return NextResponse.json({ error: 'Faltan el nombre, la fecha del examen o el temario.' }, { status: 400 })
+  if (!datos.success) return NextResponse.json({ error: ERRORES_API.faltanElNombreLaFechaDel }, { status: 400 })
   // LS270: la misma fecha que acepta el cambio de fecha (real, de hoy en adelante, a menos de dos años). El pase vale hasta
   // el examen + 7 días: una fecha de 2099 daba un pase de décadas por un solo pago, y una imposible (31/02) era un 500.
   if (!fechaDeExamenValida(datos.data.fechaExamen, new Date())) return NextResponse.json({ error: AUTODIDACTA.fechaInvalida }, { status: 400 })
@@ -39,6 +39,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/materias', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos crear la materia. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCrearLaMateriaProba }, { status: 500 })
   }
 }

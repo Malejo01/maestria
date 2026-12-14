@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const token = new URL(req.url).searchParams.get('t')
   const leido = leerBaja(token)
-  if (!leido.ok) return NextResponse.json({ error: 'El link no es válido o venció' }, { status: 400 })
+  if (!leido.ok) return NextResponse.json({ error: ERRORES_API.elLinkNoEsValidoO }, { status: 400 })
 
   let accion: string | null = null
   try {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    if (!(await tieneLa054())) return NextResponse.json({ error: 'Todavía no disponible' }, { status: 503 })
+    if (!(await tieneLa054())) return NextResponse.json({ error: ERRORES_API.todaviaNoDisponible2 }, { status: 503 })
     if (accion === 'volver') await revertirBaja(leido.userId, leido.tipo)
     else if (accion === 'todo') await aplicarBaja(leido.userId, 'todo')
     else await aplicarBaja(leido.userId, leido.tipo)

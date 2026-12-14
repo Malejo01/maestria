@@ -57,7 +57,7 @@ export async function abrirTareaParaCorregir(userId: string, assignmentId: numbe
     JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
     WHERE a.id = ${assignmentId}
     LIMIT 1
-  `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any
+  `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
 
   if (filas.length === 0) return { ok: false, status: 404, error: 'No encontramos ese cuestionario en tus aulas.' }
 

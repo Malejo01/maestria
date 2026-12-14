@@ -62,12 +62,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
     if (!(await informesDisponibles())) return NextResponse.json({ error: ERRORES_API.todaviaNoDisponible }, { status: 409 })
     // LS273: un id con codificación rota no es un alumno de nadie (antes: 500).
     const alumno = idDecodificado(userId)
-    if (alumno === null) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
+    if (alumno === null) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstaEnTus }, { status: 404 })
     const creado = await crearLinkDeInforme(teacher.id, alumno, String(cuerpo?.proximosPasos ?? ''))
-    if (!creado) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
+    if (!creado) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstaEnTus }, { status: 404 })
     return NextResponse.json({ link: `${urlDelPedido(req)}/informe/${creado.token}`, venceEl: creado.venceEl })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos armar el link. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosArmarElLinkProba }, { status: 500 })
   }
 }

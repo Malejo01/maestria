@@ -285,7 +285,7 @@ function NuevaMateria() {
     }
     yaCreo.current = true
     // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- recarga completa a propósito: la pantalla siguiente se arma en el servidor y tiene que leerse fresca
     window.location.assign(`/autodidacta/${res.data.id}`)
   }
 

@@ -34,7 +34,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null)
   if (body?.accion !== 'empezar-prueba') {
-    return NextResponse.json({ error: 'No reconocemos esa acción.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.noReconocemosEsaAccion }, { status: 400 })
   }
   const arranco = await iniciarPrueba(teacher.id, teacher.email)
   return NextResponse.json({ arranco })

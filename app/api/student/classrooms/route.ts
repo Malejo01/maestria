@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener tus grupos. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerTusGruposProba },
       { status: 500 }
     )
   }

@@ -1,3 +1,4 @@
+import { captureRouteFailure } from '@/lib/observability'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -26,7 +27,11 @@ export default async function MiCuentaPage() {
   if (!viewer) redirect('/')
   const esAdmin = isAdminEmail(viewer.email)
   // BC2: sin MAESTRIA_INSTITUCIONES=1 (o sin la 066) devuelve null sin consultar nada: el renglón no existe.
-  const institucion = await miInstitucion(viewer.id)
+  // LS497: el renglón de coordinación es opcional: si la lectura falla, no aparece (nunca se muestra de más) y la cuenta se ve igual.
+  const institucion = await miInstitucion(viewer.id).catch((error) => {
+    captureRouteFailure(error, { endpoint: '/cuenta', operation: 'mi-institucion' })
+    return null
+  })
 
   const renglones = [
     { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases', recorrido: 'cuenta-como-das-clases' },

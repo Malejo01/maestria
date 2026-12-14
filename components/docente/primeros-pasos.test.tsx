@@ -81,7 +81,8 @@ describe('PrimerosPasos (AM7)', () => {
     red({ materias: 1, temas: 4, alumnos: 1 })
     rerender(<PrimerosPasos refrescarCon={1} />)
     await esperarHechos(2)
-    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+    // LS478 · El recorrido se cierra en un efecto posterior a que se dibuje el «2 de 5»: con la máquina cargada, a veces todavía no corrió.
+    await waitFor(() => expect(leerRecorrido(almacenDeSesion())).toBeNull())
   })
 
   it('LS103 · el «N de 5» no se repite en la tarjeta (el botón del Hoy ya lo dice); la barra lo cuenta para quien no ve', async () => {

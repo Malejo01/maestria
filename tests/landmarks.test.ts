@@ -12,12 +12,25 @@ import { describe, expect, it } from 'vitest'
 
 const RAIZ = join(__dirname, '..')
 const APP = join(RAIZ, 'app')
+
+/**
+ * LS478 · Cada archivo de app/ y components/ se analizaba una vez por pantalla que lo importa (y dos veces por pantalla: una por prueba).
+ * El resultado depende solo de la ruta o del texto: se guarda dentro de este archivo de prueba. Las pruebas ven lo mismo.
+ */
+function memo<A, R>(f: (a: A) => R): (a: A) => R {
+  const guardado = new Map<A, R>()
+  return (a) => {
+    if (!guardado.has(a)) guardado.set(a, f(a))
+    return guardado.get(a) as R
+  }
+}
+
 const rel = (r: string) => relative(RAIZ, r).split(sep).join('/')
 
 const analizar = (ruta: string) => ts.createSourceFile(ruta, readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 
 /** Cuántos <main> o role="main" dibuja el archivo (JSX real: los comentarios y los strings no cuentan). */
-export function contarMains(fuente: string): number {
+function calcularMains(fuente: string): number {
   const sf = ts.createSourceFile('x.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let n = 0
   const visitar = (nodo: ts.Node) => {
@@ -33,8 +46,10 @@ export function contarMains(fuente: string): number {
   return n
 }
 
+export const contarMains = memo(calcularMains)
+
 /** Las etiquetas de los <nav>: el texto de `aria-label` (string o expresión), o `null` si no tiene. */
-export function etiquetasDeNav(fuente: string): (string | null)[] {
+function calcularEtiquetas(fuente: string): (string | null)[] {
   const sf = ts.createSourceFile('x.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const salida: (string | null)[] = []
   const visitar = (nodo: ts.Node) => {
@@ -48,8 +63,10 @@ export function etiquetasDeNav(fuente: string): (string | null)[] {
   return salida
 }
 
+export const etiquetasDeNav = memo(calcularEtiquetas)
+
 /** Los archivos locales (`@/` o relativos) que importa un archivo, dentro de `app/` y `components/`. */
-function importados(ruta: string): string[] {
+function leerImportados(ruta: string): string[] {
   const salida: string[] = []
   const sf = analizar(ruta)
   for (const s of sf.statements) {
@@ -72,6 +89,8 @@ function importados(ruta: string): string[] {
 const RAMA_ALTERNATIVA: Record<string, string> = {
   'app/(publica)/layout.tsx -> app/(entrada)/layout.tsx': 'Sin sesión dibuja el marco de la entrada; con sesión, el caparazón. Nunca los dos.',
 }
+
+const importados = memo(leerImportados)
 
 function cierre(inicio: string[]): string[] {
   const vistos = new Set<string>()
@@ -125,7 +144,8 @@ function layoutsDe(pagina: string): string[] {
   return salida
 }
 
-const mainsDe = (archivos: string[]) => archivos.filter((a) => !(rel(a) in MAIN_ALTERNATIVO)).map((a) => ({ a: rel(a), n: contarMains(readFileSync(a, 'utf8')) })).filter((x) => x.n > 0)
+const textoDe = memo((a: string) => readFileSync(a, 'utf8'))
+const mainsDe = (archivos: string[]) => archivos.filter((a) => !(rel(a) in MAIN_ALTERNATIVO)).map((a) => ({ a: rel(a), n: contarMains(textoDe(a)) })).filter((x) => x.n > 0)
 
 describe('LS411 · los contadores (autotest)', () => {
   it('cuentan <main> y role="main" de verdad, no comentarios ni strings', () => {

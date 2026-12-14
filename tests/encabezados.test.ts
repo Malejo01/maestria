@@ -16,12 +16,24 @@ import { describe, expect, it } from 'vitest'
 import { NAVEGACION } from '@/lib/textos'
 
 const RAIZ = join(__dirname, '..')
+
+/**
+ * LS478 · Cada archivo de app/ y components/ se analizaba una vez por pantalla que lo importa (y dos veces por pantalla: una por prueba).
+ * El resultado depende solo de la ruta o del texto: se guarda dentro de este archivo de prueba. Las pruebas ven lo mismo.
+ */
+function memo<A, R>(f: (a: A) => R): (a: A) => R {
+  const guardado = new Map<A, R>()
+  return (a) => {
+    if (!guardado.has(a)) guardado.set(a, f(a))
+    return guardado.get(a) as R
+  }
+}
 const APP = join(RAIZ, 'app')
 const rel = (r: string) => relative(RAIZ, r).split(sep).join('/')
 const leer = (r: string) => readFileSync(join(RAIZ, r), 'utf8')
 
 /** Los niveles de los <h1>…<h6> de un código TSX, en orden de aparición (JSX real: los comentarios y los strings no cuentan). */
-export function nivelesDeEncabezados(fuente: string): number[] {
+function calcularNiveles(fuente: string): number[] {
   const sf = ts.createSourceFile('x.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const salida: number[] = []
   const visitar = (nodo: ts.Node) => {
@@ -34,6 +46,8 @@ export function nivelesDeEncabezados(fuente: string): number[] {
   visitar(sf)
   return salida
 }
+
+export const nivelesDeEncabezados = memo(calcularNiveles)
 
 /** El primer salto de nivel (de h2 a h4, por ejemplo) en el orden del código, o `null`. */
 export function primerSalto(niveles: number[]): string | null {
@@ -56,7 +70,7 @@ function recorrer(dir: string, nombre: RegExp, salida: string[] = []): string[] 
   return salida
 }
 
-function importados(ruta: string): string[] {
+function leerImportados(ruta: string): string[] {
   const salida: string[] = []
   const sf = ts.createSourceFile(ruta, readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   for (const s of sf.statements) {
@@ -68,6 +82,8 @@ function importados(ruta: string): string[] {
   }
   return salida
 }
+
+const importados = memo(leerImportados)
 
 /** Lo que importa la rama alternativa de un layout (otro marco que se dibuja en lugar de éste): ver tests/landmarks.test.ts. */
 const RAMA_ALTERNATIVA = new Set(['app/(publica)/layout.tsx -> app/(entrada)/layout.tsx'])
@@ -98,7 +114,8 @@ function layoutsDe(pagina: string): string[] {
   return salida
 }
 
-const nivelesDe = (archivos: string[]) => archivos.flatMap((a) => nivelesDeEncabezados(readFileSync(a, 'utf8')))
+const textoDe = memo((a: string) => readFileSync(a, 'utf8'))
+const nivelesDe = (archivos: string[]) => archivos.flatMap((a) => nivelesDeEncabezados(textoDe(a)))
 
 /** Pantallas que solo redirigen: no dibujan nada, no necesitan <h1>. */
 const SOLO_REDIRIGEN: Record<string, string> = {

@@ -45,13 +45,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!classroomId) return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupo }, { status: 400 })
 
   const cuerpo = (await req.json().catch(() => null)) as { activa?: unknown } | null
-  if (typeof cuerpo?.activa !== 'boolean') return NextResponse.json({ error: 'Falta decir si queda prendida o apagada' }, { status: 400 })
+  if (typeof cuerpo?.activa !== 'boolean') return NextResponse.json({ error: ERRORES_API.faltaDecirSiQuedaPrendidaO }, { status: 400 })
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
     if (!grupo) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const hecho = await fijarPracticaDeInvitados(classroomId, teacher.id, cuerpo.activa)
-    if (!hecho) return NextResponse.json({ error: 'Esta opción todavía no está disponible' }, { status: 409 })
+    if (!hecho) return NextResponse.json({ error: ERRORES_API.estaOpcionTodaviaNoEstaDisponible }, { status: 409 })
     return NextResponse.json({ activa: cuerpo.activa })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/practica-invitados', operation: 'PATCH' })

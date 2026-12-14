@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     if (!(await diagnosticoDisponible())) return NextResponse.json({ disponible: false })
     const grupo = await grupoPropio(teacher.id, classroomId)
-    if (!grupo) return NextResponse.json({ error: 'Ese grupo no es tuyo' }, { status: 404 })
+    if (!grupo) return NextResponse.json({ error: ERRORES_API.eseGrupoNoEsTuyo }, { status: 404 })
     return NextResponse.json({
       disponible: true,
       grupo: { classroomId: grupo.classroomId, materiaId: grupo.materiaId, materia: grupo.etiqueta, unidades: grupo.unidades },
@@ -34,7 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer el seguimiento del grupo. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerElSeguimientoDel },
       { status: 500 },
     )
   }

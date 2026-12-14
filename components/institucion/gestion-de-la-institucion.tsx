@@ -5,15 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { Cargando } from '@/components/sistema/cargando'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionPendienteVista {
@@ -42,7 +33,6 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   // El último nombre: el título no se vacía mientras el diálogo se cierra con su animación.
   const [ultimoNombre, setUltimoNombre] = useState('')
   const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
-  const botonCancelar = useRef<HTMLButtonElement>(null)
   // LS444 · Revocar una invitación no se deshace (el link deja de abrir): se confirma, con la fecha en que se creó.
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
   const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
@@ -151,36 +141,23 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         alConfirmar={() => porRevocar && void revocar(porRevocar.id)}
       />
 
-      <AlertDialog open={porQuitar !== null} onOpenChange={(abierto) => !abierto && ocupado === null && setPorQuitar(null)}>
-        <AlertDialogContent
-          className="rounded-lg border-borde"
-          onOpenAutoFocus={(evento) => {
-            // El foco inicial va en «Cancelar»: lo seguro, no lo irreversible.
-            evento.preventDefault()
-            botonCancelar.current?.focus()
-          }}
-          onCloseAutoFocus={(evento) => {
-            // El botón que abrió el diálogo puede ya no existir (la docente se quitó): el foco vuelve al título de la sección.
-            evento.preventDefault()
-            tituloDeDocentes.current?.focus()
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-texto">{g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}</AlertDialogTitle>
-            <AlertDialogDescription className="text-texto-suave">{g.confirmar.detalle}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {(fallo === 'quitar' || fallo === 'coordinacion') && (
-            <p role="alert" className="nota text-flojo">{fallo === 'coordinacion' ? g.docentes.noSePuede : g.docentes.error}</p>
-          )}
-          <AlertDialogFooter>
-            <Boton ref={botonCancelar} variante="secundario" disabled={ocupado !== null} onClick={() => setPorQuitar(null)}>{g.confirmar.cancelar}</Boton>
-            <Boton variante="destructivo" disabled={ocupado !== null} onClick={quitar}>
-              {ocupado !== null && <Cargando />}
-              {ocupado !== null ? g.confirmar.quitando : g.confirmar.confirmar}
-            </Boton>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmarAccion
+        abierto={porQuitar !== null}
+        titulo={g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}
+        detalle={g.confirmar.detalle}
+        textoConfirmar={g.confirmar.confirmar}
+        textoCancelar={g.confirmar.cancelar}
+        textoOcupado={g.confirmar.quitando}
+        ocupado={ocupado !== null}
+        error={fallo === 'coordinacion' ? g.docentes.noSePuede : fallo === 'quitar' ? g.docentes.error : null}
+        alCancelar={() => setPorQuitar(null)}
+        alConfirmar={quitar}
+        // El botón que abrió el diálogo puede ya no existir (la docente se quitó): el foco vuelve al título de la sección.
+        alCerrarFoco={(evento) => {
+          evento.preventDefault()
+          tituloDeDocentes.current?.focus()
+        }}
+      />
     </>
   )
 }

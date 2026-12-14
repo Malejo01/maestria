@@ -26,14 +26,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
     // LS413: una devolución más larga que el tope se avisa; antes se cortaba sin decirlo.
     if (excedeLaDevolucion(cuerpo)) return NextResponse.json({ error: mensajeDeCampo('largo', LARGO_MAXIMO_DEVOLUCION) }, { status: 400 })
     const correccion = correccionConfirmada(cuerpo, ensayo.rubrica)
-    if (!correccion) return NextResponse.json({ error: 'No pudimos entender esa corrección. Revisala y probá de nuevo.' }, { status: 400 })
+    if (!correccion) return NextResponse.json({ error: ERRORES_API.noPudimosEntenderEsaCorreccionRevisala }, { status: 400 })
     await confirmarCorreccion(teacher.id, ensayo, correccion)
     return NextResponse.json({ ok: true, correccion })
   } catch (error) {
     if (esFaltaDeMigracion(error)) {
-      return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.laCorreccionTodaviaNoEstaDisponible }, { status: 409 })
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/confirmar', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos guardar la corrección. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosGuardarLaCorreccionProba }, { status: 500 })
   }
 }

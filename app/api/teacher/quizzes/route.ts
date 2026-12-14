@@ -104,7 +104,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener las tareas. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLasTareasProba },
       { status: 500 }
     )
   }
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden guardar tareas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenGuardarTareas }, { status: 403 })
   }
   const userId = teacher.id
 
@@ -152,19 +152,19 @@ export async function POST(req: Request) {
     }
 
     if (!title) {
-      return NextResponse.json({ error: 'Falta el título' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltaElTitulo }, { status: 400 })
     }
 
     if (!subjectName) {
-      return NextResponse.json({ error: 'Falta la materia' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltaLaMateria }, { status: 400 })
     }
 
     if (!Array.isArray(selectedTopics) || selectedTopics.length === 0) {
-      return NextResponse.json({ error: 'Elegí al menos un tema' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elegiAlMenosUnTema }, { status: 400 })
     }
 
     if (!Array.isArray(questions) || questions.length === 0) {
-      return NextResponse.json({ error: 'Generá las preguntas antes de guardar' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.generaLasPreguntasAntesDeGuardar }, { status: 400 })
     }
 
     // LS273: topes de tamaño antes de tocar la base.
@@ -179,7 +179,7 @@ export async function POST(req: Request) {
     `
 
     if (programRows.length === 0) {
-      return NextResponse.json({ error: 'Esa materia no es tuya.' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuya }, { status: 403 })
     }
 
     const rows = await sql`
@@ -231,7 +231,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos guardar la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarLaTareaProba },
       { status: 500 }
     )
   }

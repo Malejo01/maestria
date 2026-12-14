@@ -7,6 +7,7 @@ import { cookies } from 'next/headers'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function POST() {
   const userId = session?.user?.id ?? null
 
   if (!userId) {
-    return NextResponse.json({ error: 'Iniciá sesión para conservar tu progreso.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.iniciaSesionParaConservarTuProgreso }, { status: 401 })
   }
 
   const cookieStore = await cookies()
@@ -111,7 +112,7 @@ export async function POST() {
     // limbo y el alumno no tiene forma de contarlo: este evento es la única señal.
     captureRouteFailure(error, { endpoint: '/api/student/guest/claim', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos transferir tu progreso. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosTransferirTuProgresoProba },
       { status: 500 }
     )
   }

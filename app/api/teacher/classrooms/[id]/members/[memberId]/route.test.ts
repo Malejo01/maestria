@@ -1,3 +1,4 @@
+import { ERRORES_API } from '@/lib/textos'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -66,7 +67,7 @@ describe('DELETE /api/teacher/classrooms/[id]/members/[memberId]', () => {
     m.filasActualizadas = []
     const res = await quitar('5', '9')
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('Ese alumno no está en este grupo.')
+    expect((await res.json()).error).toBe(ERRORES_API.eseAlumnoNoEstaEnEste)
   })
 
   it('camino feliz: baja suave acotada al grupo', async () => {

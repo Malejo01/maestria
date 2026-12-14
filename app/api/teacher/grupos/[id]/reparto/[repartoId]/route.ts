@@ -20,6 +20,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ reparto: guardado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer el reparto. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerElRepartoProba }, { status: 500 })
   }
 }

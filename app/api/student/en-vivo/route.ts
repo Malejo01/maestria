@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }
 
-  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: 'Esperá un momento antes de volver a avisar.' }, { status: 429 })
+  if (!latidoPermitido(viewer.id)) return NextResponse.json({ error: ERRORES_API.esperaUnMomentoAntesDeVolver }, { status: 429 })
 
   try {
     if (!(await tieneLa060())) return new Response(null, { status: 204 })
@@ -47,13 +47,13 @@ export async function POST(req: Request) {
     if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
 
     if (cuerpo.evento === 'responde' && (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion))) {
-      return NextResponse.json({ error: 'Falta la respuesta' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltaLaRespuesta }, { status: 400 })
     }
 
     let respuesta: ReturnType<typeof seleccionAcotada> | undefined
     if (cuerpo.evento === 'responde') {
       respuesta = seleccionAcotada(cuerpo.seleccion)
-      if (!respuesta) return NextResponse.json({ error: 'La respuesta es demasiado larga' }, { status: 400 })
+      if (!respuesta) return NextResponse.json({ error: ERRORES_API.laRespuestaEsDemasiadoLarga }, { status: 400 })
     }
 
     await guardarLatido({
@@ -67,6 +67,6 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/en-vivo', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos avisar. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosAvisarProbaDeNuevo }, { status: 500 })
   }
 }
