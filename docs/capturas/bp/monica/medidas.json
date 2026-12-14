@@ -2,10 +2,14 @@
   "persona": "Mónica",
   "ancho": 390,
   "iaReal": true,
-  "segundosHastaHoy": 1.7,
-  "segundosDeLaGeneracion": 13.7,
-  "segundosHastaLaFicha": 17.4,
-  "segundosTotalesDeLaPrimeraParte": 71.1,
+  "segundosHastaHoy": 3.4,
+  "segundosDeLaGeneracion": 18.8,
+  "segundosHastaLaFicha": 18.3,
+  "segundosTotalesDeLaPrimeraParte": 116.8,
   "erroresDeConsola": [],
-  "respuestas5xx": []
+  "respuestas5xx": [],
+  "gasto": {
+    "totalUsd": 0.0313,
+    "llamadas": 11
+  }
 }

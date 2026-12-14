@@ -293,17 +293,33 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
     await expect(page.getByText('1 espera tu revisión')).toBeVisible()
     await foto('08-corregir-cortas')
+    // LS-BO3 · Lo mismo a 1280, con la tarjeta ya cargada (no el cartel de carga).
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(tarjeta).toContainText('la Revolución de Mayo fue en 1810')
+    await page.screenshot({ path: 'docs/capturas/bp/monica/08-corregir-cortas-1280.png' })
+    await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
     await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
     await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
     await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
     await expect(tarjeta.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
     await foto('09-cortas-revisada')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(tarjeta.locator('[data-aviso-de-revision]')).toBeVisible()
+    await page.screenshot({ path: 'docs/capturas/bp/monica/09-cortas-revisada-1280.png' })
+    await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
 
     // ── 3 · El intento quedó recalculado ────────────────────────────────────
     const [despues] = (await sql`SELECT correct_answers, incorrect_answers, score FROM quiz_attempts WHERE id = ${intento.id}`) as { correct_answers: number; incorrect_answers: number; score: string }[]
     expect(Number(despues.correct_answers)).toBe(1)
     expect(Number(despues.incorrect_answers)).toBe(0)
     expect(Number(despues.score)).toBe(10)
+    // Sin doble corrección: una sola respuesta, una sola fila de intento, y lo corregido suma lo que tiene la tarea.
+    const [filas] = (await sql`SELECT (SELECT COUNT(*)::int FROM quiz_answers WHERE quiz_attempt_id = ${intento.id}) AS respuestas, (SELECT COUNT(*)::int FROM quiz_attempts WHERE assignment_id = ${asignacionId}) AS intentos, (SELECT is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intento.id} LIMIT 1) AS esta_bien`) as { respuestas: number; intentos: number; esta_bien: boolean | null }[]
+    expect(filas.respuestas, 'una sola respuesta corregida').toBe(1)
+    expect(filas.intentos, 'un solo intento de la tarea').toBe(1)
+    expect(filas.esta_bien, 'la revisión de la docente es la que cuenta').toBe(true)
+    expect(Number(despues.correct_answers) + Number(despues.incorrect_answers), 'lo corregido suma las preguntas').toBe(1)
+    medidas.notaDespuesDeLaRevision = { correctas: Number(despues.correct_answers), incorrectas: Number(despues.incorrect_answers), nota: Number(despues.score), respuestas: filas.respuestas, intentos: filas.intentos }
 
     // ── 4 · El alumno ve «Revisada por tu profe» ────────────────────────────
     const suya = await alumno.contexto.newPage()
