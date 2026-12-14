@@ -48,6 +48,21 @@ describe('destinoTrasQuitar', () => {
     const destino = destinoTrasQuitar({ quitado: huerfano, padre: null, siguiente: null, anterior: null })
     expect(destino?.id).toBe('contenido')
   })
+  it('LS502 · si lo que se va es el bloque entero de la lista, un hermano de otra cosa (mismo tag, otra clase) no cuenta: va al encabezado que lo reemplaza', () => {
+    document.body.innerHTML =
+      '<main id="contenido"><div class="pagina"><div id="bloque" class="lista"><ul><li><button>Quitar</button></li></ul></div><div class="ayuda"><a href="/x">¿Cómo funciona esto?</a></div></div></main>'
+    const salida = sacar('bloque')
+    const vacio = document.createElement('h2')
+    vacio.id = 'vacio'
+    vacio.textContent = 'Todavía no tenés alumnos'
+    salida.padre!.insertBefore(vacio, salida.siguiente)
+    expect(destinoTrasQuitar(salida)?.id).toBe('vacio')
+  })
+  it('LS502 · sin nada que lo reemplace, un bloque sin hermanos parecidos va al encabezado más cercano de su padre', () => {
+    document.body.innerHTML =
+      '<main id="contenido"><div class="pagina"><h2 id="h">Mis alumnos</h2><div id="bloque" class="lista"><button>Quitar</button></div><div class="ayuda"><a href="/x">Ayuda</a></div></div></main>'
+    expect(destinoTrasQuitar(sacar('bloque'))?.id).toBe('h')
+  })
   it('un hermano que no tiene nada enfocable se salta', () => {
     document.body.innerHTML = '<ul><li id="a"><button>A</button></li><li>sin botón</li><li><a href="/x">C</a></li></ul>'
     expect(destinoTrasQuitar(sacar('a'))?.textContent).toBe('C')

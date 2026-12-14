@@ -40,6 +40,9 @@ export function contenedorDeLaLista(padre: Element | null, doc: Document = docum
     const id = el.getAttribute('aria-labelledby')
     const titulo = id ? doc.getElementById(id.split(/\s+/)[0]) : null
     if (titulo instanceof HTMLElement) return titulo
+    // LS502: sin `aria-labelledby`, el primer encabezado del propio contenedor (el título de la sección o el del estado vacío que ocupó su lugar).
+    const encabezado = el.querySelector<HTMLElement>('h1,h2,h3,h4')
+    if (encabezado && visible(encabezado)) return encabezado
   }
   if (padre instanceof HTMLElement && padre !== doc.body && padre !== doc.documentElement) return padre
   return doc.getElementById('contenido')
@@ -84,10 +87,23 @@ export function reemplazoDe(foco: HTMLElement, quitado: Element, agregados: Elem
 
 export type Salida = { quitado: Element; padre: Element | null; siguiente: Node | null; anterior: Node | null }
 
+/** Tags que solo existen como ítems de una lista o tabla: cualquier hermano del mismo tag es «otra fila». */
+const TAGS_DE_FILA = new Set(['LI', 'TR', 'DT', 'DD', 'OPTION'])
+
+/**
+ * LS502 · ¿`hermano` es otra fila de lo mismo que `quitado`? Un `<div>` que era la lista entera no tiene filas hermanas: el `<div>` de al
+ * lado (la ayuda, un pie) es otra cosa y el foco no puede saltar ahí. Para tags genéricos se pide la misma clase.
+ */
+export function seParecen(hermano: Element, quitado: Element): boolean {
+  if (hermano.tagName !== quitado.tagName) return false
+  if (TAGS_DE_FILA.has(quitado.tagName) || quitado.getAttribute('role') === 'listitem') return true
+  return hermano.getAttribute('class') === quitado.getAttribute('class')
+}
+
 /** A dónde va el foco cuando `quitado` salió de `padre`. */
 export function destinoTrasQuitar(salida: Salida, doc: Document = document): HTMLElement | null {
   const { quitado, padre } = salida
-  const mismoTipo = (n: Node | null): n is Element => n instanceof Element && n.tagName === quitado.tagName && n.isConnected
+  const mismoTipo = (n: Node | null): n is Element => n instanceof Element && n.isConnected && seParecen(n, quitado)
   for (let n = salida.siguiente; n; n = n.nextSibling) {
     if (!mismoTipo(n)) continue
     const destino = primerEnfocable(n)
