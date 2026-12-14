@@ -1,0 +1,189 @@
+{
+  "hallazgos": [
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-borrador",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-borrador",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-borrador",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-borrador",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-con-link",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-con-link",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-con-link",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-con-link",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-alumnos-y-numeros",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-alumnos-y-numeros",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-alumnos-y-numeros",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-alumnos-y-numeros",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "scrollable-region-focusable: .overflow-x-auto.rounded-lg.border → <div class=\"overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta\">"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-opiniones",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "scrollable-region-focusable: .overflow-x-auto.rounded-lg.border → <div class=\"overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta\">"
+    }
+  ],
+  "notas": [
+    "Casilla: descripción asociada = «MaestrIA le muestra tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo la usaste por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y cómo te fue. No ve tus respuestas ni tus preguntas. Si no la marcás, entrás igual. Lo podés cambiar después desde tu materia.»",
+    "Luz (examen vencido): tarjeta post-examen visible = 1"
+  ],
+  "postsAbortados": [
+    "POST /api/student/contexto",
+    "POST /api/student/contexto",
+    "POST /api/student/contexto"
+  ]
+}

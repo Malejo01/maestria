@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { escucharInstalacion } from '@/lib/instalar-cliente'
+import { instalarAvisoDeSesionVencida } from '@/lib/sesion-vencida'
 
 /**
  * Ronda X · X4 — Registra el service worker (sólo en producción: en `next dev`
@@ -10,6 +11,8 @@ import { escucharInstalacion } from '@/lib/instalar-cliente'
  */
 export function RegistrarPwa() {
   useEffect(() => {
+    // LS442: el envoltorio de fetch (sesión vencida y tope de tiempo) también cubre las pantallas públicas y de entrada, que no montan el aviso.
+    instalarAvisoDeSesionVencida()
     escucharInstalacion()
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
     navigator.serviceWorker.register('/sw.js').catch(() => {

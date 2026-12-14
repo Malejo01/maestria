@@ -1,4 +1,5 @@
 import { NOTA_DE_APROBACION } from './answer-grading'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * M4 · La planilla de un grupo, ordenable y filtrable.
@@ -43,12 +44,7 @@ export const ESTADO_INICIAL: EstadoDePlanilla = { orden: 'alumno', dir: 'asc', f
 
 /** Sin tildes ni mayúsculas: "Zolorza" y "zolorza", "Pérez" y "perez" son lo mismo. */
 export function normalizarTexto(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sinTildesYEspacios(texto)
 }
 
 /**

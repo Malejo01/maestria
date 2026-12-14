@@ -1,14 +1,18 @@
+import { cache } from 'react'
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
+import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
 import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
 import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import type { AlumnoParaExamen } from '@/lib/avisos-ay'
 import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
+import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
@@ -50,8 +54,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-/** `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
-export async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
+/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL; `userId` (LS315) a un solo alumno, con la misma comprobación de dueño. */
+export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null, userId: string | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -67,6 +71,7 @@ export async function leerMiembros(teacherId: string, grupoId: number | null = n
       AND m.status = 'active'
       AND m.user_id <> ${teacherId}
       AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
+      AND (${userId}::text IS NULL OR m.user_id = ${userId})
     ORDER BY m.joined_at ASC, m.id ASC
   `) as Fila[]
 
@@ -82,6 +87,26 @@ export async function leerMiembros(teacherId: string, grupoId: number | null = n
     seSumoEl: new Date(fila.joined_at as string).toISOString(),
     ejemplo: fila.ejemplo === true,
   }))
+})
+
+/**
+ * BD11 · El nombre de un alumno para el título de la pestaña: una consulta mínima
+ * con el mismo control de dueño que `leerMiembros` (grupo abierto del docente, membresía activa).
+ */
+export async function nombreDelAlumno(teacherId: string, userId: string): Promise<string | null> {
+  const filas = (await sql`
+    SELECT m.display_name
+    FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId}
+      AND c.status = 'open'
+      AND m.status = 'active'
+      AND m.user_id = ${userId}
+      AND m.user_id <> ${teacherId}
+    ORDER BY m.joined_at ASC, m.id ASC
+    LIMIT 1
+  `) as Fila[]
+  return filas[0] ? String(filas[0].display_name) : null
 }
 
 /** V2: los alumnos ficticios de un grupo de ejemplo no ocupan lugar en el plan. */
@@ -161,14 +186,18 @@ export async function leerInvitaciones(teacherId: string, grupoId: number | null
 }
 
 /** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
-async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+export async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
   // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
+  // LS320: las respuestas viajan juntas por tema y acierto (`n` = cuántas), no una fila por pregunta: lo que se trae
+  // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
-           (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
-              FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
+           (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
+              FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n
+                      FROM quiz_answers q WHERE q.quiz_attempt_id = att.id
+                     GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     WHERE c.teacher_id = ${teacherId}
@@ -477,9 +506,16 @@ function examenMasCercano(examenes: ExamenDeAlumno[], hoy: string): ExamenDeAlum
   return porVenir[0] ?? examenes[0] ?? null
 }
 
-export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()): Promise<MisAlumnos> {
+/**
+ * LS314: si quien llama ya está leyendo los miembros activos (aunque no hayan llegado), pasa esa lectura y no se repite.
+ */
+export async function leerMisAlumnos(
+  teacherId: string,
+  ahora: Date = new Date(),
+  yaLeidos?: { miembros?: Promise<MiembroCrudo[]> },
+): Promise<MisAlumnos> {
   const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, mejoresTareas, semanaFilas, materiaFilas, preparaciones, materiaDeFichas] = await Promise.all([
-    leerMiembros(teacherId),
+    yaLeidos?.miembros ?? leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
     leerTemas(teacherId),
@@ -645,7 +681,7 @@ export interface ErrorRecurrente {
   /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
   id: number
   tema: string
-  /** El diagnóstico que escribió la IA: habla del razonamiento, no de la nota. */
+  /** BD1 · La lectura para la docente (`lecturaDelError`): habla del razonamiento, en tercera persona. */
   diagnostico: string
   detectadoEl: string
 }
@@ -701,13 +737,15 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
 export async function leerFichaAlumno(teacherId: string, userId: string): Promise<FichaAlumno | null> {
-  const membresias = (await leerMiembros(teacherId)).filter((miembro) => miembro.userId === userId)
+  // LS315 (P7): sólo las membresías de ese alumno, filtradas en SQL (antes se leían las de todos los alumnos del docente).
+  const membresias = await leerMiembros(teacherId, null, userId)
   if (membresias.length === 0) return null
 
   const materias = [...new Map(membresias.map((m) => [m.materiaId, { id: m.materiaId, nombre: m.materia }])).values()]
   const nombresDeMaterias = materias.map((materia) => materia.nombre)
 
-  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas] = await Promise.all([
+  // BM2e: pistas, tarea pendiente e invitaciones no dependen de las otras lecturas: salen todas juntas (antes iban en fila).
+  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas, pistasLeidas, pendienteLeida, invitaciones] = await Promise.all([
     leerTemas(teacherId, userId),
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
@@ -746,32 +784,24 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       LIMIT 2000
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
-    sql`
-      SELECT id, topic_name, misconception_type, tip, created_at
-      FROM student_misconceptions
-      WHERE user_id = ${userId}
-        AND subject = ANY(${nombresDeMaterias})
-        AND resolved = FALSE
-      ORDER BY created_at DESC
-      LIMIT 8
-    ` as unknown as Promise<Fila[]>,
+    // LS279b: y sólo los que nacieron en un grupo de ESTE docente (otro con una materia del mismo nombre no se los ve).
+    leerErroresDelAlumno({ userId, docenteId: teacherId, materias: nombresDeMaterias, soloAbiertos: true, conPista: false, limite: 8 }) as unknown as Promise<Fila[]>,
+    // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
+    pistasDelAlumno(teacherId, userId).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
+      return [] as Awaited<ReturnType<typeof pistasDelAlumno>>
+    }),
+    // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
+    leerTareaPendiente(teacherId, userId).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
+      return null as FichaAlumno['tareaPendiente']
+    }),
+    leerInvitaciones(teacherId),
   ])
 
-  // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
   const pistasPorTarea = new Map<number, number>()
-  try {
-    for (const t of await pistasDelAlumno(teacherId, userId)) pistasPorTarea.set(t.assignmentId, t.preguntas.length)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
-  }
-
-  // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
-  let tareaPendiente: FichaAlumno['tareaPendiente'] = null
-  try {
-    tareaPendiente = await leerTareaPendiente(teacherId, userId)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
-  }
+  for (const t of pistasLeidas) pistasPorTarea.set(t.assignmentId, t.preguntas.length)
+  const tareaPendiente = pendienteLeida
 
   const intentos: IntentoDeAlumno[] = intentoFilas.map((fila) => {
     const sinCalificar = Number(fila.sin_calificar)
@@ -806,7 +836,6 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     })),
   )
 
-  const invitaciones = await leerInvitaciones(teacherId)
   const fila = armarFilas(membresias, invitaciones, [], new Map())[0]
   const contextoEscrito = membresias.find((m) => m.contexto?.trim())?.contexto?.trim() ?? ''
 
@@ -831,13 +860,13 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
-      diagnostico: String(error.tip || error.misconception_type),
+      // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
+      diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),
     })),
   }
 }
 
-export const LARGO_MAXIMO_NOMBRE = 80
 export const LARGO_MAXIMO_CONTEXTO = 120
 
 /** Guarda qué prepara el alumno, en todos los grupos de ese docente donde está. Devuelve si tocó alguna fila. */
@@ -887,7 +916,7 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   } catch (error) {
     if (!esColumnaInexistente(error)) throw error
     const filas = (await sql`
@@ -898,8 +927,14 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   }
+}
+
+/** LS328b · Si se quitó a alguien, sus links del informe para la familia se revocan. Nunca tumba el quitar. */
+async function conInformesRevocados(teacherId: string, userId: string, quitadas: number): Promise<number> {
+  if (quitadas > 0) await revocarInformesDelQuitado(teacherId, userId)
+  return quitadas
 }
 
 /**
@@ -912,12 +947,21 @@ export async function filtrarSinRespuestas(teacherId: string, userIds: string[])
   // K8: el mismo criterio que el listado: nunca respondió NADA en MaestrIA.
   // Antes miraba sólo los intentos dentro de los grupos (quiz_attempts.classroom_id)
   // y se llevaba a alumnos que sí habían practicado.
-  void teacherId
+  // LS278: sólo cuenta quien es alumno activo de un grupo de ESTE docente; un id ajeno no entra.
+  const propios = (await sql`
+    SELECT DISTINCT m.user_id FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId} AND m.status = 'active' AND m.user_id <> ${teacherId}
+      AND m.user_id = ANY(${userIds})
+  `) as Fila[]
+  const delDocente = new Set(propios.map((fila) => String(fila.user_id)))
+  const candidatos = userIds.filter((userId) => delDocente.has(userId))
+  if (candidatos.length === 0) return []
   const conIntentos = (await sql`
-    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${userIds})
+    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${candidatos})
   `) as Fila[]
   const respondieron = new Set(conIntentos.map((fila) => String(fila.user_id)))
-  return userIds.filter((userId) => !respondieron.has(userId))
+  return candidatos.filter((userId) => !respondieron.has(userId))
 }
 
 /** K8: de estos alumnos, los que respondieron algo en MaestrIA alguna vez (en cualquier grupo o por su cuenta). */

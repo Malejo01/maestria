@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
 import { Opcion } from '@/components/sistema/opcion'
@@ -30,6 +32,17 @@ export function PasoNivel({
   onElegirGrado: (grado: string) => void
   onEscribirGrado: (grado: string) => void
 }) {
+  const sinMovimiento = useReducedMotion()
+  const anioRef = useRef<HTMLDivElement>(null)
+  // BM2f: al elegir el nivel, el campo del año (que aparece debajo de las tarjetas) queda a la vista: en el celular
+  // quedaba bajo el pliegue. Sólo tras un clic en una tarjeta, no al abrir con un nivel ya leído.
+  const alElegirNivel = useRef(false)
+  useEffect(() => {
+    if (!nivel || !alElegirNivel.current) return
+    alElegirNivel.current = false
+    anioRef.current?.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [nivel, sinMovimiento])
+
   return (
     <div className="flex flex-col gap-5">
       {leidoDelArchivo && (
@@ -48,16 +61,23 @@ export function PasoNivel({
                 key={option.value}
                 forma="tarjeta"
                 activa={nivel === option.value}
-                onClick={() => onElegirNivel(option.value)}
+                onClick={() => {
+                  alElegirNivel.current = true
+                  onElegirNivel(option.value)
+                }}
+                // BM2f: compacta, en una fila de ícono + texto (tres tarjetas altas empujaban el año bajo el pliegue).
+                className="flex-row items-center gap-3 p-3"
               >
                 <span
                   aria-hidden="true"
-                  className={`mb-2 flex size-10 items-center justify-center rounded-md ${option.color} text-texto-sobre-accion`}
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-md ${option.color} text-texto-sobre-accion`}
                 >
                   <Icon className="size-5" />
                 </span>
-                <span className="cuerpo block">{option.label}</span>
-                <span className="nota block text-texto-suave">{option.sub}</span>
+                <span className="min-w-0">
+                  <span className="cuerpo block">{option.label}</span>
+                  <span className="nota block text-texto-suave">{option.sub}</span>
+                </span>
               </Opcion>
             )
           })}
@@ -65,7 +85,7 @@ export function PasoNivel({
       </div>
 
       {nivel && (
-        <div role="group" aria-labelledby="wizard-grado-etiqueta" className="flex flex-col gap-3">
+        <div ref={anioRef} role="group" aria-labelledby="wizard-grado-etiqueta" className="flex scroll-mt-2 flex-col gap-3">
           <Etiqueta id="wizard-grado-etiqueta">{T.anio}</Etiqueta>
 
           {isLoadingGrades && (
@@ -86,7 +106,7 @@ export function PasoNivel({
 
           {!isLoadingGrades && grades.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinAnios}</p>}
 
-          <Campo
+          <Campo autoComplete="off"
             id="wizard-grado"
             etiqueta={grades.length > 0 ? T.escribirlo : T.escribirloSolo}
             placeholder={T.ejemploAnio}

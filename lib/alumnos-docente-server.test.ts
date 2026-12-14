@@ -25,6 +25,8 @@ const { db, sqlMock } = vi.hoisted(() => {
     miembros: [] as Miembro[],
     invitaciones: [] as { id: number; grupoId: number; nombre: string }[],
     intentos: [] as { userId: string }[],
+    revocaciones: [] as unknown[][],
+    fallaLaRevocacion: false,
   }
 
   const columnaInexistente = () => Object.assign(new Error('column "removed_at" does not exist'), { code: '42703' })
@@ -53,6 +55,19 @@ const { db, sqlMock } = vi.hoisted(() => {
         if (text.includes('removed_at = NULL')) m.removedAt = null
       }
       return tocadas.map((m) => ({ id: m.id }))
+    }
+
+    // LS328b: la revocación de los informes de la familia al quitar.
+    if (text.includes('UPDATE informes_compartidos')) {
+      if (db.fallaLaRevocacion) throw new Error('caída')
+      db.revocaciones.push(values)
+      return []
+    }
+
+    // LS278: sólo los alumnos activos de los grupos del docente entre los pedidos.
+    if (text.includes('SELECT DISTINCT m.user_id') && text.includes('c.teacher_id')) {
+      const pedidos = values.find(Array.isArray) as string[]
+      return [...new Set(db.miembros.filter((m) => m.status === 'active' && pedidos.includes(m.userId)).map((m) => m.userId))].map((u) => ({ user_id: u }))
     }
 
     if (text.includes('FROM classroom_members m') && text.includes("m.status = 'active'")) {
@@ -127,6 +142,8 @@ function sembrar() {
 
 beforeEach(() => {
   db.sin027 = false
+  db.revocaciones = []
+  db.fallaLaRevocacion = false
   sembrar()
 })
 
@@ -148,6 +165,28 @@ describe('quitar libera el lugar del plan', () => {
   it('no se borra nada: la fila queda, con otro estado', async () => {
     await quitarAlumno('docente', 'cami')
     expect(db.miembros).toHaveLength(4)
+  })
+})
+
+describe('LS328b · quitar revoca los informes de la familia', () => {
+  it('al quitar a alguien pide revocar sus links de esa docente (también sin la 027)', async () => {
+    await quitarAlumno('docente', 'cami')
+    expect(db.revocaciones).toHaveLength(1)
+    expect(db.revocaciones[0].slice(0, 2)).toEqual(['docente', 'cami'])
+    db.sin027 = true
+    await quitarAlumno('docente', 'beto')
+    expect(db.revocaciones).toHaveLength(2)
+  })
+
+  it('si no había nada que quitar, no toca los informes', async () => {
+    await quitarAlumno('docente', 'zoe')
+    expect(db.revocaciones).toHaveLength(0)
+  })
+
+  it('si falla la revocación, el quitar cuenta igual', async () => {
+    db.fallaLaRevocacion = true
+    expect(await quitarAlumno('docente', 'beto')).toBe(2)
+    expect(db.miembros.filter((m) => m.userId === 'beto').every((m) => m.status === 'removed')).toBe(true)
   })
 })
 
@@ -177,6 +216,10 @@ describe('volver a sumar', () => {
 describe('el lote de los que nunca respondieron', () => {
   it('el servidor vuelve a mirar: quien respondió entre que se vio la lista y se confirmó, se queda', async () => {
     expect(await filtrarSinRespuestas('docente', ['ana', 'beto', 'cami'])).toEqual(['beto', 'cami'])
+  })
+
+  it('LS278: un id que no es alumno del docente no entra en el resultado (ni siquiera sin intentos)', async () => {
+    expect(await filtrarSinRespuestas('docente', ['cami', 'zoe-de-otra-docente'])).toEqual(['cami'])
   })
 
   it('K8: quien practicó fuera de los grupos (por su cuenta, sin classroom_id) también se queda', async () => {

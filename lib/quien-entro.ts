@@ -1,5 +1,6 @@
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import type { Modalidad } from '@/lib/modalidad'
+import type { ContextoAlumno } from '@/lib/contexto-alumno'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { UserRole } from '@/lib/types'
 
@@ -19,6 +20,8 @@ export interface QuienEntro {
   modalidad?: Modalidad | null
   /** AN1 · La preferencia de vista del inicio (cookie), o null si no eligió. */
   inicio?: PerfilDeInicio | null
+  /** BJ3 · Lo que tiene el alumno, de la cookie de contexto (null: no se sabe, barra de siempre). */
+  contextoAlumno?: ContextoAlumno | null
 }
 
 /**
@@ -29,6 +32,7 @@ export function quienEntroDe(
   viewer: { displayName: string; email: string | null; role: UserRole | null; isGuest: boolean } | null,
   modalidad: Modalidad | null = null,
   inicio: PerfilDeInicio | null = null,
+  contextoAlumno: ContextoAlumno | null = null,
 ): QuienEntro | null {
   if (!viewer) return null
   return {
@@ -39,5 +43,6 @@ export function quienEntroDe(
     esAdmin: !viewer.isGuest && isAdminEmail(viewer.email),
     modalidad,
     inicio,
+    contextoAlumno,
   }
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios } from './ayudas'
+import { RESULTADOS } from '../lib/textos'
 
 /**
  * Ronda T · F2 a F7: los tipos de pregunta "como en Moodle", respondidos por
@@ -53,8 +54,8 @@ test('F2 · varias correctas: se marcan varias, se corrige todo o nada y se guar
   await expect(page.getByText('Era correcta y no la marcaste.')).toBeVisible()
   await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
 
-  // Resultados: 1 de 2, y en las incorrectas lo que marcó y lo correcto, en texto.
-  await expect(page.getByText('1 de 2 correctas')).toBeVisible({ timeout: 30_000 })
+  // Resultados: «1 de 2 bien» (BE2: la práctica sin nota no dice «correctas»), y en las incorrectas lo que marcó y lo correcto, en texto.
+  await expect(page.getByText(RESULTADOS.practica.bien(1, 2))).toBeVisible({ timeout: 30_000 })
   // La barra de acciones fija tapa la tarjeta: el clic va directo.
   await page.getByText('Incorrectas', { exact: true }).dispatchEvent('click')
   await expect(page.getByText('B) Es innata · D) Es individual').first()).toBeVisible()
@@ -93,7 +94,7 @@ test('F3 · emparejamiento: se elige la pareja de cada uno y se guarda con su ti
   await page.getByRole('button', { name: /^Verificar/ }).click()
   await expect(page.getByText('Correcta: Estructuralismo')).toBeVisible()
   await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
-  await expect(page.getByText('0 de 1 correctas')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(RESULTADOS.practica.bien(0, 1))).toBeVisible({ timeout: 30_000 })
 
   await expect
     .poll(async () => {
@@ -127,7 +128,7 @@ test('F4 · ordenamiento: se ordena con las flechas y se guarda con su tipo', as
   }
   await page.getByRole('button', { name: /^Verificar/ }).click()
   await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
-  await expect(page.getByText('1 de 1 correctas')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 
   await expect
     .poll(async () => {
@@ -170,7 +171,7 @@ test('F5 · huecos: seleccionar en cada hueco y arrastrar desde el banco, guarda
   await page.getByRole('button', { name: /^Verificar/ }).click()
   await expect(page.getByText('Correctas, en orden: precio · cantidad · demanda')).toBeVisible()
   await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
-  await expect(page.getByText('1 de 2 correctas')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(RESULTADOS.practica.bien(1, 2))).toBeVisible({ timeout: 30_000 })
 
   await expect
     .poll(async () => {
@@ -209,7 +210,7 @@ test('F6 · la palabra faltante: lo elegido aparece en la oración y se guarda c
   await page.getByRole('radio', { name: /etnocentrismo/ }).click()
   await expect(oracion).toContainText('se llama etnocentrismo')
   await verificarYSeguir(page)
-  await expect(page.getByText('1 de 1 correctas')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 
   await expect
     .poll(async () => {
@@ -251,7 +252,7 @@ test('F7 · calculada: el alumno ve números (no comodines), responde con coma y
   // 279,5 está dentro del 1 %.
   await page.getByRole('textbox').first().fill('279,5')
   await verificarYSeguir(page)
-  await expect(page.getByText('1 de 1 correctas')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(RESULTADOS.practica.bien(1, 1))).toBeVisible({ timeout: 30_000 })
 
   await expect
     .poll(async () => {

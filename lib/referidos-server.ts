@@ -1,15 +1,17 @@
+import { diaIsoAR } from '@/lib/fecha-ar'
 import { sql } from '@/lib/db'
 import { nuevoVencimiento } from '@/lib/pagos'
 import { codigoParaDocente, DIAS_DEL_PREMIO, premioDelReferente, referidosActivo, validarReferido } from '@/lib/referidos'
 import type { QueSePaga, ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { esCampana, normalizarRef } from '@/lib/origen'
 import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda V · V3 — Los referidos en la base. Todo pasa por la válvula
  * (`referidosActivo`) y nunca lanza por la migración: sin la 046, no hace nada.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 /** El código del docente; lo crea la primera vez. null apagado o sin la 046. */
 export async function miCodigoDeReferido(userId: string): Promise<string | null> {
@@ -111,7 +113,7 @@ export async function codigoSugerido(userId: string): Promise<string | null> {
 async function sumarDias(docenteId: string, dias: number, ahora: Date): Promise<void> {
   const [u] = (await sql`SELECT plan_vence_el FROM users WHERE id = ${docenteId}`) as { plan_vence_el: string | null }[]
   const vence = nuevoVencimiento(u?.plan_vence_el, dias, ahora)
-  const linea = `${ahora.toISOString().slice(0, 10)} · +${dias} días por un referido`
+  const linea = `${diaIsoAR(ahora)} · +${dias} días por un referido`
   await sql`
     UPDATE users SET plan_vence_el = ${vence.toISOString()},
       plan_notas = CASE WHEN COALESCE(plan_notas, '') = '' THEN ${linea} ELSE plan_notas || E'\n' || ${linea} END,

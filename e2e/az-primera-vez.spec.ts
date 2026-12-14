@@ -121,6 +121,6 @@ test('un docente en la vista previa de alumno no ve la primera vez', async ({ br
   await entrarConId(page, grupo.docenteId)
   await page.goto('/aulas')
   await expect(page.getByRole('heading', { name: 'Mis tareas', level: 1 })).toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(1_500)
+  await page.waitForTimeout(1_500) // espera negativa: se prueba que el diálogo NO aparece; no hay señal de algo que no ocurre
   await expect(page.getByRole('dialog', { name: DIALOGO })).toHaveCount(0)
 })

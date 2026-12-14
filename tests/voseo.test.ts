@@ -15,9 +15,10 @@
  * scripts/qa/fixtures/) ni lib/muestra.ts (contenido de preguntas de muestra).
  */
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import * as textos from '@/lib/textos'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = process.cwd()
 
@@ -300,7 +301,7 @@ describe('AM3 · voseo en la interfaz (components/** y app/** .tsx)', () => {
   it('ningún texto fijo tutea', () => {
     const malos: string[] = []
     for (const f of archivos) {
-      const src = readFileSync(join(RAIZ, f), 'utf8')
+      const src = leerFuente(join(RAIZ, f), 'utf8')
       malos.push(...violaciones(f, literales(src, true)))
     }
     expect(malos, `\n${malos.join('\n')}\n`).toEqual([])
@@ -324,6 +325,8 @@ const PROMPTS_AL_ALUMNO = [
   'app/api/quiz/revancha/route.ts',
   'app/api/explain-error/route.ts',
   'app/api/quiz/grade-short-answer/route.ts',
+  // BI3: consignas y corrección del trabajo práctico autodidacta (pide voseo con REGLA_VOSEO).
+  'lib/trabajo-practico-ia.ts',
 ]
 
 /** Prompts de IA para el docente (se revisa que no tuteen). */
@@ -332,7 +335,8 @@ const PROMPTS_AL_DOCENTE = [
   'lib/corregir-tipos-server.ts',
   'lib/corregir-tipos.ts',
   'lib/dividir-parrafo-server.ts',
-  'app/api/curriculum/parse-program/route.ts',
+  // BK1: el pedido de lectura del programa del alumno vive en lib/leer-programa-ia.ts (la ruta ya no lo arma).
+  'lib/leer-programa-ia.ts',
   'app/api/teacher/programs/extract/route.ts',
   'app/api/teacher/programs/guide/route.ts',
   // AS0: el verificador de claves. Nadie lee su salida; se revisa igual que no tutee.
@@ -366,7 +370,7 @@ describe('AM3 · prompts de IA', () => {
   it('cualquier otro archivo que llama a la IA con un prompt está en una de las listas', () => {
     const conocidos = new Set([...PROMPTS_AL_ALUMNO, ...PROMPTS_AL_DOCENTE])
     const candidatos = [...listar('lib', /\.ts$/), ...listar('app', /\.tsx?$/)].filter((f) => {
-      const src = readFileSync(join(RAIZ, f), 'utf8')
+      const src = leerFuente(join(RAIZ, f), 'utf8')
       return /\b(generateText|generateObject|streamText|streamObject)\s*\(/.test(src)
     })
     // Infraestructura que envuelve la llamada sin armar un prompt propio.
@@ -376,28 +380,28 @@ describe('AM3 · prompts de IA', () => {
   })
 
   it('lib/education-context.ts (de donde heredan los demás) pide voseo rioplatense', () => {
-    const src = sinComentarios(readFileSync(join(RAIZ, 'lib/education-context.ts'), 'utf8'))
+    const src = sinComentarios(leerFuente(join(RAIZ, 'lib/education-context.ts'), 'utf8'))
     expect(/voseo|rioplatense/i.test(src)).toBe(true)
   })
 
   for (const f of PROMPTS_AL_ALUMNO) {
     it(`${f} pide voseo rioplatense para lo que ve el alumno`, () => {
       if (HEREDAN_EL_VOSEO[f]) {
-        const src = readFileSync(join(RAIZ, f), 'utf8')
+        const src = leerFuente(join(RAIZ, f), 'utf8')
         const usaElBuilder = /education-context/.test(src)
         // lib/revancha.ts no tiene prompt: solo se exige que siga sin tenerlo.
         const sinPrompt = !/\b(system|prompt)\s*:/.test(sinComentarios(src))
         expect(f === 'lib/revancha.ts' ? sinPrompt : usaElBuilder, `${f}: ya no hereda el voseo de education-context (${HEREDAN_EL_VOSEO[f]})`).toBe(true)
         return
       }
-      const src = sinComentarios(readFileSync(join(RAIZ, f), 'utf8'))
+      const src = sinComentarios(leerFuente(join(RAIZ, f), 'utf8'))
       expect(RE_PIDE_VOSEO.test(src), `${f}: ningún prompt menciona voseo / rioplatense`).toBe(true)
     })
   }
 
   for (const f of PROMPTS_AL_ALUMNO) {
     it(`${f} no admite tuteo como alternativa («voseo/tuteo»)`, () => {
-      const src = sinComentarios(readFileSync(join(RAIZ, f), 'utf8'))
+      const src = sinComentarios(leerFuente(join(RAIZ, f), 'utf8'))
       const admite = [...src.matchAll(/(?<!sin |no |nunca |ni )tuteo/gi)].map((m) => `${f}:${linea(src, m.index ?? 0)}`)
       expect(admite, `El prompt admite tuteo: ${admite.join(', ')}`).toEqual([])
     })
@@ -405,7 +409,7 @@ describe('AM3 · prompts de IA', () => {
 
   for (const f of [...PROMPTS_AL_ALUMNO, ...PROMPTS_AL_DOCENTE]) {
     it(`${f}: sus propias instrucciones no tutean`, () => {
-      const src = readFileSync(join(RAIZ, f), 'utf8')
+      const src = leerFuente(join(RAIZ, f), 'utf8')
       const malos = violaciones(f, literales(src, false))
       expect(malos, `\n${malos.join('\n')}\n`).toEqual([])
     })

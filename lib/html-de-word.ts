@@ -10,12 +10,14 @@
  * Puro y sin DOM: el HTML que arma mammoth es simple y predecible.
  */
 
+import { caracterDeCodigo } from '@/lib/caracter-seguro'
+
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
 function decodificar(texto: string): string {
   return texto
-    .replace(/&#(\d+);/g, (_, codigo: string) => String.fromCodePoint(Number(codigo)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, codigo: string) => String.fromCodePoint(parseInt(codigo, 16)))
+    .replace(/&#(\d+);/g, (entera, codigo: string) => caracterDeCodigo(Number(codigo)) ?? entera)
+    .replace(/&#x([0-9a-f]+);/gi, (entera, codigo: string) => caracterDeCodigo(parseInt(codigo, 16)) ?? entera)
     .replace(/&([a-z]+);/gi, (entera, nombre: string) => ENTIDADES[nombre.toLowerCase()] ?? entera)
 }
 

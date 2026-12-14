@@ -85,9 +85,11 @@ describe('Recorrido (AM7)', () => {
     otro.focus()
     // El objetivo desaparece y vuelve a aparecer.
     objetivo.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    // Sin señal en el DOM: es el ciclo de revisión del objetivo.
     await new Promise((r) => setTimeout(r, 400))
     objetivo.getBoundingClientRect = () => ({ top: 100, left: 40, width: 90, height: 44, right: 130, bottom: 144, x: 40, y: 100, toJSON: () => ({}) }) as DOMRect
     await screen.findByRole('dialog')
+    // Se deja pasar un rato: comprueba que el foco NO vuelve al globo.
     await new Promise((r) => setTimeout(r, 400))
     expect(document.activeElement).toBe(otro)
   })
@@ -114,6 +116,26 @@ describe('Recorrido (AM7)', () => {
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
     // Los dos pasos son de la misma pantalla: no hay a dónde navegar.
     expect(empujar).not.toHaveBeenCalled()
+  })
+
+  it('LS8 · en el último paso, tocar el botón señalado cierra el recorrido sin pasar por «Listo»', async () => {
+    const objetivo = boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+    fireEvent.click(objetivo)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
+  it('LS8 · con un paso siguiente, tocar el botón señalado no avanza: sigue «Siguiente»', async () => {
+    const objetivo = boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO, { ...PASO, objetivo: 'otro', texto: 'Segundo paso.' }]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+    fireEvent.click(objetivo)
+    expect(leerRecorrido(almacenDeSesion())?.indice).toBe(0)
+    expect(screen.getByRole('button', { name: T.siguiente })).toBeTruthy()
   })
 
   it('AN2b · «Siguiente» lleva a la pantalla del paso que sigue, para que el globo aparezca allá', async () => {
@@ -149,6 +171,67 @@ describe('Recorrido (AM7)', () => {
     }
   })
 
+  it('LS66 · con una carga en curso (aria-busy) no dice «No vemos ese botón» todavía; cuando termina y no está, sí', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      // Pasó la espera normal (1 s) pero la pantalla sigue cargando: ni aviso ni globo.
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      // Termina la carga y el botón no está: ahora sí avisa.
+      carga.remove()
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_100) })
+      expect(screen.getByRole('dialog').textContent).toContain(T.noEncontrado.titulo)
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
+  it('LS66 · si la carga no termina nunca, avisa igual a las 3 esperas', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      await act(async () => { await vi.advanceTimersByTimeAsync(2_900) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await act(async () => { await vi.advanceTimersByTimeAsync(300) })
+      expect(screen.getByRole('dialog').textContent).toContain(T.noEncontrado.titulo)
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
+  it('LS66 · al desmontar (o cambiar de paso, que remonta el globo) el temporizador de la espera se limpia y no queda ninguno pendiente', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      const { unmount } = render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      // La espera ya venció una vez y se volvió a armar por la carga en curso.
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      // Y no queda nada por disparar: no hay avisos ni errores después.
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
   it('si el paso trae su propio aviso, lo muestra en lugar del genérico y lleva al paso que falta', async () => {
     const anterior = { ruta: '/teacher?seccion=tareas&armar=1', objetivo: 'cuestionario', texto: 'Generá el cuestionario.' }
     render(<Recorrido segundosDeEspera={0.05} />)
@@ -177,6 +260,7 @@ describe('Recorrido (AM7)', () => {
     ubicacion.consulta = 'seccion=tareas'
     render(<Recorrido segundosDeEspera={0.05} />)
     act(() => void iniciarRecorrido([PASO]))
+    // Se deja pasar la espera: comprueba que NO aparece el globo.
     await new Promise((r) => setTimeout(r, 120))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(leerRecorrido(almacenDeSesion())).not.toBeNull()
@@ -254,5 +338,64 @@ describe('Recorrido · AT4 y AT5', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
     act(() => declararPasosHechos([]))
+  })
+})
+
+describe('Recorrido · LS400 · el foco al cerrar', () => {
+  it('Escape cierra y el foco vuelve a donde estaba antes del globo, no a <body>', async () => {
+    boton('alumno')
+    const antes = document.createElement('button')
+    antes.textContent = 'antes'
+    document.body.appendChild(antes)
+    antes.focus()
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    const globo = await screen.findByRole('dialog')
+    expect(document.activeElement).toBe(globo)
+    fireEvent.keyDown(globo, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(antes)
+  })
+})
+
+describe('Recorrido · LS407 · Escape con otra capa encima', () => {
+  async function conGlobo() {
+    boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+  }
+  const capa = (atributos: Record<string, string>) => {
+    const c = document.createElement('div')
+    for (const [k, v] of Object.entries(atributos)) c.setAttribute(k, v)
+    document.body.appendChild(c)
+    return c
+  }
+
+  it('con un diálogo de Radix abierto encima, Escape NO cierra el recorrido; al cerrarlo, el siguiente Escape sí', async () => {
+    await conGlobo()
+    const dialogo = capa({ role: 'dialog', 'data-state': 'open' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
+    dialogo.remove()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: T.etiquetaDelGlobo })).toBeNull())
+  })
+
+  it('con una capa modal propia (aria-modal) encima, tampoco', async () => {
+    await conGlobo()
+    capa({ role: 'dialog', 'aria-modal': 'true' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
+  })
+
+  it('si otra capa ya consumió el Escape (defaultPrevented), el recorrido sigue', async () => {
+    await conGlobo()
+    const consumido = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    consumido.preventDefault()
+    await act(async () => {
+      document.body.dispatchEvent(consumido)
+    })
+    expect(screen.getByRole('dialog', { name: T.etiquetaDelGlobo })).toBeTruthy()
   })
 })

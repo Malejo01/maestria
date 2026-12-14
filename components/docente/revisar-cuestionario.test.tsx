@@ -147,7 +147,9 @@ describe('RevisarCuestionario', () => {
 
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
-    expect((screen.getByRole('button', { name: 'Rehacer la pregunta 2' }) as HTMLButtonElement).disabled).toBe(true)
+    // Mientras rehace, su nombre es el texto visible («Rehaciendo…», WCAG 2.5.3), no el aria-label de siempre.
+    expect((screen.getByRole('button', { name: 'Rehaciendo…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Rehacer la pregunta 2' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Rehacer la pregunta 1' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -215,9 +217,9 @@ describe('RevisarCuestionario', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
   })
 
-  it('después de guardar el título dice «Tu cuestionario está guardado»', () => {
+  it('después de guardar el título dice «Tu tarea está guardada»', () => {
     render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Tu cuestionario está guardado' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu tarea está guardada' })).toBeTruthy()
   })
 
   it('«Borrar» lleva el token de acción destructiva (flojo) y el cuerpo de la pregunta un ancho de lectura', () => {
@@ -236,8 +238,10 @@ describe('RevisarCuestionario — al guardar (AS8)', () => {
     rerender(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Guardado. ¿Qué querés hacer ahora?')).toBeTruthy()
-    expect(screen.getAllByText('Tu cuestionario está guardado').length).toBeGreaterThan(0)
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu cuestionario está guardado')
+    // BD12: el título y la zona viva (sólo para lector de pantalla); ninguna tercera línea igual.
+    expect(screen.getAllByText('Tu tarea está guardada')).toHaveLength(2)
+    expect(screen.queryByText('Tarea guardada')).toBeNull()
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu tarea está guardada')
     expect(screen.getByRole('button', { name: /Probarlo yo/ }).getAttribute('aria-describedby')).toBe('detalle-probar')
     expect(document.getElementById('detalle-probar')?.textContent).toBe('Resolvelo como si fueras el alumno')
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
@@ -271,5 +275,35 @@ describe('RevisarCuestionario · la IA no responde (BA3)', () => {
   it('sin el aviso de IA caída, no hay link al banco', () => {
     render(<RevisarCuestionario {...sin()} />)
     expect(screen.queryByRole('link', { name: 'Ir a mi banco' })).toBeNull()
+  })
+})
+
+describe('BM2f · el nombre de la tarea', () => {
+  it('con `nombreDeLaTarea` hay un campo «Nombre de la tarea (opcional)» con el sugerido de placeholder', () => {
+    const onCambiar = vi.fn()
+    render(<RevisarCuestionario {...props({ nombreDeLaTarea: { valor: '', sugerido: 'Lengua · verdadero o falso · 10/12', onCambiar } })} />)
+    const campo = screen.getByLabelText('Nombre de la tarea (opcional)') as HTMLInputElement
+    expect(campo.placeholder).toBe('Lengua · verdadero o falso · 10/12')
+    fireEvent.change(campo, { target: { value: 'Repaso del viernes' } })
+    expect(onCambiar).toHaveBeenCalledWith('Repaso del viernes')
+  })
+
+  it('sin la prop, o ya guardado, no hay campo', () => {
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    expect(screen.queryByLabelText('Nombre de la tarea (opcional)')).toBeNull()
+    rerender(<RevisarCuestionario {...props({ nombreDeLaTarea: { valor: '', sugerido: 's', onCambiar: vi.fn() }, despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(screen.queryByLabelText('Nombre de la tarea (opcional)')).toBeNull()
+  })
+})
+
+describe('RevisarCuestionario · LS118 · los avisos se anuncian en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', () => {
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    rerender(<RevisarCuestionario {...props({ avisos: ['Una pregunta repetida se sacó.'] })} />)
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(region.textContent).toBe('Una pregunta repetida se sacó.')
   })
 })

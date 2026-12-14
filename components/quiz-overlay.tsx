@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/lib/store'
 import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
 import { ResultsScreen } from './results-screen'
 import { aprueba } from '@/lib/answer-grading'
+import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 
 /**
  * Global full-screen overlay for the quiz-taking flow (loading/quiz/results).
@@ -20,15 +21,18 @@ export function QuizOverlay() {
   const updateSubjectAverage = useAppStore((state) => state.updateSubjectAverage)
   const addWeakPoint = useAppStore((state) => state.addWeakPoint)
   const removeWeakPoint = useAppStore((state) => state.removeWeakPoint)
-  const [statsUpdatedForQuizId, setStatsUpdatedForQuizId] = useState<string | null>(null)
+  // Un ref y no estado: sólo recuerda qué intento ya sumó a las estadísticas, nada se dibuja con él (y no re-corre el efecto).
+  const statsUpdatedForQuizId = useRef<string | null>(null)
+  // LS400 · Al cerrar el cuestionario (la app de atrás vuelve a ser accesible) el foco vuelve al botón que lo abrió.
+  useDevolverElFoco(activeView === 'loading' || activeView === 'quiz' || activeView === 'results')
 
   useEffect(() => {
     // A teacher preview must never move streaks, averages or weak points.
     if (currentQuiz.config?.previewOnly) return
     if (activeView === 'results' && currentQuiz.config && currentQuiz.answers.length > 0) {
       const attemptId = `${currentQuiz.config.subject}-${currentQuiz.answers.length}-${currentQuiz.startedAt}`
-      if (statsUpdatedForQuizId !== attemptId) {
-        setStatsUpdatedForQuizId(attemptId)
+      if (statsUpdatedForQuizId.current !== attemptId) {
+        statsUpdatedForQuizId.current = attemptId
 
         const { answers, config, questions } = currentQuiz
         const incorrectAnswers = answers.filter((a) => !a.isCorrect)
@@ -69,8 +73,7 @@ export function QuizOverlay() {
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeView, currentQuiz, statsUpdatedForQuizId])
+  }, [activeView, currentQuiz, updateStreak, updateSubjectAverage, addWeakPoint, removeWeakPoint])
 
   if (activeView !== 'loading' && activeView !== 'quiz' && activeView !== 'results') return null
 

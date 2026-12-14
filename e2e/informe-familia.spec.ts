@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DOCENTE, entrarComo } from './ayudas'
+import { DOCENTE, entrarComo, capturaCompleta } from './ayudas'
 
 /**
  * Ronda V · V4 — El informe para la familia: Irina lo arma desde la ficha de
@@ -32,9 +32,9 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   // Nada de otros alumnos ni de la ficha del docente.
   await expect(informe).not.toContainText('@')
   expect(await otra.locator('meta[name="robots"]').getAttribute('content')).toMatch(/noindex/)
-  await otra.screenshot({ path: `docs/capturas/ronda-v/v4/informe-${info.project.name}-1280.png`, fullPage: true })
+  await capturaCompleta(otra, `docs/capturas/ronda-v/v4/informe-${info.project.name}-1280.png`)
   await otra.setViewportSize({ width: 390, height: 844 })
-  await otra.screenshot({ path: `docs/capturas/ronda-v/v4/informe-${info.project.name}-390.png`, fullPage: true })
+  await capturaCompleta(otra, `docs/capturas/ronda-v/v4/informe-${info.project.name}-390.png`)
 
   // Se revoca y deja de abrir.
   const activos = dialogo.locator('li').filter({ hasText: 'vence el' })

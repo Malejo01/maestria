@@ -56,6 +56,17 @@ export interface EstadoDelRecorrido {
 /** Cuántos segundos espera el componente a que aparezca el objetivo antes de avisar. */
 export const SEGUNDOS_DE_ESPERA = 6
 
+/**
+ * LS66 · Con mala señal la lista que tiene el botón todavía no llegó, y el aviso «No vemos ese botón» sale de más.
+ * Si en pantalla hay una carga en curso (`aria-busy="true"`), la espera sigue; pero con tope de {@link TOPE_DE_ESPERAS}
+ * veces la espera normal, para que un indicador trabado no deje el globo esperando para siempre.
+ */
+export const TOPE_DE_ESPERAS = 3
+
+export function debeSeguirEsperando(transcurridoMs: number, hayCargaEnCurso: boolean, esperaMs: number): boolean {
+  return hayCargaEnCurso && transcurridoMs < esperaMs * TOPE_DE_ESPERAS
+}
+
 /** Cambia el estado del recorrido (se inició, avanzó o se cerró): el componente vuelve a leerlo. */
 export const EVENTO_RECORRIDO = 'maestria:recorrido'
 

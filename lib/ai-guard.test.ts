@@ -55,8 +55,13 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
     }
 
     if (text.includes("SET status = 'error'")) {
-      const row = state.rows.find((r) => r.id === (values[0] as number))
-      if (row) row.status = 'error'
+      // LS414: con tokens (`fail(usage)`) trae entrada, salida, costo e id; sin ellos, sólo el id.
+      const conGasto = values.length === 4
+      const row = state.rows.find((r) => r.id === (values[conGasto ? 3 : 0] as number))
+      if (row) {
+        row.status = 'error'
+        if (conGasto) row.cost = values[2] as number | null
+      }
       return []
     }
 
@@ -85,7 +90,8 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: getViewerMock }))
-vi.mock('@/lib/observability', () => ({ captureAiBudgetCutoff }))
+const avisarMitadDelTopeDeInvitados = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/observability', () => ({ captureAiBudgetCutoff, avisarMitadDelTopeDeInvitados }))
 
 import { guardAiCall, resetDailySpendCache } from '@/lib/ai-guard'
 import { DEFAULT_GUEST_DAILY_BUDGET_USD, guestDailyBudgetUsd } from '@/lib/ai-usage'
@@ -172,6 +178,14 @@ describe('presupuesto de invitados', () => {
     expect(captureAiBudgetCutoff).toHaveBeenCalledWith(
       expect.objectContaining({ pool: 'guest', bucket: 'quiz_generation', budgetUsd: 0.02 })
     )
+  })
+
+  it('LS327b · cada llamada de un invitado le pasa el gasto al aviso de la mitad del tope; el tope no cambia', async () => {
+    process.env.AI_GUEST_DAILY_BUDGET_USD = '0.02'
+    avisarMitadDelTopeDeInvitados.mockClear()
+    const r = await generateAs(guest(1))
+    expect(r.ok).toBe(true)
+    expect(avisarMitadDelTopeDeInvitados).toHaveBeenCalledWith(expect.objectContaining({ budgetUsd: 0.02 }))
   })
 
   it('el gasto de invitados sigue sumando al global: es un sub-tope, no una bolsa aparte', async () => {
@@ -279,5 +293,81 @@ describe('respaldo automático (AH3)', () => {
     await terminar({ ok: false })
     await guard.fail()
     expect(state.rows.map((r) => r.status)).toEqual(['error', 'error'])
+  })
+})
+
+describe('LS414 · fail(usage) anota lo que gastó la llamada que falló', () => {
+  it('con tokens: la fila queda en error pero con su costo', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail({ inputTokens: 1000, outputTokens: 8000 })
+    expect(state.rows[0].status).toBe('error')
+    expect(state.rows[0].cost).toBeGreaterThan(0)
+  })
+
+  it('sin uso, o con uso en cero: la fila queda en error sin costo, como siempre', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail({ inputTokens: 0, outputTokens: 0 })
+    expect(state.rows[0]).toMatchObject({ status: 'error', cost: null })
+  })
+
+  it('no pisa una fila ya cerrada bien: la anotación va una sola vez', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    const costo = state.rows[0].cost
+    await guard.fail({ inputTokens: 1000, outputTokens: 8000 })
+    expect(state.rows[0]).toMatchObject({ status: 'ok', cost: costo })
+  })
+})
+
+describe('LS240b · finish y fail cierran la fila una sola vez', () => {
+  it('fail después de fail: la segunda no hace nada', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.fail()
+    await guard.fail()
+    expect(state.rows.map((r) => r.status)).toEqual(['error'])
+  })
+
+  it('fail después de finish (el catch externo de una ruta que ya cerró bien): la fila sigue ok y con su costo', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    await guard.fail()
+    expect(state.rows[0].status).toBe('ok')
+    expect(state.rows[0].cost).not.toBeNull()
+  })
+
+  it('finish después de finish: no vuelve a cerrar ni a sumar al gasto', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+    const costo = state.rows[0].cost
+    await guard.finish({ inputTokens: 9000, outputTokens: 9000 })
+    expect(state.rows[0].cost).toBe(costo)
+  })
+
+  it('finish lanza: el flag se suelta y un fail posterior marca la fila como error', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const uso = {
+      get inputTokens(): number {
+        throw new Error('usage roto')
+      },
+      outputTokens: 1,
+    }
+    await expect(guard.finish(uso as never)).rejects.toThrow('usage roto')
+    expect(state.rows[0].status).toBe('pending')
+    await guard.fail()
+    expect(state.rows[0].status).toBe('error')
   })
 })

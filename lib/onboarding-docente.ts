@@ -30,6 +30,7 @@
 
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
+import type { Almacen } from '@/lib/almacen-local'
 
 export const PASOS =['temario', 'alumno', 'cuestionario', 'asignar', 'ficha'] as const
 export type Paso = (typeof PASOS)[number]
@@ -132,6 +133,15 @@ export function calcularOnboarding(datos: DatosOnboarding): EstadoOnboarding {
   }
 }
 
+/**
+ * BF5 · ¿«Tus primeros pasos» arranca desplegada? Sí mientras falten pasos y la docente todavía no mandó
+ * ninguna tarea: la recién registrada no la ve plegada. Si ya eligió (la marca del navegador), manda su elección.
+ */
+export function primerosPasosAbiertosPorDefecto(datos: { hechos: number; total: number; tareasMandadas: number }, eleccion: boolean | null = null): boolean {
+  if (eleccion !== null) return eleccion
+  return datos.hechos < datos.total && datos.tareasMandadas < 1
+}
+
 /** Cuenta los temas de un `teacher_programs.units` sin confiar en su forma: es JSONB escrito por varias versiones. */
 export function contarTemas(units: unknown): number {
   if (!Array.isArray(units)) return 0
@@ -170,7 +180,6 @@ const CLAVE = 'maestria-primeros-pasos'
 /** Evento para que el menú de la cuenta y la lista se enteren de un cambio de marcas. */
 export const EVENTO_PRIMEROS_PASOS = 'maestria:primeros-pasos'
 
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
 
 export function leerMarcas(almacen: Almacen | null): MarcasDeLaLista {
   try {
@@ -195,13 +204,4 @@ export function guardarMarcas(almacen: Almacen | null, cambio: Partial<MarcasDeL
     // Sin almacenamiento, vale por esta carga.
   }
   return nuevas
-}
-
-/** El almacenamiento del navegador, o null donde no hay (o está bloqueado). */
-export function almacenLocal(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }

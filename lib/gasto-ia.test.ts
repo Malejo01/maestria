@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertaDeGastoPrendida, armarMailDeAlerta, armarPanelDeGasto, diasHacia, docentesQuePasaronElTope, superaElUmbral, topDeDocentes,
+  alertaDeGastoPrendida, formatearUsd, armarMailDeAlerta, armarPanelDeGasto, diasHacia, docentesQuePasaronElTope, superaElUmbral, topDeDocentes,
   topeDeObservacion, umbralDeAlerta, type DocenteDelDia, type GastoDelDia,
 } from './gasto-ia'
 
@@ -79,5 +79,20 @@ describe('BA2: quienes pasan el tope', () => {
     const f = (id: string, dia: string, usd: number) => ({ id, nombre: id, dia, usd, llamadas: 1, planNivel: null })
     const r = docentesQuePasaronElTope([f('a', '2026-12-05', 0.6), f('b', '2026-12-06', 0.5), f('c', '2026-12-06', 0.7), f('d', '2026-12-06', 0.9)], 0.5)
     expect(r.map((x) => x.id)).toEqual(['d', 'c', 'a'])
+  })
+})
+
+describe('LS362 · formatearUsd, una sola forma de mostrar dólares', () => {
+  it('coma decimal y punto de miles, con dos decimales', () => {
+    expect(formatearUsd(0)).toBe('US$ 0,00')
+    expect(formatearUsd(1234.5)).toBe('US$ 1.234,50')
+    expect(formatearUsd(12345.678)).toBe('US$ 12.345,68')
+  })
+  it('un importe chico puede pedir hasta 4 decimales (salud de admin)', () => {
+    expect(formatearUsd(0.00123, 4)).toBe('US$ 0,0012')
+    expect(formatearUsd(1.5, 4)).toBe('US$ 1,50')
+  })
+  it('un importe negativo lleva el signo adelante', () => {
+    expect(formatearUsd(-3.2)).toBe('-US$ 3,20')
   })
 })

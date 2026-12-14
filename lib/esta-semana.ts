@@ -14,6 +14,7 @@
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
 import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 
 export const DIAS_DE_LA_SEMANA = 7
 
@@ -65,7 +66,7 @@ export interface ResumenDeLaSemana {
   /** Los que hicieron algo (tarea o práctica). */
   conActividad: number
   frase: string
-  /** Nadie hizo nada (y hay alumnos): se ofrece reenviar el link. */
+  /** Nadie hizo nada (y hay alumnos): según el caso, se ofrece el link de los que no entraron o un recordatorio. */
   nadie: boolean
 }
 
@@ -95,6 +96,14 @@ export function temaParaFrase(tema: string): string {
   return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 20)).replace(/[,;\s]+$/, '')}…`
 }
 
+/** BD12 · El tema como lo guardó la docente (con su mayúscula), recortado igual que `temaParaFrase`, para ir entre comillas. */
+export function temaCitado(tema: string): string {
+  const titulo = tema.split(/[:.(]/)[0].trim() || tema.trim()
+  if (titulo.length <= LARGO_EN_FRASE) return titulo
+  const corte = titulo.slice(0, LARGO_EN_FRASE)
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 20)).replace(/[,;\s]+$/, '')}…`
+}
+
 /** Cierra una oración sin dejar «….»: si ya termina en puntos suspensivos, no suma otro punto. */
 const cerrar = (texto: string) => (texto.endsWith('…') ? texto : `${texto}.`)
 
@@ -102,10 +111,18 @@ function porcentajeDe(correctas: number, calificadas: number): number | null {
   return calificadas > 0 ? Math.round((100 * correctas) / calificadas) : null
 }
 
-/** «3 de tus 4 alumnos practicaron esta semana.», con el singular y el «todos» bien dichos. */
-export function cuantosPracticaron(practicaron: number, total: number): string {
+/**
+ * «3 de tus 4 alumnos practicaron esta semana.», con el singular y el «todos» bien dichos.
+ * LS153 · Con 0 que practicaron importa cuántos ni siquiera entraron (`sinEntrar`, de `todaviaNoEntro`): si ninguno
+ * entró, lo que falta es el link; si entraron y no practican, recordárselo; si hay de los dos, nombra a los que no entraron.
+ */
+export function cuantosPracticaron(practicaron: number, total: number, sinEntrar = 0): string {
   if (total === 0) return 'Todavía no tenés alumnos.'
-  if (practicaron === 0) return 'Nadie practicó todavía. ¿Les reenviás el link?'
+  if (practicaron === 0) {
+    if (sinEntrar >= total) return total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
+    if (sinEntrar > 0) return ESTA_SEMANA.nadiePractico.algunosSinEntrar(sinEntrar, total)
+    return total === 1 ? ESTA_SEMANA.nadiePractico.entraron.uno : ESTA_SEMANA.nadiePractico.entraron.varios(total)
+  }
   if (total === 1) return 'Tu alumno practicó esta semana.'
   if (practicaron === total) return `Tus ${total} alumnos practicaron esta semana.`
   return `${practicaron} de tus ${total} alumnos ${practicaron === 1 ? 'practicó' : 'practicaron'} esta semana.`
@@ -242,13 +259,10 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
       ? entregaron > 0
         ? ESTA_SEMANA.entregaronNadiePractico(entregaron)
         : ESTA_SEMANA.nadiePracticoPorSuCuenta
-      : cuantosPracticaron(practicaron, total)
-  // AQ2 · Si nadie entró todavía, lo que falta es que entren: no «nadie practicó».
-  if (nadie && filas.every((f) => f.todaviaNoEntro)) {
-    frase = total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
-  }
+      : // AQ2 · Si nadie entró todavía, lo que falta es que entren; LS153: y si entraron, que practiquen. Cada caso, su frase.
+        cuantosPracticaron(practicaron, total, filas.filter((f) => f.todaviaNoEntro).length)
   const nombrado = nadie ? null : aQuienNombrar(filas)
-  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le falta ${temaParaFrase(nombrado.temaMasFlojo)}`)}`
+  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${temaCitado(nombrado.temaMasFlojo)}»`)}`
   return { filas, total, practicaron, conActividad, frase, nadie }
 }
 
@@ -296,7 +310,7 @@ export function renglonDelAlumno(f: FilaDeLaSemana): string {
   return `${hecho}${falta}`
 }
 
-const fecha = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`
+const fecha = (d: Date) => fechaCortaAR(d) // LS350: días de Argentina, no los del servidor (UTC)
 
 /** El texto plano para «Copiar resumen»: para pegar en el WhatsApp del profe o mandárselo a quien quiera. */
 export function textoParaCopiar(resumen: ResumenDeLaSemana, ahora: Date, cursos: readonly CursoDeLaSemana[] = []): string {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, marca, sqlDeStaging } from './ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * Ronda X · X2 — "Repasar hoy":
@@ -28,6 +29,8 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
     return r.abort()
   })
   try {
+    // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+    await sinPrimeraVez(page.context())
     await entrarComo(page, ALUMNA)
     await page.goto('/aulas')
     const tarjeta = page.locator('[data-repasar-hoy]')
@@ -48,7 +51,11 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
       // (El repaso trae preguntas de la historia de Sofía: también de varias correctas, con casillas.)
       const opcion = page.getByRole('radio').or(page.getByRole('checkbox')).first()
       if (await opcion.isVisible({ timeout: 3000 }).catch(() => false)) await opcion.click()
-      else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+      else if (await page.locator('select').first().isVisible({ timeout: 1000 }).catch(() => false)) {
+        // «Uní cada…» (emparejar): una pareja cualquiera en cada lista.
+        const listas = page.locator('select')
+        for (let k = 0; k < (await listas.count()); k++) await listas.nth(k).selectOption({ index: 1 })
+      } else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
       await page.getByRole('button', { name: /^Verificar/ }).click()
     }
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 30_000 })

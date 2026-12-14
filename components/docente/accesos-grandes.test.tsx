@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { AccesosGrandes } from './accesos-grandes'
 import { ACCESOS_GRANDES as T } from '@/lib/textos'
 
@@ -13,13 +13,6 @@ afterEach(() => {
   push.mockClear()
 })
 
-const alumno = (userId: string, nombre: string) => ({
-  clave: `alumno-${userId}`,
-  userId,
-  pendiente: null,
-  nombre,
-  pertenencias: [{ grupoId: 1, grupo: '3.º B', materia: 'Matemática', particular: false }],
-})
 
 describe('AccesosGrandes (AN3)', () => {
   it('son cuatro accesos, cada uno a su destino y con su data-recorrido', () => {
@@ -54,35 +47,14 @@ describe('AccesosGrandes (AN3)', () => {
     expect(hueco?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('el buscador lee los alumnos al enfocarlo, una sola vez, y Enter abre la ficha', async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ alumnos: [alumno('u7', 'Mónica Paz'), alumno('u8', 'Nico Gil')] }), { status: 200 }))
+  it('BD13: «Hoy» no trae buscador propio ni pide los alumnos; un solo «Agregar alumno»', () => {
+    const f = vi.fn()
     vi.stubGlobal('fetch', f)
     render(<AccesosGrandes vista="alumnos" />)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByPlaceholderText('Buscar un alumno por nombre')).toBeNull()
+    expect(screen.getAllByRole('link', { name: T.agregarAlumno })).toHaveLength(1)
     expect(f).not.toHaveBeenCalled()
-    const campo = screen.getByRole('combobox', { name: 'Buscar alumno' })
-    fireEvent.focus(campo)
-    fireEvent.focus(campo)
-    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
-    expect(f).toHaveBeenCalledWith('/api/teacher/alumnos', undefined)
-    fireEvent.change(campo, { target: { value: 'monica' } })
-    await screen.findByRole('option')
-    fireEvent.keyDown(campo, { key: 'Enter' })
-    expect(push).toHaveBeenCalledWith('/teacher/alumnos/u7')
-  })
-
-  it('el buscador no lee al pasar por los links; avisa que carga y, si falla, deja reintentar', async () => {
-    const f = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
-      .mockResolvedValue(new Response(JSON.stringify({ alumnos: [alumno('u7', 'Mónica Paz')] }), { status: 200 }))
-    vi.stubGlobal('fetch', f)
-    render(<AccesosGrandes vista="alumnos" />)
-    fireEvent.focus(screen.getByRole('link', { name: T.generar }))
-    expect(f).not.toHaveBeenCalled()
-    fireEvent.focus(screen.getByRole('combobox', { name: 'Buscar alumno' }))
-    expect((await screen.findByRole('alert')).textContent).toContain(T.buscador.fallo)
-    fireEvent.click(screen.getByRole('button', { name: T.buscador.reintentar }))
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(f).toHaveBeenCalledTimes(2)
   })
 })

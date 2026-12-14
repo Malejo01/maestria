@@ -1,3 +1,4 @@
+import { formatearNumero } from '@/lib/numeros'
 import { evaluarFormula } from '@/lib/evaluar-formula'
 
 /**
@@ -231,9 +232,9 @@ export function armarGrafico(g: Grafico, ancho = 320, alto = 240): GeometriaDelG
   }
 }
 
-/** Un número para leer: coma decimal y sin ceros de más. */
+/** Un número para leer: coma decimal, sin ceros de más y sin punto de miles (el texto sale también a Moodle/GIFT). */
 export function formatear(n: number): string {
-  return String(Math.round(n * 100) / 100).replace('.', ',')
+  return formatearNumero(n, { maximoDecimales: 2, sinMiles: true })
 }
 
 /** La descripción para un lector de pantalla (y el texto que reemplaza al gráfico en GIFT). */

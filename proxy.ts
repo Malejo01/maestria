@@ -1,7 +1,6 @@
 import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
-import { isAdminEmail } from '@/lib/ai-rate-limit'
-import { esRutaPublica } from '@/lib/rutas-publicas'
+import { decidirProxy } from '@/lib/decidir-proxy'
 import { COOKIE_DE_ORIGEN, cookieAGuardar, DIAS_DE_LA_COOKIE } from '@/lib/origen'
 
 // Routes that do NOT require a NextAuth session live in lib/rutas-publicas.ts.
@@ -30,57 +29,7 @@ function conOrigen(req: Parameters<Parameters<typeof auth>[0]>[0], res: NextResp
   return res
 }
 
-export default auth((req) => conOrigen(req, decidir(req)))
-
-function decidir(req: Parameters<Parameters<typeof auth>[0]>[0]): NextResponse {
-  const { nextUrl, auth: session } = req
-  const isAuthenticated = !!session
-
-  if (!isAuthenticated && !esRutaPublica(nextUrl.pathname)) {
-    const signInUrl = new URL('/sign-in', nextUrl.origin)
-    signInUrl.searchParams.set('callbackUrl', nextUrl.pathname)
-    return NextResponse.redirect(signInUrl)
-  }
-
-  // /admin no se protege por rol sino por la allowlist ADMIN_EMAILS: no existe
-  // un rol ADMIN en el producto. Esto es defensa en profundidad — la página y
-  // la ruta ya chequean con getAdminViewer() — y evita además que un no-admin
-  // llegue siquiera a ejecutar el handler.
-  if (isAuthenticated) {
-    const { pathname } = nextUrl
-    const isAdminPath =
-      pathname === '/admin' ||
-      pathname.startsWith('/admin/') ||
-      pathname === '/api/admin' ||
-      pathname.startsWith('/api/admin/')
-
-    // P1: 404 y no redirect ni 403. Si no es para vos, /admin no existe: ni
-    // siquiera se confirma que hay algo ahí. Las páginas se reescriben a una
-    // ruta que no existe (el not-found de la app, con estado 404).
-    if (isAdminPath && !isAdminEmail(session?.user?.email)) {
-      if (pathname.startsWith('/api/')) {
-        return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
-      }
-      return NextResponse.rewrite(new URL('/_no-existe', nextUrl.origin))
-    }
-  }
-
-  // Authorize roles: block ALUMNO from teacher API and page endpoints
-  if (isAuthenticated && session?.user?.role === 'ALUMNO') {
-    const { pathname } = nextUrl
-    if (pathname === '/api/teacher' || pathname.startsWith('/api/teacher/')) {
-      return NextResponse.json(
-        { error: 'Acceso denegado: Los alumnos no tienen permitido el acceso a endpoints de docente.' },
-        { status: 403 }
-      )
-    }
-    if (pathname === '/teacher' || pathname.startsWith('/teacher/')) {
-      return NextResponse.redirect(new URL('/', nextUrl.origin))
-    }
-  }
-
-  return NextResponse.next()
-}
+export default auth((req) => conOrigen(req, decidirProxy(req)))
 
 export const config = {
   matcher: [

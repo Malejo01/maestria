@@ -108,6 +108,26 @@ describe('POST /api/teacher/banco/importar', () => {
     expect(r.status).toBe(413)
   })
 
+  it('LS286 · sin content-length (chunked) o con uno falso, el pedido de más de 3 MB también es 413', async () => {
+    const grande = item(1, { ...buena, explanation: 'x'.repeat(4 * 1024 * 1024) })
+    expect((await post({ preguntas: [grande], confirmar: false })).status).toBe(413)
+    const mentiroso = new Request('http://x', { method: 'POST', headers: { 'content-length': '10' }, body: JSON.stringify({ preguntas: [grande], confirmar: false }) })
+    expect((await POST(mentiroso)).status).toBe(413)
+  })
+
+  it('LS296 · el tope se mide en bytes: texto con acentos que pasa en caracteres pero no en bytes es 413', async () => {
+    // 'é' son 2 bytes: 1,6 M de caracteres (< 3 M) pesan 3,2 MB (> 3 MB).
+    const acentos = item(1, { ...buena, explanation: 'é'.repeat(1_600_000) })
+    const cuerpo = JSON.stringify({ preguntas: [acentos], confirmar: false })
+    expect(cuerpo.length).toBeLessThan(3 * 1024 * 1024)
+    expect(Buffer.byteLength(cuerpo, 'utf8')).toBeGreaterThan(3 * 1024 * 1024)
+    const mentiroso = new Request('http://x', { method: 'POST', headers: { 'content-length': '10' }, body: cuerpo })
+    expect((await POST(mentiroso)).status).toBe(413)
+    // Con emojis (4 bytes cada uno, 2 caracteres UTF-16) pasa lo mismo.
+    const emojis = JSON.stringify({ preguntas: [item(1, { ...buena, explanation: '😀'.repeat(800_000) })], confirmar: false })
+    expect((await POST(new Request('http://x', { method: 'POST', body: emojis }))).status).toBe(413)
+  })
+
   it('más de 100 preguntas en un pedido, 400', async () => {
     const muchas = Array.from({ length: 101 }, (_, i) => item(i + 1, buena))
     expect((await post({ preguntas: muchas, confirmar: false })).status).toBe(400)

@@ -21,6 +21,7 @@
  * the point of staging. Do not repair it by hand: delete the branch and clone
  * it again. On Neon that is seconds, and it is the only way to be sure.
  */
+import { faltaTablaOColumna } from './lib/omitir-si-no-existe'
 import { markEnvironment, resolveDbTarget, ANONYMIZED_EMAIL_DOMAIN } from './lib/db-target'
 
 interface ForeignKey {
@@ -179,6 +180,41 @@ async function run() {
       console.log('  · preparacion_otro no existe en esta branch (migración 051): se omite')
     }
     console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones, como_evalua, temas_dificiles · contexto de invitaciones y miembros')
+
+    // BL2 · Tablas de las migraciones 063–073 (BR: 071 y 072). Cada bloque va solo: si la branch no tiene la
+    // migración, la tabla no existe y se omite sin cortar la anonimización.
+    //  - gasto_anuncios.cargado_por guarda el EMAIL del admin que cargó el gasto (064): dato real
+    //    que assertAnonymized (solo mira users) no vería.
+    //  - hitos_docente.ref es el código de referido del link de origen (un nombre o apodo).
+    //  - instituciones.nombre es el nombre de la escuela que escribió el docente.
+    //  - invitaciones_institucion guarda el hash del token de invitación: es una credencial.
+    const deLa06x: [string, () => Promise<unknown>][] = [
+      ['gasto_anuncios.cargado_por (064)', () => sql`UPDATE gasto_anuncios SET cargado_por = NULL`],
+      ['hitos_docente.ref (064)', () => sql`UPDATE hitos_docente SET ref = NULL`],
+      ['instituciones.nombre (066)', () => sql`UPDATE instituciones SET nombre = 'Institución ' || id`],
+      ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
+      // BR (071): creado_por es el EMAIL del admin que cargó el programa; archivo_nombre es el nombre del archivo original
+      // (puede traer el nombre de la institución o de un docente). El temario y el perfil son contenido del
+      // programa, no datos de una persona.
+      // BR3f: nombre y carrera identifican al instituto (el nombre de la carrera o de la materia), así que también se reemplazan.
+      // El temario y el perfil quedan: son contenido del programa y staging los necesita para probar.
+      ['programas_compartidos: creado_por, archivo_nombre, nombre y carrera (071)', () => sql`UPDATE programas_compartidos SET creado_por = 'Admin ' || id, archivo_nombre = NULL, nombre = 'Programa ' || id, carrera = 'Carrera ' || id`],
+      // BR4 (072): el comentario es texto libre de alumnos reales (puede traer su nombre o el de su profe). El puntaje y
+      // «recomendaría» no identifican a nadie y se conservan.
+      // BO3 (070): lo que la IA le dijo al alumno al corregir una respuesta corta; puede citar lo que el alumno escribió.
+      ['respuestas_reveladas.feedback (070)', () => sql`UPDATE respuestas_reveladas SET feedback = NULL`],
+      ['opiniones_materia.comentario (072)', () => sql`UPDATE opiniones_materia SET comentario = NULL`],
+    ]
+    for (const [que, correr] of deLa06x) {
+      try {
+        await correr()
+        console.log(`  ✔ ${que}`)
+      } catch (error) {
+        // Solo «no existe la tabla / la columna» se omite; cualquier otra falla corta la anonimización.
+        if (!faltaTablaOColumna(error)) throw error
+        console.log(`  · ${que}: no existe en esta branch, se omite`)
+      }
+    }
 
     // identifier is an email address; the table is unused in the Google-only
     // JWT flow, so there is nothing to preserve.

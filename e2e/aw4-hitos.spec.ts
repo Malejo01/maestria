@@ -1,8 +1,11 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { entrarConId, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, sqlDeStaging, elegirYGenerar, guardarYSeguir, capturaCompleta } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, simularGeneracionConStream } from './ar1-ayudas'
 import { lunesDe } from '../lib/aviso-semanal'
+import { semanaCorta } from '../lib/embudo-hitos'
+import { formatearPesosConCentavos } from '../lib/numeros'
+import { EMBUDO_HITOS } from '../lib/textos'
 
 /**
  * Tanda AW · AW4 — Los hitos de activación del docente (064) y el embudo de cohortes, de punta a punta:
@@ -83,7 +86,7 @@ test('1 · /profes con UTM de Meta deja la cookie de origen con canal y campaña
   await page.screenshot({ path: `${DIR}/01-profes.png` })
 })
 
-test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola vez', async ({ page, browser }) => {
+test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola vez', async ({ page }) => {
   test.setTimeout(300_000)
   const sql = await sqlDeStaging()
 
@@ -141,7 +144,7 @@ test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola 
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
   await page.screenshot({ path: `${DIR}/02-tarea-mandada.png` })
   await expect.poll(async () => (await hitosDe(DOCENTE_ID)).map((h) => h.hito), { timeout: 30_000 }).toContain('primera_tarea')
 
@@ -159,7 +162,7 @@ test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola 
   expect(quiz.length).toBe(1)
   const otra = await page.request.post(`/api/teacher/classrooms/${grupoId}/assignments`, { data: { teacherQuizId: quiz[0].id } })
   expect(otra.ok(), await otra.text()).toBe(true)
-  await page.waitForTimeout(4000) // los hitos se marcan en `after()`
+  await page.waitForTimeout(4000) // espera negativa: los hitos se marcan en `after()` y se prueba que NO cambian; no hay señal de algo que no ocurre
   const despues = await hitosDe(DOCENTE_ID)
   expect(despues).toEqual(antes)
   for (const h of ['registro', 'primera_materia', 'primer_alumno', 'primera_tarea']) {
@@ -192,7 +195,7 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
     const n = Number(((await filaCampana.locator(`[data-hito="${h}"]`).innerText()).match(/^\d+/) ?? ['0'])[0])
     expect(n, h).toBeGreaterThanOrEqual(1)
   }
-  await page.screenshot({ path: `${DIR}/03-embudo-antes.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-embudo-antes.png`)
 
   // Cargar un gasto ficticio de la semana, en la campaña.
   const monto = 12345
@@ -201,7 +204,7 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
   await page.getByLabel('Campaña (opcional)').fill(CAMPANA)
   await page.getByLabel('Monto en pesos').fill(String(monto))
   await page.getByRole('button', { name: 'Guardar el gasto' }).click()
-  await expect(page.getByText('Listo, el gasto quedó guardado.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(EMBUDO_HITOS.gasto.guardado(formatearPesosConCentavos(monto), 'Anuncio de Meta', semanaCorta(semana), CAMPANA))).toBeVisible({ timeout: 30_000 })
 
   // El costo por registro = gasto / registros de la campaña esa semana (otros registros de AD-PRUEBA entran en la cuenta).
   await expect(async () => {
@@ -214,5 +217,5 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
     await expect(celdas.nth(total - 4)).toContainText(`$ ${monto.toLocaleString('es-AR')}`)
     await expect(celdas.nth(total - 3)).toHaveText(esperado)
   }).toPass({ timeout: 30_000 })
-  await page.screenshot({ path: `${DIR}/03-embudo-con-gasto.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-embudo-con-gasto.png`)
 })

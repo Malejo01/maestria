@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 // X1: la pista lee la sesión; acá no hay SessionProvider.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-library/react'
+import { ATAJOS, CUESTIONARIO_ACCESIBLE } from '@/lib/textos'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
 import type { MultipleChoiceQuestion, Question, QuizConfig } from '@/lib/types'
@@ -289,7 +290,23 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
     })
     render(<QuizEngine />)
     await responderYVerificar('2')
-    expect(screen.getByText('Ya habías respondido esta pregunta: vale tu primera respuesta.')).toBeTruthy()
+    // LS124b: dos veces, en la región viva (que ya estaba) y en el aviso visible.
+    expect(screen.getAllByText('Ya habías respondido esta pregunta: vale tu primera respuesta.')).toHaveLength(2)
+    expect(document.querySelector('[data-anuncio]')?.textContent).toBe('Ya habías respondido esta pregunta: vale tu primera respuesta.')
+  })
+
+  it('LS124b · la región viva ya estaba antes de responder y el aviso entra en el mismo nodo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ isCorrect: false, pregunta: multipleChoice, seleccionFijada: { type: 'multiple_choice', value: 0 } }), { status: 200 })))
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await responderYVerificar('2')
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(region.textContent).toBe('Ya habías respondido esta pregunta: vale tu primera respuesta.')
   })
 
   it('LS12 · si vale lo que se envió, no avisa nada', async () => {
@@ -333,5 +350,128 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
     expect((fetchMock.mock.calls as unknown as [string][]).filter(([u]) => String(u).includes('/corregir'))).toHaveLength(0)
     expect(useAppStore.getState().activeView).toBe('results')
     expect(useAppStore.getState().currentQuiz.answers[0]).toMatchObject({ seleccionServidor: { type: 'multiple_choice', value: 2 } })
+  })
+})
+
+describe('QuizEngine — LS157, el foco al abrir un cuestionario', () => {
+  it('al abrirlo el foco queda en la pregunta, no en <body>, y pasa a la siguiente al avanzar', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    const { container } = render(<QuizEngine />)
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('main')))
+    expect(document.activeElement).not.toBe(document.body)
+  })
+})
+
+describe('QuizEngine — LS46, salir del cuestionario', () => {
+  it('la X mide al menos 44 px (min-h-11 min-w-11)', () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    const x = screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir })
+    expect(x.className).toContain('min-h-11')
+    expect(x.className).toContain('min-w-11')
+  })
+
+  it('el diálogo: «Seguir respondiendo» es el primario y recibe el foco; «Salir», el secundario', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    const salir = screen.getByRole('button', { name: ATAJOS.salir.confirmar })
+    await waitFor(() => expect(document.activeElement).toBe(seguir))
+    // El primario lleva el relleno de acción; el secundario, el borde (variante outline del sistema).
+    expect(seguir.className).not.toBe(salir.className)
+    expect(seguir.className).toContain('bg-accion')
+    expect(salir.className).not.toContain('bg-accion')
+    // «Seguir» solo cierra: el cuestionario sigue.
+    fireEvent.click(seguir)
+    expect(useAppStore.getState().activeView).toBe('quiz')
+  })
+
+  it('LS72 · abierto con la X, «Seguir respondiendo» devuelve el foco a la X', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    const x = screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir })
+    x.focus()
+    fireEvent.click(x)
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    await waitFor(() => expect(document.activeElement).toBe(seguir))
+    fireEvent.click(seguir)
+    await waitFor(() => expect(document.activeElement).toBe(x))
+  })
+
+  it('LS72 · abierto sin foco en nada (Esc), «Seguir respondiendo» deja el foco en la pregunta, no en <body>', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    // LS157: al abrir, el foco está en el contenedor de la pregunta (no en un control): equivale a «sin foco» para la salida.
+    expect(document.activeElement).toBe(screen.getByRole('main'))
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    await waitFor(() => expect(document.activeElement).toBe(seguir))
+    fireEvent.click(seguir)
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(screen.getByRole('main').contains(document.activeElement)).toBe(true)
+    expect(document.activeElement?.getAttribute('role')).toBe('radio')
+  })
+
+  it('LS72 · cerrado con Esc, el foco también vuelve a la pregunta', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
+    await waitFor(() => expect(screen.getByRole('main').contains(document.activeElement)).toBe(true))
+  })
+
+  it('LS72b · con la pregunta ya respondida (opciones deshabilitadas), el foco no queda en <body>: va al contenedor de la pregunta', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    answerMultipleChoice(1)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    fireEvent.click(seguir)
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(screen.getByRole('main').contains(document.activeElement)).toBe(true)
+    // Nunca en una opción deshabilitada (focus() no hace nada ahí).
+    expect((document.activeElement as HTMLButtonElement).disabled).not.toBe(true)
+  })
+
+  it('LS72b · en una pregunta de ordenar (botones sin role radio) el foco va a un botón de la respuesta, no al encabezado ni a <main>', async () => {
+    const ordenar: Question = {
+      id: 'q9',
+      type: 'ordering',
+      topic: 't1',
+      topicName: 'Fracciones',
+      question: 'Ordená de menor a mayor.',
+      explanation: 'Se comparan.',
+      items: ['1/4', '1/2', '3/4'],
+    } as Question
+    startQuizWith([ordenar])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    fireEvent.click(seguir)
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('BUTTON'))
+    const activo = document.activeElement as HTMLButtonElement
+    expect(activo.disabled).toBe(false)
+    expect(activo.closest('[data-slot="dialog-content"]')).toBeNull()
+    expect(activo.getAttribute('aria-label')).not.toBe(CUESTIONARIO_ACCESIBLE.salir)
+    expect(screen.getByRole('main').contains(activo)).toBe(true)
+  })
+
+  it('LS72b · «Salir» cierra sin error y no enfoca un nodo desmontado', async () => {
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const salir = await screen.findByRole('button', { name: ATAJOS.salir.confirmar })
+    fireEvent.click(salir)
+    expect(useAppStore.getState().activeView).toBe('dashboard')
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.confirmar })).toBeNull())
+    expect(document.activeElement === null || document.activeElement.isConnected).toBe(true)
+    expect(errores).not.toHaveBeenCalled()
+    errores.mockRestore()
   })
 })

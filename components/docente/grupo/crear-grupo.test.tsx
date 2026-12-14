@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CREAR_GRUPO } from '@/lib/textos'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
+import { CREAR_GRUPO as T } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 afterEach(cleanup)
 
 const materias = [{ id: 1, subjectName: 'Matemática' }] as unknown as TeacherProgram[]
@@ -47,5 +50,70 @@ describe('CrearGrupo · AG, la materia viene elegida', () => {
     fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
     expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('button', { name: /Física/ }).getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
+describe('CrearGrupo · LS377 · volver atrás después de crear', () => {
+  it('al crear va al grupo y deja el diálogo cerrado, vacío y sin «creando»: «atrás» no devuelve un formulario listo para crear otro igual', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classroom: { id: 8 } }), { status: 200 })))
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '4.º A' } })
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Se vuelve a abrir (como si «atrás» devolviera la pantalla): el nombre no quedó y el botón no quedó trabado.
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('')
+    expect((screen.getByRole('button', { name: CREAR_GRUPO.crear }) as HTMLButtonElement).disabled).toBe(false)
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('LS359 · doble envío', () => {
+  it('Enter dos veces en el nombre manda un solo POST', async () => {
+    const f = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ classroom: { id: 5 } }), { status: 200 }))
+    vi.stubGlobal('fetch', f)
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    const campo = screen.getByPlaceholderText(T.ejemplo)
+    fireEvent.change(campo, { target: { value: '3.º B' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'POST')).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('CrearGrupo · LS412 · errores de formulario', () => {
+  it('sin nombre: el error queda unido al campo (aria-invalid + aria-describedby), el foco va al campo y se limpia al escribir', () => {
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    const campo = screen.getByRole('textbox') as HTMLInputElement
+    expect(campo.getAttribute('aria-required')).toBe('true')
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe(CREAR_GRUPO.faltaNombre)
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(campo.getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(campo)
+    fireEvent.change(campo, { target: { value: '4.º A' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('sin materia elegida: el aviso describe al grupo de materias y el foco va a la primera', () => {
+    const dos = [...materias, { id: 2, subjectName: 'Física' }] as unknown as TeacherProgram[]
+    render(<CrearGrupo materias={dos} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    fireEvent.click(screen.getByRole('button', { name: CREAR_GRUPO.crear }))
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe(CREAR_GRUPO.faltaMateria)
+    expect(screen.getByRole('group').getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Matemática/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Física/ }))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

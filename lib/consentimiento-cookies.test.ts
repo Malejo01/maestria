@@ -20,3 +20,13 @@ describe('consentimiento de cookies (AW3)', () => {
     expect(leerConsentimiento(c.split(';')[0])).toBe('si')
   })
 })
+
+describe('LS297 · la cookie de consentimiento lleva Secure en https', () => {
+  it('con https: Secure; sin https (desarrollo) no, porque el navegador la descartaría', async () => {
+    const { cookieDeConsentimiento, cookieParaBorrar } = await import('./consentimiento-cookies')
+    expect(cookieDeConsentimiento('si', true)).toMatch(/; Secure$/)
+    expect(cookieDeConsentimiento('si')).not.toMatch(/Secure/)
+    expect(cookieParaBorrar(true)).toMatch(/; Secure$/)
+    expect(cookieParaBorrar()).not.toMatch(/Secure/)
+  })
+})

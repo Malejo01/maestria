@@ -28,7 +28,7 @@ describe('Curriculum API Route Handlers', () => {
       const res = await getGrades(req)
       expect(res.status).toBe(400)
       const body = await res.json()
-      expect(body.error).toBe('Parámetro nivel requerido')
+      expect(body.error).toBe('Elegí el nivel.')
     })
 
     it('should return grades array on success', async () => {
@@ -51,7 +51,7 @@ describe('Curriculum API Route Handlers', () => {
       const res = await getSubjects(req)
       expect(res.status).toBe(400)
       const body = await res.json()
-      expect(body.error).toBe('Parámetros nivel y grado requeridos')
+      expect(body.error).toBe('Elegí el nivel y el grado.')
     })
 
     it('should return subjects array on success', async () => {
@@ -74,7 +74,7 @@ describe('Curriculum API Route Handlers', () => {
       const res = await getTopics(req)
       expect(res.status).toBe(400)
       const body = await res.json()
-      expect(body.error).toBe('Parámetros nivel, grado y materia requeridos')
+      expect(body.error).toBe('Elegí el nivel, el grado y la materia.')
     })
 
     it('should return axes structure on success', async () => {

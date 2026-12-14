@@ -86,9 +86,9 @@ export function SesionAlDia() {
       // Si no se puede refrescar, el alumno sigue viendo el perfil viejo: es el
       // comportamiento que ya tenía, no una regresión.
     })
-    // `updateSession` es estable (hooks/use-refrescar-sesion.ts) y se omite.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSignedIn, userProfile, dbNivel, dbGrado, sessionNivel, sessionGrado])
+    // `updateSession` es estable (hooks/use-refrescar-sesion.ts) y el candado de
+    // arriba hace que, aunque cambiara, el efecto no vuelva a disparar el update.
+  }, [isSignedIn, userProfile, dbNivel, dbGrado, sessionNivel, sessionGrado, updateSession])
 
   return null
 }

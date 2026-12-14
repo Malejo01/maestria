@@ -3,8 +3,12 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getViewer } from '@/lib/auth-session'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { reportePropio } from '@/lib/reportes-server'
-import { REPORTE_PROPIO as T } from '@/lib/textos'
+import { REPORTE_PROPIO as T, TITULOS as TIT } from '@/lib/textos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+
+export const metadata = { title: TIT.reporte }
 
 /**
  * P3 · Un reporte propio: lo que la persona reportó y, si ya se resolvió, el
@@ -14,14 +18,14 @@ import { REPORTE_PROPIO as T } from '@/lib/textos'
  */
 export const dynamic = 'force-dynamic'
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+const fecha = fechaCompletaAR
 
 export default async function ReportePropioPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) notFound()
   const { id } = await params
-  const numero = Number(id)
-  if (!Number.isInteger(numero) || numero <= 0) notFound()
+  const numero = idPositivoDeRuta(id)
+  if (numero === null) notFound()
   const reporte = await reportePropio(viewer.id, numero)
   if (!reporte) notFound()
 
@@ -45,7 +49,7 @@ export default async function ReportePropioPage({ params }: { params: Promise<{ 
         <section className="space-y-2 rounded-lg border border-borde bg-logrado-fondo p-4">
           <h2 className="etiqueta text-logrado">{reporte.respuesta ? T.mensajeDe(reporte.respondidoPor) : T.resueltoEl(fecha(reporte.resueltoEl))}</h2>
           <p className="cuerpo whitespace-pre-wrap break-words text-texto">{reporte.respuesta ?? T.sinMensaje}</p>
-          {reporte.respuesta && <p className="nota text-texto-suave">{T.resueltoEl(fecha(reporte.resueltoEl))}</p>}
+          {reporte.respuesta && <p className="nota text-texto">{T.resueltoEl(fecha(reporte.resueltoEl))}</p>}
         </section>
       ) : (
         <p className="cuerpo-s text-texto-suave">{T.pendiente}</p>

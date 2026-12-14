@@ -37,7 +37,7 @@ export const ETIQUETA_DE_TIPO: Record<QuestionType, string> = {
   ddwtos: 'Arrastrar al texto',
   missing_word: 'Palabra faltante',
   calculated: 'Calculada',
-  essay: 'Respuesta larga (ensayo)',
+  essay: 'Respuesta larga',
 }
 
 const letra = (i: number) => String.fromCharCode(65 + i)

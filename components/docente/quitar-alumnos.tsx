@@ -1,5 +1,6 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { ultimaActividad } from '@/lib/alumnos-docente'
 import { etiquetaPorId, type MateriaConNivel } from '@/lib/etiqueta-materia'
 import { useState } from 'react'
@@ -74,10 +75,10 @@ export function ConfirmarQuitar({
   return (
     <Dialog open={quienes !== null} onOpenChange={(abierto) => !abierto && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
-        <DialogTitle className="titulo-m text-texto">
+        <DialogTitle className="text-texto">
           {lote ? L.titulo(n) : Q.titulo(quienes?.[0]?.nombre ?? '')}
         </DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{lote ? L.detalle : Q.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">{lote ? L.detalle : Q.detalle}</DialogDescription>
 
         {!lote && quienes?.[0] && quienes[0].ultimaVez !== undefined && (
           <p className="nota text-texto-suave">{L.ultimaActividad(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>
@@ -86,7 +87,7 @@ export function ConfirmarQuitar({
         {lote && quienes && (
           <div>
             <p className="nota mb-2 font-semibold text-texto-suave">{L.lista}</p>
-            <ul className="cuerpo-s flex max-h-60 flex-col gap-1 overflow-y-auto rounded-md border border-borde bg-superficie-base p-3 text-texto">
+            <ul role="list" className="cuerpo-s flex max-h-60 flex-col gap-1 overflow-y-auto rounded-md border border-borde bg-superficie-base p-3 text-texto">
               {quienes.map((q) => (
                 <li key={q.userId} className="flex flex-wrap justify-between gap-x-3">
                   <span className="min-w-0">{q.nombre}</span>
@@ -105,10 +106,10 @@ export function ConfirmarQuitar({
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Boton variante="secundario" onClick={cerrar} disabled={enviando}>
+          <Boton variante="secundario" autoFocus onClick={cerrar} disabled={enviando}>
             {Q.cancelar}
           </Boton>
-          <Boton onClick={confirmar} disabled={enviando || n === 0}>
+          <Boton variante="destructivo" onClick={confirmar} disabled={enviando || n === 0}>
             {enviando && <Cargando />}
             {enviando ? Q.quitando : lote ? L.confirmar(n) : Q.confirmar}
           </Boton>
@@ -166,18 +167,18 @@ export function ListaQuitados({
         <div className="mt-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{V.titulo(quitados.length)}</h2>
           <p className="nota mt-1 text-texto-suave">{V.detalle}</p>
-          <ul className="mt-3 flex flex-col">
+          <ul role="list" className="mt-3 flex flex-col">
             {quitados.map((q) => (
               <li
                 key={q.userId}
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde py-3 last:border-b-0"
               >
                 <span className="min-w-0 flex-1 basis-40">
-                  <span className="cuerpo block truncate text-texto">{q.nombre}</span>
-                  <span className="nota block truncate text-texto-suave">
+                  <span title={q.nombre} className="cuerpo block break-words text-texto">{q.nombre}</span>
+                  <span className="nota block break-words text-texto-suave">
                     {q.materias.map((m) => etiquetaPorId(m, materias)).join(' · ')}
                     {' · '}
-                    {V.quitadoEl(new Date(q.quitadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }))}
+                    {V.quitadoEl(fechaCortaAR(q.quitadoEl))}
                   </span>
                   {aviso?.userId === q.userId && (
                     <span className="nota mt-1 block text-flojo" role="alert">
@@ -187,7 +188,7 @@ export function ListaQuitados({
                 </span>
                 <Boton
                   variante="secundario"
-                  aria-label={V.volverAria(q.nombre)}
+                  aria-label={volviendo === q.userId ? undefined : V.volverAria(q.nombre)}
                   disabled={volviendo !== null}
                   onClick={() => volver(q.userId)}
                 >

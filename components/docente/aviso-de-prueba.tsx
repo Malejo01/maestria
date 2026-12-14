@@ -88,12 +88,12 @@ export function AvisoDePrueba({ plan, onArranco }: Props) {
     <Dialog open onOpenChange={(abierto) => !abierto && void aceptar()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="space-y-2 text-left">
-          <DialogTitle className="titulo-m text-texto">{textos.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{textos.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{textos.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{textos.detalle}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <p className="cuerpo-s font-bold text-texto">{textos.lista}</p>
-          <ul className="space-y-2">
+          <ul role="list" className="space-y-2">
             {T.novedades.map((novedad) => (
               <li key={novedad} className="flex gap-2 cuerpo-s text-texto">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={1.75} />

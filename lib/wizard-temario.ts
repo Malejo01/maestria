@@ -218,6 +218,8 @@ export type EventoDeLectura =
    */
   | { etapa: 'leyendo-con-ia' }
   | { etapa: 'ordenando' }
+  /** LS240b · Sigue trabajando (esperando al modelo): el cliente solo rearma su vigía, no muestra nada. */
+  | { etapa: 'latido' }
   | { etapa: 'listo'; resultado: Record<string, unknown> }
   | { etapa: 'error'; error: string; status: number }
 

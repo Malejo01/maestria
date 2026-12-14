@@ -6,6 +6,7 @@ import { OnboardingGate } from './onboarding-gate'
 import { useAppStore } from '@/lib/store'
 import { CARGANDO } from '@/lib/textos'
 import { Toaster } from '@/components/ui/toaster'
+import { FocoTrasQuitar } from '@/components/sistema/foco-tras-quitar'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 
 // AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar
@@ -70,6 +71,8 @@ export function AppGuards({ children }: { children: React.ReactNode }) {
       */}
       <FeedbackButton />
       <Toaster />
+      {/* LS468: cuando se va el control que tenía el foco, el foco no cae en <body>. */}
+      <FocoTrasQuitar />
     </OnboardingGate>
   )
 }

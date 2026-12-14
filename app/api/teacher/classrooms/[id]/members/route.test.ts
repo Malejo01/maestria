@@ -19,7 +19,8 @@ vi.mock('@/lib/db', () => ({
   },
 }))
 
-import { POST, idsDeAlumnos } from './route'
+import { idsDeAlumnos } from '@/lib/ids-de-alumnos'
+import { POST } from './route'
 
 const pedir = (cuerpo: unknown) =>
   POST(new Request('http://x', { method: 'POST', body: JSON.stringify(cuerpo) }), { params: Promise.resolve({ id: '4' }) })

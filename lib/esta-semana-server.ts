@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -9,6 +10,10 @@ import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { contarParaCorregir } from '@/lib/correcciones-server'
+import { contarCortasParaRevisar } from '@/lib/cortas-revisadas-server'
+import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
+import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
 import type { Modalidad } from '@/lib/modalidad'
 import {
@@ -41,6 +46,12 @@ export interface EstaSemana {
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
   /** AY1: TODOS los exámenes de los próximos 14 días (sin el recorte de `examenes`), por clave estable del alumno: lo usa el resumen del lunes. */
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
+  /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
+  rindiendoAhora?: RindiendoAhora | null
+  /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
+  paraCorregir?: number
+  /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
+  cortasParaRevisar?: number
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -66,6 +77,12 @@ export const MAXIMO_DE_EXAMENES = 3
 
 type Fila = Record<string, unknown>
 
+/** LS318: un conteo que falla deja «Hoy» en 0; se avisa a Sentry salvo que falte una tabla o columna (migración sin correr). */
+function avisarYDar0(error: unknown, operation: string): number {
+  if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation })
+  return 0
+}
+
 /**
  * AB5 · Los datos de «Esta semana». Los alumnos y su tema más flojo salen del
  * mismo listado que Mis alumnos (`leerMisAlumnos`, que arma la ficha de cada
@@ -73,9 +90,11 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
-    leerMisAlumnos(teacherId),
-    leerMiembros(teacherId),
+  // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
+  const miembrosLeidos = leerMiembros(teacherId)
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora] = await Promise.all([
+    leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
+    miembrosLeidos,
     leerModalidad(teacherId),
     sql`
       SELECT att.user_id,
@@ -137,7 +156,12 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         AND (a.opens_at IS NULL OR a.opens_at <= NOW())
         AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
       GROUP BY m.user_id
-    ` as unknown as Promise<Fila[]>).catch(() => [] as Fila[]),
+    ` as unknown as Promise<Fila[]>).catch((error) => {
+      if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'asignadas_por_alumno' }) // LS318
+      return [] as Fila[]
+    }),
+    // LS5: en paralelo con las demás; si falla, null (la función ya lo atrapa).
+    leerRindiendoAhora(teacherId),
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
@@ -172,9 +196,11 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     })
   const resumen = resumenDeLaSemana(alumnos)
 
-  let ultimaTarea: TareaParaReenviar | null = null
+  // LS314 (P6): la cola (nombres de la última tarea, los dos conteos y los cursos) no depende entre sí: corre junta.
+  // Cada paso hace lo mismo que antes (los conteos siguen valiendo 0 si fallan; los nombres y los cursos, igual).
   const fila = ultima[0]
-  if (fila && resumen.nadie) {
+  const leerUltimaTarea = async (): Promise<TareaParaReenviar | null> => {
+    if (!fila || !resumen.nadie) return null
     const nombres = (await sql`
       SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id as number} AND m.status = 'active' AND m.user_id <> ${teacherId}
@@ -182,7 +208,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     // AD3a: si la tarea es para varios alumnos, se la vuelve a mandar sólo a ellos.
     const [tarea] = await conDestinatarios([{ id: fila.tarea_id }])
     const destinatario = destinatarioDeFila(tarea)
-    ultimaTarea = {
+    return {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
@@ -227,11 +253,21 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     .sort((a, b) => a.dias - b.dias)
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
-  const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
+  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos] = await Promise.all([
+    leerUltimaTarea(),
+    // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes (LS318: y se avisa, salvo que falte una migración).
+    contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
+    // BO3: lo mismo para las cortas que revisa la docente.
+    contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
+    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad),
+  ])
 
   return {
     resumen,
     ultimaTarea,
+    rindiendoAhora,
+    paraCorregir,
+    cortasParaRevisar,
     programaPendiente,
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),

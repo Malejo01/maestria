@@ -70,7 +70,7 @@ test('AS2 · una tarea para un solo alumno: la ve ese alumno y no los otros del 
     // La docente la manda eligiendo sólo a Ana.
     await page.goto('/teacher?seccion=tareas')
     const fila = page.getByRole('listitem').filter({ hasText: TAREA }).first()
-    await fila.getByRole('button', { name: 'Mandar a mi grupo' }).click({ timeout: 60_000 })
+    await fila.getByRole('button', { name: /^Mandar a mi/ }).click({ timeout: 60_000 })
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByLabel('Elegir alumnos').check()

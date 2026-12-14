@@ -26,7 +26,7 @@ describe('AZ7 · textos de quien practica', () => {
     expect(scroll).toHaveBeenCalledWith(0, 0)
     unmount()
     render(<LoadingScreen />)
-    expect(screen.getByText('Esto puede tardar unos segundos...')).toBeTruthy()
+    expect(screen.getByText('Esto puede tardar unos segundos…')).toBeTruthy()
     vi.unstubAllGlobals()
   })
 

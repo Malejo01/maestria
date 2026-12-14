@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ProgramFileImport } from './program-file-import'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
+import { LECTURA_DE_ARCHIVO as T } from '@/lib/textos'
+import { useToast } from '@/hooks/use-toast'
 
 /**
  * I4: cuando la lectura falla, el docente ve qué pasó y qué puede hacer, con
  * los otros dos caminos del wizard como botones en el mismo lugar.
  */
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: vi.fn(() => ({ toast: vi.fn() })) }))
 
 afterEach(() => {
   cleanup()
@@ -43,6 +45,42 @@ function progreso(lineas: object[], queda = false): Response {
   })
   return new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })
 }
+
+describe('ProgramFileImport — selector (LS8)', () => {
+  it('con abrirSelector abre el selector de archivos al aparecer, y no lee nada solo', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const { rerender } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    // El mismo ticket no vuelve a abrir; uno nuevo sí.
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={2} />)
+    expect(abrir).toHaveBeenCalledTimes(2)
+    expect((abrir.mock.instances[0] as HTMLInputElement).id).toBe('program-file')
+    // Leer (el gasto de IA) sigue siendo un toque aparte.
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+    abrir.mockRestore()
+  })
+
+  it('sin abrirSelector no abre nada', () => {
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    expect(abrir).not.toHaveBeenCalled()
+    abrir.mockRestore()
+  })
+
+  it('elegir el archivo no dispara la lectura: hace falta «Leer el archivo»', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
 
 describe('ProgramFileImport — fallas con salida (I4)', () => {
   it('más de 5 MB: dice cuánto pesa, qué hacer, y no sube nada', () => {
@@ -82,6 +120,40 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
     })
     expect(await screen.findByText(NO_SE_PUDO_LEER)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Escribirlo yo' })).toBeTruthy()
+  })
+
+  it('LS240b · un latido del servidor rearma el vigía de 45 s y no muestra nada nuevo; sin más latidos, a los 45 s se rinde', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const codificador = new TextEncoder()
+    let enviar: (linea: object) => void = () => {}
+    const cuerpo = new ReadableStream<Uint8Array>({
+      start(controlador) {
+        enviar = (linea) => controlador.enqueue(codificador.encode(`${JSON.stringify(linea)}\n`))
+        enviar({ etapa: 'leyendo' })
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })))
+    montar()
+    elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    const pasosAntes = screen.getAllByRole('listitem').length
+
+    // A los 40 s llega un latido: a los 80 s (40 + 40) todavía espera; sin el latido ya se habría rendido a los 45.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(40_000)
+    })
+    await act(async () => {
+      enviar({ etapa: 'latido' })
+      await vi.advanceTimersByTimeAsync(40_000)
+    })
+    expect(screen.queryByText(NO_SE_PUDO_LEER)).toBeNull()
+    expect(screen.getAllByRole('listitem').length).toBe(pasosAntes)
+    // Sin más latidos, pasados 45 s desde el último, se rinde como siempre.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000)
+    })
+    expect(await screen.findByText(NO_SE_PUDO_LEER)).toBeTruthy()
   })
 
   it('el progreso de una foto dice que la lee la IA (mientras lee; al terminar se pliega)', async () => {
@@ -132,5 +204,118 @@ describe('ProgramFileImport — leer y listo (AS8b · I7)', () => {
     elegir(archivoDe('otro.pdf', 'application/pdf', 1000))
     expect(screen.getByRole('button', { name: 'Leer el archivo' })).toBeTruthy()
     expect(screen.queryByText(/^Listo:/)).toBeNull()
+  })
+})
+
+describe('ProgramFileImport · LS124b · el progreso entra en una región que ya estaba', () => {
+  it('la región viva existe antes del primer renglón y es el mismo nodo después', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }], true)))
+    const { container } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    const region = container.querySelector('[data-progreso-de-lectura]') as HTMLElement
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(region.textContent).toBe('')
+    elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(region.textContent).toContain('Leyendo el archivo…'))
+    expect(container.querySelector('[data-progreso-de-lectura]')).toBe(region)
+  })
+})
+
+describe('ProgramFileImport · LS82 · al desmontarse corta lo que tenía en vuelo', () => {
+  /** Una lectura que manda la primera etapa y queda esperando; `cancelado` dice si alguien cerró la lectura del cuerpo. */
+  function lecturaColgada() {
+    const cancelado = vi.fn()
+    const señales: AbortSignal[] = []
+    const codificador = new TextEncoder()
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.signal) señales.push(init.signal)
+      const cuerpo = new ReadableStream<Uint8Array>({
+        start(controlador) {
+          controlador.enqueue(codificador.encode(`${JSON.stringify({ etapa: 'leyendo' })}\n`))
+        },
+        cancel: cancelado,
+      })
+      return new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })
+    })
+    return { fetchMock, cancelado, señales }
+  }
+
+  it('desmontar con la lectura en curso aborta el pedido y cierra la lectura del cuerpo', async () => {
+    const { fetchMock, cancelado, señales } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    const onUnitsSuggested = vi.fn()
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={onUnitsSuggested} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    expect(señales[0].aborted).toBe(false)
+
+    unmount()
+    expect(señales[0].aborted).toBe(true)
+    await waitFor(() => expect(cancelado).toHaveBeenCalled())
+    expect(onUnitsSuggested).not.toHaveBeenCalled()
+  })
+
+  it('el corte por desmontarse no es un fallo de lectura: no queda ningún aviso suelto ni estado que escribir', async () => {
+    const { fetchMock } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    unmount()
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(errores).not.toHaveBeenCalled()
+    errores.mockRestore()
+  })
+
+  it('con el componente montado, sin desmontar, el pedido NO se corta (el corte es solo del desmontaje)', async () => {
+    const { fetchMock, señales } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    expect(señales[0].aborted).toBe(false)
+  })
+
+  it('la guía en vuelo también se aborta al desmontarse, y no avisa nada después', async () => {
+    const toast = vi.fn()
+    vi.mocked(useToast).mockReturnValue({ toast } as unknown as ReturnType<typeof useToast>)
+    const señalesDeLaGuia: AbortSignal[] = []
+    const resultado = {
+      units: [{ name: 'Unidad 1', topics: [{ name: 'Fracciones' }, { name: 'Decimales' }] }],
+      sourceFileName: 'programa.pdf',
+      sourceMimeType: 'application/pdf',
+      sourceFileSizeBytes: 1000,
+      lowConfidence: true,
+      summary: { unitCount: 1, topicCount: 2 },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).endsWith('/guide')) {
+          if (init?.signal) señalesDeLaGuia.push(init.signal)
+          return new Promise<Response>((_resolver, rechazar) => init?.signal?.addEventListener('abort', () => rechazar(new DOMException('abortado', 'AbortError'))))
+        }
+        return progreso([{ etapa: 'listo', resultado }])
+      }),
+    )
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    fireEvent.click(await screen.findByRole('button', { name: T.guia.generar }))
+    await waitFor(() => expect(señalesDeLaGuia).toHaveLength(1))
+    expect(señalesDeLaGuia[0].aborted).toBe(false)
+
+    unmount()
+    expect(señalesDeLaGuia[0].aborted).toBe(true)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(toast).not.toHaveBeenCalled()
   })
 })

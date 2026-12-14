@@ -4,7 +4,9 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { pistasDeLaTarea } from '@/lib/pistas-en-tareas-server'
-import { armarFilas, numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
+import { numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
+import { armarFilas } from '@/lib/en-vivo-filas'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AO1 · Seguimiento en vivo, parte que toca la base.
@@ -28,7 +30,8 @@ export async function tieneLa060(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa060', error)
     return false
   }
 }
@@ -114,6 +117,56 @@ export interface EnVivoDeLaTarea {
 
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString())
 
+async function leerMiembrosDeLaTarea(classroomId: number, assignmentId: number) {
+  return (await sql`
+    SELECT m.user_id, m.display_name, COUNT(a.id)::int AS intentos
+    FROM classroom_members m
+    LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${assignmentId}
+    WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
+    GROUP BY m.id, m.user_id, m.display_name
+    ORDER BY m.display_name
+  `) as { user_id: string; display_name: string; intentos: number }[]
+}
+
+async function leerReveladasDeLaTarea(assignmentId: number): Promise<ReveladaDeFila[]> {
+  if (!(await tieneLa057())) return []
+  const filas = (await sql`
+    SELECT user_id, question_id, intento_clave, seleccion, is_correct, creado_el
+    FROM respuestas_reveladas
+    WHERE assignment_id = ${assignmentId}
+  `) as { user_id: string; question_id: string; intento_clave: number; seleccion: unknown; is_correct: boolean | null; creado_el: unknown }[]
+  return filas.map((f) => ({
+    userId: f.user_id,
+    questionId: f.question_id,
+    intentoClave: Number(f.intento_clave),
+    seleccion: f.seleccion,
+    isCorrect: f.is_correct,
+    creadoEl: iso(f.creado_el),
+  }))
+}
+
+async function leerProgresoDeLaTarea(assignmentId: number): Promise<{ conProgreso: boolean; progreso: ProgresoDeFila[] }> {
+  const conProgreso = await tieneLa060()
+  if (!conProgreso) return { conProgreso, progreso: [] }
+  const filas = (await sql`
+    SELECT user_id, question_id, intento_clave, respuesta, respondida, abierta_desde, actualizada_el
+    FROM progreso_en_vivo
+    WHERE assignment_id = ${assignmentId}
+  `) as { user_id: string; question_id: string; intento_clave: number; respuesta: unknown; respondida: boolean; abierta_desde: unknown; actualizada_el: unknown }[]
+  return {
+    conProgreso,
+    progreso: filas.map((f) => ({
+      userId: f.user_id,
+      questionId: f.question_id,
+      intentoClave: Number(f.intento_clave),
+      respuesta: f.respuesta,
+      respondida: Boolean(f.respondida),
+      abiertaDesde: iso(f.abierta_desde),
+      actualizadaEl: iso(f.actualizada_el),
+    })),
+  }
+}
+
 /** `null` si la tarea no es de ese grupo. */
 export async function leerEnVivo(classroomId: number, assignmentId: number): Promise<EnVivoDeLaTarea | null> {
   const tareas = (await sql`
@@ -131,56 +184,16 @@ export async function leerEnVivo(classroomId: number, assignmentId: number): Pro
   const destinatario = destinatarioDeFila(tarea)
   const tipo = tarea.tipo === 'diagnostico' ? 'diagnostico' : 'tarea'
 
-  const miembros = (await sql`
-    SELECT m.user_id, m.display_name, COUNT(a.id)::int AS intentos
-    FROM classroom_members m
-    LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${assignmentId}
-    WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
-    GROUP BY m.id, m.user_id, m.display_name
-    ORDER BY m.display_name
-  `) as { user_id: string; display_name: string; intentos: number }[]
-  const alumnos = miembros
-    .filter((m) => visibleParaAlumno(destinatario, m.user_id))
-    .map((m) => ({ userId: m.user_id, nombre: m.display_name, intentosGuardados: Number(m.intentos) }))
-
-  let reveladas: ReveladaDeFila[] = []
-  if (tipo === 'tarea' && (await tieneLa057())) {
-    const filas = (await sql`
-      SELECT user_id, question_id, intento_clave, seleccion, is_correct, creado_el
-      FROM respuestas_reveladas
-      WHERE assignment_id = ${assignmentId}
-    `) as { user_id: string; question_id: string; intento_clave: number; seleccion: unknown; is_correct: boolean | null; creado_el: unknown }[]
-    reveladas = filas.map((f) => ({
-      userId: f.user_id,
-      questionId: f.question_id,
-      intentoClave: Number(f.intento_clave),
-      seleccion: f.seleccion,
-      isCorrect: f.is_correct,
-      creadoEl: iso(f.creado_el),
-    }))
-  }
-
-  const conProgreso = await tieneLa060()
-  let progreso: ProgresoDeFila[] = []
-  if (conProgreso) {
-    const filas = (await sql`
-      SELECT user_id, question_id, intento_clave, respuesta, respondida, abierta_desde, actualizada_el
-      FROM progreso_en_vivo
-      WHERE assignment_id = ${assignmentId}
-    `) as { user_id: string; question_id: string; intento_clave: number; respuesta: unknown; respondida: boolean; abierta_desde: unknown; actualizada_el: unknown }[]
-    progreso = filas.map((f) => ({
-      userId: f.user_id,
-      questionId: f.question_id,
-      intentoClave: Number(f.intento_clave),
-      respuesta: f.respuesta,
-      respondida: Boolean(f.respondida),
-      abiertaDesde: iso(f.abierta_desde),
-      actualizadaEl: iso(f.actualizada_el),
-    }))
-  }
-
-  // AS3: las pistas pedidas (sin la 063, nada).
-  const pistas = await pistasDeLaTarea(assignmentId)
+  // LS313 · P2: lo que sigue sólo depende de la tarea y del grupo, no una de otra: sale junto. Las válvulas
+  // (057, 060, 063) se preguntan dentro de cada lectura: si una falta, esa lectura queda vacía como antes.
+  const [miembros, reveladas, { conProgreso, progreso }, pistas] = await Promise.all([
+    leerMiembrosDeLaTarea(classroomId, assignmentId),
+    tipo === 'tarea' ? leerReveladasDeLaTarea(assignmentId) : Promise.resolve<ReveladaDeFila[]>([]),
+    leerProgresoDeLaTarea(assignmentId),
+    // AS3: las pistas pedidas (sin la 063, nada).
+    pistasDeLaTarea(assignmentId),
+  ])
+  const alumnos = miembros.filter((m) => visibleParaAlumno(destinatario, m.user_id)).map((m) => ({ userId: m.user_id, nombre: m.display_name, intentosGuardados: Number(m.intentos) }))
 
   const preguntas = preguntasGuardadas(tarea.questions)
   return {

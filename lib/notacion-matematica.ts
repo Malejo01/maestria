@@ -39,7 +39,23 @@ export function insertar(texto: string, desde: number, hasta: number, simbolo: S
 const TEMA_CON_NOTACION = /potenci|exponen|ra[ií]z|ra[ií]ces|radic|factoriz|primos/i
 
 /**
- * ¿Va la barra? En respuesta corta, siempre. En una numérica, sólo si la
+ * LS17 · ¿Una respuesta corta tiene algo de matemática? Números, fórmulas `$…$`,
+ * signos de cuenta o un tema de notación, en el enunciado o en las respuestas
+ * aceptadas. En «¿Qué autor propuso…?» o «¿Cómo se llama el período…?» la
+ * barra sobra: queda detrás de un botón.
+ */
+const SIGNOS_DE_CUENTA = /[\d$=+^√π·×÷≤≥≠²³]|\b(?:x|y)\s*[=<>]/u
+const MATERIA_CON_CUENTAS = /matem|[aá]lgebra|aritm|geometr|ecuaci|fracci|f[ií]sica|qu[ií]mica|estad[ií]stic|c[aá]lculo|trigonom|funci[oó]n|potenci|ra[ií]z|radic|factoriz|primos/i
+
+export function respuestaCortaConCuentas(pregunta: { question?: string; topicName?: string; acceptedAnswers?: string[] }): boolean {
+  if (MATERIA_CON_CUENTAS.test(pregunta.topicName ?? '')) return true
+  if (SIGNOS_DE_CUENTA.test(pregunta.question ?? '')) return true
+  return (pregunta.acceptedAnswers ?? []).some((r) => SIGNOS_DE_CUENTA.test(r))
+}
+
+/**
+ * ¿Va la barra? En respuesta corta, si la pregunta tiene cuentas (LS17; si no,
+ * el alumno la abre con un botón). En una numérica, sólo si la
  * pregunta lo pide (una factorización, una fracción) o el tema lo justifica:
  * en una cuenta simple el alumno escribe el número y listo.
  */
@@ -50,8 +66,9 @@ export function llevaBarra(pregunta: {
   esFactorizacion?: boolean
   topicName?: string
   question?: string
+  acceptedAnswers?: string[]
 }): boolean {
-  if (pregunta.type === 'short_answer') return true
+  if (pregunta.type === 'short_answer') return respuestaCortaConCuentas(pregunta)
   if (pregunta.type !== 'numeric') return false
   if (pregunta.forma || pregunta.fraccion || pregunta.esFactorizacion) return true
   return TEMA_CON_NOTACION.test(pregunta.topicName ?? '')

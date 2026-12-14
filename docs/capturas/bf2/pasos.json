@@ -1,0 +1,209 @@
+{
+  "persona": "Carla, profe de Lengua de secundario, desde un anuncio de Instagram",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "iaReal": true,
+  "minutosTotales": 1.84,
+  "clicsTotales": 34,
+  "pasos": [
+    {
+      "numero": 1,
+      "nombre": "llega-desde-el-anuncio",
+      "clics": 0,
+      "segundos": 0.6,
+      "dudas": [],
+      "captura": "01-profes-desde-instagram.png",
+      "notas": [
+        "cookie maestria_origen = meta||2026-12-09|instagram|paid|prueba1|a1-falta-story916",
+        "título: «Empezá gratis con 2 alumnos.»"
+      ]
+    },
+    {
+      "numero": 2,
+      "nombre": "se-registra",
+      "clics": 1,
+      "segundos": 0.2,
+      "dudas": [],
+      "captura": "02-ingreso.png",
+      "notas": [
+        "URL de ingreso: /sign-in?rol=docente&callbackUrl=%2Fteacher&modalidad=particular",
+        "pantalla de ingreso: «MaestrIA Entrá como docente Con tu cuenta guardamos tus materias, tus alumnos y sus tareas. Continuar con Google o Entrar con mi email Al ingresar aceptás los Términos y condiciones y la Política de privacidad. No soy do»"
+      ]
+    },
+    {
+      "numero": 3,
+      "nombre": "primeros-pasos",
+      "clics": 1,
+      "segundos": 0.1,
+      "dudas": [
+        "«Tus primeros pasos» llega plegada: la docente nueva tiene que tocarla para ver qué hacer primero."
+      ],
+      "captura": "03-primeros-pasos.png",
+      "notas": [
+        "lista: «TUS PRIMEROS PASOS 0 de 5 Cinco pasos para empezar 1 Cargá tu temario : Falta Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas. Mostrame dónde Probar con una materia de ejemplo 2 Agregá un alumno : Falta Mostrame dónde 3 Armá y revisá un cuestionario : Fa»"
+      ]
+    },
+    {
+      "numero": 4,
+      "nombre": "sube-el-programa-pdf",
+      "clics": 14,
+      "segundos": 13,
+      "dudas": [],
+      "captura": "04-materia-creada-desde-el-pdf.png",
+      "notas": [
+        "globo de la guía: «Tocá este botón para crear tu materia y cargar los temas que das. Listo»",
+        "lectura del programa: 7.5 s",
+        "lectura: «Listo: 4 unidades y 16 temas.»"
+      ]
+    },
+    {
+      "numero": 5,
+      "nombre": "agrega-2-alumnos",
+      "clics": 8,
+      "segundos": 12.8,
+      "dudas": [],
+      "captura": "05-dos-alumnos.png",
+      "notas": [
+        "link del alumno: http://localhost:3000/aula/BSYBS2"
+      ]
+    },
+    {
+      "numero": 6,
+      "nombre": "genera-y-manda-la-tarea",
+      "clics": 9,
+      "segundos": 26.3,
+      "dudas": [],
+      "captura": "06-tarea-mandada.png",
+      "notas": [
+        "generación de las 5 preguntas: 0 s",
+        "verificación de las preguntas: 10.7 s",
+        "preguntas: 5",
+        "revisión (inicio): «2 de 2 alumnos · plan gratis Guardadas Armar Banco Importar preguntas (Moodle) Corregir respuestas Armar el cuestionario Elegí los temas que va a cubrir. Cambiar materia Volver Revisá tu cuestionario (5) 5 preguntas E2E BF2 Lengua 2.º año mxfwaaea - Ejercicios - 9/12/2026 Pregunta 1 Observa este fra»",
+        "diálogo de mandar: «Mandar la tarea Va para tu grupo de E2E BF2 Lengua 2.º año mxfwaaea. Después te damos el link y un mensaje para pasarles. E2E BF2 Lengua 2.º año mxfwaaea - Ejercicios - 9/12/2026 · 5 preguntas · unos 5 min Preparando el grupo… Exportar a Moodle Cerrar»",
+        "mensaje para WhatsApp: «Hola, te dejo la tarea de E2E BF2 Lengua 2.º año mxfwaaea. / http://localhost:3000/aula/BSYBS2 / Entrás con tu nombre, no necesitás cuenta.»"
+      ]
+    },
+    {
+      "numero": 7,
+      "nombre": "alumno-invitado-hace-la-tarea-y-pide-una-pista",
+      "clics": 0,
+      "segundos": 15.3,
+      "dudas": [],
+      "captura": "07-alumno-pidio-pista.png",
+      "notas": [
+        "pista: 2.5 s: «Pista general: sirve para empezar cualquier pregunta como esta. Pista: Buscá lo que te genera dudas y preguntate por qué. Si podés, explicá con tus palabras qué es lo que se pregunta antes de mirar las opciones.»"
+      ]
+    },
+    {
+      "numero": 8,
+      "nombre": "carla-lo-ve-en-vivo-y-en-hoy",
+      "clics": 1,
+      "segundos": 27.5,
+      "dudas": [
+        "«1 rindiendo ahora» no se ve sin scroll (está a 875 px del tope; la pantalla mide 844)."
+      ],
+      "captura": "08-hoy.png",
+      "notas": [
+        "«Hoy» con el alumno rindiendo: «Particulares 1 de 2 · Curso 1 de 35 Hoy Generar Agregar alumno Mis tareas Mis cursos Tus primeros pasos · 4 de 5 Ocultar la guía TUS PRIMEROS PASOS 4 de 5 Cinco pasos para empezar Cargá tu temario : Hecho Agregá un alumno : Hecho Armá y revisá un cuestionario : Hecho Mandáselo a un grupo : Hecho 5 Mirá cómo le fue a un alumno : Falta Cuando un alumno resuelva el cuestionario, abrí su ficha: ahí ve»",
+        "en vivo: «En vivo Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió. 1 alumno rindiendo ahora Alumno Uno Prueba BF2 mxfwaaea Rindiendo 1 2 3 pidió pista 4 5 Tiene abierta la pregunta 3 de 5, hace 18 s Pidió pista. Las preguntas con este ícono son donde el alumno pidió »",
+        "«Hoy» con la tarea hecha: «Particulares 1 de 2 · Curso 1 de 35 Hoy Generar Agregar alumno Mis tareas Mis cursos ¡Listo! Ya hiciste los cinco primeros pasos. Desde acá sos vos: armá más cuestionarios y mirá cómo le va a cada alumno. Gracias Para hoy Alumno y Alumna no practicaron esta semana. Ver quién Tenés 3 avisos sin leer en la campanita. Ver avisos ¿Cómo funciona esto? Esta semana Los últimos 7 días en tus grupos. 1 entregó la tarea; nadie practicó por su cuenta. Particulares (1 alumno) Cursos (1 curso) E2E BF2 Lengua»"
+      ]
+    }
+  ],
+  "dudasSueltas": [],
+  "hitos": [
+    {
+      "hito": "registro",
+      "ocurrio_el": "2026-12-09 08:57:30.296617+00",
+      "canal": "meta",
+      "ref": null,
+      "utm_source": "instagram",
+      "utm_medium": "paid",
+      "utm_campaign": "prueba1",
+      "utm_content": "a1-falta-story916"
+    },
+    {
+      "hito": "primera_materia",
+      "ocurrio_el": "2026-12-09 08:57:52.805556+00",
+      "canal": null,
+      "ref": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_campaign": null,
+      "utm_content": null
+    },
+    {
+      "hito": "primer_alumno",
+      "ocurrio_el": "2026-12-09 08:58:02.184021+00",
+      "canal": null,
+      "ref": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_campaign": null,
+      "utm_content": null
+    },
+    {
+      "hito": "primera_tarea",
+      "ocurrio_el": "2026-12-09 08:58:31.731665+00",
+      "canal": null,
+      "ref": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_campaign": null,
+      "utm_content": null
+    },
+    {
+      "hito": "primera_entrega",
+      "ocurrio_el": "2026-12-09 08:59:10.410156+00",
+      "canal": null,
+      "ref": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_campaign": null,
+      "utm_content": null
+    }
+  ],
+  "gasto": [
+    {
+      "endpoint": "hint",
+      "model": "claude-haiku-5-5",
+      "status": "ok",
+      "llamadas": 1,
+      "entrada": 0,
+      "salida": 0,
+      "usd": 0
+    },
+    {
+      "endpoint": "program_extraction",
+      "model": "claude-haiku-5-5",
+      "status": "ok",
+      "llamadas": 1,
+      "entrada": 3987,
+      "salida": 574,
+      "usd": 0.000686
+    },
+    {
+      "endpoint": "quiz_generation",
+      "model": "claude-haiku-5-5",
+      "status": "ok",
+      "llamadas": 1,
+      "entrada": 31418,
+      "salida": 2783,
+      "usd": 0.004533
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "model": "claude-sonnet-5-5",
+      "status": "ok",
+      "llamadas": 12,
+      "entrada": 12539,
+      "salida": 910,
+      "usd": 0.034178
+    }
+  ],
+  "limites": [
+    "El registro no se prueba por la app (ver LÍMITE en el spec): crearDocente + hito `registro` escrito con la cookie."
+  ]
+}

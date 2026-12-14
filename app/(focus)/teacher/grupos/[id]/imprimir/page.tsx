@@ -2,10 +2,12 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { emailDeUsuario, puedeImprimirYMoodle } from '@/lib/planes-server'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS } from '@/lib/textos'
+import { PLANES_GRATIS, TITULOS as TIT } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
+
+export const metadata = { title: TIT.imprimirInforme }
 
 export const dynamic = 'force-dynamic'
 
@@ -23,12 +25,12 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   const teacherId = String(grupo.teacher_id)
   if (!(await puedeImprimirYMoodle(teacherId, await emailDeUsuario(teacherId)))) {
     return (
-      <main className="mx-auto max-w-md space-y-4 p-6 text-center">
+      <div className="mx-auto max-w-md space-y-4 p-6 text-center">
         <p className="cuerpo text-texto">{MENSAJE_CON_UN_PLAN}</p>
         <Link href="/precios" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline">
           {PLANES_GRATIS.irAPrecios}
         </Link>
-      </main>
+      </div>
     )
   }
   const materia = await etiquetaDeMateriaDe(grupo.teacher_id, Number(grupo.teacher_program_id), grupo.subject_name).catch(

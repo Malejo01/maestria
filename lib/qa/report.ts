@@ -12,7 +12,7 @@
  * meses, mirando un verde de la persona de Historia, hay que ver ahí mismo que
  * esa evidencia es fabricada.
  */
-import { compareSeverity, type Dimension, type EvidenceBasis, type Finding, type LlmDimension } from '@/lib/qa/rubric'
+import { compareSeverity, type EvidenceBasis, type Finding, type LlmDimension } from '@/lib/qa/rubric'
 
 export type ReportKind = 'run' | 'calibration'
 
@@ -165,7 +165,3 @@ export function serializeReport(report: QaReport): string {
   return `${JSON.stringify(report, null, 2)}\n`
 }
 
-/** Dimensiones con hallazgos, para el log de consola. */
-export function affectedDimensions(findings: Finding[]): Dimension[] {
-  return [...new Set(findings.map((finding) => finding.dimension))].sort()
-}

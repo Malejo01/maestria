@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -11,11 +13,13 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
+import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Facetas {
   materias: { id: number; nombre: string }[]
@@ -86,18 +90,35 @@ export function ListaDelBanco({
   fijos = {},
   elegidas,
   onElegir,
+  conAcciones = !onElegir,
+  onFiltros,
+  sinElegirMas = false,
+  onSacada,
+  onCargada,
 }: {
   inicial?: Partial<FiltrosEnPantalla>
   /** Filtros que no se muestran (por ejemplo, la materia de la tarea). */
   fijos?: Partial<FiltrosEnPantalla> & { temas?: string[] }
   elegidas?: Map<string, PreguntaDelBanco>
   onElegir?: (p: PreguntaDelBanco, elegida: boolean) => void
+  /** BO5 · En el Banco las casillas conviven con «Editar» y «Sacar del banco» de las guardadas; en el diálogo de Armar no. */
+  conAcciones?: boolean
+  /** BO5 · Avisa los filtros que quedan puestos (el Banco necesita saber si hay una materia elegida). */
+  onFiltros?: (f: FiltrosEnPantalla) => void
+  /** BO5b · La selección llegó al tope: las que no están elegidas no se pueden tildar (las elegidas sí se destildan). */
+  sinElegirMas?: boolean
+  /** BO5b · Se sacó una guardada del banco: quien tiene una selección la depura. */
+  onSacada?: (clave: string) => void
+  /** BO5b · Llegó la lista del servidor (al abrir, al filtrar y al recargar tras editar o sacar). */
+  onCargada?: (preguntas: PreguntaDelBanco[]) => void
 }) {
   const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
   // AP3: editar o sacar una guardada vuelve a leer el banco.
   const [recarga, setRecarga] = useState(0)
   const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
   const [sacando, setSacando] = useState<number | null>(null)
+  // LS359: el DELETE en curso; un segundo clic en «Sí, sacar» no manda otro (el segundo daría 404 y un aviso falso).
+  const [borrandoGuardada, setBorrandoGuardada] = useState(false)
   const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -108,39 +129,61 @@ export function ListaDelBanco({
     return q.toString()
   }, [f, fijos])
 
+  // La función llega por prop y cambia en cada render del padre: se lee desde una ref para no volver a pedir el banco por eso.
+  const alCargarRef = useRef(onCargada)
   useEffect(() => {
-    let vigente = true
-    setCargando(true)
-    const t = setTimeout(() => {
-      void pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`).then((res) => {
-        if (!vigente) return
-        setCargando(false)
-        if (!('error' in res)) setDatos(res.data)
-      })
-    }, 250)
-    return () => {
-      vigente = false
-      clearTimeout(t)
-    }
-  }, [consulta, recarga])
+    alCargarRef.current = onCargada
+  })
+  // LS8: con una espera de 250 ms para no pedir en cada tecla; si en el medio cambia la consulta, la respuesta vieja se descarta.
+  const cargar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      setCargando(true)
+      await new Promise((resolver) => setTimeout(resolver, 250))
+      if (!vigente()) return
+      const res = await pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`)
+      if (!vigente()) return
+      setCargando(false)
+      if (!('error' in res)) {
+        setDatos(res.data)
+        alCargarRef.current?.(res.data.preguntas)
+      }
+    },
+    [consulta],
+  )
+  useCargaInicial(cargar, { repetirCon: recarga })
 
   async function sacar(id: number) {
+    if (borrandoGuardada) return
+    setBorrandoGuardada(true)
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
+    setBorrandoGuardada(false)
     setSacando(null)
     if ('error' in r) {
-      setAviso(r.error)
+      setAviso(errorParaMostrar(r) ?? '')
       return
     }
     setAviso(G.borrada)
+    onSacada?.(`g:${id}`)
     setRecarga((n) => n + 1)
   }
 
   const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
     setAviso('')
-    setF((x) => ({ ...x, [k]: v }))
+    // Al cambiar la materia o la unidad, lo que dependía de ellas se limpia.
+    const siguiente = { ...f, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }
+    setF(siguiente)
+    onFiltros?.(siguiente)
   }
   const facetas = datos?.facetas
+  // BM2c: una unidad o un tema que llegó por la URL y no está entre las opciones se limpia.
+  useEffect(() => {
+    if (!datos || cargando) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- `f` es la clave del pedido y las facetas llegan de ese mismo pedido: derivarlo en el render mandaría al servidor un filtro distinto del que se muestra y armaría un ciclo pedido → facetas → filtro.
+    setF((x) => filtrosDentroDeLasFacetas(x, datos.facetas))
+  }, [datos, cargando])
   const ancho = useAncho()
+  const laQueSeSaca = (datos?.preguntas ?? []).find((p) => p.guardadaId === sacando)
+  const textoDeLaQueSeSaca = laQueSeSaca ? formulaATexto(String(laQueSeSaca.pregunta.question)).slice(0, 60) : ''
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
 
   const filtros = (
@@ -167,7 +210,7 @@ export function ListaDelBanco({
       <div className="flex flex-wrap items-end gap-3">
         <label className="block min-w-0 flex-1 basis-60 space-y-1">
           <span className="nota font-semibold text-texto">{T.buscar}</span>
-          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" />
+          <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" autoComplete="off" enterKeyHint="search" />
         </label>
         <label
           className={cn(
@@ -197,7 +240,7 @@ export function ListaDelBanco({
           titulo={T.sinPreguntas.titulo}
           detalle={T.sinPreguntas.detalle}
           accion={
-            !onElegir && (
+            conAcciones && (
               <Boton asChild>
                 <Link href="/teacher?seccion=tareas">{T.sinPreguntas.armar}</Link>
               </Boton>
@@ -209,14 +252,18 @@ export function ListaDelBanco({
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
           accion={
-            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' })}>
+            <Boton variante="secundario" onClick={() => {
+              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' }
+              setF(limpios)
+              onFiltros?.(limpios)
+            }}>
               {T.vacio.limpiar}
             </Boton>
           }
         />
       ))}
 
-      <ul className="space-y-2">
+      <ul role="list" className="space-y-2">
         {visibles.map((p) => {
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
@@ -241,33 +288,20 @@ export function ListaDelBanco({
             <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
                   <div className="min-w-0">{contenido}</div>
                 </label>
               ) : (
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
-              {!onElegir && p.guardadaId !== undefined && (
+              {conAcciones && p.guardadaId !== undefined && (
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  {sacando === p.guardadaId ? (
-                    <>
-                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => void sacar(p.guardadaId!)}>
-                        {G.confirmarBorrar}
-                      </Boton>
-                      <Boton variante="secundario" onClick={() => setSacando(null)}>
-                        {G.noBorrar}
-                      </Boton>
-                    </>
-                  ) : (
-                    <>
-                      <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
-                        {G.editar}
-                      </Boton>
-                      <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
-                        {G.borrar}
-                      </Boton>
-                    </>
-                  )}
+                    <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
+                      {G.editar}
+                    </Boton>
+                    <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
+                      {G.borrar}
+                    </Boton>
                 </div>
               )}
               {p.valoracion !== 'sin' &&
@@ -280,6 +314,17 @@ export function ListaDelBanco({
           )
         })}
       </ul>
+      {/* LS444 · Sacar del banco no se deshace: pide confirmación con la pregunta y el foco empieza en «No, dejarla». */}
+      <ConfirmarAccion
+        abierto={sacando !== null}
+        titulo={G.confirmarDialogo.titulo(textoDeLaQueSeSaca)}
+        detalle={G.confirmarDialogo.detalle}
+        textoConfirmar={G.confirmarBorrar}
+        textoCancelar={G.noBorrar}
+        ocupado={borrandoGuardada}
+        alCancelar={() => setSacando(null)}
+        alConfirmar={() => sacando !== null && void sacar(sacando)}
+      />
       {editando?.guardadaId !== undefined && (
         <EditarGuardada
           id={editando.guardadaId}
@@ -321,8 +366,8 @@ export function ElegirDelBanco({
       </Boton>
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-          <DialogTitle className="titulo-m text-texto">{T.elegirTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.elegirDetalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.elegirTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.elegirDetalle}</DialogDescription>
           <label className="cuerpo-s flex min-h-11 items-center gap-2 text-texto">
             <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={soloTemas} onChange={(e) => setSoloTemas(e.target.checked)} />
             {T.soloTemas}

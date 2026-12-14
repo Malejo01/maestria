@@ -50,6 +50,8 @@ export interface Origen {
   utmSource?: string
   utmMedium?: string
   utmCampaign?: string
+  /** BF3: `utm_content`, lo que distingue un anuncio de otro dentro de la campaña. */
+  utmContent?: string
 }
 
 /** AW1: un valor de UTM: minúsculas, letras, números y `_ . -`, hasta 60. Si no, nada. */
@@ -97,16 +99,18 @@ export function origenDeLaUrl(params: URLSearchParams): Origen | null {
   const utmSource = normalizarUtm(params.get('utm_source'))
   const utmMedium = normalizarUtm(params.get('utm_medium'))
   const utmCampaign = normalizarUtm(params.get('utm_campaign'))
+  const utmContent = normalizarUtm(params.get('utm_content'))
   // AW1: sin `origen=`, un utm_source de Meta cuenta como canal `meta`; y un
   // utm_campaign `AD-…` sin ref es el anuncio (igual que `ref=AD-…`).
   const origen = crudo ? (esCanal(crudo) ? crudo : 'otro') : esUtmDeMeta(utmSource) ? 'meta' : null
   const deLaUtm = !ref && !campana ? separarRef(params.get('utm_campaign')).campana : undefined
   const anuncio = campana ?? deLaUtm
-  if (!origen && !ref && !anuncio && !utmSource && !utmMedium && !utmCampaign) return null
+  if (!origen && !ref && !anuncio && !utmSource && !utmMedium && !utmCampaign && !utmContent) return null
   const o: Origen = anuncio ? { origen, ref, campana: anuncio } : { origen, ref }
   if (utmSource) o.utmSource = utmSource
   if (utmMedium) o.utmMedium = utmMedium
   if (utmCampaign) o.utmCampaign = utmCampaign
+  if (utmContent) o.utmContent = utmContent
   return o
 }
 
@@ -114,23 +118,29 @@ export function origenDeLaUrl(params: URLSearchParams): Origen | null {
 export function cookieDeOrigen(o: Origen, ahora: Date): string {
   const base = [o.origen ?? '', o.campana ?? o.ref ?? '', ahora.toISOString().slice(0, 10)]
   // AW1: las UTM van DESPUÉS de los tres campos de siempre; una cookie vieja (3 campos) se sigue leyendo.
-  if (o.utmSource || o.utmMedium || o.utmCampaign) base.push(o.utmSource ?? '', o.utmMedium ?? '', o.utmCampaign ?? '')
+  // BF3: `utm_content` es el 7.º campo; una cookie de 6 campos (sin él) se sigue leyendo.
+  if (o.utmSource || o.utmMedium || o.utmCampaign || o.utmContent) {
+    base.push(o.utmSource ?? '', o.utmMedium ?? '', o.utmCampaign ?? '')
+    if (o.utmContent) base.push(o.utmContent)
+  }
   return base.join('|')
 }
 
 export function leerCookieDeOrigen(valor: string | null | undefined): Origen | null {
   if (!valor) return null
-  const [origen, crudo, el, utmSource, utmMedium, utmCampaign] = decodeURIComponent(valor).split('|')
+  const [origen, crudo, el, utmSource, utmMedium, utmCampaign, utmContent] = decodeURIComponent(valor).split('|')
   const { ref, campana } = separarRef(crudo)
   const o: Origen = { origen: esCanal(origen) ? origen : null, ref, el: /^\d{4}-\d{2}-\d{2}$/.test(el ?? '') ? el : undefined }
   if (campana) o.campana = campana
   const fuente = normalizarUtm(utmSource)
   const medio = normalizarUtm(utmMedium)
   const camp = normalizarUtm(utmCampaign)
+  const contenido = normalizarUtm(utmContent)
   if (fuente) o.utmSource = fuente
   if (medio) o.utmMedium = medio
   if (camp) o.utmCampaign = camp
-  return o.origen || o.ref || o.campana || fuente || medio || camp ? o : null
+  if (contenido) o.utmContent = contenido
+  return o.origen || o.ref || o.campana || fuente || medio || camp || contenido ? o : null
 }
 
 /** La primera visita manda: sólo se guarda si no hay una cookie válida. */

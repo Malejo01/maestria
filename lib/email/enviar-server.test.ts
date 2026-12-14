@@ -270,3 +270,37 @@ describe('enviarMailAlDocente: los ocho pasos', () => {
     expect(texto).not.toContain('IS DISTINCT FROM')
   })
 })
+
+describe('LS316b · Resend no responde', () => {
+  it('el fetch lleva un AbortSignal.timeout de 20 s', async () => {
+    const espiado = vi.spyOn(AbortSignal, 'timeout')
+    const fetchFn = respuestaOk()
+    await enviarMailAlDocente(pedido(), { env: ENV_BASE, fetchFn })
+    expect(espiado).toHaveBeenCalledWith(20_000)
+    const init = fetchFn.mock.calls[0] as unknown as [string, { signal?: AbortSignal }]
+    expect(init[1].signal).toBeInstanceOf(AbortSignal)
+    espiado.mockRestore()
+  })
+
+  it('un fetch que no responde se corta: error_interno, la reserva queda cerrada como error y la Idempotency-Key viaja', async () => {
+    const controlador = new AbortController()
+    const espiado = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controlador.signal)
+    // Un Resend que nunca contesta: sólo termina cuando se corta la señal.
+    const fetchFn = vi.fn(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise<Response>((_ok, rechazar) => {
+          init.signal.addEventListener('abort', () => rechazar(new DOMException('The operation timed out.', 'TimeoutError')))
+        }),
+    )
+    const pendiente = enviarMailAlDocente(pedido(), { env: ENV_BASE, fetchFn: fetchFn as unknown as typeof fetch })
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1))
+    controlador.abort()
+    expect(await pendiente).toEqual({ estado: 'error', motivo: 'error_interno' })
+    const cierre = escrituras().find((c) => c.texto.startsWith('UPDATE'))
+    expect(cierre?.valores).toContain('error')
+    expect(cierre?.valores).toContain('error_interno')
+    const init = fetchFn.mock.calls[0][1] as unknown as { headers: Record<string, string> }
+    expect(init.headers['Idempotency-Key']).toBe('doc-1:bienvenida_1:unico')
+    espiado.mockRestore()
+  })
+})

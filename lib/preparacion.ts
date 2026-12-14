@@ -1,3 +1,4 @@
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 
 /**
@@ -44,9 +45,7 @@ export function leerPreparacion(crudo: { tipo?: unknown; otro?: unknown; fecha?:
   const otro = tipo === 'otro' && typeof crudo?.otro === 'string' ? crudo.otro.trim().slice(0, LARGO_MAXIMO_OTRO) : ''
   const fechaCruda =
     crudo?.fecha instanceof Date
-      ? Number.isNaN(crudo.fecha.getTime())
-        ? null
-        : crudo.fecha.toISOString().slice(0, 10)
+      ? fechaDeColumna(crudo.fecha)
       : crudo?.fecha
   const fecha = esFechaValida(fechaCruda) ? fechaCruda : null
   return { tipo, otro, fecha }

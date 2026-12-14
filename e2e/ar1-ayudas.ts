@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { entrarConId, IA_REAL, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
  * AR1 · Ayudas de los tres recorridos de punta a punta (Mónica, Laura, Martín).
@@ -63,6 +63,8 @@ export async function entrarDocente(page: Page, id: string) {
  * líneas inicio → pregunta × N → fin; sin él, `{ questions }` como siempre.
  */
 export async function simularGeneracionConStream(page: Page) {
+  // BP1: con BP_IA_REAL=1 la generación va a la IA de verdad.
+  if (IA_REAL) return
   await page.route('**/api/generate-quiz', async (ruta) => {
     const pedido = ruta.request().postDataJSON() as { questionCount?: number } | null
     const cantidad = Number(pedido?.questionCount) || 5

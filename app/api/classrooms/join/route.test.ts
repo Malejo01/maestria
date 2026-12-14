@@ -53,10 +53,23 @@ const { db, sqlMock, getViewerMock, captureGuestJoinCapReached } = vi.hoisted(()
       return [{ new_guests: text.includes('COUNT(*)::int') ? count : String(count) }]
     }
 
-    if (text.includes('INSERT INTO users')) {
-      const [id, name] = values as [string, string]
+    if (text.includes('pg_advisory_xact_lock')) return []
+
+    // LS327b: alta condicional del invitado (valores: id, nombre, grupo, tope). Igual que la base: solo si hay lugar.
+    if (text.includes('INSERT INTO users') && text.includes('COUNT(*)')) {
+      const [id, name, classroomId, limite] = values as [string, string, number, number]
+      const since = db.now - DAY_MS
+      const nuevos = db.members.filter((m) => m.classroomId === classroomId && db.users.some((u) => u.id === m.userId && u.isGuest && u.createdAt > since)).length
+      if (nuevos >= limite) return []
       db.users.push({ id, name, isGuest: true, createdAt: db.now })
-      return []
+      return [{ id }]
+    }
+
+    if (text.includes('INSERT INTO classroom_members') && text.includes('WHERE EXISTS')) {
+      const [classroomId, userId] = values as [number, string]
+      if (!db.users.some((u) => u.id === userId)) return []
+      db.members.push({ classroomId, userId, status: 'active' })
+      return [{ user_id: userId }]
     }
 
     if (text.includes('INSERT INTO classroom_members')) {
@@ -75,8 +88,9 @@ const { db, sqlMock, getViewerMock, captureGuestJoinCapReached } = vi.hoisted(()
   return { db, sqlMock, getViewerMock: vi.fn(), captureGuestJoinCapReached: vi.fn() }
 })
 
-vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/db', () => ({ sql: Object.assign(sqlMock, { transaction: async (consultas: Promise<unknown>[]) => Promise.all(consultas) }) }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: getViewerMock }))
+vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'grupos') }))
 const invitaciones = vi.hoisted(() => ({
   pendientes: [] as { id: number; nombre: string }[],
   usar: vi.fn(async () => true),
@@ -262,3 +276,38 @@ describe('K5 — entrar como el alumno que el docente ya sumó', () => {
     expect(invitaciones.usar).toHaveBeenCalledWith({ classroomId: db.classroom.id, invitacionId: 6, userId: 'user-tomi' })
   })
 })
+
+describe('LS327b · el tope no se pasa con entradas simultáneas', () => {
+  it('con 59 invitados nuevos, dos que entran a la vez dejan en 60 (el segundo recibe 429)', async () => {
+    for (let n = 0; n < 59; n += 1) expect((await joinAsNewGuest(n)).status).toBe(200)
+    getViewerMock.mockResolvedValue(null)
+    const respuestas = await Promise.all([join('Alumno A'), join('Alumno B')])
+    getViewerMock.mockReset()
+    expect(respuestas.map((r) => r.status).sort()).toEqual([200, 429])
+    expect(guestCount()).toBe(60)
+  })
+})
+
+describe('LS404 · el nombre del invitado al entrar', () => {
+  function entrarComo(displayName: unknown) {
+    getViewerMock.mockResolvedValueOnce(null)
+    return POST(new Request('http://localhost/api/classrooms/join', { method: 'POST', body: JSON.stringify({ code: db.joinCode, displayName }) }))
+  }
+
+  it('se guarda sin caracteres de control, con los espacios juntados y con tope de 80', async () => {
+    expect((await entrarComo('  Ana\u0000   Pérez\n\u007FGómez ')).status).toBe(200)
+    expect(db.users[0].name).toBe('Ana Pérez Gómez')
+  })
+
+  it('un nombre que no es texto no se guarda como «[object Object]»: pide el nombre', async () => {
+    const res = await entrarComo({ a: 1 })
+    expect(res.status).toBe(400)
+    expect(db.users).toHaveLength(0)
+  })
+
+  it('un nombre que son sólo caracteres de control cuenta como vacío', async () => {
+    expect((await entrarComo('\u0000\u0007')).status).toBe(400)
+    expect(db.users).toHaveLength(0)
+  })
+})
+

@@ -43,6 +43,9 @@ export function alternarAprobada(aprobadas: ReadonlySet<string>, clave: string):
  * propósito (`status: 'saved'`). La que salió de «Compartir» sin revisar queda
  * `pending_share`: ésa no se manda hasta aprobarla.
  */
+/** LS229c · El `codigo` con que el servidor dice «esta tarea sigue sin aprobar» (409); la pantalla lo usa para ofrecer «Revisá y aprobá». */
+export const CODIGO_SIN_APROBAR = 'sin_aprobar'
+
 export function necesitaRevision(tarea: { status?: string | null } | null | undefined): boolean {
   return tarea?.status === 'pending_share'
 }

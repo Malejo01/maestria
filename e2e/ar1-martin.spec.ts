@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * AR1 · Martín, profe de nivel superior, en la compu (1280 × 800), de punta a punta
@@ -221,6 +222,7 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
       const unido = await contextoAlumna.request.post('/api/classrooms/join', { data: { code: codigo, displayName: ALUMNA } })
       expect(unido.ok(), await unido.text()).toBe(true)
       await alumna.goto('/aulas')
+        await esperarHidratacion(alumna)
       await alumna.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
       await alumna.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
       const total = await totalDePreguntas(alumna)
@@ -231,7 +233,11 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
       await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas`)
       const rindiendo = page.getByRole('button', { name: /^1 rindiendo ahora/ })
       await expect(rindiendo).toBeVisible({ timeout: 60_000 })
+      // LS66: la lista en vivo se pide al abrirla (y se sondea cada pocos segundos); con el servidor cargado tarda.
+      // Se espera la respuesta 200 de ese pedido, que se escucha ANTES del click para no perderla.
+      const listaEnVivo = page.waitForResponse((r) => /\/api\/teacher\/classrooms\/\d+\/assignments\/\d+\/en-vivo/.test(r.url()) && r.status() === 200, { timeout: 60_000 })
       await rindiendo.click()
+      await listaEnVivo
       const enVivo = page.locator('[data-en-vivo]')
       await expect(enVivo).toBeVisible({ timeout: 30_000 })
       await expect(enVivo.getByText('1 alumno rindiendo ahora')).toBeVisible({ timeout: 30_000 })

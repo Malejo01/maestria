@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
@@ -83,7 +83,8 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     const nombre = await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Dejar que termine de leer el plan antes de afirmar que NO está.
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/teacher/plan')).toBe(true))
-    await new Promise((r) => setTimeout(r, 50))
+    // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece una vez leído el plan; no hay evento que esperar.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     const link = screen.getByText(/\/aula\/ABC123/)
     expect(nombre.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -93,7 +94,8 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     simularRed(null)
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    await new Promise((r) => setTimeout(r, 50))
+    // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece sin modalidad; no hay evento que esperar.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 
@@ -109,7 +111,8 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     )
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    await new Promise((r) => setTimeout(r, 50))
+    // Espera fija a propósito: se afirma que con el plan pendiente NO se pinta ningún link (sin parpadeo); el plan lo suelta el test más abajo.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(/\/aula\/ABC123/)).toBeNull()
     expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeNull()
@@ -170,10 +173,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     const mas = screen.getByRole('button', { name: vc(T.mas) })
-    mas.focus()
+    act(() => mas.focus()) // LS136b: el foco manual del menú de Radix va dentro de act
     await usuario.keyboard('{Enter}')
     const cerrar = await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })
-    cerrar.focus()
+    act(() => cerrar.focus())
     await usuario.keyboard('{Enter}')
     const dialogo = await screen.findByRole('dialog')
     expect(dialogo.contains(document.activeElement)).toBe(true)
@@ -241,5 +244,22 @@ describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)
     // AT6b · El recuadro de números y la pestaña dicen lo mismo que la cabecera.
     expect(screen.getByText('7', { selector: 'dd' })).toBeTruthy()
     expect(screen.getByText(PAGINA_DEL_GRUPO.pestanas.alumnos(7))).toBeTruthy()
+  })
+})
+
+describe('PaginaDelGrupo · LS118 · el aviso se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', async () => {
+    simularRed('curso')
+    const usuario = userEvent.setup()
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
+    await usuario.click(await screen.findByRole('menuitem', { name: T.regenerarCodigo }))
+    await usuario.click(await screen.findByRole('button', { name: T.regenerarDialogo.confirmar }))
+    await waitFor(() => expect(region.textContent).toBe(vc(T.codigoNuevo)))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })

@@ -56,7 +56,7 @@ export function AvisoDeCookies() {
           <div className="flex w-full max-w-2xl flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:items-center">
             <p className="cuerpo-s flex-1 text-texto">
               {T.texto}{' '}
-              <Link href="/privacidad" className="font-semibold text-texto underline underline-offset-2">
+              <Link href="/privacidad" prefetch={false} className="font-semibold text-texto underline underline-offset-2">
                 {T.masInfo}
               </Link>
             </p>

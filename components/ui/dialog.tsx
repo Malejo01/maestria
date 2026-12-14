@@ -6,10 +6,31 @@ import { XIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+/**
+ * LS17 · Cambio mínimo sobre el código generado. Radix sólo devuelve el foco a su
+ * `DialogTrigger`: en un diálogo controlado, que se abre desde un botón común,
+ * cancela el foco automático y no hay a quién devolverlo (cae en <body>).
+ * Acá se guarda quién tenía el foco cuando `open` pasa a true (en un layout effect:
+ * corre antes de que el diálogo mueva el foco adentro) y `DialogContent` se lo
+ * devuelve al cerrar. Un `onCloseAutoFocus` propio que haga preventDefault manda.
+ */
+const ElQueAbrio = React.createContext<React.RefObject<HTMLElement | null> | null>(null)
+
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  const quienAbrio = React.useRef<HTMLElement | null>(null)
+  const abierto = props.open
+  React.useLayoutEffect(() => {
+    if (!abierto) return
+    const activo = document.activeElement
+    quienAbrio.current = activo instanceof HTMLElement && activo !== document.body ? activo : null
+  }, [abierto])
+  return (
+    <ElQueAbrio.Provider value={quienAbrio}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} />
+    </ElQueAbrio.Provider>
+  )
 }
 
 function DialogTrigger({
@@ -38,7 +59,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
+        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50 print:hidden',
         className,
       )}
       {...props}
@@ -51,17 +72,28 @@ function DialogContent({
   children,
   showCloseButton = true,
   etiquetaDeCierre = 'Cerrar',
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** Nombre accesible de la X, para cuando el diálogo ya tiene otro botón «Cerrar». */
   etiquetaDeCierre?: string
 }) {
+  const quienAbrio = React.useContext(ElQueAbrio)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onCloseAutoFocus={(evento) => {
+          onCloseAutoFocus?.(evento)
+          if (evento.defaultPrevented) return
+          const el = quienAbrio?.current
+          if (el && el.isConnected) {
+            evento.preventDefault()
+            el.focus()
+          }
+        }}
         className={cn(
           // `max-h` + `overflow-y-auto` es el arreglo del 24/08/2026, y va en el
           // base porque el agujero era del base: el diálogo se centra con
@@ -78,7 +110,7 @@ function DialogContent({
           //
           // Los diálogos que ya declaran su propio `max-h-[NNvh]` no cambian:
           // tailwind-merge deja ganar al de la clase pasada por prop.
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
+          'bg-background print:hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
           className,
         )}
         {...props}

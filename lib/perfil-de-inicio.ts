@@ -1,4 +1,5 @@
 import type { Modalidad } from '@/lib/modalidad'
+import { almacenDelNavegador, type Almacen } from '@/lib/almacen-local'
 
 /**
  * AN1 · El perfil del inicio del docente: qué lista ve primero. Es una
@@ -39,16 +40,6 @@ export function perfilEfectivo(modalidad: Modalidad | null | undefined, guardado
 export function vistaPorDefecto(perfil: PerfilDeInicio, modalidad: Modalidad | null | undefined): 'alumnos' | 'grupos' {
   const base = perfil === 'ambos' ? perfilPorDefecto(modalidad) : perfil
   return base === 'alumnos' ? 'alumnos' : 'grupos'
-}
-
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
-
-function almacenDelNavegador(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }
 
 /** Lo que dice una cookie «a=b; c=d», o null. */

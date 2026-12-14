@@ -17,7 +17,8 @@ export function EstadoVacio({
   titulo: string
   detalle?: string
   accion?: ReactNode
-  nivel?: 'h2' | 'h3' | 'p'
+  /** `h1` cuando el estado vacío es todo lo que dice la pantalla (un link vencido): la página no queda sin h1. */
+  nivel?: 'h1' | 'h2' | 'h3' | 'p'
   className?: string
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'className'>) {
   const Titulo = nivel

@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { temasSuperados, type RespuestaParaRacha, type TemaAReforzar } from '@/lib/a-reforzar'
 
@@ -69,7 +70,7 @@ export async function resolverPorAciertos(userId: string): Promise<number[]> {
     if (ids.length > 0) await marcarResueltos(userId, ids, 'auto')
     return ids
   } catch (error) {
-    console.warn('[a reforzar] no se pudo revisar:', error instanceof Error ? error.message : error)
+    console.warn('[a reforzar] no se pudo revisar:', errorParaLog(error))
     return []
   }
 }

@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bienvenida } from './bienvenida'
+import { JOIN_CODE_LENGTH } from '@/lib/classrooms'
+import { ONBOARDING_ALUMNO } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/hooks/use-refrescar-sesion', () => ({ useRefrescarSesion: () => async () => {} }))
 
 const cuerpos: unknown[] = []
 beforeEach(() => {
   cuerpos.length = 0
+  push.mockClear()
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.body) cuerpos.push(JSON.parse(String(init.body)))
@@ -18,6 +22,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -28,6 +34,28 @@ describe('Bienvenida · AC1, la modalidad del docente', () => {
     expect(await screen.findByText('¿Cómo das clases?')).toBeTruthy()
     await userEvent.click(screen.getByRole('radio', { name: /Doy clases particulares/ }))
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'particular' }))
+  })
+
+  it('ofrece tres opciones y «Las dos» se guarda como curso (BJ1)', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    render(<Bienvenida />)
+    await screen.findByText('¿Cómo das clases?')
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Doy clases particulares'),
+      expect.stringContaining('Doy clases en un curso'),
+      expect.stringContaining('Las dos'),
+    ])
+    await userEvent.click(screen.getByRole('radio', { name: /Las dos/ }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' }))
+    expect(localStorage.getItem('maestria:inicio')).toBe('ambos')
+  })
+
+  it('«Particulares» y «En un curso» no tocan el perfil de inicio (BJ1)', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('radio', { name: /Doy clases en un curso/ }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' }))
+    expect(localStorage.getItem('maestria:inicio')).toBeNull()
   })
 
   it('con la modalidad que trajo el link (portada o /profes), no pregunta', async () => {
@@ -53,5 +81,99 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Todavía no tengo código' }))
     const titulo3 = await screen.findByRole('heading', { level: 1, name: /Mis tareas/ })
     await waitFor(() => expect(document.activeElement).toBe(titulo3))
+  })
+})
+
+describe('Bienvenida · BI7c, quien viene de /preparar', () => {
+  it('ve UNA pantalla, y «Seguir» guarda el rol y va al programa con el código', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+    expect(screen.queryByText(/tu profe/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+    expect(localStorage.getItem('maestria:viene-de-preparar')).toBeNull()
+    sessionStorage.clear()
+  })
+})
+
+describe('Bienvenida · BR2, quien viene del link de un programa', () => {
+  it('«Seguir» lo devuelve a la página del programa (con el código), no a /autodidacta, y se olvida del programa', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() + 100000 }))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/preparar?programa=abcdefg&codigo=INST-27'))
+    expect(localStorage.getItem('maestria:programa-del-link')).toBeNull()
+    sessionStorage.clear()
+  })
+
+  it('sin programa recordado sigue yendo a /autodidacta con el código', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta?codigo=INST-27'))
+    sessionStorage.clear()
+  })
+
+  it('un programa vencido (más de 2 horas) se ignora', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() - 1 }))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+  })
+})
+
+describe('Bienvenida · LS168, la vuelta de Google a /preparar sin las marcas del navegador', () => {
+  afterEach(() => window.history.pushState({}, '', '/'))
+
+  it('sin rol ni marcas, pero en /preparar: una sola pantalla, sin selector de rol ni tour', async () => {
+    window.history.pushState({}, '', '/preparar?codigo=INST-27')
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+    expect(screen.queryByText(/Soy docente/)).toBeNull()
+    expect(screen.queryByText(/tu profe/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+  })
+
+  it('en otra ruta y sin marcas: el selector de rol de siempre', async () => {
+    window.history.pushState({}, '', '/aulas')
+    render(<Bienvenida />)
+    expect(await screen.findByText(/Soy docente/)).toBeTruthy()
+  })
+
+  it('con las marcas de siempre en otra ruta, sigue como antes (una pantalla)', async () => {
+    window.history.pushState({}, '', '/aulas')
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+  })
+})
+
+describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    const campo = await screen.findByRole('textbox')
+    const region = document.querySelector('[role="status"]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
+    expect(region.textContent).toBe('')
+    await userEvent.type(campo, 'AB{Enter}')
+    await waitFor(() => expect(region.textContent).toBe(ONBOARDING_ALUMNO.grupo.incompleto(JOIN_CODE_LENGTH)))
+    expect(document.querySelector('[role="status"]')).toBe(region)
   })
 })

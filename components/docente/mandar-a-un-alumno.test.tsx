@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
-import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AS2 · «Mandarle una tarea» desde la ficha, sobre un servidor simulado. */
 const GRUPO_A = { classroomId: 3, nombre: '3.º A', materiaId: 31, materia: 'Física' }
@@ -113,7 +114,10 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: false, permitido: false, grupos: [] }
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que el botón NO aparece sin la 052; no hay evento que esperar.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 
@@ -121,12 +125,18 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: true, permitido: true, grupos: [] }
     const a = render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que el botón NO aparece sin grupos abiertos; no hay evento que esperar.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     a.unmount()
     alumno = { disponible: true, permitido: false, grupos: [GRUPO_A] }
     render(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Ana" />)
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que el botón NO aparece con plan Aula; no hay evento que esperar.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 
@@ -148,7 +158,10 @@ describe('MandarAUnAlumno (AS2)', () => {
     }) as unknown as typeof fetch)
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
     await waitFor(() => expect(llamadas.some((l) => l.url.startsWith('/api/teacher/quizzes'))).toBe(true))
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que el botón NO aparece aunque haya tareas (el enlace a armar es lo único); no hay evento que esperar.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     const armar = screen.getByRole('link', { name: T.ficha.armarNueva })
     expect(armar.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
@@ -157,8 +170,94 @@ describe('MandarAUnAlumno (AS2)', () => {
   it('AS7b · sin la 052, igual queda «Armarle una tarea nueva» (con armarHref)', async () => {
     alumno = { disponible: false, permitido: false, grupos: [] }
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que el botón NO aparece sin la 052 (el enlace a armar sí); no hay evento que esperar.
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(screen.getByRole('link', { name: T.ficha.armarNueva }).getAttribute('href')).toBe('/armar')
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+  })
+})
+
+describe('BD4 · con lo leído en el servidor, los botones están desde el primer pintado', () => {
+  it('«Mandarle una tarea» y «Armarle una tarea nueva» están en el primer render, sin pedir nada', () => {
+    const inicial = { disponible: true, permitido: true, grupos: [GRUPO_A], tareas: TAREAS }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" inicial={inicial} />)
+    expect(screen.getByRole('button', { name: T.ficha.boton })).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+    expect(llamadas).toHaveLength(0)
+  })
+
+  it('sin tareas guardadas la principal es armar y mandar no aparece, también sin pedir nada', () => {
+    const inicial = { disponible: true, permitido: true, grupos: [GRUPO_A], tareas: [] }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" inicial={inicial} />)
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+    expect(llamadas).toHaveLength(0)
+  })
+})
+
+describe('LS229d · el servidor dice que la tarea sigue sin aprobar (409)', () => {
+  const SIN_APROBAR = { error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }
+
+  const responderConSinAprobar = (cuerpo: Record<string, unknown>, estado = 409) => {
+    const original = fetch as unknown as (url: string, init?: RequestInit) => Promise<unknown>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return { ok: false, status: estado, json: async () => cuerpo }
+        return original(url, init)
+      }),
+    )
+  }
+
+  it('muestra el mismo aviso que «Mandar la tarea», con el enlace a «Revisá y aprobá» de esa tarea', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar(SIN_APROBAR)
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    const aviso = await screen.findByText(REVISA_Y_APROBA.faltaAprobar.titulo)
+    expect(aviso).toBeTruthy()
+    expect(screen.getByText(REVISA_Y_APROBA.faltaAprobar.detalle)).toBeTruthy()
+    const enlace = screen.getByRole('link', { name: REVISA_Y_APROBA.titulo })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=1')
+    expect(document.querySelector('[data-falta-aprobar]')).not.toBeNull()
+    // No quedó el formulario ni un error rojo: el aviso lo reemplaza.
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('otro 409 (sin ese código) y otros errores siguen mostrando el error de siempre', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar({ error: 'Ya no tenés lugar.' })
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Ya no tenés lugar.')
+    expect(screen.queryByText(REVISA_Y_APROBA.faltaAprobar.titulo)).toBeNull()
+  })
+
+  it('el aviso no queda pegado: al volver a abrir el diálogo está el formulario', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    responderConSinAprobar(SIN_APROBAR)
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await screen.findByText(REVISA_Y_APROBA.faltaAprobar.titulo)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
+    await screen.findByText('Tarea de Física')
+    expect(screen.queryByText(REVISA_Y_APROBA.faltaAprobar.titulo)).toBeNull()
+  })
+})
+
+describe('LS383 · la lista de tareas se pide sin las preguntas', () => {
+  it('pide /api/teacher/quizzes?resumen=1 y sigue mostrando «Mandarle una tarea»', async () => {
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    await waitFor(() => expect(llamadas.some((l) => l.url === '/api/teacher/quizzes?resumen=1')).toBe(true))
+    expect(llamadas.some((l) => l.url === '/api/teacher/quizzes')).toBe(false)
+    expect(await screen.findByRole('button', { name: T.ficha.boton })).toBeTruthy()
   })
 })

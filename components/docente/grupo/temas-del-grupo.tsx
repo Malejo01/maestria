@@ -25,7 +25,7 @@ export function TemasDelGrupo({ temas, alMandarTarea, cerrado = false }: { temas
           accion={alMandarTarea && <Boton onClick={alMandarTarea}>{T.vacio.mandar}</Boton>}
         />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul role="list" className="flex flex-col gap-3">
           {temas.map((tema) => (
             <li key={tema.topicName} className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3">

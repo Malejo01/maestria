@@ -37,6 +37,6 @@ describe('F3 · MatchingInput', () => {
     render(<MatchingInput question={Q} selected={['Descripción densa', 'Evolucionismo', 'Observación participante']} submitted onChange={vi.fn()} />)
     expect(screen.getByText('Correcta: Estructuralismo')).toBeTruthy()
     expect(screen.queryByText('Correcta: Descripción densa')).toBeNull()
-    expect((screen.getByRole('combobox', { name: 'Pareja de: Geertz' }) as HTMLSelectElement).disabled).toBe(true)
+    expect((screen.getByRole('combobox', { name: 'Pareja de: Geertz (bien)' }) as HTMLSelectElement).disabled).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LARGO_TEMA_CORTO_ALUMNO, temaCortoParaAlumno } from './tema-corto'
+import { LARGO_TEMA_CORTO_ALUMNO, LARGO_TEMA_EN_BOTON, temaCortoParaAlumno } from './tema-corto'
 
 const CASOS: Array<[string, string]> = [
   ['Clasificación biológica inicial: Semejanzas y diferencias entre vertebrados e invertebrados.', 'Clasificación biológica inicial'],
@@ -54,5 +54,13 @@ describe('temaCortoParaAlumno', () => {
     expect(temaCortoParaAlumno('')).toBe('')
     expect(temaCortoParaAlumno(null)).toBe('')
     expect(temaCortoParaAlumno('Números 3.5 y 2.5 en la recta')).toBe('Números 3.5 y 2.5 en la recta')
+  })
+})
+
+describe('LS16 · el tema en un botón de práctica', () => {
+  it('con LARGO_TEMA_EN_BOTON un tema de 70 caracteres entra entero; con el largo de siempre se corta', () => {
+    const tema = 'Distinción del tipo de número en función de su representación decimal'
+    expect(temaCortoParaAlumno(tema).endsWith('…')).toBe(true)
+    expect(temaCortoParaAlumno(tema, LARGO_TEMA_EN_BOTON)).toBe(tema)
   })
 })

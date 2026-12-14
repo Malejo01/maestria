@@ -343,3 +343,44 @@ describe('leerEstaSemana (AT2) · cursos', () => {
     expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'cursos' }))
   })
 })
+
+describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
+  const conEnsayos = (n: number) =>
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('correcciones_ensayo')) return [{ n }]
+      return []
+    }) as never)
+
+  it('cuenta con COUNT(*) los mismos pendientes que lista «Corregir respuestas»', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    conEnsayos(3)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(3)
+  })
+
+  it('sin ninguna: 0', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    conEnsayos(0)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+  })
+
+  it('si la lectura falla, «Hoy» sigue como antes (0), sin romper', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('correcciones_ensayo')) throw new Error('boom')
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'contarParaCorregir' }))
+  })
+
+  it('LS318b: si lo que falta es la tabla (42P01, migración sin correr), no avisa a Sentry', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('correcciones_ensayo')) throw Object.assign(new Error('relation does not exist'), { code: '42P01' })
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+    expect(captureRouteFailure).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ operation: 'contarParaCorregir' }))
+  })
+})

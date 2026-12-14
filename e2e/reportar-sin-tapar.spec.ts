@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -48,9 +50,12 @@ async function preguntasLargas(page: Page) {
 for (const ancho of [360, 390]) {
   test(`a ${ancho} px: "Reportar" no tapa la barra del cuestionario ni la de resultados`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 740 })
+    // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+    await sinPrimeraVez(page.context())
     await entrarComo(page, ALUMNA)
     await preguntasLargas(page)
     await page.goto('/aulas')
+    await esperarHidratacion(page)
     await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -67,6 +72,8 @@ for (const ancho of [360, 390]) {
 
     // Responder: aparece "Siguiente" (y la explicación hace crecer la barra).
     for (let i = 1; i <= 2; i++) {
+      // LS207b: el motor remonta la pregunta al avanzar; se espera a que sea la que toca antes de buscar su campo.
+      await expect(page.getByText(new RegExp(`^${i}/2$`))).toBeVisible()
       const radio = page.getByRole('radio').first()
       if (await radio.isVisible().catch(() => false)) await radio.click()
       else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')

@@ -202,7 +202,7 @@ Además del PITR y del `pg_dump` cifrado, la app misma exporta todos los días l
 | Cuántos | Los últimos **14 días** (el más nuevo nunca se borra) |
 | Lógica | [`lib/respaldo.ts`](../lib/respaldo.ts) (pura, con tests) · [`lib/respaldo-server.ts`](../lib/respaldo-server.ts) · [`app/api/cron/respaldo`](../app/api/cron/respaldo/route.ts) |
 
-**Qué guarda.** Las 27 tablas de `TABLAS_CRITICAS`: usuarios, materias, grupos, tareas, intentos y respuestas, diagnósticos, autodidacta, pagos, códigos, referidos, reportes y demás. Una tabla cuya migración no corrió se saltea.
+**Qué guarda.** Las 29 tablas de `TABLAS_CRITICAS` (LS305b sumó `mails_preferencias`, `mails_enviados` y `classroom_assignment_alumnos`; antes eran 26): usuarios, materias, grupos, tareas, intentos y respuestas, diagnósticos, autodidacta, pagos, códigos, referidos, reportes y demás. Una tabla cuya migración no corrió se saltea.
 
 **Qué NO guarda, a propósito:**
 
@@ -256,4 +256,4 @@ En staging, con datos, además pide `--reemplazar` y que escribas `REEMPLAZAR`. 
 
 El script inserta en el orden de `TABLAS_CRITICAS` (madres antes que hijas). Lo que choca con una clave de otra fila (como `users → users`) se reintenta en otra vuelta. Al final pone las secuencias al máximo `id` y muestra cuántas filas quedaron por tabla contra las del respaldo.
 
-**Probado (23/11/2026)**: se armó el respaldo de staging (27 tablas, 420 KB comprimido, 10 s) y se hizo el ensayo sobre staging: vació, insertó y contó las 27 tablas, todas con la misma cantidad que el respaldo, y deshizo todo (ROLLBACK). Staging quedó igual.
+**Probado (23/11/2026)**: se armó el respaldo de staging (27 tablas contadas entonces, 420 KB comprimido, 10 s) y se hizo el ensayo sobre staging: vació, insertó y contó las 27 tablas, todas con la misma cantidad que el respaldo, y deshizo todo (ROLLBACK). Staging quedó igual.

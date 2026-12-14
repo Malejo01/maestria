@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
 import { ESTA_SEMANA } from '@/lib/textos'
+import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -41,6 +42,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     const { container } = render(<EstaSemana />)
     await act(async () => {
+      // Espera fija a propósito: se afirma que, con la promesa pendiente, NO aparece ni el vacío ni el error; no hay evento que esperar.
       await new Promise((r) => setTimeout(r, 30))
     })
     expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
@@ -158,7 +160,7 @@ describe('AT2 · Particulares y Cursos', () => {
     leer([particular, deCurso])
     render(<EstaSemana />)
     const [primera, segunda] = await screen.findAllByRole('tab')
-    primera.focus()
+    act(() => primera.focus()) // LS136b: Radix guarda qué pestaña tiene el foco; el foco manual va dentro de act
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(segunda)
     await userEvent.keyboard('{Enter}')
@@ -192,5 +194,41 @@ describe('AT2 · Particulares y Cursos', () => {
     render(<EstaSemana />)
     await screen.findByText('3.º B · 5 entregaron · 0 no')
     expect(screen.queryByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })).toBeNull()
+  })
+})
+
+describe('EstaSemana — LS170, el botón flotante de reportar no tapa el borde de los botones', () => {
+  it('el bloque reserva margen a la derecha', async () => {
+    const fila = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+    const datos = { resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [{ ...fila, nombre: 'Luis Paz' }] }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    const { container } = render(<EstaSemana />)
+    await screen.findByText('Frase')
+    expect(container.querySelector('[data-esta-semana]')?.className).toContain(MARGEN_LATERAL_DEL_REPORTE)
+  })
+})
+
+describe('LS153 · «nadie practicó»: la acción cambia según hayan entrado o no', () => {
+  const fila = (nombre: string, extra: object = {}) => ({ nombre, intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null, ...extra })
+  const leer = (filas: object[], frase: string) => {
+    const tarea = { codigo: 'ABC123', titulo: 'T', alumnos: ['Ana'], temas: ['Funciones'], materia: 'Matemática', hasta: null }
+    const datos = { resumen: { total: filas.length, practicaron: 0, nadie: true, frase, filas }, ultimaTarea: tarea, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+  }
+
+  it('entraron y no practicaron: la frase pide recordárselo y el botón copia el recordatorio (no «ver links»)', async () => {
+    leer([fila('Ana'), fila('Beto')], ESTA_SEMANA.nadiePractico.entraron.varios(2))
+    render(<EstaSemana />)
+    expect(await screen.findByText(ESTA_SEMANA.nadiePractico.entraron.varios(2))).toBeTruthy()
+    expect(screen.getByRole('button', { name: ESTA_SEMANA.recordar })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: ESTA_SEMANA.verSusLinks })).toBeNull()
+  })
+
+  it('algunos no entraron: la frase lo dice y la acción lleva a sus links (no al recordatorio)', async () => {
+    leer([fila('Ana', { todaviaNoEntro: true, invitacionId: 4 }), fila('Beto')], ESTA_SEMANA.nadiePractico.algunosSinEntrar(1, 2))
+    render(<EstaSemana />)
+    expect(await screen.findByText('Nadie practicó todavía: 1 de tus 2 alumnos todavía no entró.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: ESTA_SEMANA.verSuLink }).getAttribute('href')).toBe('/teacher/alumnos/invitacion/4')
+    expect(screen.queryByRole('button', { name: ESTA_SEMANA.recordar })).toBeNull()
   })
 })

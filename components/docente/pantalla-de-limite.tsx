@@ -51,8 +51,8 @@ export function PantallaDeLimite({ bloqueo, onVolver }: { bloqueo: CuerpoDeBloqu
   return (
     <div className="flex flex-col gap-4">
       <div className="space-y-1">
-        <DialogTitle className="titulo-m text-texto">{titulo}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{detalle}</DialogDescription>
+        <DialogTitle className="text-texto">{titulo}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{detalle}</DialogDescription>
       </div>
 
       {conBarra && (

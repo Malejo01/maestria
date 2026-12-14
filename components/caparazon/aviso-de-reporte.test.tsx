@@ -64,7 +64,9 @@ describe('AvisoDeReporte', () => {
     expect(JSON.parse(String(visto?.init?.body))).toEqual({ ids: [6] })
     await waitFor(() => expect(screen.queryByText(/ya está corregido/)).toBeNull())
     cleanup()
-    render(<AvisoDeReporte quien="invitado:Clarita" />)
+    await act(async () => {
+      render(<AvisoDeReporte quien="invitado:Clarita" />) // LS136b: el montaje lee los avisos; que termine dentro de act
+    })
     expect(screen.queryByText(/ya está corregido/)).toBeNull()
   })
 

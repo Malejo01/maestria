@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
-import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, vocabularioDe } from '@/lib/textos'
 import {
   alternarVisibles,
   contarElegidos,
@@ -34,15 +34,25 @@ export interface QuienRecibe {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const OPCION =
   'cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2'
 
 /**
  * AS2 · «A quién» en «Mandar la tarea»: todo el grupo (por defecto) o algunos
  * alumnos. Sin la migración 052 no dibuja nada y el diálogo manda como siempre.
+ * El llamador lo monta con `key={grupoId}`: al cambiar de grupo arranca de cero.
  */
-export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio: (quien: QuienRecibe) => void }) {
+export function ElegirAlumnos({
+  grupoId,
+  onCambio,
+  modalidad = null,
+}: {
+  grupoId: number
+  onCambio: (quien: QuienRecibe) => void
+  /** BM2b: la modalidad de la docente. `particular`: «Todos mis alumnos» (y con uno solo, no hay «A quién»); `curso`: «Todo el curso (N)». */
+  modalidad?: 'particular' | 'curso' | null
+}) {
   const id = useId()
   const [leida, setLeida] = useState<'cargando' | 'error' | 'no' | 'ok'>('cargando')
   const [permitido, setPermitido] = useState(true)
@@ -58,11 +68,6 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
 
   useEffect(() => {
     let vigente = true
-    setLeida('cargando')
-    setModo('grupo')
-    setElegidos(new Set())
-    setTexto('')
-    setAlumnos([])
     fetch(`/api/teacher/classrooms/${grupoId}/destinatarios`)
       .then(async (res) => {
         const datos = await res.json().catch(() => null)
@@ -99,9 +104,24 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
 
   const visibles = useMemo(() => filtrarElegibles(alumnos, texto), [alumnos, texto])
 
+  // LS17 · El diálogo arranca con «Preparando…» y el foco inicial cae en el primer botón que hay
+  // («Exportar a Moodle»). Cuando aparecen los radios, el foco va al marcado, salvo que la persona ya
+  // haya puesto el foco en un campo o en un botón de otra parte.
+  const radioDelGrupo = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (leida !== 'ok') return
+    const radio = radioDelGrupo.current
+    if (!radio) return
+    const activo = document.activeElement
+    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
+    if (sinDestino) radio.focus()
+  }, [leida])
+
   if (leida === 'no') return null
   // AS8: sin nadie en el grupo, «A quién» no tiene sentido: el diálogo explica que se entra por el link.
   if (leida === 'ok' && alumnos.length === 0) return null
+  // BM2b: la docente particular con UN solo alumno: no hay a quién elegir (el aviso de arriba ya fue «todo el grupo»).
+  if (leida === 'ok' && modalidad === 'particular' && alumnos.length === 1) return null
 
   if (leida === 'cargando') {
     return (
@@ -129,18 +149,21 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
       <legend className="nota mb-2 block font-semibold text-texto-suave">{T.quien.leyenda}</legend>
 
       <div className="flex flex-wrap gap-2">
-        <label className={OPCION}>
+        <label htmlFor={`${id}-quien-grupo`} className={OPCION}>
           <input
+            id={`${id}-quien-grupo`}
+            ref={radioDelGrupo}
             type="radio"
             name={`${id}-quien`}
             checked={todo}
             onChange={() => setModo('grupo')}
             className="size-5 shrink-0 accent-accion"
           />
-          {T.quien.todoElGrupo}
+          {modalidad === 'particular' ? T.quien.todosMisAlumnos : modalidad === 'curso' ? vocabularioDe('curso')(T.quien.todoElGrupoConN(alumnos.length)) : T.quien.todoElGrupo}
         </label>
-        <label className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
+        <label htmlFor={`${id}-quien-alumnos`} className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
           <input
+            id={`${id}-quien-alumnos`}
             type="radio"
             name={`${id}-quien`}
             checked={!todo}
@@ -173,6 +196,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
                   value={texto}
                   onChange={(evento) => setTexto(evento.target.value)}
                   autoComplete="off"
+                  enterKeyHint="search"
                   aria-describedby={`${id}-buscar-ayuda`}
                   className={CAMPO}
                 />
@@ -205,7 +229,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
                         type="button"
                         aria-label={T.lista.sacarA(alumno.nombre)}
                         onClick={() => alternar(alumno.clave)}
-                        className="inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"
+                        className="inline-flex size-11 items-center justify-center rounded-md text-texto hover:text-texto"
                       >
                         <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                       </button>
@@ -220,7 +244,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
               {visibles.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">{T.lista.sinCoincidencias(texto.trim())}</p>
               ) : (
-                <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
+                <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                   {visibles.map((alumno) => (
                     <li key={alumno.clave}>
                       <label className={OPCION}>

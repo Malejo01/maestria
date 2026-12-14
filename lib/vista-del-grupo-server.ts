@@ -31,7 +31,7 @@ export interface VistaDelGrupo {
 
 export type ResultadoVistaDelGrupo =
   | { ok: true; vista: VistaDelGrupo }
-  | { ok: false; status: number; error: string; details?: string }
+  | { ok: false; status: number; error: string }
 
 /**
  * K5: la lista de "¿Sos alguno de estos?" es un extra: si falla (o falta la
@@ -102,7 +102,6 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
       ok: false,
       status: 500,
       error: 'No se pudo buscar el aula',
-      details: error instanceof Error ? error.message : String(error),
     }
   }
 }

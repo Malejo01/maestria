@@ -36,11 +36,16 @@ export function marca(): string {
   return `${dos(ahora.getDate())}/${dos(ahora.getMonth() + 1)} ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}:${dos(ahora.getSeconds())}`
 }
 
+/** BP1 · `BP_IA_REAL=1`: los specs que simulan la generación la dejan pasar a la IA real (Haiku genera, Sonnet verifica). */
+export const IA_REAL = process.env.BP_IA_REAL === '1'
+
 /**
  * La IA simulada: `/api/generate-quiz` devuelve preguntas fijas, tantas como
  * se pidieron (el cliente descarta una tanda incompleta). Correr las pruebas no gasta.
  */
 export async function simularGeneracion(page: Page) {
+  // BP1: con BP_IA_REAL=1 la generación va a la IA de verdad (cuesta: ver docs/tandas/tanda-bp-2026-12-10.md).
+  if (IA_REAL) return
   await page.route('**/api/generate-quiz', async (ruta) => {
     const pedido = ruta.request().postDataJSON() as { questionCount?: number } | null
     await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3) } })
@@ -113,6 +118,12 @@ export function preguntasSimuladas(cantidad = 3) {
  * la primera opción o escribe "1", toca Verificar y después Siguiente.
  */
 export async function responderUna(page: Page) {
+  // LS193b · Si la pregunta ya está verificada (la llamada anterior no llegó a tocar «Siguiente» / «Ver resultados» con el servidor lento), se sigue desde ahí.
+  const yaVerificada = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
+  if (await yaVerificada.isVisible().catch(() => false)) {
+    await yaVerificada.click()
+    return
+  }
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
   // Se espera a que la pregunta dibuje sus opciones o su campo (un isVisible instantáneo perdía la carrera al cambiar de pregunta).
@@ -125,7 +136,21 @@ export async function responderUna(page: Page) {
   await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
   // Se espera el botón que sigue (un isVisible instantáneo perdía la carrera, sobre todo en la última pregunta).
   const siguiente = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
-  if (await siguiente.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) await siguiente.click()
+  if (await siguiente.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)) await siguiente.click()
+}
+
+/**
+ * Diagnóstico o simulacro (devolución al final, sin «Verificar»): elige la primera opción y toca «Siguiente»
+ * («Terminar» en la última). LS207b · El motor remonta toda la pregunta al cambiar de número (`key` en
+ * components/quiz-engine.tsx), así que después de «Siguiente» se espera a que la pregunta vieja se desmonte: sin eso, el
+ * radio de la vuelta siguiente podía caer sobre la pregunta que se iba y el botón de avanzar quedaba esperando 20 s.
+ */
+export async function responderAlFinalUna(page: Page, ultima: boolean) {
+  const primero = page.getByRole('radio').first()
+  await primero.click()
+  const viejo = await primero.elementHandle()
+  await page.getByRole('button', { name: ultima ? 'Terminar' : 'Siguiente', exact: true }).click()
+  if (!ultima && viejo) await page.waitForFunction((el) => !el.isConnected, viejo, { timeout: 20_000 })
 }
 
 /**
@@ -145,9 +170,11 @@ export async function entrarConId(page: Page, userId: string) {
  * el navegador). Se niega si la base no está marcada staging.
  */
 export async function sqlDeStaging() {
-  const { readFileSync } = await import('node:fs')
+  const { readFileSync, existsSync } = await import('node:fs')
   const { neon } = await import('@neondatabase/serverless')
-  const url = readFileSync('.env.staging.local', 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
+  // En un worktree (.claude/worktrees/<n>) no hay .env*: se lee el de la carpeta principal, sin copiarlo.
+  const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a)) ?? '.env.staging.local'
+  const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
   if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
   const sql = neon(url)
   const [env] = (await sql`SELECT environment FROM deployment_env LIMIT 1`) as { environment: string }[]
@@ -168,13 +195,31 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
     }, modo)
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
-      await page.waitForTimeout(250)
+      await page.waitForTimeout(250) // pausa de captura: el reacomodo al ancho
       if (enfocar) await enfocar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.screenshot({ path: `${carpeta}/${nombre}-${ancho}-${modo}.png` })
     }
   }
   await page.evaluate(() => delete document.documentElement.dataset.theme)
   await page.setViewportSize({ width: 1280, height: 800 })
+}
+
+/**
+ * LS218 · Captura de página completa sin la barra inferior del celular en el medio.
+ *
+ * En el celular la barra inferior de la app es `position: fixed`: en una captura `fullPage: true` Playwright agranda el
+ * viewport para toda la altura y la barra queda pintada a la altura del viewport original, tapando contenido (en la
+ * materia abierta tapaba «Sí / No / Dejarlo así»). Es un defecto de la captura, no de la app. Acá la barra pasa a
+ * `static` SOLO durante la captura (queda al final del documento, donde corresponde) y se deshace enseguida.
+ * Con `ancho` de escritorio la barra no existe (`md:hidden`) y no cambia nada.
+ */
+export async function capturaCompleta(page: Page, ruta: string) {
+  const estilo = await page.addStyleTag({ content: 'nav[data-barra-inferior] { position: static !important; }' })
+  try {
+    return await page.screenshot({ path: ruta, fullPage: true })
+  } finally {
+    await estilo.evaluate((el) => (el as Element).remove())
+  }
 }
 
 /**
@@ -215,7 +260,7 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
   const alta = async () => ((await (await page.request.get('/api/auth/session')).json()) as { user?: { isOnboarded?: boolean } })?.user?.isOnboarded === true
   for (let i = 0; i < 4; i++) {
     if (await alta()) return
-    await page.waitForTimeout(1500)
+    await page.waitForTimeout(1500) // intervalo de reintento del sondeo de la sesión (4 veces), no una espera suelta
   }
   await page.goto('/')
   const soyDocente = page.getByRole('button', { name: /Soy docente/ })

@@ -1,15 +1,17 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
-import { exportarParaMoodle } from '@/lib/moodle-xml'
+import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { Button } from '@/components/ui/button'
@@ -18,7 +20,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
@@ -29,15 +31,14 @@ const MAX_TARJETAS_EN_VIVO = 8
 
 /** «29/11». */
 function diaYMes(iso: string): string {
-  const f = new Date(iso)
-  return `${f.getDate()}/${f.getMonth() + 1}`
+  return fechaCortaAR(iso)
 }
 
 const T = PAGINA_DEL_GRUPO.tareas
 
-/** Un error sin mensaje legible («HTTP 404», o vacío) se dice con el texto propio; el del servidor se respeta. */
+/** Un error sin mensaje legible (vacío, «HTTP 404» o el genérico de `pedirJson` cuando el servidor no dijo nada) se dice con el texto propio; el del servidor se respeta. */
 function mensajeLegible(error: string, propio: string): string {
-  return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) ? propio : error
+  return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) || error === ERRORES.generico ? propio : error
 }
 
 /**
@@ -195,7 +196,7 @@ export function TareasDelGrupo({
         />
       )}
 
-      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {
           const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
@@ -239,15 +240,16 @@ export function TareasDelGrupo({
               />
             </div>
             {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
-            <ul className="nota flex flex-col gap-0.5 text-texto-suave">
+            <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
               <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>
             </ul>
+            <Anuncio texto={aviso && aviso.tareaId === tarea.id ? aviso.texto : null} />
             {aviso && aviso.tareaId === tarea.id && (
-              <p className="cuerpo-s flex flex-wrap items-center gap-2 rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
-                {aviso.texto}
+              <p className="cuerpo-s flex flex-wrap items-center gap-2 rounded-md border border-borde bg-superficie-suave p-3 text-texto">
+                <span aria-hidden="true">{aviso.texto}</span>
                 {aviso.deshacer && (
                   <Boton variante="secundario" disabled={ocupada !== null} onClick={() => void deshacerCierre(aviso.deshacer!)}>
                     {T.deshacer}
@@ -260,17 +262,18 @@ export function TareasDelGrupo({
                 data-recorrido="grupo-quienes"
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan, tarea.title)}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
               >
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan}
               </Boton>
               {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
-                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
+                <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, tarea.title)} disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
                   {T.reabrir}
                 </Boton>
               ) : (
-                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => setPorCerrar(tarea)}>
+                <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.cerrar, tarea.title)} disabled={ocupada === tarea.id} onClick={() => setPorCerrar(tarea)}>
                   {T.cerrar}
                 </Boton>
               )}
@@ -280,7 +283,8 @@ export function TareasDelGrupo({
               {tarea.teacherQuizId && (
                 <Button
                   variant="ghost"
-                  className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  aria-label={ETIQUETAS_ACCESIBLES.conContexto(DUPLICAR_TAREA.botonGrupo, tarea.title)}
                   disabled={ocupada === tarea.id}
                   onClick={() => void duplicar(tarea)}
                 >
@@ -289,7 +293,8 @@ export function TareasDelGrupo({
               )}
               <Button
                 variant="ghost"
-                className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.quitar, tarea.title)}
                 disabled={ocupada === tarea.id}
                 onClick={() => setPorQuitar(tarea)}
               >
@@ -317,13 +322,13 @@ export function TareasDelGrupo({
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.quitarDialogo.titulo(porQuitar?.title ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.quitarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.quitarDialogo.titulo(porQuitar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.quitarDialogo.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus disabled={ocupada !== null} onClick={() => setPorQuitar(null)}>
               {T.quitarDialogo.cancelar}
             </Boton>
-            <Boton disabled={ocupada !== null} onClick={() => porQuitar && void quitar(porQuitar)}>
+            <Boton variante="destructivo" disabled={ocupada !== null} onClick={() => porQuitar && void quitar(porQuitar)}>
               {ocupada !== null && <Cargando />}
               {ocupada !== null ? T.quitarDialogo.quitando : T.quitarDialogo.confirmar}
             </Boton>
@@ -333,8 +338,8 @@ export function TareasDelGrupo({
 
       <Dialog open={porCerrar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorCerrar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.cerrarDialogo.titulo(porCerrar?.title ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.cerrarDialogo.titulo(porCerrar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.cerrarDialogo.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" disabled={ocupada !== null} onClick={() => setPorCerrar(null)}>
               {T.cerrarDialogo.cancelar}
@@ -352,11 +357,11 @@ export function TareasDelGrupo({
         <div className="flex flex-col gap-2 pt-2">
           <h3 className="cuerpo-s font-semibold text-texto">{ASIGNACIONES_INDIVIDUALES.titulo}</h3>
           <p className="nota text-texto-suave">{ASIGNACIONES_INDIVIDUALES.detalle}</p>
-          <ul className="flex flex-col rounded-md border border-borde">
+          <ul role="list" className="flex flex-col rounded-md border border-borde">
             {individuales.map((tarea) => (
               <li
                 key={tarea.id}
-                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde p-3 text-sm last:border-b-0"
+                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-borde p-3 cuerpo-s last:border-b-0"
               >
                 <span className="min-w-0 break-words text-texto">
                   {tarea.title}
@@ -381,7 +386,7 @@ export function TareasDelGrupo({
           }
         }}
         quiz={copia}
-        onExportMoodle={(formato) => copia && exportarParaMoodle(copia, formato)}
+        onExportMoodle={(formato) => copia && void exportarParaMoodleAlPedirlo(copia, formato)}
       />
     </section>
   )

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, entrarComo, responderUna } from './ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * Recorrido 3 (M1): la alumna responde dos preguntas, se corta la conexión,
@@ -15,6 +16,8 @@ async function abrirTarea(page: import('@playwright/test').Page) {
 }
 
 test('cortar la conexión a mitad, recargar y seguir', async ({ page, context }) => {
+  // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+  await sinPrimeraVez(page.context())
   await entrarComo(page, ALUMNA)
   await abrirTarea(page)
 

@@ -28,22 +28,22 @@ describe('AK2 · temas agrupados por unidad', () => {
     const unidadA = screen.getByRole('button', { name: /Unidad a/ })
     fireEvent.click(unidadA)
     expect(unidadA.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: T.practicarTema('Tema a0') })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: T.practicarTema('Tema b0') })).toBeNull()
+    expect(screen.getByRole('button', { name: T.practicarTemaSolo('Tema a0') })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.practicarTemaSolo('Tema b0') })).toBeNull()
     fireEvent.click(unidadA)
-    expect(screen.queryByRole('button', { name: T.practicarTema('Tema a0') })).toBeNull()
+    expect(screen.queryByRole('button', { name: T.practicarTemaSolo('Tema a0') })).toBeNull()
   })
 
   it('con una sola unidad arranca abierta', () => {
     render(<TemasPorUnidad classroom={grupo([u('a', 3)])} bloqueado={false} alCambiar={() => {}} />)
     expect(screen.getByRole('button', { name: /Unidad a/ }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: T.practicarTema('Tema a2') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.practicarTemaSolo('Tema a2') })).toBeTruthy()
   })
 
   it('usa sólo los temas abiertos (unidadesDePractica) y salta las unidades vacías', () => {
     const g = { ...grupo([u('a', 2), u('b', 2)]), unidadesDePractica: [u('b', 1)] } as unknown as StudentClassroom
     render(<TemasPorUnidad classroom={g} bloqueado={false} alCambiar={() => {}} />)
     expect(screen.queryByRole('button', { name: /Unidad a/ })).toBeNull()
-    expect(screen.getByRole('button', { name: T.practicarTema('Tema b0') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.practicarTemaSolo('Tema b0') })).toBeTruthy()
   })
 });

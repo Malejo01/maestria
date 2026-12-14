@@ -113,8 +113,11 @@ const { db, sqlMock, leerMiembros, leerInvitaciones } = vi.hoisted(() => {
   }
 
   const comun = { grupoNombre: 'Análisis', materia: 'Análisis I', materiaId: 4 }
-  const leerMiembros = vi.fn(async () =>
-    db.miembros.map((m) => ({ ...m, ...comun, esInvitadoSinCuenta: true, seSumoEl: '2026-11-01T00:00:00Z' })),
+  // LS315b: como la consulta real, sólo devuelve los miembros de ese alumno cuando se lo piden (tercer parámetro).
+  const leerMiembros = vi.fn(async (_docente: string, _grupo?: number | null, userId?: string | null) =>
+    db.miembros
+      .filter((m) => !userId || m.userId === userId)
+      .map((m) => ({ ...m, ...comun, esInvitadoSinCuenta: true, seSumoEl: '2026-11-01T00:00:00Z' })),
   )
   const leerInvitaciones = vi.fn(async () =>
     db.invitaciones.map((i) => ({ ...i, ...comun, codigo: 'ABC234', creadaEl: '2026-11-01T00:00:00Z' })),
@@ -169,6 +172,14 @@ describe('guarda y vuelve a cargar cada campo', () => {
     await guardarFicha('docente', { userId: 'u1' }, 'Tomás Villa', COMPLETA)
     const leida = await leerFicha('docente', { userId: 'u1' })
     expect(leida).toMatchObject({ nombre: 'Tomás Villa', ficha: COMPLETA, origen: 'ficha' })
+  })
+
+  it('LS315b: las membresías se piden de ese alumno (tercer parámetro) y uno ajeno es igual a uno que no existe', async () => {
+    db.invitaciones = []
+    db.miembros = [{ userId: 'u1', nombre: 'Tomás', contexto: null, grupoId: 1 }]
+    expect(await leerFicha('docente', { userId: 'ajeno' })).toBeNull()
+    expect(leerMiembros).toHaveBeenLastCalledWith('docente', null, 'ajeno')
+    expect(await leerFicha('docente', { userId: 'no-existe' })).toBeNull()
   })
 
   it('un tema que no es de la materia elegida no se guarda', async () => {

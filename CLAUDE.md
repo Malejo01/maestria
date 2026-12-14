@@ -16,6 +16,13 @@ MaestrIA (formerly "Malejo Math") is a Next.js 16 (App Router, React 19, TypeScr
 - La regla vive en [scripts/vercel-ignore.sh](scripts/vercel-ignore.sh) (`ignoreCommand` de [vercel.json](vercel.json)). Sus casos se prueban con `bash scripts/vercel-ignore.test.sh`, también en CI. Ante la duda (sin commit anterior o clone superficial) construye.
 - Varios merges seguidos a `main` arman un deploy de producción cada uno: si una tanda deja varios PRs, mejor juntarlos en uno de integración. En noviembre había ~25 builds por día y eran la mitad del gasto de Vercel.
 
+## Minutos de GitHub Actions (repo privado: 2.000 min/mes en el plan Free)
+
+- El CI corre **solo en PR contra `main` y en push a `main`**, nunca por cambios solo de docs o `.md`. Una corrida nueva de la misma PR cancela la anterior.
+- Las PR contra ramas de integración (`tanda-*/integracion`, `loop*/integracion`) **no tienen CI**: antes de cada merge, `npm test` completo y `npm run build` en local (y `tsc` si hubo conflicto). No esperes checks que no van a llegar: `gh pr checks` va a decir que no hay.
+- Para correr el CI a mano en otra rama: Actions → CI → Run workflow (`workflow_dispatch`), solo si hace falta.
+- El 9/12 el cupo se agotó con ~300 corridas en 9 días (una PR por ítem del loop × ~7 min cada una).
+
 ## Commands
 
 ```bash

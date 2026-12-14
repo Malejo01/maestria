@@ -10,8 +10,10 @@ import { LinksPorCanal } from '@/components/admin/links-por-canal'
 import { urlDelSitio } from '@/lib/sitio'
 import { alertasActuales } from '@/lib/salud-server'
 import { DocentesSobreElTope } from '@/components/admin/docentes-sobre-el-tope'
-import { docentesQuePasaronElTope, topeDeObservacion } from '@/lib/gasto-ia'
+import { docentesQuePasaronElTope, formatearUsd, topeDeObservacion } from '@/lib/gasto-ia'
 import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
+import { TopesPorPlan } from '@/components/admin/topes-por-plan'
+import { leerTopesObservados } from '@/lib/topes-por-plan-server'
 
 /**
  * P1 · /admin: la portada del panel. Arriba, cuatro números del día; abajo,
@@ -20,7 +22,7 @@ import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
  */
 export const dynamic = 'force-dynamic'
 
-const usd = (v: number) => v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const usd = (v: number) => formatearUsd(v)
 const num = (v: number | null) => (v === null ? ADMIN.sinDato : v.toLocaleString('es-AR'))
 
 function Numero({ etiqueta, valor, ayuda }: { etiqueta: string; valor: number | null; ayuda?: string }) {
@@ -38,11 +40,13 @@ export default async function AdminPage() {
   if (!admin) notFound()
 
   const tope = topeDeObservacion()
-  const [{ hoy, tarjetas }, alertas, gastoDocentes] = await Promise.all([
+  const [{ hoy, tarjetas }, alertas, gastoDocentes, topesObservados] = await Promise.all([
     leerPortada(),
     alertasActuales().catch(() => null),
     // BA2: si la consulta falla, la lista no aparece.
     gastoPorDocentePorDia(tope).catch(() => null),
+    // BG1: sin MAESTRIA_TOPES_POR_PLAN devuelve null sin consultar; si falla, la tarjeta no aparece.
+    leerTopesObservados().catch(() => null),
   ])
 
   const dato: Record<Exclude<SeccionAdmin, 'inicio'>, string> = {
@@ -56,12 +60,14 @@ export default async function AdminPage() {
     docentes: tarjetas.docentes === null ? ADMIN.sinDato : ADMIN.tarjetas.docentes(tarjetas.docentes),
     // C1: los códigos no tienen un número del día.
     codigos: ADMIN.tarjetas.codigos,
+    programas: ADMIN.tarjetas.programas,
+    opiniones: ADMIN.tarjetas.opiniones,
     // Y1: cuántas alertas hay ahora.
     salud: alertas === null ? ADMIN.sinDato : ADMIN.tarjetas.salud(alertas.length),
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{ADMIN.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ADMIN.detalle}</p>
@@ -79,7 +85,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className="grid gap-3 sm:grid-cols-2">
         {SECCIONES_ADMIN.filter((s) => s.id !== 'inicio').map((s) => (
           <li key={s.id}>
             <Link
@@ -98,8 +104,10 @@ export default async function AdminPage() {
 
       {gastoDocentes !== null && <DocentesSobreElTope filas={docentesQuePasaronElTope(gastoDocentes, tope)} tope={tope} />}
 
+      {topesObservados !== null && <TopesPorPlan datos={topesObservados} />}
+
       {/* V1: los links de difusión, uno por canal. */}
       <LinksPorCanal base={urlDelSitio()} />
-    </main>
+    </div>
   )
 }

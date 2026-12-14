@@ -87,8 +87,29 @@ function buildRequest(body: Record<string, unknown>) {
   })
 }
 
-/** El system prompt de la primera (y única) llamada al modelo. */
-const systemPrompt = () => vi.mocked(generateObject).mock.calls[0][0].system as string
+/**
+ * LS409c · Con más de 12 preguntas el pedido se reparte en llamadas (20 = 10 + 10). La distribución que importa es la del TOTAL:
+ * se suman las de todas las partes de la primera ronda (una llamada por parte, sin contar reintentos ni mitades).
+ */
+const partesDeLaPrimeraRonda = () => {
+  const vistas = new Map<string, { system: string; prompt: string }>()
+  for (const [args] of vi.mocked(generateObject).mock.calls) {
+    const a = args as { system: string; prompt: string }
+    const parte = /parte (\d+) de (\d+)/.exec(a.prompt)
+    const clave = parte ? parte[1] : 'unica'
+    if (!vistas.has(clave)) vistas.set(clave, { system: a.system, prompt: a.prompt })
+  }
+  return [...vistas.values()]
+}
+const distribucionDelTotal = () => {
+  const total: Record<string, number> = {}
+  for (const { system } of partesDeLaPrimeraRonda()) {
+    for (const m of system.matchAll(/^- (\w+): (\d+) pregunta/gm)) total[m[1]] = (total[m[1]] ?? 0) + Number(m[2])
+  }
+  return total
+}
+/** El system prompt de todas las partes, para los `toContain` de tipos y de reglas. */
+const systemPrompt = () => partesDeLaPrimeraRonda().map((p) => p.system).join('\n=====\n')
 
 describe('/api/generate-quiz · mezcla sugerida vs. elección del usuario', () => {
   beforeEach(() => {
@@ -114,10 +135,7 @@ describe('/api/generate-quiz · mezcla sugerida vs. elección del usuario', () =
     const prompt = systemPrompt()
 
     expect(prompt).toContain('DISTRIBUCIÓN OBLIGATORIA POR TIPO')
-    expect(prompt).toContain('- numeric: 10 preguntas')
-    expect(prompt).toContain('- short_answer: 5 preguntas')
-    expect(prompt).toContain('- multiple_choice: 4 preguntas')
-    expect(prompt).toContain('- true_false: 1 pregunta')
+    expect(distribucionDelTotal()).toEqual({ numeric: 10, short_answer: 5, multiple_choice: 4, true_false: 1 })
   })
 
   it('una selección explícita del usuario gana sobre lo sugerido', async () => {
@@ -129,10 +147,7 @@ describe('/api/generate-quiz · mezcla sugerida vs. elección del usuario', () =
 
     // Ronda T: con más de un tipo, ninguno pasa de la mitad (la cátedra
     // ponderaba 16 y 4; el tope los deja en 10 y 10).
-    expect(prompt).toContain('- multiple_choice: 10 preguntas')
-    expect(prompt).toContain('- true_false: 10 preguntas')
-    expect(prompt).not.toContain('- numeric:')
-    expect(prompt).not.toContain('- short_answer:')
+    expect(distribucionDelTotal()).toEqual({ multiple_choice: 10, true_false: 10 })
     expect(prompt).toContain('No generes ninguna pregunta de tipo: numeric, short_answer')
 
     // Y los campos del tipo excluido tampoco se le describen al modelo.
@@ -177,8 +192,7 @@ describe('/api/generate-quiz · mezcla sugerida vs. elección del usuario', () =
 
     expect(prompt).toContain('DISTRIBUCIÓN OBLIGATORIA POR TIPO')
     expect(prompt).not.toContain('Distribuí las preguntas de forma pareja entre los tipos solicitados.')
-    expect(prompt).toContain('- multiple_choice: 10 preguntas')
-    expect(prompt).toContain('- short_answer: 10 preguntas')
+    expect(distribucionDelTotal()).toEqual({ multiple_choice: 10, short_answer: 10 })
   })
 
   it('Ronda T · A4: sin tipos elegidos ni mezcla declarada, los tipos de la mezcla del área', async () => {
@@ -190,6 +204,30 @@ describe('/api/generate-quiz · mezcla sugerida vs. elección del usuario', () =
     // Matemática práctico: produce (numérica y respuesta corta) y nada pasa del 50 %.
     expect(prompt).toContain('TIPO "multiple_choice"')
     expect(prompt).toContain('TIPO "numeric"')
-    expect(prompt).toContain('- numeric: 9 preguntas')
+    expect(distribucionDelTotal().numeric).toBe(9)
+    expect(Object.values(distribucionDelTotal()).reduce((a, b) => a + b, 0)).toBe(QUESTION_COUNT)
+  })
+
+  it('LS409c · ninguna parte recibe un tipo en cero como obligatorio, y cada una suma su tamaño', async () => {
+    await POST(buildRequest({}))
+    for (const { system } of partesDeLaPrimeraRonda()) {
+      expect(system).not.toMatch(/^- \w+: 0 pregunta/m)
+      const suma = [...system.matchAll(/^- \w+: (\d+) pregunta/gm)].reduce((a, m) => a + Number(m[1]), 0)
+      expect(suma).toBe(10)
+    }
+  })
+
+  it('LS409c · 27 preguntas con una mezcla impar: el total por tipo es el de una sola llamada', async () => {
+    vi.mocked(sql).mockResolvedValue([
+      { eje: 'Unidad 7 — Derivadas', contexto_profesional: null, tipos_pregunta_sugeridos: { numeric: 41, short_answer: 27, multiple_choice: 19, true_false: 13 } },
+    ] as never)
+    await POST(buildRequest({ questionCount: 27 }))
+    const { distributeQuestionCounts } = await import('@/lib/question-mix')
+    const esperado = Object.fromEntries(distributeQuestionCounts({ numeric: 41, short_answer: 27, multiple_choice: 19, true_false: 13 }, 27).map((c) => [c.type, c.count]))
+    const dist = distribucionDelTotal()
+    // Con el tope «ninguno pasa de la mitad» el total puede variar un poco respecto de los pesos crudos: lo que no puede es perder o sobrar preguntas.
+    expect(Object.values(dist).reduce((a, b) => a + b, 0)).toBe(27)
+    expect(partesDeLaPrimeraRonda()).toHaveLength(3)
+    for (const tipo of Object.keys(esperado)) expect(Math.abs((dist[tipo] ?? 0) - esperado[tipo])).toBeLessThanOrEqual(2)
   })
 })

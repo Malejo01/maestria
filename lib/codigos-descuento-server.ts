@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { codigoDesdeFila, normalizarCodigo, type AplicaA, type CodigoDeDescuento, type FormaDePago } from '@/lib/codigos-descuento'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · C1 — La base de los códigos de descuento (migración 038).
@@ -8,7 +9,6 @@ import { codigoDesdeFila, normalizarCodigo, type AplicaA, type CodigoDeDescuento
  * devuelve 'sin_migracion' y buscar un código devuelve null (al pagar no se
  * aceptan códigos). Nada da 500 por eso.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 export interface CodigoEnLista extends CodigoDeDescuento {
   creadoPor: string | null
@@ -119,4 +119,42 @@ export async function registrarUso(codigoId: number, userId: string): Promise<vo
     INSERT INTO codigos_descuento_usos (codigo_id, user_id) VALUES (${codigoId}, ${userId})
     ON CONFLICT (codigo_id, user_id) DO NOTHING
   `
+}
+
+/**
+ * BI4 · Reserva un uso del código para esta persona, respetando el tope aunque
+ * dos canjes lleguen a la vez.
+ *
+ * Es UNA transacción: primero `FOR UPDATE` sobre la fila del código (el
+ * segundo canje espera acá a que el primero termine) y recién después el
+ * INSERT condicionado al tope. En READ COMMITTED cada sentencia toma su propia
+ * foto de la base, así que el INSERT del segundo ya ve el uso del primero.
+ *
+ *  - 'nuevo': se anotó un uso nuevo (hay que liberarlo si lo que sigue falla).
+ *  - 'ya_estaba': esta persona ya había usado el código: no gasta otro uso.
+ *  - 'agotado': el tope de personas ya está cubierto.
+ */
+export type ReservaDeUso = 'nuevo' | 'ya_estaba' | 'agotado'
+
+export async function reservarUso(codigoId: number, userId: string): Promise<ReservaDeUso> {
+  const [, insertado, existente] = (await sql.transaction([
+    sql`SELECT id FROM codigos_descuento WHERE id = ${codigoId} FOR UPDATE`,
+    sql`
+      INSERT INTO codigos_descuento_usos (codigo_id, user_id)
+      SELECT c.id, ${userId} FROM codigos_descuento c
+      WHERE c.id = ${codigoId} AND c.activo AND (c.vence_el IS NULL OR c.vence_el > NOW())
+        AND ((SELECT COUNT(*) FROM codigos_descuento_usos u WHERE u.codigo_id = c.id) < c.usos_maximos
+             OR EXISTS (SELECT 1 FROM codigos_descuento_usos u WHERE u.codigo_id = c.id AND u.user_id = ${userId}))
+      ON CONFLICT (codigo_id, user_id) DO NOTHING
+      RETURNING user_id
+    `,
+    sql`SELECT 1 FROM codigos_descuento_usos WHERE codigo_id = ${codigoId} AND user_id = ${userId}`,
+  ])) as unknown as [unknown[], unknown[], unknown[]]
+  if (insertado.length > 0) return 'nuevo'
+  return existente.length > 0 ? 'ya_estaba' : 'agotado'
+}
+
+/** Devuelve el uso reservado si lo que seguía (acreditar el pase) falló. */
+export async function liberarUso(codigoId: number, userId: string): Promise<void> {
+  await sql`DELETE FROM codigos_descuento_usos WHERE codigo_id = ${codigoId} AND user_id = ${userId}`
 }

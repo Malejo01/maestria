@@ -80,3 +80,19 @@ describe('errores de IA agrupados por uso y proveedor (BA4)', () => {
     expect(tags).toMatchObject({ uso: 'ensayo', proveedor: 'anthropic', modelo: 'claude-haiku-5-5' })
   })
 })
+
+describe('LS327b · aviso al llegar a la mitad del tope de invitados', () => {
+  it('avisa una sola vez por día y solo desde el 50 %', async () => {
+    const { avisarMitadDelTopeDeInvitados, olvidarAvisoDeInvitados } = await import('./observability')
+    olvidarAvisoDeInvitados()
+    const antes = scopes.length
+    const dia = Date.parse('2026-12-11T10:00:00Z')
+    expect(avisarMitadDelTopeDeInvitados({ spentUsd: 1.4, budgetUsd: 3 }, dia)).toBe(false)
+    expect(scopes.length).toBe(antes)
+    expect(avisarMitadDelTopeDeInvitados({ spentUsd: 1.5, budgetUsd: 3 }, dia)).toBe(true)
+    expect(avisarMitadDelTopeDeInvitados({ spentUsd: 2, budgetUsd: 3 }, dia + 3600_000)).toBe(false)
+    expect(scopes.length).toBe(antes + 1)
+    expect(ultimo().tags).toMatchObject({ error_kind: 'ai_budget_half', ai_budget_pool: 'guest' })
+    expect(avisarMitadDelTopeDeInvitados({ spentUsd: 2, budgetUsd: 3 }, dia + 24 * 3600_000)).toBe(true)
+  })
+})

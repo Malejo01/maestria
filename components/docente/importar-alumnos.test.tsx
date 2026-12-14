@@ -6,13 +6,15 @@ import { ImportarAlumnos } from './importar-alumnos'
 
 const pedidos: { url: string; init?: RequestInit }[] = []
 let lectura: Record<string, unknown>
+let respuestaPost: Record<string, unknown> | null = null
 
 beforeEach(() => {
   pedidos.length = 0
   lectura = { existentes: ['Cami Paz'], libres: null, limite: null }
+  respuestaPost = null
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     pedidos.push({ url, init })
-    const cuerpo = init?.method === 'POST' ? { creados: 2, saltados: [{ nombre: 'Cami Paz', motivo: 'ya_esta' }], limite: null } : lectura
+    const cuerpo = init?.method === 'POST' ? respuestaPost ?? { creados: 2, saltados: [{ nombre: 'Cami Paz', motivo: 'ya_esta' }], limite: null } : lectura
     return new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })
   })
 })
@@ -62,11 +64,73 @@ describe('ImportarAlumnos', () => {
     expect(screen.getByRole('button', { name: 'Importar 1 alumno' })).toBeTruthy()
   })
 
+  it('si frena el tope del curso, lo dice con su número y sin el muro del plan', async () => {
+    lectura = { existentes: [], libres: 0, limite: null, frena: 'curso', topeCurso: 35 }
+    await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana\nBeto' } })
+    await screen.findByText('Este curso llegó a 35 alumnos, el máximo del plan Aula.')
+    expect(screen.queryByRole('button', { name: 'Ver cómo sumar más lugares' })).toBeNull()
+  })
+
+  it('si al importar frena el curso (una carrera), el resultado lo dice con su número', async () => {
+    respuestaPost = { creados: 0, saltados: [{ nombre: 'Ana', motivo: 'sin_cupo' }], limite: null, frena: 'curso', topeCurso: 35 }
+    await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Importar 1 alumno' }))
+    expect((await screen.findByText('Este curso llegó a 35 alumnos, el máximo del plan Aula.')).closest('[data-curso-lleno]')).toBeTruthy()
+  })
+
+  it('el botón de archivo está en castellano y abre el selector', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    const alAbrir = vi.fn((e: Event) => e.preventDefault())
+    entrada.addEventListener('click', alAbrir)
+    await userEvent.click(screen.getByText('Elegir un archivo CSV'))
+    expect(alAbrir).toHaveBeenCalled()
+    expect(screen.getByLabelText('Elegir un archivo CSV')).toBe(entrada)
+  })
+
+  it('el rótulo «O subí un CSV» describe al botón de archivo', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(entrada.getAttribute('aria-describedby')).toBeTruthy()
+    expect(document.getElementById(entrada.getAttribute('aria-describedby')!)?.textContent).toBe('O subí un CSV')
+    expect(screen.getByLabelText('Elegir un archivo CSV')).toBe(entrada)
+  })
+
+  it('la etiqueta de archivo tiene hover y se apaga mientras se importa', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    const etiqueta = screen.getByText('Elegir un archivo CSV')
+    expect(etiqueta.className).toContain('hover:border-texto')
+    expect(etiqueta.className).toContain('peer-disabled:opacity-50')
+    expect(entrada.disabled).toBe(false)
+    // Mientras se importa (el POST no vuelve), el selector queda deshabilitado.
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? new Promise<Response>(() => {}) : new Response(JSON.stringify(lectura), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana Gómez' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Importar 1 alumno' }))
+    await waitFor(() => expect(entrada.disabled).toBe(true))
+  })
+
   it('un archivo de Excel da el texto de «Guardalo como CSV»', async () => {
     await abrir()
     const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(entrada, { target: { files: [new File(['x'], 'curso.xlsx')] } })
     await waitFor(() => expect(document.querySelector('[data-aviso-archivo]')?.textContent).toMatch(/Guardalo como CSV desde Excel/))
+  })
+
+  it('LS412 · el aviso del archivo queda unido al campo (aria-invalid + aria-describedby, que conserva «Subir») y el foco va a él', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(entrada.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(entrada, { target: { files: [new File(['x'], 'curso.xlsx')] } })
+    await waitFor(() => expect(entrada.getAttribute('aria-invalid')).toBe('true'))
+    const aviso = document.querySelector('[data-aviso-archivo]') as HTMLElement
+    expect(entrada.getAttribute('aria-describedby')?.split(' ')).toContain(aviso.id)
+    expect(entrada.getAttribute('aria-describedby')?.split(' ').length).toBe(2)
+    expect(document.activeElement).toBe(entrada)
   })
 
   it('un CSV subido llena la lista', async () => {
@@ -80,5 +144,21 @@ describe('ImportarAlumnos', () => {
     await abrir({ otrosGrupos: [{ id: 9, name: 'Matemática 2' }] })
     await userEvent.selectOptions(screen.getByRole('combobox'), '9')
     await waitFor(() => expect(pedidos.some((p) => p.url === '/api/teacher/grupos/9/importar')).toBe(true))
+  })
+})
+
+describe('ImportarAlumnos · LS118b · la región viva existe antes del resultado', () => {
+  it('la región está desde que abre el diálogo, vacía, y «Se crearon…» entra en ese mismo nodo', async () => {
+    await abrir()
+    const regiones = () => screen.getAllByRole('status').filter((r) => r.className.includes('empty:sr-only'))
+    expect(regiones()).toHaveLength(1)
+    const region = regiones()[0]
+    expect(region.textContent).toBe('')
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana Gómez\nBeto Ruiz\n' } })
+    await screen.findByRole('table')
+    await userEvent.click(screen.getByRole('button', { name: /^Importar \d+ alumnos?$/ }))
+    await screen.findByText('Se crearon 2 alumnos.')
+    expect(regiones()[0]).toBe(region)
+    expect(region.textContent).toContain('Se crearon 2 alumnos.')
   })
 })

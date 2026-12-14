@@ -16,8 +16,11 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
+import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import { ENTRADA, GRUPO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
@@ -61,6 +64,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
+  // LS35b · La pista «revisá el código» se decide por la causa, no por el texto del error: un código de largo incorrecto
+  // o un 404 del servidor. Un grupo cerrado (403) o una falla (500) no son «mal escrito».
+  const [revisarCodigo, setRevisarCodigo] = useState(!codigoValido || (inicial !== undefined && !inicial.ok && inicial.status === 404))
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
   const [guestName, setGuestName] = useState('')
   const [errorNombre, setErrorNombre] = useState(false)
@@ -69,22 +75,26 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [listo, setListo] = useState(false)
   const campoNombre = useRef<HTMLInputElement>(null)
   const enviando = useRef(false)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
 
+  // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
+  const llegoDelServidor = Boolean(inicial)
   useEffect(() => {
-    if (!codigoValido || inicial) return
+    if (!codigoValido || llegoDelServidor) return
 
     let isMounted = true
 
     fetch(`/api/classrooms/join?code=${encodeURIComponent(code)}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
+      .then(async (res) => ({ ok: res.ok, status: res.status, data: await res.json() }))
+      .then(({ ok, status, data }) => {
         if (!isMounted) return
         if (!ok) {
+          setRevisarCodigo(status === 404)
           setError(data?.error || GRUPO.noEncontrado)
           return
         }
@@ -102,9 +112,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     return () => {
       isMounted = false
     }
-    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, codigoValido])
+  }, [code, codigoValido, llegoDelServidor])
 
   const join = async (displayName?: string, invitacionId?: number) => {
     setIsJoining(true)
@@ -128,9 +136,11 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         return
       }
 
-      router.push('/aulas')
-    } catch {
-      setError(GRUPO.noPudimosSumarte)
+      // LS377 · `replace`: con «atrás» no se vuelve al botón de entrar de un grupo al que ya entró.
+      router.replace('/aulas')
+    } catch (error) {
+      // LS483: sin red (o un pedido que se cortó por tiempo) lo dice; una respuesta ilegible sigue siendo «No pudimos sumarte».
+      setError(textoDelError(error, GRUPO.noPudimosSumarte))
     } finally {
       setIsJoining(false)
     }
@@ -144,6 +154,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     const dato = new FormData(evento.currentTarget as HTMLFormElement).get('nombre')
     const nombre = (typeof dato === 'string' ? dato : guestName).trim()
     if (!nombre) {
+      // Un solo aviso a la vez: si venía un error de un intento anterior, el del nombre lo reemplaza (dos `alert` juntos se leen encimados).
+      setError(null)
       setErrorNombre(true)
       campoNombre.current?.focus()
       return
@@ -158,6 +170,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   function entrarConGoogle() {
     // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
     guardarRolElegido('alumno')
+    olvidarVieneDePreparar(almacenLocal())
     void signIn('google', { callbackUrl: `/aula/${code}` })
   }
 
@@ -169,6 +182,18 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
   return (
     <TarjetaEntrada>
+      {/* LS90c · La región viva está SIEMPRE montada y vacía mientras se busca el grupo o se muestra la vista previa: el h1 de «grupo no encontrado»
+          entra adentro cuando hay error. Una región que nace ya con el texto no se anuncia (los lectores de pantalla avisan lo que CAMBIA en una región
+          que ya existía); por eso no se monta junto con el mensaje, que es justo lo que pasa cuando el error llega de un pedido del navegador.
+          El rol va en este contenedor y no en el h1 (con `role` el h1 dejaría de ser un encabezado), y es `status` (cortés) y no `alert`: con `alert`
+          interrumpiría para repetir lo que el h1 ya dice. Vacío no ocupa lugar: no cambia cómo se ve. */}
+      <div role="status" data-aviso-del-grupo>
+        {!isLoading && !preview && (
+          /* `cuerpo-s` en un h1 es a propósito: la tarjeta de entrada lo muestra como un párrafo (es un aviso, no un título de página). No se cambia la clase: cambiaría cómo se ve. */
+          <h1 className="cuerpo-s mb-4 text-texto">{error || GRUPO.noEncontrado}</h1>
+        )}
+      </div>
+
       {isLoading && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando />
@@ -178,9 +203,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {!isLoading && !preview && (
         <>
-          <p className="cuerpo-s mb-4 text-texto" role="alert">
-            {error}
-          </p>
+          {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
+          {revisarCodigo && (
+            <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
+          )}
+          <div className="mb-4">
+            <CampoCodigo />
+          </div>
           <Boton variante="secundario" asChild>
             <Link href="/">{GRUPO.volverAlInicio}</Link>
           </Boton>
@@ -201,7 +230,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 {GRUPO.sosAlguno}
               </h2>
               <p className="nota mb-3 mt-1 text-texto-suave">{GRUPO.sosAlgunoDetalle}</p>
-              <ul className="flex flex-col gap-2">
+              <ul role="list" className="flex flex-col gap-2">
                 {pendientes.map((p) => (
                   <li key={p.id}>
                     <Boton ancho variante="secundario" disabled={isJoining} onClick={() => join(undefined, p.id)}>
@@ -240,19 +269,23 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     setGuestName(evento.target.value)
                     setErrorNombre(false)
                   }}
+                  aria-required="true"
                   aria-invalid={errorNombre || undefined}
                   aria-describedby={errorNombre ? `${idNombre}-error` : undefined}
                   placeholder={GRUPO.nombre.ejemplo}
                   autoComplete="name"
+                  autoCapitalize="words"
+                  enterKeyHint="go"
                   maxLength={80}
-                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
                 />
                 {errorNombre && (
                   <p id={`${idNombre}-error`} className="nota -mt-1 mb-3 text-flojo" role="alert">
                     {GRUPO.nombre.vacio}
                   </p>
                 )}
-                <Boton type="submit" ancho disabled={isJoining || !listo}>
+                {/* Antes de hidratar va apagado (por dentro), pero se dibuja igual que habilitado: el apagado del primitivo (opacity-50) bajaba el contraste del texto de AA. */}
+                <Boton type="submit" ancho disabled={isJoining || !listo} pareceHabilitado={!listo && !isJoining}>
                   {isJoining && <Cargando />}
                   {isJoining ? GRUPO.entrando : GRUPO.entrar}
                 </Boton>
@@ -273,7 +306,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </p>
           )}
 
-          <LegalNotice action="entrar al grupo" className="mt-3" />
+          <LegalNotice action="entrar al grupo" className="mt-4" />
         </>
       )}
     </TarjetaEntrada>

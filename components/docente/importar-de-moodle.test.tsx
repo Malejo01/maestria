@@ -40,3 +40,109 @@ describe('ImportarDeMoodle al banco (BB5)', () => {
     expect(screen.queryByText(T.banco.elegirLaMateria)).toBeNull()
   })
 })
+
+describe('ImportarDeMoodle · LS124c · «Revisando…» y el resumen del banco son una sola región', () => {
+  it('el resumen entra en el mismo nodo que mostraba «Revisando…»', async () => {
+    let soltar: () => void = () => {}
+    const compuerta = new Promise<void>((r) => { soltar = r })
+    const base = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (u === '/api/teacher/banco/importar') await compuerta
+      return base(u, i)
+    }))
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    const revisando = await screen.findByText(T.banco.revisando)
+    expect(revisando.getAttribute('role')).toBe('status')
+    soltar()
+    await waitFor(() => expect(screen.queryByText(T.banco.revisando)).toBeNull())
+    const resumen = container.querySelector('[data-vista-banco] > [role="status"]')
+    expect(resumen).toBe(revisando)
+    expect(resumen?.textContent).toBe(T.banco.resumen(1, 0, 0))
+  })
+})
+
+describe('ImportarDeMoodle · LS118b2 · la región de «leyendo» no mueve el espaciado', () => {
+  it('vive en un contenedor flex con gap, no en uno con space-y', async () => {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    const region = screen.getAllByRole('status').find((r) => r.parentElement?.className && r.parentElement.contains(container.querySelector('select'))) as HTMLElement
+    expect(region).toBeTruthy()
+    expect(region!.className).toContain('empty:sr-only')
+    expect(region!.parentElement?.className).not.toMatch(/space-y/)
+    expect(region!.parentElement?.className).toMatch(/flex-col/)
+  })
+})
+
+describe('ImportarDeMoodle · LS118b · la región viva existe antes del «listo»', () => {
+  it('la región de «listo» está desde el primer render, vacía, y el resultado entra en ese mismo nodo', async () => {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    const regiones = () => screen.getAllByRole('status').filter((r) => r.className.includes('empty:sr-only'))
+    const region = regiones()[0]
+    expect(region.textContent).toBe('')
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    await screen.findByRole('button', { name: T.banco.guardar(1) })
+    fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: '8' } })
+    await waitFor(() => expect((screen.getByRole('button', { name: T.banco.guardar(1) }) as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: T.banco.guardar(1) }))
+    await waitFor(() => expect(container.querySelector('[data-importado-banco]')).toBeTruthy())
+    expect(regiones()[0]).toBe(region)
+    expect(region.contains(container.querySelector('[data-importado-banco]'))).toBe(true)
+  })
+})
+
+describe('ImportarDeMoodle · LS273b · el tope de preguntas por tarea', () => {
+  const pregunta = XML.match(/<question[\s\S]*?<\/question>/)![0]
+  const archivoCon = (n: number) =>
+    new File([`<?xml version="1.0"?><quiz>${pregunta.repeat(n)}</quiz>`], 'q.xml', { type: 'application/xml' })
+  const posts = () => (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.filter(([u, i]) => u === '/api/teacher/quizzes' && i?.method === 'POST')
+
+  async function elegir(n: number) {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [archivoCon(n)] } })
+    await screen.findByRole('combobox', { name: T.materia })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    await screen.findByRole('button', { name: T.guardar(n) })
+    fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: '8' } })
+  }
+
+  it('más de 100 preguntas: avisa cuántas trae y no manda nada', async () => {
+    await elegir(101)
+    fireEvent.click(screen.getByRole('button', { name: T.guardar(101) }))
+    expect((await screen.findByRole('alert')).textContent).toBe(T.demasiadas(101, 100))
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('un 400 de tope del servidor muestra su texto, no el genérico', async () => {
+    const base = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (u === '/api/teacher/quizzes' && i?.method === 'POST') {
+        return new Response(JSON.stringify({ error: 'Un cuestionario lleva hasta 100 preguntas.', codigo: 'tope' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+      }
+      return base(u, i)
+    }))
+    await elegir(2)
+    fireEvent.click(screen.getByRole('button', { name: T.guardar(2) }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Un cuestionario lleva hasta 100 preguntas.')
+  })
+})
+
+describe('ImportarDeMoodle · LS452 · Enter en el título de la tarea guarda', () => {
+  it('con la materia elegida, Enter en el título manda la tarea una sola vez; sin materia no manda nada', async () => {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    const titulo = (await screen.findByLabelText(T.tituloDelCuestionario)) as HTMLInputElement
+    const llamadas = () => (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls.filter(([u]) => u === '/api/teacher/quizzes').length
+    // Sin materia: Enter no hace nada.
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    expect(llamadas()).toBe(0)
+    fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: '8' } })
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(llamadas()).toBe(1))
+  })
+})

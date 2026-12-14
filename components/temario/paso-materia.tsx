@@ -1,7 +1,9 @@
 'use client'
 
 import { Campo, Etiqueta } from '@/components/sistema/campo'
+import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { Opcion } from '@/components/sistema/opcion'
+import { TOPES_DOCENTE } from '@/lib/topes-docente'
 import { NOMBRE_DE_ICONO, SUBJECT_ICON_OPTIONS } from '@/lib/subject-appearance'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import { WIZARD_TEMARIO } from '@/lib/textos'
@@ -35,13 +37,16 @@ export function PasoMateria({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <Campo
+        <Campo autoComplete="off"
           id="wizard-subject-name"
           etiqueta={T.nombre}
           placeholder={T.ejemplo}
+          aria-required="true"
           value={subjectName}
+          maxLength={TOPES_DOCENTE.nombreDeMateria}
           onChange={(event) => onNombre(event.target.value)}
         />
+        <ContadorDeCaracteres largo={subjectName.length} max={TOPES_DOCENTE.nombreDeMateria} />
 
         {curriculumSubjects.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -55,9 +60,9 @@ export function PasoMateria({
                   onClick={() => onElegirMateria(materia)}
                 >
                   {/* Nombres como «Espacio Institucional de Tutoría y Espacios de Definición
-                      Institucional» son más largos que la tarjeta: min-w-0 + truncate para
-                      que el chip se achique en vez de salirse del borde. */}
-                  <span className="min-w-0 truncate">{materia}</span>
+                      Institucional» son más largos que la tarjeta: min-w-0 + line-clamp-2 para
+                      que el chip crezca en alto (dos renglones) en vez de salirse del borde. */}
+                  <span title={materia} className="min-w-0 line-clamp-2 break-words">{materia}</span>
                 </Opcion>
               ))}
             </div>

@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
-import { tieneLa064 } from '@/lib/hitos-server'
+import { tieneLa064, tieneLa067 } from '@/lib/hitos-server'
+import { hayFiltro, type FiltroDelEmbudo } from '@/lib/embudo-filtro'
 import { esHito, type Hito } from '@/lib/hitos'
 import { esCampana } from '@/lib/origen'
 import { lunesDe } from '@/lib/aviso-semanal'
@@ -95,4 +96,43 @@ export async function quitarGasto(k: { semana: string; canal: string; campana: s
     DELETE FROM gasto_anuncios WHERE semana = ${k.semana}::date AND canal = ${k.canal} AND campana = ${k.campana} RETURNING 1 AS borrada
   `) as unknown[]
   return filas.length > 0 ? 'ok' : 'no_estaba'
+}
+
+export interface OpcionesDelFiltro {
+  /** `null` = no hay filtro posible (falta la 064). */
+  campanas: string[] | null
+  /** `null` = falta la 067: el anuncio no se puede filtrar. */
+  anuncios: string[] | null
+}
+
+/** BF3 · Las campañas y los anuncios que ya trajeron a alguien, para armar el filtro. */
+export async function opcionesDelFiltro(): Promise<OpcionesDelFiltro> {
+  if (!(await tieneLa064())) return { campanas: null, anuncios: null }
+  const campanas = (
+    (await sql`SELECT DISTINCT utm_campaign FROM hitos_docente WHERE hito = 'registro' AND utm_campaign IS NOT NULL ORDER BY utm_campaign`) as { utm_campaign: string }[]
+  ).map((f) => f.utm_campaign)
+  if (!(await tieneLa067())) return { campanas, anuncios: null }
+  const anuncios = (
+    (await sql`SELECT DISTINCT utm_content FROM hitos_docente WHERE hito = 'registro' AND utm_content IS NOT NULL ORDER BY utm_content`) as { utm_content: string }[]
+  ).map((f) => f.utm_content)
+  return { campanas, anuncios }
+}
+
+/**
+ * BF3 · Los ids de los docentes cuyo registro cae en el filtro. `null` si no hay
+ * filtro o si no se puede aplicar (sin la 064; el anuncio, además, sin la 067):
+ * la página muestra todo, como antes.
+ */
+export async function idsDelFiltro(f: FiltroDelEmbudo): Promise<Set<string> | null> {
+  if (!hayFiltro(f) || !(await tieneLa064())) return null
+  const conLa067 = await tieneLa067()
+  const anuncio = conLa067 ? f.anuncio : null
+  if (f.campana === null && anuncio === null) return null
+  const filas = anuncio === null
+    ? ((await sql`SELECT user_id FROM hitos_docente WHERE hito = 'registro' AND utm_campaign = ${f.campana}`) as { user_id: string }[])
+    : ((await sql`
+        SELECT user_id FROM hitos_docente
+        WHERE hito = 'registro' AND (${f.campana}::text IS NULL OR utm_campaign = ${f.campana}) AND utm_content = ${anuncio}
+      `) as { user_id: string }[])
+  return new Set(filas.map((x) => x.user_id))
 }

@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { generateJoinCode } from '@/lib/classrooms'
+import { generateJoinCode, MAXIMO_DE_INTENTOS } from '@/lib/classrooms'
 import { cantidadDeDestinatarios, destinatarioDeFila } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 
@@ -131,15 +131,29 @@ async function consultarAsignaciones(classroomId: number) {
 export function parseOptionalDate(value: unknown): Date | null | undefined {
   if (value === undefined) return undefined
   if (value === null || value === '') return null
+  // LS272: solo un texto ISO 8601 (`2026-12-15`, `2026-12-15T23:59:00-03:00`, lo que da `toISOString()`). `new Date(String(x))` aceptaba
+  // un número («5» → mayo de 2001), un día que no existe (2026-02-31 → 3 de marzo) y años de cualquier siglo.
+  if (typeof value !== 'string') return undefined
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(value)
+  if (!m) return undefined
+  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (anio < 2000 || anio > 2100) return undefined
+  const calendario = new Date(Date.UTC(anio, mes - 1, dia))
+  if (calendario.getUTCFullYear() !== anio || calendario.getUTCMonth() !== mes - 1 || calendario.getUTCDate() !== dia) return undefined
+  if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)) return undefined
 
-  const parsed = new Date(String(value))
+  // LS476: con hora y sin zona, `new Date` la lee en la zona del servidor (UTC en Vercel: 23:30 pasaría a ser 20:30 de Argentina). Es hora de Argentina.
+  const sinZona = m[4] !== undefined && !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  const parsed = new Date(sinZona ? `${value}-03:00` : value)
   return Number.isNaN(parsed.getTime()) ? undefined : parsed
 }
 
 export function parseOptionalPositiveInt(value: unknown): number | null | undefined {
   if (value === undefined) return undefined
   if (value === null || value === '') return null
+  // LS272: un número o un texto de solo dígitos. `Number(x)` aceptaba `true` (1), `[3]` (3), `'1e3'` y `' 5 '`.
+  if (typeof value !== 'number' && !(typeof value === 'string' && /^\d{1,4}$/.test(value))) return undefined
 
   const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= MAXIMO_DE_INTENTOS ? parsed : undefined
 }

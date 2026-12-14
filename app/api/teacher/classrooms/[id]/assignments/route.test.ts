@@ -63,6 +63,11 @@ describe('POST /api/teacher/classrooms/[id]/assignments (AE3)', () => {
     expect(textos().some((q) => q.includes('teacher_quizzes'))).toBe(true)
   })
 
+  it('LS278: con programa, un cuerpo que no es JSON da 400, no 500', async () => {
+    programa = [{ subject_name: 'Física', units: [{ id: 'u1' }] }]
+    expect((await pedir('esto no es json')).status).toBe(400)
+  })
+
   it('aula que no es del docente: 404, antes de mirar el programa', async () => {
     getOwnedClassroom.mockResolvedValue(null)
     expect((await pedir()).status).toBe(404)

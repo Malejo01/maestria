@@ -69,7 +69,10 @@ export function topDeDocentes(docentes: readonly DocenteDelDia[], n = DOCENTES_E
     .slice(0, n)
 }
 
-export const formatearUsd = (v: number): string => `US$ ${v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** «US$ 1.234,50»: coma decimal y punto de miles (LS362: la única forma de mostrar dólares; las pantallas de admin tenían cada una la suya). */
+export const formatearUsd = (v: number, decimalesMaximos = 2): string =>
+  // El espacio que pone Intl es un espacio duro; el texto de los mails y de WhatsApp lleva uno común.
+  v.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: decimalesMaximos }).replace(/\u00a0/g, ' ')
 
 /** El mail de la alerta (sólo conteos y docentes; ningún dato de alumnos). */
 export function armarMailDeAlerta(g: GastoDelDia, umbral: number, urlDelBoton: string): { asunto: string; texto: string; html: string } {

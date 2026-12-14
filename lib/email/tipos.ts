@@ -9,14 +9,6 @@ export type TipoDeMail = (typeof TIPOS_DE_MAIL)[number]
 export const PREFERENCIAS = ['bienvenida', 'semanal', 'practico'] as const
 export type Preferencia = (typeof PREFERENCIAS)[number]
 
-export function esTipoDeMail(valor: unknown): valor is TipoDeMail {
-  return typeof valor === 'string' && (TIPOS_DE_MAIL as readonly string[]).includes(valor)
-}
-
-export function esPreferencia(valor: unknown): valor is Preferencia {
-  return typeof valor === 'string' && (PREFERENCIAS as readonly string[]).includes(valor)
-}
-
 /** Los tres mails de bienvenida comparten un interruptor; los de seguimiento (AY2, AY3) van con el semanal. */
 export function preferenciaDe(tipo: TipoDeMail): Preferencia {
   if (tipo === 'resumen_lunes' || tipo === 'invitado_sin_entrar' || tipo === 'examen_cerca') return 'semanal' // AY: comparten el interruptor del resumen semanal

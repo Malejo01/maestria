@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { pedirJson } from '@/lib/pedir-json'
 import { DISTINTIVO_DEL_PLAN } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** B2 · La casilla de docente fundadora en /admin/planes. Sólo el admin la pone o la saca. */
 export function MarcarFundadora({ docenteId, fundadora }: { docenteId: string; fundadora: boolean }) {
@@ -22,7 +23,7 @@ export function MarcarFundadora({ docenteId, fundadora }: { docenteId: string; f
     })
     setEnviando(false)
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setMarcada(valor)

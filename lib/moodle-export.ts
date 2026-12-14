@@ -102,7 +102,7 @@ function escapeGiftText(text: string): string {
 
 export function extractTopicNames(quiz: TeacherQuiz): string[] {
   const selected = Array.isArray(quiz.selectedTopics)
-    ? quiz.selectedTopics.map((topic) => sanitizePathSegment(topic.name)).filter(Boolean)
+    ? quiz.selectedTopics.map((topic) => sanitizePathSegment(topic?.name ?? '')).filter(Boolean)
     : []
 
   if (selected.length > 0) {

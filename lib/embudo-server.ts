@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { ordenarEmbudo, ubicarEnElEmbudo, type DocenteEnElEmbudo } from '@/lib/embudo'
+import { aIso as iso } from '@/lib/a-iso'
 
 /**
  * O12 · Las fechas de cada paso del embudo, por docente, de las tablas que ya
@@ -11,7 +12,6 @@ import { ordenarEmbudo, ubicarEnElEmbudo, type DocenteEnElEmbudo } from '@/lib/e
  *   primerAlumno → el primer intento de OTRO usuario en una tarea suya
  *   cincoAlumnos → cuando el quinto alumno distinto hizo su primer intento ahí
  */
-const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
 
 export async function embudoDeDocentes(ahora = new Date()): Promise<DocenteEnElEmbudo[]> {
   const filas = (await sql`

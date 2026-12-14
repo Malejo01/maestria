@@ -1,10 +1,13 @@
+import { formatearPesos } from '@/lib/numeros'
 import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
+import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { leerPago } from '@/lib/pagos-server'
-import { formatearPesos } from '@/lib/planes'
-import { PAGAR as T } from '@/lib/textos'
+import { PAGAR as T, TITULOS } from '@/lib/textos'
+
+export const metadata = { title: TITULOS.pagoRecibido, robots: { index: false, follow: false } }
 
 export const dynamic = 'force-dynamic'
 
@@ -15,9 +18,9 @@ export const dynamic = 'force-dynamic'
  */
 export default async function GraciasPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
-  const id = Number(params.pago)
+  const id = idPositivoDeConsulta(params.pago)
   const viewer = await getViewer()
-  const pago = viewer && Number.isInteger(id) && id > 0 ? await leerPago(viewer.id, id).catch(() => null) : null
+  const pago = viewer && id !== null ? await leerPago(viewer.id, id).catch(() => null) : null
 
   const titulo = !pago ? T.gracias.noEncontrado : pago.estado === 'aprobado' ? T.gracias.aprobado : pago.estado === 'pendiente' ? T.gracias.pendiente : T.gracias.rechazado
   const esPase = pago?.plan === 'pase_alumno' && pago.materia

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -55,6 +56,16 @@ afterEach(() => {
 })
 
 describe('CorregirTiposDialog', () => {
+  it('LS29: bajo StrictMode pide la corrección una sola vez (cada pedido puede gastar una llamada de IA)', async () => {
+    render(
+      <StrictMode>
+        <CorregirTiposDialog quizId={41} preguntas={[siNo, abierta]} abierto onOpenChange={() => {}} alAplicar={vi.fn()} />
+      </StrictMode>,
+    )
+    await screen.findByText(/Aplicar/i)
+    expect(pedidos.filter((p) => p.url.endsWith('/corregir-tipos'))).toHaveLength(1)
+  })
+
   it('muestra antes → después con todas tildadas y aplica sólo las elegidas', async () => {
     const alAplicar = vi.fn()
     render(<CorregirTiposDialog quizId={41} preguntas={[siNo, abierta]} abierto onOpenChange={() => {}} alAplicar={alAplicar} />)

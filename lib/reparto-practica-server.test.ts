@@ -425,7 +425,10 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     if (t.includes('FROM repartos_de_practica WHERE id')) return [{ id: 41, classroom_id: 3, diagnostico_id: 12, creado_el: horasAtras(30), deshecho_el: deshecho }]
     if (t.includes('FROM reparto_practicas')) return practicas
     if (t.startsWith('UPDATE repartos_de_practica SET deshecho_el')) return marcar ? [{ id: 41 }] : []
-    if (t.includes('FROM quiz_attempts')) return [{ total: intentosPorTarea.get(m.consultas.at(-1)!.valores[0] as number) ?? 0 }]
+    if (t.includes('FROM quiz_attempts')) {
+      const ids = m.consultas.at(-1)!.valores[0] as number[]
+      return ids.filter((id) => intentosPorTarea.has(id)).map((id) => ({ assignment_id: id, total: intentosPorTarea.get(id) }))
+    }
     return []
   }
   const intentosPorTarea = new Map<number, number>()
@@ -471,6 +474,31 @@ describe('deshacerReparto (borrar o cerrar, dentro de las 24 h)', () => {
     expect(r).toEqual({ retiradas: 0, cerradas: 1, descartadas: 0, fueraDePlazo: 0 })
     expect(con('UPDATE classroom_assignments SET due_at = NOW()')[0].valores).toEqual([60, 3])
     expect(con('DELETE FROM classroom_assignments')).toHaveLength(0)
+  })
+
+  it('LS484 · cuenta los intentos de todas las tareas en UNA consulta, con el mismo resultado', async () => {
+    intentosPorTarea.set(61, 3)
+    m.responder = repartoBase([
+      practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) }),
+      practica({ id: 2, teacher_quiz_id: 51, assignment_id: 61, asignada_el: horasAtras(2) }),
+      practica({ id: 3, teacher_quiz_id: 52, assignment_id: 62, asignada_el: horasAtras(2) }),
+    ])
+    const r = await deshacerReparto('docente-a', 41, AHORA)
+    expect(r).toEqual({ retiradas: 2, cerradas: 1, descartadas: 0, fueraDePlazo: 0 })
+    expect(con('FROM quiz_attempts')).toHaveLength(1)
+    expect(con('FROM quiz_attempts')[0].valores).toEqual([[60, 61, 62]])
+  })
+
+  it('LS491 · dos prácticas con la misma tarea (ids repetidos) dan el mismo resultado que una consulta por práctica', async () => {
+    intentosPorTarea.set(60, 4)
+    m.responder = repartoBase([
+      practica({ id: 1, teacher_quiz_id: 50, assignment_id: 60, asignada_el: horasAtras(2) }),
+      practica({ id: 2, teacher_quiz_id: 51, assignment_id: 60, asignada_el: horasAtras(2) }),
+    ])
+    const r = await deshacerReparto('docente-a', 41, AHORA)
+    expect(r).toEqual({ retiradas: 0, cerradas: 2, descartadas: 0, fueraDePlazo: 0 })
+    expect(con('FROM quiz_attempts')).toHaveLength(1)
+    expect(con('FROM quiz_attempts')[0].texto).toContain('::int[]')
   })
 
   it('pasadas las 24 h: no se toca (fueraDePlazo), tenga o no intentos', async () => {

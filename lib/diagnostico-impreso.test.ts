@@ -14,7 +14,10 @@ const { sqlMock, consultas, leerMiembros, leerInvitaciones } = vi.hoisted(() => 
   return {
     sqlMock,
     consultas,
-    leerMiembros: vi.fn(async () => [{ userId: 'u9', nombre: 'Sofía', grupoId: 1 }]),
+    // LS315b: como la consulta real, sólo devuelve los miembros de ese alumno cuando se lo piden (tercer parámetro).
+    leerMiembros: vi.fn(async (_docente: string, _grupo?: number | null, userId?: string | null) =>
+      [{ userId: 'u9', nombre: 'Sofía', grupoId: 1 }].filter((m) => !userId || m.userId === userId),
+    ),
     leerInvitaciones: vi.fn(async () => [{ id: 5, nombre: 'Tomás', grupoId: 1 }]),
   }
 })
@@ -71,5 +74,6 @@ describe('guardarCarga — queda sólo en el resultado del diagnóstico', () => 
   })
   it('un alumno que no es del grupo del diagnóstico: no se guarda', async () => {
     expect(await guardarCarga('docente', 26, { userId: 'otro' }, { '0': 'bien' })).toBe(false)
+    expect(leerMiembros).toHaveBeenLastCalledWith('docente', null, 'otro')
   })
 })

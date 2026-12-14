@@ -1,17 +1,21 @@
 'use client'
 
+import { intentosDelFormulario } from '@/lib/intentos-de-tarea'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import Link from 'next/link'
-import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, ERRORES } from '@/lib/textos'
+import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
+import { FaltaAprobar } from '@/components/docente/falta-aprobar'
+import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -23,6 +27,7 @@ import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 interface Grupo {
   id: number
@@ -45,7 +50,7 @@ interface ShareQuizDialogProps {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
+  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -72,7 +77,7 @@ function aFecha(valor: string): Date | null {
  * El mensaje se arma en lib/compartir-tarea.ts, que no inventa nada: no dice
  * para cuándo si no hay fecha, ni nombra a un alumno si la tarea va a varios.
  */
-export function ShareQuizDialog({
+function ShareQuizDialogConEstado({
   open,
   onOpenChange,
   onExportMoodle,
@@ -91,78 +96,81 @@ export function ShareQuizDialog({
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
+  // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
+  const [errorDeIntentos, setErrorDeIntentos] = useState<string | null>(null)
+  const [enfocarIntentos, setEnfocarIntentos] = useState(0)
+  const campoDeIntentos = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (enfocarIntentos > 0) campoDeIntentos.current?.focus()
+  }, [enfocarIntentos])
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
+  const [sinAprobarEnElServidor, setSinAprobarEnElServidor] = useState(false)
+  // Al cerrarse, el aviso se olvida (ajustar estado cuando cambia una prop, sin efecto): el diálogo reabierto parte sin él.
+  const [openAnterior, setOpenAnterior] = useState(open)
+  if (open !== openAnterior) {
+    setOpenAnterior(open)
+    if (!open) setSinAprobarEnElServidor(false)
+  }
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
+  // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
+  const botonMandar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (quien.cargando !== false) return
+    const activo = document.activeElement
+    // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
+    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
+    if (sinDestino) botonMandar.current?.focus()
+  }, [quien.cargando])
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
+  // BM2j: en curso se dice «curso», no «grupo», en todo el diálogo.
+  const v = vocabularioDe(modalidadDelDialogo)
   const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
-  useEffect(() => {
-    if (!open || !materiaId) return
+  // LS9: el estado arranca limpio en cada apertura (ver `ShareQuizDialog`); acá sólo se prepara el grupo, UNA vez por apertura.
+  const preparar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      try {
+        // El grupo automático: si la materia todavía no tiene grupo, se crea acá.
+        const asegurado = await fetch('/api/teacher/onboarding/grupo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teacherProgramId: materiaId }),
+        })
+        if (!asegurado.ok) throw new Error(`HTTP ${asegurado.status}`)
 
-    let vigente = true
-    setGrupos(null)
-    setGrupoId(null)
-    setConOpciones(false)
-    setDesde('')
-    setHasta('')
-    setIntentos('')
-    setError(null)
-    setMandada(false)
-    setMandadaA(null)
-    setQuien({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
-    setCopiado('nada')
+        const [resGrupos, resAlumnos] = await Promise.all([fetch('/api/teacher/classrooms'), fetch('/api/teacher/alumnos')])
+        if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
+        const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
+        const deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
 
-    async function preparar() {
-      // El grupo automático: si la materia todavía no tiene grupo, se crea acá.
-      const asegurado = await fetch('/api/teacher/onboarding/grupo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherProgramId: materiaId }),
-      })
-      if (!asegurado.ok) throw new Error(`HTTP ${asegurado.status}`)
+        // A quién saludar en el mensaje. Si falla, el mensaje sale sin nombre.
+        const listado = resAlumnos.ok ? ((await resAlumnos.json()) as MisAlumnos) : null
+        const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) => alumno.materias.some((materia) => materia.id === Number(materiaId)))
 
-      const [resGrupos, resAlumnos] = await Promise.all([
-        fetch('/api/teacher/classrooms'),
-        fetch('/api/teacher/alumnos'),
-      ])
-      if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
-      const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
-      const deLaMateria = todos.filter(
-        (grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open',
-      )
-
-      // A quién saludar en el mensaje. Si falla, el mensaje sale sin nombre.
-      const listado = resAlumnos.ok ? ((await resAlumnos.json()) as MisAlumnos) : null
-      const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) =>
-        alumno.materias.some((materia) => materia.id === Number(materiaId)),
-      )
-
-      if (!vigente) return
-      setGrupos(deLaMateria)
-      const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
-      setGrupoId(elegido?.id ?? null)
-      setAlumnos(deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })))
-    }
-
-    preparar().catch(() => {
-      if (vigente) {
-        setGrupos([])
-        setError(T.mandar.fallo)
+        if (!vigente()) return
+        setGrupos(deLaMateria)
+        const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
+        setGrupoId(elegido?.id ?? null)
+        setAlumnos(deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })))
+      } catch {
+        if (vigente()) {
+          setGrupos([])
+          setError(T.mandar.fallo)
+        }
       }
-    })
-
-    return () => {
-      vigente = false
-    }
-  }, [open, materiaId, grupoInicial])
+    },
+    [materiaId, grupoInicial],
+  )
+  useCargaInicial(preparar, { activo: open && Boolean(materiaId) })
 
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
@@ -172,11 +180,16 @@ export function ShareQuizDialog({
     if (quien.cargando) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
-    const maximo = intentos.trim() ? Number(intentos) : null
-    if (maximo !== null && (!Number.isInteger(maximo) || maximo < 1)) {
-      setError(T.mandar.intentosInvalidos)
+    const validados = intentosDelFormulario(intentos)
+    if (!validados.ok) {
+      setError(null)
+      setErrorDeIntentos(T.mandar.intentosInvalidos)
+      setConOpciones(true)
+      setEnfocarIntentos((n) => n + 1)
       return
     }
+    setErrorDeIntentos(null)
+    const maximo = validados.maximo
 
     setMandando(true)
     setError(null)
@@ -193,13 +206,19 @@ export function ShareQuizDialog({
         }),
       })
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(data?.error || T.mandar.fallo)
+      if (!res.ok) {
+        if (res.status === 409 && data?.codigo === CODIGO_SIN_APROBAR) {
+          setSinAprobarEnElServidor(true)
+          return
+        }
+        throw new Error(data?.error || T.mandar.fallo)
+      }
 
       // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
         nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
-        temas: quiz.selectedTopics.map((tema) => tema.name),
+        temas: quiz.selectedTopics.filter((tema) => typeof tema?.name === 'string' && tema.name.trim() !== '').map((tema) => tema.name),
         materia: quiz.subjectName,
         link,
         hasta: aFecha(hasta),
@@ -227,17 +246,11 @@ export function ShareQuizDialog({
   }
 
   // AC2: una tarea sin aprobar no se manda desde ningún camino: primero «Revisá y aprobá».
-  if (open && necesitaRevision(quiz)) {
+  if (open && (necesitaRevision(quiz) || sinAprobarEnElServidor)) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]" data-falta-aprobar>
-          <DialogTitle className="titulo-m text-texto">{REVISA_Y_APROBA.faltaAprobar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{REVISA_Y_APROBA.faltaAprobar.detalle}</DialogDescription>
-          <Boton asChild ancho>
-            <Link href={rutaDeRevisarYAprobar(quiz!.id)} onClick={() => onOpenChange(false)}>
-              {REVISA_Y_APROBA.titulo}
-            </Link>
-          </Boton>
+          <FaltaAprobar tareaId={quiz!.id} alIr={() => onOpenChange(false)} />
         </DialogContent>
       </Dialog>
     )
@@ -249,24 +262,24 @@ export function ShareQuizDialog({
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : T.lista.titulo) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+              <DialogTitle className="text-texto">
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : T.lista.detalle) : MA.lista_ok.detalle}
+              <DialogDescription className="mt-1 text-texto-suave">
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 
             <div>
               <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : T.lista.link}
+                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : v(T.lista.link)}
               </label>
               <input
                 id={`${id}-link`}
                 readOnly
                 value={link}
                 onFocus={(evento) => evento.currentTarget.select()}
-                className={`${CAMPO} h-14 bg-superficie-base text-[17px] font-semibold`}
+                className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
               />
               <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
                 {copiado === 'link' ? (
@@ -282,7 +295,7 @@ export function ShareQuizDialog({
               <label htmlFor={`${id}-mensaje`} className={ETIQUETA}>
                 {T.lista.mensaje}
               </label>
-              <textarea
+              <textarea autoComplete="off"
                 id={`${id}-mensaje`}
                 value={mensaje}
                 onChange={(evento) => setMensaje(evento.target.value)}
@@ -305,10 +318,10 @@ export function ShareQuizDialog({
                   </span>
                 </Boton>
                 <Boton variante="secundario" asChild>
-                  <a href={linkDeWhatsApp(mensaje)} target="_blank" rel="noopener noreferrer">
+                  <EnlaceExterno href={linkDeWhatsApp(mensaje)} conIcono={false}>
                     <MessageCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     {T.lista.abrirWhatsApp}
-                  </a>
+                  </EnlaceExterno>
                 </Boton>
               </div>
             </div>
@@ -330,9 +343,9 @@ export function ShareQuizDialog({
         ) : (
           <div className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo)}
+              <DialogTitle className="text-texto">{T.mandar.titulo}</DialogTitle>
+              <DialogDescription className="mt-1 text-texto-suave">
+                {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -345,14 +358,14 @@ export function ShareQuizDialog({
             {grupos === null && (
               <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                 <Cargando />
-                {T.mandar.preparando}
+                {v(T.mandar.preparando)}
               </p>
             )}
 
             {/* Con un solo grupo no hay nada que elegir: no se pregunta. */}
             {grupos && grupos.length > 1 && (
               <fieldset>
-                <legend className={ETIQUETA}>{T.mandar.grupo}</legend>
+                <legend className={ETIQUETA}>{v(T.mandar.grupo)}</legend>
                 <div className="flex flex-wrap gap-2">
                   {grupos.map((opcion) => (
                     <Boton
@@ -373,7 +386,7 @@ export function ShareQuizDialog({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-                <ElegirAlumnos grupoId={grupo.id} onCambio={setQuien} />
+                <ElegirAlumnos key={grupo.id} grupoId={grupo.id} onCambio={setQuien} modalidad={modalidadDelDialogo} />
 
                 <div>
                   <button
@@ -420,14 +433,23 @@ export function ShareQuizDialog({
                           type="number"
                           min={1}
                           inputMode="numeric"
+                          ref={campoDeIntentos}
                           value={intentos}
-                          onChange={(evento) => setIntentos(evento.target.value)}
-                          aria-describedby={`${id}-intentos-ayuda`}
+                          onChange={(evento) => {
+                            setIntentos(evento.target.value)
+                            setErrorDeIntentos(null)
+                          }}
+                          {...propsDeError(`${id}-intentos`, errorDeIntentos, `${id}-intentos-ayuda`)}
                           className={`${CAMPO} max-w-[10rem]`}
                         />
                         <p id={`${id}-intentos-ayuda`} className="nota mt-1 text-texto-suave">
                           {T.mandar.intentosAyuda}
                         </p>
+                        {errorDeIntentos && (
+                          <p id={idDelError(`${id}-intentos`)} className="nota mt-1 text-flojo" role="alert">
+                            {errorDeIntentos}
+                          </p>
+                        )}
                       </div>
                     </Aparecer>
                   )}
@@ -436,11 +458,12 @@ export function ShareQuizDialog({
                 {(() => {
                   const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
                   const cargandoDestinatarios = Boolean(quien.cargando)
-                  const ayuda = cargandoDestinatarios ? MA.lista.cargandoGrupo : sinElegir ? MA.boton.elegirPrimero : null
+                  const ayuda = cargandoDestinatarios ? v(MA.lista.cargandoGrupo) : sinElegir ? v(MA.boton.elegirPrimero) : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
                       <Boton
+                        ref={botonMandar}
                         ancho
                         onClick={mandar}
                         disabled={mandando || sinElegir || cargandoDestinatarios}
@@ -483,4 +506,19 @@ export function ShareQuizDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * LS9 · Cada apertura monta el diálogo con su estado de cero (fechas, a quién va, mensaje, copiado…), sin un efecto que
+ * lo reinicie a mano. La `key` es SOLO la apertura: los padres ponen `quiz` en null en el mismo render en que `open`
+ * pasa a falso, y si eso cambiara la `key` el diálogo se remontaría cerrado (sin animación de salida ni foco de vuelta).
+ * Por eso, mientras está cerrado, se le sigue pasando la última tarea y el último grupo de partida.
+ */
+export function ShareQuizDialog(props: ShareQuizDialogProps) {
+  const aperturas = useAperturas(props.open)
+  const [vigente, setVigente] = useState({ quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null })
+  const actual = { quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null }
+  if (props.open && (actual.quiz !== vigente.quiz || actual.grupoInicial !== vigente.grupoInicial)) setVigente(actual)
+  const datos = props.open ? actual : vigente
+  return <ShareQuizDialogConEstado key={aperturas} {...props} quiz={datos.quiz} grupoInicial={datos.grupoInicial} />
 }

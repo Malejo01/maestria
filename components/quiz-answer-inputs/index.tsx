@@ -14,6 +14,7 @@ import { GapsInput } from './gaps-input'
 import { MissingWordInput } from './missing-word-input'
 import { EssayInput } from './essay-input'
 import { margenAbsoluto } from '@/lib/calculada'
+import { TEXTOS_SUELTOS } from '@/lib/textos'
 import { cantidadDeHuecos, ordenInicial } from '@/lib/tipos-moodle'
 
 export type AnswerSelection =
@@ -249,8 +250,8 @@ function MismatchedSelection({ questionType, selectionType }: { questionType: st
   }, [questionType, selectionType])
 
   return (
-    <p className="text-sm text-muted-foreground border-2 border-dashed border-border rounded-xl p-4">
-      No se pudo mostrar el campo de respuesta para esta pregunta. Ya nos avisamos del problema.
+    <p className="cuerpo-s text-texto-suave border-2 border-dashed border-borde rounded-lg p-4">
+      {TEXTOS_SUELTOS.campoNoSePudoMostrar}
     </p>
   )
 }

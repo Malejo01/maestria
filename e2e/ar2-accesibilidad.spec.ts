@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * AR2 · Accesibilidad (axe) de las rutas nuevas del loop, a 390 y a 1280 px.
@@ -98,6 +100,8 @@ async function cerrarAvisos(page: Page) {
 /** Un alumno invitado entra al grupo por el código; devuelve su contexto y su id. */
 async function alumnoInvitado(browser: Browser, codigo: string, nombre: string) {
   const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE })
+  // AZ1: la guía de la primera vez tapa los botones de «Mis tareas»: este recorrido no la prueba.
+  await sinPrimeraVez(contexto)
   const unido = await contexto.request.post('/api/classrooms/join', { data: { code: codigo, displayName: nombre } })
   expect(unido.ok(), `${nombre}: ${await unido.text()}`).toBe(true)
   const id = ((await (await contexto.request.get('/api/student/viewer')).json()) as { id: string }).id
@@ -189,6 +193,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pB = await B.contexto.newPage()
     await pB.goto('/aulas')
+    await esperarHidratacion(pB)
     await pB.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
     await pB.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
     for (let i = 1; i <= preguntasDiag.length; i++) await responderDiagnostico(pB, i, preguntasDiag.length)
@@ -217,6 +222,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pA = await A.contexto.newPage()
     await pA.goto('/aulas')
+    await esperarHidratacion(pA)
     await pA.getByRole('listitem').filter({ hasText: MATERIA }).getByRole('button', { name: 'Empezar tarea' }).first().click()
     await expect(pA.getByText(/^1\/4$/)).toBeVisible({ timeout: 30_000 })
     await pA.getByRole('radio').first().click()

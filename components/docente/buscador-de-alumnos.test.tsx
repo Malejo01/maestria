@@ -27,3 +27,22 @@ describe('LS4 · el buscador de la lista lee ?buscar=', () => {
     expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('')
   })
 })
+
+describe('LS477 · Escape en el buscador de alumnos', () => {
+  it('cierra la lista sin sacar el foco del campo; un segundo Escape borra lo escrito', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event')
+    const usuario = userEvent.setup({ delay: null })
+    render(<BuscadorDeAlumnos alumnos={alumnos} />)
+    const campo = screen.getByRole('combobox') as HTMLInputElement
+    await usuario.click(campo)
+    await usuario.keyboard('an')
+    expect(campo.getAttribute('aria-expanded')).toBe('true')
+    await usuario.keyboard('{Escape}')
+    expect(campo.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(campo)
+    expect(campo.value).toBe('an')
+    await usuario.keyboard('{Escape}')
+    expect(campo.value).toBe('')
+    expect(document.activeElement).toBe(campo)
+  })
+})

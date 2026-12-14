@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { pedirJson } from '@/lib/pedir-json'
 
 /**
  * AP3 · La válvula del lado del navegador: «Guardar en mi banco» sólo aparece
@@ -9,20 +10,22 @@ import { useEffect, useState } from 'react'
  */
 let consulta: Promise<boolean> | null = null
 
+/**
+ * LS81: sólo se guarda una respuesta buena del servidor (true o false). Si el pedido falla (500, sin red, sesión vencida)
+ * no queda nada guardado: el próximo montaje vuelve a pedir, en vez de leer «no hay banco» hasta recargar la pestaña.
+ * Esa vez igual devuelve false (ante un error, el botón no aparece).
+ */
 export function bancoDisponible(): Promise<boolean> {
-  if (!consulta) {
-    consulta = (async () => {
-      try {
-        const r = await fetch('/api/teacher/banco/guardadas')
-        if (!r || !r.ok) return false
-        const d = (await r.json()) as { disponible?: unknown }
-        return d.disponible === true
-      } catch {
-        return false
-      }
-    })()
-  }
-  return consulta
+  if (consulta) return consulta
+  const esta: Promise<boolean> = pedirJson<{ disponible?: unknown }>('/api/teacher/banco/guardadas').then((res) => {
+    if ('error' in res) {
+      if (consulta === esta) consulta = null
+      return false
+    }
+    return res.data?.disponible === true
+  })
+  consulta = esta
+  return esta
 }
 
 /** Para los tests. */

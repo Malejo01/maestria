@@ -5,12 +5,13 @@ import { ClipboardCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { TeacherQuizReview } from '@/components/teacher-quiz-review'
+import { TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { REPARTO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = REPARTO.revisar
 
@@ -39,6 +40,8 @@ export function AprobarPractica({
 }) {
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [abriendo, setAbriendo] = useState(false)
+  // LS371: «Aprobar todas y mandar» no se manda dos veces mientras el pedido viaja.
+  const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function abrir() {
@@ -54,16 +57,19 @@ export function AprobarPractica({
   }
 
   async function mandar(aprobado: TeacherQuiz) {
+    if (mandando) return
+    setMandando(true)
     setError(null)
     const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/grupos/${grupoId}/reparto/${repartoId}/aprobar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ practicaId }),
     })
+    setMandando(false)
     if ('error' in respuesta) {
       // Quedó aprobada pero no se mandó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
-      setError(respuesta.error || T.noSeMando)
+      setError(errorParaMostrar(respuesta, T.noSeMando))
       return
     }
     setTarea(null)
@@ -86,8 +92,8 @@ export function AprobarPractica({
 
       <Dialog open={tarea !== null} onOpenChange={(abierto) => !abierto && setTarea(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto rounded-lg border-borde sm:max-w-3xl">
-          <DialogTitle className="titulo-m text-texto">{T.dialogoTitulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.dialogoDetalle(unidad)}</DialogDescription>
+          <DialogTitle className="text-texto">{T.dialogoTitulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.dialogoDetalle(unidad)}</DialogDescription>
           {error && tarea && (
             <p className="nota text-flojo" role="alert">
               {error}
@@ -99,6 +105,7 @@ export function AprobarPractica({
               onClose={() => setTarea(null)}
               onSaved={(guardado) => setTarea(guardado)}
               onAprobarYMandar={mandar}
+              mandando={mandando}
             />
           )}
         </DialogContent>

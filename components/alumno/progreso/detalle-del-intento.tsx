@@ -7,7 +7,8 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { leerMarcaDelDocente } from '@/lib/cortas-revisadas'
+import { GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { formatAttemptAnswerText } from './texto-de-respuesta'
@@ -20,12 +21,17 @@ import { formatAttemptAnswerText } from './texto-de-respuesta'
 export function DetalleDelIntento({
   respuestas,
   cargando,
+  fallo,
+  alReintentar,
   explicaciones,
   explicando,
   alExplicar,
 }: {
   respuestas: AttemptAnswer[] | undefined
   cargando: boolean
+  /** LS336b: el pedido falló: aviso con «Reintentar ahora». */
+  fallo?: boolean
+  alReintentar?: () => void
   explicaciones: Record<string, string>
   explicando: string | null
   alExplicar: (respuesta: AttemptAnswer) => void
@@ -37,10 +43,22 @@ export function DetalleDelIntento({
       </p>
     )
   }
+  if (!respuestas && fallo) {
+    return (
+      <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 py-2 text-center text-texto" role="alert">
+        <span>{MI_PROGRESO.sinDetalles}</span>
+        {alReintentar && (
+          <Boton variante="secundario" onClick={alReintentar}>
+            {GUARDADO_DEL_RESULTADO.reintentar}
+          </Boton>
+        )}
+      </div>
+    )
+  }
   if (!respuestas) return <p className="cuerpo-s py-2 text-center text-texto-suave">{MI_PROGRESO.sinDetalles}</p>
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol role="list" className="flex flex-col gap-3">
       {respuestas.map((respuesta, i) => (
         <li key={respuesta.id}>
           {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (
@@ -55,14 +73,15 @@ export function DetalleDelIntento({
             >
               <div className="flex items-start gap-2">
                 {respuesta.is_correct ? (
-                  <CheckCircle aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
+                  <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                 ) : (
-                  <XCircle aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                  <XCircle role="img" aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <p className="cuerpo-s font-semibold text-texto">
                     {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
                   </p>
+                  <RevisadaPorTuProfe payload={respuesta.answer_payload} />
                   {!respuesta.is_correct && (
                     <>
                       <div className="nota flex flex-col gap-1 text-texto">
@@ -107,5 +126,19 @@ export function DetalleDelIntento({
         </li>
       ))}
     </ol>
+  )
+}
+
+/** BO3 · La docente revisó esta respuesta corta: se dice, con su valoración y la nota que le dejó, si la hay. */
+function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | null | undefined }) {
+  const marca = leerMarcaDelDocente(payload)
+  if (!marca) return null
+  return (
+    <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
+      <p className="font-semibold">
+        {MI_PROGRESO.revisadaPorTuProfe}: {MI_PROGRESO.revisadaValoracion[marca.valoracion]}
+      </p>
+      {marca.nota && <p className="whitespace-pre-line">{marca.nota}</p>}
+    </div>
   )
 }

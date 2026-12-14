@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.planilla.traer
 
@@ -90,7 +91,7 @@ export function TraerAlumnos({
     })
     setTrayendo(false)
     if ('error' in r) {
-      setError(r.error)
+      setError(errorParaMostrar(r))
       return
     }
     alTraer({ copiados: Number(r.data.copied ?? 0) })
@@ -142,14 +143,14 @@ export function TraerAlumnos({
           {miembros && miembros.length > 0 && (
             <div className="flex flex-col gap-2">
               <div className="flex gap-2">
-                <Boton variante="secundario" className="min-h-9" onClick={() => setElegidos(new Set(traibles.map((m) => m.user_id)))}>
+                <Boton variante="secundario" className="min-h-11" onClick={() => setElegidos(new Set(traibles.map((m) => m.user_id)))}>
                   {T.todos}
                 </Boton>
-                <Boton variante="secundario" className="min-h-9" onClick={() => setElegidos(new Set())}>
+                <Boton variante="secundario" className="min-h-11" onClick={() => setElegidos(new Set())}>
                   {T.ninguno}
                 </Boton>
               </div>
-              <ul className="flex flex-col gap-1">
+              <ul role="list" className="flex flex-col gap-1">
                 {miembros.map((m) => {
                   const esta = yaEstan.has(m.user_id)
                   const id = `traer-${m.user_id}`
@@ -157,6 +158,7 @@ export function TraerAlumnos({
                     <li key={m.user_id} className="flex min-h-11 items-center gap-3">
                       <Checkbox
                         id={id}
+                        className="size-5"
                         disabled={esta}
                         checked={esta || elegidos.has(m.user_id)}
                         onCheckedChange={(v) =>

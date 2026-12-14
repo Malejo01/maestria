@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TarjetaDeGrupo } from './tarjeta-de-grupo'
 import { MIS_GRUPOS } from '@/lib/textos'
@@ -30,15 +30,35 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('tarjeta de grupo', () => {
-  it('un clic en cualquier parte de la tarjeta abre la página del grupo', async () => {
+  it('LS447 · la tarjeta entera es del enlace (área extendida), no de un onClick del contenedor', () => {
     dibujar()
-    await userEvent.click(screen.getByText(/Código XYZ789/))
+    const tarjeta = screen.getByTestId('tarjeta-grupo-4')
+    const enlace = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
+    expect(tarjeta.className).toMatch(/(^| )relative( |$)/)
+    expect(enlace.className).toContain('after:absolute')
+    expect(enlace.className).toContain('after:inset-0')
+    // Copiar link y Cerrar grupo quedan por encima del área extendida.
+    for (const nombre of ['Copiar link del grupo Matemática 1 Virtual', 'Cerrar grupo']) {
+      expect(screen.getByRole('button', { name: nombre }).closest('.z-10'), nombre).not.toBeNull()
+    }
+    // Un clic en el texto de la tarjeta ya no navega por sí solo: navega el enlace.
+    fireEvent.click(screen.getByText(/Código XYZ789/))
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('LS447 · el clic en el enlace navega por el router (y Ctrl+clic lo deja al navegador)', async () => {
+    dibujar()
+    const enlace = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
+    await userEvent.click(enlace)
     expect(push).toHaveBeenCalledWith('/teacher/grupos/4')
+    push.mockClear()
+    fireEvent.click(enlace, { ctrlKey: true })
+    expect(push).not.toHaveBeenCalled()
   })
 
   it('con el teclado: Tab llega al nombre y Enter abre', async () => {
     dibujar()
-    const enlace = screen.getByRole('link', { name: 'Abrir el grupo Matemática 1 Virtual' })
+    const enlace = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
     expect(enlace.getAttribute('href')).toBe('/teacher/grupos/4')
     enlace.focus()
     await userEvent.keyboard('{Enter}')
@@ -94,7 +114,7 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
     conModalidad(false)
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeNull()
-    const nombre = screen.getByRole('link', { name: 'Abrir el grupo Matemática 1 Virtual' })
+    const nombre = screen.getByRole('link', { name: 'Matemática 1 Virtual: abrir el grupo' })
     const copiar = screen.getByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })
     expect(nombre.compareDocumentPosition(copiar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

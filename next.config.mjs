@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs'
+import { encabezadosDeSeguridad } from './lib/encabezados-de-seguridad.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -12,9 +13,15 @@ const nextConfig = {
   agentRules: false,
   // …ni instrucciones de actualización en AGENTS.md.
   experimental: { agentUpgrade: false },
+  // BE2: «Mi progreso» es una sola pantalla; la del invitado vivía en otra ruta y quien la tenga guardada llega a la de siempre.
+  async redirects() {
+    return [{ source: '/aulas/progreso', destination: '/history', permanent: true }]
+  },
   // X4: el service worker no se cachea en el navegador: una versión nueva se toma al toque.
   async headers() {
     return [
+      // BL6: la CSP (sólo reporte), Referrer-Policy, Permissions-Policy, X-Frame-Options y nosniff en todas las rutas.
+      { source: '/:path*', headers: encabezadosDeSeguridad() },
       {
         source: '/sw.js',
         headers: [

@@ -195,6 +195,8 @@ export function recalcularIntento(
   respuestas: RespuestaDelCliente[],
   veredictoValido: (respuesta: RespuestaDelCliente, texto: string) => boolean | null,
   fijadas: ReadonlyMap<string, Fijada> = new Map(),
+  /** BO3: el motivo que dio la IA al corregir cada corta (los guardó /corregir; vacío sin la 070). */
+  motivos: ReadonlyMap<string, string> = new Map(),
 ): IntentoRecalculado {
   const porId = new Map(preguntas.map((p) => [p.id, p]))
   const ultimaPorPregunta = new Map<string, RespuestaDelCliente>()
@@ -238,7 +240,13 @@ export function recalcularIntento(
         continue
       }
       const veredicto = fijada ? fijada.isCorrect : veredictoValido(r, completa.value)
-      answers.push(veredicto === null ? construirRespuesta(pregunta, completa, false, 'ungraded') : construirRespuesta(pregunta, completa, veredicto))
+      if (veredicto === null) {
+        answers.push(construirRespuesta(pregunta, completa, false, 'ungraded'))
+      } else {
+        const respuesta = construirRespuesta(pregunta, completa, veredicto)
+        // BO3: la que corrigió la IA lleva su corrección para que la docente la revise.
+        answers.push(respuesta.type === 'short_answer' ? { ...respuesta, correccionIa: { isCorrect: veredicto, feedback: motivos.get(pregunta.id) ?? null } } : respuesta)
+      }
       continue
     }
     const correcta = corregirDeterminista(pregunta, completa)

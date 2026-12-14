@@ -234,3 +234,33 @@ describe('LS12 · el campo corregido muestra lo que valió', () => {
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('1/2')
   })
 })
+
+describe('LS438 · dos respuestas numéricas en la misma pantalla no comparten ids', () => {
+  it('cada campo señala a su propia ayuda', () => {
+    const { container } = render(
+      <>
+        <NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />
+        <NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />
+      </>,
+    )
+    const campos = screen.getAllByRole('textbox')
+    const destinos = campos.map((c) => c.getAttribute('aria-describedby'))
+    expect(destinos[0]).toBeTruthy()
+    expect(destinos[0]).not.toBe(destinos[1])
+    for (const d of destinos) expect(container.querySelectorAll(`[id="${d}"]`)).toHaveLength(1)
+  })
+
+  it('con un número ilegible, el campo señala su aviso de error y no el de otro', () => {
+    const { container } = render(
+      <>
+        <NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />
+        <NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />
+      </>,
+    )
+    const [a, b] = screen.getAllByRole('textbox')
+    fireEvent.change(a!, { target: { value: '1//2x' } })
+    const d = a!.getAttribute('aria-describedby')!
+    expect(container.querySelector(`[id="${d}"]`)?.textContent).toMatch(/No entendimos/)
+    expect(b!.getAttribute('aria-describedby')).not.toBe(d)
+  })
+})

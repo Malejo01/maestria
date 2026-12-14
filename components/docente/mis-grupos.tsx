@@ -1,7 +1,7 @@
 'use client'
 
 import type { Modalidad } from '@/lib/modalidad'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { CrearGrupo } from '@/components/docente/grupo/crear-grupo'
@@ -9,18 +9,21 @@ import { ConfirmarCerrarGrupo } from '@/components/docente/grupo/confirmar-cerra
 import { TarjetaDeGrupo } from '@/components/docente/tarjeta-de-grupo'
 import { AccesoAlDiagnosticoDeAgosto } from '@/components/docente/acceso-diagnostico-agosto'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import Link from 'next/link'
 import { Cargando } from '@/components/sistema/cargando'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CLASES_DE_CAMPO } from '@/components/sistema/campo'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
-import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** Una fila de GET /api/teacher/classrooms. */
 export interface GrupoDelDocente {
@@ -71,18 +74,17 @@ export function MisGrupos({
   const [texto, setTexto] = useState('')
   const [programaId, setProgramaId] = useState<number | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ classrooms: GrupoDelDocente[] }>('/api/teacher/classrooms')
-    if ('error' in respuesta) setError(respuesta.error)
+    if (!sigueVigente(v)) return
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     else {
       setError(null)
       setGrupos(respuesta.data.classrooms)
     }
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const todas = materias.map(materiaDePrograma)
   const etiqueta = (g: GrupoDelDocente) => {
@@ -98,17 +100,21 @@ export function MisGrupos({
       body: JSON.stringify({ status }),
     })
     setOcupado(null)
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     await leer()
     alCambiar?.()
   }
+
+  // LS444 · Al terminar se avisa por voz con el nombre del grupo borrado.
+  const [avisoDeBorrado, setAvisoDeBorrado] = useState<string | null>(null)
 
   async function borrar(grupo: GrupoDelDocente) {
     setOcupado(grupo.id)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupo.id}`, { method: 'DELETE' })
     setOcupado(null)
     setBorrando(null)
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
+    else setAvisoDeBorrado(T.borrarDialogo.listo(grupo.name))
     await leer()
     alCambiar?.()
   }
@@ -169,6 +175,8 @@ export function MisGrupos({
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder={v(T.busqueda.buscar)}
+              autoComplete="off"
+              enterKeyHint="search"
               className={cn(CLASES_DE_CAMPO, 'pl-9')}
             />
           </div>
@@ -219,7 +227,7 @@ export function MisGrupos({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul role="list" className="flex flex-col gap-4">
           {abiertos.map((g) => (
             <TarjetaDeGrupo
               key={g.id}
@@ -253,7 +261,7 @@ export function MisGrupos({
             />
           </button>
           {cerradosAbiertos && (
-            <ul className="flex flex-col border-t border-borde">
+            <ul role="list" className="flex flex-col border-t border-borde">
               {cerrados.map((g) => (
                 <li key={g.id} className="flex flex-col gap-3 border-b border-borde p-4 last:border-b-0 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
@@ -262,10 +270,10 @@ export function MisGrupos({
                     <p className="nota text-texto-suave">{T.resumen(g.join_code, g.member_count, g.assignment_count)}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Boton variante="secundario" disabled={ocupado === g.id} onClick={() => void cambiarEstado(g, 'open')}>
+                    <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.reabrir, g.name)} disabled={ocupado === g.id} onClick={() => void cambiarEstado(g, 'open')}>
                       {T.reabrir}
                     </Boton>
-                    <Boton variante="secundario" disabled={ocupado === g.id} onClick={() => setBorrando(g)}>
+                    <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.borrar, g.name)} disabled={ocupado === g.id} onClick={() => setBorrando(g)}>
                       {T.borrar}
                     </Boton>
                   </div>
@@ -292,24 +300,20 @@ export function MisGrupos({
         }}
       />
 
-      <Dialog open={Boolean(borrando)} onOpenChange={(abierto) => !abierto && setBorrando(null)}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[460px]">
-          <DialogTitle className="titulo-m text-texto">{T.borrarDialogo.titulo(borrando?.name ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">
-            {borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
-          </DialogDescription>
-          <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setBorrando(null)}>
-              {T.borrarDialogo.cancelar}
-            </Boton>
-            <Boton disabled={ocupado !== null} onClick={() => borrando && void borrar(borrando)}>
-              {ocupado !== null ? <Cargando /> : null}
-              {v(T.borrarDialogo.confirmar)}
-            </Boton>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Anuncio texto={avisoDeBorrado} />
+      {/* LS444 · Borrar un grupo no se deshace: nombra el grupo y el foco empieza en «No borrar». */}
+      <ConfirmarAccion
+        abierto={Boolean(borrando)}
+        titulo={T.borrarDialogo.titulo(borrando?.name ?? '')}
+        detalle={borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
+        textoConfirmar={v(T.borrarDialogo.confirmar)}
+        textoCancelar={T.borrarDialogo.cancelar}
+        ocupado={ocupado !== null}
+        alCancelar={() => setBorrando(null)}
+        alConfirmar={() => borrando && void borrar(borrando)}
+      >
+        <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>
+      </ConfirmarAccion>
     </div>
   )
 }

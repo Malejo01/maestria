@@ -16,6 +16,18 @@ describe('intentoParaElAlumno', () => {
   })
 })
 
+describe('BJ7 · intentoParaElAlumno de una materia de «Me preparo solo»', () => {
+  it('saca la nota y el aprobado, deja la cuenta de aciertos y lo marca', () => {
+    const salida = intentoParaElAlumno({ ...FILA, es_diagnostico: false, es_autodidacta: true }) as Record<string, unknown>
+    expect(salida).toEqual({ id: 7, subject: 'Matemática', mode: 'practico', total_questions: 5, correct_answers: 4, incorrect_answers: 1, completed_at: '2026-11-01', autodidacta: true })
+    for (const campo of ['score', 'passed', 'es_autodidacta']) expect(campo in salida).toBe(false)
+  })
+
+  it('una tarea o una práctica común conservan su nota', () => {
+    expect(intentoParaElAlumno({ ...FILA, es_diagnostico: false, es_autodidacta: false })).toEqual(FILA)
+  })
+})
+
 describe('esTipoDiagnostico', () => {
   it('sólo el tipo diagnostico', () => {
     expect(esTipoDiagnostico('diagnostico')).toBe(true)

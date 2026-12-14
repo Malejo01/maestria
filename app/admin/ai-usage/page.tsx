@@ -3,7 +3,10 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { readAiUsageReport, type GroupedSpendRow } from '@/lib/ai-usage'
 import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
-import { VALORACIONES } from '@/lib/textos'
+import { formatearUsd } from '@/lib/gasto-ia'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * Vista interna de costo de IA, previa al lanzamiento.
@@ -18,10 +21,11 @@ import { VALORACIONES } from '@/lib/textos'
  * La vuelta a la app y a las otras secciones la da el layout de /admin (P1),
  * no la navbar de (app): ésa arrastraría sus guards.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.usoDeIA) }
+
 export const dynamic = 'force-dynamic'
 
-const money = (value: number) =>
-  value.toLocaleString('es-AR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+const money = (value: number) => formatearUsd(value)
 
 const compact = (value: number) => value.toLocaleString('es-AR')
 
@@ -48,49 +52,50 @@ function Metric({
   tone?: 'normal' | 'warn' | 'danger'
 }) {
   const toneClass =
-    tone === 'danger' ? 'text-flojo' : tone === 'warn' ? 'text-flojo' : 'text-foreground'
+    tone === 'danger' ? 'text-flojo' : tone === 'warn' ? 'text-flojo' : 'text-texto'
 
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+    <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      <p className="etiqueta uppercase text-texto-suave">{label}</p>
+      <p className={`mt-1 titulo-m tabular-nums ${toneClass}`}>{value}</p>
+      {hint ? <p className="mt-1 nota text-texto-suave">{hint}</p> : null}
     </div>
   )
 }
 
 function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedSpendRow[]; emptyLabel: string }) {
   return (
-    <section className="rounded-xl border bg-card">
-      <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>
+    <section className="rounded-lg border border-borde bg-superficie-tarjeta">
+      <h2 className="border-b border-borde px-4 py-3 cuerpo-s font-semibold">{title}</h2>
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">{emptyLabel}</p>
+        <p className="px-4 py-6 cuerpo-s text-texto-suave">{emptyLabel}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <TablaConScroll etiqueta={COSTO_DE_IA_TABLAS.region(title)}>
+          <table className="w-full cuerpo-s">
+            <caption className="sr-only">{title}</caption>
             <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Nombre</th>
-                <th className="px-4 py-2 text-right font-medium">Llamadas</th>
-                <th className="px-4 py-2 text-right font-medium">Tokens in</th>
-                <th className="px-4 py-2 text-right font-medium">Tokens out</th>
-                <th className="px-4 py-2 text-right font-medium">Errores</th>
-                <th className="px-4 py-2 text-right font-medium">Costo</th>
+              <tr className="border-b border-borde text-left etiqueta uppercase text-texto-suave">
+                <th scope="col" className="px-4 py-2 font-medium">Nombre</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Llamadas</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de entrada</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de salida</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Errores</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Costo</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.key} className="border-b last:border-0">
-                  <td className="px-4 py-2 font-mono text-xs">{row.key}</td>
+                <tr key={row.key} className="border-b border-borde last:border-0">
+                  <th scope="row" className="px-4 py-2 text-left font-mono font-normal nota">{row.key}</th>
                   <td className="px-4 py-2 text-right tabular-nums">{compact(row.calls)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.inputTokens)}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.outputTokens)}
                   </td>
                   <td
-                    className={`px-4 py-2 text-right tabular-nums ${row.errors > 0 ? 'text-flojo' : 'text-muted-foreground'}`}
+                    className={`px-4 py-2 text-right tabular-nums ${row.errors > 0 ? 'text-flojo' : 'text-texto-suave'}`}
                   >
                     {compact(row.errors)}
                   </td>
@@ -99,7 +104,7 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaConScroll>
       )}
     </section>
   )
@@ -119,12 +124,12 @@ export default async function AiUsagePage() {
   const maxDailyCost = Math.max(...report.daily.map((d) => d.costUsd), 0.000001)
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-10">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">Costo de IA</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="titulo-l">Costo de IA</h1>
+        <p className="mt-1 cuerpo-s text-texto-suave">
           Gasto estimado de los últimos 30 días. Los importes salen de los tokens que reporta cada
-          llamada por la tarifa de <code className="font-mono text-xs">lib/ai-usage.ts</code> — son una
+          llamada por la tarifa de <code className="font-mono nota">lib/ai-usage.ts</code> — son una
           estimación, no la factura de Google. Los <em>thinking tokens</em> de los modelos 2.5 se
           facturan como salida y pueden no venir reportados, así que el real tiende a ser algo mayor.
         </p>
@@ -147,7 +152,7 @@ export default async function AiUsagePage() {
       </div>
 
       {budgetPct >= 100 ? (
-        <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 text-sm text-flojo">
+        <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 cuerpo-s text-flojo">
           Se alcanzó el presupuesto diario: los endpoints de IA están respondiendo 503 hasta que la
           ventana de 24 h se libere. Para levantarlo, subí <code className="font-mono">AI_DAILY_BUDGET_USD</code>.
         </p>
@@ -155,41 +160,41 @@ export default async function AiUsagePage() {
 
       {/* O8: pulgares de los docentes, por motivo. Sin la 033 no se muestra. */}
       {valoraciones && (
-        <section className="mt-6 rounded-xl border bg-card">
-          <h2 className="border-b px-4 py-3 text-sm font-semibold">{VALORACIONES.titulo}</h2>
-          <p className="px-4 pt-3 text-xs text-muted-foreground">{VALORACIONES.detalle}</p>
-          <ul className="divide-y">
+        <section className="mt-6 rounded-lg border border-borde bg-superficie-tarjeta">
+          <h2 className="border-b border-borde px-4 py-3 cuerpo-s font-semibold">{VALORACIONES.titulo}</h2>
+          <p className="px-4 pt-3 nota text-texto-suave">{VALORACIONES.detalle}</p>
+          <ul role="list" className="divide-y divide-borde">
             {MOTIVOS.map((m) => (
-              <li key={m} className="flex items-center justify-between px-4 py-2 text-sm">
+              <li key={m} className="flex items-center justify-between px-4 py-2 cuerpo-s">
                 <span>{VALORACIONES.motivos[m]}</span>
                 <span className="font-medium tabular-nums">{compact(valoraciones.porMotivo[m])}</span>
               </li>
             ))}
           </ul>
-          <p className="border-t px-4 py-2 text-xs text-muted-foreground">{VALORACIONES.arribaTotal(valoraciones.arriba)}</p>
+          <p className="border-t border-borde px-4 py-2 nota text-texto-suave">{VALORACIONES.arribaTotal(valoraciones.arriba)}</p>
         </section>
       )}
 
-      <section className="mt-6 rounded-xl border bg-card">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Por día</h2>
+      <section className="mt-6 rounded-lg border border-borde bg-superficie-tarjeta">
+        <h2 className="border-b border-borde px-4 py-3 cuerpo-s font-semibold">Por día</h2>
         {report.daily.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
+          <p className="px-4 py-6 cuerpo-s text-texto-suave">
             Todavía no hay llamadas registradas. Aparecen acá apenas alguien genere un cuestionario.
           </p>
         ) : (
-          <ul className="divide-y">
+          <ul role="list" className="divide-y divide-borde">
             {report.daily.map((day) => (
-              <li key={day.day} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="w-14 shrink-0 text-xs text-muted-foreground">
+              <li key={day.day} className="flex items-center gap-3 px-4 py-2 cuerpo-s">
+                <span className="w-14 shrink-0 nota text-texto-suave">
                   {dayLabel(day.day, day.daysAgo)}
                 </span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span
-                    className="block h-full rounded-full bg-foreground/70"
+                    className="block h-full rounded-full bg-texto/70"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}
                   />
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                <span className="w-16 shrink-0 text-right nota tabular-nums text-texto-suave">
                   {compact(day.calls)} ll.
                 </span>
                 <span className="w-20 shrink-0 text-right font-medium tabular-nums">
@@ -213,6 +218,6 @@ export default async function AiUsagePage() {
           emptyLabel="Sin datos todavía."
         />
       </div>
-    </main>
+    </div>
   )
 }

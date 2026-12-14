@@ -1,0 +1,51 @@
+{
+  "red": "3g-rapida",
+  "veces": 5,
+  "resultados": [
+    {
+      "pagina": "/profes",
+      "lcp": 2468,
+      "inp": 64,
+      "cls": 0,
+      "tbt": 1578,
+      "js": 326,
+      "redirigida": false
+    },
+    {
+      "pagina": "/teacher",
+      "lcp": 2700,
+      "inp": 64,
+      "cls": 0.055,
+      "tbt": 3367,
+      "js": 481,
+      "redirigida": false
+    },
+    {
+      "pagina": "/teacher/alumnos/[id] (ficha)",
+      "lcp": 5956,
+      "inp": 672,
+      "cls": 0.082,
+      "tbt": 5159,
+      "js": 515,
+      "redirigida": false
+    },
+    {
+      "pagina": "Armar (/teacher?seccion=tareas&armar=1)",
+      "lcp": 2428,
+      "inp": 560,
+      "cls": 0.069,
+      "tbt": 4243,
+      "js": 623,
+      "redirigida": false
+    },
+    {
+      "pagina": "/history",
+      "lcp": 2384,
+      "inp": 104,
+      "cls": 0.02,
+      "tbt": 3013,
+      "js": 446,
+      "redirigida": false
+    }
+  ]
+}

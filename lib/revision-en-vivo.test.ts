@@ -7,7 +7,6 @@ import {
   firmaDeLasPreguntas,
   leerBorradorCreado,
   paraLaPantalla,
-  tituloDelCuestionario,
 } from './revision-en-vivo'
 import type { PreguntaEnVivo } from './generacion-en-vivo'
 import type { Question } from './types'
@@ -78,9 +77,6 @@ describe('el borrador', () => {
     expect(leerBorradorCreado({})).toBeNull()
   })
 
-  it('el título dice el modo', () => {
-    expect(tituloDelCuestionario('Física', 'mixto', '1/12/2026')).toBe('Física - Teoría y ejercicios - 1/12/2026')
-  })
 })
 
 describe('paraLaPantalla — AS0b', () => {
@@ -91,5 +87,35 @@ describe('paraLaPantalla — AS0b', () => {
       { id: 'a', indice: 1, pregunta: q, sinVerificar: true },
       { id: 'b', indice: 2, pregunta: q },
     ])
+  })
+})
+
+describe('BM2k · nombreSugeridoDeLaTarea', () => {
+  it('LS273b: nunca pasa de 120 caracteres, ni con materia larga ni con el « (n)» de repetido', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const materia = 'M'.repeat(200)
+    const uno = nombreSugeridoDeLaTarea(materia, ['Tema'], '10/12/2026')
+    expect(uno.length).toBeLessThanOrEqual(120)
+    const dos = nombreSugeridoDeLaTarea(materia, ['Tema'], '10/12/2026', [uno])
+    expect(dos.length).toBeLessThanOrEqual(120)
+    expect(dos).not.toBe(uno)
+    expect(dos).toMatch(/\(2\)$/)
+  })
+
+  it('«{materia} · {tema principal} · {día/mes}»: el primer tema, corto', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Lengua · Figuras retóricas · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['T'.repeat(60)], '6/12')).toBe(`Lengua · ${'T'.repeat(40)} · 6/12`)
+  })
+  it('sin temas, «preguntas»', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('Lengua', [], '10/12/2026')).toBe('Lengua · preguntas · 10/12')
+  })
+  it('si ya existe una igual ese día, suma (2), (3)… sin distinguir mayúsculas', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const uno = nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '10/12/2026', ['Otra', 'LENGUA · verbos · 10/12'])
+    expect(uno).toBe('Lengua · Verbos · 10/12 (2)')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '10/12/2026', ['Lengua · Verbos · 10/12', uno])).toBe('Lengua · Verbos · 10/12 (3)')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '11/12/2026', ['Lengua · Verbos · 10/12'])).toBe('Lengua · Verbos · 11/12')
   })
 })

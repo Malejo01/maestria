@@ -158,12 +158,24 @@ describe('tareasConLista', () => {
 })
 
 describe('crearTareaParaAlumnos · motivos', () => {
-  it('ok: crea y devuelve el id; marca el cuestionario como guardado y la tarea como para_varios', async () => {
+  it('ok: crea y devuelve el id y la tarea como para_varios (LS229c: ya no toca el estado del cuestionario)', async () => {
     expect(await crear()).toEqual({ ok: true, assignmentId: 77 })
     const insertar = m.sql.mock.calls.find((c) => String(c[0].join('?')).includes('INSERT INTO classroom_assignments'))!
     expect(String(insertar[0].join('?'))).toContain('para_varios')
     expect(m.consultas).toContain('insertar')
-    expect(m.consultas).toContain('actualizar')
+    expect(m.consultas).not.toContain('actualizar')
+  })
+
+  it('LS229c · un cuestionario sin aprobar (pending_share) no se asigna: sinAprobar, sin INSERT ni UPDATE', async () => {
+    m.respuestas.cuestionario = [{ id: 5, teacher_program_id: 31, status: 'pending_share' }]
+    expect(await crear()).toEqual({ ok: false, motivo: 'sinAprobar' })
+    expect(m.consultas).not.toContain('insertar')
+    expect(m.consultas).not.toContain('actualizar')
+  })
+
+  it('LS229c · uno aprobado (saved) se asigna', async () => {
+    m.respuestas.cuestionario = [{ id: 5, teacher_program_id: 31, status: 'saved' }]
+    expect(await crear()).toEqual({ ok: true, assignmentId: 77 })
   })
 
   it('ok con una invitación pendiente del grupo', async () => {

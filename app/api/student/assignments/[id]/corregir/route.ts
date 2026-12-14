@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { corregirCortaLocal, corregirDeterminista, seleccionCompleta, seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
-import { fijarRevelada, leerRevelada, tieneLa057, type Revelada } from '@/lib/respuestas-reveladas-server'
+import { fijarRevelada, guardarFeedback, leerRevelada, tieneLa057, type Revelada } from '@/lib/respuestas-reveladas-server'
 import { gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
 import { firmarVeredicto } from '@/lib/veredicto-corta'
 import { POST as corregirConIa } from '@/app/api/quiz/grade-short-answer/route'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,18 +36,18 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Entrá al aula con tu código para resolver el cuestionario.' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.entraAlGrupoParaResolver }, { status: 401 })
   }
 
   const { id } = await params
   const assignmentId = Number(id)
-  if (!Number.isInteger(assignmentId) || assignmentId <= 0) {
-    return NextResponse.json({ error: 'Asignación inválida' }, { status: 400 })
+  if (!esIdDeLaBase(assignmentId)) {
+    return NextResponse.json({ error: ERRORES_API.noReconocemosEsaTareaDelGrupo }, { status: 400 })
   }
 
   const cuerpo = (await req.json().catch(() => null)) as { questionId?: unknown; seleccion?: unknown; nivel?: unknown; grado?: unknown } | null
   if (!cuerpo || typeof cuerpo.questionId !== 'string') {
-    return NextResponse.json({ error: 'Falta la pregunta' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.faltaLaPregunta }, { status: 400 })
   }
 
   try {
@@ -54,14 +56,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Un diagnóstico no devuelve nada mientras se rinde.
     if (tarea.tipo === 'diagnostico') {
-      return NextResponse.json({ error: 'Este cuestionario no da devolución mientras lo rendís.' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.estaTareaNoDaDevolucionMientras }, { status: 409 })
     }
 
     const pregunta = tarea.preguntas.find((p) => p.id === cuerpo.questionId)
-    if (!pregunta) return NextResponse.json({ error: 'Esa pregunta no es de este cuestionario.' }, { status: 404 })
+    if (!pregunta) return NextResponse.json({ error: ERRORES_API.preguntaDeOtraTarea }, { status: 404 })
     // Sin respuesta (null, hueco vacío, texto en blanco) no se corrige: sólo serviría para ver la clave.
     if (!seleccionValida(pregunta, cuerpo.seleccion) || !seleccionRespondida(cuerpo.seleccion)) {
-      return NextResponse.json({ error: 'Respondé la pregunta antes de verificarla.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.respondeLaPreguntaAntesDeVerificarla }, { status: 400 })
     }
     const enviada = cuerpo.seleccion
     const nivel = nivelConocido(cuerpo.nivel)
@@ -81,10 +83,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const resultado: Revelada = { seleccion: enviada, isCorrect: corregida.isCorrect, veredicto: corregida.veredicto ?? null }
     // Si dos pedidos llegan juntos, vale el primero que se guardó.
     const fijada = fija ? await fijarRevelada(viewer.id, assignmentId, pregunta.id, clave, resultado) : resultado
-    return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fijada === resultado && corregida.feedback ? { feedback: corregida.feedback } : {}) })
+    // `fijarRevelada` devuelve un objeto nuevo aun cuando esta selección fue la primera: se compara por contenido.
+    const fueLaPrimera = !fija || (JSON.stringify(fijada.seleccion) === JSON.stringify(resultado.seleccion) && fijada.isCorrect === resultado.isCorrect)
+    // BO3: el motivo de la IA queda guardado (sin la 070 no se guarda y no pasa nada).
+    if (fija && fueLaPrimera && corregida.veredicto && corregida.feedback) await guardarFeedback(viewer.id, assignmentId, pregunta.id, clave, corregida.feedback)
+    return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fueLaPrimera && corregida.feedback ? { feedback: corregida.feedback } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]/corregir', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo corregir la respuesta' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCorregirLaRespuestaProba }, { status: 500 })
   }
 }
 
@@ -125,7 +131,7 @@ async function corregirUna(
     // Un corte (límite, presupuesto, falla) llega al motor tal cual: él decide qué decirle al alumno.
     if (!respuestaIa.ok) return respuestaIa
     const datos = (await respuestaIa.json().catch(() => null)) as { isCorrect?: unknown; feedback?: unknown } | null
-    if (typeof datos?.isCorrect !== 'boolean') return NextResponse.json({ error: 'No pudimos corregir esta respuesta.' }, { status: 502 })
+    if (typeof datos?.isCorrect !== 'boolean') return NextResponse.json({ error: ERRORES_API.noPudimosCorregirEstaRespuesta }, { status: 502 })
     return {
       isCorrect: datos.isCorrect,
       feedback: typeof datos.feedback === 'string' ? datos.feedback : undefined,

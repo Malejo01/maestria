@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 
 const ruta = vi.hoisted(() => ({ pathname: '/aulas', consulta: '' }))
 vi.mock('next/navigation', () => ({
@@ -12,8 +14,14 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next-auth/react', () => ({ signIn: vi.fn(), signOut: vi.fn(), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 
+// LS136 · La campanita y las demás lecturas de la barra piden datos con fetch: sin un servidor, contestaban con un error después
+// de la última aserción y movían el estado fuera de act (17 avisos). Por defecto la lectura queda colgada.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   ruta.pathname = '/aulas'
   ruta.consulta = ''
 })
@@ -35,21 +43,40 @@ describe('Caparazon — «Saltar al contenido» (AG)', () => {
   })
 })
 
+describe('Caparazon — alto de la barra (BJ9)', () => {
+  it('publica el alto real del header en --alto-barra y lo quita al desmontar', () => {
+    const original = HTMLElement.prototype.getBoundingClientRect
+    HTMLElement.prototype.getBoundingClientRect = () => ({ height: 68 }) as DOMRect
+    try {
+      const { unmount } = render(
+        <Caparazon quien={null}>
+          <p>contenido</p>
+        </Caparazon>,
+      )
+      expect(document.documentElement.style.getPropertyValue('--alto-barra')).toBe('68px')
+      unmount()
+      expect(document.documentElement.style.getPropertyValue('--alto-barra')).toBe('')
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original
+    }
+  })
+})
+
 describe('Caparazon — un solo «Agregar alumno» por pantalla (AQ2)', () => {
   const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
   const botonDeLaBarra = () => document.querySelector('header a[data-recorrido="alumno"]') as HTMLElement
 
-  it('en «Hoy», a 390 px el «+ Alumno» de la barra se oculta: ya están los accesos grandes', () => {
+  it('en «Hoy» el «+ Alumno» de la barra se oculta en cualquier ancho: ya están los accesos grandes', () => {
     ruta.pathname = '/teacher'
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
-    expect(botonDeLaBarra().className).toContain('max-sm:hidden')
+    expect(botonDeLaBarra().className).toContain('hidden')
   })
 
   it('en las otras secciones sigue a mano', () => {
     ruta.pathname = '/teacher'
     ruta.consulta = 'seccion=tareas'
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
-    expect(botonDeLaBarra().className).not.toContain('max-sm:hidden')
+    expect(botonDeLaBarra().className).not.toContain('hidden')
   })
 })
 
@@ -87,19 +114,89 @@ describe('Caparazon — «¿Qué querés hacer?» en la barra del docente (AT1)'
   })
 })
 
+import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
+
 describe('Caparazon — el pie fijo no tapa el contenido (AT5)', () => {
   it('el relleno de abajo suma la altura medida del pie fijo (--alto-barra-de-accion)', () => {
     ruta.pathname = '/teacher'
     const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
     const clases = document.getElementById('contenido')!.className
-    expect(clases).toContain('pb-[calc(7rem+var(--alto-barra-de-accion,0px))]')
-    expect(clases).toContain('md:pb-[calc(5rem+var(--alto-barra-de-accion,0px))]')
+    // BD9: la misma reserva que el botón de reportar (lib/reserva-del-reporte.ts), con la barra inferior y el pie fijo.
+    expect(clases).toContain(RESERVA_DEL_REPORTE.celular)
+    expect(clases).toContain(RESERVA_DEL_REPORTE.escritorio)
+    expect(clases).toContain('--alto-barra-de-accion')
   })
 
   it('sin barra inferior también: el visitante lleva el mismo suma', () => {
     ruta.pathname = '/'
     render(<Caparazon quien={null}><p>x</p></Caparazon>)
-    expect(document.getElementById('contenido')!.className).toContain('pb-[calc(5rem+var(--alto-barra-de-accion,0px))]')
+    expect(document.getElementById('contenido')!.className).toContain(RESERVA_DEL_REPORTE.celular)
+  })
+})
+
+describe('Caparazon — landmarks (LS5)', () => {
+  const alumno = { nombre: 'Ana', email: 'ana@x.com', rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
+
+  it('las dos navegaciones (barra de arriba y de abajo) tienen nombres distintos', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    const nombres = Array.from(document.querySelectorAll('nav')).map((n) => n.getAttribute('aria-label'))
+    expect(nombres).toContain(NAVEGACION.etiquetaNav)
+    expect(nombres).toContain(NAVEGACION.etiquetaNavInferior)
+    expect(new Set(nombres).size).toBe(nombres.length)
+  })
+
+  it('sin cuestionario hay un solo <main>: el del caparazón', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.getElementById('contenido')?.tagName).toBe('MAIN')
+  })
+
+  it('con el cuestionario a pantalla completa el caparazón no expone landmark `main` (queda el del cuestionario) y conserva #contenido', () => {
+    useAppStore.setState({ activeView: 'quiz' })
+    try {
+      render(
+        <Caparazon quien={alumno}>
+          <p>contenido</p>
+        </Caparazon>,
+      )
+      const principal = document.getElementById('contenido')!
+      expect(principal.getAttribute('role')).toBe('presentation')
+      expect(screen.queryByRole('main')).toBeNull()
+    } finally {
+      // LS136 · El caparazón sigue montado y escucha el almacén: el cambio va dentro de act.
+      act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    }
+  })
+
+  it('abrir y cerrar el cuestionario no remonta el contenido: el mismo nodo y el estado de adentro se conservan', () => {
+    function Contador() {
+      const [n, setN] = useState(0)
+      return <button onClick={() => setN(n + 1)}>cuenta {n}</button>
+    }
+    render(
+      <Caparazon quien={alumno}>
+        <Contador />
+      </Caparazon>,
+    )
+    const principal = document.getElementById('contenido')!
+    fireEvent.click(screen.getByText('cuenta 0'))
+    const boton = screen.getByText('cuenta 1')
+    act(() => useAppStore.setState({ activeView: 'quiz' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.tagName).toBe('MAIN')
+    expect(screen.getByText('cuenta 1', { selector: 'button' })).toBe(boton)
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.getAttribute('role')).toBeNull()
+    expect(screen.getByText('cuenta 1')).toBe(boton)
   })
 })

@@ -53,7 +53,7 @@ test('X4 · manifiesto, íconos y service worker que guarda sólo la cáscara', 
     }, modo)
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
-      await page.waitForTimeout(200)
+      await page.waitForTimeout(200) // pausa de captura: el reacomodo al ancho
       await page.screenshot({ path: `docs/capturas/ronda-x/x4/sin-conexion-${ancho}-${modo}.png` })
     }
   }

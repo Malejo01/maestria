@@ -1,3 +1,4 @@
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { formatearUsd, type GastoDeUnDocenteEnUnDia } from '@/lib/gasto-ia'
 import { GASTO_IA as T } from '@/lib/textos'
 
@@ -10,8 +11,9 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
       {filas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.tope.vacio}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <TablaConScroll etiqueta={T.tope.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <table className="w-full min-w-[30rem] border-collapse text-left">
+            <caption className="sr-only">{T.tope.titulo}</caption>
             <thead>
               <tr className="nota text-texto-suave">
                 <th scope="col" className="py-2 pr-3 font-semibold">{T.tope.columnas.docente}</th>
@@ -33,7 +35,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaConScroll>
       )}
     </section>
   )

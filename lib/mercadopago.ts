@@ -24,6 +24,8 @@ export interface PagoDeMercadoPago {
   status: string
   externalReference: string | null
   monto: number | null
+  /** BQ2b: la moneda con que se cobró (`currency_id`), o null si Mercado Pago no la mandó. */
+  moneda: string | null
 }
 
 export async function crearPreferencia(
@@ -66,12 +68,13 @@ export async function consultarPago(id: string, token: string, pedir: Pedir = fe
     headers: { Authorization: `Bearer ${token}` },
   })
   if (!res.ok) throw new Error(`Mercado Pago respondió ${res.status} al consultar el pago`)
-  const datos = (await res.json()) as { id?: unknown; status?: unknown; external_reference?: unknown; transaction_amount?: unknown }
+  const datos = (await res.json()) as { id?: unknown; status?: unknown; external_reference?: unknown; transaction_amount?: unknown; currency_id?: unknown }
   return {
     id: String(datos.id ?? id),
     status: String(datos.status ?? ''),
     externalReference: typeof datos.external_reference === 'string' ? datos.external_reference : null,
     monto: typeof datos.transaction_amount === 'number' ? datos.transaction_amount : null,
+    moneda: typeof datos.currency_id === 'string' && datos.currency_id ? datos.currency_id : null,
   }
 }
 

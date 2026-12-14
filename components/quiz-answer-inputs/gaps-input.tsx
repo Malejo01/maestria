@@ -5,7 +5,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { GapsQuestion } from '@/lib/types'
-import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 
 /**
  * Ronda T · F5 — Completar los huecos de un texto.
@@ -39,6 +39,8 @@ export function GapsInput({
 
   // Arrastrar: cada palabra va en un solo hueco (se saca de donde estaba).
   // Seleccionar: cada lista es independiente, como en Moodle.
+  // LS355: lo que oye quien usa un lector de pantalla (tomar, poner, sacar y soltar una palabra).
+  const [anuncio, setAnuncio] = useState('')
   const poner = (hueco: number, valor: number | null) => {
     const nuevo = arrastrar ? elegidas.map((v) => (valor !== null && v === valor ? null : v)) : [...elegidas]
     nuevo[hueco] = valor
@@ -47,26 +49,38 @@ export function GapsInput({
 
   const estadoDe = (hueco: number) => (!submitted ? null : elegidas[hueco] === hueco ? 'bien' : 'mal')
 
+  // LS355: Escape suelta la palabra que se tomó (y no cierra el diálogo que pueda haber alrededor).
+  function alTeclear(evento: React.KeyboardEvent<HTMLDivElement>) {
+    if (evento.key !== 'Escape' || enMano === null) return
+    evento.stopPropagation()
+    setAnuncio(T.huecos.anuncio.soltaste(question.choices[enMano]))
+    setEnMano(null)
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onKeyDown={alTeclear}>
       <p className="cuerpo-s font-semibold text-texto-suave">{arrastrar ? T.huecos.consignaArrastrar : T.huecos.consignaSeleccionar}</p>
-      <div className="rounded-2xl border-2 border-border bg-card/80 p-4 text-base leading-10 text-texto" data-texto-con-huecos>
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
+      <div className="rounded-lg border-2 border-borde bg-superficie-tarjeta/80 p-4 cuerpo-l font-normal leading-10 text-texto" data-texto-con-huecos>
         {partes.map((parte, i) => {
           if (parte.tipo === 'texto') return <LaTeXRenderer key={i} content={parte.texto} className="!inline" />
           const h = parte.hueco - 1
           const estado = estadoDe(h)
+          const sufijo = estado === 'bien' ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : estado === 'mal' ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''
           const clases = cn(
-            'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle text-base font-semibold',
+            'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle cuerpo-l font-semibold',
             !estado && 'border-borde-fuerte bg-superficie-tarjeta',
             estado === 'bien' && 'border-logrado bg-logrado-fondo',
-            estado === 'mal' && 'border-destructive bg-destructive/10',
+            estado === 'mal' && 'border-flojo bg-flojo/10',
           )
           if (!arrastrar) {
             return (
               <select
                 key={i}
                 className={cn(clases, 'cuerpo-s')}
-                aria-label={T.huecos.hueco(parte.hueco)}
+                aria-label={`${T.huecos.hueco(parte.hueco)}${sufijo}`}
                 value={elegidas[h] ?? ''}
                 disabled={bloqueado}
                 data-hueco={parte.hueco}
@@ -87,15 +101,17 @@ export function GapsInput({
               key={i}
               type="button"
               className={clases}
-              aria-label={T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}
+              aria-label={`${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}${sufijo}`}
               disabled={bloqueado}
               data-hueco={parte.hueco}
               onClick={() => {
                 if (enMano !== null) {
                   poner(h, enMano)
+                  setAnuncio(T.huecos.anuncio.puesta(question.choices[enMano], parte.hueco))
                   setEnMano(null)
                 } else if (puesta !== null && puesta !== undefined) {
                   poner(h, null)
+                  setAnuncio(T.huecos.anuncio.sacada(question.choices[puesta], parte.hueco))
                 }
               }}
             >
@@ -118,9 +134,12 @@ export function GapsInput({
                   aria-pressed={enMano === c}
                   disabled={usada}
                   data-palabra={c}
-                  onClick={() => setEnMano(enMano === c ? null : c)}
+                  onClick={() => {
+                    setEnMano(enMano === c ? null : c)
+                    setAnuncio(enMano === c ? T.huecos.anuncio.soltaste(question.choices[c]) : T.huecos.anuncio.tomaste(question.choices[c]))
+                  }}
                   className={cn(
-                    'min-h-11 rounded-full border-2 px-4 text-base font-semibold',
+                    'min-h-11 rounded-full border-2 px-4 cuerpo-l font-semibold',
                     enMano === c ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
                     usada && 'opacity-40',
                   )}

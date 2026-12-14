@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { useSession } from 'next-auth/react'
 
 /** AG2 · La tarjeta «Me preparo solo para un examen» de /practicar: sólo para un alumno con cuenta y con la migración 040. */
@@ -81,3 +81,30 @@ describe('/practicar · tarjeta de autodidacta', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('/practicar · LS3 · aviso de vista previa del docente', () => {
+  const aviso = () => document.querySelector('[data-practicar-docente]')
+
+  it('un docente lo ve arriba, con el texto de PRACTICAR_DOCENTE, antes del selector', () => {
+    conSesion({ role: 'DOCENTE' })
+    render(<PracticarPage />)
+    expect(aviso()?.textContent).toBe('Lo que practiques acá no se guarda.')
+    const selector = document.querySelector('[data-selector]')!
+    expect(aviso()!.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('LS19 · el aviso no repite la barra de vista previa ni trae otro «Volver a mi panel»', () => {
+    conSesion({ role: 'DOCENTE' })
+    render(<PracticarPage />)
+    // La barra (caparazón) ya dice «Estás viendo la vista de alumno» y da «Volver a mi panel».
+    expect(aviso()?.textContent).not.toMatch(/vista de alumno/i)
+    expect(document.body.textContent).not.toContain('Volver a mi panel')
+  })
+
+  it('un alumno no lo ve', () => {
+    conSesion({ role: 'ALUMNO' })
+    render(<PracticarCliente inicial={{ classrooms: [], autodidactaDisponible: false }} />)
+    expect(aviso()).toBeNull()
+  })
+})
+

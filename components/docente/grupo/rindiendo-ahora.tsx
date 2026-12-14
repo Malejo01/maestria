@@ -25,6 +25,7 @@ export function RindiendoAhora({ grupoId, tareaId, alTocar }: { grupoId: number;
     return () => clearInterval(id)
   }, [])
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reloj: al llegar datos nuevos se recalcula contra la hora de ahora
     if (datos) setAhora(Date.now())
   }, [datos])
 

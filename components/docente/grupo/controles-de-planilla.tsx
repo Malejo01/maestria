@@ -112,7 +112,9 @@ export function BarraDePlanilla({
           value={estado.busqueda}
           onChange={(evento) => onCambiar({ ...estado, busqueda: evento.target.value })}
           placeholder={T.buscar}
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          autoComplete="off"
+          enterKeyHint="search"
+          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta pl-9 pr-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
       </div>
       <div role="group" aria-label={T.filtros.etiqueta} className="flex flex-wrap gap-2">
@@ -123,7 +125,7 @@ export function BarraDePlanilla({
             aria-pressed={estado.filtro === f.id}
             onClick={() => onCambiar({ ...estado, filtro: f.id })}
             className={cn(
-              'nota min-h-9 rounded-full border px-3 font-semibold',
+              'nota min-h-11 rounded-full border px-3 font-semibold',
               estado.filtro === f.id
                 ? 'border-accion bg-accion text-texto-sobre-accion'
                 : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
@@ -144,7 +146,7 @@ export function BarraDePlanilla({
  */
 export const CLASES_DE_TABLA = {
   contenedor: 'max-h-[70vh] overflow-auto rounded-md border border-borde',
-  tabla: 'w-full min-w-[640px] border-separate border-spacing-0 text-sm',
+  tabla: 'w-full min-w-[640px] border-separate border-spacing-0 cuerpo-s',
   encabezado: 'sticky top-0 z-10 border-b border-borde bg-superficie-tarjeta',
   primeraCelda: 'sticky left-0 z-[1] bg-superficie-tarjeta',
   esquina: 'sticky left-0 top-0 z-20 border-b border-borde bg-superficie-tarjeta',

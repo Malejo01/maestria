@@ -1,3 +1,4 @@
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { armarPanelDeGasto, formatearUsd, umbralDeAlerta, type FilaDeGastoPorDia } from '@/lib/gasto-ia'
 import { GASTO_IA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -10,8 +11,9 @@ export function GastoDeIA({ filas, hoy }: { filas: FilaDeGastoPorDia[]; hoy: str
     <section aria-labelledby="gasto-ia" className="space-y-3">
       <h2 id="gasto-ia" className="titulo-m text-texto">{T.panel.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.panel.detalle}</p>
-      <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      <TablaConScroll etiqueta={T.panel.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <table className="w-full min-w-[34rem] border-collapse text-left">
+          <caption className="sr-only">{T.panel.titulo}</caption>
           <thead>
             <tr className="nota text-texto-suave">
               <th scope="col" className="py-2 pr-3 font-semibold">{T.panel.columnas.dia}</th>
@@ -35,7 +37,7 @@ export function GastoDeIA({ filas, hoy }: { filas: FilaDeGastoPorDia[]; hoy: str
             ))}
           </tbody>
         </table>
-      </div>
+      </TablaConScroll>
       <p className="nota text-texto-suave">{T.panel.umbral(formatearUsd(umbral))}</p>
     </section>
   )

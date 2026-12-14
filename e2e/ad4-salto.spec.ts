@@ -107,14 +107,14 @@ async function capturar(page: Page, nombre: string, celular = false, enfocar?: L
   const base = `${DIR}/${String(numero).padStart(2, '0')}-${nombre}`
   const alaVista = async () => {
     if (enfocar) await enfocar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    await page.waitForTimeout(250)
+    await page.waitForTimeout(250) // pausa de captura: que asiente el scroll antes de la foto
   }
   await alaVista()
   await page.screenshot({ path: `${base}-1280.png` })
   if (celular) {
     const antes = page.viewportSize() ?? { width: 1280, height: 800 }
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(300) // pausa de captura: el reacomodo al ancho de celular
     await alaVista()
     await page.screenshot({ path: `${base}-390.png` })
     await page.setViewportSize(antes)
@@ -273,7 +273,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     await page.goto('/')
     await clic(page.locator('[data-camino="curso"]').locator('..').getByRole('link'))
     await page.waitForURL(/\/sign-in\?.*modalidad=curso/)
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(500) // sin señal: la pantalla de ingreso guarda la modalidad en localStorage, sin ningún cambio visible
     await page.evaluate(() => localStorage.setItem('maestria-rol-elegido', 'docente'))
     await entrarConId(page, ID)
     await page.goto('/teacher')

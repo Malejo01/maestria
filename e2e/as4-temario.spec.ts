@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
+import { WIZARD_TEMARIO } from '../lib/textos'
 import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
 
 /**
@@ -51,14 +52,14 @@ test('AS4 · la pregunta del archivo, el plan oficial sin chips de materias y la
 
     // «No»: el plan oficial, sin repetir los chips de materias (Geografía ya está elegida) y con las salidas.
     await no.click()
-    const crearUnidad = d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ })
+    const crearUnidad = d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ })
     await expect(crearUnidad).toBeVisible({ timeout: 30_000 })
     await expect(d.getByRole('button', { name: 'Geografía', exact: true })).toHaveCount(0)
     await expect(d.getByRole('button', { name: '← Cambiar: subir un archivo' })).toBeVisible()
     // AS8b: los ejes arrancan plegados, con el título y «(N temas)».
     await expect(d.getByRole('button', { name: /^Dimensión Ambiental.*\(3 temas\)/ })).toHaveAttribute('aria-expanded', 'false')
     await crearUnidad.click()
-    await expect(d.getByText('1 unidad · 3 temas')).toBeVisible()
+    await expect(d.getByText(WIZARD_TEMARIO.tuTemario(1, 3), { exact: true })).toBeVisible()
     await d.getByRole('button', { name: 'Continuar' }).click()
 
     // Último paso: la metodología es opcional, se deja vacía.

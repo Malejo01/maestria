@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AUTODIDACTA, CARGANDO, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
+import { AUTODIDACTA, CARGANDO, PRACTICAR_DOCENTE, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { useRouter } from 'next/navigation'
@@ -22,6 +22,8 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 export interface PracticarInicial {
   classrooms: StudentClassroom[]
   autodidactaDisponible: boolean
+  /** BK7 · Sin grupos y con materias para el examen: el «Volver» va a «Mis materias». */
+  sinGrupoConMaterias?: boolean
 }
 
 export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
@@ -31,12 +33,17 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   const router = useRouter()
 
   const [isGenerating, setIsGenerating] = useState(false)
+  // LS454: la traba va en una ref, en el mismo evento: `isGenerating` recién se ve al volver a dibujar.
+  const arrancando = useRef(false)
   const [cuantas, setCuantas] = useState<number | undefined>(undefined)
 
   const isDocente = session?.user?.role === 'DOCENTE'
 
   // AL3 (CLS): «Temas de tu profe» entra tarde y empujaba todo lo de abajo. Hasta
   // saber si hay grupos (y quién mira) se reserva el lugar y no se dibuja el resto.
+  // BE6: quien llegó con el atajo «Ir a practicar por tu cuenta» no necesita el «Volver a Mis tareas» de ahí.
+  const [desdeAtajo, setDesdeAtajo] = useState(false)
+  const volverAMisMaterias = Boolean(inicial?.sinGrupoConMaterias)
   const [temasListos, setTemasListos] = useState(Boolean(inicial))
   const necesitaTemas = Boolean(session?.user) && !isDocente
   const listo = status !== 'loading' && (!necesitaTemas || temasListos)
@@ -114,6 +121,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   }
 
   const handleStartQuiz = async (selection: CurriculumSelection) => {
+    if (arrancando.current) return
+    arrancando.current = true
     setCuantas(selection.questionCount)
     setIsGenerating(true)
 
@@ -149,6 +158,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         description: errorMsg,
       })
     } finally {
+      arrancando.current = false
       setIsGenerating(false)
     }
   }
@@ -164,19 +174,27 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
           <ComoFunciona guia="practicar-y-mi-progreso" />
         </div>
       )}
-      {necesitaTemas && <TemasDeTuProfe alResolver={() => setTemasListos(true)} inicial={inicial?.classrooms} />}
+      {necesitaTemas && <TemasDeTuProfe alResolver={() => setTemasListos(true)} inicial={inicial?.classrooms} alIrAPorTuCuenta={() => setDesdeAtajo(true)} />}
       {!listo && (
         <div className="min-h-[70vh]">
           <p role="status" className="cuerpo-s px-4 pt-4 text-center text-texto-suave">
-            {CARGANDO.pantalla}
+            {CARGANDO.practica}
           </p>
         </div>
       )}
       {listo && (
         <>
+          {/* LS3: el docente practica en vista previa y no se guarda; el aviso va arriba en todos los pasos (antes sólo en el primero). */}
+          {isDocente && (
+            <p role="note" className="mx-auto mt-4 max-w-3xl rounded-md border border-borde bg-superficie-suave p-3 cuerpo-s text-texto" data-practicar-docente>
+              {PRACTICAR_DOCENTE.aviso}
+            </p>
+          )}
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
-            onCancel={() => router.push(isDocente ? '/teacher' : '/')}
+            // LS19: el docente en vista previa vuelve con la barra de arriba («Volver a mi panel»): no se repite acá.
+            onCancel={desdeAtajo || isDocente ? undefined : () => router.push(volverAMisMaterias ? '/autodidacta' : '/')}
+            volverTexto={!isDocente && volverAMisMaterias ? PRACTICAR_DOCENTE.volverAMisMaterias : undefined}
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}
           />

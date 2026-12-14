@@ -10,8 +10,8 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { almacenDelNavegador } from '@/lib/almacen-local'
 import {
-  almacenLocal,
   EVENTO_PRIMEROS_PASOS,
   guardarMarcas,
   leerMarcas,
@@ -25,9 +25,11 @@ import {
 } from '@/lib/onboarding-docente'
 import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 interface Props {
   /** Cambia cuando el docente creó o borró algo: se relee. */
@@ -35,7 +37,7 @@ interface Props {
   /** Avisa qué muestra la lista ahora (el inicio no repite lo que ella ya pide). */
   alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
   /** AN3: cuántos pasos lleva hechos, para el botón plegado del inicio. */
-  alContar?: (conteo: { hechos: number; total: number }) => void
+  alContar?: (conteo: { hechos: number; total: number; mandada: boolean }) => void
   /** AT6b · Con modalidad particular, «Mandáselo a tu alumno». */
   modalidad?: 'particular' | 'curso' | null
 }
@@ -55,23 +57,22 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   const [error, setError] = useState<string | null>(null)
   // Lectura perezosa y no un efecto: no se dibuja nada hasta que llega el fetch,
   // así que ni el servidor ni la hidratación ven este valor.
-  const [marcas, setMarcas] = useState<MarcasDeLaLista>(() => leerMarcas(almacenLocal()))
+  const [marcas, setMarcas] = useState<MarcasDeLaLista>(() => leerMarcas(almacenDelNavegador()))
   const [felicitando, setFelicitando] = useState(false)
   const [recienCerrada, setRecienCerrada] = useState(false)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
+    if (!sigueVigente(v)) return
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)
     setEstado(res.data.onboarding)
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+  useCargaInicial(leer, { repetirCon: refrescarCon })
 
   // El último paso se completa en OTRO dispositivo (el del alumno): al volver a esta pestaña se relee.
   useEffect(() => {
@@ -90,7 +91,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   // El menú de la cuenta la reabre («Tus primeros pasos»).
   useEffect(() => {
     const alRetomar = () => {
-      setMarcas(leerMarcas(almacenLocal()))
+      setMarcas(leerMarcas(almacenDelNavegador()))
       setRecienCerrada(false)
     }
     window.addEventListener(EVENTO_PRIMEROS_PASOS, alRetomar)
@@ -103,13 +104,15 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   // Sólo se felicita a quien vio la lista con pasos por hacer: se anota acá, y la felicitación, una sola vez.
   useEffect(() => {
     if (!estado || completo || marcas.vistaIncompleta) return
-    setMarcas(guardarMarcas(almacenLocal(), { vistaIncompleta: true }))
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- espejo en estado de lo que se escribe en localStorage (un sistema externo) al ver la lista con pasos por hacer; es una marca que se anota una vez
+    setMarcas(guardarMarcas(almacenDelNavegador(), { vistaIncompleta: true }))
   }, [estado, completo, marcas.vistaIncompleta])
 
   useEffect(() => {
     if (queToca !== 'felicitacion') return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la felicitación se recuerda aunque `queToca` cambie enseguida (al anotar `felicitado` deja de ser «felicitacion»): no se puede derivar del render, es un disparo único
     setFelicitando(true)
-    setMarcas(guardarMarcas(almacenLocal(), { felicitado: true }))
+    setMarcas(guardarMarcas(almacenDelNavegador(), { felicitado: true }))
   }, [queToca])
 
   const mostrar = felicitando ? 'felicitacion' : queToca
@@ -125,9 +128,10 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }, [hechos])
 
   const hechosAhora = estado?.cantidadHechos
+  const mandadaAhora = estado?.hechos.asignar
   useEffect(() => {
-    if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length })
-  }, [hechosAhora, alContar])
+    if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length, mandada: mandadaAhora === true })
+  }, [hechosAhora, mandadaAhora, alContar])
 
   if (error && !estado) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!estado) return null
@@ -152,15 +156,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     )
   }
 
-  if (recienCerrada) {
-    return (
-      <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">
-        {T.cerrada}
-      </p>
-    )
-  }
-
-  if (mostrar !== 'lista') return null
+  if (!recienCerrada && mostrar !== 'lista') return null
 
   function mostrarDonde(paso: Paso) {
     const ruta = RUTA_DEL_PASO[paso]
@@ -170,88 +166,96 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }
 
   function cerrarLista() {
-    setMarcas(guardarMarcas(almacenLocal(), { cerrado: true }))
+    setMarcas(guardarMarcas(almacenDelNavegador(), { cerrado: true }))
     setRecienCerrada(true)
   }
 
+  // LS118c · La región viva del «cerrada» está montada desde que se ve la lista y el cartel entra adentro al cerrarla: una región que nace con su texto no se anuncia.
+  // `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo.
   return (
-    <section
-      aria-labelledby="primeros-pasos-titulo"
-      className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
-      data-arranque="lista"
-    >
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <p className="etiqueta uppercase text-texto-suave">{T.etiqueta}</p>
-        <p className="nota text-texto-suave">{T.progreso(estado.cantidadHechos, PASOS.length)}</p>
+    <>
+      <div role="status" className="empty:sr-only" data-aviso-cerrada>
+        {recienCerrada && (
+          <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">{T.cerrada}</p>
+        )}
       </div>
-      <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
-        {T.titulo}
-      </h2>
-      <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
-
-      <ol className="mt-4 space-y-3">
-        {PASOS.map((paso, i) => {
-          const hecho = estado.hechos[paso]
-          const actual = paso === estado.siguiente
-          return (
-            <li
-              key={paso}
-              aria-current={actual ? 'step' : undefined}
-              data-paso={paso}
-              data-hecho={hecho ? 'si' : 'no'}
-              className={cn('rounded-lg border p-3', actual ? 'border-accion bg-superficie-base' : 'border-borde')}
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'etiqueta flex size-7 shrink-0 items-center justify-center rounded-full',
-                    hecho
-                      ? 'bg-logrado text-texto-sobre-accion'
-                      : actual
-                        ? 'bg-accion text-texto-sobre-accion'
-                        : 'bg-superficie-suave text-texto-suave',
-                  )}
-                >
-                  {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
-                    {textosDelPaso(paso, modalidad).titulo}
-                    {/* El estado no puede depender sólo del color ni del ícono. */}
-                    <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
-                  </p>
-                  {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
-                  {!hecho && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <Boton
-                        variante={actual ? 'principal' : 'secundario'}
-                        aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
-                        onClick={() => mostrarDonde(paso)}
-                      >
-                        {T.mostrarDonde}
-                      </Boton>
-                      {/* AG9 · El atajo del paso 1: ver cómo queda antes de cargar nada. */}
-                      {paso === 'temario' && actual && <ProbarConEjemplo />}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-
-      <div className="mt-3 flex justify-end">
-        <button
-          type="button"
-          onClick={cerrarLista}
-          className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+      {!recienCerrada && (
+        <section
+          aria-labelledby="primeros-pasos-titulo"
+          className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
+          data-arranque="lista"
         >
-          {T.cerrarLista}
-        </button>
-      </div>
-    </section>
+          {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo (LS103: tampoco el «N de 5»; la barra lo dice con `aria-valuetext`). */}
+          <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
+            {T.titulo}
+          </h2>
+          <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
+
+          <ol role="list" className="mt-4 space-y-3">
+            {PASOS.map((paso, i) => {
+              const hecho = estado.hechos[paso]
+              const actual = paso === estado.siguiente
+              return (
+                <li
+                  key={paso}
+                  aria-current={actual ? 'step' : undefined}
+                  data-paso={paso}
+                  data-hecho={hecho ? 'si' : 'no'}
+                  className={cn('rounded-lg border p-3', actual ? 'border-accion bg-superficie-base' : 'border-borde')}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'etiqueta flex size-7 shrink-0 items-center justify-center rounded-full',
+                        hecho
+                          ? 'bg-logrado text-texto-sobre-accion'
+                          : actual
+                            ? 'bg-accion text-texto-sobre-accion'
+                            : 'border border-accion-tenue-borde bg-superficie-suave text-texto',
+                      )}
+                    >
+                      {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
+                        {textosDelPaso(paso, modalidad).titulo}
+                        {/* El estado no puede depender sólo del color ni del ícono. */}
+                        <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
+                      </p>
+                      {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
+                      {!hecho && (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <Boton
+                            variante={actual ? 'principal' : 'secundario'}
+                            aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
+                            onClick={() => mostrarDonde(paso)}
+                          >
+                            {T.mostrarDonde}
+                          </Boton>
+                          {/* AG9 · El atajo del paso 1: ver cómo queda antes de cargar nada. */}
+                          {paso === 'temario' && actual && <ProbarConEjemplo />}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={cerrarLista}
+              className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+            >
+              {T.cerrarLista}
+            </button>
+          </div>
+        </section>
+      )}
+    </>
   )
 }
 

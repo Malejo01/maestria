@@ -39,6 +39,7 @@
  */
 
 import type { Modalidad } from '@/lib/modalidad'
+import { contar } from '@/lib/textos'
 
 export type EstadoPlan = 'exento' | 'prueba' | 'activo' | 'gratis' | 'vencido'
 export type NivelPlan = 0 | 1 | 2 | 3 | 4 | 5
@@ -85,7 +86,7 @@ export function bloquesDeNivel(nivel: NivelPlan): number | null {
 
 type Entorno = Record<string, string | undefined>
 
-function montoDe(env: Entorno, clave: string): number | null {
+export function montoDe(env: Entorno, clave: string): number | null {
   const crudo = env[clave]?.trim()
   if (!crudo) return null
   const monto = Number(crudo)
@@ -113,17 +114,6 @@ export function linkDePago(tipo: TipoDePago, nivel: NivelPlan, env: Entorno = pr
   if (nivel === 0) return null
   const url = env[`MAESTRIA_LINK_${tipo === 'mensual' ? 'MENSUAL' : 'PASE'}_${nivel}`]?.trim()
   return url && /^https:\/\//.test(url) ? url : null
-}
-
-const formatoPesos = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
-/** "$ 20.000": siempre pesos argentinos, en es-AR. */
-export function formatearPesos(monto: number): string {
-  return formatoPesos.format(monto)
 }
 
 export interface OpcionDePago {
@@ -365,15 +355,6 @@ export function puedeSumarAlumno(
 }
 
 /**
- * Quitar alumnos se puede en cualquier estado, también en solo lectura: es
- * la forma de volver al plan gratis. Lo único que lo impide es no ser el
- * dueño del grupo.
- */
-export function puedeQuitarAlumno(esDuenoDelGrupo: boolean): boolean {
-  return esDuenoDelGrupo
-}
-
-/**
  * Días que le quedan, redondeando para arriba (vence mañana a cualquier hora:
  * 1). Cero si ya venció; null si no vence (exento, gratis, sin fecha).
  */
@@ -454,7 +435,7 @@ export interface CuerpoDeBloqueo {
 }
 
 export function mensajeVencido(cupoGratisVigente: number): string {
-  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear o sumar alumnos hace falta un plan. Si quedás con ${cupoGratisVigente} alumnos o menos, seguís gratis.`
+  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear o sumar alumnos hace falta un plan. Si quedás con ${contar(cupoGratisVigente, 'alumno', 'alumnos')} o menos, seguís gratis.`
 }
 export const MENSAJE_SIN_CUPO = 'Llegaste al cupo de alumnos de tu plan.'
 /** Lo que ve un alumno que intenta entrar a un grupo de un docente sin lugar. */
@@ -496,7 +477,7 @@ export function cuerpoDeBloqueo(
 }
 
 export function mensajeTopeCuestionarios(tope: number): string {
-  return `El plan gratis genera hasta ${tope} cuestionarios cada 30 días, y ya llegaste.`
+  return `El plan gratis genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
 }
 
 /** Para la UI: lee un 402 y devuelve el bloqueo, o null si el cuerpo no es eso. */
@@ -631,7 +612,7 @@ export const MENSAJE_SOLO_PARTICULAR = 'Las fichas, el diagnóstico y las tareas
 export const MENSAJE_CON_UN_PLAN = 'El informe para imprimir y la exportación a Moodle vienen con un plan pago.'
 
 export function mensajeTopeCuestionariosAula(tope: number): string {
-  return `El plan Aula genera hasta ${tope} cuestionarios cada 30 días, y ya llegaste.`
+  return `El plan Aula genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
 }
 
 /**

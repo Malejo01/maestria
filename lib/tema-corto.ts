@@ -7,6 +7,8 @@
  */
 
 export const LARGO_TEMA_CORTO_ALUMNO = 48
+/** LS16 · En los botones de práctica el texto puede ocupar dos renglones: se corta mucho menos. */
+export const LARGO_TEMA_EN_BOTON = 80
 
 /** Abreviaturas cuyo punto no cierra una frase. */
 const ABREVIATURAS = /(?<![\p{L}\d_])(vs|etc|ej|aprox|art|nro|sr|sra|dr|dra|s)\./giu

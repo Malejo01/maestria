@@ -32,7 +32,7 @@ describe('F5 · GapsInput', () => {
     const onChange = vi.fn()
     const { rerender } = render(<GapsInput question={{ ...base, type: 'ddwtos' }} elegidas={[null, null, null]} submitted={false} onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: 'demanda' }))
-    expect(screen.getByText('Ahora tocá el hueco donde va "demanda".')).toBeTruthy()
+    expect(screen.getByText('Ahora tocá el hueco donde va "demanda". Escape para soltarla.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Hueco 3: vacío' }))
     expect(onChange).toHaveBeenLastCalledWith([null, null, 2])
     rerender(<GapsInput question={{ ...base, type: 'ddwtos' }} elegidas={[null, null, 2]} submitted={false} onChange={onChange} />)

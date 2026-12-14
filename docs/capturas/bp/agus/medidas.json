@@ -1,0 +1,15 @@
+{
+  "persona": "Agus (20)",
+  "ancho": 390,
+  "iaReal": true,
+  "segundosDeLaLecturaDelPrograma": 6.1,
+  "segundosHastaLaPrimeraPreguntaDelDiagnostico": 32.1,
+  "preguntasDelDiagnostico": 17,
+  "segundosHastaLasConsignas": 14.9,
+  "segundosHastaLaDevolucionDelTP": 7.7,
+  "segundosHastaLaPrimeraPreguntaDelSimulacro": 33.2,
+  "preguntasDelSimulacro": 15,
+  "segundosTotales": 175.8,
+  "erroresDeConsola": [],
+  "respuestas5xx": []
+}

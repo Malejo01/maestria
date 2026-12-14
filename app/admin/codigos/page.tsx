@@ -1,17 +1,25 @@
+import { notFound } from 'next/navigation'
+import { getAdminViewer } from '@/lib/auth-session'
 import { listarCodigos } from '@/lib/codigos-descuento-server'
 import { CrearCodigo, DesactivarCodigo } from '@/components/admin/codigos'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.codigos) }
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Ronda T · C1 — /admin/codigos: crear códigos de descuento, ver sus usos y
- * desactivarlos. El layout de /admin ya frena a quien no es admin (404).
+ * desactivarlos. El layout de /admin frena a quien no es admin (404), pero layout y página se evalúan en paralelo:
+ * la página chequea por su cuenta antes de leer (LS275), como el resto de /admin.
  */
 const fecha = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : null
+  iso ? fechaCompletaAR(iso) : null
 
 export default async function CodigosAdminPage() {
+  if (!(await getAdminViewer())) notFound()
   let codigos: Awaited<ReturnType<typeof listarCodigos>> | null = null
   let error: string | null = null
   try {
@@ -42,7 +50,7 @@ export default async function CodigosAdminPage() {
           {codigos.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{T.ninguno}</p>
           ) : (
-            <ul className="space-y-3" aria-label={T.titulo}>
+            <ul role="list" className="space-y-3" aria-label={T.titulo}>
               {codigos.map((c) => (
                 <li key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-codigo={c.codigo}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -14,15 +14,33 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { JOIN_CODE_LENGTH, isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import {
+  almacenLocal,
+  almacenSesion,
+  bienvenidaDelAlumno,
+  leerCodigo,
+  destinoDelPrograma,
+  olvidarVieneDePreparar,
+  vieneDePreparar,
+  esVueltaDePreparar,
+  codigoDelLink,
+} from '@/lib/codigo-del-link'
+import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
-import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A } from '@/lib/textos'
+import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
+import { guardarPerfil } from '@/lib/perfil-de-inicio'
 import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 
 /** `rol`: falta elegirlo. `modalidad`: el docente elige cómo da clases (AC1). `alumno-N`: las tres pantallas del alumno. */
-type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'guardando'
+type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'alumno-preparar' | 'guardando'
 
 const PASOS_ALUMNO = 3
+
+/** LS168 · «Viene de /preparar»: la marca del navegador, o (sin ella) estar en la URL de vuelta de /preparar. */
+function vieneDePrepararAhora(): boolean {
+  return vieneDePreparar(almacenLocal()) || (typeof window !== 'undefined' && esVueltaDePreparar(window.location.pathname))
+}
 
 /**
  * Lo que falta antes de dejar entrar a una cuenta recién creada.
@@ -57,7 +75,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
-    async (rol: RolElegido, despues?: string, modalidad?: Modalidad) => {
+    async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
       setPaso('guardando')
       setError(null)
       try {
@@ -68,9 +86,12 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           body: JSON.stringify(modalidad ? { role: aUserRole(rol), modalidad } : { role: aUserRole(rol) }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        alGuardar?.()
 
         olvidarRolElegido()
         olvidarModalidadElegida()
+        olvidarVieneDePreparar(almacenLocal())
+        olvidarPrograma(almacenLocal())
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
@@ -81,7 +102,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         onComplete?.()
       } catch {
         setError(BIENVENIDA.noSeGuardo)
-        setPaso(rol === 'alumno' ? 'alumno-3' : 'rol')
+        setPaso(rol === 'alumno' ? (vieneDePrepararAhora() ? 'alumno-preparar' : 'alumno-3') : 'rol')
       }
     },
     [actualizarSesion, onComplete, router],
@@ -94,7 +115,11 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         const modalidad = leerModalidadElegida()
         if (modalidad) void guardar(rol, undefined, modalidad)
         else setPaso('modalidad')
-      } else setPaso('alumno-1')
+      } else {
+        // BI7c: quien viene de /preparar no tiene profe ni grupo: una sola pantalla.
+        const viene = bienvenidaDelAlumno(vieneDePrepararAhora()) === 'preparar'
+        setPaso(viene ? 'alumno-preparar' : 'alumno-1')
+      }
     },
     [guardar],
   )
@@ -105,7 +130,9 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     if (arranco.current) return
     arranco.current = true
     const elegido = leerRolElegido()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el rol elegido vive en localStorage, que el servidor no ve; se lee una vez al montar
     if (elegido) elegirRol(elegido)
+    else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
     else setPaso('rol')
   }, [elegirRol])
 
@@ -190,7 +217,29 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="modalidad">
           <TituloEntrada>{MODALIDAD.pregunta}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{MODALIDAD.preguntaDetalle}</BajadaEntrada>
-          <TarjetasDeModalidad elegida={null} onElegir={(m) => void guardar('docente', undefined, m)} />
+          <TarjetasDeModalidad
+            elegida={null}
+            onElegir={(m, dos) => {
+              // BJ1: «Las dos» = modalidad curso + perfil de inicio «ambos» (sólo cambia la vista).
+              // Se guarda recién cuando el PATCH salió bien (revisor de BJ1).
+              void guardar('docente', undefined, m, dos ? () => guardarPerfil('ambos') : undefined)
+            }}
+          />
+          {error && (
+            <p className="nota mt-3 text-flojo" role="alert">
+              {error}
+            </p>
+          )}
+        </Aparecer>
+      )}
+
+      {paso === 'alumno-preparar' && (
+        <Aparecer key="alumno-preparar">
+          <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
+          <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
+          <Boton ancho onClick={() => { const codigo = leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo')); guardar('alumno', destinoDeLaBienvenida(programaRecordado(almacenLocal()), codigo, destinoDelPrograma(codigo))) }}>
+            {PREPARAR.bienvenida.boton}
+          </Boton>
           {error && (
             <p className="nota mt-3 text-flojo" role="alert">
               {error}
@@ -246,11 +295,12 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
+                  enterKeyHint="go"
                   aria-invalid={codigoIncompleto}
                   aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
-                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
                 />
-                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:hidden">
+                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:sr-only">
                   {codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''}
                 </p>
                 {/* Con un código escrito, entrar es lo principal; sin código, seguir. */}

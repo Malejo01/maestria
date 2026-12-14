@@ -3,6 +3,7 @@
  * Import `getUserId` or `getSession` instead of calling auth() directly
  * to reduce boilerplate and keep the Clerk→NextAuth migration surface small.
  */
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { auth } from '@/auth'
 import { sql } from '@/lib/db'
@@ -10,10 +11,16 @@ import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import type { UserRole } from '@/lib/types'
 
+/**
+ * LS423 · `getSession`, `getViewer` y `getTeacherViewer` van en `React.cache()`: dentro de UN mismo render de servidor (layout,
+ * página y `generateMetadata` del mismo pedido) comparten una sola lectura, así un invitado no paga dos veces el `SELECT users`
+ * ni se decodifica dos veces la sesión. El caché vive en el pedido (React lo guarda en el `request` del render y lo descarta al
+ * terminar): no hay estado de módulo, así que un cambio de rol, un cierre de sesión o un invitado reclamado se ven en el pedido
+ * siguiente. Fuera de un render (route handlers, tests) `cache` no memoriza: cada llamada lee, como antes.
+ */
+
 /** Returns the full NextAuth session, or null if unauthenticated. */
-export async function getSession() {
-  return auth()
-}
+export const getSession = cache(async () => auth())
 
 /** Returns the current user's stable ID (Google sub), or null. */
 export async function getUserId(): Promise<string | null> {
@@ -24,11 +31,6 @@ export async function getUserId(): Promise<string | null> {
 /** Returns true if the session role is DOCENTE. */
 export function isDocente(role: string | null | undefined): boolean {
   return role === 'DOCENTE'
-}
-
-/** Returns true if the session role is ALUMNO. */
-export function isAlumno(role: string | null | undefined): boolean {
-  return role === 'ALUMNO'
 }
 
 /**
@@ -47,8 +49,8 @@ export interface Viewer {
   email: string | null
 }
 
-export async function getViewer(): Promise<Viewer | null> {
-  const session = await auth()
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  const session = await getSession()
   if (session?.user?.id) {
     return {
       id: session.user.id,
@@ -77,13 +79,13 @@ export async function getViewer(): Promise<Viewer | null> {
   if (!guest || guest.claimed_by_user_id) return null
 
   return { id: guest.id, role: 'ALUMNO', isGuest: true, displayName: guest.name ?? 'Invitado', email: null }
-}
+})
 
 /**
  * Viewer restricted to teachers. Re-reads the role from the DB because the JWT
  * caches it — a teacher who just switched roles shouldn't have to sign out.
  */
-export async function getTeacherViewer(): Promise<Viewer | null> {
+export const getTeacherViewer = cache(async (): Promise<Viewer | null> => {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) return null
 
@@ -92,7 +94,7 @@ export async function getTeacherViewer(): Promise<Viewer | null> {
   `) as { role: string }[]
 
   return isDocente(rows[0]?.role) ? { ...viewer, role: 'DOCENTE' } : null
-}
+})
 
 /**
  * Viewer restringido a la allowlist de `ADMIN_EMAILS`.

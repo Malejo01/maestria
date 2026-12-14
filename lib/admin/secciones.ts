@@ -7,7 +7,7 @@ import { ADMIN } from '@/lib/textos'
  * de la portada y el test de permisos (que recorre cada `href` y espera un 404
  * para quien no está en ADMIN_EMAILS). Sumar una página de admin es sumarla acá.
  */
-export type SeccionAdmin = 'inicio' | 'reportes' | 'embudo' | 'usoDeIA' | 'planes' | 'codigos' | 'docentes' | 'salud'
+export type SeccionAdmin = 'inicio' | 'reportes' | 'embudo' | 'usoDeIA' | 'planes' | 'codigos' | 'programas' | 'docentes' | 'opiniones' | 'salud'
 
 export interface EntradaAdmin {
   id: SeccionAdmin
@@ -22,7 +22,9 @@ export const SECCIONES_ADMIN: readonly EntradaAdmin[] = [
   { id: 'usoDeIA', href: '/admin/ai-usage', texto: ADMIN.secciones.usoDeIA },
   { id: 'planes', href: '/admin/planes', texto: ADMIN.secciones.planes },
   { id: 'codigos', href: '/admin/codigos', texto: ADMIN.secciones.codigos },
+  { id: 'programas', href: '/admin/programas', texto: ADMIN.secciones.programas },
   { id: 'docentes', href: '/admin/docentes', texto: ADMIN.secciones.docentes },
+  { id: 'opiniones', href: '/admin/opiniones', texto: ADMIN.secciones.opiniones },
   { id: 'salud', href: '/admin/salud', texto: ADMIN.secciones.salud },
 ]
 

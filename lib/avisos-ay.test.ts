@@ -71,12 +71,12 @@ describe('AY3 · examen cercano', () => {
   it('usa el día de Argentina: a las 22 h de allá (01 UTC del día siguiente) el examen de «mañana» sigue siendo mañana', () => {
     const noche = new Date('2026-12-10T01:30:00Z') // miércoles 22:30 en Argentina
     const [a] = avisosDeExamenCerca([alumno({ fechas: ['2026-12-10'] })], noche, lectura)
-    expect(a.titulo).toBe('Juan rinde mañana y le falta Fracciones')
+    expect(a.titulo).toBe('Juan rinde mañana y le cuesta «Fracciones»')
   })
   it('a 2 días: título con el día de la semana y el tema corto', () => {
     const [a] = avisosDeExamenCerca([alumno()], ahora, lectura)
     expect(a.tipo).toBe('examenCerca')
-    expect(a.titulo).toBe('Juan rinde el viernes y le falta Fracciones')
+    expect(a.titulo).toBe('Juan rinde el viernes y le cuesta «Fracciones»')
     expect(a.detalle).toBe('Su tema más flojo hoy: Fracciones: suma y resta')
     expect(a.href).toBe('/teacher/alumnos/u1')
     expect(a.accion?.href).toBe('/teacher/alumnos/u1')
@@ -86,7 +86,7 @@ describe('AY3 · examen cercano', () => {
   it('a 7 días: otro aviso (otra clave), con la fecha para no confundir el día de la semana', () => {
     const [a] = avisosDeExamenCerca([alumno({ fechas: ['2026-12-16'] })], ahora, lectura)
     expect(a.clave).toBe('examen-cerca|alumno-u1|2026-12-16|7')
-    expect(a.titulo).toBe('Juan rinde el miércoles 16/12 y le falta Fracciones')
+    expect(a.titulo).toBe('Juan rinde el miércoles 16/12 y le cuesta «Fracciones»')
     expect(a.fecha).toBe('2026-12-09T03:00:00.000Z')
   })
   it('entre los dos hitos hay uno solo por vez: nunca los dos juntos', () => {

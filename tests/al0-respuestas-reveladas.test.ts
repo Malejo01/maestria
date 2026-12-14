@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
-import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
-import { olvidarLa057, tieneLa057 } from '@/lib/respuestas-reveladas-server'
-import { firmarVeredicto } from '@/lib/veredicto-corta'
-import type { Question } from '@/lib/types'
+import { olvidarLa057, olvidarLa070, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 
 /**
  * AL0 · Las respuestas correctas no viajan al alumno antes de responder.
@@ -29,6 +26,8 @@ const m = vi.hoisted(() => ({
   ia: vi.fn(),
   tabla: true,
   tablaFalla: false,
+  col070: false,
+  feedbacks: new Map<string, string>(),
   filas: new Map<string, { seleccion: unknown; is_correct: boolean | null; veredicto: string | null }>(),
 }))
 
@@ -58,13 +57,26 @@ vi.mock('@/lib/db', () => {
 
 function responder(c: Consulta): unknown[] {
   const t = c.texto
-  if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) return m.tarea ? [m.tarea] : []
+  // LS313: el conteo de intentos viaja en la consulta principal (subselect).
+  if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) return m.tarea ? [{ ...m.tarea, intentos_usados: m.intentosUsados }] : []
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN teacher_quizzes q') && t.includes('SELECT q.questions')) {
     return m.tarea ? [{ questions: m.tarea.questions }] : []
   }
   if (t.includes('SELECT COUNT(*)::int') && t.includes('quiz_attempts')) return [{ attempts_used: m.intentosUsados, used: m.intentosUsados }]
   if (t.includes('SELECT tipo FROM teacher_quizzes')) return [{ tipo: m.tarea?.tipo ?? 'tarea' }]
   if (t.includes("to_jsonb(q) ->> 'tipo'") && !t.includes('classroom_members')) return [{ tipo: m.tarea?.tipo ?? 'tarea' }]
+  // BO3 · la 070 (la columna del motivo).
+  if (t.includes('information_schema.columns') && t.includes("'feedback'")) return m.col070 ? [{ ok: 1 }] : []
+  if (t.startsWith('UPDATE respuestas_reveladas SET feedback')) {
+    const [fb, user, asg, preg, clave] = c.valores as [string, string, number, string, number]
+    const k = [user, asg, preg, clave].join('|')
+    if (!m.feedbacks.has(k)) m.feedbacks.set(k, fb)
+    return []
+  }
+  if (t.startsWith('SELECT question_id, feedback FROM respuestas_reveladas')) {
+    const [user, asg, clave] = c.valores as [string, number, number]
+    return [...m.feedbacks.entries()].filter(([k]) => k.startsWith(`${user}|${asg}|`) && k.endsWith(`|${clave}`)).map(([k, feedback]) => ({ question_id: k.split('|')[2], feedback }))
+  }
   if (t.includes("to_regclass('respuestas_reveladas')") && m.tablaFalla) throw new Error('conexión caída')
   if (t.includes("to_regclass('respuestas_reveladas')")) return [{ tabla: m.tabla ? 'respuestas_reveladas' : null }]
   if (t.includes('INSERT INTO respuestas_reveladas')) {
@@ -97,7 +109,6 @@ vi.mock('@/lib/a-reforzar-server', () => ({ resolverPorAciertos: vi.fn(async () 
 vi.mock('@/lib/tipos-moodle-server', () => ({ laBaseAceptaElTipo: vi.fn(async () => true) }))
 vi.mock('@/app/api/quiz/grade-short-answer/route', () => ({ POST: (req: Request) => m.ia(req) }))
 
-import { GET as abrirTarea } from '@/app/api/student/assignments/[id]/route'
 import { POST as corregir } from '@/app/api/student/assignments/[id]/corregir/route'
 import { POST as guardarResultado } from '@/app/api/quiz/save-result/route'
 
@@ -132,10 +143,12 @@ beforeEach(() => {
   m.tabla = true
   m.tablaFalla = false
   m.filas.clear()
+  m.col070 = false
+  m.feedbacks.clear()
   olvidarLa057()
+  olvidarLa070()
 })
 
-const abrir = () => abrirTarea(new Request('http://x'), { params: Promise.resolve({ id: '12' }) })
 const corregirUna = (cuerpo: unknown) =>
   corregir(
     new Request('http://x/api/student/assignments/12/corregir', {
@@ -147,9 +160,6 @@ const corregirUna = (cuerpo: unknown) =>
   )
 
 const q = (id: string) => preguntasDeEjemplo.find((p) => p.id === id)!
-
-const PROHIBIDO = ['LA EXPLICACION SECRETA', 'NOTA DEL DOCENTE', 'RESPUESTA-ACEPTADA', 'FORMULA-SECRETA', '777.5', '4242.5', '"correctAnswer', '"correctAnswers', 'tolerance', 'rejectionNote']
-
 
 const mcMal = { type: 'multiple_choice', value: 0 }
 const mcBien = { type: 'multiple_choice', value: 2 }
@@ -243,5 +253,58 @@ describe('057 · la primera selección queda fijada', () => {
     expect(res.status).toBe(200)
     const intento = m.transaccion[0].find((c) => c.texto.includes('INSERT INTO quiz_attempts'))!
     expect(intento.valores.slice(5, 11)).toEqual([1, 0, 1, 0, 0, false])
+  })
+})
+
+describe('BO3 · 070 · el motivo de la IA queda guardado y viaja a la respuesta', () => {
+  const cortaConIa = async () => {
+    m.tarea = { ...FILA, questions: [q('sa')], question_count: 1 }
+    m.ia.mockResolvedValue(new Response(JSON.stringify({ isCorrect: false, feedback: 'Te faltó nombrar el proceso.' }), { status: 200 }))
+    const res = await corregirUna({ questionId: 'sa', seleccion: { type: 'short_answer', value: 'una cosa' } })
+    const cuerpo = await res.json()
+    const guardar = await guardarResultado(
+      new Request('http://x/api/quiz/save-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: 'M', mode: 'practico', topics: [], totalQuestions: 1, correctAnswers: 0, ungradedAnswers: 0, score: 0, assignmentId: 12,
+          answers: [{ questionId: 'sa', seleccionServidor: { type: 'short_answer', value: 'una cosa' }, veredicto: cuerpo.veredicto }],
+        }),
+      }),
+    )
+    expect(guardar.status).toBe(200)
+    const filaDeRespuesta = m.transaccion[0].find((c) => c.texto.includes('INSERT INTO quiz_answers'))!
+    const payload = filaDeRespuesta.valores.find((v) => typeof v === 'string' && v.includes('acceptedAnswers')) as string
+    return { cuerpo, payload: JSON.parse(payload) as Record<string, unknown> }
+  }
+
+  it('con la 070: /corregir guarda el motivo, se lo devuelve al alumno y save-result lo deja en la respuesta', async () => {
+    m.col070 = true
+    const { cuerpo, payload } = await cortaConIa()
+    expect(cuerpo.feedback).toBe('Te faltó nombrar el proceso.')
+    expect([...m.feedbacks.values()]).toEqual(['Te faltó nombrar el proceso.'])
+    expect(payload.correccionIa).toEqual({ isCorrect: false, feedback: 'Te faltó nombrar el proceso.' })
+  })
+
+  it('sin la 070: no se guarda nada, el alumno lo ve igual y la respuesta queda sin motivo («no quedó guardado»)', async () => {
+    const { cuerpo, payload } = await cortaConIa()
+    expect(cuerpo.feedback).toBe('Te faltó nombrar el proceso.')
+    expect(m.feedbacks.size).toBe(0)
+    expect(payload.correccionIa).toEqual({ isCorrect: false, feedback: null })
+  })
+
+  it('una resolución local (correcta sola) no deja corrección de la IA', async () => {
+    m.tarea = { ...FILA, questions: [q('sa')], question_count: 1 }
+    m.col070 = true
+    const res = await guardarResultado(
+      new Request('http://x/api/quiz/save-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject: 'M', mode: 'practico', topics: [], totalQuestions: 1, correctAnswers: 1, ungradedAnswers: 0, score: 10, assignmentId: 12, answers: [{ questionId: 'sa', seleccionServidor: { type: 'short_answer', value: 'RESPUESTA-ACEPTADA-1' } }] }),
+      }),
+    )
+    expect(res.status).toBe(200)
+    const fila = m.transaccion[0].find((c) => c.texto.includes('INSERT INTO quiz_answers'))!
+    expect(fila.valores.find((v) => typeof v === 'string' && v.includes('acceptedAnswers'))).not.toContain('correccionIa')
   })
 })

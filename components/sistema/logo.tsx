@@ -70,7 +70,7 @@ export function Logo({ variante = 'entrada', soloIsotipoEnCelular = false, class
       <span
         className={cn(
           'font-titulo font-extrabold tracking-[-0.02em] text-texto',
-          enBarra ? 'text-[17px] leading-none' : 'text-[20px] leading-none',
+          enBarra ? 'text-[1.0625rem] leading-none' : 'text-[1.25rem] leading-none',
           soloIsotipoEnCelular && 'hidden sm:inline',
         )}
       >

@@ -16,8 +16,13 @@
  *     throw error
  *   }
  *
- * `finish`/`fail` nunca lanzan: un problema de bookkeeping no debería tumbar
- * una generación que salió bien.
+ * Las escrituras a `ai_usage_log` (`finishAiUsage`/`failAiUsage`) atrapan sus
+ * propios errores de SQL, pero `finish` SÍ puede lanzar por otras causas: un
+ * `usage` malformado o `sumarAlGasto`. Si lanza, suelta el candado y relanza,
+ * así que quien llama tiene que cerrar con `catch → fail()` (como arriba):
+ * `fail()` vuelve a cerrar la fila y no pisa una que ya quedó `ok`. Sin ese
+ * catch, un relanzamiento deja la fila en `pending`. `fail` solo lanza si su
+ * propia escritura lanza, y también suelta el candado.
  */
 import { getViewer, type Viewer } from '@/lib/auth-session'
 import {
@@ -30,6 +35,7 @@ import {
 import {
   dailyBudgetUsd,
   anotarGeneracion,
+  estimateCostUsd,
   failAiUsage,
   finishAiUsage,
   guestDailyBudgetUsd,
@@ -39,8 +45,9 @@ import {
   type AiSdkUsage,
   type DailySpend,
 } from '@/lib/ai-usage'
-import { captureAiBudgetCutoff } from '@/lib/observability'
+import { avisarMitadDelTopeDeInvitados, captureAiBudgetCutoff } from '@/lib/observability'
 import { AI_MODEL } from '@/lib/ai-model'
+import { errorParaLog } from '@/lib/log-seguro'
 import { idModeloPara, type AlRespaldo, type UsoIA } from '@/lib/modelos-ia'
 
 export const DEFAULT_AI_MODEL = AI_MODEL
@@ -49,10 +56,10 @@ export interface AiGuardGranted {
   ok: true
   viewer: Viewer
   actor: AiActor
-  /** Cierra la fila de uso con los tokens reales. Idempotente ante usage nulo. */
+  /** Cierra la fila de uso con los tokens reales. Idempotente: la fila se cierra una sola vez (LS240b); la segunda llamada, a `finish` o a `fail`, no hace nada. */
   finish: (usage?: AiSdkUsage | null) => Promise<void>
-  /** Marca el intento como fallido; la fila igual cuenta contra el límite. */
-  fail: () => Promise<void>
+  /** Marca el intento como fallido; la fila igual cuenta contra el límite. Idempotente y no pisa una fila ya cerrada (LS240b). */
+  fail: (usage?: AiSdkUsage | null) => Promise<void>
   /** Y1: cuántas preguntas devolvió el modelo y cuántas descartaron los validadores (sin la 049, nada). */
   anotarGeneracion?: (cuentas: { crudas: number; descartadas: number }) => Promise<void>
   /**
@@ -112,6 +119,20 @@ async function dailySpendCached(): Promise<DailySpend> {
   const value = await readDailySpend()
   spendCache = { value, at: now }
   return value
+}
+
+/**
+ * LS259: marca la fila como fallida sin que un problema de la base tape la respuesta.
+ * Para los catch y los callbacks donde ya no se puede (o no conviene) propagar el error de `fail`.
+ */
+export async function cerrarComoFallida(guard: { fail: (usage?: AiSdkUsage | null) => Promise<void> }, usage?: AiSdkUsage | null): Promise<void> {
+  try {
+    await guard.fail(usage)
+  } catch (error) {
+    // LS318: no se relanza (el cierre nunca tumba la respuesta), pero una fila de uso que queda «pending» falsea el gasto del día:
+    // se avisa. Sólo el nombre y el código del error (errorParaLog), nunca el objeto: puede arrastrar el pedido.
+    console.error('[ai-guard] no se pudo cerrar como fallida la fila de uso:', errorParaLog(error))
+  }
 }
 
 /** Para tests y para forzar una relectura después de un cambio de presupuesto. */
@@ -184,6 +205,8 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
   // corta a quien lo gastó.
   if (cuenta.isGuest) {
     const guestBudget = guestDailyBudgetUsd()
+    // LS327b: solo avisa (Sentry, uno por día); no cambia el tope.
+    avisarMitadDelTopeDeInvitados({ spentUsd: spent.guestUsd, budgetUsd: guestBudget })
     if (spent.guestUsd >= guestBudget) {
       captureAiBudgetCutoff({ pool: 'guest', bucket, spentUsd: spent.guestUsd, budgetUsd: guestBudget })
       const message =
@@ -251,25 +274,54 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
   // Lo que ya se cerró en filas de respaldo: no se vuelve a cobrar en la fila del principal.
   const delRespaldo = { inputTokens: 0, outputTokens: 0, usado: false }
 
+  // LS240b: la fila de la request se cierra UNA vez (ok o error). Los catch externos de las rutas llaman a `fail` por las dudas
+  // (una excepción entre la reserva y el cierre dejaba la fila en «pending» para siempre) sin pisar un cierre que ya pasó.
+  let cerrada = false
   return {
     ok: true,
     viewer,
     actor,
     finish: async (usage) => {
-      if (delRespaldo.usado) {
-        const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
-        const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
-        if (entrada === 0 && salida === 0) {
-          await failAiUsage(usageId)
-          return
+      if (cerrada) return
+      // El flag va antes del await (sin carreras) y se suelta si la escritura
+      // lanza: así un `fail()` posterior todavía puede cerrar la fila.
+      cerrada = true
+      try {
+        if (delRespaldo.usado) {
+          const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
+          const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
+          if (entrada === 0 && salida === 0) {
+            await failAiUsage(usageId)
+            return
+          }
+          usage = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
         }
-        usage = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
+        const cost = await finishAiUsage(usageId, { model, usage })
+        sumarAlGasto(cost)
+      } catch (e) {
+        cerrada = false
+        throw e
       }
-      const cost = await finishAiUsage(usageId, { model, usage })
-      sumarAlGasto(cost)
     },
-    fail: async () => {
-      await failAiUsage(usageId)
+    fail: async (usage) => {
+      if (cerrada) return
+      cerrada = true
+      try {
+        let gasto = usage
+        if (gasto && delRespaldo.usado) {
+          // Lo que ya cerraron las filas del respaldo no se cuenta dos veces (igual que en `finish`).
+          const entrada = Math.max(0, (gasto.inputTokens ?? 0) - delRespaldo.inputTokens)
+          const salida = Math.max(0, (gasto.outputTokens ?? 0) - delRespaldo.outputTokens)
+          gasto = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
+        }
+        if (gasto) {
+          await failAiUsage(usageId, { model, usage: gasto })
+          sumarAlGasto(gasto.inputTokens != null && gasto.outputTokens != null ? estimateCostUsd(model, gasto.inputTokens, gasto.outputTokens) : null)
+        } else await failAiUsage(usageId)
+      } catch (e) {
+        cerrada = false
+        throw e
+      }
     },
     anotarGeneracion: async (cuentas) => {
       await anotarGeneracion(usageId, cuentas)

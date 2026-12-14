@@ -41,6 +41,9 @@ const datos: DatosEnVivo = {
   ],
 }
 
+/** LS481 · Hay dos regiones vivas: la del resumen («N rindiendo ahora») y la de lo que cambió (data-en-vivo-anuncio). */
+const resumenVivo = () => screen.getAllByRole('status').find((r) => !r.hasAttribute('data-en-vivo-anuncio')) as HTMLElement
+
 const respuestaOk = (cuerpo: unknown, etag = '"v1"') => new Response(JSON.stringify(cuerpo), { status: 200, headers: { ETag: etag } })
 
 beforeEach(() => {
@@ -182,6 +185,40 @@ describe('EnVivo (AO7)', () => {
     expect(screen.getByText('Mirando…')).toBeTruthy()
   })
 
+  it('LS124a · «cargando» y después «N rindiendo ahora» son el mismo nodo vivo: el texto cambia en una región que ya estaba', async () => {
+    let soltar: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => (soltar = r))))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    const region = resumenVivo()
+    expect(region.textContent).toBe(T.cargando)
+    await act(async () => {
+      soltar(respuestaOk(datos))
+    })
+    await screen.findByText(T.resumen(1))
+    expect(resumenVivo()).toBe(region)
+    expect(region.textContent).toBe(T.resumen(1))
+    // Sin un segundo aviso vivo que anuncie dos veces lo mismo.
+    expect(document.querySelectorAll('[aria-live]').length).toBe(0)
+  })
+
+  it('LS13 · llegando con ?tarea= dice que busca al alumno, como role=status, hasta el primer dato', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+    render(<EnVivo grupoId={4} tareaId={9} buscandoAlumno />)
+    expect(resumenVivo().textContent).toBe(T.buscandoAlumno)
+  })
+
+  it('LS13 · una pregunta abierta hace muchas horas no se dice «hace 58 h»', async () => {
+    const vieja: DatosEnVivo = {
+      ...datos,
+      alumnos: [{ ...datos.alumnos[0], ultimaActividad: new Date(Date.now() - 20_000).toISOString(), abierta: { numero: 3, desde: new Date(Date.now() - 58 * 3_600_000).toISOString() } }, datos.alumnos[1]],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(vieja)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText('Ana')).toBeTruthy()
+    expect(screen.queryByText(/Tiene abierta/)).toBeNull()
+    expect(screen.queryByText(/hace 58 h/)).toBeNull()
+  })
+
   it('con más de 10 preguntas resume arriba de los números', async () => {
     const q = Array.from({ length: 14 }, (_, i) => i + 1)
     const largo: DatosEnVivo = {
@@ -220,5 +257,70 @@ describe('EnVivo (AO7)', () => {
     render(<EnVivo grupoId={4} tareaId={9} />)
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: T.casilla.incorrecta(1) }))
     expect(screen.getByText('B')).toBeTruthy()
+  })
+})
+
+describe('EnVivo · LS481 · lo que se anuncia al refrescar', () => {
+  const ana = (estado: 'rindiendo' | 'termino') => ({ ...datos.alumnos[0], estado })
+  const beto = { ...datos.alumnos[1], estado: 'rindiendo' as const, casillas: [casilla(1)] }
+  let actual: DatosEnVivo
+  const refrescar = async () => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS + 50)
+    })
+  }
+
+  it('dos refrescos con los mismos datos no tocan la región; terminar y empezar se anuncian una vez, sin tiempos', async () => {
+    actual = { ...datos, alumnos: [ana('rindiendo'), datos.alumnos[1]] }
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(actual, `"v${++n}"`)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    const anuncio = container.querySelector('[data-en-vivo-anuncio]') as HTMLElement
+    expect(anuncio.getAttribute('role')).toBe('status') // polite, nunca assertive
+    expect(container.querySelector('[aria-live="assertive"], [role="alert"]')).toBeNull()
+    const cambios: string[] = []
+    new MutationObserver(() => cambios.push(anuncio.textContent ?? '')).observe(anuncio, { childList: true, characterData: true, subtree: true })
+    await refrescar()
+    await refrescar()
+    expect(anuncio.textContent).toBe('')
+    expect(cambios).toEqual([])
+    actual = { ...datos, alumnos: [ana('termino'), datos.alumnos[1]] }
+    await refrescar()
+    await refrescar()
+    expect(anuncio.textContent).toBe(T.anuncio.termino(['Ana']))
+    actual = { ...datos, alumnos: [ana('termino'), beto] }
+    await refrescar()
+    await refrescar()
+    expect(anuncio.textContent).toBe(T.anuncio.empezo(['Beto']))
+    expect(cambios).toEqual([T.anuncio.termino(['Ana']), T.anuncio.empezo(['Beto'])])
+    expect(anuncio.textContent).not.toMatch(/hace|\d+ ?s\b/)
+  })
+
+  it('LS487 · si en el mismo refresco uno termina y otro empieza, se dicen las dos cosas en un solo texto', async () => {
+    actual = { ...datos, alumnos: [ana('rindiendo'), datos.alumnos[1]] }
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(actual, `"v${++n}"`)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    actual = { ...datos, alumnos: [ana('termino'), beto] }
+    await refrescar()
+    await refrescar()
+    expect((container.querySelector('[data-en-vivo-anuncio]') as HTMLElement).textContent).toBe(`${T.anuncio.termino(['Ana'])} ${T.anuncio.empezo(['Beto'])}`)
+  })
+
+  it('LS487 · un nombre vacío no da « terminó.»: dice «Un alumno terminó.»', async () => {
+    const sinNombre = (estado: 'rindiendo' | 'termino') => ({ ...datos.alumnos[0], nombre: '  ', estado })
+    actual = { ...datos, alumnos: [sinNombre('rindiendo')] }
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(actual, `"v${++n}"`)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    actual = { ...datos, alumnos: [sinNombre('termino')] }
+    await refrescar()
+    await refrescar()
+    const texto = (container.querySelector('[data-en-vivo-anuncio]') as HTMLElement).textContent
+    expect(texto).toBe(T.anuncio.termino([T.anuncio.sinNombre]))
+    expect(texto).not.toMatch(/^\s/)
   })
 })

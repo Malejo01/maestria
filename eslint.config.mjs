@@ -62,6 +62,14 @@ const config = [
       // que el `module` de CommonJS, que el bundler puede terminar sombreando.
       // Se arregla renombrando la variable.
       '@next/next/no-assign-module-variable': 'warn',
+
+      // LS21: un nombre que empieza con `_` es «lo recibo pero no lo uso» a
+      // propósito (la firma de un mock, una desestructuración para sacar un
+      // campo). La convención de TypeScript; sin esto eran ~20 avisos falsos.
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
     },
   },
 

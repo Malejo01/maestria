@@ -54,6 +54,9 @@ describe('matcher del middleware', () => {
     expect(matches('/teacher')).toBe(true)
     expect(matches('/teacher/aulas/3')).toBe(true)
     expect(matches('/api/admin/ai-usage')).toBe(true)
+    // LS349b: los topes de lectura (vista previa de /aula y el informe a la familia) dependen de que el proxy corra ahí.
+    expect(matches('/aula/ABC234')).toBe(true)
+    expect(matches('/informe/abc123')).toBe(true)
     expect(matches('/admin')).toBe(true)
   })
 

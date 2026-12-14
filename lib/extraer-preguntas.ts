@@ -12,6 +12,7 @@
  */
 import { z } from 'zod'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const TIPOS_EXTRAIBLES = ['multiple_choice', 'true_false', 'numeric', 'short_answer'] as const
 export type TipoExtraible = (typeof TIPOS_EXTRAIBLES)[number]
@@ -131,7 +132,7 @@ export interface Salteada {
 }
 
 const limpio = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim()
-const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+const sinTildes = sinTildesYEspacios
 
 /** El tema del temario que corresponde a lo que dijo el modelo (sin tildes ni mayúsculas); '' si no coincide. */
 export function sugerirTema(dicho: string | null | undefined, temas: readonly string[]): string {

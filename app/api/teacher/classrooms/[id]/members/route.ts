@@ -5,42 +5,39 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getClassroomMembers, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { idsDeAlumnos } from '@/lib/ids-de-alumnos'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { ERRORES_API } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver la lista de alumnos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenVerLaLista }, { status: 403 })
   }
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+  if (!esIdDeLaBase(classroomId)) {
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
     return NextResponse.json({ members: await getClassroomMembers(classroomId) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la lista de alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_API.noPudimosObtenerLaListaDe },
       { status: 500 }
     )
   }
-}
-
-/** O7: los ids de alumnos que vienen del cliente (null = todos). */
-export function idsDeAlumnos(valor: unknown): string[] | null {
-  if (valor === undefined || valor === null) return null
-  if (!Array.isArray(valor)) return []
-  return [...new Set(valor.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).map((v) => v.trim()))].slice(0, 500)
 }
 
 /**
@@ -54,7 +51,7 @@ export function idsDeAlumnos(valor: unknown): string[] | null {
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden agregar alumnos' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenAgregarAlumnos }, { status: 403 })
   }
 
   // Copiar alumnos de otro grupo propio no suma personas nuevas (ya cuentan),
@@ -64,37 +61,38 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   const classroomId = Number(id)
-  if (!Number.isFinite(classroomId) || classroomId <= 0) {
-    return NextResponse.json({ error: 'Id de aula inválido' }, { status: 400 })
+  if (!esIdDeLaBase(classroomId)) {
+    return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })
   }
 
   try {
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
-      return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const sourceClassroomId = Number(body?.sourceClassroomId)
 
-    if (!Number.isFinite(sourceClassroomId) || sourceClassroomId <= 0) {
-      return NextResponse.json({ error: 'Elegí el aula de origen' }, { status: 400 })
+    if (!esIdDeLaBase(sourceClassroomId)) {
+      return NextResponse.json({ error: ERRORES_API.elegiElGrupoDeOrigen }, { status: 400 })
     }
 
     if (sourceClassroomId === classroomId) {
-      return NextResponse.json({ error: 'El aula de origen y la de destino son la misma' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elGrupoDeOrigenYEl }, { status: 400 })
     }
 
     const source = await getOwnedClassroom(sourceClassroomId, teacher.id)
     if (!source) {
-      return NextResponse.json({ error: 'El aula de origen no pertenece a este docente' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.eseGrupoDeOrigenNoEs }, { status: 403 })
     }
 
     // O7: `userIds` elige a quiénes traer (todos, si no viene). Sólo cuentan
     // los que están activos en el grupo de origen: un id ajeno no entra.
     const elegidos = idsDeAlumnos(body?.userIds)
     if (elegidos !== null && elegidos.length === 0) {
-      return NextResponse.json({ error: 'Elegí al menos un alumno' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elegiAlMenosUnAlumno }, { status: 400 })
     }
 
     const inserted = await sql`
@@ -113,7 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudieron copiar los alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_API.noPudimosCopiarLosAlumnosProba },
       { status: 500 }
     )
   }

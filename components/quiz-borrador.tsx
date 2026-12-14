@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
+import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
   almacenDelNavegador,
@@ -61,13 +62,12 @@ export function useBorradorParaRetomar(): Borrador | null {
   // Se lee del almacén al arrancar el cuestionario (cambia `startedAt`) o
   // cuando se sabe quién mira; no en cada render.
   const revision = useMemo(() => {
+    void startedAt // sólo marca un arranque nuevo del mismo cuestionario: no se lee, pero tiene que volver a evaluar
     if (!viewerId || !id || esPractica(id)) return null
     const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
     const evaluacion = evaluarBorrador(guardado, { ahora: new Date(), preguntasActuales: questions })
     return evaluacion.valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
-    // `startedAt` marca un arranque nuevo del mismo cuestionario.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerId, id, startedAt, questions])
 
   // Uno que ya no sirve (viejo, preguntas editadas, tarea vencida) se borra.
@@ -107,12 +107,15 @@ export function useDescartarBorrador() {
 export function RetomarCuestionario({
   borrador,
   titulo,
+  idDelDetalle,
   onSeguir,
   onEmpezarDeNuevo,
 }: {
   borrador: Borrador
   /** Qué cuestionario es, si se sabe ("Práctica de Matemática"). */
   titulo?: string
+  /** LS451: el id del texto que describe la capa que lo contiene (`aria-describedby`). */
+  idDelDetalle?: string
   onSeguir: () => void
   onEmpezarDeNuevo: () => void
 }) {
@@ -125,25 +128,26 @@ export function RetomarCuestionario({
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
       {titulo && <p className="cuerpo-s text-texto-suave">{titulo}</p>}
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
-      <p className="cuerpo text-texto-suave">{T.detalle}</p>
+      <p id={idDelDetalle} className="cuerpo text-texto-suave">{T.detalle}</p>
       <div className="flex flex-col gap-2">
-        <Boton onClick={onSeguir} className="h-14 text-base">
+        <Boton onClick={onSeguir} className="min-h-14 h-auto whitespace-normal text-base">
           {T.seguir}
         </Boton>
-        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="h-12">
+        <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
           {T.empezarDeNuevo}
         </Boton>
       </div>
 
       <Dialog open={confirmando} onOpenChange={setConfirmando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
-          <DialogTitle className="titulo-m text-texto">{T.confirmar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.confirmar.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.confirmar.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.confirmar.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setConfirmando(false)}>
+            <Boton variante="secundario" autoFocus onClick={() => setConfirmando(false)}>
               {T.confirmar.no}
             </Boton>
             <Boton
+              variante="destructivo"
               onClick={() => {
                 setConfirmando(false)
                 onEmpezarDeNuevo()
@@ -182,12 +186,24 @@ export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void
   }, [revision, viewerId])
 
   const borrador = revision?.borrador
+  const visible = Boolean(borrador && viewerId && !cerrado)
+
+  // LS400 · Es una capa a pantalla completa: modal de verdad. El foco entra en ella, el fondo queda inerte (Tab no llega
+  // a lo que está tapado) y se anuncia como diálogo.
+  const capa = useRef<HTMLDivElement>(null)
+  const idDelDetalle = useId()
+  useFondoInerte(capa, visible)
+  useEffect(() => {
+    if (visible) capa.current?.focus({ preventScroll: true })
+  }, [visible])
+
   if (!borrador || !viewerId || cerrado) return null
 
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
+        idDelDetalle={idDelDetalle}
         titulo={CUESTIONARIO_EMPEZADO.practica(borrador.config.subjectName || borrador.config.subject)}
         onSeguir={() => {
           setCerrado(true)

@@ -6,6 +6,7 @@ import {
   leerMarcas,
   PASOS,
   pasoDelRecorrido,
+  primerosPasosAbiertosPorDefecto,
   RUTA_DEL_PASO,
   queMostrar,
   SIN_MARCAS,
@@ -167,5 +168,19 @@ describe('AT6b · «Mandáselo a tu alumno» con modalidad particular', () => {
   it('el globo del recorrido sigue la modalidad', () => {
     expect(pasoDelRecorrido('asignar', true, 'particular').texto).toBe(textosDelPaso('asignar', 'particular').globo)
     expect(pasoDelRecorrido('asignar').texto).toBe(textosDelPaso('asignar', null).globo)
+  })
+})
+
+describe('BF5 · «Tus primeros pasos» arranca desplegada', () => {
+  it('desplegada con pasos sin hacer y ninguna tarea mandada', () => {
+    expect(primerosPasosAbiertosPorDefecto({ hechos: 0, total: 5, tareasMandadas: 0 })).toBe(true)
+  })
+  it('plegada si ya mandó una tarea o si están todos hechos', () => {
+    expect(primerosPasosAbiertosPorDefecto({ hechos: 4, total: 5, tareasMandadas: 1 })).toBe(false)
+    expect(primerosPasosAbiertosPorDefecto({ hechos: 5, total: 5, tareasMandadas: 0 })).toBe(false)
+  })
+  it('lo que ella eligió manda', () => {
+    expect(primerosPasosAbiertosPorDefecto({ hechos: 0, total: 5, tareasMandadas: 0 }, false)).toBe(false)
+    expect(primerosPasosAbiertosPorDefecto({ hechos: 5, total: 5, tareasMandadas: 3 }, true)).toBe(true)
   })
 })

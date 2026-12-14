@@ -1,0 +1,1445 @@
+{
+  "fecha": "2026-12-09",
+  "simulado": false,
+  "conjunto": "otras",
+  "costoUsd": 0.765289,
+  "variantes": [
+    {
+      "variante": "sonnet",
+      "pedidos": [
+        {
+          "pedido": "mat-s",
+          "materia": "Matemática",
+          "llegaron": 10,
+          "rehechas": 3,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 8045,
+          "totalMs": 29935,
+          "costoUsd": 0.082635,
+          "preguntas": [
+            {
+              "id": "sonnet-mat-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "Una pileta contiene 1.200 litros y se vacía a un ritmo constante de 35 litros por minuto. ¿Cuál de las siguientes expresiones describe el volumen V, en litros, en función del tiempo t, en minutos?",
+                "explanation": "El volumen parte de 1200 litros (ordenada al origen) y disminuye 35 litros por cada minuto, así que la pendiente es -35. La forma V = 1200 - 35t cumple ambas condiciones. Fijate en el signo de la pendiente: cuando una magnitud disminuye, la pendiente es negativa.",
+                "type": "multiple_choice",
+                "options": [
+                  "V = 1200t + 35",
+                  "V = 35t - 1200",
+                  "V = -1200t + 35",
+                  "V = 1200 - 35t"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-1",
+                "respuesta_del_juez": "V = 1200 - 35t (D)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Sistemas de ecuaciones lineales con dos incógnitas",
+                "question": "El sistema {x + y = 10; x - y = 4} tiene como solución x = 7 e y = 3.",
+                "explanation": "Sumando las dos ecuaciones se obtiene 2x = 14, es decir x = 7. Reemplazando en la primera, 7 + y = 10, así que y = 3. Verificá en la segunda: 7 - 3 = 4, que también se cumple. Comprobar la solución en ambas ecuaciones es una buena costumbre.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-2",
+                "respuesta_del_juez": "x=7, y=3: Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "En la recta de ecuación $y = 4 - 3x$, la pendiente es $4$.",
+                "explanation": "La pendiente es el coeficiente que acompaña a $x$, mientras que el término independiente es la ordenada al origen. En $y = 4 - 3x$ el número que multiplica a $x$ es $-3$, y el $4$ es la ordenada al origen, es decir, el punto donde la recta corta al eje $y$. Reordenar la expresión como $y = -3x + 4$ ayuda a identificar cada parte.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-3",
+                "respuesta_del_juez": "Falso; pendiente -3",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-4",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "Una función lineal $f$ cumple que $f(-3) = 4$ y $f(6) = -2$. Calculá su pendiente y respondé como fracción irreducible.",
+                "explanation": "Para hallar la pendiente usamos el cociente entre la variación de $y$ y la variación de $x$: $m = \\frac{y_2 - y_1}{x_2 - x_1}$. Con los puntos $(-3; 4)$ y $(6; -2)$ queda $m = \\frac{-2 - 4}{6 - (-3)} = \\frac{-6}{9} = -\\frac{2}{3}$. Fijate que al restar $x_1$ en el denominador el signo menos se transforma en suma, y es un error frecuente olvidarlo.",
+                "type": "numeric",
+                "correctAnswer": -0.6666666666666666,
+                "tolerance": 0.001,
+                "fraccion": {
+                  "numerador": -2,
+                  "denominador": 3
+                },
+                "exigeIrreducible": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-4",
+                "respuesta_del_juez": "m = -6/9 = -2/3 ≈ -0,667",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Pide respuesta como fracción irreducible pero la clave es decimal; inconsistencia menor de formato."
+              }
+            },
+            {
+              "id": "sonnet-mat-s-5",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "Si una función lineal cumple $f(0) = -5$ y su pendiente es $\\frac{2}{3}$, entonces $f(3) = -3$.",
+                "explanation": "La función es $f(x) = \\frac{2}{3}x - 5$, porque la ordenada al origen es $-5$ y la pendiente $\\frac{2}{3}$. Entonces $f(3) = \\frac{2}{3} \\cdot 3 - 5 = 2 - 5 = -3$, por lo que la afirmación es verdadera. Podés verificarlo sumando la pendiente a la variable: al avanzar 3 unidades en $x$, $y$ sube $2$.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-5",
+                "respuesta_del_juez": "f(3) = 2 - 5 = -3: Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-6",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "Observá la recta que pasa por los puntos $A(1; 7)$ y $B(4; -2)$. ¿Cuál es su pendiente?",
+                "explanation": "La pendiente se calcula como $m = \\frac{y_2 - y_1}{x_2 - x_1} = \\frac{-2 - 7}{4 - 1} = \\frac{-9}{3} = -3$. Si invertís el cociente o olvidás el signo, llegás a una opción parecida pero incorrecta: revisá siempre el orden de las restas.",
+                "grafico": {
+                  "expresiones": [
+                    "-3x + 10"
+                  ],
+                  "dominio": [
+                    -1,
+                    6
+                  ],
+                  "puntos": [
+                    {
+                      "x": 1,
+                      "y": 7,
+                      "etiqueta": "A"
+                    },
+                    {
+                      "x": 4,
+                      "y": -2,
+                      "etiqueta": "B"
+                    }
+                  ]
+                },
+                "type": "multiple_choice",
+                "options": [
+                  "$m = -3$",
+                  "$m = 3$",
+                  "$m = -\\frac{1}{3}$",
+                  "$m = \\frac{1}{3}$"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-6",
+                "respuesta_del_juez": "m = -9/3 = -3 (A)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-7",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "Funciones lineales: pendiente y ordenada al origen",
+                "question": "Un bidón con agua tiene 480 litros y se llena con una canilla que aporta 18 litros por minuto. Si $V(t)$ es el volumen en litros y $t$ el tiempo en minutos, la función es $V(t) = 18t + 480$... Para un bidón que está vacío al inicio, en cambio, se llena a razón constante. Lo que pedimos: un tanque tiene 150 litros y pierde 7,5 litros por minuto. Si $V(t) = 150 - 7{,}5t$, calculá la ordenada al origen de la función que modela el volumen en función del tiempo, en litros.",
+                "explanation": "La ordenada al origen es el valor de la función cuando $t = 0$, es decir, el volumen inicial del tanque. Como $V(0) = 150 - 7{,}5 \\cdot 0 = 150$, la respuesta es 150 litros. Recordá que en $y = mx + b$ la $b$ es siempre el punto donde la recta corta al eje $y$.",
+                "type": "numeric",
+                "correctAnswer": 150,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-7",
+                "respuesta_del_juez": "150",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El enunciado está mal redactado: incluye datos irrelevantes y frases incompletas antes de la consigna real."
+              }
+            },
+            {
+              "id": "sonnet-mat-s-8",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Sistemas de ecuaciones lineales con dos incógnitas",
+                "question": "Observá el sistema que describe la situación: $\\begin{cases} 2x + y = 9 \\\\ x - y = 0 \\end{cases}$. ¿Cuál es el par $(x; y)$ que lo resuelve?",
+                "explanation": "Como $x - y = 0$, entonces $x = y$. Reemplazando en la primera ecuación: $2x + x = 9$, es decir, $3x = 9$ y $x = 3$, por lo que $y = 3$. Verificá siempre sustituyendo en las dos ecuaciones: $2 \\cdot 3 + 3 = 9$ y $3 - 3 = 0$. Ambas se cumplen.",
+                "type": "multiple_choice",
+                "options": [
+                  "$(2; 5)$",
+                  "$(4; 1)$",
+                  "$(3; 2)$",
+                  "$(3; 3)$"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-8",
+                "respuesta_del_juez": "(3; 3) (D)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El 'Observá el sistema que describe la situación' alude a una situación inexistente."
+              }
+            },
+            {
+              "id": "sonnet-mat-s-9",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Sistemas de ecuaciones lineales con dos incógnitas",
+                "question": "El sistema $\\begin{cases} 2x + 4y = 10 \\\\ x + 2y = 5 \\end{cases}$ tiene infinitas soluciones.",
+                "explanation": "Si dividimos la primera ecuación por 2 obtenemos $x + 2y = 5$, que es exactamente la segunda. Las dos ecuaciones son equivalentes, es decir, representan la misma recta. Por eso cualquier par que cumpla $x + 2y = 5$ es solución, lo que da infinitas soluciones.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-10",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Sistemas de ecuaciones lineales con dos incógnitas",
+                "question": "En un cine, dos entradas de adulto y tres entradas de niño cuestan 4.100 pesos. Una entrada de adulto cuesta 300 pesos más que una de niño. Si $a$ es el precio de una entrada de adulto y $n$ el de una de niño, planteá el sistema y calculá el precio de **una entrada de niño** en pesos.",
+                "explanation": "Las ecuaciones son $2a + 3n = 4100$ y $a = n + 300$. Reemplazando la segunda en la primera: $2(n + 300) + 3n = 4100$, es decir $5n + 600 = 4100$, entonces $5n = 3500$ y $n = 700$. Verificá: la entrada de adulto cuesta 1.000 pesos y $2 \\cdot 1000 + 3 \\cdot 700 = 4100$. Sustituir una ecuación en la otra es una estrategia muy útil cuando una de ellas ya tiene una incógnita despejada.",
+                "type": "numeric",
+                "correctAnswer": 700,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-10",
+                "respuesta_del_juez": "n = 700",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "len-s",
+          "materia": "Lengua",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 6147,
+          "totalMs": 25340,
+          "costoUsd": 0.085412,
+          "preguntas": [
+            {
+              "id": "sonnet-len-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "El narrador y el punto de vista en el cuento",
+                "question": "Leé el siguiente fragmento de un cuento escrito para este ejercicio: \"Mi hermana cerró la puerta sin mirarme. Yo sabía que estaba enojada, aunque ella jamás lo admitiría.\" ¿Qué tipo de narrador y de punto de vista presenta este fragmento?",
+                "explanation": "El texto usa la forma \"Yo sabía\", por lo que el narrador es un personaje que cuenta en primera persona. Además, afirma que su hermana \"estaba enojada\" y que \"jamás lo admitiría\", lo que muestra que accede a sus propios pensamientos y supone los sentimientos de otra persona. Fijate en el pronombre y en qué información tiene acceso quien narra.",
+                "type": "multiple_choice",
+                "options": [
+                  "Narrador en tercera persona omnisciente, que conoce los pensamientos de todos los personajes por igual",
+                  "Narrador en tercera persona objetivo, que solo describe acciones y gestos visibles desde afuera",
+                  "Narrador en primera persona, con acceso a sus propios pensamientos y a suposiciones sobre los sentimientos de otro personaje",
+                  "Narrador en segunda persona, que se dirige directamente al lector para que se ubique dentro de la historia"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-1",
+                "respuesta_del_juez": "C) Narrador en primera persona con acceso a sus propios pensamientos y suposiciones sobre otro personaje",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "Observá el fragmento de un texto escrito para este cuestionario: \"Después de tres horas de espera, la paciencia de Lucía era un globo a punto de estallar.\" ¿Qué figura retórica predomina en la expresión subrayada \"la paciencia de Lucía era un globo a punto de estallar\"?",
+                "explanation": "En el texto, \"la paciencia de Lucía era un globo\" identifica una cosa con otra sin nexo comparativo: eso es una metáfora. La comparación requeriría \"como\" o \"parece\", y la hipérbole exageraría una cantidad, algo que aquí no ocurre. Recordá que la metáfora traslada significado de manera directa, y eso es lo que tenés que reconocer en los casos que te propongan.",
+                "type": "multiple_choice",
+                "options": [
+                  "Comparación, porque la paciencia se compara con el globo mediante el nexo \"como\" o un verbo de semejanza",
+                  "Hipérbole, porque la espera se exagera hasta un límite imposible de creer",
+                  "Metáfora, porque la paciencia se identifica directamente con un globo, sin nexo comparativo",
+                  "Personificación, porque el globo adquiere intenciones humanas al estallar"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-2",
+                "respuesta_del_juez": "C) Metáfora",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Menciona una expresión 'subrayada' que no aparece subrayada, aunque está citada entre comillas."
+              }
+            },
+            {
+              "id": "sonnet-len-s-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "Leé el fragmento de un texto escrito para este cuestionario: \"Tenía los pies de plomo cuando cruzó la plaza, como quien lleva una mochila llena de piedras.\" ¿Cuál es la figura retórica que aparece en la expresión \"como quien lleva una mochila llena de piedras\"?",
+                "explanation": "La expresión \"como quien lleva una mochila llena de piedras\" compara el andar del personaje con el de alguien cargado, y lo hace de forma explícita mediante el nexo \"como\". Eso define a la comparación, no a la metáfora, porque no hay identificación directa. Fijate siempre en si aparece un nexo de semejanza: es la pista más confiable para distinguir ambas figuras.",
+                "type": "multiple_choice",
+                "options": [
+                  "Metonimia, porque la mochila representa la totalidad del equipaje del personaje",
+                  "Hipérbole, porque el peso de las piedras se exagera más allá de lo real",
+                  "Comparación, porque establece una semejanza explícita por medio del nexo \"como\"",
+                  "Metáfora, porque la expresión identifica el cansancio con una mochila de piedras"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-3",
+                "respuesta_del_juez": "C) Comparación por el nexo 'como'",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "En la oración «Su voz era un río de miel que atravesaba el silencio del aula», hay una metáfora y no una comparación.",
+                "explanation": "La oración identifica la voz con un río de miel, sin usar nexos comparativos como «como» o «parecía». Por eso se trata de una metáfora. Si aparecieran «como» o «más que», estaríamos ante una comparación.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-4",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "Observá el enunciado: «Esperé tanto en la parada que las horas parecían semanas enteras.» ¿Qué figura retórica predomina?",
+                "explanation": "La exageración de decir que las horas parecen semanas enteras busca transmitir la impaciencia, por eso es una hipérbole. El nexo «parecían» introduce una comparación, pero el recurso que domina es la exageración. Fijate en el propósito expresivo para distinguir las figuras.",
+                "type": "multiple_choice",
+                "options": [
+                  "Metáfora, porque las horas se identifican directamente con semanas enteras",
+                  "Comparación, porque el enunciado relaciona horas y semanas mediante el nexo «parecían»",
+                  "Hipérbole, porque la exageración busca expresar la impaciencia de quien espera",
+                  "Personificación, porque las horas actúan como si tuvieran voluntad propia"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-5",
+                "respuesta_del_juez": "C) Hipérbole (aunque el nexo 'parecían' habilita leerlo como comparación)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": true,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La opción B es defendible y la propia explicación reconoce que hay un nexo comparativo, lo que vuelve ambigua la respuesta."
+              }
+            },
+            {
+              "id": "sonnet-len-s-6",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "En el fragmento \"Llevaba mil veces contadas las monedas del bolsillo\", la expresión \"mil veces contadas\" es una hipérbole, porque exagera la cantidad de veces que el personaje contó el dinero.",
+                "explanation": "La expresión \"mil veces contadas\" no se debe leer literalmente: exagera la reiteración del gesto para mostrar la ansiedad del personaje. Eso es una hipérbole, que busca intensificar la idea mediante una exageración deliberada. Recordá que una figura no se juzga por su verosimilitud literal, sino por el efecto expresivo que produce en el lector.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "El narrador y el punto de vista en el cuento",
+                "question": "Un narrador en tercera persona con punto de vista omnisciente puede revelar los pensamientos de varios personajes en un mismo cuento.",
+                "explanation": "El narrador omnisciente conoce lo que sienten y piensan todos los personajes, y puede pasar de uno a otro dentro de la historia. Esta libertad es la característica que lo distingue del punto de vista interno limitado a un solo personaje.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "El narrador y el punto de vista en el cuento",
+                "question": "Leé el siguiente fragmento de un cuento escrito para este ejercicio: «Martín cerró el cuaderno sin terminar. Pensó que su padre jamás entendería por qué había renunciado al examen, aunque no se atrevió a decírselo.» ¿Qué punto de vista adopta el narrador en este fragmento?",
+                "explanation": "El narrador es en tercera persona, porque se refiere a Martín con «él» implícito y no participa de la historia. El texto revela lo que Martín piensa («pensó que su padre jamás entendería»), así que el punto de vista es interno del personaje: el narrador accede a su mundo íntimo. Fijate en que la frase «no se atrevió a decírselo» también muestra un pensamiento que nadie más conoce.",
+                "type": "multiple_choice",
+                "options": [
+                  "Narrador en tercera persona con punto de vista interno, que accede a los pensamientos de Martín.",
+                  "Narrador en tercera persona con punto de vista externo, que describe solo acciones y diálogos sin acceder a la mente de Martín.",
+                  "Narrador en primera persona testigo, que observa a Martín desde fuera sin conocer sus pensamientos.",
+                  "Narrador en primera persona protagonista, que relata sus propios pensamientos desde el presente."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-8",
+                "respuesta_del_juez": "A) Tercera persona con punto de vista interno",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-9",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "El narrador y el punto de vista en el cuento",
+                "question": "En un cuento narrado en primera persona, el narrador puede contar lo que siente y piensa, pero no puede describir directamente los pensamientos de los demás personajes con certeza.",
+                "explanation": "Un narrador en primera persona es un personaje de la historia, por lo que solo accede a su propia interioridad. Sus conjeturas sobre lo que piensan los demás se presentan como suposiciones, no como certezas. Por eso la afirmación es verdadera: la limitación del punto de vista es el rasgo central de este tipo de narración.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "Figuras retóricas: metáfora, comparación e hipérbole",
+                "question": "Observá el enunciado: «Las lágrimas de la lluvia corrían por el vidrio como si alguien llorara por dentro de la casa.» ¿Qué figura retórica predomina en la expresión «como si alguien llorara por dentro de la casa»?",
+                "explanation": "La expresión contiene el nexo «como si», que establece explícitamente una relación entre dos términos: el correr de la lluvia y el llanto de alguien. Eso caracteriza a la comparación, no a la metáfora, que omite el nexo. Recordá este indicio: si aparece «como», «como si», «igual que» o «parece», estás frente a una comparación.",
+                "type": "multiple_choice",
+                "options": [
+                  "Hipérbole, porque exagera la intensidad de la lluvia hasta volverla un llanto desmesurado y sin medida.",
+                  "Comparación, porque relaciona explícitamente el correr de la lluvia con el llanto humano mediante el nexo «como si».",
+                  "Metáfora, porque identifica la lluvia directamente con el llanto de una persona sin usar ningún nexo comparativo.",
+                  "Personificación pura, porque solamente atribuye una acción humana al vidrio y no establece ninguna relación entre dos elementos."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-10",
+                "respuesta_del_juez": "B) Comparación con el nexo 'como si'",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-s",
+          "materia": "Historia",
+          "llegaron": 9,
+          "rehechas": 2,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 6020,
+          "totalMs": 35710,
+          "costoUsd": 0.07628900000000002,
+          "preguntas": [
+            {
+              "id": "sonnet-his-s-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "La Revolución Rusa de 1917",
+                "question": "Un texto de ejemplo plantea que, tras la caída del zar en febrero de 1917, existían dos centros de poder: un gobierno provisional de políticos liberales y un conjunto de consejos (soviets) integrados por obreros y soldados. ¿Cuál de las siguientes afirmaciones describe mejor la situación que muestra el texto?",
+                "explanation": "La situación descrita corresponde al doble poder, un rasgo central del período entre febrero y octubre de 1917. Para analizarla conviene distinguir qué actor controlaba cada resorte del poder y cuál era la base social de cada uno. Aplicá esta lógica a otros casos para no confundir un gobierno con una institución de base obrera y soldado.",
+                "type": "multiple_choice",
+                "options": [
+                  "El gobierno provisional tenía el control total del ejército y de las fábricas, y los soviets sólo asesoraban en temas locales.",
+                  "Se configuró una situación de doble poder, en la que el gobierno provisional y los soviets compartían autoridad sin que ninguno la monopolizara.",
+                  "El zar mantenía el poder efectivo a través de los consejos, que actuaban como un instrumento de la nobleza terrateniente.",
+                  "Los soviets habían reemplazado al régimen zarista por completo, y el gobierno provisional funcionaba como un organismo meramente administrativo."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-1",
+                "respuesta_del_juez": "B) Doble poder entre gobierno provisional y soviets.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "La última dictadura militar argentina y el regreso de la democracia",
+                "question": "En el proceso de transición iniciado en 1982, la crisis económica y la derrota en la guerra de Malvinas fueron factores que debilitaron al régimen militar.",
+                "explanation": "La crisis económica y la derrota en Malvinas erosionaron el apoyo social y la legitimidad de la dictadura, lo que impulsó la transición. La afirmación es verdadera porque ambos factores aparecen como causas del debilitamiento del régimen. Conviene recordar que la causalidad es múltiple y no se reduce a un único hecho.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-2",
+                "respuesta_del_juez": "Verdadero: la crisis económica y la derrota de Malvinas (1982) debilitaron al régimen.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "La última dictadura militar argentina y el regreso de la democracia",
+                "question": "Un grupo de estudiantes analiza el siguiente texto de ejemplo, escrito por el docente: \"Durante el gobierno de facto, la prensa fue sometida a censura previa y varias publicaciones fueron clausuradas, mientras que el Estado mantuvo en secreto el destino de personas detenidas.\" ¿Qué rasgo del régimen permite explicar mejor esta situación?",
+                "explanation": "El texto describe censura, clausuras y desapariciones forzadas, es decir, violaciones de derechos sostenidas por un aparato represivo clandestino. La opción correcta identifica ese rasgo central del terrorismo de Estado. Las demás invierten el carácter del régimen o confunden la forma del poder con sus prácticas represivas.",
+                "type": "multiple_choice",
+                "options": [
+                  "La descentralización administrativa hacia las provincias, que limitaba la acción del gobierno nacional.",
+                  "La vigencia plena de la Constitución Nacional, que solo suspendía derechos de forma transitoria y con control judicial.",
+                  "La violación sistemática de derechos y garantías, sostenida por el terrorismo de Estado y la clandestinidad de la represión.",
+                  "La centralización del poder en el Poder Legislativo, que aprobaba las leyes de censura por mayoría."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-3",
+                "respuesta_del_juez": "C) Violación sistemática de derechos, terrorismo de Estado y represión clandestina.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-4",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "La última dictadura militar argentina y el regreso de la democracia",
+                "question": "Un texto de ejemplo, redactado para este ejercicio, plantea: \"La derrota en el conflicto del Atlántico Sur debilitó la legitimidad del gobierno militar, lo que aceleró la convocatoria a elecciones, aunque el proceso de transición fue negociado con los partidos políticos.\" ¿Cuál es la relación causal que mejor sintetiza el texto?",
+                "explanation": "El texto establece una cadena: la derrota genera pérdida de legitimidad, lo que acelera la transición, y esta se da con acuerdos políticos. La opción correcta respeta ese orden causal. Las demás invierten causa y consecuencia o alteran la secuencia temporal.",
+                "type": "multiple_choice",
+                "options": [
+                  "La pérdida de legitimidad tras la derrota impulsó la transición, que se organizó mediante acuerdos con los partidos políticos.",
+                  "La transición democrática provocó la derrota en el conflicto, al debilitar la capacidad de respuesta de las Fuerzas Armadas.",
+                  "La derrota militar fue la causa de la caída del régimen, y las elecciones fueron su consecuencia inmediata sin negociación.",
+                  "La negociación con los partidos fue anterior a la guerra y evitó que el gobierno militar perdiera apoyo social."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-4",
+                "respuesta_del_juez": "A) Pérdida de legitimidad tras la derrota impulsó una transición negociada.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-5",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "La Revolución Rusa de 1917",
+                "question": "Un texto de ejemplo describe que, en 1918, un nuevo régimen firmó una paz separada con Alemania que implicó ceder amplios territorios, y que sus opositores armados lo acusaron de entregar el país al enemigo, mientras que sus defensores sostenían que era la única forma de consolidar el poder revolucionario. ¿Qué categoría histórica permite analizar mejor esta disputa?",
+                "explanation": "La paz de Brest-Litovsk, firmada en 1918, fue objeto de fuerte controversia dentro de Rusia y se vinculó con la guerra civil que siguió a la revolución. El análisis requiere relacionar la decisión externa con la lucha por el control interno del poder. Preguntate siempre qué actores se benefician y qué costos asume cada decisión.",
+                "type": "multiple_choice",
+                "options": [
+                  "Una disputa sobre la legitimidad y las prioridades del nuevo poder, en la que la política exterior se convierte en un eje de la guerra civil.",
+                  "Un episodio de la Guerra Fría, en el que los bloques occidental y soviético se enfrentaron por la influencia en Europa oriental.",
+                  "Un conflicto entre potencias europeas por el reparto de colonias, sin relación con la organización interna del nuevo Estado.",
+                  "Una negociación económica entre campesinos y terratenientes sobre el precio del trigo, que no afectó la estructura política."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-5",
+                "respuesta_del_juez": "A) Disputa por la legitimidad y prioridades del nuevo poder, ligada a la guerra civil (Brest-Litovsk).",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-6",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t2",
+                "topicName": "La última dictadura militar argentina y el regreso de la democracia",
+                "question": "La decisión de juzgar a los integrantes de las Juntas militares por violaciones a los derechos humanos formó parte de las medidas del gobierno que asumió en diciembre de 1983.",
+                "explanation": "El gobierno constitucional que asumió en diciembre de 1983 impulsó el juicio a los integrantes de las Juntas militares, en el marco de la recuperación del Estado de derecho. La afirmación es verdadera porque responde a una política concreta de ese gobierno. Pensar en qué significa juzgar a los responsables de un régimen ayuda a comprender el sentido de la transición democrática.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-6",
+                "respuesta_del_juez": "Verdadero: el gobierno de Alfonsín ordenó en diciembre de 1983 el juicio a las Juntas.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "La Revolución Rusa de 1917",
+                "question": "Un texto de ejemplo plantea que, en octubre de 1917, el sector bolchevique tomó el control de las instituciones en Petrogrado con el lema de entregar la tierra a los campesinos y firmar la paz, mientras que el gobierno provisional ya había postergado la reforma agraria y mantenía la participación en la guerra. ¿Qué factor explica mejor que los bolcheviques hayan obtenido apoyo popular en ese contexto?",
+                "explanation": "La clave está en relacionar las demandas concretas de campesinos, soldados y obreros con las decisiones del gobierno provisional. Los bolcheviques ganaron respaldo porque ofrecieron respuestas inmediatas a problemas que el gobierno liberal no resolvía, como la tierra y la guerra. Al analizar un caso, conviene preguntarse siempre qué necesidad concreta de la población se estaba atendiendo.",
+                "type": "multiple_choice",
+                "options": [
+                  "La promesa de respuestas inmediatas a la demanda de tierra y de salida de la guerra",
+                  "La unificación de todos los partidos socialistas en una coalición de gobierno apoyada por la Duma",
+                  "La influencia de la Iglesia ortodoxa, que apoyó de manera directa la insurrección de octubre",
+                  "La continuidad del régimen zarista, que mantenía intacta la autoridad de la nobleza terrateniente"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-7",
+                "respuesta_del_juez": "A) Respuestas inmediatas a la demanda de tierra y paz.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t2",
+                "topicName": "La última dictadura militar argentina y el regreso de la democracia",
+                "question": "Durante la última dictadura militar argentina, el Estado negó oficialmente la detención de personas que luego permanecieron desaparecidas, lo que dificultó a sus familiares conocer su destino.",
+                "explanation": "La práctica de la desaparición forzada se sostuvo sobre la negación de los secuestros: las autoridades no reconocían las detenciones y las víctimas quedaban sin registro oficial. Esa ocultación es un rasgo central del terrorismo de Estado y explica por qué los organismos de derechos humanos reclamaron por el paradero de cada persona. Pensá por qué el ocultamiento era parte del método represivo y no un simple descuido administrativo.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-8",
+                "respuesta_del_juez": "Verdadero: la desaparición forzada se basó en la negación oficial de las detenciones.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "La Revolución Rusa de 1917",
+                "question": "Un texto de ejemplo, redactado para este ejercicio, plantea: \"Los dirigentes del soviet de Petrogrado sostenían que la guerra debía terminar cuanto antes, pero el gobierno provisional decidió mantenerse en el conflicto y postergar la convocatoria a una asamblea constituyente.\" ¿Cuál de las siguientes lecturas explica mejor la tensión que describe el texto?",
+                "explanation": "La clave es reconocer que la tensión se produce entre el gobierno provisional, que decide continuar la guerra y postergar decisiones de fondo, y los soviets, que reclaman el fin del conflicto. Esta disputa de poder dual es uno de los rasgos centrales de la Revolución Rusa de 1917 entre febrero y octubre. Para analizar casos similares, conviene preguntarse qué actor controla cada decisión y qué demandas social y política presiona sobre él.",
+                "type": "multiple_choice",
+                "options": [
+                  "El conflicto se explica por la falta de medios de comunicación que impedía coordinar a los soldados con los obreros.",
+                  "El texto describe una disputa entre campesinos y terratenientes por la propiedad de la tierra, sin participación de las instituciones urbanas.",
+                  "La disputa se debe a que el zar había recuperado el poder y exigía a los soviets que continuaran la guerra.",
+                  "La tensión surge del enfrentamiento entre el gobierno provisional y los soviets, que disputaban la conducción del proceso revolucionario."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-9",
+                "respuesta_del_juez": "D) Enfrentamiento entre gobierno provisional y soviets por la conducción del proceso.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Error menor de redacción en la explicación ('qué demandas social y política')."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "bio-i",
+          "materia": "Biología",
+          "llegaron": 10,
+          "rehechas": 0,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 8125,
+          "totalMs": 20485,
+          "costoUsd": 0.07188099999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-bio-i-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Evolución y selección natural",
+                "question": "En una población de insectos que viven sobre cortezas oscuras, las variantes de color claro son más visibles para sus depredadores que las oscuras. Tras varias generaciones, la proporción de individuos oscuros aumenta. ¿Qué explicación es la más adecuada para este cambio?",
+                "explanation": "Según la teoría de la selección natural, las variantes con mayor éxito reproductivo diferencial transmiten más sus alelos a la siguiente generación. Aquí la depredación selectiva reduce la supervivencia de los individuos claros, lo que incrementa la frecuencia del fenotipo oscuro. El cambio ocurre en la población, no en los individuos, y no está dirigido por el ambiente.",
+                "type": "multiple_choice",
+                "options": [
+                  "Los individuos oscuros adquieren color durante su vida adulta como respuesta al ambiente.",
+                  "Los depredadores buscan activamente a los individuos oscuros, provocando una mutación dirigida hacia el color oscuro.",
+                  "Todos los insectos de la población cambian su color por el uso o desuso de sus estructuras.",
+                  "Los individuos claros sufren mayor depredación, por lo que dejan menos descendientes y el alelo oscuro se vuelve más frecuente."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-1",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-2",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "Una persona presenta niveles plasmáticos elevados de una hormona tiroidea de manera sostenida, y en los análisis se observa una disminución de la secreción de TSH por la hipófisis. Considerando el mecanismo de retroalimentación negativa del eje hipotálamo-hipófiso-tiroideo, ¿cuál es la interpretación más coherente de estos hallazgos?",
+                "explanation": "La hormona tiroidea ejerce retroalimentación negativa sobre la hipófisis y el hipotálamo, reduciendo la secreción de TSH y de TRH. Una TSH baja junto con hormona tiroidea elevada es coherente con un exceso de producción tiroidea que se origina en la glándula tiroides, no en la hipófisis.",
+                "type": "multiple_choice",
+                "options": [
+                  "El hipotálamo está inhibido por la falta de hormona tiroidea, lo que reduce la TSH de la hipófisis.",
+                  "La tiroides produce en exceso hormona tiroidea, y la retroalimentación negativa disminuye la secreción de TSH.",
+                  "La secreción de TSH disminuye porque la hormona tiroidea estimula directamente su propia liberación desde la hipófisis.",
+                  "La hipófisis aumenta la secreción de TSH porque la glándula tiroides no responde a la estimulación."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-2",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Evolución y selección natural",
+                "question": "En una población, si todos los individuos tienen exactamente la misma probabilidad de sobrevivir y reproducirse, la selección natural no modifica la frecuencia de los alelos.",
+                "explanation": "La selección natural actúa sobre diferencias en la supervivencia y la reproducción diferencial entre variantes heredables. Si esas diferencias no existen, no hay una fuerza selectiva que altere las frecuencias alélicas, aunque otros procesos, como la deriva génica, sí podrían hacerlo. La afirmación es verdadera porque el enunciado especifica la ausencia total de diferencias en aptitud.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-3",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "En un experimento, se aplica un bloqueador farmacológico que impide la apertura de los canales de Na+ dependientes de voltaje en la membrana de una neurona motora, mientras que la liberación de neurotransmisor en la terminal sináptica no se altera de manera directa. Si se estimula el axón con un pulso eléctrico por encima del umbral, ¿qué se espera observar?",
+                "explanation": "El potencial de acción se propaga por la despolarización que generan los canales de Na+ dependientes de voltaje; si estos canales están bloqueados, la membrana no alcanza el potencial umbral necesario para propagar la señal. Por lo tanto, no se genera potencial de acción en el axón y la sinapsis no recibe la señal eléctrica que desencadena la liberación de neurotransmisor.",
+                "type": "multiple_choice",
+                "options": [
+                  "El potencial de acción se genera pero viaja más rápido, porque el bloqueo elimina el período refractario.",
+                  "El potencial de acción se propaga con normalidad, porque la repolarización depende únicamente de los canales de K+ y no del Na+.",
+                  "No se genera potencial de acción propagado, porque la despolarización de la membrana no alcanza el umbral necesario.",
+                  "La neurona motora libera neurotransmisor de manera normal, porque la liberación depende de la apertura de canales de Ca2+ independientemente del potencial de acción."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-4",
+                "respuesta_del_juez": "C (no hay potencial de acción propagado, aunque la causa correcta es la ausencia de corriente regenerativa de Na+, no que no se alcance el umbral)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La justificación de la opción C y de la explicación ('no alcanza el umbral') contradice el enunciado, que dice que el estímulo es supraumbral: el fallo es la falta de corriente regenerativa de Na+."
+              }
+            },
+            {
+              "id": "sonnet-bio-i-5",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "Evolución y selección natural",
+                "question": "Una variante heredable de un neurotransmisor que aumenta la eficiencia de la sinapsis en una población de insectos no tendrá efecto sobre la frecuencia de ese alelo, siempre que no modifique la supervivencia ni la reproducción de los individuos.",
+                "explanation": "La selección natural actúa sobre diferencias heredables en supervivencia y reproducción. Si un rasgo no altera el éxito reproductivo, no se favorece ni se desfavorece, y su frecuencia puede cambiar solo por deriva génica, por lo que la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-6",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t2",
+                "topicName": "Evolución y selección natural",
+                "question": "En una población de insectos expuesta durante varias generaciones a un insecticida, la proporción de individuos resistentes aumenta progresivamente. Cuál de las siguientes interpretaciones es la más adecuada según el modelo de selección natural?",
+                "explanation": "Según la teoría de la evolución por selección natural, la variación heredable preexistente en la población es la materia prima sobre la que actúa el ambiente. El insecticida ejerce una presión selectiva que favorece la supervivencia y la reproducción de los individuos resistentes, cuya frecuencia aumenta generación tras generación. Las mutaciones no son dirigidas por el agente selectivo ni se heredan caracteres adquiridos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Dentro de la población ya existía variación heredable en la resistencia, y los individuos resistentes sobreviven y se reproducen con mayor éxito en presencia del insecticida.",
+                  "El insecticida induce mutaciones dirigidas en todos los individuos de la población, que aumentan su resistencia en cada generación.",
+                  "La resistencia surge por el uso repetido de los órganos de los insectos, que se fortalecen y se heredan a la siguiente generación.",
+                  "Los individuos expuestos al insecticida desarrollan resistencia por adaptación fisiológica durante su vida, y esa característica se transmite a su descendencia."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-6",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Falta el signo de apertura de interrogación en el enunciado (error tipográfico menor)."
+              }
+            },
+            {
+              "id": "sonnet-bio-i-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "Un investigador bloquea farmacológicamente los canales de calcio dependientes de voltaje de las terminales presinápticas de una sinapsis química. Al llegar un potencial de acción al terminal, ¿qué se observa y por qué?",
+                "explanation": "En la sinapsis química, la llegada del potencial de acción abre canales de calcio dependientes de voltaje en el terminal presináptico. El ingreso de Ca2+ desencadena la fusión de las vesículas sinápticas con la membrana y la liberación del neurotransmisor. Si estos canales se bloquean, la liberación no ocurre y la transmisión se interrumpe en la sinapsis, aunque el potencial de acción siga propagándose por el axón.",
+                "type": "multiple_choice",
+                "options": [
+                  "La despolarización de la membrana postsináptica aumenta, porque el neurotransmisor se libera en mayor cantidad sin el ingreso de calcio.",
+                  "La propagación del potencial de acción por el axón se detiene, porque el calcio es el responsable de la repolarización axonal.",
+                  "Se libera neurotransmisor de forma normal, pero su receptor postsináptico queda inhibido y no genera respuesta eléctrica.",
+                  "No se libera neurotransmisor en la hendidura sináptica, porque el ingreso de calcio es necesario para la fusión de las vesículas con la membrana presináptica."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-7",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "En un paciente con una hormona tiroidea circulante elevada que no logra inhibir la secreción de la hormona estimulante del tiroides hipofisaria, el fenómeno observado es consistente con la pérdida de la retroalimentación negativa sobre el eje hipotálamo-hipofisario.",
+                "explanation": "El eje hipotálamo-hipofisario-tiroideo funciona por retroalimentación negativa: las hormonas tiroideas circulantes inhiben la secreción de TSH en la hipófisis y de TRH en el hipotálamo. Si la TSH no responde a niveles elevados de hormonas tiroideas, la inhibición por retroalimentación está alterada. Esto se interpreta como una falla en el control de ese eje.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "Las hormonas de naturaleza peptídica o proteica, como la insulina, actúan uniéndose a receptores de membrana plasmática en sus células blanco, y no atraviesan libremente la bicapa lipídica para unirse a receptores intracelulares.",
+                "explanation": "Las hormonas hidrosolubles, como las peptídicas y proteicas, no atraviesan fácilmente la bicapa lipídica, por lo que se unen a receptores de membrana que transducen la señal hacia el interior celular, por ejemplo mediante segundos mensajeros. En cambio, las hormonas esteroideas, al ser liposolubles, pueden difundir y actuar sobre receptores intracelulares. La afirmación describe la diferencia entre ambas clases.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-10",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Sistema nervioso y endocrino: neuronas, sinapsis y hormonas",
+                "question": "Un investigador bloquea farmacológicamente los receptores postsinápticos de una sinapsis química, de modo que el neurotransmisor liberado por el terminal presináptico no puede unirse a ellos. ¿Qué ocurre con la transmisión del impulso a la neurona siguiente?",
+                "explanation": "En una sinapsis química, la señal se transmite cuando el neurotransmisor se une a sus receptores postsinápticos y produce un potencial postsináptico. Si el receptor está bloqueado, esa unión no ocurre y la neurona siguiente no se despolariza lo suficiente para generar un potencial de acción. Por lo tanto, la transmisión queda interrumpida.",
+                "type": "multiple_choice",
+                "options": [
+                  "El impulso se propaga igual, ya que la despolarización presináptica basta para activar la neurona siguiente.",
+                  "La liberación de neurotransmisor aumenta para compensar el bloqueo y el impulso se transmite con mayor velocidad.",
+                  "La transmisión se interrumpe, porque no se genera el cambio de potencial postsináptico necesario para propagar la señal.",
+                  "La sinapsis se vuelve eléctrica, y el impulso pasa directamente por uniones comunicantes sin necesidad de neurotransmisor."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-10",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "alu-g",
+          "materia": "Geografía",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 8255,
+          "totalMs": 24770,
+          "costoUsd": 0.08094199999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-alu-g-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Población: natalidad, mortalidad y migraciones",
+                "question": "Un texto plantea que: \"En el pueblo de Los Álamos, en 2020 nacieron 30 niños por cada 1000 habitantes y fallecieron 12 personas por cada 1000 habitantes. Además, 40 personas se fueron a vivir a la ciudad y ninguna llegó desde otro lugar.\" Según estos datos, ¿cuál es el crecimiento natural de la población de Los Álamos y qué ocurrió con su saldo migratorio?",
+                "explanation": "El crecimiento natural se calcula restando la mortalidad a la natalidad: 30 menos 12 da 18 por mil. Las migraciones son un factor aparte: como salieron 40 personas y no llegó ninguna, el saldo migratorio es negativo. Recordá que el crecimiento natural solo mira nacimientos y muertes, mientras que el saldo migratorio mira entradas y salidas.",
+                "type": "multiple_choice",
+                "options": [
+                  "Crecimiento natural de 42 por mil; saldo migratorio negativo, porque la mortalidad es menor que la natalidad.",
+                  "Crecimiento natural de 18 por mil; saldo migratorio negativo, porque salieron más personas de las que llegaron.",
+                  "Crecimiento natural de 42 por mil; saldo migratorio positivo, porque nacieron más niños de los que murieron.",
+                  "Crecimiento natural de 18 por mil; saldo migratorio positivo, porque la natalidad superó a la mortalidad."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-1",
+                "respuesta_del_juez": "Crecimiento natural = 30 - 12 = 18 por mil; saldo migratorio negativo (40 salidas, 0 entradas) → B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-2",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Población: natalidad, mortalidad y migraciones",
+                "question": "En una población donde la tasa de natalidad es de 14 por mil y la de mortalidad es de 16 por mil, el crecimiento natural es positivo aunque no haya migraciones.",
+                "explanation": "El crecimiento natural es la diferencia entre natalidad y mortalidad: 14 menos 16 da menos 2 por mil. Como es negativo, la población disminuye por causas internas, sin contar las migraciones. Para que el crecimiento natural sea positivo, la natalidad debe superar a la mortalidad.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-2",
+                "respuesta_del_juez": "14 - 16 = -2 por mil, crecimiento natural negativo → Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-3",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Población: natalidad, mortalidad y migraciones",
+                "question": "Un texto plantea que: \"La provincia de Río Verde registró una tasa de natalidad que bajó de manera sostenida durante veinte años, mientras que la tasa de mortalidad se mantuvo estable. Los jóvenes que se mudaron a otras provincias para estudiar no volvieron a radicarse allí.\" ¿Qué combinación explica mejor la situación demográfica de Río Verde?",
+                "explanation": "Si la natalidad baja y la mortalidad se mantiene, el crecimiento natural disminuye. Además, la salida de jóvenes que no regresan genera un saldo migratorio negativo. Es clave distinguir que la natalidad y la mortalidad son procesos internos de la población, mientras que las migraciones dependen de los movimientos de entrada y salida.",
+                "type": "multiple_choice",
+                "options": [
+                  "Aumento del crecimiento natural por estabilidad de la mortalidad, junto con un saldo migratorio positivo en la población joven.",
+                  "Disminución del crecimiento natural por caída de la natalidad, junto con un saldo migratorio negativo en la población joven.",
+                  "Aumento de la natalidad por la salida de jóvenes, junto con un crecimiento natural mayor debido a la inmigración.",
+                  "Disminución de la mortalidad por la caída de la natalidad, junto con un saldo migratorio positivo por la llegada de estudiantes."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-3",
+                "respuesta_del_juez": "Baja natalidad con mortalidad estable → menor crecimiento natural; emigración juvenil → saldo migratorio negativo → B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-4",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "En el noreste argentino, el clima subtropical húmedo con lluvias abundantes durante casi todo el año se explica, en parte, por la llegada de masas de aire cálido y húmedo provenientes del norte, desde regiones tropicales.",
+                "explanation": "El noreste recibe aire cálido y húmedo desde el norte, con aporte de humedad de zonas tropicales y de la evapotranspiración de la selva y de los grandes ríos. Por eso las temperaturas son altas y las lluvias son abundantes en casi todas las estaciones. Pensá siempre qué tipo de masa de aire llega a cada región para entender su clima.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-4",
+                "respuesta_del_juez": "Verdadero: masas de aire cálido y húmedo tropicales explican el clima subtropical húmedo del NEA",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-5",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "Un estudiante observa en un mapa que, al avanzar de oeste a este desde la cordillera de los Andes en la provincia de Mendoza, las precipitaciones aumentan de manera notable hacia la llanura. Si una compañera le dice que eso se debe solo a la latitud, ¿qué factor explica mejor esta variación de las lluvias en esa dirección?",
+                "explanation": "Las precipitaciones dependen de varios factores a la vez, y en el oeste argentino el relieve andino tiene un peso decisivo. La cordillera bloquea y descarga la humedad de los vientos del Pacífico, por eso el oeste es árido aunque esté a la misma latitud que zonas más húmedas. Para resolver casos así, conviene preguntarse qué obstáculo del relieve puede modificar el movimiento del aire húmedo.",
+                "type": "multiple_choice",
+                "options": [
+                  "La corriente marina fría que bordea la costa, que trae humedad directamente hacia los Andes",
+                  "La altitud del relieve, porque la cordillera funciona como barrera que condiciona la llegada de la humedad",
+                  "La latitud, porque en el sur siempre llueve más que en el norte del país",
+                  "La cercanía al mar polar, que enfría el aire y produce lluvias abundantes en el interior"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-5",
+                "respuesta_del_juez": "B) La barrera orográfica andina (sombra de lluvia) explica la aridez del oeste mendocino",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-6",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "Un texto escrito para esta actividad plantea lo siguiente: \"En una región del noroeste argentino, los habitantes de las quebradas cultivan en terrazas y aprovechan el agua de deshielo, mientras que en las zonas más bajas las temperaturas son templadas y el suelo se usa para cultivos de secano.\" ¿Qué factor del clima de montaña explica mejor la diferencia entre ambos sectores?",
+                "explanation": "En las montañas del noroeste, la altitud es el factor central: al subir, baja la temperatura y cambian las precipitaciones y el tipo de cultivo posible. Otros factores como la latitud o la distancia al mar también influyen en el clima, pero en este caso el texto muestra diferencias dentro de la misma región por la altura. Relacioná siempre el dato del caso con el factor que lo produce.",
+                "type": "multiple_choice",
+                "options": [
+                  "La latitud, porque cuanto más al sur se ubica un lugar, más frío es el clima y menor es la posibilidad de cultivar.",
+                  "La altitud, porque la temperatura disminuye a medida que aumenta la altura, lo que modifica los cultivos y el uso del agua.",
+                  "La cercanía al océano, porque la humedad marina aumenta las lluvias y permite cultivar en terrazas en cualquier altura.",
+                  "La continentalidad, porque los lugares alejados del mar reciben más lluvias que los lugares costeros del mismo paralelo."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-6",
+                "respuesta_del_juez": "B) La altitud: al aumentar la altura baja la temperatura y cambian cultivos y uso del agua",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "En la Patagonia extrasandina, la escasa humedad y los vientos del oeste son factores que explican la presencia de un clima árido o semiárido, aun cuando la región esté cerca de la Cordillera de los Andes.",
+                "explanation": "La Cordillera de los Andes intercepta gran parte de las lluvias que traen los vientos del oeste, que descargan su humedad en el lado chileno y en las laderas andinas. Por eso, al este de la cordillera, la Patagonia recibe poca precipitación y presenta clima árido o semiárido. Pensá en la cordillera como una barrera que cambia el destino de la humedad.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-7",
+                "respuesta_del_juez": "Verdadero: la cordillera intercepta los vientos del oeste y deja la Patagonia extraandina en sombra de lluvia",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Error de tipeo en el término: debe decir 'Patagonia extraandina', no 'extrasandina'."
+              }
+            },
+            {
+              "id": "sonnet-alu-g-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "En la región de Cuyo, la ubicación al pie de la cordillera y la baja humedad hacen que los oasis agrícolas dependan del riego proveniente del deshielo de las montañas.",
+                "explanation": "Cuyo tiene un clima árido, con lluvias escasas y temperaturas con gran amplitud térmica. Por eso la agricultura se concentra en oasis que se riegan con agua de deshielo y de ríos que nacen en la cordillera. Esto muestra cómo el clima y el relieve condicionan la vida y la producción de una región.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-8",
+                "respuesta_del_juez": "Verdadero: los oasis cuyanos dependen del riego con agua de deshielo por la aridez regional",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "Un grupo de estudiantes viaja a una localidad de la llanura chaqueña donde, durante el verano, las lluvias son intensas y concentradas, las temperaturas son altas y la vegetación es de bosque bajo y pastizales con árboles dispersos. Un compañero afirma que ese clima es igual al de la región pampeana porque ambas tienen veranos calurosos. ¿Cuál de las siguientes ideas permite corregir mejor esa comparación?",
+                "explanation": "Para comparar climas no alcanza con mirar una sola característica, como la temperatura en verano. Hay que considerar el régimen de lluvias (cuándo y cuánto llueve), las temperaturas y la vegetación en conjunto. Practicá este procedimiento: primero identificá los datos de cada región y después comparalos variable por variable.",
+                "type": "multiple_choice",
+                "options": [
+                  "El clima chaqueño es árido porque recibe poca lluvia en el verano, mientras que el pampeano es húmedo porque sus lluvias se dan en invierno y son abundantes.",
+                  "La Pampa tiene veranos calurosos, pero sus lluvias son más regulares a lo largo del año y su paisaje es de pastizales sin árboles, por lo que el clima chaqueño es más cálido y seco durante todo el año.",
+                  "Ambas regiones tienen lluvias concentradas en el invierno, por eso la diferencia está sólo en la altura sobre el nivel del mar y no en las precipitaciones.",
+                  "El Chaco se caracteriza por lluvias concentradas en el verano y temperaturas altas, mientras que la Pampa presenta lluvias más distribuidas durante el año y temperaturas moderadas, lo que genera paisajes y usos del suelo diferentes."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-9",
+                "respuesta_del_juez": "D) Chaco con lluvias estivales y altas temperaturas vs. Pampa con lluvias más distribuidas y temperaturas moderadas",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-g-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Los climas de la Argentina y sus regiones",
+                "question": "Un texto escrito para esta actividad plantea lo siguiente: \"En el sur de una provincia, los veranos son frescos y breves, los inviernos son largos y muy fríos, las precipitaciones son escasas en todo el año y predominan los vientos fuertes del oeste.\" ¿Qué combinación de factores explica mejor este tipo de clima?",
+                "explanation": "Pensá en qué factores hacen fríos los inviernos y secas las lluvias: la latitud alta reduce la radiación solar, la lejanía del mar aumenta la continentalidad y la cordillera, al interceptar los vientos húmedos del oeste, deja la región en sombra de lluvia. La opción correcta combina esos tres factores. Las otras mezclan causas de climas húmedos o templados, que no encajan con el fragmento.",
+                "type": "multiple_choice",
+                "options": [
+                  "La latitud elevada, la lejanía del océano y la barrera de la cordillera que retiene la humedad del oeste",
+                  "La altura sobre el nivel del mar de una sierra y la abundancia de lluvias orográficas en todas las estaciones",
+                  "La cercanía a la selva tropical y el ingreso de masas de aire húmedo desde el norte durante todo el año",
+                  "La cercanía al mar y la influencia de corrientes oceánicas cálidas que suavizan las temperaturas"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-g-10",
+                "respuesta_del_juez": "A) Latitud elevada, continentalidad y barrera orográfica andina",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -49,10 +49,10 @@ export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
         >
           <MessageSquareWarning aria-hidden="true" className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
           <span className="flex-1">{T.titulo(reportes.length)}</span>
-          <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
+          <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 text-texto transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
         </button>
       </h2>
-      <ul id={`reportes-del-grupo-${grupoId}`} className={cn('flex flex-col gap-3 pb-3', !abierto && 'hidden')}>
+      <ul role="list" id={`reportes-del-grupo-${grupoId}`} className={cn('flex flex-col gap-3 pb-3', !abierto && 'hidden')}>
         {reportes.map((r) => {
           const numero = numeroDePregunta(r.dondeQuedo.preguntaIndice)
           return (

@@ -1,0 +1,13 @@
+{
+  "hallazgos": [],
+  "notas": [
+    "/cuenta/avisos: 3 elementos con role=switch.",
+    "/cuenta/avisos: el primer interruptor pasó de aria-checked=null a null (estado guardado visible:  / Por ahora no mandamos mails\n\nTus elecciones se guardan igual. /  / Guardando…).",
+    "Cómo das clases 390: botón para guardar = «Guardar».",
+    "Barra 390: antes [Hoy | Alumnos | Materias | Tareas | + Materia | Términos y condiciones | Política de privacidad | Hoy | Alumnos | Materias | Tareas] · justo después [Hoy | Cursos | Materias | Tareas | + Materia | Términos y condiciones | Política de privacidad | Hoy | Cursos | Materias | Tareas] · a los 3 s [Hoy | Cursos | Materias | Tareas | + Materia | Términos y condiciones | Política de privacidad | Hoy | Cursos | Materias | Tareas].",
+    "Cómo das clases 1280: botón para guardar = «Guardar».",
+    "Barra 1280: antes [MaestrIA | Hoy | Alumnos | Materias | Tareas | Primero creá una materia | Términos y condiciones | Política de privacidad | Hoy | Alumnos | Materias | Tareas] · justo después [MaestrIA | Hoy | Cursos | Materias | Tareas | Primero creá una materia | Términos y condiciones | Política de privacidad | Hoy | Cursos | Materias | Tareas] · a los 3 s [MaestrIA | Hoy | Cursos | Materias | Tareas | Primero creá una materia | Términos y condiciones | Política de privacidad | Hoy | Cursos | Materias | Tareas].",
+    "/sign-in: enlaces legales visibles = [\"/terminos\",\"/privacidad\"] (se espera uno de /terminos y uno de /privacidad).",
+    "Texto visible tras error de red en el código: No pudimos conectarnos. Probá de nuevo en un momento. / "
+  ]
+}

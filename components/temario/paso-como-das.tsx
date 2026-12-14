@@ -47,7 +47,7 @@ export function PasoComoDas({
       <p className="cuerpo-s text-texto-suave">{T.aviso}</p>
 
       {nivel === 'Superior' && (
-        <Campo
+        <Campo autoComplete="off"
           id="wizard-carrera"
           etiqueta={T.carrera}
           placeholder={T.ejemploCarrera}
@@ -90,7 +90,7 @@ export function PasoComoDas({
         </div>
       </div>
 
-      <Campo
+      <Campo autoComplete="off"
         id="wizard-methodology"
         multilinea
         rows={5}

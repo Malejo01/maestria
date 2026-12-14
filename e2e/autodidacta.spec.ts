@@ -1,5 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { expect, test } from '@playwright/test'
+import { ALUMNA, entrarComo, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
+import { AUTODIDACTA } from '../lib/textos'
 
 /**
  * Ronda T · E1: el alumno que se prepara solo. Declara que es mayor de 18 (si
@@ -15,10 +17,7 @@ const UNIDADES = [
 ]
 
 /** Sin devolución hasta el final (diagnóstico y simulacro): elegir y pasar. */
-async function responderAlFinal(page: Page, ultima: boolean) {
-  await page.getByRole('radio').first().click()
-  await page.getByRole('button', { name: ultima ? 'Terminar' : 'Siguiente', exact: true }).click()
-}
+const responderAlFinal = responderAlFinalUna
 
 test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async ({ page }) => {
   test.setTimeout(180_000)
@@ -27,16 +26,12 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'sociales', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/practicar')
-  await page.getByRole('link', { name: /Me preparo solo para un examen/ }).click()
-  await expect(page.getByRole('heading', { name: 'Me preparo solo para un examen', level: 1 })).toBeVisible()
+  // LS219: la entrada es la tarjeta de `/practicar` (practicar-cliente.tsx), con el texto de AUTODIDACTA.entrada.
+  await page.getByRole('link', { name: new RegExp(AUTODIDACTA.entrada) }).click()
+  await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible()
 
-  const declaracion = page.getByRole('checkbox', { name: 'Declaro que soy mayor de 18 años.' })
-  if (await declaracion.isVisible({ timeout: 3000 }).catch(() => false)) {
-    // Sin la casilla no sigue.
-    await expect(page.getByRole('button', { name: 'Seguir' })).toBeDisabled()
-    await declaracion.check()
-    await page.getByRole('button', { name: 'Seguir' }).click()
-  }
+  // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
 
   const nombre = `E2E · Antropología ${marca()}`
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
@@ -48,13 +43,17 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
 
   // La materia: primero el diagnóstico.
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible({ timeout: 30_000 })
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   for (let i = 0; i < 5; i++) await responderAlFinal(page, i === 4)
-  await page.getByRole('link', { name: 'Volver a mi plan' }).click()
+  // LS18: el diagnóstico termina en un solo botón, «Ver mi plan».
+  await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
 
   // El plan, con lo que tiene que reforzar y la práctica de hoy.
   await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 30_000 })
+  // LS219: página recién abierta (viene de un link): un click antes de hidratar se pierde y el cuestionario nunca arranca.
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()
   for (let i = 0; i < 10; i++) await responderUna(page)
   await page.getByRole('link', { name: 'Volver a mi plan' }).click()
@@ -68,9 +67,11 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
 
   // El simulacro: cronometrado y con el aviso de que nunca usa exámenes reales.
   await expect(page.getByText('Nunca usamos preguntas de exámenes reales.')).toBeVisible({ timeout: 30_000 })
+  await esperarHidratacion(page)
   await page.getByRole('button', { name: '10 preguntas en 15 minutos' }).click()
   await expect(page.getByRole('heading', { name: 'Simulacro de examen', level: 1 })).toBeVisible()
-  await page.getByRole('button', { name: 'Empezar' }).click()
+  // «Practicá lo que quieras» del plan tiene su propio «Empezar» (deshabilitado) hasta que sale de pantalla: se toma el habilitado.
+  await page.getByRole('button', { name: 'Empezar' }).and(page.locator(':enabled')).click()
   await expect(page.getByRole('timer')).toHaveAccessibleName(/Tiempo restante: 1[45]:/)
   for (let i = 0; i < 10; i++) await responderAlFinal(page, i === 9)
   await expect(page.getByRole('link', { name: 'Volver a mi plan' })).toBeVisible()

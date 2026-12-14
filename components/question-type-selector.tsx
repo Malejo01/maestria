@@ -4,10 +4,14 @@ import { useId, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { QUESTION_TYPE_OPTIONS, type QuestionTypeOption } from '@/lib/question-types'
+import { DEFAULT_QUESTION_TYPES, QUESTION_TYPE_OPTIONS, type QuestionTypeOption } from '@/lib/question-types'
+import { alternarTipo, esSoloLaDeDefecto } from '@/lib/seleccion-de-tipos'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
 import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 import type { QuestionType } from '@/lib/types'
+
+/** El orden de los que van a la vista: la respuesta larga, justo después de la corta. */
+const ORDEN_A_LA_VISTA: QuestionType[] = ['multiple_choice', 'true_false', 'short_answer', 'essay', 'numeric']
 
 interface QuestionTypeSelectorProps {
   value: QuestionType[]
@@ -24,6 +28,17 @@ interface QuestionTypeSelectorProps {
   sugeridos?: readonly QuestionType[]
   /** AZ7 · Con `alumno`, las descripciones le hablan a quien practica («Escribís la respuesta…»). */
   variante?: 'docente' | 'alumno'
+  /** BO4 · Solo el selector de la docente en Armar: mientras sea la de defecto, el primer toque la reemplaza. */
+  primerToqueReemplaza?: boolean
+  /**
+   * BO4b · Si la docente ya tocó los tipos. Lo lleva el padre: al desmontar y volver a montar el selector
+   * (reabrir el diálogo, volver de otro paso) no se pierde. Sin esto, el selector lo recuerda solo mientras esté montado.
+   */
+  tocado?: boolean
+  /** BO4b · Avisa al padre el primer toque que cambió algo. */
+  onTocar?: () => void
+  /** BO4b · Es el selector de la docente: sus chips miden 44 px (el del alumno no se toca). */
+  esDocente?: boolean
 }
 
 /**
@@ -35,25 +50,41 @@ interface QuestionTypeSelectorProps {
  * F8: los cuatro de siempre a la vista; los de Moodle, en "Más tipos (como en
  * Moodle)", que se abre solo si ya hay alguno elegido.
  */
-export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente' }: QuestionTypeSelectorProps) {
+export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente', primerToqueReemplaza = false, tocado: tocadoDelPadre, onTocar, esDocente = false }: QuestionTypeSelectorProps) {
   const sinMovimiento = useReducedMotion()
   const idDelGrupo = useId()
-  const deSiempre = QUESTION_TYPE_OPTIONS.filter((o) => !esTipoMoodle(o.value))
+  // BM2d: «Respuesta larga» va a la vista, al lado de «Respuesta corta» (sólo el docente la corrige).
+  const aLaVista = (tipo: QuestionType) => !esTipoMoodle(tipo) || (conMasTipos && tipo === 'essay')
+  const deSiempre = QUESTION_TYPE_OPTIONS.filter((o) => aLaVista(o.value)).sort((a, b) => ORDEN_A_LA_VISTA.indexOf(a.value) - ORDEN_A_LA_VISTA.indexOf(b.value))
   const deMoodle = conMasTipos
-    ? QUESTION_TYPE_OPTIONS.filter((o) => esTipoMoodle(o.value)).sort((a, b) => Number(sugeridos.includes(b.value)) - Number(sugeridos.includes(a.value)))
+    ? QUESTION_TYPE_OPTIONS.filter((o) => esTipoMoodle(o.value) && !aLaVista(o.value)).sort((a, b) => Number(sugeridos.includes(b.value)) - Number(sugeridos.includes(a.value)))
     : []
-  const elegidosDeMoodle = value.filter(esTipoMoodle).length
+  const elegidosDeMoodle = value.filter((t) => esTipoMoodle(t) && !aLaVista(t)).length
   const [abierto, setAbierto] = useState(elegidosDeMoodle > 0)
+
+  const [tocadoPropio, setTocadoPropio] = useState(false)
+  const tocado = tocadoDelPadre ?? tocadoPropio
+  // BO4b · El anuncio vale solo para el valor que dejó el toque: si `value` cambia por fuera (sugeridos, reset), no se muestra.
+  const [aviso, setAviso] = useState<{ texto: string; valor: QuestionType[] } | null>(null)
+  const igual = (a: QuestionType[], b: QuestionType[]) => a.length === b.length && a.every((t) => b.includes(t))
+  const anuncio = aviso && igual(aviso.valor, value) ? aviso.texto : ''
 
   const toggle = (type: QuestionType) => {
     if (disabled) return
-
-    if (value.includes(type)) {
-      if (value.length === 1) return
-      onChange(value.filter((t) => t !== type))
-    } else {
-      onChange([...value, type])
+    const intacto = primerToqueReemplaza && !tocado && esSoloLaDeDefecto(value, DEFAULT_QUESTION_TYPES)
+    const { siguiente, reemplazo } = alternarTipo(value, type, intacto)
+    if (siguiente.length === value.length && siguiente.every((t) => value.includes(t))) return
+    if (primerToqueReemplaza) {
+      setTocadoPropio(true)
+      onTocar?.()
     }
+    if (reemplazo) {
+      const etiqueta = (t: QuestionType) => QUESTION_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t
+      setAviso({ texto: T.reemplazo(etiqueta(type), value.map(etiqueta).join(', ')), valor: siguiente })
+    } else {
+      setAviso(null)
+    }
+    onChange(siguiente)
   }
 
   const chip = ({ value: type, label, description, descripcionAlumno, Icon }: QuestionTypeOption) => {
@@ -67,15 +98,16 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         aria-pressed={isSelected}
         data-tipo-de-pregunta={type}
         className={cn(
-          'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
-          isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-muted-foreground hover:border-primary/50',
+          'flex items-start gap-2 rounded-lg border p-3 text-left transition-colors disabled:opacity-50 disabled:pointer-events-none',
+          esDocente && 'min-h-11',
+          isSelected ? 'border-accion bg-superficie-suave text-texto' : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-borde-fuerte',
         )}
       >
         <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold leading-tight">{label}</span>
-          <span className={cn('block text-xs leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
-          {sugeridos.includes(type) && <span className="mt-1 block text-xs font-semibold text-texto">{T.masTipos.sugerido}</span>}
+          <span className="block cuerpo-s font-semibold leading-tight">{label}</span>
+          <span className={cn('block nota leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
+          {sugeridos.includes(type) && <span className="mt-1 block nota font-semibold text-texto">{T.masTipos.sugerido}</span>}
         </span>
       </button>
     )
@@ -83,12 +115,16 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
 
   return (
     <div className={cn('space-y-3', className)}>
+      {/* BO4: región viva siempre montada; avisa cuando el primer toque reemplazó al de defecto. */}
+      <p role="status" aria-live="polite" className="sr-only" data-aviso-de-reemplazo>
+        {anuncio}
+      </p>
       <div className="grid grid-cols-2 gap-2">{deSiempre.map(chip)}</div>
       {deMoodle.length > 0 && (
-        <div className="rounded-xl border border-borde">
+        <div className="rounded-lg border border-borde">
           <button
             type="button"
-            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm font-semibold text-texto"
+            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left cuerpo-s font-semibold text-texto"
             aria-expanded={abierto}
             aria-controls={idDelGrupo}
             onClick={() => setAbierto((a) => !a)}
@@ -110,7 +146,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
                 className="overflow-hidden"
               >
                 <div className="space-y-2 px-3 pb-3">
-                  <p className="text-xs text-texto-suave">{T.masTipos.detalle}</p>
+                  <p className="nota text-texto-suave">{T.masTipos.detalle}</p>
                   {/* A 360-390 px, "Emparejamiento" no entra en media columna: una sola. */}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{deMoodle.map(chip)}</div>
                 </div>

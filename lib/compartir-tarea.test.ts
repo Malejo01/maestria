@@ -61,7 +61,11 @@ describe('deQueEs', () => {
 
 describe('fechaParaMensaje', () => {
   it('día de la semana y fecha, sin año', () => {
-    expect(fechaParaMensaje(new Date(2026, 10, 15))).toBe('el domingo 15/11')
+    expect(fechaParaMensaje(new Date('2026-11-15T12:00:00-03:00'))).toBe('el domingo 15/11')
+  })
+  it('LS350 · un plazo de las 23:59 de Argentina sigue siendo ese día aunque el servidor esté en UTC', () => {
+    // 23:59 AR del viernes 11/12 = 02:59 UTC del sábado 12/12.
+    expect(fechaParaMensaje(new Date('2026-12-12T02:59:00.000Z'))).toBe('el viernes 11/12')
   })
 })
 

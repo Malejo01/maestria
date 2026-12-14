@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * M1: quién es el que mira, para el navegador. Las claves del borrador local
@@ -15,7 +16,8 @@ export async function GET() {
       { id: viewer?.id ?? null, isGuest: viewer?.isGuest ?? false },
       { headers: { 'Cache-Control': 'no-store' } },
     )
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/student/viewer', operation: 'GET' }) // LS318
     // Sin base no hay borrador con clave de persona; el cuestionario anda igual.
     return NextResponse.json({ id: null, isGuest: false }, { headers: { 'Cache-Control': 'no-store' } })
   }

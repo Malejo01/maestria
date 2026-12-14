@@ -1,0 +1,18 @@
+{
+  "persona": "Mónica",
+  "tramo": "BO3",
+  "ancho": 390,
+  "notaDespuesDeLaRevision": {
+    "correctas": 1,
+    "incorrectas": 0,
+    "nota": 10,
+    "respuestas": 1,
+    "intentos": 1
+  },
+  "erroresDeConsola": [],
+  "respuestas5xx": [],
+  "gasto": {
+    "totalUsd": 0,
+    "llamadas": 0
+  }
+}

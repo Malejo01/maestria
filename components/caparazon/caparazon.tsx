@@ -1,8 +1,12 @@
 'use client'
 
-import { Suspense, type ReactNode } from 'react'
+import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { FocoAlNavegar } from './foco-al-navegar'
+import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
+import { AvisoDeCambiosSinGuardar } from '@/components/sistema/aviso-de-cambios-sin-guardar'
 import { signIn } from 'next-auth/react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { EnlacesLegales } from '@/components/legal-notice'
@@ -21,13 +25,35 @@ import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
+import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { useAppStore } from '@/lib/store'
+import { pedirJson } from '@/lib/pedir-json'
 import { accionDeLaBarraDocente } from '@/lib/primer-uso-docente'
 
 export type { QuienEntro }
+
+/** Nombre de la variable CSS con el alto real de la barra (la usa la franja urgente de `Aviso`). */
+export const VARIABLE_ALTO_BARRA = '--alto-barra'
+
+/** Publica el alto real de la barra en `--alto-barra` (en <html>) y lo mantiene al día si cambia. */
+function usePublicarAltoDeLaBarra(barra: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = barra.current
+    if (!el) return
+    const raiz = document.documentElement
+    const medir = () => raiz.style.setProperty(VARIABLE_ALTO_BARRA, `${el.getBoundingClientRect().height}px`)
+    medir()
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(el)
+    return () => {
+      observador?.disconnect()
+      raiz.style.removeProperty(VARIABLE_ALTO_BARRA)
+    }
+  }, [barra])
+}
 
 /**
  * El caparazón de la app: la barra, los avisos y el marco de cada pantalla.
@@ -74,11 +100,11 @@ function Marco({
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null, contextoAlumno: quien.contextoAlumno ?? null } : null,
     pathname,
   )
   const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
-  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
+  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined, contextoAlumno: quien?.contextoAlumno ?? null })
   const tieneBarraInferior = entradas.length > 0
   // AT1: el buscador es del docente (la ayuda con IA es sólo para docentes); en la vista previa de alumno no va.
   const conBuscador = contexto === 'docente' && !!quien && !quien.esInvitado && quien.rol === 'DOCENTE'
@@ -86,26 +112,28 @@ function Marco({
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
   // barra y un <main> que no se ven (axe: landmarks duplicados).
   const cuestionarioAbierto = useAppStore((s) => s.activeView === 'quiz' || s.activeView === 'results' || s.activeView === 'loading')
+  // LS5: con el cuestionario encima, el único landmark `main` es el suyo (quiz-engine / results-screen): el del caparazón
+  // pierde su rol (`role="presentation"`) pero SIGUE SIENDO el mismo <main>. Cambiar de elemento (main ↔ div) desmontaba todo
+  // `{children}` al abrir o cerrar un cuestionario y se perdía el estado de la pantalla de atrás.
+  const barra = useRef<HTMLElement>(null)
+  usePublicarAltoDeLaBarra(barra)
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base" inert={cuestionarioAbierto}>
-      {/* AG · «Saltar al contenido»: el primer foco de la página, visible sólo al enfocarlo. */}
-      <a
-        href="#contenido"
-        className="cuerpo-s sr-only rounded-md bg-accion px-4 py-2 font-bold text-texto-sobre-accion focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
-      >
-        {NAVEGACION.saltar}
-      </a>
+      {/* AG · «Saltar al contenido»: el primer foco de la página, visible solo al enfocarlo. */}
+      <SaltarAlContenido />
       {quien && !quien.esInvitado && <SesionAlDia />}
+      <FocoAlNavegar />
+      <AvisoDeCambiosSinGuardar />
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}
-      <header className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta">
+      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta print:hidden">
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
         <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8">
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label="MaestrIA, ir al inicio">
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label={ETIQUETAS_ACCESIBLES.irAlInicio}>
             <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente'} />
           </Link>
 
@@ -157,14 +185,10 @@ function Marco({
 
       <main
         id="contenido"
+        role={cuestionarioAbierto ? 'presentation' : undefined}
         tabIndex={-1}
         // AT5: el pie fijo de una pantalla (`--alto-barra-de-accion`, hooks/use-barra-de-accion.ts) suma su alto medido al relleno: en 1280 × 600 ya no tapa el final del contenido.
-        className={cn(
-          'flex-1 outline-none',
-          tieneBarraInferior
-            ? 'pb-[calc(7rem+var(--alto-barra-de-accion,0px))] md:pb-[calc(5rem+var(--alto-barra-de-accion,0px))]'
-            : 'pb-[calc(5rem+var(--alto-barra-de-accion,0px))]',
-        )}
+        className={cn('flex-1 outline-none', RESERVA_DEL_REPORTE.celular, RESERVA_DEL_REPORTE.escritorio)}
       >
         {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>
@@ -211,10 +235,10 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
   const sinMovimiento = useReducedMotion()
   return (
     <nav
-      aria-label={NAVEGACION.etiquetaNav}
+      aria-label={NAVEGACION.etiquetaNavInferior}
       data-barra-inferior
       style={{ gridTemplateColumns: `repeat(${entradas.length}, minmax(0, 1fr))` }}
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] print:hidden md:hidden"
     >
       {entradas.map((entrada) => {
         const Icono = ICONO_NAV[entrada.icono]
@@ -225,7 +249,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             href={entrada.href}
             aria-current={esActiva ? 'page' : undefined}
             className={cn(
-              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-[14px]',
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727]',
               esActiva ? 'text-texto' : 'text-texto-suave',
             )}
           >
@@ -249,7 +273,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
 function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
   return (
     <section aria-label={etiqueta} className="border-b border-accion-tenue-borde bg-accion-tenue">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
         {children}
       </div>
     </section>
@@ -299,6 +323,29 @@ function AvisoVistaPrevia() {
 function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalidad']; enHoy: boolean }) {
   const materias = useAppStore((s) => s.materiasDelDocente)
   const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
+  // Sin saber cuántas materias tiene, la etiqueta cambiaba sola («+ Grupo» → «+ Materia»):
+  // se pide la cuenta una vez y, mientras llega, el botón ocupa su lugar sin mostrarse.
+  const [sinRespuesta, setSinRespuesta] = useState(false)
+  useEffect(() => {
+    if (useAppStore.getState().materiasDelDocente !== null) return
+    let vigente = true
+    void (async () => {
+      try {
+        // Lectura compartida: la misma URL que arma el panel sin filtros (urlDeMateriasDelDocente), así `fetchCompartido` los junta en un solo pedido.
+        const res = await pedirJson<{ programs?: unknown }>(urlDeMateriasDelDocente())
+        if (!vigente) return
+        if ('error' in res || !Array.isArray(res.data.programs)) setSinRespuesta(true)
+        else if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
+      } catch {
+        if (vigente) setSinRespuesta(true)
+      }
+    })()
+    return () => {
+      vigente = false
+    }
+  }, [])
+  const esperando = materias === null && !sinRespuesta
+  const oculto = esperando ? 'invisible' : ''
   if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
     return (
       <Boton asChild className="px-3 sm:px-4">
@@ -314,15 +361,17 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   // AG2: en un curso la unidad es el grupo, así que la acción primaria es «+ Grupo».
   if (modalidad === 'curso') {
     return (
-      <Boton asChild className="px-3 sm:px-4">
-        <Link href="/teacher?seccion=alumnos&crear=grupo">{vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}</Link>
+      <Boton asChild className={cn('px-3 sm:px-4', oculto)}>
+        <Link href="/teacher?seccion=alumnos&crear=grupo" aria-hidden={esperando || undefined} tabIndex={esperando ? -1 : undefined}>
+          {vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}
+        </Link>
       </Boton>
     )
   }
   return (
-    // AQ2: en «Hoy» el celular ya trae el acceso grande «Agregar alumno» (AN3): uno solo por pantalla.
-    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'max-sm:hidden')}>
-      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
+    // AQ2 · BD13: en «Hoy» ya está el acceso grande «Agregar alumno» (AN3), en cualquier ancho: uno solo por pantalla.
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'hidden', oculto)}>
+      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno" aria-hidden={esperando || undefined} tabIndex={esperando ? -1 : undefined}>{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )
 }

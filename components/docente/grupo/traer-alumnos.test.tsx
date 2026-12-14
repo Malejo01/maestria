@@ -36,12 +36,14 @@ afterEach(() => {
 
 describe('TraerAlumnos', () => {
   it('elige grupo y alumnos, y trae sólo los tildados', async () => {
+    // LS174: sin la espera de 0 ms entre acciones (cada `userEvent.click` suelto crea su propia sesión con retardo).
+    const user = userEvent.setup({ delay: null })
     const alTraer = vi.fn()
     render(
       <TraerAlumnos grupoId={4} nombreDelGrupo="Matemática 1" otrosGrupos={[{ id: 2, name: 'Primer año', member_count: 3 }]} yaEstan={new Set(['cami'])} alTraer={alTraer} />,
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Traer alumnos de otro grupo' }))
-    await userEvent.selectOptions(screen.getByRole('combobox'), '2')
+    await user.click(screen.getByRole('button', { name: 'Traer alumnos de otro grupo' }))
+    await user.selectOptions(screen.getByRole('combobox'), '2')
     await screen.findByText('Ana Gómez')
     expect(screen.getByText(/sin cuenta/)).toBeTruthy()
     expect(screen.getByText(/ya está en este grupo/)).toBeTruthy()
@@ -49,8 +51,8 @@ describe('TraerAlumnos', () => {
     const casillas = screen.getAllByRole('checkbox')
     expect(casillas[2].hasAttribute('disabled')).toBe(true)
     // Destildo a Beto: viaja sólo Ana.
-    await userEvent.click(casillas[1])
-    await userEvent.click(screen.getByRole('button', { name: 'Traer 1 alumno a Matemática 1' }))
+    await user.click(casillas[1])
+    await user.click(screen.getByRole('button', { name: 'Traer 1 alumno a Matemática 1' }))
     await waitFor(() => expect(alTraer).toHaveBeenCalledWith({ copiados: 1 }))
     const post = pedidos.find((p) => p.init?.method === 'POST')
     expect(post?.url).toBe('/api/teacher/classrooms/4/members')

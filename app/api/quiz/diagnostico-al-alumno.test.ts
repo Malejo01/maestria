@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => ({
     m.ejecutadas.push(texto)
     let filas: unknown[] = []
     if (texto.includes('FROM users')) filas = [{ id: 'alumno-1' }]
-    else if (texto.includes('FROM quiz_attempts att') && texto.includes('LIMIT 20')) filas = [m.intento]
+    else if (texto.includes('FROM quiz_attempts att') && texto.includes('LIMIT 21')) filas = [m.intento]
     else if (texto.includes('FROM quiz_attempts att') && texto.includes('att.id =')) filas = [m.intento]
     else if (texto.includes('FROM quiz_answers')) filas = [{ id: 1, is_correct: true, correct_answer: 2 }]
     return Promise.resolve(filas)
@@ -51,6 +51,44 @@ describe('historial del alumno', () => {
     await historial(new Request('http://x/api/quiz/history'))
     const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
     expect(totales).toContain("<> 'diagnostico'")
+  })
+})
+
+describe('BJ7 · historial: «Me preparo solo» sin nota, una tarea con el mismo nombre la conserva', () => {
+  const GUARDA = 'att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject'
+
+  it('un intento de una materia personal sale sin puntaje ni aprobado, con la cuenta de aciertos', async () => {
+    m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: true }
+    const { attempts } = await (await historial(new Request('http://x/api/quiz/history'))).json()
+    expect(attempts[0]).toMatchObject({ autodidacta: true, correct_answers: 4 })
+    for (const campo of ['score', 'passed']) expect(campo in attempts[0]).toBe(false)
+  })
+
+  it('una tarea (aunque se llame igual que una materia personal) conserva su nota', async () => {
+    // El servidor ya dijo es_autodidacta = false para ella: la consulta lo exige sin tarea ni grupo.
+    m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
+    const { attempts } = await (await historial(new Request('http://x/api/quiz/history'))).json()
+    expect(attempts[0]).toMatchObject({ score: '8.00', passed: true })
+    expect(attempts[0].autodidacta).toBeUndefined()
+  })
+
+  it('con la 068 manda la columna materia_personal_id; el nombre es sólo el respaldo y exige no ser de tarea ni de grupo', async () => {
+    m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
+    await historial(new Request('http://x/api/quiz/history'))
+    const lista = m.ejecutadas.find((t) => t.includes('LIMIT 21'))
+    const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
+    const dominio = m.ejecutadas.find((t) => t.includes('json_agg'))
+    const marca = `CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA}) END`
+    expect(lista).toContain(`(${marca}) AS es_autodidacta`)
+    expect(totales).toContain(`AND NOT (${marca})`)
+    expect(dominio).toContain(`AND NOT (${marca})`)
+  })
+
+  it('la práctica libre con el mismo nombre (materia_personal_id NULL con la columna) conserva su nota', async () => {
+    // Con la 068 la fila viene es_autodidacta = false aunque el nombre coincida: la columna manda sobre el nombre.
+    m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
+    const { attempts } = await (await historial(new Request('http://x/api/quiz/history'))).json()
+    expect(attempts[0]).toMatchObject({ score: '8.00', passed: true })
   })
 })
 

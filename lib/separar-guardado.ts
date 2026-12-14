@@ -1,4 +1,5 @@
 import { LARGO_MAXIMO_DE_TEMA } from './temas-granulares'
+import { tieneControles } from './texto-de-campo'
 
 /**
  * Ronda T · D2 — Separar en temas lo ya guardado (puro).
@@ -24,6 +25,8 @@ export function temasLargos(unidades: readonly UnidadGuardada[]): { unidadId: st
 /** Lo que manda el docente (revisado): sin vacíos ni repetidos, de 2 a 15, cada uno de hasta 200. */
 export function validarPedazos(pedazos: unknown): string[] | null {
   if (!Array.isArray(pedazos)) return null
+  // LS404: un pedazo con un carácter de control (más allá de saltos de línea y tabulaciones, que colapsan) invalida el pedido.
+  if (pedazos.some((p) => tieneControles(String(p ?? ''), true))) return null
   const vistos = new Set<string>()
   const limpios = pedazos
     .map((p) => String(p ?? '').replace(/\s+/g, ' ').trim())

@@ -26,7 +26,8 @@ vi.mock('@/lib/db', () => ({
     return Promise.resolve([])
   },
 }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ leerMiembros: vi.fn().mockResolvedValue([]), leerInvitaciones: vi.fn().mockResolvedValue([]) }))
+const { leerMiembros } = vi.hoisted(() => ({ leerMiembros: vi.fn().mockResolvedValue([]) }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ leerMiembros, leerInvitaciones: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/lib/destinatario-server', () => ({ destinatarioDisponible: vi.fn().mockResolvedValue(true) }))
 
 import { leerResultados } from './diagnostico-resultados-server'
@@ -46,5 +47,7 @@ describe('leerResultados: el diagnóstico del grupo en la ficha', () => {
 
   it('no lo muestra si el alumno no lo rindió, ni el individual de otro alumno', async () => {
     expect(await leerResultados('doc', GRUPO, { userId: 'ana' })).toEqual([])
+    // LS315b: las membresías se piden de ese alumno, no de todos.
+    expect(leerMiembros).toHaveBeenCalledWith('doc', null, 'ana')
   })
 })

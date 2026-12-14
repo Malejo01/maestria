@@ -34,6 +34,12 @@ describe('EsqueletoPanel', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(titulo)
   })
 
+  it('BD4 · hoy: reserva los cuatro accesos (56 px) y se anuncia', () => {
+    const { container } = render(<EsqueletoPanel seccion="hoy" />)
+    expect(screen.getByRole('status').textContent).toContain('Cargando tu inicio…')
+    expect(container.querySelectorAll('.min-h-14')).toHaveLength(4)
+  })
+
   it('materias: se anuncia', () => {
     render(<EsqueletoPanel seccion="materias" />)
     expect(screen.getAllByRole('status')[0].textContent).toContain('Cargando tus materias…')

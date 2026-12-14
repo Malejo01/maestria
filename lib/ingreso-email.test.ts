@@ -127,13 +127,12 @@ describe('seguridad de la cuenta única', () => {
     expect(secretoDelHmac({ NODE_ENV: 'development' })).toBeTruthy()
   })
   it('la IP se guarda como hash y el tope diario se configura', async () => {
-    const { hashDeIp, ipDelPedido, topeDiario } = await import('@/lib/ingreso-email')
+    const { hashDeIp, topeDiario } = await import('@/lib/ingreso-email')
     expect(hashDeIp('1.2.3.4', 's')).not.toContain('1.2.3.4')
     expect(hashDeIp('1.2.3.4', 's')).toBe(hashDeIp('1.2.3.4', 's'))
-    expect(ipDelPedido('9.9.9.9, 10.0.0.1')).toBe('9.9.9.9')
-    expect(ipDelPedido(null)).toBe('desconocida')
     expect(topeDiario({})).toBe(300)
     expect(topeDiario({ MAESTRIA_MODELO_X: '1', MAESTRIA_MAILS_CODIGO_DIA: '50' })).toBe(50)
     expect(topeDiario({ MAESTRIA_MAILS_CODIGO_DIA: 'x' })).toBe(300)
   })
 })
+

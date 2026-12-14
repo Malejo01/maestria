@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
-import { CONFIRMAR, MIS_ALUMNOS } from '@/lib/textos'
+import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS } from '@/lib/textos'
+import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -172,6 +173,19 @@ describe('MisAlumnos — quitar a quien todavía no entró pregunta antes (AG5)'
     fireEvent.click(await screen.findByRole('button', { name: CONFIRMAR.quitarInvitacion.si }))
     expect((await screen.findByRole('alert')).textContent).toBe(CONFIRMAR.quitarInvitacion.fallo)
   })
+
+  it('LS359 · un doble clic en «Sí, quitarlo» manda un solo DELETE', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const f = simular(true)
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: MIS_ALUMNOS.quitar('Lola Pendiente') }))
+    const si = await screen.findByRole('button', { name: CONFIRMAR.quitarInvitacion.si })
+    fireEvent.click(si)
+    fireEvent.click(si)
+    await waitFor(() => expect(borrados(f)).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(borrados(f)).toHaveLength(1)
+  })
 })
 
 describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {
@@ -317,5 +331,53 @@ describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {
     fireEvent.change(campo, { target: { value: 'lola' } })
     fireEvent.keyDown(campo, { key: 'Enter' })
     expect(push).toHaveBeenCalledWith('/teacher/alumnos/invitacion/9')
+  })
+})
+
+describe('MisAlumnos · LS95b · sesión vencida', () => {
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    responderConError(500, { error: 'Se cayó' })
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    const avisada = simularSesionVencida()
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await esperarQueSeAsiente(avisada)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByText(MIS_ALUMNOS.vacio.titulo)).toBeNull()
+    expect(screen.queryByText(/Todavía no agregaste/)).toBeNull()
+  })
+})
+
+describe('MisAlumnos — LS163b: la columna de 72 px no recibe la frase larga', () => {
+  const entroSinPracticar = {
+    clave: 'alumno-7',
+    userId: '7',
+    pendiente: null,
+    nombre: 'Nico Nuevo',
+    contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }],
+    chips: [],
+    temaMasFlojo: null,
+    ultimaVez: null,
+    intentos: 0,
+    tareasEntregadas: 0,
+    correctas: 0,
+    calificadas: 0,
+    invitacionId: null,
+    fechaExamen: null,
+  }
+
+  it('a la vista dice «Nunca» y la frase entera queda para lectores de pantalla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [entroSinPracticar], quitados: [] })))
+    const { container } = render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Nico Nuevo')
+    const celda = container.querySelector('[data-ultima-vez]')!
+    expect(celda.querySelector('[aria-hidden="true"]')!.textContent).toBe('Nunca')
+    expect(celda.querySelector('.sr-only')!.textContent).toBe(FICHA_ALUMNO.nuncaPractico)
   })
 })

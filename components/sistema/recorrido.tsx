@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { useDevolverElFoco } from '@/hooks/use-devolver-el-foco'
 import {
   almacenDeSesion,
   avanzarRecorrido,
@@ -16,6 +17,7 @@ import {
   pasoParaMostrar,
   pasosHechosDelRecorrido,
   posicionDelGlobo,
+  debeSeguirEsperando,
   SEGUNDOS_DE_ESPERA,
   selectorDelObjetivo,
   type EstadoDelRecorrido,
@@ -61,6 +63,7 @@ function Guia({ segundosDeEspera }: { segundosDeEspera: number }) {
       setPasosHechos(pasosHechosDelRecorrido())
     }
     leer()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setMontado(true)
     window.addEventListener(EVENTO_RECORRIDO, leer)
     return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
@@ -106,6 +109,17 @@ function calcularLugar(caja: Caja, altoDelGlobo: number) {
   })
 }
 
+/**
+ * LS407 · ¿Hay otra capa encima del globo que ya se hace cargo de Escape? Un diálogo, un menú o cualquier capa modal
+ * abierta (que no sea el globo mismo): el primer Escape es de ella, no del recorrido.
+ */
+function hayUnaCapaPorEncima(globo: HTMLElement | null) {
+  const capas = document.querySelectorAll(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [aria-modal="true"]',
+  )
+  return Array.from(capas).some((capa) => capa !== globo && !globo?.contains(capa))
+}
+
 function seVe(elemento: HTMLElement) {
   const r = elemento.getBoundingClientRect()
   return r.width > 0 && r.height > 0
@@ -126,6 +140,8 @@ function Globo({
   segundosDeEspera: number
 }) {
   const sinMovimiento = useReducedMotion()
+  // LS400 · Al cerrarse el globo (Escape, «Listo»), el foco vuelve a donde estaba antes de que el globo se lo llevara.
+  useDevolverElFoco(true)
   const router = useRouter()
   const idDelTexto = useId()
   const globo = useRef<HTMLDivElement>(null)
@@ -170,7 +186,18 @@ function Globo({
     }
     revisar()
     programar()
-    const espera = setTimeout(() => setEsperaTerminada(true), segundosDeEspera * 1000)
+    // LS66: la espera de «No vemos ese botón» no corre mientras la pantalla esté cargando (`aria-busy`), con tope de 3 esperas.
+    // Ojo: cualquier `aria-busy="true"` de la página (esqueletos, marcadores de LaTeX, un «Cargando…») alarga la espera;
+    // el tope de 18 s (TOPE_DE_ESPERAS × la espera normal) evita que uno trabado deje el globo esperando para siempre.
+    const esperaMs = segundosDeEspera * 1000
+    const inicio = Date.now()
+    let espera: ReturnType<typeof setTimeout>
+    const vencer = () => {
+      const hayCarga = document.querySelector('[aria-busy="true"]') !== null
+      if (debeSeguirEsperando(Date.now() - inicio, hayCarga, esperaMs)) espera = setTimeout(vencer, Math.min(1000, esperaMs))
+      else setEsperaTerminada(true)
+    }
+    espera = setTimeout(vencer, esperaMs)
     window.addEventListener('scroll', revisar, true)
     window.addEventListener('resize', revisar)
     return () => {
@@ -198,15 +225,28 @@ function Globo({
   }, [visible, faltante])
 
   // Se mide cada vez que se dibuja: si cambia el alto (otro texto, otro ancho), se reubica antes de pintar.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sin dependencias a propósito: mide el globo en cada dibujo
   useLayoutEffect(() => {
     const alto = globo.current?.offsetHeight ?? 0
     if (alto > 0 && Math.abs(alto - altoDelGlobo) > 1) setAltoDelGlobo(alto)
   })
 
-  // Escape cierra aunque el foco ya no esté en el globo.
+  // LS8 · En el último paso, tocar el botón señalado ya es hacer lo que el globo pedía: se cierra solo,
+  // sin pasar antes por «Listo». (Con un paso siguiente, «Siguiente» sigue siendo el que avanza.)
+  const esElUltimo = siguiente === null
+  useEffect(() => {
+    if (!elemento || !esElUltimo) return
+    const alTocar = () => cerrarRecorrido()
+    elemento.addEventListener('click', alTocar)
+    return () => elemento.removeEventListener('click', alTocar)
+  }, [elemento, esElUltimo])
+
+  // Escape cierra aunque el foco ya no esté en el globo. LS407 · Salvo que otra capa lo haya consumido (Radix hace
+  // `preventDefault` al cerrar un diálogo) o siga abierta encima: ese Escape es de ella, y el recorrido espera al siguiente.
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') cerrarRecorrido()
+      if (evento.key !== 'Escape' || evento.defaultPrevented || hayUnaCapaPorEncima(globo.current)) return
+      cerrarRecorrido()
     }
     document.addEventListener('keydown', alTeclear)
     return () => document.removeEventListener('keydown', alTeclear)

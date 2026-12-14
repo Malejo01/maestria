@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowLeft } from 'lucide-react'
 import { RevisarCuestionario } from '@/components/docente/revisar-cuestionario'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { GeneracionEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useToast } from '@/hooks/use-toast'
+import { useAppStore } from '@/lib/store'
 import type { PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import {
@@ -16,7 +19,7 @@ import {
   leerBorradorCreado,
   paraLaPantalla,
   cuerpoParaAgregarUna,
-  tituloDelCuestionario,
+  nombreSugeridoDeLaTarea,
 } from '@/lib/revision-en-vivo'
 import { stableStringify } from '@/lib/stable-json'
 import { idDePregunta } from '@/lib/stream-generacion'
@@ -100,6 +103,19 @@ export function RevisionEnVivo({
 }: RevisionEnVivoProps) {
   const { toast } = useToast()
   const esVivo = fuente.tipo === 'generar' && fuente.cuerpo !== null
+  // BM2k: el nombre sugerido sale de las tareas que el cliente ya tiene (sin consulta nueva). Si la página se recargó en Armar y la
+  // lista llega después, el sugerido se recalcula cuando llega («(2)» incluido). El propio borrador no cuenta como repetido.
+  const tareasDelCliente = useAppStore((s) => s.teacherQuizzes)
+  const [borradorId, setBorradorId] = useState<number | null>(null)
+  const [hoy] = useState(() => fechaCompletaAR(new Date()))
+  const nombreSugerido = useMemo(
+    () =>
+      fuente.tipo === 'generar'
+        ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title))
+        : '',
+    [fuente, hoy, tareasDelCliente, borradorId],
+  )
+  const nombreSugeridoRef = useUltimo(nombreSugerido)
 
   // Lo que no se genera (un borrador que se retoma, o todo del banco) vive acá.
   const [local, setLocal] = useState<PreguntaEnVivo[]>(() =>
@@ -152,12 +168,13 @@ export function RevisionEnVivo({
 
   // Un 402 del plan: se cierra la pantalla y se muestra el muro.
   const bloqueoLeido = vivo.estado === 'error' && vivo.bloqueo ? leerBloqueo(vivo.bloqueo) : null
+  const alBloquearRef = useUltimo(alBloquear)
+  const alCerrarRef = useUltimo(alCerrar)
   useEffect(() => {
     if (!bloqueoLeido) return
-    alBloquear(bloqueoLeido)
-    alCerrar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bloqueoLeido])
+    alBloquearRef.current(bloqueoLeido)
+    alCerrarRef.current()
+  }, [bloqueoLeido, alBloquearRef, alCerrarRef])
 
   // ─── El borrador en la base ───────────────────────────────────────────────
   const idRef = useRef<number | null>(fuente.tipo === 'borrador' ? fuente.quiz.id : null)
@@ -176,9 +193,11 @@ export function RevisionEnVivo({
   const [guardado, setGuardado] = useState<TeacherQuiz | null>(null)
   const [rehaciendo, setRehaciendo] = useState<string[]>([])
   const [agregando, setAgregando] = useState(false)
+  // BM2f: el nombre de la tarea que escribe quien revisa; vacío = el sugerido.
+  const [nombreDeLaTarea, setNombreDeLaTarea] = useState('')
 
   /** PATCH de las preguntas (y, con `extra`, del cierre). Las llamadas van de a una. */
-  const volcar = useCallback((extra?: { borrador: false }, alSalir = false): Promise<Record<string, unknown> | null> => {
+  const volcar = useCallback((extra?: { borrador: false; title?: string }, alSalir = false): Promise<Record<string, unknown> | null> => {
     if (temporizador.current) clearTimeout(temporizador.current)
     temporizador.current = null
     const ejecutar = async (): Promise<Record<string, unknown> | null> => {
@@ -233,7 +252,7 @@ export function RevisionEnVivo({
       const cuerpo = JSON.stringify(
           cuerpoDelBorrador({
             teacherProgramId,
-            titulo: tituloDelCuestionario(fuente.materia, fuente.mode, new Date().toLocaleDateString('es-AR')),
+            titulo: nombreSugeridoRef.current,
             materia: fuente.materia,
             mode: fuente.mode,
             topics: fuente.topics,
@@ -256,6 +275,7 @@ export function RevisionEnVivo({
         return
       }
       idRef.current = creado.id
+      setBorradorId(creado.id)
       ultimaFirma.current = firmaDeLasPreguntas(lista)
       guardadasRef.current = lista
       if (!creado.esBorrador) setSinBorrador(true)
@@ -268,25 +288,28 @@ export function RevisionEnVivo({
       falloRef.current = true
       setFalloElBorrador(true)
     }
-  }, [efectivas, fuente, programar, resolverMateria])
+  }, [efectivas, fuente, nombreSugeridoRef, programar, resolverMateria])
 
   // Con lo que hay en pantalla (los borrados pendientes todavía cuentan): el borrado se guarda recién al vencer el plazo de «Deshacer».
   const firma = firmaDeLasPreguntas(preguntas)
+  // `crear` y `programar` cambian de identidad con `fuente` y `resolverMateria`: si fueran dependencias, el efecto correría
+  // en cada render y reiniciaría el debounce. Se leen por ref, y el efecto sigue corriendo sólo cuando cambia la firma.
+  const crearRef = useUltimo(crear)
+  const programarRef = useUltimo(programar)
+  const esGenerar = fuente.tipo === 'generar'
   useEffect(() => {
     // Lo que cambie después de guardar también se persiste.
     if (efectivas().length === 0) return
     if (idRef.current === null) {
-      if (!creandoRef.current && !falloRef.current && fuente.tipo === 'generar') {
-        creandoRef.current = crear().finally(() => {
+      if (!creandoRef.current && !falloRef.current && esGenerar) {
+        creandoRef.current = crearRef.current().finally(() => {
           creandoRef.current = null
         })
       }
       return
     }
-    programar()
-    // Sólo cuando cambian las preguntas.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firma])
+    programarRef.current()
+  }, [firma, efectivas, esGenerar, crearRef, programarRef])
 
   // Al esconder la pestaña o salir, lo pendiente se manda ya.
   useEffect(() => {
@@ -446,7 +469,8 @@ export function RevisionEnVivo({
     setGuardando(true)
     try {
       await creandoRef.current
-      const data = idRef.current === null ? null : await volcar({ borrador: false })
+      const nombre = (nombreDeLaTarea.trim() || nombreSugerido).slice(0, 120)
+      const data = idRef.current === null ? null : await volcar({ borrador: false, ...(fuente.tipo === 'generar' && nombre ? { title: nombre } : {}) })
       if (!data?.quiz) {
         toast({ variant: 'destructive', title: T.noSePudoGuardar })
         return
@@ -483,10 +507,8 @@ export function RevisionEnVivo({
     alCerrar()
   }
 
-  const titulo =
-    fuente.tipo === 'borrador'
-      ? fuente.quiz.title
-      : tituloDelCuestionario(fuente.materia, fuente.mode, new Date().toLocaleDateString('es-AR'))
+  // BM2k: un solo nombre sugerido (subtítulo, borrador y campo de nombre), el mismo todo el rato.
+  const titulo = fuente.tipo === 'borrador' ? fuente.quiz.title : nombreDeLaTarea.trim() || nombreSugerido
 
   const avisos = [
     ...(sinBorrador ? [T.sinBorrador] : []),
@@ -518,6 +540,7 @@ export function RevisionEnVivo({
         onReintentar={esVivo ? () => void vivo.reintentar() : undefined}
         onGuardar={() => void guardar()}
         guardando={guardando}
+        nombreDeLaTarea={fuente.tipo === 'generar' ? { valor: nombreDeLaTarea, sugerido: nombreSugerido, onCambiar: setNombreDeLaTarea } : undefined}
         bancoMateria={() => resolverMateria().catch(() => null)}
         rehaciendo={rehaciendo}
         agregando={agregando}

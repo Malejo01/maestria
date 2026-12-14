@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { hastaEsteTema, planDiagnostico, resumirPlan, type CuestionarioPlaneado, type ModoDiagnostico } from '@/lib/diagnostico'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DIAGNOSTICO } from '@/lib/textos'
+import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -70,6 +71,7 @@ export function ArmarDiagnostico({
   const [temasExcluidos, setTemasExcluidos] = useState<Set<string>>(new Set())
   const [titulo, setTitulo] = useState('')
   const [paso, setPaso] = useState<Paso>({ tipo: 'elegir' })
+  const { enviar, ocupado: enviando } = useEnvioUnico()
   const [error, setError] = useState<string | null>(null)
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
   // AD1: los cuestionarios que ya se aprobaron y se mandaron desde este diálogo.
@@ -148,35 +150,38 @@ export function ArmarDiagnostico({
     alTerminar()
   }
 
-  async function generar() {
+  function generar() {
     if (plan.length === 0) return
-    setError(null)
-    try {
-      const res = await fetch('/api/teacher/diagnosticos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...destino, modo }),
-      })
-      const datos = await res.json().catch(() => null)
-      if (res.status === 402) {
-        const frenado = leerBloqueo(datos)
-        if (frenado) {
-          setBloqueo(frenado)
-          return
+    // LS454: una sola generación a la vez; la traba se pone en el mismo evento, antes del primer await.
+    return enviar(async () => {
+      setError(null)
+      try {
+        const res = await fetch('/api/teacher/diagnosticos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...destino, modo }),
+        })
+        const datos = await res.json().catch(() => null)
+        if (res.status === 402) {
+          const frenado = leerBloqueo(datos)
+          if (frenado) {
+            setBloqueo(frenado)
+            return
+          }
         }
+        if (!res.ok || !datos?.diagnosticoId) throw new Error(datos?.error)
+        const inicial: Paso & { tipo: 'generando' } = {
+          tipo: 'generando',
+          diagnosticoId: datos.diagnosticoId,
+          estados: plan.map(() => 'pendiente' as const),
+          ids: plan.map(() => null),
+        }
+        setPaso(inicial)
+        await correr(datos.diagnosticoId, plan.map((_, i) => i), inicial)
+      } catch {
+        setError(T.fallo)
       }
-      if (!res.ok || !datos?.diagnosticoId) throw new Error(datos?.error)
-      const inicial: Paso & { tipo: 'generando' } = {
-        tipo: 'generando',
-        diagnosticoId: datos.diagnosticoId,
-        estados: plan.map(() => 'pendiente' as const),
-        ids: plan.map(() => null),
-      }
-      setPaso(inicial)
-      await correr(datos.diagnosticoId, plan.map((_, i) => i), inicial)
-    } catch {
-      setError(T.fallo)
-    }
+    })
   }
 
   function reintentar() {
@@ -199,8 +204,8 @@ export function ArmarDiagnostico({
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
         ) : (
           <>
-            <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-            <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
+            <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+            <DialogDescription className="text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
             {deGrupo && paso.tipo === 'elegir' && <p className="nota text-texto-suave">{T.sirveParaAmbos}</p>}
 
             {paso.tipo === 'elegir' ? (
@@ -225,7 +230,7 @@ export function ArmarDiagnostico({
                               value={opcion}
                               checked={modo === opcion}
                               onChange={() => setModo(opcion)}
-                              className="size-4 accent-accion"
+                              className="size-5 accent-accion"
                             />
                             <span className="cuerpo-s font-bold text-texto">{textos.titulo}</span>
                           </span>
@@ -236,15 +241,19 @@ export function ArmarDiagnostico({
                   </div>
                 </fieldset>
 
-                <SelectorDeTemas
-                  unidades={conTemas}
-                  excluidos={temasExcluidos}
-                  alCambiar={setTemasExcluidos}
-                />
+                {conTemas.length === 0 ? (
+                  <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+                ) : (
+                  <SelectorDeTemas
+                    unidades={conTemas}
+                    excluidos={temasExcluidos}
+                    alCambiar={setTemasExcluidos}
+                  />
+                )}
 
                 <label className="flex flex-col gap-1">
                   <span className="nota font-semibold text-texto-suave">{T.tituloPropio}</span>
-                  <input
+                  <input autoComplete="off"
                     value={titulo}
                     onChange={(evento) => setTitulo(evento.target.value)}
                     maxLength={80}
@@ -272,7 +281,7 @@ export function ArmarDiagnostico({
                   <Boton variante="secundario" onClick={() => cerrar(false)}>
                     {T.cancelar}
                   </Boton>
-                  <Boton onClick={generar} disabled={plan.length === 0}>
+                  <Boton onClick={generar} disabled={plan.length === 0 || enviando} aria-busy={enviando}>
                     {T.generar}
                   </Boton>
                 </div>
@@ -283,9 +292,10 @@ export function ArmarDiagnostico({
                   <p className="cuerpo-s font-bold text-texto">
                     {enCurso >= 0 ? T.generando(enCurso + 1, plan.length) : fallados > 0 ? T.fallaron(fallados) : T.listo(nombre)}
                   </p>
+                  {enCurso >= 0 && <p className="nota mt-1 text-texto-suave">{T.tardaHasta}</p>}
                   {!ocupado && fallados === 0 && <p className="nota mt-1 text-texto-suave">{T.listoDetalle}</p>}
                 </div>
-                <ul className="flex flex-col gap-2">
+                <ul role="list" className="flex flex-col gap-2">
                   {plan.map((c, i) => (
                     <li key={`${c.unidadId}-${i}`} className="cuerpo-s flex items-center gap-3 text-texto">
                       <span className="flex size-5 shrink-0 items-center justify-center">
@@ -378,7 +388,7 @@ function SelectorDeTemas({
     <fieldset>
       <legend className="nota mb-1 font-semibold text-texto-suave">{T.unidades}</legend>
       <p className="nota mb-2 text-texto-suave">{T.unidadesAyuda}</p>
-      <ul className="flex max-h-72 flex-col overflow-y-auto">
+      <ul role="list" className="flex max-h-72 flex-col overflow-y-auto">
         {unidades.map((u) => {
           const ids = u.topics.map((t) => t.id)
           const incluidos = ids.filter((id) => !excluidos.has(id)).length
@@ -419,7 +429,7 @@ function SelectorDeTemas({
                 </button>
               </div>
               {abierta && (
-                <ul className="mb-2 ml-8 flex flex-col">
+                <ul role="list" className="mb-2 ml-8 flex flex-col">
                   {u.topics.map((t) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-x-3">
                       <label className="cuerpo-s flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-texto">

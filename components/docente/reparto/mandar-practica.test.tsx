@@ -9,6 +9,7 @@ vi.mock('@/components/docente/reparto/aprobar-practica', () => ({
 
 import { MandarPractica } from './mandar-practica'
 import { REPARTO } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const alumno = (userId: string, nombre: string, clave: string) => ({ userId, nombre, temasFlojos: [{ id: `${clave}-t1`, nombre: 'Fracciones' }] })
 const practica = (clave: string, unidad: string, alumnos: ReturnType<typeof alumno>[]) => ({
@@ -98,12 +99,19 @@ describe('MandarPractica · sin reparto en pie', () => {
   it('CON TODOS DESTILDADOS las casillas siguen a la vista y «Armar» queda deshabilitado', async () => {
     montar()
     fireEvent.click(await boton())
+    const anuncioAntes = document.querySelectorAll('[data-anuncio]')[2] as HTMLElement
+    expect(anuncioAntes.textContent).toBe('')
     // Beto está en las dos unidades: destildarlo una vez lo saca de las dos.
     fireEvent.click(screen.getByRole('checkbox', { name: REPARTO.vista.destildar('Ana', 'Unidad 1') }))
     fireEvent.click(screen.getByRole('checkbox', { name: REPARTO.vista.destildar('Beto', 'Unidad 1') }))
     expect(screen.getAllByRole('checkbox')).toHaveLength(3)
     for (const caja of screen.getAllByRole('checkbox') as HTMLInputElement[]) expect(caja.checked).toBe(false)
-    expect(screen.getByText(REPARTO.vista.ninguna)).toBeTruthy()
+    expect(screen.getAllByText(REPARTO.vista.ninguna).length).toBeGreaterThan(0)
+    // LS124c · El aviso se anuncia en una región que ya estaba montada; el visible no se lee dos veces.
+    const anuncio = document.querySelectorAll('[data-anuncio]')[2] as HTMLElement
+    expect(anuncio).toBe(anuncioAntes)
+    expect(anuncio.textContent).toBe(REPARTO.vista.ninguna)
+    expect(screen.getAllByText(REPARTO.vista.ninguna).filter((n) => n !== anuncio).every((n) => n.getAttribute('aria-hidden') === 'true')).toBe(true)
     const armar = screen.getByRole('button', { name: REPARTO.confirmar(1) }) as HTMLButtonElement
     expect(armar.disabled).toBe(true)
     // Y se puede volver a tildar.
@@ -131,7 +139,8 @@ describe('MandarPractica · sin reparto en pie', () => {
     vista = { ...vista, propuesta: { practicas: [], sinPractica: [], noRindieron: [] } }
     const { container } = montar()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 
@@ -139,7 +148,8 @@ describe('MandarPractica · sin reparto en pie', () => {
     vista = { disponible: false }
     const { container } = montar()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 })
@@ -192,5 +202,43 @@ describe('MandarPractica · con un reparto en pie', () => {
     expect(screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton })).toBeTruthy()
     const llamadas = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url]) => String(url).includes('/deshacer'))
     expect(llamadas).toHaveLength(0)
+  })
+})
+
+describe('MandarPractica · LS118 · el resultado se anuncia en una región que ya estaba', () => {
+  it('las regiones vivas existen antes del mensaje y el texto de «deshacer» entra en el mismo nodo', async () => {
+    vista = { ...vista, reparto: repartoEnPie([practicaGuardada(1, 'mandada')]) }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        new Response(JSON.stringify(String(url).includes('/deshacer') ? { retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0 } : vista), { status: 200 }),
+      ),
+    )
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: REPARTO.deshacer.boton }))
+    const regiones = document.querySelectorAll('[data-anuncio]')
+    expect(regiones).toHaveLength(3)
+    const region = regiones[1] as HTMLElement
+    expect(region.textContent).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton }))
+    await waitFor(() => expect(region.textContent).toBe(REPARTO.deshacer.hecho(1, 0, 0, 0)))
+    expect(document.querySelectorAll('[data-anuncio]')[1]).toBe(region)
+  })
+})
+
+describe('MandarPractica · LS371 · doble envío', () => {
+  it('un doble clic en «Sí, deshacer» manda un solo POST', async () => {
+    vista = { ...vista, reparto: repartoEnPie([practicaGuardada(1, 'mandada')]) }
+    const f = vi.fn(async (url: string) =>
+      new Response(JSON.stringify(String(url).includes('/deshacer') ? { retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0 } : vista), { status: 200 }),
+    )
+    vi.stubGlobal('fetch', f)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: REPARTO.deshacer.boton }))
+    const si = screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton })
+    fireEvent.click(si)
+    fireEvent.click(si)
+    await waitFor(() => expect(screen.getAllByText(REPARTO.deshacer.hecho(1, 0, 0, 0)).length).toBeGreaterThan(0))
+    expect(f.mock.calls.filter(([url]) => String(url).includes('/deshacer'))).toHaveLength(1)
   })
 })

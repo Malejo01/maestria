@@ -139,3 +139,20 @@ export function sinPrefijoDeUnidad(nombre: string): string {
   const resto = nombre.replace(/^\s*unidad\s+(?:n[º°o]\.?\s*)?(?:[IVX]+|\d+)\s*[:.\-–—]?\s*/i, '')
   return resto.trim() ? resto : nombre
 }
+
+/**
+ * BD8: el título de una unidad en el armado: «Unidad 3: Números racionales».
+ * Si el nombre ya trae el separador suelto («Unidad 3:», «: Números…», «· Números…»)
+ * o queda vacío, no se suma otro: «Unidad 3: · Números racionales» y
+ * «Unidad 4:» pasaban por un nombre que terminaba en «:» o empezaba con «·».
+ */
+export function tituloDeUnidad(numero: number, nombre: string): string {
+  const base = `Unidad ${numero}`
+  const resto = sinPrefijoDeUnidad(nombre ?? '')
+    .replace(/^[\s:·.\-–—]+/u, '')
+    .replace(/[\s:·\-–—]+$/u, '')
+    .trim()
+  // Si el nombre era sólo «Unidad N» (sin título), no se repite.
+  if (!resto || /^unidad\s+(?:n[º°o]\.?\s*)?(?:[IVX]+|\d+)$/iu.test(resto)) return base
+  return `${base}: ${resto}`
+}

@@ -105,6 +105,54 @@ describe('leerEnVivo', () => {
   })
 })
 
+describe('leerEnVivo · LS313 P2, las lecturas independientes salen juntas', () => {
+  const LECTURAS = ['FROM classroom_members', 'FROM respuestas_reveladas', 'FROM progreso_en_vivo', 'FROM pistas_en_tareas']
+
+  it('miembros, reveladas, progreso y pistas se piden sin esperar una a la otra, y el resultado es el mismo', async () => {
+    // La 063 se recuerda como «no» unos minutos (módulo): se avanza el reloj para que la pregunte de nuevo.
+    vi.setSystemTime(new Date('2026-12-06T11:00:00Z'))
+    const previo = sqlMock.getMockImplementation()!
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes("to_regclass('pistas_en_tareas')")) return [{ tabla: 'pistas_en_tareas' }]
+      if (q.includes('FROM pistas_en_tareas')) return [{ user_id: 'beto', question_id: 'q1', intento_clave: 1 }]
+      return previo(partes)
+    })
+    const serie = await leerEnVivo(3, 7)
+
+    // Ahora cada lectura espera una compuerta: si el código las encadena, sólo la primera llega a pedirse.
+    olvidarLa060()
+    olvidarLa057()
+    vi.clearAllMocks()
+    let abrir!: () => void
+    const compuerta = new Promise<void>((r) => (abrir = r))
+    const base = sqlMock.getMockImplementation()
+    const pedidas: string[] = []
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      const esLectura = LECTURAS.find((l) => q.includes(l))
+      if (esLectura) {
+        pedidas.push(esLectura)
+        await compuerta
+      }
+      return base!(partes)
+    })
+    const pendiente = leerEnVivo(3, 7)
+    await new Promise((r) => setTimeout(r, 20))
+    expect([...pedidas].sort()).toEqual([...LECTURAS].sort())
+    abrir()
+    expect(await pendiente).toEqual(serie)
+  })
+
+  it('con la 060 sin correr no hay lectura de progreso, y las otras tres siguen saliendo juntas', async () => {
+    datos.tabla060 = null
+    const r = await leerEnVivo(3, 7)
+    expect(r?.conProgreso).toBe(false)
+    expect(textos().some((q) => q.includes('FROM progreso_en_vivo'))).toBe(false)
+    expect(textos().some((q) => q.includes('FROM respuestas_reveladas'))).toBe(true)
+  })
+})
+
 describe('guardarLatido', () => {
   it('abre: inserta y, si ya estaba, reinicia abierta_desde', async () => {
     await guardarLatido({ userId: 'ana', assignmentId: 7, intentoClave: 1, questionId: 'q1', evento: 'abre' })

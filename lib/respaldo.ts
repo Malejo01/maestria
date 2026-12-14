@@ -20,7 +20,8 @@ export const VERSION_DEL_RESPALDO = 1
  * de Google y de ingreso: nunca en un archivo), `ai_usage_log` (el registro del
  * tope de IA), `teacher_program_uploads` (bytes de archivos que vencen solos),
  * `curriculum*` y `deployment_env`/`schema_migrations` (contenido de referencia
- * y marcas de cada base, que se cargan con sus scripts).
+ * y marcas de cada base, que se cargan con sus scripts). Cada tabla con una clave a `users` está o acá o en
+ * `FUERA_DEL_RESPALDO` de tests/respaldo-tablas.test.ts, con su motivo: lo exige ese test.
  */
 export const TABLAS_CRITICAS = [
   'users',
@@ -33,6 +34,11 @@ export const TABLAS_CRITICAS = [
   'teacher_quizzes',
   'classroom_assignments',
   'classroom_members',
+  // LS305b: solo ids y banderas (nada personal nuevo). Sin ellas, restaurar reenvía mails a quien se dio de baja
+  // (`mails_preferencias`, `mails_enviados`) y deja las tareas «para varios» sin destinatarios.
+  'classroom_assignment_alumnos',
+  'mails_preferencias',
+  'mails_enviados',
   'practicas_extra',
   'quiz_attempts',
   'quiz_answers',
@@ -128,4 +134,25 @@ export function anonimizarRespaldo(r: Respaldo): Respaldo {
 /** Cuántas filas tiene cada tabla del respaldo (para el informe y para revisar antes de restaurar). */
 export function resumenDelRespaldo(r: Respaldo): { tabla: string; filas: number }[] {
   return TABLAS_CRITICAS.filter((t) => t in r.tablas).map((t) => ({ tabla: t, filas: r.tablas[t].length }))
+}
+
+/**
+ * LS305c · Qué tablas, fuera de `vaciadas`, vacía además un `TRUNCATE ... CASCADE` de `vaciadas`: todas las que tienen
+ * una clave (directa o por otra hija) hacia una de ellas. `fks` son las claves foráneas de la base (madre → hija).
+ * Si el respaldo es de antes de que una tabla entrara en la lista (p. ej. `mails_preferencias`), restaurarlo vaciaría
+ * esa tabla del destino sin reponerla: el script lo avisa y no sigue sin una orden explícita.
+ */
+export function hijasAlcanzadasPorCascade(fks: readonly { madre: string; hija: string }[], vaciadas: readonly string[]): string[] {
+  const dentro = new Set(vaciadas)
+  const alcanzadas = new Set<string>()
+  const pendientes = [...vaciadas]
+  while (pendientes.length > 0) {
+    const madre = pendientes.pop()!
+    for (const fk of fks) {
+      if (fk.madre !== madre || dentro.has(fk.hija) || alcanzadas.has(fk.hija)) continue
+      alcanzadas.add(fk.hija)
+      pendientes.push(fk.hija)
+    }
+  }
+  return [...alcanzadas].sort()
 }

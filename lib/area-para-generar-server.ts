@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { esAreaId, type AreaId } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -60,7 +61,7 @@ export async function areaParaGenerar({
         unidadesDelPrograma = completo.unidades
       }
     } catch (error) {
-      console.error('[area] No se pudo leer el área del programa; se infiere', error)
+      console.error('[area] No se pudo leer el área del programa; se infiere', errorParaLog(error))
     }
   }
 

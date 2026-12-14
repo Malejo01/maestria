@@ -1,8 +1,9 @@
 import type { Nivel } from '@/lib/types'
 import { canonicalGrado, extractGradoNumber, GRADOS_POR_NIVEL } from '@/lib/grado'
 import { esFechaDeExamenRazonable, esFechaValida, LARGO_MAXIMO_OTRO, leerPreparacion, type Preparacion } from '@/lib/preparacion'
-import { leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
+import { LARGO_MAXIMO_NOMBRE_DE_MATERIA, leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
 import { AGREGAR_ALUMNO, FICHA_PREPARACION } from '@/lib/textos'
+import { tieneControles } from '@/lib/texto-de-campo'
 
 /**
  * AE2 · «Agregar alumno»: la parte pura. El orden de las materias según el
@@ -76,8 +77,9 @@ export function validarAlta(
 ): { ok: true; datos: DatosDeAlta } | { ok: false; errores: Partial<Record<CampoDelAlta, string>> } {
   const errores: Partial<Record<CampoDelAlta, string>> = {}
 
+  // LS404: los caracteres de control se miran antes de juntar los espacios (un salto de línea no es un espacio de un nombre).
   const nombre = (form.nombre ?? '').trim().replace(/\s+/g, ' ')
-  if (!nombre || nombre.length > LARGO_MAXIMO_NOMBRE_DE_ALUMNO) errores.nombre = E.nombre
+  if (!nombre || nombre.length > LARGO_MAXIMO_NOMBRE_DE_ALUMNO || tieneControles((form.nombre ?? '').trim())) errores.nombre = E.nombre
 
   let materia: DatosDeAlta['materia'] | null = null
   let nivel: Nivel | null = form.nivel
@@ -96,7 +98,9 @@ export function validarAlta(
     const gradoValido = nivelValido
       ? (GRADOS_POR_NIVEL[nivelValido] as readonly string[]).includes(canonicalGrado(form.grado ?? ''))
       : Boolean(form.grado?.trim())
-    if (!eleccion.nombre?.trim()) errores.materia = E.materiaNombre
+    if (!eleccion.nombre?.trim() || tieneControles(eleccion.nombre.trim())) errores.materia = E.materiaNombre
+    // LS413: más largo que el tope se avisa; antes `leerMateriaPendiente` lo cortaba sin decirlo.
+    else if (eleccion.nombre.trim().replace(/\s+/g, ' ').length > LARGO_MAXIMO_NOMBRE_DE_MATERIA) errores.materia = E.materiaNombreLargo(LARGO_MAXIMO_NOMBRE_DE_MATERIA)
     if (!nivelValido) errores.nivel = E.nivel
     if (!gradoValido) errores.grado = E.grado
     const leida = leerMateriaPendiente({ nombre: eleccion.nombre, nivel: form.nivel, grado: form.grado })
@@ -110,7 +114,7 @@ export function validarAlta(
     const cruda = form.preparacion
     if (cruda?.fecha && !esFechaValida(cruda.fecha)) errores.fecha = E.fecha
     else if (cruda?.fecha && !esFechaDeExamenRazonable(cruda.fecha)) errores.fecha = FICHA_PREPARACION.errores.fechaFueraDeRango
-    if (cruda?.tipo === 'otro' && (!(cruda.otro ?? '').trim() || (cruda.otro ?? '').trim().length > LARGO_MAXIMO_OTRO)) errores.preparacion = E.preparacionOtro
+    if (cruda?.tipo === 'otro' && (!(cruda.otro ?? '').trim() || (cruda.otro ?? '').trim().length > LARGO_MAXIMO_OTRO || tieneControles((cruda.otro ?? '').trim()))) errores.preparacion = E.preparacionOtro
     const leida = leerPreparacion(cruda)
     preparacion = leida.tipo || leida.fecha ? leida : null
   }

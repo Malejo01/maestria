@@ -8,7 +8,7 @@
     el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
   }
   const f = document.querySelector('form')
-  const [codigo, porcentaje, meses, usos, vence, nota] = [...f.querySelectorAll('input')].filter((i) => i.type !== 'checkbox')
+  const [codigo, porcentaje, meses, usos, _vence, nota] = [...f.querySelectorAll('input')].filter((i) => i.type !== 'checkbox')
   const [aplica, forma] = f.querySelectorAll('select')
   set(codigo, 'FUNDADORA-SIL'); set(porcentaje, '50'); set(aplica, 'particular'); set(forma, 'mensual'); set(meses, '6'); set(usos, '1')
   set(nota, 'Prueba en staging (ronda T, C1): el código de Silvana')

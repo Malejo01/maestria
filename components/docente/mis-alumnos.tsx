@@ -16,15 +16,16 @@ import {
 } from '@/lib/buscar-alumno'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
-import { Desplazable } from '@/components/sistema/desplazable'
+import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirPrograma, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -33,11 +34,14 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, ETIQUETAS_ACCESIBLES, FICHA_ALUMNO, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -83,16 +87,17 @@ export function MisAlumnos({
   // AE4: el orden de siempre (última práctica) o «Examen más cercano».
   const [orden, setOrden] = useState<Orden>('reciente')
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   // Se fija al recibir los datos: "hace 2 d" no puede depender del reloj al dibujar.
   const [ahora, setAhora] = useState<Date | null>(null)
   // J1: a quién se está por quitar (uno, o el lote de los que nunca respondieron).
   const [aQuitar, setAQuitar] = useState<{ quienes: AQuitar[]; lote: boolean } | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<Datos>('/api/teacher/alumnos')
+    if (!sigueVigente(v)) return
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)
@@ -101,9 +106,7 @@ export function MisAlumnos({
     setAhora(new Date())
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+  useCargaInicial(leer, { repetirCon: refrescarCon })
 
   /** Después de agregar, quitar o volver a sumar: la lista y el plan del panel. */
   const releerTrasCambio = useCallback(async () => {
@@ -117,10 +120,20 @@ export function MisAlumnos({
   const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
   const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
 
+  // LS359: un doble clic en «Sí, quitarlo» no manda dos DELETE (el segundo daría 404 y un aviso falso).
+  const [quitando, setQuitando] = useState(false)
+
+  // LS444 · Al terminar se avisa por voz con el nombre de a quién se quitó.
+  const [avisoDeQuitada, setAvisoDeQuitada] = useState<string | null>(null)
+
   async function quitar(invitacionId: number) {
+    if (quitando) return
+    setQuitando(true)
     setFallaAlQuitar(false)
     const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    setQuitando(false)
     if (!respuesta?.ok) return setFallaAlQuitar(true)
+    setAvisoDeQuitada(CONFIRMAR.quitarInvitacion.listo(invitacionAQuitar?.nombre ?? ''))
     setInvitacionAQuitar(null)
     void releerTrasCambio()
   }
@@ -129,6 +142,7 @@ export function MisAlumnos({
   const [guardado, setGuardado] = useState<string | null>(null)
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
       setGuardado(window.localStorage.getItem(CLAVE_DE_FILTRO))
     } catch {
       /* sin storage: queda en «Todos» */
@@ -227,7 +241,7 @@ export function MisAlumnos({
               className="max-w-[16rem] shrink-0 px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
               onClick={() => elegirFiltro(opcion.valor)}
             >
-              <span className="truncate">{opcion.texto}</span>
+              <span title={opcion.texto} className="truncate">{opcion.texto}</span>
             </Boton>
           ))}
         </div>
@@ -263,7 +277,7 @@ export function MisAlumnos({
                   {seccion.titulo}
                 </h2>
               )}
-              <ul className="flex flex-col gap-3">
+              <ul role="list" className="flex flex-col gap-3">
                 {seccion.alumnos.map((alumno) => (
                   <li key={alumno.clave}>
                     <Fila
@@ -272,7 +286,7 @@ export function MisAlumnos({
                       onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                       onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                       programa={programaDe(alumno)}
-                      onSubirPrograma={setSubiendo}
+                      onSubirPrograma={subirPrograma.abrir}
                       invitarACargar={hayLa051 && !alumno.preparacion}
                     />
                   </li>
@@ -282,7 +296,7 @@ export function MisAlumnos({
           ))}
         </div>
       ) : (
-        <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} hayLa051={hayLa051} />
+        <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={subirPrograma.abrir} hayLa051={hayLa051} />
       )}
 
       {sinRespuestas.length > 0 && (
@@ -322,7 +336,7 @@ export function MisAlumnos({
         <div className="mt-1 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <p className="etiqueta uppercase text-texto-suave">{T.resumen.estaSemana}</p>
-            <p className="mt-1 font-titulo text-[27px] font-extrabold leading-8 tracking-[-0.02em] text-texto">
+            <p className="mt-1 font-titulo text-[1.6875rem] font-extrabold leading-8 tracking-[-0.02em] text-texto">
               {resumen.tareasEstaSemana}
             </p>
             <p className="nota text-texto-suave">{T.resumen.tareasEntregadas(resumen.tareasEstaSemana)}</p>
@@ -350,10 +364,11 @@ export function MisAlumnos({
 
       <ListaQuitados quitados={quitados} alCambiar={releerTrasCambio} materias={materias} />
 
+      <Anuncio texto={avisoDeQuitada} />
       <Dialog open={invitacionAQuitar !== null} onOpenChange={(abierto) => !abierto && setInvitacionAQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarInvitacion.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{CONFIRMAR.quitarInvitacion.detalle}</DialogDescription>
           {fallaAlQuitar && (
             <p className="nota text-flojo" role="alert">
               {CONFIRMAR.quitarInvitacion.fallo}
@@ -363,7 +378,7 @@ export function MisAlumnos({
             <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
               {CONFIRMAR.quitarInvitacion.no}
             </Boton>
-            <Boton onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+            <Boton variante="destructivo" disabled={quitando} aria-busy={quitando} onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
           </div>
         </DialogContent>
       </Dialog>
@@ -376,11 +391,7 @@ export function MisAlumnos({
       />
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={releerTrasCambio}
       />
 
@@ -403,7 +414,7 @@ function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[17px] font-extrabold text-accion"
+      className="flex size-[42px] shrink-0 items-center justify-center rounded-md bg-superficie-suave font-titulo text-[1.0625rem] font-extrabold text-accion-hover"
     >
       {(nombre.trim()[0] ?? '?').toUpperCase()}
     </span>
@@ -432,8 +443,8 @@ function Fila({
   const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
     <span className="min-w-0 flex-1 basis-40">
-      <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-      <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+      <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+      <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
       {aviso}
     </span>
   )
@@ -446,7 +457,7 @@ function Fila({
         {alumno.pendiente ? (
           <Link
             href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
-            className="min-w-0 flex-1 basis-40 rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
+            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
           >
             {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
             <span className="sr-only">{T.verFichaDe} </span>
@@ -459,9 +470,9 @@ function Fila({
         {alumno.pendiente && (
           <span className="relative z-10 flex items-center gap-2">
             <Boton variante="secundario" asChild>
-              <a href={`/aula/${alumno.pendiente.codigo}`} target="_blank" rel="noopener noreferrer">
+              <EnlaceExterno href={`/aula/${alumno.pendiente.codigo}`} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verLink, alumno.nombre)}>
                 {T.verLink}
-              </a>
+              </EnlaceExterno>
             </Boton>
             <Boton
               variante="icono"
@@ -493,8 +504,8 @@ function Fila({
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
         <span className="sr-only">{T.verFichaDe} </span>
-        <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
-        <span className="nota block truncate text-texto-suave">{alumno.contexto}</span>
+        <span title={alumno.nombre} className="cuerpo block break-words text-texto">{alumno.nombre}</span>
+        <span title={alumno.contexto} className="nota block break-words text-texto-suave">{alumno.contexto}</span>
         {aviso}
         {/* En celular la columna de la fecha no entra junto al botón de quitar:
             baja a un renglón propio, debajo de qué prepara. */}
@@ -508,7 +519,17 @@ function Fila({
           ))}
         </span>
       )}
-      <span className="nota hidden w-[72px] shrink-0 text-right text-texto-suave sm:block">{cuando}</span>
+      {/* LS163b: la columna mide 72 px; sin práctica va «Nunca» a la vista y la frase entera, para lectores y en el renglón de celular. */}
+      <span className="nota hidden w-[72px] shrink-0 text-right text-texto-suave sm:block" data-ultima-vez>
+        {alumno.ultimaVez ? (
+          cuando
+        ) : (
+          <>
+            <span aria-hidden="true">{FICHA_ALUMNO.nuncaPracticoCorto}</span>
+            <span className="sr-only">{cuando}</span>
+          </>
+        )}
+      </span>
       <Boton
         variante="icono"
         className="relative z-10"
@@ -553,10 +574,20 @@ function AvisoDePrograma({
   onSubir: (materiaId: number) => void
   className?: string
 }) {
+  const [pedido, setPedido] = useState(false)
+  const cargando = useSubirProgramaCargando(pedido)
   return (
     <span className={cn('relative z-10 flex flex-wrap items-center gap-2', className)}>
       <span className="nota font-semibold text-flojo">{programa.texto}</span>
-      <Boton variante="secundario" aria-label={T.programaPendiente.subirDe(programa.nombre)} onClick={() => onSubir(programa.materiaId)}>
+      <Boton
+        variante="secundario"
+        aria-label={T.programaPendiente.subirDe(programa.nombre)}
+        {...propsDelBotonDeSubir(cargando)}
+        onClick={() => {
+          setPedido(true)
+          onSubir(programa.materiaId)
+        }}
+      >
         {T.programaPendiente.subir}
       </Boton>
     </span>
@@ -603,7 +634,7 @@ function Planilla({
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
   return (
-    <Desplazable className="rounded-lg border border-borde bg-superficie-tarjeta">
+    <TablaConScroll etiqueta={P.titulo} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
       <table className="cuerpo-s w-full min-w-[720px] border-collapse text-left">
         <caption className="sr-only">{P.titulo}</caption>
         <thead>
@@ -661,6 +692,6 @@ function Planilla({
           ))}
         </tbody>
       </table>
-    </Desplazable>
+    </TablaConScroll>
   )
 }

@@ -102,6 +102,15 @@ describe('POST /api/teacher/quizzes/[id]/corregir-tipos', () => {
     expect(generateObject).not.toHaveBeenCalled()
   })
 
+  it('LS289: preguntas en pantalla que pesan demasiado no van al modelo: se usan las guardadas', async () => {
+    preguntasGuardadas = []
+    generateObject.mockResolvedValue({ object: {}, usage: {} })
+    const enorme = { ...abierta, question: 'a'.repeat(300_001) }
+    const { propuestas } = await (await pedir({ questions: [enorme] })).json()
+    expect(propuestas).toEqual([])
+    expect(generateObject).not.toHaveBeenCalled()
+  })
+
   it('el cuestionario de otro docente da 404 y no llama al modelo', async () => {
     getTeacherViewer.mockResolvedValue({ id: 'joaquin', email: 'j@x' })
     expect((await pedir()).status).toBe(404)

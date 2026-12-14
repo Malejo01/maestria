@@ -1,0 +1,89 @@
+{
+  "fase": "despues",
+  "hallazgos": [
+    {
+      "pantalla": "docente-revision-de-tarea",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: li:nth-child(1) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(2) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(3) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe"
+    },
+    {
+      "pantalla": "docente-revision-de-tarea",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: li:nth-child(1) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(2) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(3) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe"
+    },
+    {
+      "pantalla": "docente-revision-de-tarea",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: li:nth-child(1) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(2) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(3) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe"
+    },
+    {
+      "pantalla": "docente-revision-de-tarea",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: li:nth-child(1) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(2) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe | li:nth-child(3) > .bg-card.text-card-foreground.gap-6 > .flex-wrap.items-start.gap-2 > .grid-cols-2.sm\\:flex.sm\\:w-auto > .hover\\:text-flojo.text-flojo[aria-label=\"Eliminar pregunta\"] → <button data-slot=\"button\" class=\"inline-flex items-ce...\" title=\"Quitar esta pregunta...\" aria-labe"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "scrollable-region-focusable: section:nth-child(1) > .overflow-x-auto → <div class=\"overflow-x-auto\"> | section:nth-child(2) > .overflow-x-auto → <div class=\"overflow-x-auto\">"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "scrollable-region-focusable: section:nth-child(1) > .overflow-x-auto → <div class=\"overflow-x-auto\"> | section:nth-child(2) > .overflow-x-auto → <div class=\"overflow-x-auto\">"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-ai-usage",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    }
+  ],
+  "notas": [
+    "LS175 (selector de temario de /practicar) ya estaba en loop4 cuando se sacó «antes»: en esa fase esa pantalla ya muestra el «después»."
+  ],
+  "pedidosDeIa": []
+}

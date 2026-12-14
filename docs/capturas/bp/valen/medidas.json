@@ -1,0 +1,47 @@
+{
+  "persona": "Valen (13, invitado)",
+  "ancho": 390,
+  "iaReal": true,
+  "pistas": [
+    {
+      "pregunta": 1,
+      "segundos": 7.1,
+      "general": true,
+      "estado": 200,
+      "texto": "Pista general: sirve para empezar cualquier pregunta como esta.\n\nPista: Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado."
+    },
+    {
+      "pregunta": 2,
+      "segundos": 4.3,
+      "general": true,
+      "estado": 200,
+      "texto": "Pista general: sirve para empezar cualquier pregunta como esta.\n\nPista: Releé qué te pide exactamente el enunciado y probá cada opción contra eso, una por una, sin quedarte con la primera que suena bien."
+    },
+    {
+      "pregunta": 3,
+      "segundos": 4.5,
+      "general": true,
+      "estado": 200,
+      "texto": "Pista general: sirve para empezar cualquier pregunta como esta.\n\nPista: Buscá lo que te genera dudas y preguntate por qué. Si podés, explicá con tus palabras qué es lo que se pregunta antes de mirar las opciones."
+    }
+  ],
+  "pistasQueCayeronALaGeneral": 3,
+  "segundosDeLaPistaMaximo": 7.1,
+  "pistasDeLasAbiertas": [
+    {
+      "tipo": "numeric",
+      "segundos": 7.8,
+      "general": true,
+      "estado": 200
+    },
+    {
+      "tipo": "short_answer",
+      "segundos": 3.6,
+      "general": true,
+      "estado": 200
+    }
+  ],
+  "segundosTotales": 149.7,
+  "erroresDeConsola": [],
+  "respuestas5xx": []
+}

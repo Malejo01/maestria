@@ -1,3 +1,4 @@
+import type { Almacen } from '@/lib/almacen-local'
 /**
  * AZ1 · La primera vez del alumno: la parte pura.
  *
@@ -10,18 +11,8 @@
 
 export const CLAVE_PRIMERA_VEZ = 'maestria-primera-vez'
 
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
-
 export function claveDePrimeraVez(usuarioId: string): string {
   return `${CLAVE_PRIMERA_VEZ}:${usuarioId}`
-}
-
-export function localAlmacen(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }
 
 /** ¿Hay que mostrar los tres pasos? Sólo si hay almacenamiento y todavía no se vieron. */

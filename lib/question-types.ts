@@ -88,8 +88,8 @@ export const QUESTION_TYPE_OPTIONS: QuestionTypeOption[] = [
   },
   {
     value: 'essay',
-    label: 'Respuesta larga (ensayo)',
-    description: 'El alumno desarrolla con sus palabras; la IA sugiere la corrección y vos la confirmás.',
+    label: 'Respuesta larga',
+    description: 'Consignas para desarrollar. Vos confirmás la nota que sugiere MaestrIA.',
     Icon: FileText,
   },
 ]

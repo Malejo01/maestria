@@ -7,6 +7,8 @@ import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
+import { captureRouteFailure } from '@/lib/observability'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AW1 · Los hitos de activación del docente, parte que toca la base (064).
@@ -32,20 +34,47 @@ export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
     // La tabla y la columna del consentimiento: con la 064 vieja (sin columna) tampoco se marca nada.
     const filas = (await sql`
       SELECT to_regclass('hitos_docente') AS tabla,
-        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
     `) as { tabla: string | null; columna: boolean }[]
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined && filas[0]?.columna === true
     sinTablaDesde = confirmada ? 0 : ahora
     falloDesde = 0
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa064', error)
     falloDesde = ahora // si la base falla, no se la insiste en cada pedido
+    return false
+  }
+}
+
+/**
+ * BF3 · La válvula de la 067: si `hitos_docente` ya tiene `utm_content`. Sin ella
+ * el hito se guarda igual, sin el anuncio. Recuerda el sí para siempre y el no
+ * unos 5 minutos; si la consulta falla, es «no».
+ */
+let confirmada067 = false
+let sinColumnaDesde = 0
+export async function tieneLa067(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada067) return true
+  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
+  try {
+    const filas = (await sql`
+      SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'utm_content') AS columna
+    `) as { columna: boolean }[]
+    confirmada067 = filas[0]?.columna === true
+    sinColumnaDesde = confirmada067 ? 0 : ahora
+    return confirmada067
+  } catch (error) {
+    // LS318b: un error de la base no es «falta la columna»: no se recuerda (antes se tomaba por un «no» de 5 minutos).
+    avisarFalloDeValvula('tieneLa067', error)
     return false
   }
 }
 
 /** Para los tests: olvidar lo confirmado. */
 export function olvidarLa064(): void {
+  confirmada067 = false
+  sinColumnaDesde = 0
   confirmada = false
   sinTablaDesde = 0
   falloDesde = 0
@@ -107,12 +136,37 @@ export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito
 
     const r = hito === 'registro' ? (datos.registro ?? SIN_DATOS_DE_REGISTRO) : SIN_DATOS_DE_REGISTRO
     const cuando = datos.ocurrioEl ? new Date(datos.ocurrioEl).toISOString() : null
-    const filas = (await sql`
-      INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign, consentimiento_meta)
-      VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign}, ${hito === 'registro' && datos.consentimientoMeta === true})
-      ON CONFLICT (user_id, hito) DO NOTHING
-      RETURNING hito
-    `) as unknown[]
+    const consintio = hito === 'registro' && datos.consentimientoMeta === true
+    // BF3: con la 067, el anuncio (utm_content) va en la fila; sin ella, igual que antes.
+    const conLa067 = await tieneLa067()
+    const insertarConLa067 = async () =>
+      (await sql`
+        INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign, utm_content, consentimiento_meta)
+        VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign}, ${r.utmContent}, ${consintio})
+        ON CONFLICT (user_id, hito) DO NOTHING
+        RETURNING hito
+      `) as unknown[]
+    const insertarSinLa067 = async () =>
+      (await sql`
+        INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign, consentimiento_meta)
+        VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign}, ${consintio})
+        ON CONFLICT (user_id, hito) DO NOTHING
+        RETURNING hito
+      `) as unknown[]
+    let filas: unknown[]
+    if (!conLa067) {
+      filas = await insertarSinLa067()
+    } else {
+      try {
+        filas = await insertarConLa067()
+      } catch (error) {
+        // Columna inexistente (42703): la 067 no está de verdad. Se olvida el sí y se reintenta sin ella.
+        if ((error as { code?: string })?.code !== '42703') throw error
+        confirmada067 = false
+        sinColumnaDesde = Date.now()
+        filas = await insertarSinLa067()
+      }
+    }
     return filas.length > 0
   } catch (error) {
     console.warn('[hitos] no se marcó', hito, (error as { code?: string })?.code ?? (error instanceof Error ? error.message : error))
@@ -130,8 +184,9 @@ export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHi
     if (!(await marcarHito(userId, hito, datos)) || !alInsertar) return
     try {
       await alInsertar()
-    } catch {
-      // el aviso a Meta nunca rompe nada
+    } catch (error) {
+      // El aviso a Meta nunca rompe nada (LS318: pero si falla, el evento de conversión se pierde sin que nadie se entere).
+      captureRouteFailure(error, { endpoint: 'lib/hitos-server', operation: 'evento_del_hito' })
     }
   }
   try {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { AvisoItem } from '@/components/sistema/aviso-item'
 import Link from 'next/link'
@@ -12,6 +12,7 @@ import { agruparPorDia, contarNoLeidos } from '@/lib/avisos/armar'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { publicarSinLeer, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { pedirJson } from '@/lib/pedir-json'
+import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { AVISOS } from '@/lib/textos'
 
 /**
@@ -62,9 +63,12 @@ export function Campanita({
     return () => document.removeEventListener('visibilitychange', alVolver)
   }, [pedir])
 
+  const idDelTitulo = useId()
   const avisos = datos?.avisos ?? []
   const sinLeer = contarNoLeidos(avisos)
   const ahora = new Date()
+  // LS481 · El contador se anuncia cuando CAMBIA, no al cargar ni en cada vuelta a la pestaña con el mismo número.
+  const anuncioDelContador = useAnuncioDeCambio(datos ? sinLeer : null, { cambio: (_antes, nuevo) => AVISOS.contador(nuevo) })
 
   // AG3 · Comparte el conteo con «Para hoy» y se abre cuando éste lo pide (el foco vuelve al botón al cerrar).
   const cargado = datos !== null
@@ -92,27 +96,27 @@ export function Campanita({
           <button
             type="button"
             aria-label={AVISOS.boton(sinLeer)}
-            className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte sm:size-11"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte"
           >
             <Bell aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
             {sinLeer > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[11px] font-bold leading-5 text-texto-sobre-accion"
+                className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accion px-1 text-center text-[0.6875rem] font-bold leading-5 text-texto-sobre-accion"
               >
                 {sinLeer > 9 ? '9+' : sinLeer}
               </span>
             )}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
+        <PopoverContent align="end" aria-labelledby={idDelTitulo} aria-describedby={undefined} className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
           <div className="flex items-center justify-between gap-2 border-b border-borde px-4 py-2">
-            <p className="cuerpo-s py-1 font-bold text-texto">{AVISOS.titulo}</p>
+            <p id={idDelTitulo} className="cuerpo-s py-1 font-bold text-texto">{AVISOS.titulo}</p>
             {datos?.puedeMarcar && sinLeer > 0 && (
               <button
                 type="button"
                 onClick={marcarTodo}
-                className="nota inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
+                className="nota inline-flex min-h-11 items-center gap-1 rounded-sm px-2 font-semibold text-accion hover:bg-superficie-suave"
               >
                 <CheckCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {AVISOS.marcarTodo}
@@ -130,7 +134,7 @@ export function Campanita({
               {agruparPorDia(avisos, ahora).map((g) => (
                 <section key={g.grupo} aria-label={g.titulo}>
                   <h3 className="etiqueta sticky top-0 z-10 bg-superficie-tarjeta px-4 pt-3 pb-1 text-texto-suave">{g.titulo}</h3>
-                  <ul>
+                  <ul role="list">
                     {g.avisos.map((a, i) => (
                       <AvisoItem key={a.clave} aviso={a} ahora={ahora} indice={i} onNavegar={() => setAbierta(false)} />
                     ))}
@@ -143,7 +147,7 @@ export function Campanita({
       </Popover>
       {/* El contador para lectores de pantalla: se anuncia cuando cambia, sin robar el foco. */}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {datos ? AVISOS.contador(sinLeer) : ''}
+        {anuncioDelContador}
       </span>
     </>
   )

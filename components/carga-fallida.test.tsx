@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CargaFallida } from '@/components/carga-fallida'
+import { CARGA_FALLIDA } from '@/lib/textos'
+
+afterEach(cleanup)
+
+describe('CargaFallida', () => {
+  it('dice qué no se pudo cargar, que no es que no haya nada y el detalle técnico', () => {
+    render(<CargaFallida que="tus alumnos" detalle="500 · Internal" onReintentar={() => {}} />)
+    expect(screen.getByText('No pudimos cargar tus alumnos.')).toBeTruthy()
+    expect(screen.getByText(CARGA_FALLIDA.detalle)).toBeTruthy()
+    expect(screen.getByText('500 · Internal')).toBeTruthy()
+  })
+
+  it('el botón «Reintentar» es type="button", de 44 px, y vuelve a pedir', () => {
+    const onReintentar = vi.fn()
+    render(<CargaFallida que="x" detalle="d" onReintentar={onReintentar} />)
+    const boton = screen.getByRole('button', { name: 'Reintentar' })
+    expect(boton.getAttribute('type')).toBe('button')
+    expect(boton.className).toMatch(/\bmin-h-11\b/)
+    fireEvent.click(boton)
+    expect(onReintentar).toHaveBeenCalledTimes(1)
+  })
+
+  it('los textos salen de lib/textos.ts, no del componente', () => {
+    const fuente = readFileSync(join(__dirname, 'carga-fallida.tsx'), 'utf8')
+    expect(fuente).not.toMatch(/No pudimos|No es que no haya|['>]Reintentar['<]/)
+  })
+
+  it('los colores y tamaños salen de los tokens del sistema, no de los roles de shadcn ni de valores sueltos', () => {
+    const fuente = readFileSync(join(__dirname, 'carga-fallida.tsx'), 'utf8')
+    expect(fuente).not.toMatch(/text-(destructive|primary|foreground|muted-foreground)|text-\[\d|font-mono|\bw-\d|\bh-\d/)
+  })
+})

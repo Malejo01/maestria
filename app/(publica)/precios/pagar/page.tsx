@@ -1,3 +1,4 @@
+import { captureRouteFailure } from '@/lib/observability'
 import { codigoSugerido } from '@/lib/referidos-server'
 import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
@@ -5,7 +6,9 @@ import { Boton } from '@/components/sistema/boton'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { leerPedido } from '@/lib/pagos'
-import { PAGAR as T } from '@/lib/textos'
+import { PAGAR as T, TITULOS } from '@/lib/textos'
+
+export const metadata = { title: TITULOS.pagar, robots: { index: false, follow: false } }
 
 export const dynamic = 'force-dynamic'
 
@@ -14,6 +17,16 @@ export const dynamic = 'force-dynamic'
  * pagar, con "¿Tenés un código?". Hace falta la cuenta de docente (el plan se
  * acredita a esa cuenta).
  */
+/** LS497: el código de un referido es solo una sugerencia que se escribe sola en el campo: si la lectura falla, el campo queda vacío y se puede pagar igual. */
+async function codigoSugeridoOpcional(docenteId: string): Promise<string | null> {
+  try {
+    return await codigoSugerido(docenteId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/precios/pagar', operation: 'codigo-sugerido' })
+    return null
+  }
+}
+
 export default async function PagarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
   const pedido = leerPedido(params)
@@ -41,7 +54,7 @@ export default async function PagarPage({ searchParams }: { searchParams: Promis
       ) : (
         <ResumenDePago
           pedido={pedido}
-          codigoInicial={typeof params.codigo === 'string' ? params.codigo : esPase ? '' : ((await codigoSugerido(docente.id)) ?? '')}
+          codigoInicial={typeof params.codigo === 'string' ? params.codigo : esPase ? '' : ((await codigoSugeridoOpcional(docente.id)) ?? '')}
         />
       )}
     </div>

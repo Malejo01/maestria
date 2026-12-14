@@ -1,0 +1,115 @@
+{
+ "hallazgos": [
+  {
+   "pantalla": "Mis alumnos",
+   "tipo": "objetivo<44",
+   "detalle": "Ver la ficha de Beto Prueba LS149 E2E LS149 Matemá (266×41)"
+  },
+  {
+   "pantalla": "Ficha del alumno",
+   "tipo": "tapado por barra fija",
+   "detalle": "INPUT"
+  },
+  {
+   "pantalla": "Tareas · Guardadas",
+   "tipo": "se sale a la derecha",
+   "detalle": "Importar preguntas (Moodle)"
+  },
+  {
+   "pantalla": "Tareas · Guardadas",
+   "tipo": "se sale a la derecha",
+   "detalle": "Corregir respuestas"
+  },
+  {
+   "pantalla": "Banco",
+   "tipo": "objetivo<44",
+   "detalle": "Armar → Sumar del banco (118×33)"
+  },
+  {
+   "pantalla": "Banco",
+   "tipo": "se sale a la derecha",
+   "detalle": "Importar preguntas (Moodle)"
+  },
+  {
+   "pantalla": "Banco",
+   "tipo": "se sale a la derecha",
+   "detalle": "Corregir respuestas"
+  },
+  {
+   "pantalla": "Banco · filtros abiertos",
+   "tipo": "objetivo<44",
+   "detalle": "Armar → Sumar del banco (118×33)"
+  },
+  {
+   "pantalla": "Banco · filtros abiertos",
+   "tipo": "se sale a la derecha",
+   "detalle": "Importar preguntas (Moodle)"
+  },
+  {
+   "pantalla": "Banco · filtros abiertos",
+   "tipo": "se sale a la derecha",
+   "detalle": "Corregir respuestas"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Volver (89×32)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Guardar (100×32)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está bien (99×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está mal (95×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está bien (99×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está mal (95×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está bien (99×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está mal (95×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está bien (99×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está mal (95×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está bien (99×36)"
+  },
+  {
+   "pantalla": "Revisar la tarea",
+   "tipo": "objetivo<44",
+   "detalle": "Está mal (95×36)"
+  }
+ ],
+ "consola": []
+}

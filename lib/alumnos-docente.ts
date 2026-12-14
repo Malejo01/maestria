@@ -23,6 +23,8 @@
  * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
+import { FICHA_ALUMNO } from '@/lib/textos'
+import { diaEnAR } from '@/lib/fecha-ar'
 import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
 
@@ -90,16 +92,21 @@ export interface IntentoParaTemas {
   /** Del intento entero: sólo respaldo para datos viejos sin tema por respuesta. */
   correctas: number
   calificadas: number
-  /** `correcta` null: sin corregir (no cuenta). */
-  respuestas: { topicName: string | null; correcta: boolean | null }[]
+  /**
+   * `correcta` null: sin corregir (no cuenta). `veces` (LS320): cuántas respuestas iguales (mismo tema y mismo acierto)
+   * representa la entrada; sin él, una. La base las manda juntas para no mandar una fila por pregunta.
+   */
+  respuestas: { topicName: string | null; correcta: boolean | null; veces?: number }[]
 }
 
-/** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}`), ya tipado. */
+/** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}` o, juntas por tema y acierto, `{t, c, n}`), ya tipado. */
 export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTemas {
   const crudas = typeof fila.respuestas === 'string' ? JSON.parse(fila.respuestas) : fila.respuestas
-  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown }) => ({
+  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown; n?: unknown }) => ({
     topicName: typeof r?.t === 'string' ? r.t : null,
     correcta: typeof r?.c === 'boolean' ? r.c : null,
+    // COUNT(*) llega como número o como texto (bigint) según el cliente; sin `n` es una sola.
+    veces: Number.isFinite(Number(r?.n)) && Number(r?.n) >= 1 ? Math.floor(Number(r?.n)) : 1,
   }))
   return {
     userId: String(fila.user_id),
@@ -129,8 +136,9 @@ export function ubicacionDeIntento(intento: IntentoParaTemas): { corregidas: num
   let ubicadas = 0
   for (const r of intento.respuestas) {
     if (r.correcta === null) continue
-    corregidas += 1
-    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += 1
+    const veces = r.veces ?? 1
+    corregidas += veces
+    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += veces
   }
   return { corregidas, ubicadas }
 }
@@ -151,14 +159,15 @@ function repartirIntento(
   let ubicadas = 0
   for (const r of intento.respuestas) {
     if (r.correcta === null) continue
-    corregidas += 1
+    const veces = r.veces ?? 1
+    corregidas += veces
     const ubicado = ubicarRespuesta(r.topicName, nombres)
     if (!ubicado) continue
-    ubicadas += 1
+    ubicadas += veces
     const clave = normalizarTema(ubicado)
     const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0 }
-    actual.calificadas += 1
-    if (r.correcta) actual.correctas += 1
+    actual.calificadas += veces
+    if (r.correcta) actual.correctas += veces
     aportes.set(clave, actual)
   }
   if (ubicadas > 0 && ubicadas >= corregidas * FRACCION_MINIMA_UBICADA) return { reparto: aportes, respaldo: false }
@@ -294,11 +303,24 @@ export const TEMAS_A_LA_VISTA = 3
  * cortos de los primeros y la cuenta del resto; `completo` es para el `title`
  * y para quien lee con lector de pantalla.
  */
-export function resumirTemas(temas: string[]): { visibles: string[]; resto: number; completo: string } {
-  const limpios = temas.map((tema) => tema.trim()).filter(Boolean)
+export function resumirTemas(temas: readonly unknown[]): { visibles: string[]; resto: number; completo: string; total: number } {
+  // LS16: un tema sin nombre (undefined, null, vacío o que no es texto) se descarta; antes rompía la pantalla con `.trim()` de undefined.
+  // LS170: dos nombres que solo difieren en mayúsculas o espacios son el mismo tema («Fracciones fracciones» a 390 px).
+  const vistos = new Set<string>()
+  const limpios = temas
+    .filter((tema): tema is string => typeof tema === 'string')
+    .map((tema) => tema.trim())
+    .filter(Boolean)
+    .filter((tema) => {
+      const clave = tema.toLowerCase().replace(/\s+/g, ' ')
+      if (vistos.has(clave)) return false
+      vistos.add(clave)
+      return true
+    })
   return {
     visibles: limpios.slice(0, TEMAS_A_LA_VISTA).map(temaCorto),
     resto: Math.max(limpios.length - TEMAS_A_LA_VISTA, 0),
+    total: limpios.length,
     // Punto y coma, no coma: los nombres de tema traen comas y puntos adentro.
     completo: limpios.map((tema) => tema.replace(/[.\s]+$/, '')).join('; '),
   }
@@ -330,13 +352,13 @@ const MS_POR_DIA = 86_400_000
 
 /** Días calendario enteros entre dos momentos. Hoy = 0, ayer = 1. */
 export function diasDesde(fecha: Date, ahora: Date): number {
-  const dia = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  return Math.max(0, Math.round((dia(ahora) - dia(fecha)) / MS_POR_DIA))
+  // BD4: el día es el de Argentina, no el de la zona de quien corre esto (el servidor está en UTC).
+  return Math.max(0, Math.round((diaEnAR(ahora) - diaEnAR(fecha)) / MS_POR_DIA))
 }
 
-/** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Corto: va en una columna de 72 px. */
+/** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Sin fecha dice la frase entera («Todavía no practicó»), no un «todavía no» suelto. */
 export function haceCuanto(fecha: Date | null, ahora: Date): string {
-  if (!fecha) return 'todavía no'
+  if (!fecha) return FICHA_ALUMNO.nuncaPractico
   const dias = diasDesde(fecha, ahora)
   if (dias === 0) return 'hoy'
   if (dias === 1) return 'ayer'
@@ -850,4 +872,40 @@ export function resumir(
  */
 export function rutaDelListado(vista: 'alumnos' | 'grupos'): string {
   return `/teacher?seccion=alumnos&vista=${vista}`
+}
+
+// ─── Errores repetidos ────────────────────────────────────────────────────────
+
+export interface ErrorAgrupable {
+  id: number
+  tema: string
+  detectadoEl: string
+}
+
+export interface GrupoDeErrores<T extends ErrorAgrupable> {
+  /** El más reciente del grupo: de él salen el texto y la fecha. */
+  item: T
+  /** Todos los `id` del grupo, para marcarlos juntos. */
+  ids: number[]
+  veces: number
+}
+
+/**
+ * BD15 · Los errores con el mismo tema y el mismo texto se juntan en una fila («· 2 veces»). Conserva el orden de la primera aparición.
+ * Ojo: se compara el texto ya truncado (`textoDe`), así que dos errores que empiezan igual y se cortan en el mismo punto se juntan. Es a propósito.
+ */
+export function agruparErrores<T extends ErrorAgrupable>(items: T[], textoDe: (item: T) => string): GrupoDeErrores<T>[] {
+  const grupos = new Map<string, GrupoDeErrores<T>>()
+  for (const item of items) {
+    const clave = `${item.tema}\u0000${textoDe(item)}`
+    const actual = grupos.get(clave)
+    if (!actual) {
+      grupos.set(clave, { item, ids: [item.id], veces: 1 })
+      continue
+    }
+    actual.ids.push(item.id)
+    actual.veces += 1
+    if (new Date(item.detectadoEl).getTime() > new Date(actual.item.detectadoEl).getTime()) actual.item = item
+  }
+  return [...grupos.values()]
 }

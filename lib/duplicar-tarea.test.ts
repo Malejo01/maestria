@@ -17,3 +17,16 @@ describe('duplicar una tarea (W2)', () => {
     expect(preguntasDeLaCopia('nada')).toEqual([])
   })
 })
+
+describe('LS273c · la copia nunca pasa de 120 caracteres', () => {
+  it('un título de 120 recorta la base antes del sufijo, también en «(copia N)»', () => {
+    const largo = 'a'.repeat(120)
+    const uno = tituloDeCopia(largo, [])
+    expect(uno.length).toBeLessThanOrEqual(120)
+    expect(uno.endsWith(' (copia)')).toBe(true)
+    const dos = tituloDeCopia(largo, [uno])
+    expect(dos.length).toBeLessThanOrEqual(120)
+    expect(dos).not.toBe(uno)
+    expect(dos.endsWith(' (copia 2)')).toBe(true)
+  })
+})

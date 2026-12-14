@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { correrAvisoSemanal, sqlMock } = vi.hoisted(() => ({ correrAvisoSemanal: vi.fn(), sqlMock: vi.fn() }))
 vi.mock('@/lib/aviso-semanal-server', () => ({ correrAvisoSemanal }))
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const { captureRouteFailure } = vi.hoisted(() => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 
 import { GET } from './route'
 
@@ -35,6 +36,26 @@ describe('GET /api/cron/aviso-semanal (AC5)', () => {
     const res = await GET(pedido('Bearer el-de-verdad'))
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ ok: true, creados: 2, omitidos: 1 })
+  })
+})
+
+describe('LS375 · el corte por tiempo se ve en Sentry', () => {
+  it('cortado por tiempo: responde 200 con lo hecho y avisa a Sentry cuántos quedaron sin procesar', async () => {
+    vi.stubEnv('CRON_SECRET', 'el-de-verdad')
+    captureRouteFailure.mockClear()
+    correrAvisoSemanal.mockResolvedValue({ docentes: 10, creados: 4, yaEstaban: 0, omitidos: 0, fallidos: 0, cortadoPorTiempo: true, sinProcesar: 6 })
+    const res = await GET(pedido('Bearer el-de-verdad'))
+    expect(res.status).toBe(200)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure.mock.calls[0][1]).toMatchObject({ operation: 'cortadoPorTiempo' })
+    expect(String((captureRouteFailure.mock.calls[0][0] as Error).message)).toContain('6 de 10')
+  })
+
+  it('sin corte no avisa', async () => {
+    vi.stubEnv('CRON_SECRET', 'el-de-verdad')
+    captureRouteFailure.mockClear()
+    await GET(pedido('Bearer el-de-verdad'))
+    expect(captureRouteFailure).not.toHaveBeenCalled()
   })
 })
 void sqlMock

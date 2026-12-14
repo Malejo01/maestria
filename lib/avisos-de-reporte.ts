@@ -7,6 +7,7 @@
  * reportes del propio viewer (lib/reportes-server.ts, `avisosPendientes`).
  */
 import { AVISO_DE_REPORTE as T } from '@/lib/textos'
+import { fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 /** Un reporte resuelto cuyo aviso todavía no se vio. */
 export interface AvisoPendiente {
@@ -37,16 +38,7 @@ export interface AvisoArmado {
 
 /** "20/11", en hora de Argentina (un reporte de las 23:30 no pasa al día siguiente). */
 export function fechaCorta(iso: string): string {
-  const fecha = new Date(iso)
-  if (Number.isNaN(fecha.getTime())) return ''
-  // Por partes y con relleno a mano: el ICU de algunos entornos da "30/9" con '2-digit'.
-  const partes = new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'numeric',
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).formatToParts(fecha)
-  const parte = (tipo: string) => (partes.find((p) => p.type === tipo)?.value ?? '').padStart(2, '0')
-  return `${parte('day')}/${parte('month')}`
+  return fechaCortaConCeroAR(iso)
 }
 
 /**

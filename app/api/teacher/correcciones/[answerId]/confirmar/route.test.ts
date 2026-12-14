@@ -1,0 +1,84 @@
+/**
+ * LS266 · Confirmar la corrección de un ensayo (W5): solo la docente del grupo, lo ajeno no existe, la nota se valida.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const m = vi.hoisted(() => ({
+  docente: { id: 'docente-1' } as { id: string } | null,
+  ensayo: { respuestaId: 5, intentoId: 7, rubrica: [{ criterio: 'Define el concepto' }, { criterio: 'Da un ejemplo' }, { criterio: 'Cita' }] } as Record<string, unknown> | null,
+  leidas: [] as unknown[][],
+  confirmadas: [] as unknown[][],
+}))
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => m.docente }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/correcciones-server', () => ({
+  ensayoDelDocente: async (...args: unknown[]) => {
+    m.leidas.push(args)
+    return m.ensayo
+  },
+  confirmarCorreccion: async (...args: unknown[]) => {
+    m.confirmadas.push(args)
+  },
+}))
+
+import { POST } from './route'
+
+const confirmar = (cuerpo: unknown, id = '5') =>
+  POST(new Request('http://x', { method: 'POST', body: JSON.stringify(cuerpo) }), { params: Promise.resolve({ answerId: id }) })
+
+beforeEach(() => {
+  m.docente = { id: 'docente-1' }
+  m.ensayo = { respuestaId: 5, intentoId: 7, rubrica: [{ criterio: 'Define el concepto' }, { criterio: 'Da un ejemplo' }, { criterio: 'Cita' }] }
+  m.leidas = []
+  m.confirmadas = []
+})
+
+describe('POST /api/teacher/correcciones/[answerId]/confirmar (LS266)', () => {
+  it('sin docente (un alumno o un invitado): 401 y no lee ni escribe', async () => {
+    m.docente = null
+    expect((await confirmar({ nota: 8 })).status).toBe(401)
+    expect(m.leidas).toEqual([])
+    expect(m.confirmadas).toEqual([])
+  })
+  it('un id que no es un entero positivo: 400 sin buscar nada', async () => {
+    for (const id of ['abc', '0', '-1', '2.5', '']) expect((await confirmar({ nota: 8 }, id)).status).toBe(400)
+    expect(m.leidas).toEqual([])
+  })
+  it('un ensayo de otra docente y uno que no existe dan la misma respuesta (404) y no escriben; se busca con el id de la sesión', async () => {
+    m.ensayo = null
+    const a = await confirmar({ nota: 8, teacherId: 'otra-docente' }, '5')
+    const b = await confirmar({ nota: 8 }, '987654')
+    expect([a.status, b.status]).toEqual([404, 404])
+    expect(await a.json()).toEqual(await b.json())
+    expect(m.leidas[0]).toEqual(['docente-1', 5])
+    expect(m.confirmadas).toEqual([])
+  })
+  it('una nota inválida: 400 y no escribe', async () => {
+    for (const nota of [null, '', 11, -1, 'x', true, [], undefined]) expect((await confirmar({ nota, devolucion: 'ok' })).status).toBe(400)
+    expect(m.confirmadas).toEqual([])
+  })
+  it('una nota válida confirma con la docente de la sesión', async () => {
+    const res = await confirmar({ nota: 7.25, devolucion: ' Bien ', criterios: [{ nivel: 'logrado' }] })
+    expect(res.status).toBe(200)
+    expect(m.confirmadas).toHaveLength(1)
+    expect(m.confirmadas[0][0]).toBe('docente-1')
+    expect(m.confirmadas[0][2]).toMatchObject({ nota: 7.3, devolucion: 'Bien' })
+  })
+})
+
+describe('LS413 · las devoluciones tienen tope y se avisa', () => {
+  it('una devolución general o de un criterio de más de 600 caracteres: 400 con el tope y no confirma', async () => {
+    for (const cuerpo of [
+      { nota: 7, devolucion: 'a'.repeat(601), criterios: [] },
+      { nota: 7, devolucion: 'ok', criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(601) }] },
+    ]) {
+      const res = await confirmar(cuerpo)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toContain('600')
+    }
+    expect(m.confirmadas).toHaveLength(0)
+  })
+  it('de 600 justos pasa', async () => {
+    expect((await confirmar({ nota: 7, devolucion: 'a'.repeat(600), criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(600) }] })).status).toBe(200)
+  })
+})

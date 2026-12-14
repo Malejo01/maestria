@@ -30,10 +30,13 @@ export function leerConsentimiento(cookies: string | null | undefined): Consenti
 }
 
 /** El texto para asignar a `document.cookie`. */
-export function cookieDeConsentimiento(valor: Consentimiento): string {
+/** `seguro`: con https lleva Secure (en http el navegador la descartaría). */
+export function cookieDeConsentimiento(valor: Consentimiento, seguro = false): string {
   const segundos = DIAS_DE_CONSENTIMIENTO * 24 * 60 * 60
-  return `${COOKIE_CONSENTIMIENTO}=${valor}; Max-Age=${segundos}; Path=/; SameSite=Lax`
+  return `${COOKIE_CONSENTIMIENTO}=${valor}; Max-Age=${segundos}; Path=/; SameSite=Lax${seguro ? '; Secure' : ''}`
 }
+
+const esHttps = () => typeof location !== 'undefined' && location.protocol === 'https:'
 
 export function leerConsentimientoDelNavegador(): Consentimiento | null {
   if (typeof document === 'undefined') return null
@@ -42,18 +45,18 @@ export function leerConsentimientoDelNavegador(): Consentimiento | null {
 
 export function guardarConsentimientoEnNavegador(valor: Consentimiento): void {
   if (typeof document === 'undefined') return
-  document.cookie = cookieDeConsentimiento(valor)
+  document.cookie = cookieDeConsentimiento(valor, esHttps())
   window.dispatchEvent(new CustomEvent(EVENTO_CONSENTIMIENTO, { detail: valor }))
 }
 
 /** El texto para borrar la cookie (vence ya): el aviso vuelve a aparecer. */
-export function cookieParaBorrar(): string {
-  return `${COOKIE_CONSENTIMIENTO}=; Max-Age=0; Path=/; SameSite=Lax`
+export function cookieParaBorrar(seguro = false): string {
+  return `${COOKIE_CONSENTIMIENTO}=; Max-Age=0; Path=/; SameSite=Lax${seguro ? '; Secure' : ''}`
 }
 
 export function borrarConsentimientoDelNavegador(): void {
   if (typeof document === 'undefined') return
-  document.cookie = cookieParaBorrar()
+  document.cookie = cookieParaBorrar(esHttps())
 }
 
 /** Avisa al servidor la elección (solo la guarda si hay sesión real; sin sesión da 401 y no pasa nada). Nunca tira. */

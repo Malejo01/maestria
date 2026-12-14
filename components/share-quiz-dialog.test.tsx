@@ -2,7 +2,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -20,18 +21,29 @@ const tarea = (status: TeacherQuiz['status']) =>
   ({ id: 9, teacherProgramId: 3, title: 'T', subjectName: 'M', status, selectedTopics: [], questions: [], questionCount: 0 }) as unknown as TeacherQuiz
 
 describe('ShareQuizDialog · AC2: la compuerta', () => {
-  it('con una tarea sin aprobar no deja mandar: lleva a «Revisá y aprobá»', () => {
-    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('pending_share')} />)
+  it('con una tarea sin aprobar no deja mandar: lleva a «Revisá y aprobá»', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('pending_share')} />) // LS136b: el montaje lee por la red; que termine dentro de act
+    })
     expect(screen.getByText('Antes de mandarla, revisala')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
     expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
   })
-  it('con una tarea aprobada (guardada), el diálogo de mandar de siempre, sin pedir la revisión otra vez', () => {
-    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+  it('con una tarea aprobada (guardada), el diálogo de mandar de siempre, sin pedir la revisión otra vez', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />) // LS136b: el montaje lee por la red; que termine dentro de act
+    })
     expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Mandar la tarea' })).toBeTruthy()
   })
 })
+
+/** LS212: el radio «Elegir alumnos» existe antes de que termine de leerse la lista y mientras tanto está deshabilitado; se espera a que se habilite antes del clic. */
+const elegirAlumnos = async () => {
+  const radio = (await screen.findByLabelText('Elegir alumnos')) as HTMLInputElement
+  await waitFor(() => expect(radio.disabled).toBe(false))
+  fireEvent.click(radio)
+}
 
 /** AS7b · «Mandar la tarea»: no se manda mientras carga el grupo, y el éxito nombra a quién llegó. */
 describe('ShareQuizDialog · AS7b', () => {
@@ -62,7 +74,8 @@ describe('ShareQuizDialog · AS7b', () => {
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
     const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
-    expect(screen.getByText('Un momento, cargando tu grupo.')).toBeTruthy()
+    // BM2j: sin plan que diga lo contrario es un curso: «curso», no «grupo».
+    expect(await screen.findByText('Un momento, cargando tu curso.')).toBeTruthy()
     soltar()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
   })
@@ -70,7 +83,7 @@ describe('ShareQuizDialog · AS7b', () => {
   it('a uno solo: el éxito dice su nombre y el mensaje saluda «Hola Ana,»', async () => {
     soltar()
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
-    fireEvent.click(await screen.findByLabelText('Elegir alumnos'))
+    await elegirAlumnos()
     fireEvent.click(await screen.findByLabelText('Mandarle la tarea a Ana Pérez'))
     fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))
     expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez.')).toBeTruthy()
@@ -82,11 +95,53 @@ describe('ShareQuizDialog · AS7b', () => {
     soltar()
     ALUMNOS.push({ clave: 'u:u3', userId: 'u3', invitacionId: null, nombre: 'Cleo Díaz', pendiente: false })
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
-    fireEvent.click(await screen.findByLabelText('Elegir alumnos'))
+    await elegirAlumnos()
     fireEvent.click(await screen.findByRole('button', { name: 'Elegir a todos los que se ven' }))
     fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 3 alumnos' }))
     expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez y 2 más.')).toBeTruthy()
     ALUMNOS.pop()
+  })
+})
+
+/** LS229c · Si el diálogo se abrió con datos viejos (la tarea ya figuraba aprobada) y el servidor dice que sigue sin aprobar. */
+describe('ShareQuizDialog · LS229c: el servidor dice «sin aprobar»', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        // Sólo el POST de asignar da 409: «onboarding/grupo» (que también es POST) tiene que dar 200 para que el diálogo prepare el grupo.
+        if (init?.method === 'POST' && url.includes('/assignments')) return json({ error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }, 409)
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  it('pasa a «Antes de mandarla, revisala» con el enlace a «Revisá y aprobá», sin mostrar un error suelto', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
+  })
+
+  it('abrir → 409 sin aprobar → cerrar → volver a abrir: el aviso no vuelve', async () => {
+    const props = { onOpenChange: () => {}, onExportMoodle: () => {}, quiz: tarea('saved') }
+    const { rerender } = render(<ShareQuizDialog open {...props} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
+
+    rerender(<ShareQuizDialog open={false} {...props} />)
+    rerender(<ShareQuizDialog open {...props} />)
+    expect(await screen.findByRole('button', { name: 'Mandar la tarea' })).toBeTruthy()
+    expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
   })
 })
 
@@ -132,7 +187,7 @@ describe('ShareQuizDialog · AS8', () => {
         const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
         if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos })
         if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
-        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: (alumnos as { nombre: string }[]).map((a) => ({ nombre: a.nombre, materias: [{ id: 3 }] })) })
         if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
         return json({ ok: true })
       }),
@@ -148,10 +203,27 @@ describe('ShareQuizDialog · AS8', () => {
     expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('con alumnos: «A quién» sigue, y en particular el subtítulo dice «tu materia»', async () => {
-    montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'particular')
+  const ana = { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }
+  const beto = { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Beto Gómez', pendiente: false }
+
+  it('BM2b · particular con UN alumno: no hay «A quién» y el subtítulo dice «tu materia»', async () => {
+    montar([ana], 'particular')
+    await waitFor(() => expect(screen.getByText(/Va para Ana\. Después te damos el link y un mensaje para pasarle\./)).toBeTruthy())
+    await waitFor(() => expect(screen.queryByText(/Buscando a los alumnos/)).toBeNull())
+    expect(screen.queryByText('A quién')).toBeNull()
+    expect(screen.queryByText('Todo el grupo')).toBeNull()
+  })
+
+  it('BM2b · particular con varios alumnos: «A quién» con «Todos mis alumnos»', async () => {
+    montar([ana, beto], 'particular')
     expect(await screen.findByText('A quién')).toBeTruthy()
-    await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+    expect(screen.getByLabelText('Todos mis alumnos')).toBeTruthy()
+    expect(screen.queryByText('Todo el grupo')).toBeNull()
+  })
+
+  it('BM2b · curso: «Todo el curso (N)» con la cantidad', async () => {
+    montar([ana, beto], 'curso')
+    expect(await screen.findByLabelText('Todo el curso (2)')).toBeTruthy()
   })
 
   it('AU6c · particular con un solo alumno: «La tarea ya está para Ana», «Link de Ana»', async () => {
@@ -167,16 +239,107 @@ describe('ShareQuizDialog · AS8', () => {
       }),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
-    await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Va para Ana\. Después te damos el link y un mensaje para pasarle\./)).toBeTruthy())
     await waitFor(() => expect(screen.queryByText(/Preparando el grupo/)).toBeNull())
-    fireEvent.click(await screen.findByRole('button', { name: 'Mandar la tarea' }))
+    // LS209: el botón existe antes de que termine de leerse a quién va (queda deshabilitado, «Un momento, cargando…») y un
+    // clic sobre un botón deshabilitado no hace nada: con la suite cargada el clic caía ahí y el éxito nunca aparecía.
+    // Se espera a que esté habilitado, sin subir ningún plazo.
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
     expect(await screen.findByText('La tarea ya está para Ana.')).toBeTruthy()
     expect(screen.getByText('Link de Ana')).toBeTruthy()
     expect(screen.queryByText(/en el grupo/)).toBeNull()
   })
 
+  it('LS22 · sin alumnos no hay radios: el foco inicial va a «Mandar la tarea»', async () => {
+    montar([], 'curso')
+    await screen.findByText(/Todavía no tenés alumnos/)
+    const mandar = screen.getByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect(document.activeElement).toBe(mandar))
+  })
+
+  it('LS17 · cuando aparecen los radios, el foco inicial va al marcado y no a «Exportar a Moodle»', async () => {
+    montar([ana, beto], 'curso')
+    const radio = await screen.findByLabelText('Todo el curso (2)')
+    await waitFor(() => expect(document.activeElement).toBe(radio))
+  })
+
   it('en curso, «tu grupo de»', async () => {
     montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'curso')
-    expect(await screen.findByText(/Va para tu grupo de M\./)).toBeTruthy()
+    expect(await screen.findByText(/Va para tu curso de M\./)).toBeTruthy()
+    // BM2j: ni «grupo» en lo que sigue del diálogo.
+    expect(screen.queryByText(/grupo/i)).toBeNull()
+  })
+})
+
+/** LS9 · Cada apertura arranca limpia y prepara el grupo UNA vez. */
+describe('ShareQuizDialog · LS9', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  function ConApertura({ llamadas }: { llamadas: string[] }) {
+    const [open, setOpen] = useState(true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        llamadas.push(`${init?.method ?? 'GET'} ${url}`)
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    return (
+      <>
+        <button type="button" onClick={() => setOpen((v) => !v)}>alternar</button>
+        <ShareQuizDialog open={open} onOpenChange={setOpen} onExportMoodle={() => {}} quiz={tarea('saved')} />
+      </>
+    )
+  }
+  it('el POST del grupo sale una sola vez por apertura, y al reabrir vuelve a prepararse, una vez más', async () => {
+    const llamadas: string[] = []
+    render(<ConApertura llamadas={llamadas} />)
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(1)
+    fireEvent.click(screen.getByText('alternar'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull())
+    fireEvent.click(screen.getByText('alternar'))
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(2))
+  })
+})
+
+/** LS412 · El error de «intentos» es del campo. */
+describe('ShareQuizDialog · LS412: intentos inválidos', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  it('un 0: el error queda junto al campo (aria-invalid + aria-describedby, que conserva la ayuda), el foco va a él y no se manda nada', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Poner fechas o límite de intentos' }))
+    const campo = (await screen.findByLabelText('Cuántas veces la pueden hacer')) as HTMLInputElement
+    fireEvent.change(campo, { target: { value: '0' } })
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    campo.blur()
+    fireEvent.click(boton)
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
+    const ids = (campo.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(ids.length).toBe(2)
+    expect(document.getElementById(ids[1])?.textContent).toBe('Tiene que ser un número mayor que cero.')
+    expect(document.activeElement).toBe(campo)
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST' && String(init && (init as RequestInit).body).includes('maxAttempts'))).toBe(false)
+    fireEvent.change(campo, { target: { value: '2' } })
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
   })
 })

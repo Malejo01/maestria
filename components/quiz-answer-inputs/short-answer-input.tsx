@@ -1,7 +1,8 @@
 'use client'
 
-import { useRef } from 'react'
-import { CAMPO_DE_RESPUESTA } from '@/lib/textos'
+import { useRef, useState } from 'react'
+import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
+import { llevaBarra } from '@/lib/notacion-matematica'
 import { cn } from '@/lib/utils'
 import { BarraMatematica } from './barra-matematica'
 import type { ShortAnswerQuestion } from '@/lib/types'
@@ -15,9 +16,15 @@ interface ShortAnswerInputProps {
   disabled?: boolean
 }
 
-/** L3: con la barra de símbolos siempre; lo que se guarda y corrige es el texto. */
-export function ShortAnswerInput({ value, submitted, onChange, isCorrect, disabled = false }: ShortAnswerInputProps) {
+/**
+ * L3: con la barra de símbolos; lo que se guarda y corrige es el texto.
+ * LS17: si la pregunta no tiene cuentas (una de didáctica o de historia), la
+ * barra queda detrás de un botón.
+ */
+export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false }: ShortAnswerInputProps) {
   const campo = useRef<HTMLTextAreaElement>(null)
+  const [abierta, setAbierta] = useState(false)
+  const conBarra = abierta || llevaBarra(question)
   return (
     <div className="space-y-3">
       <textarea
@@ -27,16 +34,26 @@ export function ShortAnswerInput({ value, submitted, onChange, isCorrect, disabl
         disabled={submitted || disabled}
         placeholder={CAMPO_DE_RESPUESTA.corta.placeholder}
         aria-label={CAMPO_DE_RESPUESTA.corta.nombre}
+        aria-required="true"
+        autoComplete="off"
         rows={3}
         className={cn(
-          'w-full p-4 rounded-2xl border-2 bg-card/80 text-base font-medium transition-all resize-none',
-          'focus:outline-none focus:ring-2 focus:ring-[var(--algebra)]/40',
-          !submitted && 'border-border focus:border-[var(--algebra)]',
+          'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-medium transition-all resize-none',
+          !submitted && 'border-borde focus:border-accion',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
-          submitted && isCorrect === false && 'border-destructive bg-destructive/10 border-4'
+          submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
       />
-      <BarraMatematica campo={campo} valor={value} alCambiar={onChange} deshabilitada={submitted || disabled} />
+      {conBarra ? (
+        <BarraMatematica campo={campo} valor={value} alCambiar={onChange} deshabilitada={submitted || disabled} />
+      ) : (
+        !submitted &&
+        !disabled && (
+          <button type="button" className="min-h-11 cuerpo-s font-medium text-texto-suave underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
+            {TECLADO_MATEMATICO.mostrar}
+          </button>
+        )
+      )}
     </div>
   )
 }

@@ -211,3 +211,96 @@ describe('generateQuiz en vivo con verificador de claves', () => {
     expect(maximo).toBeGreaterThan(2)
   })
 })
+
+describe('BE1 · soloVerificadas (la práctica del alumno)', () => {
+  it('el verificador no responde a tiempo con todas: salen igual (antes que una práctica vacía) y sin marca', async () => {
+    const r = recolector()
+    const llamar: Llamar = () => new Promise(() => {}) // nunca contesta
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, timeoutMs: 20, soloVerificadas: true } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('el verificador falla con todas: tampoco queda vacía ni marcada', async () => {
+    const r = recolector()
+    const llamar: Llamar = async () => {
+      throw new Error('falla')
+    }
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('falla sólo con una: esa no sale, la reposición pide otra y las cuatro que salen están verificadas', async () => {
+    const r = recolector()
+    const ok: Llamar = async ({ tarea }) => (tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } })
+    const llamar: Llamar = async (pedido) => {
+      if (enunciadoDe(pedido.prompt) === 'alfaalfa') throw new Error('falla')
+      return ok(pedido)
+    }
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(res.ok && res.faltan).toBe(0)
+    expect(r.preguntas).toHaveLength(4)
+    expect(r.preguntas.map((p) => p.pregunta.question)).not.toContain('Describí el concepto alfaalfa')
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('con una verificada y el resto sin responder: sale menos, no se rellena con las dudosas', async () => {
+    const r = recolector()
+    const llamar: Llamar = async ({ tarea, prompt }) => {
+      if (enunciadoDe(prompt) !== 'alfaalfa' && enunciadoDe(prompt) !== '') throw new Error('falla')
+      return tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(r.preguntas.map((p) => p.pregunta.question)).toEqual(['Describí el concepto alfaalfa'])
+  })
+})
+
+describe('BE1 · plazo global y corte del cliente (alumno)', () => {
+  const okLlamar: Llamar = async ({ tarea }) => (tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } })
+  const sinLaPrimera: Llamar = async (pedido) => {
+    if (enunciadoDe(pedido.prompt) === 'alfaalfa') throw new Error('falla')
+    return okLlamar(pedido)
+  }
+
+  it('pasado el plazo global no se piden reposiciones: se entrega lo verificado (menos preguntas)', async () => {
+    const r = recolector()
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar: sinLaPrimera, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas).toHaveLength(3)
+    expect(generateObject).toHaveBeenCalledTimes(1)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('con plazo global vencido y todo sin verificar: entrega las retenidas, sin marca', async () => {
+    const r = recolector()
+    const llamar: Llamar = () => new Promise(() => {})
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, timeoutMs: 20, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('una clave «mal» con el plazo vencido no se rehace: se descarta', async () => {
+    const r = recolector()
+    const mala: Llamar = async (pedido) => {
+      if (enunciadoDe(pedido.prompt) === 'alfaalfa') return pedido.tarea === 'resolver' ? { objeto: { respuesta: 'A', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
+      return okLlamar(pedido)
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar: mala, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(generateObject).toHaveBeenCalledTimes(1) // ni rehecha ni reposición
+    expect(r.preguntas).toHaveLength(3)
+  })
+
+  it('si el cliente corta durante la verificación no se piden más lotes ni reposiciones', async () => {
+    const r = recolector()
+    const corte = new AbortController()
+    const llamar: Llamar = async (pedido) => {
+      corte.abort()
+      return sinLaPrimera(pedido)
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, signal: corte.signal, verificador: { llamar, soloVerificadas: true } })
+    expect(generateObject).toHaveBeenCalledTimes(1)
+  })
+})

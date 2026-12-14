@@ -1,7 +1,8 @@
 'use client'
 
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronRight, Lock } from 'lucide-react'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
@@ -20,6 +21,7 @@ import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = MIS_GRUPOS.seguimiento
 const A = T.alumnos
@@ -36,17 +38,16 @@ export interface DatosDeDiagnosticos {
 /** L4: los diagnósticos y prácticas del grupo, y lo que hace falta para armar otro. */
 export function useDiagnosticosDelGrupo(grupoId: number) {
   const [datos, setDatos] = useState<DatosDeDiagnosticos | null>(null)
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<DatosDeDiagnosticos>(`/api/teacher/grupos/${grupoId}/diagnosticos`)
+    if (!sigueVigente(v)) return
     setDatos('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
   return { datos, leer }
 }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = (iso: string) => fechaCortaAR(iso)
 
 /** M3: la pestaña Diagnósticos (lo de L4, que antes vivía plegado en la tarjeta). */
 export function DiagnosticosDelGrupo({
@@ -121,7 +122,7 @@ function SeguimientoDeDiagnostico({
           {T.cerrado}
         </p>
       )}
-      <ul className="flex flex-col">
+      <ul role="list" className="flex flex-col">
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
@@ -147,7 +148,7 @@ function SeguimientoDeDiagnostico({
       ) : (
         <div>
           <h3 className="cuerpo-s font-bold text-texto">{T.porTema}</h3>
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul role="list" className="mt-2 flex flex-col gap-3">
             {d.temas.map((t) => {
               const porcentaje = t.rindieron > 0 ? Math.round((t.acertaron / t.rindieron) * 100) : 0
               return (
@@ -195,8 +196,8 @@ function CerrarDiagnostico({ diagnosticoId, alCerrar }: { diagnosticoId: number;
       </Boton>
       <Dialog open={abierto} onOpenChange={(siguiente) => !cerrando && setAbierto(siguiente)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.cerrar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrar.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.cerrar.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.cerrar.detalle}</DialogDescription>
           {error && (
             <p className="nota text-flojo" role="alert">
               {error}
@@ -244,7 +245,7 @@ function PorAlumno({
       <p className="nota mt-1 text-texto-suave">{A.resumen(rindieron, rindieron + noRindieron)}</p>
       {quienes.length > 0 && <p className="nota text-texto-suave">{A.desplegar}</p>}
       {quienes.length > 0 && (
-        <ul className="mt-2 flex flex-col">
+        <ul role="list" className="mt-2 flex flex-col">
           {quienes.map((a) => (
             <li key={a.userId} className="border-b border-borde last:border-b-0">
               <details className="group">
@@ -259,7 +260,7 @@ function PorAlumno({
                   {a.estado === 'a_medias' && <span className="nota text-texto-suave">{A.aMedias}</span>}
                   <span className="nota tabular-nums text-texto-suave">{aciertoDeAlumno(a)}</span>
                 </summary>
-                <ul className="mb-3 flex flex-wrap gap-2">
+                <ul role="list" className="mb-3 flex flex-wrap gap-2">
                   {a.temas.map((t) => (
                     <li key={t.temaId}>
                       <ChipTema

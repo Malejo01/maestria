@@ -1,5 +1,6 @@
 import { diasHasta, hoyArgentino } from '@/lib/preparacion'
 import { CALENDARIO_DE_EXAMENES as T } from '@/lib/textos'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * AP4 · Calendario de exámenes: la parte pura. Toma las fechas que ya existen
@@ -190,13 +191,7 @@ export function linkDeTarea(materiaId: number, temasFlojos: string[] = []): stri
   return `/teacher?${q.toString()}`
 }
 
-const sinTildes = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+const sinTildes = sinTildesYEspacios
 
 /** De los temas pedidos en la URL (ids o nombres) a los temas de la materia que hay que tildar. */
 export function temasParaTildar(

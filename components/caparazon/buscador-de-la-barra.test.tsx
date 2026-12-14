@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BuscadorEnLaBarra, LupaDelBuscador, olvidarLecturasDelBuscador } from './buscador-de-la-barra'
-import { BUSCADOR_DE_LA_BARRA as T } from '@/lib/textos'
+import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
 
 const push = vi.fn()
@@ -23,7 +23,7 @@ let respuestaDeLaIA: { status?: number; cuerpo: unknown } = { cuerpo: {} }
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url === '/api/teacher/alumnos') return Response.json(ALUMNOS)
   if (url === '/api/teacher/programs') return Response.json(PROGRAMAS)
-  if (url === '/api/teacher/quizzes') return Response.json(TAREAS)
+  if (url === '/api/teacher/quizzes?resumen=1') return Response.json(TAREAS)
   if (url === '/api/ayuda/como-hago' && init?.method === 'POST') return Response.json(respuestaDeLaIA.cuerpo, { status: respuestaDeLaIA.status ?? 200 })
   return new Response('{}', { status: 404 })
 })
@@ -51,7 +51,7 @@ afterEach(async () => {
 const campo = () => screen.getByRole('combobox', { name: T.etiqueta })
 
 async function escribir(texto: string) {
-  const usuario = userEvent.setup()
+  const usuario = userEvent.setup({ delay: null })
   render(<BuscadorEnLaBarra />)
   await usuario.click(campo())
   await usuario.type(campo(), texto)
@@ -74,7 +74,9 @@ describe('«¿Qué querés hacer?» en la barra (AT1)', () => {
     await escribir('MONICA')
     await screen.findByRole('option', { name: /Mónica Pérez/ })
     const pedidos = fetchMock.mock.calls.map(([url]) => url)
-    expect(pedidos).toEqual(expect.arrayContaining(['/api/teacher/alumnos', '/api/teacher/programs', '/api/teacher/quizzes']))
+    expect(pedidos).toEqual(expect.arrayContaining(['/api/teacher/alumnos', '/api/teacher/programs', '/api/teacher/quizzes?resumen=1']))
+    // LS383: la lista del buscador no necesita las preguntas de cada tarea.
+    expect(pedidos).not.toContain('/api/teacher/quizzes')
   })
 
   it('busca a la vez alumnos, tareas, materias y ayuda, cada grupo con su título', async () => {
@@ -153,7 +155,7 @@ describe('«¿Qué querés hacer?» en la barra (AT1)', () => {
 
 describe('la lupa del celular y el atajo «/» (AT1)', () => {
   it('la lupa mide 44 px y abre el buscador a pantalla completa con el campo enfocado', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<LupaDelBuscador />)
     const lupa = screen.getByRole('button', { name: T.abrir })
     expect(lupa.className).toMatch(/size-11/)
@@ -166,7 +168,7 @@ describe('la lupa del celular y el atajo «/» (AT1)', () => {
   })
 
   it('«/» abre el buscador (aquí, sin campo a la vista, el de pantalla completa) salvo que se escriba en otro campo', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(
       <>
         <input aria-label="otro campo" />
@@ -215,6 +217,37 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     expect(await screen.findByText('Listo.')).toBeTruthy()
   })
 
+  it('LS124a · «Pensando…» y «ya tenés la respuesta» se anuncian por la región que ya estaba montada, no por el bloque que nace con la respuesta', async () => {
+    let soltar: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    const usuario = await escribir('zzz qqq')
+    const region = screen.getAllByRole('status').find((n) => n.className.includes('sr-only')) as HTMLElement
+    expect(region).toBeTruthy()
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)))
+    await usuario.keyboard('{Enter}')
+    await screen.findByText('Pensando…')
+    expect(region.textContent).toBe(T.buscandoLaRespuesta)
+    soltar(Response.json({ respuesta: 'Listo.', accion: 'mandar-tarea', articulo: null, sabe: true }))
+    expect(await screen.findByText('Listo.')).toBeTruthy()
+    expect(region.textContent).toBe(T.respuestaLista)
+    expect(document.querySelector('[data-buscador-respuesta]')?.parentElement?.hasAttribute('aria-live')).toBe(false)
+  })
+
+  it('LS124a2 · sin respuesta, la región no dice «ya tenés la respuesta»', async () => {
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    const usuario = await escribir('zzz qqq')
+    const region = screen.getAllByRole('status').find((n) => n.className.includes('sr-only')) as HTMLElement
+    fetchMock.mockImplementationOnce(async () => Response.json({ respuesta: '', accion: null, articulo: null, sabe: false }))
+    await usuario.keyboard('{Enter}')
+    await screen.findByText(COMO_HAGO.noSe)
+    expect(region.textContent).toBe(T.sinRespuestaLista)
+    expect(region.textContent).not.toBe(T.respuestaLista)
+  })
+
   it('la sección «Páginas»: subtítulo «Página», acción «Ir» y lleva al destino', async () => {
     const usuario = await escribir('avisos')
     const fila = await screen.findByRole('option', { name: /Mails que recibís/ })
@@ -235,7 +268,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('vacío: «Probá con:» y cuatro atajos tocables que arman el recorrido', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<BuscadorEnLaBarra />)
     expect(screen.queryByText('Probá con:')).toBeNull()
     await usuario.click(campo())
@@ -248,7 +281,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('Escape en el campo no manda el foco a «body»: queda en el campo', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<BuscadorEnLaBarra />)
     await usuario.click(campo())
     await usuario.keyboard('{Escape}')
@@ -257,7 +290,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
   })
 
   it('Escape en la pantalla completa devuelve el foco a la lupa', async () => {
-    const usuario = userEvent.setup()
+    const usuario = userEvent.setup({ delay: null })
     render(<LupaDelBuscador />)
     const lupa = screen.getByRole('button', { name: T.abrir })
     await usuario.click(lupa)

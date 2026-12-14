@@ -168,7 +168,7 @@ function Grupo({
       {temas.length === 0 ? (
         <p className="nota text-texto-suave">{vacio}</p>
       ) : (
-        <ul className="mt-1 flex flex-col gap-1">
+        <ul role="list" className="mt-1 flex flex-col gap-1">
           {temas.map((t) => (
             <li key={t.temaId} className="flex flex-wrap items-center gap-2">
               <span className={`etiqueta inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 ${color}`}>

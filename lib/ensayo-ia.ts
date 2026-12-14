@@ -1,7 +1,7 @@
 import { generateObject } from 'ai'
 import { z } from 'zod'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 import { limpiarRubrica, NIVELES, sugerenciaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 
 /**
@@ -27,7 +27,7 @@ export async function sugerirCorreccion(params: {
   onUsage?: (u: AiSdkUsage | undefined) => void
   alRespaldo?: AlRespaldo
 }): Promise<Correccion | null> {
-  const { object, usage } = await generateObject({
+  const { object, usage } = await conUsoAunqueFalle(() => generateObject({
     model: modeloPara('ensayo', { alRespaldo: params.alRespaldo }).modelo,
     schema: esquemaDeSugerencia,
     temperature: 0.2,
@@ -49,7 +49,7 @@ ${params.respuesta}
 """
 
 Para cada criterio, elegí un nivel: "logrado", "parcial" o "no_logrado", con su devolución. Después, una nota de 0 a 10 coherente con los niveles (logrado vale 1, parcial ½, no logrado 0, todos los criterios pesan igual) y una devolución general corta. Si la respuesta está vacía o no tiene que ver con la consigna, todo "no_logrado". No inventes lo que el alumno no escribió.`,
-  })
+  }), params.onUsage)
   params.onUsage?.(usage)
   return sugerenciaValida(object, params.rubrica)
 }
@@ -57,7 +57,7 @@ Para cada criterio, elegí un nivel: "logrado", "parcial" o "no_logrado", con su
 const esquemaDeRubrica = z.object({ criterios: z.array(z.string()) })
 
 export async function proponerRubrica(params: { materia: string; consigna: string; guia: string; onUsage?: (u: AiSdkUsage | undefined) => void; alRespaldo?: AlRespaldo }): Promise<CriterioDeRubrica[]> {
-  const { object, usage } = await generateObject({
+  const { object, usage } = await conUsoAunqueFalle(() => generateObject({
     model: modeloPara('rubrica_ensayo', { alRespaldo: params.alRespaldo }).modelo,
     schema: esquemaDeRubrica,
     temperature: 0.3,
@@ -71,7 +71,7 @@ ${params.consigna}
 
 GUÍA DEL DOCENTE:
 ${params.guia || '(sin guía)'}`,
-  })
+  }), params.onUsage)
   params.onUsage?.(usage)
   return limpiarRubrica(object.criterios)
 }

@@ -1,17 +1,10 @@
-import { ALUMNOS_POR_BLOQUE, DIAS_PASE, DIAS_MENSUAL, precioPase, type ResumenDelPlan } from './planes'
+import { ALUMNOS_POR_BLOQUE, DIAS_PASE, DIAS_MENSUAL, montoDe, precioPase, type ResumenDelPlan } from './planes'
 
 /**
  * Ronda T · B3 — Lo de /precios que no es del plan Particular (puro). Los
  * montos salen de variables de entorno, como siempre: ninguno está escrito acá.
  */
 type Entorno = Record<string, string | undefined>
-
-function montoDe(env: Entorno, clave: string): number | null {
-  const crudo = env[clave]?.trim()
-  if (!crudo) return null
-  const monto = Number(crudo)
-  return Number.isFinite(monto) && monto > 0 ? monto : null
-}
 
 /** Un curso de hasta 35, por 30 días (`MAESTRIA_PRECIO_AULA_CURSO`). */
 export function precioAulaCurso(env: Entorno = process.env): number | null {

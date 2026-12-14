@@ -2,7 +2,7 @@ import { generateObject, type LanguageModel } from 'ai'
 import { esImagen, comoLeerPrograma, elModeloLoLee, TIEMPO_MAXIMO_DEL_MODELO_MS } from '@/lib/lectura-programa'
 import { extraerTextoDePrograma, parteDelArchivo } from '@/lib/lectura-programa-server'
 import { esquemaDeExtraccion, promptDeExtraccion, SISTEMA_DE_EXTRACCION, type SalidaDeExtraccion } from '@/lib/extraer-preguntas'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 
 /**
  * BB1 · Lee el examen con la misma lectura de archivos del temario
@@ -21,16 +21,18 @@ export interface PedidoDeExtraccion {
 }
 export type LlamarExtraccion = (pedido: PedidoDeExtraccion) => Promise<{ objeto: unknown; usage?: AiSdkUsage }>
 
-export function llamadaDeExtraccion(modelo: LanguageModel): LlamarExtraccion {
+/** LS414: `alUso` recibe lo que gastó la llamada, haya salido bien o haya cortado (el único aviso de uso, una vez). */
+export function llamadaDeExtraccion(modelo: LanguageModel, alUso?: (usage: AiSdkUsage | undefined) => void): LlamarExtraccion {
   return async ({ sistema, prompt, archivo, signal }) => {
-    const { object, usage } = await generateObject({
+    const { object, usage } = await conUsoAunqueFalle(() => generateObject({
       model: modelo,
       schema: esquemaDeExtraccion,
       system: sistema,
       messages: [{ role: 'user', content: archivo ? [{ type: 'text', text: prompt }, archivo] : [{ type: 'text', text: prompt }] }],
       maxOutputTokens: 8000,
       abortSignal: signal,
-    })
+    }), alUso)
+    alUso?.(usage)
     return { objeto: object, usage }
   }
 }

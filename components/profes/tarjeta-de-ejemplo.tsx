@@ -23,7 +23,7 @@ export function TarjetaDeEjemplo() {
         <Target className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         {E.precision}
       </h3>
-      <ul className="flex flex-col gap-3">
+      <ul role="list" className="flex flex-col gap-3">
         {E.temas.map(({ tema, bien, total }) => {
           const porcentaje = Math.round((bien / total) * 100)
           const nivel = nivelDeAcierto(bien, total)

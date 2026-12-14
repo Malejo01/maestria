@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { leerGuardadas } from '@/lib/banco-guardadas-server'
+import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { armarBanco, facetasDelBanco, unidadesDelPrograma, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
 
 /**
@@ -25,14 +26,15 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       LIMIT 3000
     ` as unknown as Promise<Record<string, unknown>[]>,
     sql`
-      SELECT id, subject_name, units FROM teacher_programs
+      SELECT id, subject_name, nivel, grado, units FROM teacher_programs
       WHERE user_id = ${docenteId} AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
-    ` as unknown as Promise<{ id: number; subject_name: string; units: unknown }[]>,
+    ` as unknown as Promise<{ id: number; subject_name: string; nivel?: string | null; grado?: string | null; units: unknown }[]>,
     // AP3: las guardadas se suman; sin la 061 es [] y el banco queda como antes.
     leerGuardadas(docenteId).catch(() => []),
   ])
   const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
-  const nombreDe = new Map(programas.map((p) => [Number(p.id), String(p.subject_name)]))
+  // BD7: con la etiqueta que distingue dos materias del mismo nombre.
+  const nombreDe = new Map(opcionesDeMaterias(programas).map((m) => [m.id, m.nombre]))
   const crudas: FilaDelBanco[] = filas.map((f) => ({
     quizId: Number(f.quiz_id),
     indice: Number(f.indice),
@@ -46,5 +48,5 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros)
-  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo) }
+  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
 }

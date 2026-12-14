@@ -80,6 +80,17 @@ describe('el banco con guardadas (AP3)', () => {
     await screen.findByText(G.borrada)
     expect(llamadas.filter((l) => l.init?.method === 'DELETE').map((l) => l.url)).toEqual(['/api/teacher/banco/guardadas/5'])
   })
+
+  it('LS359 · un doble clic en «Sí, sacar» manda un solo DELETE', async () => {
+    render(<ListaDelBanco />)
+    await screen.findByText(G.etiqueta)
+    fireEvent.click(screen.getByRole('button', { name: /^Sacar del banco:/ }))
+    const confirmar = screen.getByRole('button', { name: G.confirmarBorrar })
+    fireEvent.click(confirmar)
+    fireEvent.click(confirmar)
+    await screen.findByText(G.borrada)
+    expect(llamadas.filter((l) => l.init?.method === 'DELETE')).toHaveLength(1)
+  })
 })
 
 describe('cambiosDelFormulario', () => {

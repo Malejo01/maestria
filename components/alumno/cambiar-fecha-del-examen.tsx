@@ -1,15 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { pedirJson } from '@/lib/pedir-json'
 import type { CorrimientoDelPase } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
-const enTexto = (fecha: string) => new Date(`${fecha}T12:00:00`).toLocaleDateString('es-AR')
+const enTexto = (fecha: string) => fechaCompletaDeDiaAR(fecha)
 
 /** La frase de lo que pasó con el pase (o sólo con la fecha). */
 export function fraseDelCambio(resultado: CorrimientoDelPase, pase: string | null): string {
@@ -29,14 +32,25 @@ export function CambiarFechaDelExamen({
   materiaId,
   fechaExamen,
   onCambio,
+  className = '',
+  abierta = false,
+  onCancelar,
 }: {
   materiaId: number
   fechaExamen: string | null
   onCambio: (fechaExamen: string, pase: string | null) => void
+  className?: string
+  /** BK3: arranca con el formulario abierto (para «¿Cómo te fue?»). */
+  abierta?: boolean
+  /** Si viene, «Cancelar» lo llama en lugar de cerrar el formulario. */
+  onCancelar?: () => void
 }) {
   const reducir = useReducedMotion()
-  const [abierto, setAbierto] = useState(false)
-  const [fecha, setFecha] = useState(fechaExamen ?? '')
+  const enfocado = useRef(false)
+  const campo = useRef<HTMLInputElement | null>(null)
+  const idError = useId()
+  const [abierto, setAbierto] = useState(abierta)
+  const [fecha, setFecha] = useState(abierta ? '' : (fechaExamen ?? ''))
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +66,9 @@ export function CambiarFechaDelExamen({
     })
     setGuardando(false)
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
+      // LS358: el foco vuelve al campo con el error.
+      campo.current?.focus()
       return
     }
     setMensaje(fraseDelCambio(res.data.resultado, res.data.pase))
@@ -61,11 +77,13 @@ export function CambiarFechaDelExamen({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
+      {/* LS118: la región viva va PRIMERA. Con `space-y` todo hijo menos el último lleva margen: al final, el botón o el formulario ganaban 8 px por un nodo que no se ve. */}
+      <Anuncio texto={mensaje} />
       {!abierto && (
         <button
           type="button"
-          className="nota min-h-11 text-accion underline underline-offset-2 hover:text-accion-hover"
+          className="nota inline-flex min-h-11 min-w-11 items-center justify-center text-accion underline underline-offset-2 hover:text-accion-hover"
           onClick={() => {
             setAbierto(true)
             setMensaje(null)
@@ -87,19 +105,34 @@ export function CambiarFechaDelExamen({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.fechaNueva}</span>
-              <input type="date" className={CAMPO} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+              <input
+                type="date"
+                className={CAMPO}
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+                required
+                aria-invalid={error !== null}
+                aria-describedby={error ? idError : undefined}
+                ref={(el) => {
+                  campo.current = el
+                  if (el && abierta && !enfocado.current) {
+                    enfocado.current = true
+                    el.focus()
+                  }
+                }}
+              />
             </label>
             <p className="nota text-texto-suave">{T.avisoDelPase}</p>
             <div className="flex flex-wrap gap-2">
               <Boton type="submit" disabled={!fecha || guardando}>
                 {guardando ? T.guardandoFecha : T.guardarFecha}
               </Boton>
-              <Boton type="button" variante="secundario" onClick={() => setAbierto(false)}>
+              <Boton type="button" variante="secundario" onClick={() => (onCancelar ? onCancelar() : setAbierto(false))}>
                 {T.cancelar}
               </Boton>
             </div>
             {error && (
-              <p role="alert" className="cuerpo-s text-flojo">
+              <p id={idError} role="alert" className="cuerpo-s text-flojo">
                 {error}
               </p>
             )}
@@ -107,7 +140,7 @@ export function CambiarFechaDelExamen({
         )}
       </AnimatePresence>
       {mensaje && (
-        <p role="status" className="cuerpo-s text-texto">
+        <p aria-hidden="true" className="cuerpo-s text-texto">
           {mensaje}
         </p>
       )}

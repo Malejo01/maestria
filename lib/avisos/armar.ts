@@ -1,5 +1,6 @@
 import { AVISOS as T } from '@/lib/textos'
 import type { Aviso } from './tipos'
+import { diaIsoAR } from '@/lib/fecha-ar'
 
 /**
  * P2 · El armado común de la lista de avisos (docente y alumno): orden, grupo
@@ -7,14 +8,13 @@ import type { Aviso } from './tipos'
  * `ahora` entra por parámetro y los días son los de Argentina.
  */
 
-const ZONA = 'America/Argentina/Buenos_Aires'
 const MS_MINUTO = 60_000
 const MS_HORA = 60 * MS_MINUTO
 const MS_DIA = 24 * MS_HORA
 
 /** "2026-11-22" en hora de Argentina. */
 export function diaEnArgentina(fecha: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(fecha)
+  return diaIsoAR(fecha)
 }
 
 /** Días de calendario (de Argentina) entre la fecha y ahora: 0 hoy, 1 ayer. */

@@ -181,15 +181,28 @@ export function resultadosDeMaterias(materias: readonly MateriaBuscable[], texto
 /** Acciones del índice (por título, sinónimos y botón) y artículos (por título y resumen). */
 export function resultadosDeAyuda(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[], texto: string): Resultado[] {
   const palabras = palabrasDe(texto)
-  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).map((a) => ({
-    clave: `accion-${a.id}`,
-    tipo: 'accion' as const,
-    titulo: a.titulo,
-    detalle: T.detalle.accion,
-    href: a.ruta,
-    accionId: a.id,
-  }))
-  const deArticulos = filtrarPorPuntaje(articulos, palabras, (a) => `${a.titulo} ${a.resumen}`).map((a) => ({
+  // BD12 · Una guía con el mismo título que una acción (normalizado) no es otro resultado suelto: va justo debajo de la acción
+  // como «<título> · Leer la guía» (una opción más del listbox, sin controles anidados) y no se repite entre las guías.
+  const guiaPorTitulo = new Map(articulos.map((g) => [normalizar(g.titulo), g]))
+  const titulosDeAcciones = new Set(acciones.map((a) => normalizar(a.titulo)))
+  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).flatMap((a): Resultado[] => {
+    const accion: Resultado = {
+      clave: `accion-${a.id}`,
+      tipo: 'accion',
+      titulo: a.titulo,
+      detalle: T.detalle.accion,
+      href: a.ruta,
+      accionId: a.id,
+    }
+    const guia = guiaPorTitulo.get(normalizar(a.titulo))
+    if (!guia) return [accion]
+    return [accion, { clave: `articulo-${guia.slug}`, tipo: 'articulo', titulo: `${a.titulo} · ${T.detalle.leerGuia}`, detalle: T.detalle.articulo, href: `/ayuda/${guia.slug}` }]
+  })
+  const deArticulos = filtrarPorPuntaje(
+    articulos.filter((g) => !titulosDeAcciones.has(normalizar(g.titulo))),
+    palabras,
+    (a) => `${a.titulo} ${a.resumen}`,
+  ).map((a) => ({
     clave: `articulo-${a.slug}`,
     tipo: 'articulo' as const,
     titulo: a.titulo,

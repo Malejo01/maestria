@@ -49,8 +49,32 @@ for (const modo of MODOS) {
   })
 }
 
-/** Una tarea sin tope de intentos del grupo de Lengua: hacerla no le quita nada a la alumna. */
-const TAREA = 'Lengua · 4to Año · 11/7/2026'
+/**
+ * La primera tarea que la alumna puede abrir en /aulas (no depende de un título: la limpieza de staging y los
+ * otros recorridos las crean y las borran). Si no tiene ninguna, el test se saltea diciendo por qué.
+ */
+/**
+ * El recorrido de bienvenida («Primeros pasos», «Paso 1 de 3») es modal: mientras está, el resto de la página es
+ * aria-hidden (ni un listitem ni el <h1> se ven por rol). Se saltea si aparece.
+ */
+async function saltearPrimerosPasos(page: Page) {
+  const saltar = page.getByRole('button', { name: 'Saltear', exact: true })
+  // El recorrido aparece un rato después de cargar (tras hidratar): se le da tiempo antes de dar por hecho que no hay.
+  await saltar.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
+  if (await saltar.isVisible().catch(() => false)) await saltar.click()
+}
+
+async function abrirPrimeraTarea(page: Page) {
+  await saltearPrimerosPasos(page)
+  const tarjeta = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3 }) })
+    .filter({ has: page.locator('button:not([disabled])') })
+    .first()
+  const hay = await tarjeta.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)
+  test.skip(!hay, 'La alumna de staging no tiene ninguna tarea disponible en /aulas (no se siembra a mano)')
+  await tarjeta.locator('button:not([disabled])').first().click()
+}
 
 for (const modo of MODOS) {
   test(`alumna (${modo}, 390 px): una pregunta, respondida, y los resultados`, async ({ page }) => {
@@ -59,8 +83,7 @@ for (const modo of MODOS) {
     await entrarComo(page, ALUMNA)
     await ponerModo(page, modo)
     await page.goto('/aulas')
-    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) })
-    await tarjeta.getByRole('button').first().click()
+    await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
@@ -149,6 +172,7 @@ for (const ancho of ANCHOS) {
     const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
     try {
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await saltearPrimerosPasos(page)
       // Se audita con la pantalla dibujada: tras entrar, `networkidle` puede llegar con la página todavía en blanco (sin <h1>).
       await expect(page.getByRole('heading', { level: 1, name: 'Mis tareas' })).toBeVisible({ timeout: 30_000 })
       await auditar(page, `AL2 invitado ${ancho} /aulas`)
@@ -173,8 +197,7 @@ for (const ancho of ANCHOS) {
       await auditar(page, `AL2 alumna ${ancho} ${ruta}`)
     }
     await page.goto('/aulas')
-    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) })
-    await tarjeta.getByRole('button').first().click()
+    await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
@@ -182,14 +205,22 @@ for (const ancho of ANCHOS) {
     }
     await expect(page.getByText(/^1\/\d+$/)).toBeVisible()
     await auditar(page, `AL2 alumna ${ancho} cuestionario abierto`)
-    const contador = page.getByRole('progressbar', { name: 'Avance del cuestionario' })
-    for (let i = 0; i < 40 && (await contador.isVisible().catch(() => false)); i++) {
+    // LS207 · El motor remonta toda la pregunta al cambiar de número (`key` en quiz-engine.tsx: es a propósito, así no se
+    // arrastra lo elegido). Un `isVisible` instantáneo o un click justo después de «Siguiente» podía caer sobre la pregunta
+    // vieja, que se desmontaba, y esperaba 20 s a un botón que ya no volvía. Se recorre por número de pregunta y, antes de
+    // responder cada una, se espera a que el contador diga que ya es esa.
+    const total = Number(((await page.getByText(/^1\/\d+$/).first().textContent()) ?? '').split('/')[1])
+    expect(total).toBeGreaterThan(0)
+    for (let n = 1; n <= total; n++) {
+      await expect(page.getByText(`${n}/${total}`, { exact: true }).first()).toBeVisible()
       const radio = page.getByRole('radio').first()
-      if (await radio.isVisible().catch(() => false)) await radio.click()
-      else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+      const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+      await radio.or(campo).first().waitFor({ state: 'visible' })
+      if (await radio.isVisible()) await radio.click()
+      else await campo.fill('1')
       await page.getByRole('button', { name: 'Verificar' }).click()
-      // Espera el botón que sigue (no un isVisible instantáneo): en la última pregunta es "Ver resultados".
-      await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
+      // En la última pregunta el botón es «Ver resultados».
+      await page.getByRole('button', { name: n === total ? 'Ver resultados' : 'Siguiente', exact: true }).click()
     }
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible()
     await auditar(page, `AL2 alumna ${ancho} resultados`)

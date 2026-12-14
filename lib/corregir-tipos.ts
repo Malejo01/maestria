@@ -63,9 +63,6 @@ export const opcionMultipleSchema = z.object({
   topic: z.string().describe('El identificador de tema, exactamente el que se te pasó.'),
 })
 
-export type SalidaAfirmacion = z.infer<typeof afirmacionSchema>
-export type SalidaOpcionMultiple = z.infer<typeof opcionMultipleSchema>
-
 /** El pedido al modelo para UNA pregunta. Es la misma consigna, no otra pregunta. */
 export function promptDeReescritura(pregunta: Question, objetivo: Objetivo, area?: AreaId | null): string {
   // Ronda T · A4: en un área sin cálculo, ni LaTeX ni cuentas.

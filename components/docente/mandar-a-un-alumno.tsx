@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import Link from 'next/link'
 import { Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -12,6 +13,9 @@ import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { fetchCompartido } from '@/lib/pedir-json'
+import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
+import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 
 interface GrupoDelAlumno {
   classroomId: number
@@ -48,30 +52,37 @@ export function MandarAUnAlumno({
   nombre,
   armarHref,
   tareasHechas = [],
+  inicial,
 }: {
   destino: DestinoDeLaTarea
   nombre: string
   armarHref?: string
   /** AS8b · Los ids de las tareas guardadas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
   tareasHechas?: readonly number[]
+  /** BD4 · Lo que la ficha ya leyó en el servidor: los botones están desde el primer pintado y no corren a los demás. */
+  inicial?: { disponible: boolean; permitido: boolean; grupos: GrupoDelAlumno[]; tareas: TareaGuardada[] }
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
-  const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
-  const [disponible, setDisponible] = useState<boolean | null>(null)
-  const [permitido, setPermitido] = useState(true)
-  const [grupos, setGrupos] = useState<GrupoDelAlumno[]>([])
-  const [tareas, setTareas] = useState<TareaGuardada[]>([])
-  const [grupoId, setGrupoId] = useState<number | null>(null)
+  const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>(inicial ? 'listo' : 'cargando')
+  const [disponible, setDisponible] = useState<boolean | null>(inicial ? inicial.disponible : null)
+  const [permitido, setPermitido] = useState(inicial ? inicial.permitido : true)
+  const [grupos, setGrupos] = useState<GrupoDelAlumno[]>(inicial?.grupos ?? [])
+  const [tareas, setTareas] = useState<TareaGuardada[]>(inicial?.tareas ?? [])
+  const [grupoId, setGrupoId] = useState<number | null>(inicial?.grupos[0]?.classroomId ?? null)
+  const delServidor = useRef(Boolean(inicial))
   const [tareaId, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hecho, setHecho] = useState(false)
+  // LS229d: el servidor dijo que la tarea elegida sigue sin aprobar (la lista estaba vieja): se ofrece «Revisá y aprobá».
+  const [sinAprobar, setSinAprobar] = useState<number | null>(null)
 
   const consulta = 'userId' in destino ? `userId=${encodeURIComponent(destino.userId)}` : `invitacionId=${destino.invitacionId}`
 
   // Se sabe si hay 052 desde el principio, para no mostrar un botón que no va a andar.
   useEffect(() => {
+    if (delServidor.current) return
     let vigente = true
     fetch(`/api/teacher/mandar-a-alumno?${consulta}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -92,32 +103,31 @@ export function MandarAUnAlumno({
 
   const puedeMandar = Boolean(disponible) && permitido && grupos.length > 0
 
-  useEffect(() => {
-    if (!puedeMandar) return
-    let vigente = true
-    if (abierto) {
-      setHecho(false)
-      setError(null)
-      setTareaId(null)
-    }
-    fetch('/api/teacher/quizzes')
-      .then(async (res) => {
+  // LS8: la lista de tareas se lee al poder mandar y cada vez que se abre el diálogo.
+  const leerTareas = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      // La primera lectura de las tareas ya vino con la página; al abrir el diálogo se vuelven a leer.
+      if (delServidor.current && !abierto) return
+      if (abierto) {
+        setHecho(false)
+        setSinAprobar(null)
+        setError(null)
+        setTareaId(null)
+      }
+      try {
+        const res = await fetchCompartido('/api/teacher/quizzes?resumen=1')
         const datos = await res.json().catch(() => null)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return (datos?.quizzes ?? []) as TareaGuardada[]
-      })
-      .then((filas) => {
-        if (!vigente) return
-        setTareas(filas)
+        if (!vigente()) return
+        setTareas((datos?.quizzes ?? []) as TareaGuardada[])
         setEstado('listo')
-      })
-      .catch(() => {
-        if (vigente) setEstado('error')
-      })
-    return () => {
-      vigente = false
-    }
-  }, [abierto, puedeMandar])
+      } catch {
+        if (vigente()) setEstado('error')
+      }
+    },
+    [abierto],
+  )
+  useCargaInicial(leerTareas, { activo: puedeMandar })
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
@@ -148,7 +158,13 @@ export function MandarAUnAlumno({
         body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino] }),
       })
       const datos = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(datos?.error || T.errores.otro)
+      if (!res.ok) {
+        if (res.status === 409 && datos?.codigo === CODIGO_SIN_APROBAR) {
+          setSinAprobar(tareaId)
+          return
+        }
+        throw new Error(datos?.error || T.errores.otro)
+      }
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
@@ -184,11 +200,15 @@ export function MandarAUnAlumno({
             }
           }}
         >
-          {hecho ? (
+          {sinAprobar !== null ? (
+            <div className="flex flex-col gap-4" data-falta-aprobar>
+              <FaltaAprobar tareaId={sinAprobar} alIr={() => setAbierto(false)} />
+            </div>
+          ) : hecho ? (
             <div className="flex flex-col gap-4">
               <div>
-                <DialogTitle className="titulo-m text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
-                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
+                <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
               </div>
               <Boton variante="secundario" onClick={() => setAbierto(false)}>
                 {T.ficha.cerrar}
@@ -197,8 +217,8 @@ export function MandarAUnAlumno({
           ) : (
             <div className="flex flex-col gap-4" ref={contenido}>
               <div>
-                <DialogTitle className="titulo-m text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
-                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
+                <DialogTitle className="text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
+                <DialogDescription className="mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
               </div>
 
               {estado === 'cargando' && (
@@ -243,7 +263,7 @@ export function MandarAUnAlumno({
                       {mandables.length === 0 ? (
                         <p className="cuerpo-s text-texto-suave">{T.ficha.sinTareas}</p>
                       ) : (
-                        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
+                        <ul role="list" className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                           {mandables.map((t) => (
                             <li key={t.id}>
                               <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">

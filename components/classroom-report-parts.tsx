@@ -1,6 +1,8 @@
 'use client'
 
-import { formatearNumero } from '@/lib/numeros'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
+import { notaConEscala, notaSola } from '@/lib/nota'
+import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
 /**
  * Small shared pieces of the seguimiento panel, kept in one place so the aula
@@ -9,13 +11,15 @@ import { formatearNumero } from '@/lib/numeros'
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
-  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+  return fechaYHoraNumAR(value)
 }
 
-export function formatScore(value: number | string | null | undefined): string {
+/** La nota con su escala; `conEscala = false` para celdas de tabla cuyo encabezado ya dice «(de 10)». */
+export function formatScore(value: number | string | null | undefined, conEscala = true): string {
   if (value === null || value === undefined) return '—'
   const parsed = Number(value)
-  return Number.isFinite(parsed) ? formatearNumero(parsed, { decimales: 1 }) : '—'
+  if (!Number.isFinite(parsed)) return '—'
+  return conEscala ? notaConEscala(parsed) : notaSola(parsed)
 }
 
 export function formatPercent(value: number | null | undefined): string {
@@ -39,16 +43,16 @@ export function AccuracyBar({ accuracy }: { accuracy: number }) {
   return (
     <div className="flex items-center gap-2">
       <div
-        className="h-2 flex-1 rounded bg-muted overflow-hidden"
+        className="h-2 flex-1 rounded bg-superficie-base overflow-hidden"
         role="meter"
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`${percent}% de aciertos`}
+        aria-label={ETIQUETAS_ACCESIBLES.aciertos(percent)}
       >
         <div className={`h-full ${accuracyColorClass(accuracy)}`} style={{ width: `${percent}%` }} />
       </div>
-      <span className="text-xs font-semibold w-9 text-right tabular-nums">{percent}%</span>
+      <span className="nota font-semibold w-9 text-right tabular-nums">{percent}%</span>
     </div>
   )
 }

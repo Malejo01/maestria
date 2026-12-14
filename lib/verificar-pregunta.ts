@@ -20,7 +20,7 @@
  */
 import { generateObject, type LanguageModel } from 'ai'
 import { z } from 'zod'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { materiaConRevisionDeContenido } from '@/lib/education-context'
 import { opcionesDeEsfuerzo, type EsfuerzoIA } from '@/lib/modelos-ia'
 
@@ -289,8 +289,9 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
       const leido = esquema.safeParse(carrera.objeto)
       opciones.alUso?.({ ok: leido.success, usage: carrera.usage })
       return leido.success ? { ok: true, objeto: leido.data, usage: carrera.usage } : { ok: false }
-    } catch {
-      opciones.alUso?.({ ok: false })
+    } catch (error) {
+      // LS414: una llamada que falló con uso en el error (corte por `length`) también gastó.
+      opciones.alUso?.({ ok: false, usage: usoDelError(error) })
       return { ok: false }
     }
   }

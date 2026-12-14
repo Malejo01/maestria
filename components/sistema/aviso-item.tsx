@@ -21,6 +21,7 @@ import { horaRelativa } from '@/lib/avisos/armar'
 import type { Aviso, IconoDeAviso, RolDeAviso } from '@/lib/avisos/tipos'
 import { AVISOS, AVISO_SEMANAL } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
 const ICONO: Record<IconoDeAviso, LucideIcon> = {
   checkLista: ListChecks,
@@ -94,7 +95,7 @@ export function AvisoItem({
               </span>
             </>
           ) : (
-            <span className="nota block truncate text-texto-suave">{aviso.detalle}</span>
+            <span title={aviso.detalle} className="nota line-clamp-2 break-words text-texto-suave">{aviso.detalle}</span>
           )}
           <span className="nota block text-texto-suave">{horaRelativa(aviso.fecha, ahora)}</span>
         </span>
@@ -107,15 +108,15 @@ export function AvisoItem({
       {aviso.accion && (
         // AY2/AY3: la acción es un link aparte, debajo de la fila (no se anida un link en otro).
         <div className="pb-3 pl-16 pr-4">
-          <a
-            href={aviso.accion.href}
-            {...(aviso.accion.externa ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            onClick={onNavegar}
-            className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 font-semibold text-accion hover:bg-superficie-suave focus-visible:bg-superficie-suave"
-            data-accion-aviso
-          >
-            {aviso.accion.etiqueta}
-          </a>
+          {aviso.accion.externa ? (
+            <EnlaceExterno href={aviso.accion.href} onClick={onNavegar} className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 font-semibold text-accion hover:bg-superficie-suave focus-visible:bg-superficie-suave" data-accion-aviso>
+              {aviso.accion.etiqueta}
+            </EnlaceExterno>
+          ) : (
+            <a href={aviso.accion.href} onClick={onNavegar} className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 font-semibold text-accion hover:bg-superficie-suave focus-visible:bg-superficie-suave" data-accion-aviso>
+              {aviso.accion.etiqueta}
+            </a>
+          )}
         </div>
       )}
       </div>

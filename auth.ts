@@ -8,6 +8,7 @@ import { CredentialsSignin } from 'next-auth'
 import { randomUUID } from 'node:crypto'
 import { EMAIL_PROVIDER_ID, emailDisponible, googleConEmailVerificado, normalizarCodigo, normalizarEmail } from '@/lib/ingreso-email'
 import { resolverIdDeUsuario, verificarCodigo } from '@/lib/ingreso-email-server'
+import { secretoDeAuth } from '@/lib/secreto-servidor'
 import { DEV_LOGIN_PROVIDER_ID, devLoginConfigurado, usuarioDeDesarrollo } from '@/lib/dev-login'
 import { sql } from '@/lib/db'
 
@@ -46,7 +47,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   // AUTH_SECRET is the canonical name in NextAuth v5.
   // Also accepts NEXTAUTH_SECRET for backward compatibility.
   trustHost: true,
-  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? 'maestria-fallback-secret-key-2026',
+  // LS285: en producción sin variable no hay respaldo (la clave de respaldo está en el repositorio).
+  secret: secretoDeAuth(),
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID!,

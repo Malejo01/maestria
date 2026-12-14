@@ -1,3 +1,4 @@
+import { FICHA_ALUMNO } from './textos'
 import { describe, expect, it } from 'vitest'
 import {
   armarFilas,
@@ -130,8 +131,9 @@ describe('normalizarNombre', () => {
 
 describe('haceCuanto', () => {
   it('usa el día calendario, no las 24 horas', () => {
-    expect(haceCuanto(new Date(2026, 10, 14, 23, 50), AHORA)).toBe('ayer')
-    expect(haceCuanto(new Date(2026, 10, 15, 0, 5), AHORA)).toBe('hoy')
+    // BD4: el día calendario es el de Argentina (lib/fecha-ar.ts), sea cual sea la zona de la máquina.
+    expect(haceCuanto(new Date('2026-11-14T23:50:00-03:00'), AHORA)).toBe('ayer')
+    expect(haceCuanto(new Date('2026-11-15T00:05:00-03:00'), AHORA)).toBe('hoy')
   })
 
   it('días, semanas y meses, siempre corto', () => {
@@ -141,7 +143,7 @@ describe('haceCuanto', () => {
   })
 
   it('quien nunca practicó no tiene "hace"', () => {
-    expect(haceCuanto(null, AHORA)).toBe('todavía no')
+    expect(haceCuanto(null, AHORA)).toBe(FICHA_ALUMNO.nuncaPractico)
   })
 
   it('una fecha futura (relojes desfasados) no da días negativos', () => {
@@ -272,6 +274,13 @@ describe('resumir', () => {
   })
 })
 
+describe('resumirTemas · LS16, valores que no son un tema', () => {
+  it('descarta undefined, null, vacíos y lo que no es texto', () => {
+    expect(resumirTemas([undefined, '', null, 7, '   ', 'Fracciones'])).toEqual({ visibles: ['Fracciones'], resto: 0, completo: 'Fracciones', total: 1 })
+    expect(resumirTemas([undefined, ''])).toEqual({ visibles: [], resto: 0, completo: '', total: 0 })
+  })
+})
+
 describe('resumirTemas (la celda Temas de la planilla del alumno)', () => {
   // Los siete temas del temario de Lengua de staging: el caso que, escrito
   // entero, ocupaba cinco renglones y le comía el ancho a "Resultado".
@@ -309,7 +318,7 @@ describe('resumirTemas (la celda Temas de la planilla del alumno)', () => {
   })
 
   it('sin temas, nada', () => {
-    expect(resumirTemas([' ', ''])).toEqual({ visibles: [], resto: 0, completo: '' })
+    expect(resumirTemas([' ', ''])).toEqual({ visibles: [], resto: 0, completo: '', total: 0 })
   })
 })
 
@@ -499,5 +508,30 @@ describe('AT3 — «Volver al listado»', () => {
   it('vuelve a la vista de donde salió', () => {
     expect(rutaDelListado('alumnos')).toBe('/teacher?seccion=alumnos&vista=alumnos')
     expect(rutaDelListado('grupos')).toBe('/teacher?seccion=alumnos&vista=grupos')
+  })
+})
+
+describe('BD15 · agruparErrores', async () => {
+  const { agruparErrores } = await import('./alumnos-docente')
+  const e = (id: number, tema: string, d: string) => ({ id, tema, detectadoEl: d })
+  it('junta tema y texto iguales, con todos los ids y el más reciente', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-25T10:00:00Z'), e(3, 'Verbos', '2026-11-26T10:00:00Z')], () => 'x')
+    expect(g).toHaveLength(2)
+    expect(g[0].veces).toBe(2)
+    expect(g[0].ids).toEqual([1, 2])
+    expect(g[0].item.id).toBe(2)
+    expect(g[1].veces).toBe(1)
+  })
+  it('el mismo tema con texto distinto no se junta', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-21T10:00:00Z')], (i) => String(i.id))
+    expect(g).toHaveLength(2)
+  })
+})
+
+describe('resumirTemas · LS170, el mismo tema escrito dos veces', () => {
+  it('«Fracciones» y «fracciones» son uno solo', () => {
+    const r = resumirTemas(['Fracciones', 'fracciones ', 'Decimales'])
+    expect(r.visibles).toEqual(['Fracciones', 'Decimales'])
+    expect(r.total).toBe(2)
   })
 })

@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { huellaDePregunta } from '@/lib/banco-huella'
 import { aplicarEdicion, MAX_GUARDADAS, type CambiosDeLaGuardada } from '@/lib/banco-guardadas'
 import type { FilaDelBanco } from '@/lib/banco'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AP3 · «Guardar en mi banco», la parte que toca la base (tabla de la 061).
@@ -22,7 +23,8 @@ export async function tieneLa061(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa061', error)
     return false
   }
 }

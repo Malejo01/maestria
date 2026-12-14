@@ -4,9 +4,10 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { contarAlumnosDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarNombre } from '@/lib/alumnos-docente'
 import { captureRouteFailure } from '@/lib/observability'
-import { lugaresDelDocente } from '@/lib/alumnos-docente-server'
+import { lugaresDelDocente, lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarModalidad, usaCursos } from '@/lib/modalidad'
 import { avisarMuroAlDocente } from '@/lib/avisos-guardados-server'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import {
   alumnosMaximosPorCurso,
   cuestionariosDelMes,
@@ -491,7 +492,7 @@ export async function marcarFundadora(params: {
   ahora?: Date
 }): Promise<boolean | 'sin_migracion'> {
   const ahora = params.ahora ?? new Date()
-  const fecha = ahora.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+  const fecha = fechaCompletaAR(ahora)
   const linea = `${fecha} · ${params.marcadoPor} ${params.fundadora ? 'la marcó como docente fundadora' : 'le sacó la marca de fundadora'}`
   try {
     const filas = (await sql`
@@ -522,7 +523,7 @@ export function lineaDeAcreditacion(params: {
   tipo?: TipoDePlan
   cursos?: number
 }): string {
-  const fecha = (d: Date) => d.toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+  const fecha = (d: Date) => fechaCompletaAR(d)
   const nota = params.nota.replace(/\s+/g, ' ').trim()
   const que =
     params.tipo === 'aula'
@@ -539,20 +540,10 @@ export function lineaDeAcreditacion(params: {
  * (no suma: un alumno en dos grupos es un lugar, y con el plan vencido sus
  * alumnos actuales siguen respondiendo), y quien viene a ocupar una invitación
  * de ese grupo con su nombre (el docente ya lo sumó).
- */
-export async function grupoTieneLugarPara(params: {
-  teacherId: string
-  classroomId: number
-  userId: string | null
-  nombre: string
-}): Promise<boolean> {
-  return (await motivoSinLugarEnElGrupo(params)) === null
-}
-
-/**
- * Lo mismo, con el motivo: null si entra; 'curso_completo' (B1: el curso del
- * Aula o del gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar'
- * (el cupo de siempre).
+ *
+ * Devuelve null si entra; 'curso_completo' (B1: el curso del Aula o del
+ * gratis llegó a 35, o el gratis ya tiene su curso) o 'sin_lugar' (el cupo de
+ * siempre).
  */
 export async function motivoSinLugarEnElGrupo(params: {
   teacherId: string
@@ -633,7 +624,9 @@ async function grupoTieneLugarParaInterno(params: {
 export async function lugaresParaImportar(
   teacherId: string,
   email: string | null,
-): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null }> {
+  /** LS1: el curso al que se importa, para contar sus lugares con la regla del cupo. */
+  grupoId?: number,
+): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null; porCurso?: number | null; ocupadosEnElCurso?: number }> {
   const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   if (estado === 'exento') return { libres: null, limite: null }
@@ -644,5 +637,9 @@ export async function lugaresParaImportar(
   const cupo = resumen.cupo
   if (cupo === null) return { libres: null, limite: null }
   // `holgura` es la cuenta sin piso: negativa si ya se pasó del cupo (carrera entre dos altas).
-  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados }
+  // LS1: en el Aula activo el cupo es «cursos × 35»: además cada curso tiene su propio tope (el mismo número de siempre).
+  const porCurso = tipoDePlan(datos.tipo) === 'aula' && estado === 'activo' ? alumnosMaximosPorCurso() : null
+  // Los lugares del curso, con la misma regla del cupo: los que entraron + las invitaciones sin usar, sin los quitados ni los de otros cursos.
+  const ocupadosEnElCurso = porCurso !== null && grupoId ? ((await lugaresPorGrupoDelDocente(teacherId)).get(grupoId)?.total ?? 0) : undefined
+  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados, porCurso, ocupadosEnElCurso }
 }

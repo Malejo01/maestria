@@ -1,10 +1,12 @@
 'use client'
 
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { NIVELES, cupoDeNivel, type NivelPlan } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 const nombreNivel = (nivel: number) =>
@@ -56,10 +58,10 @@ export function AcreditarPlan({
     })
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
-    setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${new Date(res.data.venceEl).toLocaleDateString('es-AR')}.` })
+    setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${fechaCompletaAR(res.data.venceEl)}.` })
     setNota('')
     router.refresh()
   }
@@ -89,6 +91,7 @@ export function AcreditarPlan({
           <span className="nota text-texto-suave">Cursos (hasta 35 c/u)</span>
           <input
             type="number"
+            inputMode="numeric"
             min={1}
             max={50}
             className={`${CAMPO} w-24`}
@@ -113,10 +116,11 @@ export function AcreditarPlan({
       )}
       <label className="flex min-w-48 flex-1 flex-col gap-1">
         <span className="nota text-texto-suave">Con qué pagó</span>
-        <input
+        <input autoComplete="off"
           className={CAMPO}
           value={nota}
           maxLength={300}
+          enterKeyHint="done"
           placeholder="MercadoPago, pase, comprobante 123"
           onChange={(e) => setNota(e.target.value)}
         />

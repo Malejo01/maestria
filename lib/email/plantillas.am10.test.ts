@@ -1,9 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { armarTodos, destinosPermitidos, exigirDestinosPermitidos } from '../../scripts/qa/mails-vista-previa'
+import { armarTodos, destinosPermitidos, exigirDestinosPermitidos, main } from '../../scripts/qa/mails-vista-previa'
 
 const JERGA = /cuestionario IA|prompt|token|\bIA\b|algoritmo|API/i
 
@@ -48,18 +47,22 @@ describe('AM10 · el script de vista previa', () => {
     expect(() => exigirDestinosPermitidos(['alguien@real.test'], permitidos)).toThrow()
   })
 
-  it('--enviar sin --env=staging se niega', () => {
-    expect(() =>
-      execFileSync('npx', ['tsx', 'scripts/qa/mails-vista-previa.ts', '--enviar'], { stdio: 'pipe', shell: true }),
-    ).toThrow()
-  }, 60_000)
+  // LS42: en el mismo proceso. Antes lanzaban `npx tsx` (4 a 12 s cada uno, y con red si tsx no estaba en la caché).
+  it('--enviar sin --env=staging se niega', async () => {
+    await expect(main(['--enviar'])).rejects.toThrow('--enviar solo corre con --env=staging.')
+  })
 
-  it('el modo simulado escribe los 5 HTML', () => {
+  it('el modo simulado escribe los 5 HTML', async () => {
     const carpeta = mkdtempSync(join(tmpdir(), 'mails-'))
-    execFileSync('npx', ['tsx', 'scripts/qa/mails-vista-previa.ts', `--salida=${carpeta}`], { stdio: 'pipe', shell: true })
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await main([`--salida=${carpeta}`])
+    } finally {
+      log.mockRestore()
+    }
     const html = readdirSync(carpeta).filter((f) => f.endsWith('.html'))
     expect(html).toHaveLength(5)
     expect(existsSync(join(carpeta, html[0]))).toBe(true)
     expect(readFileSync(join(carpeta, html[0]), 'utf8')).toContain('<!doctype html>')
-  }, 60_000)
+  })
 })

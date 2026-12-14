@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getAdminViewer } from '@/lib/auth-session'
 import { loadCourseDiagnostic } from '@/lib/diagnostic-report-server'
 import { sql } from '@/lib/db'
 import type { ProgramaParaVincular } from '@/lib/diagnostic-report'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,23 +56,22 @@ export async function GET(req: Request) {
   const teacher = await getAdminViewer()
   const acceso = new URL(req.url).searchParams.get('acceso') === '1'
   if (acceso) return NextResponse.json({ admin: Boolean(teacher) })
-  if (!teacher) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
   try {
     const pedido = new URL(req.url).searchParams.get('programa')
     let programa: ProgramaParaVincular | null = null
     if (pedido) {
       const id = Number(pedido)
-      programa = Number.isInteger(id) && id > 0 ? await programaDelDocente(id, teacher.id) : null
-      if (!programa) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+      programa = esIdDeLaBase(id) ? await programaDelDocente(id, teacher.id) : null
+      if (!programa) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     }
     return NextResponse.json({ report: await loadCourseDiagnostic({ programa }) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnostic-report', operation: 'GET' })
     return NextResponse.json(
       {
-        error: 'No se pudo armar el reporte del diagnóstico',
-        details: error instanceof Error ? error.message : String(error),
+        error: ERRORES_API.noSePudoArmarElReporte,
       },
       { status: 500 },
     )

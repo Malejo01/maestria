@@ -10,11 +10,16 @@
 // `next dev`, que no minifica ni comprime:
 //   node scripts/qa/rendimiento-celular.mjs http://localhost:3100/profes [veces=3]
 //
+// BL4: la red por defecto es «Fast 3G» (RED=3g-rapida); RED=4g-lenta es la de AA3/AM8. Mide también el INP
+// (tres toques sobre el primer h1). Las medidas están en scripts/qa/lib/vitales.mjs. Para la lista de
+// páginas con sesión de docente y de alumno: scripts/qa/vitales.mjs.
+//
 // Con sesión (AM8): MAESTRIA_COOKIE=<archivo.json> con {"name":"…","value":"…"}
 // (la cookie de sesión de staging) la inyecta en el navegador. Además informa
 // los KB de JavaScript transferidos (comprimidos) durante la carga.
 import { chromium } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { medirPagina } from './lib/vitales.mjs'
 
 const url = process.argv[2]
 const veces = Number(process.argv[3] ?? 3)
@@ -37,42 +42,14 @@ function puntaje(valor, p10, mediana) {
   return Math.min(1, Math.max(0, erfc / 2))
 }
 
+const red = process.env.RED ?? '3g-rapida'
+const cookies = process.env.MAESTRIA_COOKIE
+  ? (({ name, value }) => [{ name, value, url: new URL(url).origin, httpOnly: true, sameSite: 'Lax' }])(JSON.parse(readFileSync(process.env.MAESTRIA_COOKIE, 'utf8')))
+  : []
 const navegador = await chromium.launch()
 const resultados = []
 for (let i = 0; i < veces; i++) {
-  const contexto = await navegador.newContext({
-    viewport: { width: 412, height: 823 },
-    deviceScaleFactor: 1.75,
-    isMobile: true,
-    hasTouch: true,
-    userAgent: 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36',
-  })
-  if (process.env.MAESTRIA_COOKIE) {
-    const { name, value } = JSON.parse(readFileSync(process.env.MAESTRIA_COOKIE, 'utf8'))
-    await contexto.addCookies([{ name, value, url: new URL(url).origin, httpOnly: true, sameSite: 'Lax' }])
-  }
-  const pagina = await contexto.newPage()
-  const cdp = await contexto.newCDPSession(pagina)
-  await cdp.send('Network.enable')
-  const scripts = new Set()
-  let bytesJs = 0
-  cdp.on('Network.responseReceived', (e) => { if (e.type === 'Script') scripts.add(e.requestId) })
-  cdp.on('Network.loadingFinished', (e) => { if (scripts.has(e.requestId)) bytesJs += e.encodedDataLength })
-  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 })
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-  await pagina.addInitScript(() => {
-    window.__m = { lcp: 0, cls: 0, tbt: 0 }
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__m.lcp = e.startTime }).observe({ type: 'largest-contentful-paint', buffered: true })
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__m.cls += e.value }).observe({ type: 'layout-shift', buffered: true })
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__m.tbt += Math.max(0, e.duration - 50) }).observe({ type: 'longtask', buffered: true })
-  })
-  await pagina.goto(url, { waitUntil: 'load', timeout: 120_000 })
-  await pagina.waitForTimeout(3000)
-  const m = await pagina.evaluate(() => {
-    const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
-    return { fcp, lcp: window.__m.lcp, cls: window.__m.cls, tbt: window.__m.tbt }
-  })
+  const m = await medirPagina(navegador, url, { cookies, red })
   const s = {
     fcp: puntaje(m.fcp, 1800, 3000),
     si: puntaje(m.fcp * 1.1, 3387, 5800),
@@ -81,13 +58,11 @@ for (let i = 0; i < veces; i++) {
     cls: puntaje(m.cls, 0.1, 0.25),
   }
   const total = Math.round(100 * (0.1 * s.fcp + 0.1 * s.si + 0.25 * s.lcp + 0.3 * s.tbt + 0.25 * s.cls))
-  m.js = Math.round(bytesJs / 1024)
   resultados.push({ ...m, total })
-  console.log(`corrida ${i + 1}: FCP ${Math.round(m.fcp)} ms · LCP ${Math.round(m.lcp)} ms · TBT ${Math.round(m.tbt)} ms · CLS ${m.cls.toFixed(3)} · JS ${m.js} KB → ≈ ${total}`)
-  await contexto.close()
+  console.log(`corrida ${i + 1}: FCP ${Math.round(m.fcp)} ms · LCP ${Math.round(m.lcp)} ms · INP ${m.inp == null ? '—' : Math.round(m.inp) + ' ms'} · TBT ${Math.round(m.tbt)} ms · CLS ${m.cls.toFixed(3)} · JS ${m.js} KB → ≈ ${total}`)
 }
 await navegador.close()
 const mediana = resultados.map((r) => r.total).sort((a, b) => a - b)[Math.floor(resultados.length / 2)]
 const med = (k) => resultados.map((r) => r[k]).sort((a, b) => a - b)[Math.floor(resultados.length / 2)]
-console.log(`MEDIANAS: FCP ${Math.round(med('fcp'))} · LCP ${Math.round(med('lcp'))} · TBT ${Math.round(med('tbt'))} · CLS ${med('cls').toFixed(3)} · JS ${med('js')} KB`)
+console.log(`MEDIANAS (${red}): FCP ${Math.round(med('fcp'))} · LCP ${Math.round(med('lcp'))} · INP ${med('inp') == null ? '—' : Math.round(med('inp')) + ' ms'} · TBT ${Math.round(med('tbt'))} · CLS ${med('cls').toFixed(3)} · JS ${med('js')} KB`)
 console.log(`Puntaje aproximado (mediana de ${resultados.length}): ${mediana}`)

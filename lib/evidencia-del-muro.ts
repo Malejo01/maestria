@@ -8,6 +8,8 @@
  * tus 2 alumnos.» Puro; los datos los trae lib/evidencia-del-muro-server.ts.
  */
 
+import { contar } from '@/lib/textos'
+
 export interface Evidencia {
   /** Alumnos distintos que practicaron en sus grupos. */
   alumnos: number
@@ -37,7 +39,7 @@ export function hayEvidencia(e: Evidencia | null | undefined): e is Evidencia {
 }
 
 export function fraseDeEvidencia(e: Evidencia | null | undefined, ahora: Date, cupoGratis: number): string {
-  if (!hayEvidencia(e)) return `Todavía no practicaron: probá primero con tus ${cupoGratis} alumnos.`
+  if (!hayEvidencia(e)) return `Todavía no practicaron: probá primero con tus ${contar(cupoGratis, 'alumno', 'alumnos')}.`
   const dias = diasDeEvidencia(e.desde, ahora)
   const quienes = e.alumnos === 1 ? 'Tu alumno hizo' : `Tus ${e.alumnos} alumnos hicieron`
   const cuantos = `${e.ejercicios} ${e.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`

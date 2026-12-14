@@ -127,7 +127,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     ruta: '/teacher?seccion=tareas',
     objetivo: 'asignar',
     titulo: 'Mandar una tarea a un grupo',
-    texto: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+    texto: 'Tocá este botón para mandarle la tarea a tu grupo.',
     sinonimos: ['asignar tarea', 'enviar tarea', 'mandar cuestionario', 'pasar la tarea a los alumnos', 'dar tarea', 'compartir tarea', 'mandar ejercicios'],
   },
   // AT1 · Lo de AO, AP y AS. Donde el botón vive adentro de otra pantalla (la ficha, el grupo), el recorrido

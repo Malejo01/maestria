@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { formatearPesosConCentavos } from './numeros'
 import {
-  canalDeCohorte, cohortesPorSemanaYCanal, conversionesDe, dividir, formatearConversion, formatearPesos,
+  canalDeCohorte, cohortesPorSemanaYCanal, conversionesDe, dividir, formatearConversion,
   normalizarCampanaDelGasto, parsearMonto, semanaDeRegistro, semanaDelGasto, type DocenteConHitos,
 } from './embudo-hitos'
 
@@ -37,8 +38,8 @@ describe('conversiones y división por cero', () => {
   it('formatos', () => {
     expect(formatearConversion(0.456)).toBe('46 %')
     expect(formatearConversion(null)).toBe('—')
-    expect(formatearPesos(null)).toBe('—')
-    expect(formatearPesos(0)).toBe('$ 0')
+    expect(formatearPesosConCentavos(null)).toBe('—')
+    expect(formatearPesosConCentavos(0)).toBe('$ 0')
   })
 })
 

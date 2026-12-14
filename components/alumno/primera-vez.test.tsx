@@ -64,3 +64,26 @@ describe('AZ1 · primera vez del alumno', () => {
     expect(screen.getByRole('dialog', { name: T.titulo })).toBeTruthy()
   })
 })
+
+describe('LS10 · el primer paso según quién entra', () => {
+  it('el invitado no lee «practicar solo»: lee «los temas de tu profe»', () => {
+    render(<PrimeraVez usuarioId="g1" invitado />)
+    expect(screen.getByText(/También podés practicar los temas de tu profe\./)).toBeTruthy()
+    expect(screen.queryByText(/practicar solo/)).toBeNull()
+  })
+
+  it('el alumno con cuenta sigue leyendo «practicar solo»', () => {
+    render(<PrimeraVez usuarioId="u2" />)
+    expect(screen.getByText(/También podés practicar solo\./)).toBeTruthy()
+  })
+})
+
+describe('BK7 · primera vez del alumno sin grupo', () => {
+  it('el paso 1 habla del plan para el examen y se saltea el de «Mis tareas»', async () => {
+    render(<PrimeraVez usuarioId="u2" sinGrupo />)
+    expect(screen.getByText(/armás tu plan para el examen/)).toBeTruthy()
+    expect(screen.getByText('Paso 1 de 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(await screen.findByText(T.pasos[2].titulo)).toBeTruthy()
+  })
+})

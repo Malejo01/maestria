@@ -4,6 +4,9 @@ import {
   buildEducationSystemPrompt,
   buildExplainErrorPrompt,
   ejemplosDeCarrera,
+  instruccionDeContexto,
+  maxPreguntasConOrientacion,
+  repartirCuotaDeOrientacion,
   esContenidoDeDidactica,
   getEducationContext,
   normalizarNivel,
@@ -11,8 +14,10 @@ import {
   REGLAS_BIOLOGIA,
   REGLAS_FISICA,
   REGLAS_HISTORIA,
+  REGLAS_INGLES,
   REGLAS_LENGUA,
   materiaConRevisionDeContenido,
+  materiaEsIngles,
   reglasDeLaMateria,
   resolverNivelYGrado,
   type ContextoProfesionalCarrera,
@@ -64,7 +69,8 @@ describe('buildEducationSystemPrompt · contexto profesional', () => {
       contextoProfesional: SISTEMAS,
     })
 
-    expect(prompt).toContain('MITAD')
+    expect(prompt).toContain('COMO MÁXIMO')
+    expect(prompt).not.toContain('MITAD')
   })
 
   it('omite la sección entera cuando no hay contexto profesional', () => {
@@ -406,16 +412,16 @@ describe('AX3 · reglas de exactitud por materia', () => {
   it('un área de Lengua sigue recibiendo su bloque aunque venga el perfil del área', () => {
     expect(buildEducationSystemPrompt({ nivel: 'Superior', grado: '1', materia: 'Lengua', area: 'lengua' as never })).toContain('REGLAS DE EXACTITUD EN LENGUA')
   })
-  it('matemática, inglés y el resto no cambian: mismo prompt que antes de AX3', () => {
+  it('matemática y el resto no cambian: mismo prompt que antes de AX3 (Inglés cambió en BE3; BF5 sumó la regla de voseo a todos)', () => {
     const hash = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 16)
-    expect(hash(prompt('Matemática'))).toBe('ee978141bf0864bc')
-    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('920e7f8889deec61')
-    expect(hash(prompt('Geografía'))).toBe('016ca60f1c00a386')
-    expect(hash(prompt('Inglés'))).toBe('17eb7dbc6a5cf23a')
+    expect(hash(prompt('Matemática'))).toBe('31721eb0e8597939')
+    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('507fcfbac3f9ea18')
+    expect(hash(prompt('Geografía'))).toBe('371aa66d3760913e')
+    expect(hash(prompt('Inglés'))).not.toBe('17eb7dbc6a5cf23a')
     expect(reglasDeLaMateria('Matemática')).toBe('')
   })
   it('los bloques están en voseo', () => {
-    for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA]) {
+    for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA, REGLAS_INGLES]) {
       expect(t).not.toMatch(/(?<![\p{L}])(tú|puedes|tienes|fíjate|debes|usa|elige|evita|escribe|separa|ubica)(?![\p{L}])/iu)
       expect(t).toMatch(/\b(usá|elegí|preguntá|escribí|estés|dudás|resolvé|revisá|cuidado)\b/i)
     }
@@ -446,10 +452,151 @@ describe('AX3 · qué materias llevan reglas y revisión de contenido', () => {
       expect(materiaConRevisionDeContenido(m), m).toBe(true)
     }
   })
-  it('Educación Física, Lengua Extranjera, Inglés, Ciencias Sociales, Matemática y similares no', () => {
+  it('Educación Física, Lengua Extranjera, Inglés, Ciencias Sociales, Matemática y similares no llevan revisión de contenido; las reglas, sólo Inglés', () => {
     for (const m of ['Educación Física', 'EDUCACION FISICA', 'Lengua Extranjera: Inglés', 'Inglés', 'English', 'Ciencias Sociales', 'Ciencias Naturales', 'Matemática', 'Matemática y su Didáctica', 'Geografía', 'Química']) {
-      expect(reglasDeLaMateria(m), m).toBe('')
+      if (/ingl|english/i.test(m)) expect(reglasDeLaMateria(m), m).toBe(REGLAS_INGLES)
+      else expect(reglasDeLaMateria(m), m).toBe('')
       expect(materiaConRevisionDeContenido(m), m).toBe(false)
     }
+  })
+})
+
+describe('BE3 · reglas de Inglés', () => {
+  const p = (materia: string) => buildEducationSystemPrompt({ nivel: 'Secundario', grado: '3', materia, difficulty: 'avanzado' })
+  it('Inglés recibe su bloque, con la regla de una sola correcta y las variantes aceptables', () => {
+    for (const m of ['Inglés', 'English', 'Lengua Extranjera: Inglés', 'INGLES']) expect(p(m), m).toContain('REGLAS DE EXACTITUD EN INGLÉS')
+    expect(p('Inglés')).toMatch(/UNA sola opción es correcta/)
+    expect(p('Inglés')).toMatch(/británico\/americano/)
+    expect(p('Inglés')).toMatch(/marcador/)
+    expect(p('Inglés')).toMatch(/versión FINAL/)
+  })
+  it('las otras materias no reciben el bloque de Inglés y siguen con el suyo', () => {
+    for (const m of ['Matemática', 'Geografía', 'Química', 'Educación Física', 'Lengua', 'Historia', 'Biología', 'Física']) expect(p(m), m).not.toContain('REGLAS DE EXACTITUD EN INGLÉS')
+    expect(p('Lengua')).toContain('REGLAS DE EXACTITUD EN LENGUA')
+  })
+  it('otras lenguas extranjeras no llevan reglas de inglés', () => {
+    expect(reglasDeLaMateria('Francés')).toBe('')
+    expect(reglasDeLaMateria('Lengua Extranjera')).toBe('')
+  })
+})
+
+/** BD14 · la orientación en como máximo un tercio de las preguntas; el resto, contextos cotidianos de la edad. */
+describe('BD14 · contexto variado', () => {
+  const ELECTRONICA = 'Técnico en Electrónica'
+
+  it('el tope es un tercio hacia abajo: 10 → 3, 3 → 1, 2 → 0, 1 → 0, 30 → 10', () => {
+    expect(maxPreguntasConOrientacion(10)).toBe(3)
+    expect(maxPreguntasConOrientacion(3)).toBe(1)
+    expect(maxPreguntasConOrientacion(2)).toBe(0)
+    expect(maxPreguntasConOrientacion(1)).toBe(0)
+    expect(maxPreguntasConOrientacion(30)).toBe(10)
+    expect(maxPreguntasConOrientacion(0)).toBe(0)
+    expect(maxPreguntasConOrientacion(Number.NaN)).toBe(0)
+  })
+
+  it('con 10 preguntas pide COMO MÁXIMO 3 con la orientación', () => {
+    const t = instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 10, nivel: 'Secundario', grado: '4to Año' })
+    expect(t).toContain('De las 10 preguntas, COMO MÁXIMO 3 se sitúan en la orientación (Técnico en Electrónica)')
+  })
+
+  it('con 3 preguntas, 1; con 2 y con 1, ninguna', () => {
+    expect(instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 3, nivel: 'Secundario' })).toContain('COMO MÁXIMO 1 se sitúa')
+    expect(instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 2, nivel: 'Secundario' })).toContain('NINGUNA se sitúa en la orientación')
+    expect(instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 1, nivel: 'Secundario' })).toContain('Con 1 pregunta, NINGUNA')
+  })
+
+  it('sin cantidad conocida dice «un tercio» sin inventar un número', () => {
+    const t = instruccionDeContexto({ orientacion: ELECTRONICA, nivel: 'Secundario' })
+    expect(t).toContain('COMO MÁXIMO UN TERCIO')
+    expect(t).not.toMatch(/MÁXIMO \d/)
+  })
+
+  it('sin orientación no menciona orientación ni contexto', () => {
+    for (const o of [undefined, null, '', '   ']) {
+      expect(instruccionDeContexto({ orientacion: o, cantidad: 10, nivel: 'Secundario' })).toBe('')
+    }
+    const prompt = buildEducationSystemPrompt({ nivel: 'Secundario', grado: '4to Año', materia: 'Matemática', cantidad: 10 })
+    expect(prompt.toLowerCase()).not.toContain('orientación')
+  })
+
+  it('pide contextos cotidianos distintos entre sí y de la edad, con ejemplos por nivel', () => {
+    const primario = instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 10, nivel: 'Primario', grado: '5to Año' })
+    const secundario = instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 10, nivel: 'Secundario', grado: '4to Año' })
+    const superior = instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 10, nivel: 'Superior', grado: '1er Año' })
+    for (const t of [primario, secundario, superior]) {
+      expect(t).toContain('contextos cotidianos DISTINTOS ENTRE SÍ')
+      expect(t).toContain('No repitas el mismo escenario')
+    }
+    expect(primario).toContain('el recreo')
+    expect(primario).toContain('estudiantes de 5to Año de Primario')
+    expect(secundario).toContain('videojuegos')
+    expect(superior).toContain('personas adultas')
+    expect(superior).toContain('presupuesto del hogar')
+    expect(superior).not.toContain('recreo')
+  })
+
+  it('no reparte contextos por género ni clase', () => {
+    expect(instruccionDeContexto({ orientacion: ELECTRONICA, cantidad: 10, nivel: 'Secundario' })).toContain('no se reparten por género, origen ni clase social')
+  })
+
+  it('el prompt completo lleva el tope con la cantidad pedida y ya no pide la mitad', () => {
+    const prompt = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1er Año', materia: 'Matemática', contextoProfesional: SISTEMAS, cantidad: 10 })
+    expect(prompt).toContain('COMO MÁXIMO 3')
+    expect(prompt).toContain('Tecnicatura Superior en Análisis de Sistemas')
+    expect(prompt).not.toContain('MITAD')
+  })
+
+  it('BD14b: la cuota del cuestionario entero se reparte entre los lotes y suma exacto', () => {
+    expect(repartirCuotaDeOrientacion(10, [5, 5])).toEqual([2, 1])
+    expect(repartirCuotaDeOrientacion(10, [3, 3, 4])).toEqual([1, 1, 1])
+    expect(repartirCuotaDeOrientacion(10, [4, 3, 3]).reduce((a, b) => a + b, 0)).toBe(3)
+    expect(repartirCuotaDeOrientacion(20, [4, 4, 4, 4, 4]).reduce((a, b) => a + b, 0)).toBe(6)
+    expect(repartirCuotaDeOrientacion(2, [2])).toEqual([0])
+    expect(repartirCuotaDeOrientacion(0, [3, 3])).toEqual([0, 0])
+    expect(repartirCuotaDeOrientacion(9, [1, 1, 1, 1, 1, 1, 1, 1, 1])).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('BD14b: ningún lote lleva más cuota que preguntas, y la suma nunca pasa el tercio del total', () => {
+    for (const total of [3, 6, 7, 10, 15, 25, 50]) {
+      for (const tamanios of [[total], [Math.ceil(total / 2), Math.floor(total / 2)], Array(total).fill(1)]) {
+        const cuotas = repartirCuotaDeOrientacion(total, tamanios)
+        expect(cuotas.reduce((a, b) => a + b, 0)).toBe(Math.floor(total / 3))
+        cuotas.forEach((c, i) => expect(c).toBeLessThanOrEqual(tamanios[i]))
+      }
+    }
+  })
+
+  it('BD14b: con cuota de lote la instrucción habla del grupo, no del cuestionario', () => {
+    const t = instruccionDeContexto({ orientacion: 'Técnico en Electrónica', cantidad: 4, cuota: 1, nivel: 'Superior' })
+    expect(t).toContain('En este grupo de 4 preguntas, COMO MÁXIMO 1 se sitúa')
+    expect(instruccionDeContexto({ orientacion: 'Técnico en Electrónica', cantidad: 4, cuota: 0, nivel: 'Superior' })).toContain('En este grupo de 4 preguntas, NINGUNA')
+    // El tercio de 4 sería 1, pero la cuota repartida manda.
+    expect(instruccionDeContexto({ orientacion: 'X', cantidad: 6, cuota: 1, nivel: 'Superior' })).toContain('COMO MÁXIMO 1 ')
+    const prompt = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1er Año', materia: 'Matemática', contextoProfesional: SISTEMAS, cantidad: 4, cuotaOrientacion: 0 })
+    expect(prompt).toContain('NINGUNA se sitúa')
+  })
+})
+
+describe('BE3 · materiaEsIngles no atrapa de más', () => {
+  it('es Inglés solo si el nombre empieza por la lengua', () => {
+    for (const m of ['Inglés', 'INGLES', 'English', 'Inglés técnico', 'Lengua Extranjera: Inglés', 'Lengua extranjera - Inglés']) expect(materiaEsIngles(m)).toBe(true)
+    for (const m of ['Historia del Imperio Inglés', 'Literatura Inglesa', 'Matemática en inglés', 'Francés', 'Lengua Extranjera', 'Englishman']) expect(materiaEsIngles(m)).toBe(false)
+  })
+})
+
+describe('BF5 · voseo en lo que lee el alumno', () => {
+  const p = (nivel: string, grado: string, materia: string) => buildEducationSystemPrompt({ nivel, grado, materia })
+  it('la regla de voseo está en Primario, Secundario y Superior', () => {
+    for (const [n, g] of [['Primario', '4'], ['Secundario', '3'], ['Superior', '1']]) {
+      const t = p(n, g, 'Matemática')
+      expect(t, n).toContain('VOSEO RIOPLATENSE')
+      expect(t, n).toMatch(/observá/)
+      expect(t, n).toMatch(/formas de vos|segunda persona singular/)
+    }
+  })
+  it('con Inglés las consignas en inglés no exigen voseo', () => {
+    const t = p('Secundario', '3', 'Inglés')
+    expect(t).toContain('Las consignas en inglés se quedan en inglés')
+    expect(t).not.toContain('TODOS LOS NIVELES')
   })
 })

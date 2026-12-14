@@ -48,3 +48,21 @@ export function ZonaDeCarga({
     </motion.div>
   )
 }
+
+/**
+ * LS368 · El esqueleto de una pantalla cualquiera: un título y tarjetas de alto fijo. Es lo que ponen los `loading.tsx` de las
+ * rutas pesadas, cada uno con su propia etiqueta («Cargando el grupo…»).
+ */
+export function EsqueletoDePantalla({ etiqueta, tarjetas = 3 }: { etiqueta: string; tarjetas?: number }) {
+  return (
+    <ZonaDeCarga etiqueta={etiqueta} className="flex flex-col gap-3">
+      <Esqueleto className="h-8 w-48 max-w-full" />
+      {Array.from({ length: tarjetas }, (_, fila) => (
+        <div key={fila} className="flex min-h-[5.5rem] flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <Esqueleto className="h-4 w-40 max-w-full" />
+          <Esqueleto className="h-3 w-24 max-w-full" />
+        </div>
+      ))}
+    </ZonaDeCarga>
+  )
+}

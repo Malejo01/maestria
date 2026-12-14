@@ -60,5 +60,38 @@ export async function countNewGuestsInClassroom(classroomId: number): Promise<nu
   return Number(rows[0]?.new_guests ?? 0)
 }
 
+/**
+ * LS327b · Crea el invitado y su membresía SIN pasarse del tope aunque entren varios a la vez.
+ * Una sola transacción: un candado por grupo (`pg_advisory_xact_lock`, como el tope de intentos), y el alta del
+ * invitado es condicional: solo entra si, ya con el candado, los invitados nuevos del grupo son menos que `limite`.
+ * El conteo es el mismo de `countNewGuestsInClassroom`. Devuelve false si el tope ya estaba lleno (no se creó nada).
+ */
+export async function crearInvitadoEnGrupo(params: { classroomId: number; guestId: string; nombre: string; limite: number }): Promise<boolean> {
+  const { classroomId, guestId, nombre, limite } = params
+  const resultados = (await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`invitados-nuevos:${classroomId}`}::text, 0))`,
+    sql`
+      INSERT INTO users (id, email, name, role, is_onboarded, is_guest, created_at, updated_at)
+      SELECT ${guestId}::text, NULL, ${nombre}::text, 'ALUMNO', true, true, NOW(), NOW()
+      WHERE (
+        SELECT COUNT(*)::int
+        FROM classroom_members m
+        JOIN users u ON u.id = m.user_id
+        WHERE m.classroom_id = ${classroomId}::int
+          AND u.is_guest = true
+          AND u.created_at > NOW() - INTERVAL '24 hours'
+      ) < ${limite}::int
+      RETURNING id
+    `,
+    sql`
+      INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
+      SELECT ${classroomId}::int, ${guestId}::text, ${nombre}::text, false, 'active', NOW(), NOW()
+      WHERE EXISTS (SELECT 1 FROM users WHERE id = ${guestId}::text)
+      RETURNING user_id
+    `,
+  ])) as unknown[][]
+  return Array.isArray(resultados[1]) && resultados[1].length > 0
+}
+
 export const GUEST_CAP_REACHED_MESSAGE =
   'Esta aula ya recibió muchos ingresos sin cuenta hoy, así que por ahora no podemos sumar más invitados. Ingresá con tu cuenta de Google para entrar igual, o avisale a tu docente.'

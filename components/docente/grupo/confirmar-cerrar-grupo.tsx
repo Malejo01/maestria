@@ -32,8 +32,8 @@ export function ConfirmarCerrarGrupo({
   return (
     <Dialog open={nombre !== null} onOpenChange={(abierto) => !abierto && alCancelar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
-        <DialogTitle className="titulo-m text-texto">{vocabulario(CONFIRMAR.cerrarGrupo.titulo(MARCA)).replace(MARCA, nombre ?? '')}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{vocabulario(CONFIRMAR.cerrarGrupo.detalle)}</DialogDescription>
+        <DialogTitle className="text-texto">{vocabulario(CONFIRMAR.cerrarGrupo.titulo(MARCA)).replace(MARCA, nombre ?? '')}</DialogTitle>
+        <DialogDescription className="text-texto-suave">{vocabulario(CONFIRMAR.cerrarGrupo.detalle)}</DialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Boton variante="secundario" autoFocus onClick={alCancelar}>
             {CONFIRMAR.cerrarGrupo.no}

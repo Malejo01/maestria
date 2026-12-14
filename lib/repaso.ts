@@ -1,6 +1,9 @@
 import { diasDeCalendario } from '@/lib/avisos/armar'
+import { assignmentState, canStartAssignment } from '@/lib/classrooms'
+import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * Ronda X · X2 — "Repasar hoy": repaso espaciado de lo que el alumno erró.
@@ -13,6 +16,19 @@ import type { Question } from '@/lib/types'
  */
 export const INTERVALOS_DIAS = [1, 3, 7, 14, 30] as const
 export const MAX_PREGUNTAS_REPASO = 8
+
+/**
+ * BK3 · Los intervalos en la semana del final. Con más de 7 días al examen (o sin fecha) son los de
+ * siempre. Con 7 o menos se acortan para que lo flojo vuelva antes de la fecha: ningún intervalo supera
+ * la mitad de los días que quedan (y nunca es menor a 1). Con 7 días: 1, 3, 3, 3, 3; con 2 o menos:
+ * todo vuelve todos los días. La cantidad de intervalos no cambia: sigue saliendo del repaso a los 5 aciertos.
+ * `diasAlExamen` sale de `diasHastaElExamen` (negativo = ya pasó: vuelve a los de siempre).
+ */
+export function intervalosParaElExamen(diasAlExamen?: number | null): readonly number[] {
+  if (diasAlExamen === null || diasAlExamen === undefined || !Number.isFinite(diasAlExamen) || diasAlExamen < 0 || diasAlExamen > 7) return INTERVALOS_DIAS
+  const tope = Math.max(1, Math.floor(diasAlExamen / 2))
+  return INTERVALOS_DIAS.map((i) => Math.max(1, Math.min(i, tope)))
+}
 /** Cuánto para atrás se mira (y el tope de filas que lee el servidor). */
 export const VENTANA_DIAS_REPASO = 120
 
@@ -35,12 +51,7 @@ export interface FilaGuardada {
 
 /** El enunciado sin tildes, mayúsculas ni espacios de más: la misma pregunta. */
 export function claveDePregunta(texto: string): string {
-  return String(texto ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sinTildesYEspacios(String(texto ?? ''))
 }
 
 const textos = (v: unknown): string[] | null => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null)
@@ -121,10 +132,13 @@ export function preguntaDesdeFila(f: FilaGuardada): Question | null {
   }
 }
 
-interface Item {
+/** LS315 · Lo mínimo de una fila para decidir qué toca repasar (sin opciones, respuesta ni payload: eso se pide después, y sólo de las elegidas). */
+export type FilaLiviana = Pick<FilaGuardada, 'question_text' | 'is_correct' | 'el' | 'materia'>
+
+interface Item<F extends FilaLiviana> {
   clave: string
   /** La fila más nueva: de ahí sale la pregunta. */
-  ultima: FilaGuardada
+  ultima: F
   /** La materia de la primera vez que la respondió. */
   materia: string
   fallo: boolean
@@ -132,8 +146,8 @@ interface Item {
   racha: number
 }
 
-function itemsDe(filas: readonly FilaGuardada[]): Item[] {
-  const porClave = new Map<string, FilaGuardada[]>()
+function itemsDe<F extends FilaLiviana>(filas: readonly F[]): Item<F>[] {
+  const porClave = new Map<string, F[]>()
   for (const f of filas) {
     // Sin calificar (un ensayo, una corta que la IA no corrigió) no dice nada.
     if (f.is_correct === null) continue
@@ -156,19 +170,69 @@ function itemsDe(filas: readonly FilaGuardada[]): Item[] {
 export function elegirParaRepasar(
   filas: readonly FilaGuardada[],
   ahora: Date,
-  { materia, max = MAX_PREGUNTAS_REPASO }: { materia?: string; max?: number } = {},
+  opciones: { materia?: string; max?: number; diasAlExamen?: number | null } = {},
 ): Question[] {
+  return candidatasParaRepasar(filas, ahora, opciones)
+    .map((fila) => preguntaDesdeFila(fila))
+    .filter((q): q is Question => q !== null)
+    .slice(0, opciones.max ?? MAX_PREGUNTAS_REPASO)
+}
+
+/**
+ * LS315 · Las filas de las que sale cada pregunta que toca hoy, las más atrasadas primero, SIN armar la pregunta
+ * (puede quedar una sin respuesta correcta o con un payload que no se lee: eso lo decide `preguntaDesdeFila`).
+ * Alcanza con las columnas de `FilaLiviana`: la campanita cuenta sin traer opciones ni respuestas de 3.000 filas.
+ */
+export function candidatasParaRepasar<F extends FilaLiviana>(
+  filas: readonly F[],
+  ahora: Date,
+  { materia, diasAlExamen }: { materia?: string; max?: number; diasAlExamen?: number | null } = {},
+): F[] {
+  const intervalos = intervalosParaElExamen(diasAlExamen)
   return itemsDe(filas)
-    .filter((it) => it.fallo && it.racha < INTERVALOS_DIAS.length && (!materia || it.materia === materia))
-    .map((it) => ({ it, atraso: diasDeCalendario(new Date(it.ultima.el), ahora) - INTERVALOS_DIAS[it.racha] }))
+    .filter((it) => it.fallo && it.racha < intervalos.length && (!materia || it.materia === materia))
+    .map((it) => ({ it, atraso: diasDeCalendario(new Date(it.ultima.el), ahora) - intervalos[it.racha] }))
     .filter(({ atraso }) => atraso >= 0)
     .sort((a, b) => b.atraso - a.atraso || a.it.racha - b.it.racha || a.it.ultima.el.localeCompare(b.it.ultima.el))
-    .map(({ it }) => preguntaDesdeFila(it.ultima))
-    .filter((q): q is Question => q !== null)
-    .slice(0, max)
+    .map(({ it }) => it.ultima)
 }
 
 /** ¿Practicó en los últimos `dias` días? Para no insistir con la campanita a quien dejó. */
 export function practicoHace(filas: readonly { el: string }[], ahora: Date, dias = 7): boolean {
   return filas.some((f) => diasDeCalendario(new Date(f.el), ahora) <= dias)
+}
+
+/**
+ * LS294b · Una tarea de un grupo del alumno, con lo que decide si la puede rendir ahora: la fila que
+ * lee `destinatarioDeFila` (ya con `destinatarios`) más lo de la ventana, los intentos y el aula.
+ */
+export interface TareaDelAlumno {
+  fila: Record<string, unknown>
+  teacherQuizId: number
+  opensAt: string | null
+  dueAt: string | null
+  maxAttempts: number | null
+  intentosUsados: number
+  classroomStatus: 'open' | 'closed'
+}
+
+/**
+ * LS294b · Los cuestionarios que el alumno todavía puede rendir en alguna tarea de cualquiera de sus
+ * grupos. Es la misma regla que decide «disponible» en `abrirTareaParaCorregir`: destinatario
+ * (`visibleParaAlumno`) y `assignmentState` + `canStartAssignment`. El repaso muestra la clave de las
+ * preguntas: si el mismo cuestionario sigue abierto en otro grupo, vencer en uno no alcanza.
+ */
+export function cuestionariosRindibles(tareas: readonly TareaDelAlumno[], userId: string, ahora: Date): Set<number> {
+  const quizzes = new Set<number>()
+  for (const t of tareas) {
+    if (!visibleParaAlumno(destinatarioDeFila(t.fila), userId)) continue
+    const estado = assignmentState(
+      { opensAt: t.opensAt, dueAt: t.dueAt, maxAttempts: t.maxAttempts },
+      t.intentosUsados,
+      ahora,
+      t.classroomStatus,
+    )
+    if (canStartAssignment(estado)) quizzes.add(t.teacherQuizId)
+  }
+  return quizzes
 }

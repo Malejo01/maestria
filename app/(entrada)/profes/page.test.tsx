@@ -12,9 +12,13 @@ import ProfesPage, { metadata } from './page'
 
 beforeEach(() => {
   params.valor = new URLSearchParams()
+  // jsdom no implementa `play()` ni `load()`: con el video presente, el reel los llama y jsdom avisa «Not implemented». Nada se afirma sobre eso.
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
 })
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllEnvs()
 })
 
@@ -24,9 +28,25 @@ describe('/profes (AA3 + AB2)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Empezá gratis con 2 alumnos.' })).toBeTruthy()
     expect(screen.getByText('Nada le llega a tu alumno sin tu OK.')).toBeTruthy()
     expect(within(screen.getByRole('list', { name: 'Empezá gratis con 2 alumnos.' })).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByText(/te lo cargo yo en una videollamada de 15 minutos/)).toBeTruthy()
+    expect(screen.getByText(/Subís tu programa en PDF, Word o una foto desde tu cuenta/)).toBeTruthy()
     expect(screen.getByText(/la aprobás en un clic/)).toBeTruthy()
-    expect(screen.getByText(/Cada lunes ves quién practicó/)).toBeTruthy()
+    expect(screen.getByText(/Cada lunes ves en MaestrIA quién practicó/)).toBeTruthy()
+  })
+
+  it('BF1 · no promete cargar el programa por videollamada, ni el mail del lunes', () => {
+    const { container } = render(<ProfesPage />)
+    const texto = `${container.textContent} ${metadata.description}`
+    expect(texto).not.toMatch(/videollamada/i)
+    expect(texto).not.toMatch(/te lo cargo/i)
+    expect(texto).not.toMatch(/mail|correo/i)
+  })
+
+  it('BF1 · vista previa: Open Graph y Twitter con título y descripción, y la imagen por archivo', async () => {
+    expect(metadata.openGraph?.title).toBe('Empezá gratis con 2 alumnos')
+    expect(metadata.openGraph?.description).toBe(metadata.description)
+    expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', title: 'Empezá gratis con 2 alumnos' })
+    const { existsSync } = await import('node:fs')
+    for (const f of ['opengraph-image.tsx', 'twitter-image.tsx']) expect(existsSync(new URL(f, import.meta.url))).toBe(true)
   })
 
   it('el botón «Empezar gratis con 2 alumnos» conserva origen y ref', () => {
@@ -64,16 +84,12 @@ describe('/profes (AA3 + AB2)', () => {
     expect(ancla).not.toMatch(/\$/)
   })
 
-  it('«Prefiero que me lo cargues vos» va al WhatsApp de Mauro con el mensaje; sin el número, no aparece', () => {
+  it('BF1 · no ofrece cargar el programa por la docente: ni botón de WhatsApp ni «cargues»', () => {
     vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '+54 9 11 1234 5678')
-    render(<ProfesPage />)
-    const link = screen.getByRole('link', { name: /Prefiero que me lo cargues vos/ }).getAttribute('href') ?? ''
-    expect(link).toMatch(/^https:\/\/wa\.me\/5491112345678\?text=/)
-    expect(decodeURIComponent(link.split('text=')[1])).toBe('Hola Mauro, quiero que me ayudes a cargar mi programa en MaestrIA')
-    cleanup()
-    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
-    render(<ProfesPage />)
-    expect(screen.queryByRole('link', { name: /Prefiero que me lo cargues vos/ })).toBeNull()
+    const { container } = render(<ProfesPage />)
+    expect(screen.queryByRole('link', { name: /me lo cargues/ })).toBeNull()
+    expect(container.querySelector('a[href*="wa.me"]')).toBeNull()
+    expect(container.querySelector('[data-cargamelo]')).toBeNull()
   })
 
   it('sin public/profes/reel.mp4, el póster en lugar del video; y el link a precios', () => {

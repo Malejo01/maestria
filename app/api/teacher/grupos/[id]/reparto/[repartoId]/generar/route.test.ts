@@ -106,6 +106,13 @@ describe('POST …/reparto/[repartoId]/generar', () => {
     expect(m.reservarGeneracion).not.toHaveBeenCalled()
   })
 
+  it('LS424: la generación recibe un plazo global de ~110 s (maxDuration 120)', async () => {
+    await generar()
+    const opciones = m.generateQuiz.mock.calls[0][3] as { plazoMs: number }
+    expect(opciones.plazoMs).toBeGreaterThan(100_000)
+    expect(opciones.plazoMs).toBeLessThanOrEqual(110_000)
+  })
+
   it('plan Aula: 402 antes de gastar nada', async () => {
     m.bloqueoIndividual.mockResolvedValue(NextResponse.json({ error: 'solo_particular' }, { status: 402 }))
     expect((await generar()).status).toBe(402)

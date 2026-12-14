@@ -12,6 +12,8 @@ import {
   type EstadoDePracticaExtra,
 } from '@/lib/practica-extra'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
+import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * P4 · Lo que toca la base de la práctica extra. TODO se resuelve con el id
@@ -21,7 +23,7 @@ import type { QuizRequestParams } from '@/lib/quiz-generation'
  * Válvula: sin la 036 (42P01 / 42703) no hay práctica extra (el botón no
  * aparece) y el guardado de intentos no cambia.
  */
-const faltaLaMigracion = (e: unknown) => ['42P01', '42703'].includes((e as { code?: string })?.code ?? '')
+const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 
 interface FilaDeTarea {
   id: number
@@ -79,7 +81,8 @@ async function hechasHoy(userId: string, asignacionId: number): Promise<number> 
 async function planVencido(teacherId: string, email: string | null): Promise<boolean> {
   try {
     return (await resumenDelPlan(teacherId, email)).estado === 'vencido'
-  } catch {
+  } catch (error) {
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'planVencido' }) // LS318: si falla, se sigue como plan no vencido
     return false
   }
 }

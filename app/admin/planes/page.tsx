@@ -1,3 +1,5 @@
+import { formatearPesos } from '@/lib/numeros'
+import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { notFound } from 'next/navigation'
 import { AcreditarPlan } from '@/components/admin/acreditar-plan'
 import { MarcarFundadora } from '@/components/admin/marcar-fundadora'
@@ -6,11 +8,11 @@ import { candidatosALaGarantia } from '@/lib/garantia-server'
 import { diasQueQuedan, type PagoParaLaGarantia } from '@/lib/garantia'
 import { GARANTIA } from '@/lib/textos'
 import { PAGAR } from '@/lib/textos'
-import { formatearPesos } from '@/lib/planes'
 import { DISTINTIVO_DEL_PLAN } from '@/lib/textos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarDocentesConPlan, type DocenteEnPlanes } from '@/lib/planes-server'
 import type { EstadoPlan } from '@/lib/planes'
+import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
  * G4: /admin/planes. La lista de docentes con sus alumnos, nivel, estado,
@@ -20,6 +22,8 @@ import type { EstadoPlan } from '@/lib/planes'
  * Como /admin/ai-usage: fuera del grupo (app), sólo para ADMIN_EMAILS (al
  * resto, 404), y con un link pelado para volver.
  */
+export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.planes) }
+
 export const dynamic = 'force-dynamic'
 
 const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {
@@ -30,15 +34,18 @@ const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {
   vencido: { texto: 'Vencido', clase: 'text-flojo' },
 }
 
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-AR') : '—')
+const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : '—')
 
 export default async function PlanesAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
   // C2: los pagos desde la app, arriba (también los pendientes y rechazados).
-  const pagos = await pagosRecientes().catch(() => [])
   // AB8: los candidatos a la garantía de 14 días. Sin la 039, «sin dato».
-  const garantia = await candidatosALaGarantia().catch(() => null as PagoParaLaGarantia[] | null)
+  // LS489: después del chequeo de admin, las lecturas van juntas (cada una con su propio manejo de error).
+  const [pagos, garantia] = await Promise.all([
+    pagosRecientes().catch(() => []),
+    candidatosALaGarantia().catch(() => null as PagoParaLaGarantia[] | null),
+  ])
 
   let docentes: DocenteEnPlanes[] | null = null
   let error: string | null = null
@@ -54,7 +61,7 @@ export default async function PlanesAdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">Planes</h1>
         <p className="cuerpo-s text-texto-suave">
@@ -72,7 +79,7 @@ export default async function PlanesAdminPage() {
         ) : garantia.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{GARANTIA.ninguno}</p>
         ) : (
-          <ul className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
             {garantia.map((p) => (
               <li key={p.pagoId} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2" data-candidato={p.pagoId}>
                 <span className="cuerpo-s text-texto">
@@ -96,7 +103,7 @@ export default async function PlanesAdminPage() {
         {pagos.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{PAGAR.admin.ninguno}</p>
         ) : (
-          <ul className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
+          <ul role="list" className="divide-y divide-borde rounded-lg border border-borde bg-superficie-tarjeta">
             {pagos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2" data-pago={p.id}>
                 <span className="cuerpo-s text-texto">
@@ -121,7 +128,7 @@ export default async function PlanesAdminPage() {
       {docentes && docentes.length === 0 && <p className="cuerpo-s text-texto-suave">Todavía no hay docentes.</p>}
 
       {docentes && docentes.length > 0 && (
-        <ul className="space-y-3">
+        <ul role="list" className="space-y-3">
           {docentes.map((docente) => {
             const estado = ESTADO[docente.resumen.estado]
             return (
@@ -164,7 +171,7 @@ export default async function PlanesAdminPage() {
                   </dl>
                 </div>
                 {docente.notas && (
-                  <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto-suave">
+                  <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto">
                     {docente.notas}
                   </pre>
                 )}
@@ -184,6 +191,6 @@ export default async function PlanesAdminPage() {
           })}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

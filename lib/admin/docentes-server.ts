@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { estadoDe } from '@/lib/admin/portada'
 import type { EstadoPlan } from '@/lib/planes'
+import { aIso as iso } from '@/lib/a-iso'
 
 /**
  * P1 · /admin/docentes: lo que Mauro miraba con SQL. Sólo lectura.
@@ -27,7 +28,6 @@ export interface DocenteEnLista {
   origen: Canal | null
 }
 
-const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
 
 /**
  * Todos los docentes. "Última actividad" es la última vez que dejó rastro: IA,

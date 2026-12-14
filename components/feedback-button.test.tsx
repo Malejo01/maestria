@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
+import { REPORTAR } from '@/lib/textos'
 import { CLAVE_ALGO_NO_ANDUVO, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
@@ -148,7 +149,10 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
     fireEvent.click(disparador())
-    expect(screen.getByRole('dialog', { name: 'Reportar un problema' })).toBeTruthy()
+    const panel = screen.getByRole('dialog', { name: 'Reportar un problema' })
+    // LS451: el nombre sale del título visible y la descripción, del texto de abajo.
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe('Reportar un problema')
+    expect(document.getElementById(panel.getAttribute('aria-describedby')!)?.textContent).toMatch(/Lo leemos a mano/)
     expect(screen.getByLabelText('Descripción del problema')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enviar reporte' })).toBeTruthy()
   })
@@ -165,5 +169,143 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     })
     expect(fetchMock).toHaveBeenCalledWith('/api/feedback', expect.objectContaining({ method: 'POST' }))
     expect(screen.getByText('Gracias. Quedó registrado.')).toBeTruthy()
+  })
+})
+
+describe('LS184 · tokens del sistema', () => {
+  const SUELTAS = /\btext-xs\b|\brounded-(xl|2xl|3xl)\b|\bbg-card\b|\bbg-primary\b|\bbg-secondary\b|\bborder-border\b|\btext-primary\b|\bbg-background\b|text-\[\d+px\]/
+
+  it('el panel abierto y el botón no traen tamaños, radios ni colores sueltos', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const { container } = render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    expect(container.innerHTML).not.toMatch(SUELTAS)
+  })
+
+  it('la «X» de cerrar mide al menos 44 px (min-h-11 y min-w-11) y la pantalla de «Gracias» también', async () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    const { container } = render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    expect(screen.getAllByRole('button', { name: REPORTAR.cerrar })[0].className).toMatch(/min-h-11/)
+    expect(screen.getAllByRole('button', { name: REPORTAR.cerrar })[0].className).toMatch(/min-w-11/)
+    fireEvent.change(screen.getByLabelText('Descripción del problema'), { target: { value: 'Se trabó' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }))
+    })
+    expect(screen.getByText('Cerrar', { selector: 'button' }).className).toMatch(/min-h-11/)
+    expect(container.innerHTML).not.toMatch(SUELTAS)
+  })
+})
+
+describe('LS412 · el error del reporte es del campo', () => {
+  it('enviar vacío (con Enter en el formulario): el error queda unido a la descripción y el foco va a ella', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.click(disparador())
+    const campo = screen.getByLabelText('Descripción del problema') as HTMLTextAreaElement
+    expect(campo.getAttribute('aria-required')).toBe('true')
+    expect(campo.getAttribute('aria-invalid')).toBeNull()
+    campo.blur()
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe('Contanos qué pasó antes de enviar.')
+    expect(campo.getAttribute('aria-invalid')).toBe('true')
+    expect(campo.getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(document.activeElement).toBe(campo)
+  })
+})
+
+describe('LS400 · el foco en el panel de reportar', () => {
+  const abrir = () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    disparador().focus()
+    fireEvent.click(disparador())
+  }
+
+  it('al abrir, el foco entra en el campo; Escape cierra y vuelve al botón que lo abrió', () => {
+    abrir()
+    expect(document.activeElement).toBe(screen.getByLabelText('Descripción del problema'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(disparador())
+  })
+
+  it('al enviar, el foco pasa al botón «Cerrar» del «Gracias» (no se pierde en <body>) y cerrar lo devuelve al botón', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    abrir()
+    fireEvent.change(screen.getByLabelText('Descripción del problema'), { target: { value: 'Se trabó' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar reporte' }))
+    })
+    const cerrar = screen.getByText('Cerrar', { selector: 'button' })
+    expect(document.activeElement).toBe(cerrar)
+    fireEvent.click(cerrar)
+    expect(document.activeElement).toBe(disparador())
+  })
+})
+
+describe('LS477 · Escape y el texto que aparece al pasar el puntero o al enfocar (WCAG 1.4.13)', () => {
+  it('Escape achica el rótulo desplegado sin mover el mouse, y no vuelve hasta que el puntero salga y entre', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
+    // El puntero sigue encima: no hay un pointerenter nuevo, así que no se vuelve a desplegar.
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
+    fireEvent.pointerLeave(disparador(), { pointerType: 'mouse' })
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+  })
+
+  it('Escape también descarta la píldora de la primera vez', () => {
+    render(<FeedbackButton />)
+    expect(screen.getByText(PILDORA)).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByText(PILDORA)).toBeNull()
+  })
+
+  it('el Escape que descartó el rótulo no sigue de largo: queda con defaultPrevented para que el cuestionario no abra «¿Salís?»', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    const seguido = fireEvent.keyDown(document, { key: 'Escape', cancelable: true })
+    expect(seguido).toBe(false)
+  })
+
+  it('sin rótulo desplegado, Escape no se consume (lo usan otras capas)', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    expect(fireEvent.keyDown(document, { key: 'Escape', cancelable: true })).toBe(true)
+  })
+
+  it('el rótulo no desaparece mientras el puntero está encima (sólo Escape o salir lo descartan)', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
+  })
+})
+
+describe('LS477 · el panel de reportar y una capa modal encima', () => {
+  it('con un diálogo de Radix abierto encima, Escape cierra el diálogo y no el panel', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    disparador().focus()
+    fireEvent.click(disparador())
+    const modal = document.createElement('div')
+    modal.setAttribute('role', 'dialog')
+    modal.setAttribute('data-state', 'open')
+    document.body.appendChild(modal)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(disparador().getAttribute('aria-expanded')).toBe('true')
+    modal.remove()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(disparador().getAttribute('aria-expanded')).toBe('false')
   })
 })

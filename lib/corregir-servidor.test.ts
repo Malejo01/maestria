@@ -172,6 +172,21 @@ describe('recalcularIntento: el servidor corrige, no el cliente', () => {
     expect(dadoVuelta.answers[0].isCorrect).toBe(false)
   })
 
+  it('BO3 · la corta que corrigió la IA lleva su corrección y su motivo; la local, no; la sin calificar, tampoco', () => {
+    const resp = (texto: string) => ({ questionId: 'sa', seleccionServidor: { type: 'short_answer', value: texto } })
+    const porIa = recalcularIntento([q('sa')], [resp('parafraseo')], () => false, new Map(), new Map([['sa', 'Te faltó el signo.']]))
+    expect(porIa.answers[0]).toMatchObject({ isCorrect: false, correccionIa: { isCorrect: false, feedback: 'Te faltó el signo.' } })
+    // Sin motivo guardado (sin la 070): la marca está igual, con el motivo en null.
+    const sinMotivo = recalcularIntento([q('sa')], [resp('parafraseo')], () => true)
+    expect(sinMotivo.answers[0]).toMatchObject({ correccionIa: { isCorrect: true, feedback: null } })
+    // La resuelve la corrección local: no hay corrección de la IA que revisar.
+    const local = recalcularIntento([q('sa')], [resp('RESPUESTA-ACEPTADA-1')], () => null)
+    expect(local.answers[0]).not.toHaveProperty('correccionIa')
+    // La IA no corrió: sin calificar y sin corrección.
+    const sin = recalcularIntento([q('sa')], [resp('parafraseo')], () => null)
+    expect(sin.answers[0]).not.toHaveProperty('correccionIa')
+  })
+
   it('ensayo: queda sin calificar y no entra en la nota', () => {
     const r = recalcularIntento(
       [q('es'), q('mc')],

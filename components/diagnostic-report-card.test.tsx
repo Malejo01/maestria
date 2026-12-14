@@ -17,7 +17,7 @@ describe('DiagnosticReportCard — mientras carga (AF4)', () => {
   it('no dibuja nada ni dice «Buscando tu diagnóstico…» mientras la lectura sigue en curso', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     const { container } = render(<DiagnosticReportCard />)
-    // Se deja pasar un rato: sigue vacío, sin spinner ni texto.
+    // Se deja pasar un rato: comprueba que sigue vacío, sin spinner ni texto.
     await new Promise((r) => setTimeout(r, 50))
     expect(container.innerHTML).toBe('')
     expect(screen.queryByText(/Buscando/)).toBeNull()
@@ -28,6 +28,7 @@ describe('DiagnosticReportCard — mientras carga (AF4)', () => {
     vi.stubGlobal('fetch', f)
     const { container } = render(<DiagnosticReportCard />)
     await waitFor(() => expect(f).toHaveBeenCalled())
+    // Se deja pasar un rato: comprueba que NO se dibuja nada.
     await new Promise((r) => setTimeout(r, 50))
     expect(container.innerHTML).toBe('')
   })

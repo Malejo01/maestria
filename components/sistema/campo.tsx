@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
  * `ocultarEtiqueta` la etiqueta sigue ahí para los lectores de pantalla.
  */
 export const CLASES_DE_CAMPO =
-  'w-full min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto placeholder:text-texto-suave placeholder:opacity-70 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-flojo'
+  'w-full min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto placeholder:text-texto-suave disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-flojo'
 
 type Comun = {
   /** Se usa como `id` del control: es lo que lo une a su etiqueta. */

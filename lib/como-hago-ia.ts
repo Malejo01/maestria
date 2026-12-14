@@ -13,7 +13,7 @@
 import { generateObject } from 'ai'
 import { z } from 'zod'
 import { ACCIONES, accionPorId, indiceEnTexto, type AccionDeAyuda, type ArticuloDeAyuda } from '@/lib/como-hago'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { conUsoAunqueFalle, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { COMO_HAGO } from '@/lib/textos'
 
@@ -101,7 +101,8 @@ export function generarConIA(alRespaldo?: AlRespaldo): GenerarAyuda {
 
 /** Contesta una pregunta. Lanza si la IA falla (la ruta lo cuenta como error); una respuesta inválida es «no sé». */
 export async function responderComoHago(pedido: PedidoDeAyuda, generar: GenerarAyuda = generarConIA(pedido.alRespaldo)): Promise<RespuestaDeAyuda> {
-  const { object, usage } = await generar(sistemaDeAyuda(pedido.articulos), pedido.pregunta)
+  // LS414: si la llamada falla con uso en el error (corte por `length`), también se anota.
+  const { object, usage } = await conUsoAunqueFalle(() => generar(sistemaDeAyuda(pedido.articulos), pedido.pregunta), (u) => pedido.onUsage?.(sumUsage(u)))
   pedido.onUsage?.(sumUsage(usage))
   return validarRespuesta(object, pedido.articulos)
 }

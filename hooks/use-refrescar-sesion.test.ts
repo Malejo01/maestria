@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from '../tests/lib/fuente'
 
 /**
  * `useSession().update()` sin argumento no refresca el JWT en Auth.js v5: hace
@@ -25,14 +26,14 @@ describe('refrescar la sesión', () => {
     const infractores = archivos.filter(
       (ruta) =>
         ruta !== 'hooks/use-refrescar-sesion.ts' &&
-        /\bupdate\b[^}]*\}\s*=\s*useSession\(\)/.test(readFileSync(join(RAIZ, ruta), 'utf8')),
+        /\bupdate\b[^}]*\}\s*=\s*useSession\(\)/.test(leerFuente(join(RAIZ, ruta), 'utf8')),
     )
     expect(infractores).toEqual([])
   })
 
   it('el hook llama a update CON argumento: sin él, Auth.js no dispara el trigger', () => {
     // Sin comentarios: el del hook nombra la llamada pelada para explicar el problema.
-    const hook = readFileSync(join(RAIZ, 'hooks/use-refrescar-sesion.ts'), 'utf8')
+    const hook = leerFuente(join(RAIZ, 'hooks/use-refrescar-sesion.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '')
     expect(hook).toMatch(/await ultima\.current\(\{\}\)/)
@@ -41,12 +42,12 @@ describe('refrescar la sesión', () => {
 
   it('usa la update del último render, no la del primero', () => {
     // La del primer render nace con `loading: true` y no hace nada al llamarla.
-    const hook = readFileSync(join(RAIZ, 'hooks/use-refrescar-sesion.ts'), 'utf8')
+    const hook = leerFuente(join(RAIZ, 'hooks/use-refrescar-sesion.ts'), 'utf8')
     expect(hook).toMatch(/ultima\.current = update/)
   })
 
   it('auth.ts sigue re-leyendo la base ante ese trigger', () => {
-    const auth = readFileSync(join(RAIZ, 'auth.ts'), 'utf8')
+    const auth = leerFuente(join(RAIZ, 'auth.ts'), 'utf8')
     expect(auth).toMatch(/trigger === 'update'/)
   })
 })

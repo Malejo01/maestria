@@ -31,7 +31,7 @@ export function ExportarMoodle({
     </>
   )
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild disabled={exportando}>
         {como === 'boton' ? (
           <Boton variante="secundario" disabled={exportando}>

@@ -56,6 +56,27 @@ describe('PATCH /api/teacher/quizzes/[id] · AM5', () => {
     expect((await res.json()).quiz.borrador).toBe('true')
   })
 
+  it('BM2f · un nombre válido se guarda recortado; sin nombre se conserva el actual', async () => {
+    await patch({ questions: [{ id: 'q1' }], title: '  Mi tarea  ' })
+    const upd = sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('UPDATE teacher_quizzes'))!
+    expect(upd.slice(1)).toContain('Mi tarea')
+    sqlMock.mockClear()
+    await patch({ questions: [{ id: 'q1' }] })
+    const upd2 = sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('UPDATE teacher_quizzes'))!
+    expect(upd2.slice(1)).toContain('T')
+  })
+
+  it('BM2f · un nombre que no es texto, de más de 120 caracteres o vacío: 400 y no escribe', async () => {
+    for (const title of [123, { a: 1 }, 'x'.repeat(121), '   ']) {
+      sqlMock.mockClear()
+      const res = await patch({ questions: [{ id: 'q1' }], title })
+      expect(res.status).toBe(400)
+      expect(typeof (await res.json()).error).toBe('string')
+      expect(textos().some((q) => q.includes('UPDATE teacher_quizzes'))).toBe(false)
+    }
+    expect((await patch({ questions: [{ id: 'q1' }], title: 'x'.repeat(120) })).status).toBe(200)
+  })
+
   it('nunca vuelve a borrador por un PATCH', async () => {
     await patch({ borrador: true })
     const llamada = sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('SET borrador'))

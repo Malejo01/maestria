@@ -99,3 +99,20 @@ export function etiquetaPorId(
   const completa = todasLasMaterias.find((otra) => otra.id === materia.id)
   return completa ? etiquetaDeMateria(completa, todasLasMaterias) : materia.nombre
 }
+
+/**
+ * BD7: las materias de `/api/teacher/programs` (filas con `subject_name` o
+ * `subjectName`, más `nivel` y `grado`) como opciones de un selector, con la
+ * etiqueta que las distingue ("Matemática · 3.º Sec." si el nombre se repite).
+ */
+export function opcionesDeMaterias(
+  programas: readonly { id: number | string; subjectName?: string | null; subject_name?: string | null; nivel?: string | null; grado?: string | null }[],
+): { id: number; nombre: string }[] {
+  const todas: MateriaConNivel[] = programas.map((p) => ({
+    id: Number(p.id),
+    nombre: String(p.subjectName ?? p.subject_name ?? ''),
+    nivel: p.nivel ?? null,
+    grado: p.grado ?? null,
+  }))
+  return todas.map((m) => ({ id: Number(m.id), nombre: etiquetaDeMateria(m, todas) }))
+}

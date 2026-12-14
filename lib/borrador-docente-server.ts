@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { BORRADOR } from '@/lib/textos'
 import { esBorrador } from '@/lib/borrador-docente'
+import { captureRouteFailure } from '@/lib/observability'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AM5 · El borrador en la base (scripts/058-borrador-de-cuestionario.sql).
@@ -29,7 +32,8 @@ export async function tieneLa058(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.marca === true
     sinColumnaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa058', error)
     return false
   }
 }
@@ -73,7 +77,8 @@ export function respuestaDeNoSePudoSaber(): NextResponse {
 export async function frenoPorBorrador(quizId: number, userId: string): Promise<NextResponse | null> {
   try {
     return (await cuestionarioEsBorrador(quizId, userId)) ? respuestaDeBorrador() : null
-  } catch {
+  } catch (error) {
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/borrador-docente-server', status: 503, operation: 'frenoPorBorrador' }) // LS318
     return respuestaDeNoSePudoSaber()
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarAvisosDelAlumno, type FilaDeAvisoAlumno } from './avisos-alumno'
+import { armarAvisosDelAlumno, detalleDeTarea, lecturaDesde, type FilaDeAvisoAlumno } from './avisos-alumno'
 
 /** P3 · Los avisos del alumno (puro): título, detalle y destino por tipo, y sus reglas. */
 // 22/11/2026 15:00 en Buenos Aires.
@@ -108,5 +108,52 @@ describe('Y3 · la novedad', () => {
       new Date('2026-11-23T15:00:00Z'),
     )
     expect(aviso).toMatchObject({ tipo: 'novedad', clave: 'novedad|lo-nuevo-de-noviembre', titulo: 'Novedades de MaestrIA: Lo nuevo de noviembre', href: '/novedades/lo-nuevo-de-noviembre' })
+  })
+})
+
+describe('LS45 · lo anterior al ingreso no cuenta como «sin leer»', () => {
+  const ingreso = horas(-1)
+  const filas: FilaDeAvisoAlumno[] = [
+    { tipo: 'tareaNueva', asignacionId: 1, grupo: 'Lengua', tarea: 'Vieja', disponibleDesde: horas(-8), ingresoEl: ingreso },
+    { tipo: 'tareaNueva', asignacionId: 2, grupo: 'Lengua', tarea: 'Nueva', disponibleDesde: horas(-0.5), ingresoEl: ingreso },
+    { tipo: 'diagnosticoNuevo', diagnosticoId: 3, primeraAsignacionId: 9, grupo: 'Lengua', cuestionarios: 1, creadoEl: horas(-300), ingresoEl: ingreso },
+    { tipo: 'novedad', slug: 'vieja', titulo: 'Vieja', resumen: 'x', fecha: horas(-500) },
+    { tipo: 'novedad', slug: 'nueva', titulo: 'Nueva', resumen: 'x', fecha: horas(-0.2) },
+  ]
+
+  it('tareas, diagnósticos y novedades anteriores al ingreso o a la cuenta salen leídos (pero se ven)', () => {
+    const avisos = armarAvisosDelAlumno(filas, LEER, AHORA, { cuentaDesde: horas(-2) })
+    const estado = Object.fromEntries(avisos.map((a) => [a.clave, a.noLeido]))
+    expect(estado).toEqual({ 'tareaNueva|1': false, 'tareaNueva|2': true, 'diagnosticoNuevo|3': false, 'novedad|vieja': false, 'novedad|nueva': true })
+  })
+
+  it('sin ingreso ni cuenta (cuenta vieja o dato que falta) todo queda como siempre', () => {
+    const sinDato = filas.map((f) => ({ ...f, ingresoEl: undefined }) as FilaDeAvisoAlumno)
+    expect(armarAvisosDelAlumno(sinDato, LEER, AHORA).every((a) => a.noLeido)).toBe(true)
+  })
+
+  it('vence pronto: si la tarea se creó antes del ingreso, entra leída; si el aviso entra después, queda sin leer', () => {
+    const vence = (creada: number, ingresoEl: string): FilaDeAvisoAlumno => ({ tipo: 'vencePronto', asignacionId: 5, grupo: 'Lengua', tarea: 'T', venceEl: horas(5), creadaEl: horas(creada), ingresoEl })
+    // El aviso entra a las 19 h antes del vencimiento (-19): el alumno ingresó hace 1 h, o sea después.
+    expect(armarAvisosDelAlumno([vence(-100, horas(-1))], LEER, AHORA)[0].noLeido).toBe(false)
+    // Ingresó hace 30 h: el aviso (hace 19 h) es posterior a su ingreso.
+    expect(armarAvisosDelAlumno([vence(-100, horas(-30))], LEER, AHORA)[0].noLeido).toBe(true)
+  })
+
+  it('lecturaDesde no toca a quien ya leyó después ni a quien no puede marcar', () => {
+    expect(lecturaDesde({ vistoEl: horas(-1), puedeMarcar: true }, horas(-5)).vistoEl).toBe(horas(-1))
+    expect(lecturaDesde({ vistoEl: null, puedeMarcar: false }, horas(-5)).vistoEl).toBeNull()
+    expect(lecturaDesde(LEER, horas(-5)).vistoEl).toBe(horas(-5))
+  })
+})
+
+describe('LS45 · el detalle no repite el nombre del grupo', () => {
+  it('igual al grupo: una sola vez; con el grupo de prefijo: la tarea sola; si no, «grupo · tarea»', () => {
+    expect(detalleDeTarea('Lengua', 'Lengua')).toBe('Lengua')
+    expect(detalleDeTarea('Lengua', ' lengua ')).toBe('Lengua')
+    expect(detalleDeTarea('Lengua', 'Lengua · tarea del 10/12 · 5 preguntas')).toBe('Lengua · tarea del 10/12 · 5 preguntas')
+    // «Lengua 2» no es «Lengua · …»: no se recorta.
+    expect(detalleDeTarea('Lengua', 'Lengua 2')).toBe('Lengua · Lengua 2')
+    expect(detalleDeTarea('Análisis 1', 'Práctica de límites')).toBe('Análisis 1 · Práctica de límites')
   })
 })

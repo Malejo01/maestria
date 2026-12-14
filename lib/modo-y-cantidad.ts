@@ -1,10 +1,14 @@
 import { MODO_Y_CANTIDAD } from '@/lib/textos'
+import { almacenDelNavegador, type Almacen } from '@/lib/almacen-local'
 
 export type ModoDeCuestionario = 'teorico' | 'practico' | 'mixto'
 
 export const MODOS: readonly ModoDeCuestionario[] = ['teorico', 'practico', 'mixto']
 export const ATAJOS_DE_CANTIDAD = [5, 10, 15] as const
 export const CLAVE_ULTIMO_MODO = 'maestria:ultimo-modo'
+/** Cuántas preguntas lleva una tarea: el rango que acepta el diálogo de «Generar». Lo comparten Armar y el Banco (BO5b). */
+export const MIN_PREGUNTAS_POR_TAREA = 5
+export const MAX_PREGUNTAS_POR_TAREA = 50
 
 export function esModo(valor: unknown): valor is ModoDeCuestionario {
   return typeof valor === 'string' && (MODOS as readonly string[]).includes(valor)
@@ -43,16 +47,6 @@ export function modoVecino(actual: ModoDeCuestionario | null, paso: 1 | -1): Mod
   if (!actual) return paso === 1 ? MODOS[0] : MODOS[MODOS.length - 1]
   const i = MODOS.indexOf(actual)
   return MODOS[(i + paso + MODOS.length) % MODOS.length]
-}
-
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
-
-function almacenDelNavegador(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }
 
 /** El último modo que usó el alumno; ninguno si no hay o si el almacenamiento falla. */

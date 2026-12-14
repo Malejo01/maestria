@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { getViewer } from '@/lib/auth-session'
@@ -5,6 +7,13 @@ import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 
 export const dynamic = 'force-dynamic'
+
+/** BD11 · «Hoy», «Mis alumnos», «Mis cursos»… según la sección de la URL. Sin nombres de personas. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  const q = await searchParams
+  const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  return { title: tituloDelPanel(uno(q.seccion), uno(q.vista)) }
+}
 
 /**
  * El panel del docente. AQ1: el plan se lee acá, en el servidor, y la pantalla

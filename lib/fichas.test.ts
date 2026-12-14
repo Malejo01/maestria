@@ -11,7 +11,7 @@ import {
   FICHA_VACIA,
 } from './fichas'
 
-const HOY = new Date(2026, 10, 19, 15, 0) // 19/11/2026, hora local
+const HOY = new Date('2026-11-19T15:00:00-03:00') // 19/11/2026, hora de Argentina
 
 describe('avisoDeExamen — "Rinde en 12 días" sólo cuando faltan 21 o menos', () => {
   it('a 12 días', () => {
@@ -32,7 +32,10 @@ describe('avisoDeExamen — "Rinde en 12 días" sólo cuando faltan 21 o menos',
     expect(avisoDeExamen(null, HOY)).toBeNull()
   })
   it('cuenta días calendario, no horas: a las 23:59 sigue siendo el mismo día', () => {
-    expect(diasHastaExamen('2026-11-20', new Date(2026, 10, 19, 23, 59))).toBe(1)
+    expect(diasHastaExamen('2026-11-20', new Date('2026-11-19T23:59:00-03:00'))).toBe(1)
+  })
+  it('LS350 · a las 22:30 de Argentina (01:30 UTC del día siguiente) el examen de mañana sigue a un día', () => {
+    expect(diasHastaExamen('2026-11-20', new Date('2026-11-20T01:30:00.000Z'))).toBe(1)
   })
 })
 
@@ -107,5 +110,28 @@ describe('fichaDesdeFila', () => {
     expect(fechaComoTexto('2026-12-12')).toBe('2026-12-12')
     expect(fechaComoTexto(null)).toBeNull()
     expect(fechaComoTexto('mañana')).toBeNull()
+  })
+})
+
+describe('LS404 · fichaSchema sin caracteres de control', () => {
+  it('rechaza un control en el nombre y en cada campo de texto', () => {
+    expect(fichaSchema.safeParse({ nombre: 'So\u0000fía' }).success).toBe(false)
+    for (const campo of ['anioCursa', 'institucion', 'orientacion', 'contacto', 'responsable'] as const) {
+      expect(fichaSchema.safeParse({ nombre: 'Sofía', [campo]: 'a\u0007b' }).success, campo).toBe(false)
+      expect(fichaSchema.safeParse({ nombre: 'Sofía', [campo]: 'a\nb' }).success, `${campo} (una línea)`).toBe(false)
+    }
+  })
+  it('los campos largos admiten saltos de línea pero no otros controles', () => {
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', comoEvalua: 'Parcial\ny final', observaciones: 'Uno\r\ndos' }).success).toBe(true)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', comoEvalua: 'Par\u0000cial' }).success).toBe(false)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', observaciones: 'a\u007Fb' }).success).toBe(false)
+  })
+  it('un tema difícil que es sólo espacios o tiene controles no vale; uno normal se recorta', () => {
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', temasDificiles: ['   '] }).success).toBe(false)
+    expect(fichaSchema.safeParse({ nombre: 'Sofía', temasDificiles: ['Der\u0000ivadas'] }).success).toBe(false)
+    expect(fichaSchema.parse({ nombre: 'Sofía', temasDificiles: ['  Derivadas '] }).temasDificiles).toEqual(['Derivadas'])
+  })
+  it('un nombre de sólo espacios sigue sin valer', () => {
+    expect(fichaSchema.safeParse({ nombre: '   ' }).success).toBe(false)
   })
 })

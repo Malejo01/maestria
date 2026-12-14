@@ -46,7 +46,8 @@ describe('píxel de Meta (AW3)', () => {
   it('/precios y /sign-in lo montan solo sin sesión', () => {
     for (const p of PERMITIDAS.slice(1)) {
       const t = readFileSync(join(RAIZ, p), 'utf8')
-      expect(t).toContain('await pixelParaVisitante()')
+      // LS489: en /precios se lee junto con el plan (Promise.all); lo que importa es que pase por el helper que mira la sesión.
+      expect(t).toMatch(/await pixelParaVisitante\(\)|await Promise\.all\(\[[^\]]*pixelParaVisitante\(\)/)
       expect(t).not.toContain('process.env.META_PIXEL_ID')
     }
     const h = readFileSync(join(RAIZ, 'lib/pixel-visitante.ts'), 'utf8')

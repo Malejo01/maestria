@@ -12,8 +12,8 @@ export const DESTINO_DEL_DOCENTE = '/teacher'
 
 /** `/sign-in?rol=docente&callbackUrl=/teacher` más el `origen` y el `ref` que traía la página, ya limpios. */
 export function linkParaEmpezar(params: URLSearchParams | null | undefined): string {
-  // AC1: quien llega por /profes da clases particulares.
-  const destino = new URLSearchParams({ rol: 'docente', callbackUrl: DESTINO_DEL_DOCENTE, modalidad: 'particular' })
+  // BJ1: no se fija la modalidad: la bienvenida pregunta «¿Cómo das clases?» (Particulares, En un curso, Las dos).
+  const destino = new URLSearchParams({ rol: 'docente', callbackUrl: DESTINO_DEL_DOCENTE })
   // El canal se pasa tal cual si tiene forma de canal (`meta`, `ig`…): quien lo
   // valida contra la lista es el middleware al guardar la cookie (lib/origen.ts).
   const origen = params?.get('origen')?.trim().toLowerCase() ?? ''

@@ -10,10 +10,17 @@ const enviar = vi.fn()
 const resumenes: Record<string, { total: number; practicaron: number }> = {}
 let conGrupo = true
 
+const consultas: string[] = []
+let fallaElOrden = false
 vi.mock('@/lib/db', () => ({
   sql: (strings: TemplateStringsArray) => {
     const t = strings.join('?')
-    return Promise.resolve(t.includes('FROM users') ? docentes : conGrupo ? [{ '?column?': 1 }] : [])
+    if (t.includes('FROM users')) {
+      consultas.push(t)
+      if (fallaElOrden && t.includes('avisos_guardados')) return Promise.reject(Object.assign(new Error('no existe'), { code: '42P01' }))
+      return Promise.resolve(docentes)
+    }
+    return Promise.resolve(conGrupo ? [{ '?column?': 1 }] : [])
   },
 }))
 vi.mock('@/lib/avisos-guardados-server', () => ({ guardarAviso: vi.fn(async () => true) }))
@@ -42,8 +49,11 @@ beforeEach(() => {
   enviar.mockReset()
   enviar.mockResolvedValue({ estado: 'enviado' })
   conGrupo = true
+  consultas.length = 0
+  fallaElOrden = false
   for (const k of Object.keys(resumenes)) delete resumenes[k]
   delete process.env.MAESTRIA_MAILS_TOPE_CORRIDA
+  delete process.env.MAESTRIA_MAILS_ACTIVOS
 })
 
 describe('el mail de los lunes (AI4)', () => {
@@ -134,5 +144,109 @@ describe('el resumen del lunes por mail (AY1)', () => {
     expect(m.asunto).toBe('Esta semana practicaron 3 de tus 4 alumnos')
     expect(m.boton.texto).toBe('Ver la semana')
     expect(m.texto).toContain('Practicaron:')
+  })
+})
+
+describe('LS316 · el orden y la concurrencia no mandan dos veces ni se pasan del tope', () => {
+  const lunes = new Date('2026-12-07T12:00:00Z')
+  const muchos = (n: number) => {
+    docentes.length = 0
+    for (let i = 1; i <= n; i++) {
+      docentes.push({ id: `m${i}`, name: `Doc ${i}`, ejemplo: false })
+      resumenes[`m${i}`] = { total: 1, practicaron: 1 }
+    }
+  }
+  afterEach(() => {
+    docentes.length = 0
+    docentes.push({ id: 'd1', name: 'Ana', ejemplo: false }, { id: 'd2', name: 'Beto', ejemplo: false }, { id: 'e2e-3', name: 'E2E · Prueba', ejemplo: false }, { id: 'd4', name: 'Dora', ejemplo: false })
+  })
+
+  it('LS316b · con los mails prendidos «hecho» mira sólo el mail enviado: tener la campanita no manda al fondo a quien le falta el mail', async () => {
+    process.env.MAESTRIA_MAILS_ACTIVOS = '1'
+    await correrAvisoSemanal(lunes)
+    const t = consultas[0]
+    expect(t).toContain('mails_enviados')
+    expect(t).toContain("m.estado = 'enviado'")
+    expect(t).not.toContain('avisos_guardados')
+    expect(t).toMatch(/ORDER BY[\s\S]*hecho[\s\S]*md5/)
+  })
+
+  it('LS316b · con los mails apagados «hecho» mira la campanita, y la lista rota el orden cada semana', async () => {
+    delete process.env.MAESTRIA_MAILS_ACTIVOS
+    await correrAvisoSemanal(lunes)
+    const t = consultas[0]
+    expect(t).toContain('avisos_guardados')
+    expect(t).not.toContain('mails_enviados')
+    expect(t).toMatch(/ORDER BY[\s\S]*hecho[\s\S]*md5/)
+  })
+
+  it('sin las tablas (válvula 050/054) cae al orden de siempre y corre igual', async () => {
+    delete process.env.MAESTRIA_MAILS_ACTIVOS
+    fallaElOrden = true
+    resumenes.d1 = { total: 1, practicaron: 1 }
+    const r = await correrAvisoSemanal(lunes)
+    expect(consultas.length).toBe(2)
+    expect(consultas[1]).not.toContain('avisos_guardados')
+    expect(r.docentes).toBe(4)
+    expect(enviar).toHaveBeenCalled()
+  })
+
+  it('con varios a la vez, cada docente recibe un solo envío y nunca hay más de 3 en curso', async () => {
+    muchos(10)
+    let enCurso = 0
+    let maximo = 0
+    enviar.mockImplementation(async () => {
+      enCurso++
+      maximo = Math.max(maximo, enCurso)
+      await new Promise((r) => setTimeout(r, 5))
+      enCurso--
+      return { estado: 'enviado' }
+    })
+    const r = await correrAvisoSemanal(lunes)
+    const ids = enviar.mock.calls.map((c) => c[0].userId)
+    expect(ids.length).toBe(10)
+    expect(new Set(ids).size).toBe(10)
+    expect(maximo).toBeGreaterThan(1)
+    expect(maximo).toBeLessThanOrEqual(3)
+    expect(r.mails.mandados).toBe(10)
+    expect(r.creados).toBe(10)
+  })
+
+  it('el tope por corrida se respeta justo aunque vayan varios a la vez', async () => {
+    process.env.MAESTRIA_MAILS_TOPE_CORRIDA = '4'
+    muchos(12)
+    enviar.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 2))
+      return { estado: 'enviado' }
+    })
+    const r = await correrAvisoSemanal(lunes)
+    expect(enviar).toHaveBeenCalledTimes(4)
+    expect(r.mails.mandados).toBe(4)
+    expect(r.mails.topeAlcanzado).toBe(true)
+    expect(r.creados).toBe(12)
+  })
+
+  it('un corte por tiempo no deja a medias a nadie, lo dice, y la segunda corrida retoma sin repetir', async () => {
+    muchos(9)
+    const enviados = new Set<string>()
+    enviar.mockImplementation(async (p: { userId: string }) => {
+      await new Promise((r) => setTimeout(r, 3))
+      if (enviados.has(p.userId)) return { estado: 'omitido', motivo: 'ya_enviado' }
+      enviados.add(p.userId)
+      return { estado: 'enviado' }
+    })
+    let t = 0
+    const reloj = () => (t += 100)
+    const primera = await correrAvisoSemanal(lunes, { limiteMs: 450, reloj })
+    expect(primera.cortadoPorTiempo).toBe(true)
+    expect(primera.sinProcesar).toBeGreaterThan(0)
+    expect(enviados.size).toBeLessThan(9)
+    expect(enviados.size + primera.sinProcesar).toBe(9)
+    const segunda = await correrAvisoSemanal(lunes)
+    expect(segunda.cortadoPorTiempo).toBe(false)
+    expect(enviados.size).toBe(9)
+    const mandados = enviar.mock.calls.length
+    expect(mandados).toBe(enviados.size + (mandados - enviados.size))
+    expect(primera.mails.mandados + segunda.mails.mandados).toBe(9)
   })
 })

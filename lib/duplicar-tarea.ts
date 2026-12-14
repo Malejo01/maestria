@@ -10,9 +10,11 @@
 export function tituloDeCopia(titulo: string, existentes: readonly string[]): string {
   const base = titulo.replace(/\s*\(copia(?: \d+)?\)$/, '').trim() || 'Tarea'
   const usados = new Set(existentes.map((t) => t.trim()))
-  if (!usados.has(`${base} (copia)`)) return `${base} (copia)`
-  for (let n = 2; n < 1000; n++) if (!usados.has(`${base} (copia ${n})`)) return `${base} (copia ${n})`
-  return `${base} (copia ${Date.now()})`
+  // LS273c: el servidor acepta títulos de hasta 120: se recorta la base para que quepa el sufijo.
+  const con = (sufijo: string) => `${base.slice(0, 120 - sufijo.length).trim()}${sufijo}`
+  if (!usados.has(con(' (copia)'))) return con(' (copia)')
+  for (let n = 2; n < 1000; n++) if (!usados.has(con(` (copia ${n})`))) return con(` (copia ${n})`)
+  return con(` (copia ${Date.now()})`)
 }
 
 /** Las preguntas de la copia: las mismas, con ids en orden (q1, q2…). */

@@ -335,6 +335,8 @@ export interface ShortAnswerAnswer extends BaseAnswer {
   type: 'short_answer'
   selectedText: string
   acceptedAnswers: string[]
+  /** BO3: lo que corrigió la IA (con su motivo, si quedó guardado). Ausente si la resolvió la corrección local. */
+  correccionIa?: { isCorrect: boolean; feedback: string | null }
 }
 
 export interface TrueFalseAnswer extends BaseAnswer {
@@ -490,6 +492,8 @@ export interface QuizAttempt {
   correct_answers?: number
   score?: number
   diagnostico?: boolean
+  /** BJ7: intento de una materia de «Me preparo solo»: viene sin `score` ni `passed`, sólo la cuenta de aciertos. */
+  autodidacta?: boolean
   completed_at: string
 }
 
@@ -673,8 +677,6 @@ export type SubjectColorName =
 
 export type TeacherQuizStatus = 'saved' | 'pending_share'
 
-export type QuizActionMode = 'realizar' | 'guardar' | 'compartir'
-
 export interface TeacherQuiz {
   id: number
   userId: string
@@ -729,18 +731,6 @@ export interface Classroom {
   memberCount: number
   assignmentCount: number
   createdAt: string
-}
-
-export interface ClassroomMember {
-  id: number
-  userId: string
-  displayName: string
-  /** false for guests, who only typed a name — shown as "sin verificar". */
-  isVerified: boolean
-  joinedAt: string
-  attemptCount: number
-  averageScore: number | null
-  lastAttemptAt: string | null
 }
 
 /** The scheduling fields an assignment state is computed from. */

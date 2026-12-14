@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { saltearPrimeraVez } from './az-ayudas'
 import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { WIZARD_TEMARIO } from '../lib/textos'
 
 /**
  * Recorridos 1 y 2, en serie porque el segundo usa lo que arma el primero:
@@ -32,8 +34,8 @@ async function crearMateria(page: Page) {
   await d.getByRole('button', { name: 'Continuar' }).click()
   // AS4: antes de elegir temas, la pregunta del archivo.
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
-  await expect(d.getByText('1 unidad · 3 temas')).toBeVisible()
+  await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
+  await expect(d.getByText(WIZARD_TEMARIO.tuTemario(1, 3), { exact: true })).toBeVisible()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática: clases con mapas y casos.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
@@ -50,7 +52,7 @@ async function crearGrupo(page: Page) {
   await d.getByRole('button', { name: 'Crear grupo' }).click()
   // Al crearlo, lleva a la página del grupo (M3).
   await expect(page.getByRole('heading', { name: GRUPO, level: 1 })).toBeVisible()
-  await expect(page.getByText('Grupo creado. Copiá el link y mandáselo a tus alumnos.')).toBeVisible()
+  await expect(page.getByText(/^(Grupo|Curso) creado\. Copiá el link y mandáselo a tus alumnos\.$/).last()).toBeVisible()
 }
 
 async function crearYMandarTarea(page: Page) {
@@ -73,7 +75,7 @@ async function crearYMandarTarea(page: Page) {
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
   if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/La tarea ya está en el (grupo|curso)\./)).toBeVisible()
   const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
   codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo, 'el link del grupo').toMatch(/^[A-Z0-9]{4,}$/)
@@ -94,6 +96,8 @@ test('2 · un invitado entra por código y hace la tarea', async ({ browser }) =
   await page.getByRole('textbox').first().fill(`E2E · Invitado ${sello}`)
   await page.getByRole('button', { name: /Entrar/ }).first().click()
   await page.waitForURL(/\/aulas/)
+  // AZ1: la primera vez del alumno es un recorrido modal (el resto de la página queda aria-hidden): se saltea.
+  await saltearPrimeraVez(page)
   invitadoId = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
 
   // P3: la campanita del invitado avisa la tarea que le mandó el docente, y
@@ -153,4 +157,30 @@ test('limpieza · el docente quita al invitado', async ({ page }) => {
   await entrarComo(page, DOCENTE)
   const res = await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(invitadoId)}`)
   expect(res.status()).toBe(200)
+  invitadoId = '' // ya se quitó: el afterAll no lo vuelve a buscar
+})
+
+/**
+ * LS12 · La red de seguridad de la limpieza: corre SIEMPRE, también si un caso anterior falló (el caso 4 no corre si
+ * falla el 2 o el 3, y cada invitado que queda ocupa un lugar del cupo de Irina). Borra sólo al invitado de ESTA corrida:
+ * por el id que guardó el caso 2 o, si el caso falló antes de guardarlo, por su nombre, que lleva el sello de la corrida
+ * (`E2E · Invitado ${sello}`). Si ya no está (lo quitó el caso 4), no hace nada.
+ */
+test.afterAll(async ({ browser }) => {
+  const contexto = await browser.newContext()
+  try {
+    const page = await contexto.newPage()
+    await entrarComo(page, DOCENTE)
+    let id = invitadoId
+    if (!id) {
+      const lista = await page.request.get('/api/teacher/alumnos')
+      if (lista.ok()) {
+        const { alumnos } = (await lista.json()) as { alumnos?: { userId: string; nombre: string }[] }
+        id = alumnos?.find((a) => a.nombre === `E2E · Invitado ${sello}`)?.userId ?? ''
+      }
+    }
+    if (id) await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(id)}`)
+  } finally {
+    await contexto.close()
+  }
 })

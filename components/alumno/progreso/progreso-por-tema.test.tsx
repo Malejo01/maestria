@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ProgresoPorTema } from './progreso-por-tema'
 import { useAppStore } from '@/lib/store'
+import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: () => {} }) }))
 
@@ -77,5 +78,34 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     expect(container.textContent).not.toMatch(/\d+[.,]\d|%/)
     // El estado es un rótulo: ningún botón lleva su nombre.
     expect(screen.queryByRole('button', { name: /A reforzar/ })).toBeNull()
+  })
+})
+
+describe('LS47 · «Por tema» vacío', () => {
+  it('«Ir a mis tareas» es el botón principal (una sola acción para empezar), no el secundario', async () => {
+    simular({ classrooms: [grupo], temas: [] })
+    render(<ProgresoPorTema invitado />)
+    const accion = await screen.findByRole('link', { name: 'Ir a mis tareas' })
+    expect(accion.getAttribute('href')).toBe('/aulas')
+    // El principal del sistema lleva el fondo de acción; el secundario, borde sobre tarjeta.
+    expect(accion.className).toContain('bg-accion')
+    expect(accion.className).not.toContain('bg-superficie-tarjeta')
+  })
+})
+
+describe('ProgresoPorTema · LS95c · sesión vencida', () => {
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    responderConError(500, { error: 'Se cayó' })
+    render(<ProgresoPorTema />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    const avisada = simularSesionVencida()
+    render(<ProgresoPorTema />)
+    await esperarQueSeAsiente(avisada)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
   })
 })

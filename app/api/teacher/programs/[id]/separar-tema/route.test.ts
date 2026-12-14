@@ -9,7 +9,14 @@ const { sqlMock, docente, guard, dividir } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => docente.actual }))
-vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => guard }))
+vi.mock('@/lib/ai-guard', () => ({
+  guardAiCall: async () => guard,
+  cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
+    try {
+      await g.fail()
+    } catch {}
+  },
+}))
 vi.mock('@/lib/dividir-parrafo-server', () => ({ dividirParrafosConIA: dividir }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
@@ -45,6 +52,20 @@ describe('POST /api/teacher/programs/[id]/separar-tema', () => {
     expect(r).toEqual({ pedazos: ['La experiencia subjetiva del padecimiento', 'Las respuestas de cada sociedad'], viaIA: true })
     expect(dividir).toHaveBeenCalledWith([SIN_CORTE], undefined)
     expect(guard.finish).toHaveBeenCalled()
+  })
+
+  it('LS259: si la IA lanza, la fila se cierra como fallida una vez y la respuesta sigue siendo 500', async () => {
+    dividir.mockRejectedValueOnce(new Error('IA caída'))
+    const res = await pedir({ unidadId: 'u1', temaId: 't2', accion: 'proponer' })
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS259: si finish lanza, la fila se cierra como fallida una vez', async () => {
+    guard.finish.mockRejectedValueOnce(new Error('usage roto'))
+    const res = await pedir({ unidadId: 'u1', temaId: 't2', accion: 'proponer' })
+    expect(res.status).toBe(500)
+    expect(guard.fail).toHaveBeenCalledTimes(1)
   })
 
   it('aplicar: guarda lo revisado y el primero conserva el id', async () => {

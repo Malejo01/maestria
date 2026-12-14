@@ -3,7 +3,7 @@ import { esDocenteDePrueba } from '@/lib/aviso-semanal'
 import { leerArranque } from '@/lib/arranque-docente-server'
 import { diaArgentino } from '@/lib/avisos-guardados-server'
 import { armarMensaje, linkDeWhatsApp, aQuienSaludar } from '@/lib/compartir-tarea'
-import { enviarMailAlDocente, produccionRealAhora, type ResultadoDeEnvio } from '@/lib/email/enviar-server'
+import { enviarMailAlDocente, produccionRealAhora } from '@/lib/email/enviar-server'
 import { armarMail } from '@/lib/email/plantillas'
 import { DESTINATARIO_DE_PRUEBA } from '@/lib/ingreso-email'
 import {
@@ -19,7 +19,7 @@ import { clavePractico } from '@/lib/mail-practico'
 import { juntarPendientesDelDia } from '@/lib/mail-practico-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { urlDelSitio } from '@/lib/sitio'
-import { correrMailsDeSeguimiento } from '@/lib/mails-seguimiento-server'
+import { correrMailsDeSeguimiento, sumar } from '@/lib/mails-seguimiento-server'
 
 /**
  * Tanda AI · AI2 — La bienvenida en 3 mails, del lado del servidor.
@@ -43,7 +43,8 @@ export async function rolYAltaDe(userId: string): Promise<{ rol: string | null; 
     const filas = (await sql`SELECT role, created_at FROM users WHERE id = ${userId} LIMIT 1`) as Fila[]
     if (!filas[0]) return null
     return { rol: (filas[0].role as string | null) ?? null, altaEl: new Date(filas[0].created_at as string | Date).toISOString() }
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/mails-bienvenida-server', operation: 'rolYAltaDe' }) // LS318: sin esto no sale la bienvenida y nadie lo sabe
     return null
   }
 }
@@ -62,12 +63,6 @@ export async function enviarBienvenida1(userId: string): Promise<void> {
   }
 }
 
-function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
-  if (resultado.estado === 'enviado') r.enviados++
-  else if (resultado.estado === 'error') r.errores++
-  else r.omitidos++
-}
-
 export interface ResumenDeLaCorrida {
   bienvenida_2: ResumenDeTipo
   bienvenida_3: ResumenDeTipo
@@ -78,6 +73,8 @@ export interface ResumenDeLaCorrida {
   /** Cuántos mails se mandaron o fallaron antes de llegar al tope. */
   tope: number
   cortadoPorElTope: boolean
+  /** LS375: la corrida llegó a su límite de tiempo (antes del de la función) y dejó docentes para el día siguiente. */
+  cortadoPorTiempo: boolean
   /** Docentes revisados (tope aparte: MAX_CANDIDATOS_REVISADOS). */
   revisados: number
 }
@@ -113,7 +110,17 @@ async function candidatos(ahora: Date): Promise<{ id: string; nombre: string | n
   }))
 }
 
-export async function correrMailsDelDocente(ahora: Date, env: Env = process.env): Promise<ResumenDeLaCorrida> {
+/** LS375 · La función del cron tiene 300 s (`maxDuration`); la corrida corta antes, como el aviso semanal, para devolver su resumen en vez de que Vercel la mate a mitad de un mail. */
+export const LIMITE_DE_LA_CORRIDA_MS = 240_000
+
+export async function correrMailsDelDocente(
+  ahora: Date,
+  env: Env = process.env,
+  opciones: { reloj?: () => number; limiteMs?: number } = {},
+): Promise<ResumenDeLaCorrida> {
+  const reloj = opciones.reloj ?? Date.now
+  const empezo = reloj()
+  const sinTiempo = () => reloj() - empezo >= (opciones.limiteMs ?? LIMITE_DE_LA_CORRIDA_MS)
   const resumen: ResumenDeLaCorrida = {
     bienvenida_2: vacio(),
     bienvenida_3: vacio(),
@@ -122,6 +129,7 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
     examen_cerca: vacio(),
     tope: topeDeLaCorrida(env.MAESTRIA_MAILS_TOPE_CORRIDA),
     cortadoPorElTope: false,
+    cortadoPorTiempo: false,
     revisados: 0,
   }
   // Si los mails no están prendidos no se gasta ni una consulta: la puerta los omitiría a todos.
@@ -136,6 +144,10 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
   for (const d of await candidatos(ahora)) {
     if (intentos >= resumen.tope) {
       resumen.cortadoPorElTope = true
+      break
+    }
+    if (sinTiempo()) {
+      resumen.cortadoPorTiempo = true
       break
     }
     resumen.revisados++
@@ -211,6 +223,10 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
         resumen.cortadoPorElTope = true
         break
       }
+      if (sinTiempo()) {
+        resumen.cortadoPorTiempo = true
+        break
+      }
       const r = await juntarPendientesDelDia(String(f.user_id), ayer)
       if (r) {
         intentos++
@@ -223,10 +239,13 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
   }
 
   // AY2 / AY3: el resumen diario de invitados sin entrar y de exámenes cercanos (cada uno, detrás de su variable).
-  if (intentos < resumen.tope) {
-    const seguimiento = await correrMailsDeSeguimiento(ahora, env, resumen.tope - intentos)
+  if (resumen.cortadoPorTiempo || sinTiempo()) {
+    resumen.cortadoPorTiempo = true
+  } else if (intentos < resumen.tope) {
+    const seguimiento = await correrMailsDeSeguimiento(ahora, env, resumen.tope - intentos, sinTiempo)
     resumen.invitado_sin_entrar = seguimiento.invitado_sin_entrar
     resumen.examen_cerca = seguimiento.examen_cerca
+    if (sinTiempo()) resumen.cortadoPorTiempo = true
   } else {
     resumen.cortadoPorElTope = true
   }

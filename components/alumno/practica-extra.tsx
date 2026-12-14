@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useToast } from '@/hooks/use-toast'
@@ -46,15 +47,10 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
     }
   }, [asignacionId])
 
-  if (!muestraLaPracticaExtra(estado)) return null
-
-  if (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') {
-    return (
-      <p className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto" role="status">
-        {estado.motivo === 'topeMes' ? T.topeMes : T.tope}
-      </p>
-    )
-  }
+  // LS118a2: ya no se devuelve `null` antes de saber: la región viva existe desde el primer render (vacía mientras carga), así que un tope que viene
+  // en la primera lectura entra en una región que ya estaba y se anuncia. Lo que se ve no cambia: sin tope ni práctica no hay nada a la vista.
+  const muestra = muestraLaPracticaExtra(estado)
+  const textoDelTope = muestra && (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') ? (estado.motivo === 'topeMes' ? T.topeMes : T.tope) : null
 
   async function practicar() {
     setArmando(true)
@@ -110,15 +106,25 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
     }
   }
 
+  // LS118: el aviso del tope reemplaza al botón; la región viva queda montada antes y el texto entra en ella.
   return (
-    <div className="space-y-1">
-      <Boton variante="secundario" ancho disabled={armando} onClick={() => void practicar()} className="min-h-12 whitespace-normal">
-        {armando ? <Cargando /> : <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />}
-        {armando ? T.armando : (etiqueta ?? T.boton)}
-      </Boton>
-      <p className="nota text-center text-texto-suave">
-        {T.detalle} {estado ? T.quedan(estado.restantes) : ''}
-      </p>
-    </div>
+    <>
+      <Anuncio texto={textoDelTope} />
+      {!muestra ? null : textoDelTope ? (
+        <p aria-hidden="true" className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto">
+          {textoDelTope}
+        </p>
+      ) : (
+        <div className="space-y-1">
+          <Boton variante="secundario" ancho disabled={armando} onClick={() => void practicar()} className="min-h-12 whitespace-normal">
+            {armando ? <Cargando /> : <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />}
+            {armando ? T.armando : (etiqueta ?? T.boton)}
+          </Boton>
+          <p className="nota text-center text-texto-suave">
+            {T.detalle} {estado ? T.quedan(estado.restantes) : ''}
+          </p>
+        </div>
+      )}
+    </>
   )
 }
