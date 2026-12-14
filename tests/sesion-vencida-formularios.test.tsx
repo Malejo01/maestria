@@ -123,15 +123,7 @@ describe('LS479 · el resultado del alumno (el ensayo al mandar) no se pierde co
 
   it('el pendiente sigue en el almacén y al volver a entrar se manda de nuevo', async () => {
     const guardado = new Map<string, string>()
-    const almacen = {
-      getItem: (k: string) => guardado.get(k) ?? null,
-      setItem: (k: string, v: string) => void guardado.set(k, v),
-      removeItem: (k: string) => void guardado.delete(k),
-      get length() {
-        return guardado.size
-      },
-      key: (i: number) => [...guardado.keys()][i] ?? null,
-    }
+    const almacen = almacenDe(guardado)
     let respuestas = [vencida(), new Response(JSON.stringify({ quizAttemptId: 7 }), { status: 200 })]
     const fetchImpl = vi.fn(async () => respuestas.shift()!) as unknown as typeof fetch
     const entorno = { almacen, fetch: fetchImpl, setTimeout: vi.fn(), clearTimeout: vi.fn(), ahora: () => new Date('2026-12-12T10:00:00Z') } as unknown as Entorno
@@ -189,6 +181,20 @@ describe('LS479 · el resultado del alumno (el ensayo al mandar) no se pierde co
     cola.reintentarTodos()
     await vi.waitFor(() => expect(cola.estado('nuevo')).toEqual({ tipo: 'guardado', quizAttemptId: 3 }))
     expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(guardado.size).toBe(0)
+  })
+
+  it('LS479c · un reintento en vuelo no resucita un pendiente que se descartó al cerrar sesión', async () => {
+    const guardado = new Map<string, string>()
+    let soltar: (r: Response) => void = () => {}
+    const fetchImpl = vi.fn(() => new Promise<Response>((resolver) => (soltar = resolver))) as unknown as typeof fetch
+    const cola = new ColaDeGuardado('ana', { almacen: almacenDe(guardado), fetch: fetchImpl, setTimeout: vi.fn(), clearTimeout: vi.fn(), ahora: () => new Date() } as unknown as Entorno)
+    cola.encolar('a1', pendiente.cuerpo)
+    expect(guardado.size).toBe(1)
+    descartarPendientesDe(almacenDe(guardado), 'ana') // otra pestaña cerró la sesión mientras éste viajaba
+    expect(guardado.size).toBe(0)
+    soltar(vencida())
+    await vi.waitFor(() => expect(cola.estado('a1')).toEqual({ tipo: 'sesion-vencida' }))
     expect(guardado.size).toBe(0)
   })
 

@@ -2,7 +2,7 @@
 
 import { Check, CloudOff, AlertCircle } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
-import { ERRORES_API, GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
 import type { EstadoDeGuardado } from '@/lib/guardado-pendiente'
 
 /**
@@ -60,7 +60,7 @@ function Guardado({ estado, onReintentar, invitado }: { estado: EstadoDeGuardado
       )}
       {estado.tipo === 'de-otra-cuenta' && (
         <span className="flex items-center gap-1.5 text-texto">
-          <CloudOff className="h-4 w-4" aria-hidden="true" /> {ERRORES_API.resultadoDeOtraCuenta}
+          <CloudOff className="h-4 w-4" aria-hidden="true" /> {T.deOtraCuenta}
         </span>
       )}
       {estado.tipo === 'error' && (

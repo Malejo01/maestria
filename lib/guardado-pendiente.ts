@@ -310,6 +310,8 @@ export class ColaDeGuardado {
     const marcado = { ...pendiente, sinSesion: true }
     if (this.enMemoria.has(pendiente.clientAttemptId)) this.enMemoria.set(pendiente.clientAttemptId, marcado)
     try {
+      // LS479c · Solo si todavía está: un reintento en vuelo (otra pestaña) no resucita un pendiente que se descartó al cerrar sesión.
+      if (this.entorno.almacen?.getItem(claveDePendiente(this.viewerId, pendiente.clientAttemptId)) == null) return
       this.entorno.almacen?.setItem(claveDePendiente(this.viewerId, pendiente.clientAttemptId), JSON.stringify(marcado))
     } catch {
       // Sin almacén queda en memoria, sin plazo: vive lo que la pestaña.

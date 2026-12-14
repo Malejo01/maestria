@@ -2677,6 +2677,8 @@ export const GUARDADO_DEL_RESULTADO = {
   /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
   sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
   /** LS479b · Un invitado no tiene cuenta a la que volver: no se le promete que se mande solo. */
+  /** LS479c · El resultado es de otra cuenta (mismo texto que la API, pero de la pantalla: no depende de lo que mande el servidor). */
+  deOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
   sesionVencidaInvitado: 'Tu sesión venció y no se pudo guardar tu resultado. Avisale a tu docente.',
 } as const
 

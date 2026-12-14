@@ -4,7 +4,28 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { descartarPendientesDe } from '@/lib/guardado-pendiente'
-import { viewerIdConocido } from '@/lib/viewer-cliente'
+import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
+
+/** LS479c · Lo que se espera al id de la persona antes de cerrar la sesión. */
+const ESPERA_DEL_ID_MS = 1000
+
+/**
+ * LS479b/c · Cerrar sesión a propósito: lo que esta persona dejó pendiente en el dispositivo no queda para la próxima. Si el id no
+ * se conoce todavía, se espera un segundo a que llegue. Si igual no hay id, NO se borra nada: sin saber de quién es cada pendiente
+ * se podrían borrar los de otra persona en una compu compartida. Se cierra la sesión igual (los pendientes quedan para su dueño).
+ */
+async function cerrarSesion() {
+  let id = viewerIdConocido()
+  if (!id) {
+    id = await Promise.race([obtenerViewerId(), new Promise<null>((resolver) => setTimeout(() => resolver(null), ESPERA_DEL_ID_MS))]).catch(() => null)
+  }
+  try {
+    if (id) descartarPendientesDe(window.localStorage, id)
+  } catch {
+    // Sin almacén no hay nada que descartar.
+  }
+  await signOut({ callbackUrl: '/' })
+}
 import { ArrowLeftRight, ChevronRight, CircleHelp, ExternalLink, ListChecks, LogOut, Undo2, Wallet } from 'lucide-react'
 import {
   DropdownMenu,
@@ -221,16 +242,7 @@ export function MenuUsuario({
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuItem className={ITEM} onSelect={() => {
-              // LS479b · Cerrar sesión a propósito: lo que esta persona dejó pendiente en el dispositivo no queda para la próxima.
-              const id = viewerIdConocido()
-              try {
-                if (id) descartarPendientesDe(window.localStorage, id)
-              } catch {
-                // Sin almacén no hay nada que descartar.
-              }
-              void signOut({ callbackUrl: '/' })
-            }}>
+          <DropdownMenuItem className={ITEM} onSelect={() => void cerrarSesion()}>
             <LogOut aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {CUENTA.cerrarSesion}
           </DropdownMenuItem>
