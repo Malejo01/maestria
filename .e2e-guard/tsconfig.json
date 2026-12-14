@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "baseUrl": "..", "paths": { "@playwright/test": ["./.e2e-guard/guard.ts"], "@/*": ["./*"] } },
+  "include": ["./**/*.ts"]
+}
