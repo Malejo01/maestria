@@ -44,6 +44,12 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   'ARMAR_TAREA.pasoTemas': 'Es el paso de generar («Armar el cuestionario»).',
   'TOPES_DOCENTE_TEXTOS.preguntas': 'El tope se muestra al generar y al guardar; LS448 toca esta misma línea: se decide al integrar.',
   'MAILS_DOCENTE': 'Cita lo que dice la pantalla de generar («Revisá tu cuestionario»).',
+  'ELEGIR_TEMAS_DE_LA_MATERIA.titulo': 'Se eligen los temas con los que se genera.',
+  'MIS_MATERIAS_ARMAR.elegiUnaDeTusMaterias': 'Llega desde «Crear cuestionario»: es generar.',
+  'ELEGIR_NIVEL_Y_MATERIA.generarElCuestionario': 'El botón de generar.',
+  'ELEGIR_NIVEL_Y_MATERIA.tipoDeCuestionario': 'Es una opción del generador.',
+  'ELEGIR_NIVEL_Y_MATERIA.parametros': 'Son las opciones del generador.',
+  'ELEGIR_NIVEL_Y_MATERIA.configurarCuestionario': 'Es el paso de generar.',
   // Diagnósticos
   DIAGNOSTICO: 'LS430: los diagnósticos siguen diciendo «cuestionario».',
   // Lo que ve el alumno o no es de la docente
@@ -55,6 +61,10 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
   CUESTIONARIO_ACCESIBLE: 'Resolver un cuestionario (alumno y vista previa).',
   CARGANDO: 'Abrir el cuestionario para resolverlo: lo ven alumnos y la docente en vista previa.',
   PISTA: 'Pistas al resolver (alumno).',
+  'EXPLICACION_Y_REVANCHA.volverAlCuestionario': 'Lo ve el alumno mientras resuelve.',
+  'PANTALLA_DE_RESULTADOS.revanchaDeTodo': 'Lo ve el alumno al terminar.',
+  'FICHA_DEL_ALUMNO_EN_EL_GRUPO.cuestionariosResueltos': 'Los intentos del alumno incluyen la práctica, que no es una tarea.',
+  'FICHA_DEL_ALUMNO_EN_EL_GRUPO.cuestionario': 'Es la columna de ese mismo listado de intentos.',
   AUTODIDACTA: 'Materia personal del alumno.',
   'REGIONES.intentosDelAlumno': 'Son los intentos del alumno en la ficha; incluyen la práctica, que no es una tarea.',
   ERRORES_API: 'Los errores de la API los cubre LS430.',
@@ -62,11 +72,7 @@ export const EXCEPCIONES_DE_TEXTOS: Record<string, string> = {
 
 /** Textos escritos a mano en componentes de la docente: archivo → lo que se deja y por qué. */
 export const EXCEPCIONES_DE_COMPONENTES: Record<string, { fragmento: string; motivo: string }[]> = {
-  'components/docente/mis-materias.tsx': [{ fragmento: 'armar el cuestionario', motivo: 'Llega desde «Crear cuestionario»: es generar.' }],
-  'components/classroom-student-dialog.tsx': [
-    { fragmento: 'Cuestionarios resueltos', motivo: 'Los intentos del alumno incluyen la práctica, que no es una tarea.' },
-    { fragmento: 'Cuestionario', motivo: 'Es la columna de ese mismo listado de intentos.' },
-  ],
+  // LS496 y LS503 movieron los que había a lib/textos.ts: sus excepciones están arriba.
 }
 
 const ARCHIVOS_DE_LA_DOCENTE = ['components/teacher-quiz-review.tsx', 'components/classroom-student-dialog.tsx']

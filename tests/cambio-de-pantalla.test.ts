@@ -91,7 +91,7 @@ describe('LS403 · el foco después de navegar', () => {
   it('FocoAlNavegar solo mueve el foco si se perdió, y no en la primera carga', () => {
     const fuente = leer('components/caparazon/foco-al-navegar.tsx')
     expect(fuente).toContain('recuperarFoco(document)')
-    expect(fuente).toContain('primera.current')
+    expect(fuente).toContain('anterior.current === actual')
     expect(existsSync(join(RAIZ, 'lib/foco-al-navegar.ts'))).toBe(true)
   })
 })
