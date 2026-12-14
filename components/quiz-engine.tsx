@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -870,7 +870,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 nota sm:text-sm font-semibold z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-4 h-4 text-flojo dark:text-flojo shrink-0" />
-            <span className="break-words">Modo Vista Previa (Docente) — Estás simulando la experiencia del alumno.</span>
+            <span className="break-words">{ME.vistaPrevia}</span>
           </div>
           <Button
             variant="outline"
@@ -878,7 +878,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             onClick={handleExit}
             className="min-h-11 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
           >
-            Volver al Editor
+            {ME.volverAlEditorTitulo}
           </Button>
         </div>
       )}
@@ -948,12 +948,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <div className="flex flex-wrap gap-2">
                   {!isEditingQuestion ? (
                     <Button type="button" variant="outline" onClick={handleStartEditQuestion}>
-                      Editar Pregunta
+                      {ME.editarPregunta}
                     </Button>
                   ) : (
                     <>
-                      <Button type="button" onClick={handleSaveEditedQuestion}>Guardar</Button>
-                      <Button type="button" variant="outline" onClick={handleCancelEditQuestion}>Salir sin guardar</Button>
+                      <Button type="button" onClick={handleSaveEditedQuestion}>{ME.guardar}</Button>
+                      <Button type="button" variant="outline" onClick={handleCancelEditQuestion}>{ME.salirSinGuardar}</Button>
                     </>
                   )}
                 </div>
@@ -970,7 +970,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               ) : (
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
-                    <span className="nota font-semibold text-texto-suave">Pregunta / Enunciado</span>
+                    <span className="nota font-semibold text-texto-suave">{ME.preguntaEnunciado}</span>
                     <textarea autoComplete="off"
                       className="w-full min-h-28 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={questionDraft}
@@ -978,15 +978,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     />
                   </label>
                   <p className="nota text-texto-suave">
-                    Editá el texto de cada opción abajo y tocá su letra para marcar cuál es la correcta.
+                    {ME.editaOpciones}
                   </p>
                   <label className="block space-y-1.5">
-                    <span className="nota font-semibold text-texto-suave">Explicación</span>
+                    <span className="nota font-semibold text-texto-suave">{ME.explicacion}</span>
                     <textarea autoComplete="off"
                       className="w-full min-h-20 border rounded-lg p-3 bg-superficie-tarjeta cuerpo-s"
                       value={explanationDraft}
                       onChange={(event) => setExplanationDraft(event.target.value)}
-                      placeholder="Qué se le muestra al alumno después de responder."
+                      placeholder={ME.explicacionEjemplo}
                     />
                   </label>
                 </div>
@@ -1048,7 +1048,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   <Check className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-logrado mb-1">Correcto</h3>
+                  <h3 className="font-bold text-logrado mb-1">{ME.correcto}</h3>
                   <div className="cuerpo-s text-texto leading-relaxed">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
@@ -1075,11 +1075,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-flojo text-lg">Sin calificar</h3>
+                  <h3 className="font-bold text-flojo text-lg">{ME.sinCalificar}</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
                     {shortAnswerFeedback ?? ERRORES.corregir}{' '}
-                    <strong>No cuenta como error en tu nota.</strong>
+                    <strong>{ME.noCuentaComoError}</strong>
                   </p>
 
                   {/* La respuesta esperada igual se muestra: que la corrección
@@ -1099,7 +1099,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     {isGradingShortAnswer
                       ? <Cargando className="w-4 h-4" />
                       : <RotateCcw className="w-4 h-4" />}
-                    Reintentar la corrección
+                    {ME.reintentarCorreccion}
                   </Button>
                 </div>
               </div>
@@ -1120,7 +1120,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-flojo text-lg">Respuesta incorrecta</h3>
+                  <h3 className="font-bold text-flojo text-lg">{ME.respuestaIncorrecta}</h3>
 
                   {currentAnswer && <AnswerRecap answer={currentAnswer} />}
 
@@ -1149,7 +1149,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                           className="w-full sm:flex-1 min-h-12 h-auto rounded-lg bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
                         >
                           <Zap className="w-4 h-4 fill-texto-sobre-accion shrink-0" />
-                          <span>Tomarme la revancha ahora</span>
+                          <span>{ME.revanchaAhora}</span>
                         </Button>
                       )}
                       <Button
@@ -1160,7 +1160,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                         className="w-full sm:flex-1 min-h-12 h-auto rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold text-xs gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
                       >
                         <Sparkles className="w-4 h-4 text-accion shrink-0" />
-                        <span>Explicar mi error con la IA</span>
+                        <span>{ME.explicarMiError}</span>
                       </Button>
                     </div>
                   )}
@@ -1218,7 +1218,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   className="flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 font-bold gap-2"
                 >
                   <ChevronLeft className="w-5 h-5" />
-                  Anterior
+                  {ME.anterior}
                 </Button>
                 {isLastQuestion ? (
                   <Button
@@ -1227,7 +1227,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     className="flex-1 min-h-14 h-auto whitespace-normal text-base font-bold gap-2 rounded-lg bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
                     <Pencil className="w-5 h-5 shrink-0" />
-                    <span className="break-words">Volver al editor</span>
+                    <span className="break-words">{ME.volverAlEditor}</span>
                   </Button>
                 ) : (
                   <Button
@@ -1235,7 +1235,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     onClick={handleNext}
                     className="flex-1 min-h-14 h-auto whitespace-normal text-lg font-bold gap-2 rounded-lg"
                   >
-                    Siguiente
+                    {ME.siguiente}
                     <ChevronRight className="w-5 h-5" />
                   </Button>
                 )}
@@ -1255,7 +1255,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   className="min-w-0 flex-1 min-h-14 h-auto whitespace-normal rounded-lg border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
-                  <span className="break-words">Revancha</span>
+                  <span className="break-words">{ME.revancha}</span>
                 </Button>
               )}
 
@@ -1274,7 +1274,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4 text-accion shrink-0" />
-                      <span className="break-words">Explicar con IA</span>
+                      <span className="break-words">{ME.explicarConIa}</span>
                     </>
                   )}
                 </Button>
@@ -1375,9 +1375,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       <AlertDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cambios sin guardar</AlertDialogTitle>
+            <AlertDialogTitle>{ME.cambiosSinGuardar}</AlertDialogTitle>
             <AlertDialogDescription>
-              Los cambios de esta pregunta no fueron guardados. ¿Continuar?
+              {ME.cambiosNoGuardados}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1387,7 +1387,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 setShowUnsavedDialog(false)
               }}
             >
-              No
+              {ME.no}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
@@ -1397,7 +1397,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 applyPendingAction(action)
               }}
             >
-              Si
+              {ME.si}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

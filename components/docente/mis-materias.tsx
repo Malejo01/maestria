@@ -19,7 +19,7 @@ import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -319,7 +319,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   className="min-h-11 h-auto whitespace-normal"
                   onClick={() => setShowOnlyMySubjects((prev) => !prev)}
                 >
-                  Mostrar solo mis materias
+                  {MMA.soloMisMaterias}
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
                   <input autoComplete="off"
@@ -349,10 +349,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
-                    <option value="">Tipo de preguntas (todos)</option>
-                    <option value="teorico">Teoría</option>
-                    <option value="practico">Ejercicios</option>
-                    <option value="mixto">Teoría y ejercicios</option>
+                    <option value="">{MMA.tipoDePreguntasTodos}</option>
+                    <option value="teorico">{MMA.teoria}</option>
+                    <option value="practico">{MMA.ejercicios}</option>
+                    <option value="mixto">{MMA.teoriaYEjercicios}</option>
                   </select>
                   <input
                     className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
@@ -369,12 +369,12 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
+                  <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">{MMA.misMaterias}</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs min-h-11 h-auto whitespace-normal text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
-                  Ayuda para crear
+                  {MMA.ayudaParaCrear}
                 </Button>
               </div>
               {/* "Todavía no cargaste materias" es un hecho: no se dice hasta
@@ -407,8 +407,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h2 className="titulo-m">Elegí una materia</h2>
-                <p className="cuerpo-s text-texto-suave">Elegí una de tus materias para armar el cuestionario.</p>
+                <h2 className="titulo-m">{MMA.elegiUnaMateria}</h2>
+                <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && (
@@ -433,7 +433,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="titulo-m break-words">{ARMAR_TAREA.pasoTemas}</h2>
-                    <p className="cuerpo-s text-texto-suave">Elegí los temas que va a cubrir.</p>
+                    <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
                   </div>
                   <Button
                     variant="outline"
@@ -441,7 +441,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     className="rounded-lg"
                     onClick={() => handleSubjectChange(null)}
                   >
-                    Cambiar materia
+                    {MMA.cambiarMateria}
                   </Button>
                 </div>
                 {esMateriaPendiente(selectedSubject.units) ? (
@@ -516,11 +516,11 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
                 <div className="grid sm:grid-cols-3 gap-3 cuerpo-s">
                   <div className="rounded-lg border border-borde p-3">
-                    <p className="nota text-texto-suave">Complejidad</p>
+                    <p className="nota text-texto-suave">{MMA.complejidad}</p>
                     <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
                   <div className="rounded-lg border border-borde p-3">
-                    <p className="nota text-texto-suave">Enfoque</p>
+                    <p className="nota text-texto-suave">{MMA.enfoque}</p>
                     <p className="font-semibold">
                       {ASSESSMENT_STYLE_LABELS[activeTeacherProgram.pedagogyProfile.assessmentStyle] ||
                         activeTeacherProgram.pedagogyProfile.assessmentStyle ||
@@ -528,20 +528,20 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     </p>
                   </div>
                   <div className="rounded-lg border border-borde p-3">
-                    <p className="nota text-texto-suave">Unidades</p>
+                    <p className="nota text-texto-suave">{MMA.unidades}</p>
                     <p className="font-semibold">{contar(activeTeacherProgram.units.length, 'unidad', 'unidades')}</p>
                   </div>
                 </div>
 
                 {activeTeacherProgram.pedagogyProfile.methodology && (
                   <div className="space-y-1">
-                    <p className="nota font-semibold text-texto-suave">Metodología de enseñanza</p>
+                    <p className="nota font-semibold text-texto-suave">{MMA.metodologia}</p>
                     <p className="cuerpo-s">{activeTeacherProgram.pedagogyProfile.methodology}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <p className="nota font-semibold text-texto-suave">Temario completo</p>
+                  <p className="nota font-semibold text-texto-suave">{MMA.temarioCompleto}</p>
                   {activeTeacherProgram.units.length === 0 && <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.temarioVacio}</p>}
                   {activeTeacherProgram.units.map((unit, index) => (
                     <div key={unit.id} className="rounded-lg border border-borde p-3 space-y-2">
@@ -576,13 +576,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                           </span>
                         ))}
                         {unit.topics.length === 0 && (
-                          <p className="nota text-texto-suave">Sin temas.</p>
+                          <p className="nota text-texto-suave">{MMA.sinTemas}</p>
                         )}
                       </div>
                     </div>
                   ))}
                   {activeTeacherProgram.units.length === 0 && (
-                    <p className="cuerpo-s text-texto-suave">Esta materia todavía no tiene unidades cargadas.</p>
+                    <p className="cuerpo-s text-texto-suave">{MMA.sinUnidades}</p>
                   )}
                 </div>
               </div>
