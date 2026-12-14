@@ -1,6 +1,4 @@
-'use client'
-
-import { Fragment, useMemo } from 'react'
+import { Fragment } from 'react'
 import { LaTeXRenderer } from './latex-renderer'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { REGIONES } from '@/lib/textos'
@@ -34,12 +32,15 @@ interface ExplicacionMarkdownProps {
  * `lib/markdown-explicacion.ts`; las fórmulas las sigue dibujando
  * `LaTeXRenderer`, con sus mismas reglas.
  *
+ * LS500 · Sin `'use client'`: es puro (sin estado ni efectos), así que en las páginas de servidor (la ayuda, las novedades) se dibuja
+ * en el servidor y su código no viaja al navegador; dentro de un componente de cliente (el cuestionario) se comporta igual que antes.
+ *
  * Tipografía: los encabezados van en la familia de Títulos (`--font-display`)
  * y el resto en la de Texto. El encabezado más alto que sale de acá es un
  * `<h3>`: estas explicaciones siempre viven debajo de un título de la pantalla.
  */
 export function ExplicacionMarkdown({ content, tamano = 'normal', nivelBase = 3, className = '' }: ExplicacionMarkdownProps) {
-  const bloques = useMemo(() => parsearMarkdown(content), [content])
+  const bloques = parsearMarkdown(content)
   const compacto = tamano === 'compacto'
 
   return (
