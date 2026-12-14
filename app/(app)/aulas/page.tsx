@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
  * `/api/student/classrooms` aparecían las tareas. Si la lectura falla, la
  * pantalla cae al camino de siempre (pedirla desde el navegador).
  */
-export default async function MisAulasPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
+export default async function MisAulasPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   let inicial: AulasIniciales | undefined
   let primeraVezDe: string | null = null
   let esInvitado = false

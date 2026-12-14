@@ -18,7 +18,7 @@ describe('BE2 · /history, la única «Mi progreso»', () => {
 
   it('sin identidad va al ingreso y vuelve acá', async () => {
     getViewer.mockResolvedValue(null)
-    await expect(Pagina()).rejects.toThrow('NEXT_REDIRECT')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT')
     expect(redirect).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fhistory')
   })
 
@@ -30,7 +30,7 @@ describe('BE2 · /history, la única «Mi progreso»', () => {
 
   it('con cuenta dibuja el historial completo', async () => {
     getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
-    const el = (await Pagina()) as { type: unknown }
+    const el = (await Pagina({})) as { type: unknown }
     expect(el.type).toBe(HistorialCliente)
     expect(redirect).not.toHaveBeenCalled()
   })
@@ -38,15 +38,15 @@ describe('BE2 · /history, la única «Mi progreso»', () => {
   it('BK7 · con solo materias para el examen, lo avisa al historial', async () => {
     getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
     contexto.mockResolvedValue('materias')
-    const el = (await Pagina()) as { props: { soloMaterias: boolean } }
+    const el = (await Pagina({})) as { props: { soloMaterias: boolean } }
     expect(el.props.soloMaterias).toBe(true)
     contexto.mockResolvedValue('grupos')
-    expect(((await Pagina()) as { props: { soloMaterias: boolean } }).props.soloMaterias).toBe(false)
+    expect(((await Pagina({})) as { props: { soloMaterias: boolean } }).props.soloMaterias).toBe(false)
   })
 
   it('el invitado ve «Por tema», no el historial', async () => {
     getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true })
-    const el = (await Pagina()) as { type: unknown }
+    const el = (await Pagina({})) as { type: unknown }
     expect(el.type).not.toBe(HistorialCliente)
     expect(redirect).not.toHaveBeenCalled()
   })
