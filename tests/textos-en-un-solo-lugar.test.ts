@@ -67,13 +67,9 @@ const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/global-error.tsx': { textos: 3, motivo: ULTIMO_RECURSO },
   'components/admin/acreditar-plan.tsx': { textos: 13, motivo: ADMIN },
   'components/admin/codigos.tsx': { textos: 1, motivo: ADMIN },
-  'components/curriculum-selector.tsx': { textos: 31, motivo: DEUDA },
   'components/diagnostic-course-report.tsx': { textos: 19, motivo: DEUDA },
   'components/diagnostic-report-card.tsx': { textos: 15, motivo: DEUDA },
-  'components/docente/mis-materias.tsx': { textos: 18, motivo: DEUDA },
   'components/pagos/resumen-de-pago.tsx': { textos: 1, motivo: DEUDA },
-  'components/quiz-engine.tsx': { textos: 25, motivo: DEUDA },
-  'components/teacher-quiz-review.tsx': { textos: 41, motivo: DEUDA },
   'components/weak-points-section.tsx': { textos: 6, motivo: DEUDA },
 }
 

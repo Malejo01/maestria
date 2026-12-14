@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -410,7 +410,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center gap-2 border-b bg-superficie-base/95 px-2 py-3">
         <Button variant="ghost" size="sm" className="min-h-11" onClick={intentarSalir}>
           <ArrowLeft className="mr-1 h-4 w-4" />
-          Volver
+          {RC.volver}
         </Button>
         {/* LS230 · A 390 px «Volver» va solo en su fila (este separador fuerza el salto); desde sm todo sigue en una fila. */}
         <span aria-hidden="true" data-salto-de-cabecera className="basis-full sm:hidden" />
@@ -435,18 +435,18 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         {sucio ? (
           <Badge variant="outline" className="border-flojo/50 text-flojo">
             <AlertTriangle className="mr-1 h-3 w-3" />
-            Cambios sin guardar
+            {RC.cambiosSinGuardar}
           </Badge>
         ) : (
           <Badge variant="outline" className="text-texto-suave">
             <Check className="mr-1 h-3 w-3" />
-            Todo guardado
+            {RC.todoGuardado}
           </Badge>
         )}
 
         <Button size="sm" className="min-h-11" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-          Guardar
+          {RC.guardar}
         </Button>
 
         {esBorrador && (
@@ -510,7 +510,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
       {questions.length === 0 && (
         <p className="py-12 text-center cuerpo-s text-texto-suave">
-          Borraste todas las preguntas. Volvé atrás para descartar, o guardá si es lo que querías.
+          {RC.borrasteTodas}
         </p>
       )}
 
@@ -541,13 +541,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       {origen === 'editada' && (
                         <Badge variant="outline" className="text-[0.625rem]">
                           <Pencil className="mr-1 h-2.5 w-2.5" />
-                          editada
+                          {RC.editada}
                         </Badge>
                       )}
                       {origen === 'ai_regenerada' && (
                         <Badge variant="outline" className="text-[0.625rem]">
                           <Sparkles className="mr-1 h-2.5 w-2.5" />
-                          regenerada
+                          {RC.regenerada}
                         </Badge>
                       )}
                     </div>
@@ -594,7 +594,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                         setMotivo('')
                         setPidiendoMotivo(index)
                       }}
-                      title="Pedir otra pregunta sobre el mismo tema"
+                      title={RC.pedirOtraPregunta}
                       aria-label={REVISA_Y_APROBA.regenerarEtiqueta}
                     >
                       {regenerando === index ? (
@@ -602,18 +602,18 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       ) : (
                         <RefreshCw className="h-4 w-4" />
                       )}
-                      <span className="ml-1">Regenerar</span>
+                      <span className="ml-1">{RC.regenerar}</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       className="min-h-11 h-auto whitespace-normal text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
-                      title="Quitar esta pregunta de la tarea"
+                      title={RC.quitarEstaPregunta}
                       aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
                     >
                       <Trash2 className="h-4 w-4" />
-                      <span className="ml-1">Quitar</span>
+                      <span className="ml-1">{RC.quitar}</span>
                     </Button>
                   </div>
                 </div>
@@ -678,30 +678,29 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <Dialog open={pidiendoMotivo !== null} onOpenChange={(open) => !open && setPidiendoMotivo(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Regenerar esta pregunta</DialogTitle>
+            <DialogTitle>{RC.regenerarEstaPregunta}</DialogTitle>
             <DialogDescription>
-              Si querés, contá qué no te convenció. Va al pedido para que la nueva no repita el
-              problema — pero es opcional: podés regenerar sin dar motivo.
+              {RC.regenerarDetalle}
             </DialogDescription>
           </DialogHeader>
 
           <Textarea autoComplete="off"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Por ejemplo: el enunciado es ambiguo, o dos opciones son correctas."
+            placeholder={RC.motivoEjemplo}
             aria-label={ETIQUETAS_ACCESIBLES.motivoDeRegeneracion}
             rows={3}
           />
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setPidiendoMotivo(null)}>
-              Cancelar
+              {RC.cancelar}
             </Button>
             <Button
               onClick={() => pidiendoMotivo !== null && pedirRegeneracion(pidiendoMotivo, motivo)}
             >
               <RefreshCw className="mr-1 h-4 w-4" />
-              Regenerar
+              {RC.regenerar}
             </Button>
           </div>
         </DialogContent>
@@ -715,22 +714,22 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             diálogo scrollea igual cuando la pregunta es larga. */}
         <DialogContent className="w-[95vw] max-w-3xl lg:max-w-5xl xl:max-w-6xl">
           <DialogHeader>
-            <DialogTitle>Pregunta nueva</DialogTitle>
+            <DialogTitle>{RC.preguntaNueva}</DialogTitle>
             <DialogDescription>
-              Todavía no se aplicó. Compará con la actual y decidí.
+              {RC.todaviaNoSeAplico}
             </DialogDescription>
           </DialogHeader>
 
           {propuesta && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <p className="etiqueta uppercase text-texto-suave">Actual</p>
+                <p className="etiqueta uppercase text-texto-suave">{RC.actual}</p>
                 <Card className="p-3 opacity-70">
                   <VistaDePregunta question={questions[propuesta.index]} />
                 </Card>
               </div>
               <div className="space-y-2">
-                <p className="etiqueta uppercase text-accion">Propuesta</p>
+                <p className="etiqueta uppercase text-accion">{RC.propuesta}</p>
                 <Card className="border-accion p-3">
                   <VistaDePregunta question={propuesta.question} />
                 </Card>
@@ -741,7 +740,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setPropuesta(null)}>
               <Undo2 className="mr-1 h-4 w-4" />
-              Descartar y quedarme con la actual
+              {RC.descartar}
             </Button>
             <Button
               variant="outline"
@@ -753,11 +752,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               }}
             >
               <RefreshCw className="mr-1 h-4 w-4" />
-              Pedir otra
+              {RC.pedirOtra}
             </Button>
             <Button onClick={aceptarPropuesta}>
               <Check className="mr-1 h-4 w-4" />
-              Usar la nueva
+              {RC.usarLaNueva}
             </Button>
           </div>
         </DialogContent>
@@ -767,15 +766,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <Dialog open={conflicto !== null} onOpenChange={(open) => !open && setConflicto(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Esta tarea ya fue rendida</DialogTitle>
+            <DialogTitle>{RC.yaFueRendido}</DialogTitle>
             <DialogDescription>
               {conflicto && (
                 <>
                   <strong>
-                    {conflicto.totalStudents} alumno{conflicto.totalStudents === 1 ? '' : 's'}
+                    {RC.alumnos(conflicto.totalStudents)}
                   </strong>{' '}
-                  ya la rindieron, con {conflicto.totalAttempts} intento
-                  {conflicto.totalAttempts === 1 ? '' : 's'} en total.
+                  {RC.yaLoRindieron} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
                 </>
               )}
             </DialogDescription>
@@ -787,8 +785,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                 <li key={a.assignmentId} className="flex justify-between gap-2">
                   <span title={a.classroomName} className="min-w-0 break-words">{a.classroomName}</span>
                   <span className="shrink-0 text-texto-suave">
-                    {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
-                    {a.attempts === 1 ? '' : 's'}
+                    {RC.alumnos(a.studentsStarted)} · {RC.intentos(a.attempts)}
                   </span>
                 </li>
               ))}
@@ -796,18 +793,16 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           )}
 
           <p className="cuerpo-s text-texto-suave">
-            Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los
-            grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se
-            mueven.
+            {RC.copiaDetalle}
           </p>
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConflicto(null)}>
-              Cancelar
+              {RC.cancelar}
             </Button>
             <Button disabled={guardando} onClick={() => guardar('copy')}>
               {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
-              Guardar como copia
+              {RC.guardarComoCopia}
             </Button>
           </div>
         </DialogContent>
@@ -817,15 +812,15 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
       <Dialog open={salidaPendiente} onOpenChange={setSalidaPendiente}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Tenés cambios sin guardar</DialogTitle>
+            <DialogTitle>{RC.tenesCambios}</DialogTitle>
             <DialogDescription>
-              Si salís ahora se pierden las ediciones y las preguntas regeneradas que aceptaste.
+              {RC.siSalisAhora}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" autoFocus onClick={() => setSalidaPendiente(false)}>
-              Seguir editando
+              {RC.seguirEditando}
             </Button>
             <Boton
               variante="destructivo"
@@ -835,7 +830,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               }}
             >
               <X className="mr-1 h-4 w-4" />
-              Salir sin guardar
+              {RC.salirSinGuardar}
             </Boton>
           </div>
         </DialogContent>
@@ -971,13 +966,13 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'true_false' && (
         <p className="cuerpo-s">
-          Correcta: <strong>{question.correctAnswer ? 'Verdadero' : 'Falso'}</strong>
+          {RC.correcta} <strong>{question.correctAnswer ? 'Verdadero' : 'Falso'}</strong>
         </p>
       )}
 
       {question.type === 'numeric' && (
         <p className="cuerpo-s">
-          Correcta: <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
+          {RC.correcta} <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
           {question.exigeIrreducible ? ' (sólo la fracción irreducible)' : ''}
         </p>
       )}
@@ -995,7 +990,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'short_answer' && (
         <p className="cuerpo-s">
-          Acepta: <strong>{comaDecimal(question.acceptedAnswers.join(' · '))}</strong>
+          {RC.acepta} <strong>{comaDecimal(question.acceptedAnswers.join(' · '))}</strong>
         </p>
       )}
 
@@ -1230,7 +1225,7 @@ export function EditorDePregunta({
                 onChange={(e) => onChange({ exigeIrreducible: e.target.checked } as Partial<Question>)}
                 className="size-5 shrink-0 accent-accion"
               />
-              Sólo vale la fracción irreducible
+              {RC.soloFraccionIrreducible}
             </label>
           )}
           {/* L3: la respuesta es el producto de primos; la correcta sigue siendo el número. */}
