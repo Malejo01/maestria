@@ -7,16 +7,16 @@ import { instalarRescateDeFoco, recuperarFoco } from '@/lib/foco-al-navegar'
 function Interno() {
   const pathname = usePathname()
   const busqueda = useSearchParams().toString()
-  const primera = useRef(true)
+  // LS505 · La pantalla en la que se montó: en desarrollo StrictMode corre el efecto dos veces y un simple «primera vez» lo cuenta mal.
+  const anterior = useRef(`${pathname}?${busqueda}`)
 
   // LS444 · Una vez por pantalla montada: si lo que tenía el foco se quita (borrar un ítem), el foco no queda en <body>.
   useEffect(() => instalarRescateDeFoco(window), [])
 
   useEffect(() => {
-    if (primera.current) {
-      primera.current = false
-      return
-    }
+    const actual = `${pathname}?${busqueda}`
+    if (anterior.current === actual) return
+    anterior.current = actual
     // Un cuadro después: que la pantalla nueva ya haya reemplazado a la anterior antes de mirar dónde quedó el foco.
     const cuadro = requestAnimationFrame(() => {
       recuperarFoco(document)
