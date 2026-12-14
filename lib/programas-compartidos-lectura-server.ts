@@ -5,8 +5,8 @@ import {
   PESO_MAXIMO_BYTES,
   cabeceraCoincideConElTipo,
   comoLeerPrograma,
+  elModeloLoLee,
   esFotoDeIphone,
-  esImagen,
   mensajeDePesoExcedido,
   normalizarMimeDePrograma,
   quitarMarcasDePagina,
@@ -88,10 +88,11 @@ export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: Depende
     fallo = true
   }
 
-  const modo = fallo ? 'texto' : comoLeerPrograma({ mimeType: mime, texto, paginas })
+  // Si el parser no pudo abrir el archivo (en Vercel, pdf-parse puede fallar al cargar pdfjs), un PDF o una
+  // imagen igual los lee el modelo con el archivo entero, como en /api/teacher/programs/extract. Un Word, no.
+  const modo = fallo ? (elModeloLoLee(mime) ? 'archivo' : 'texto') : comoLeerPrograma({ mimeType: mime, texto, paginas })
   const noSePudoLeer = () => falla(422, LECTURA_DE_PROGRAMA.noSePudoLeer)
   if (modo === 'texto' && (!texto || texto.length < 80)) return noSePudoLeer()
-  if (fallo && esImagen(mime)) return noSePudoLeer()
 
   const guard = await deps.guard({ bucket: 'program_upload', uso: 'leer_programa' })
   if (!guard.ok) {
