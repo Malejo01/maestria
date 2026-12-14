@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -30,6 +31,16 @@ describe('LS403 · FocoAlNavegar', () => {
   it('en la primera carga no mueve el foco', () => {
     document.body.innerHTML = '<main id="contenido" tabindex="-1"></main>'
     render(<FocoAlNavegar />)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('LS505 · en la primera carga con StrictMode (efectos dobles en desarrollo) tampoco mueve el foco', () => {
+    document.body.innerHTML = '<a href="/x">barra</a><main id="contenido" tabindex="-1"></main>'
+    render(
+      <StrictMode>
+        <FocoAlNavegar />
+      </StrictMode>,
+    )
     expect(document.activeElement).toBe(document.body)
   })
 
