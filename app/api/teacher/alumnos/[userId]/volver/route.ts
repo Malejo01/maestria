@@ -20,19 +20,19 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
   const { userId } = await params
-  if (!esIdDeTexto(userId)) return NextResponse.json({ error: 'Ese alumno no estaba entre los quitados' }, { status: 404 })
+  if (!esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstabaEntreLos }, { status: 404 })
 
   try {
     const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
     if (bloqueo) return bloqueo
 
     const sumadas = await volverASumarAlumno(teacher.id, userId)
-    if (sumadas === 0) return NextResponse.json({ error: 'Ese alumno no estaba entre los quitados' }, { status: 404 })
+    if (sumadas === 0) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstabaEntreLos }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/volver', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos volver a sumar. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosVolverASumarProba },
       { status: 500 },
     )
   }

@@ -69,7 +69,7 @@ interface QuizRow {
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden regenerar preguntas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenRegenerarPreguntas }, { status: 403 })
   }
 
   // Plan vencido: solo lectura; en el gratis, cuenta para el tope de cuestionarios (lib/planes.ts).
@@ -129,7 +129,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const program = programRows[0]
     if (!program) {
-      return NextResponse.json({ error: 'La materia de la tarea ya no existe' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.laMateriaDeLaTareaYa }, { status: 404 })
     }
 
     // AE3: sin programa no se regenera (la materia está esperando su temario).
@@ -261,7 +261,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json(
       {
         question: null,
-        error: 'No pudimos regenerar la pregunta. Volvé a intentarlo en unos instantes.',
+        error: ERRORES_API.noPudimosRegenerarLaPreguntaVolve,
       },
       { status: 502 },
     )

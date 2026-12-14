@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
   const carrera = searchParams.get('carrera')?.trim() || null
 
   if (!nivel || !grado) {
-    return NextResponse.json({ error: 'Elegí el nivel y el grado.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.elegiElNivelYElGrado }, { status: 400 })
   }
 
   try {
@@ -49,7 +50,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'No pudimos cargar las materias. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCargarLasMateriasProba },
       { status: 500 }
     )
   }

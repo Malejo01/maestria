@@ -28,10 +28,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   } catch (error) {
     // 409: la migración de las correcciones puede no haber corrido (válvula). LS318: si no es eso, es una falla de verdad y se avisa.
     if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', status: 409, operation: 'ensayoDelDocente' })
-    return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
+    return NextResponse.json({ error: ERRORES_API.laCorreccionTodaviaNoEstaDisponible }, { status: 409 })
   }
   if (!ensayo) return NextResponse.json({ error: ERRORES_API.respuestaNoEncontrada }, { status: 404 })
-  if (ensayo.rubrica.length === 0) return NextResponse.json({ error: 'La pregunta no tiene rúbrica' }, { status: 422 })
+  if (ensayo.rubrica.length === 0) return NextResponse.json({ error: ERRORES_API.laPreguntaNoTieneRubrica }, { status: 422 })
 
   const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'ensayo' })
   if (!guard.ok) return guard.response
@@ -39,12 +39,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   try {
     const sugerencia = await sugerirCorreccion({ ...ensayo, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo })
     await guard.finish(usage)
-    if (!sugerencia) return NextResponse.json({ error: 'La sugerencia no fue válida' }, { status: 502 })
+    if (!sugerencia) return NextResponse.json({ error: ERRORES_API.laSugerenciaNoFueValida }, { status: 502 })
     await guardarSugerencia(teacher.id, id, sugerencia)
     return NextResponse.json({ sugerencia })
   } catch (error) {
     await guard.fail(usage)
     captureAiSchemaFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', fallback: 'none' })
-    return NextResponse.json({ error: 'No pudimos sugerir la corrección. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosSugerirLaCorreccionProba }, { status: 500 })
   }
 }

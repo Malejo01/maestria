@@ -66,6 +66,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer la lista de alumnos. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaListaDe }, { status: 500 })
   }
 }

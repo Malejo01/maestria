@@ -34,15 +34,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
     if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     const resultado = await aprobarYAsignar({ teacherId: teacher.id, diagnostico, quizId: pedido.data.quizId })
-    if (resultado === 'no_es_tuyo') return NextResponse.json({ error: 'Ese cuestionario no es de este diagnóstico' }, { status: 404 })
+    if (resultado === 'no_es_tuyo') return NextResponse.json({ error: ERRORES_API.eseCuestionarioNoEsDeEste2 }, { status: 404 })
     if (resultado === 'sin_aprobar') {
-      return NextResponse.json({ error: 'Falta aprobar el cuestionario antes de mandarlo' }, { status: 409 })
+      return NextResponse.json({ error: ERRORES_API.faltaAprobarElCuestionarioAntesDe }, { status: 409 })
     }
     return NextResponse.json({ ok: true, resultado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos mandar el cuestionario. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosMandarElCuestionarioProba },
       { status: 500 },
     )
   }

@@ -40,7 +40,7 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await expect(page.getByText('Moodle XML: 33 preguntas se pueden importar.')).toBeVisible()
   await expect(page.locator('[data-salteada]')).toHaveCount(0)
   const titulo = `E2E · Importadas ${Date.now()}`
-  await page.getByLabel('Nombre del cuestionario').fill(titulo)
+  await page.getByLabel('Nombre de la tarea').fill(titulo)
   await page.screenshot({ path: `docs/capturas/ronda-w/w3/vista-previa-${info.project.name}.png` })
   await page.getByRole('button', { name: 'Importar 33 preguntas' }).click()
   await expect(page.locator('[data-importado]')).toBeVisible({ timeout: 30_000 })

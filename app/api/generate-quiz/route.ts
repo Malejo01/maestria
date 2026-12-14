@@ -247,7 +247,7 @@ export async function POST(req: Request) {
     return Response.json(
       {
         questions: [],
-        error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.',
+        error: ERRORES_API.laIaNoPudoGenerarEl,
       },
       { status: 502 }
     )
@@ -379,7 +379,7 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
   const viewer = await getViewer()
   if (!viewer) return Response.json({ questions: [], error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
-  if (!practica) return Response.json({ questions: [], error: 'Esta práctica ya no está disponible.' }, { status: 404 })
+  if (!practica) return Response.json({ questions: [], error: ERRORES_API.estaPracticaYaNoEstaDisponible }, { status: 404 })
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }
   const guard = await guardAiCall({
     bucket: 'quiz_generation',
@@ -412,7 +412,7 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
     if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })
     return Response.json(
-      { questions: [], error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.' },
+      { questions: [], error: ERRORES_API.laIaNoPudoGenerarEl },
       { status: 502 },
     )
   }

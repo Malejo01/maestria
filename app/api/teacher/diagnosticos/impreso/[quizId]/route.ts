@@ -35,13 +35,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ quizId: 
 
   try {
     const datos = destino ? await leerParaImprimir(teacher.id, quizId, destino) : await leerParaImprimirGrupo(teacher.id, quizId, grupo)
-    if (!datos) return NextResponse.json({ error: 'Ese cuestionario no es de este alumno' }, { status: 404 })
+    if (!datos) return NextResponse.json({ error: ERRORES_API.eseCuestionarioNoEsDeEste }, { status: 404 })
     return NextResponse.json(datos)
   } catch (error) {
     if (faltaLa027(error)) return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/impreso/[quizId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer el cuestionario. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerElCuestionarioProba },
       { status: 500 },
     )
   }
@@ -71,11 +71,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ quizId:
 
   try {
     const cantidad = await cantidadDePreguntas(teacher.id, quizId)
-    if (cantidad === null) return NextResponse.json({ error: 'Ese cuestionario no es tuyo' }, { status: 404 })
+    if (cantidad === null) return NextResponse.json({ error: ERRORES_API.eseCuestionarioNoEsTuyo }, { status: 404 })
     const respuestas = validarCarga(cuerpo.data.respuestas, cantidad)
-    if (!respuestas) return NextResponse.json({ error: 'Marcá cada pregunta como bien, mal o sin responder.' }, { status: 400 })
+    if (!respuestas) return NextResponse.json({ error: ERRORES_API.marcaCadaPreguntaComoBienMal }, { status: 400 })
     const guardada = await guardarCarga(teacher.id, quizId, destino, respuestas)
-    if (!guardada) return NextResponse.json({ error: 'Ese cuestionario no es de este alumno' }, { status: 404 })
+    if (!guardada) return NextResponse.json({ error: ERRORES_API.eseCuestionarioNoEsDeEste }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     if (faltaLa027(error)) return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })

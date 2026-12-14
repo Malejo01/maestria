@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     const { subject, topicId, topicName, misconceptionType, tip } = body
 
     if (!subject || !topicName || !tip) {
-      return NextResponse.json({ error: 'Faltan datos. Revisá y probá de nuevo.' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.faltanDatosRevisaYProbaDe }, { status: 400 })
     }
     // LS280: son textos y tienen tope (un apunte vuelve a entrar al prompt de «A reforzar»). Un número o un objeto, o un
     // texto desmedido, es un 400: no se guarda ni se devuelve.

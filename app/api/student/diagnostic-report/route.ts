@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { loadStudentDiagnostic } from '@/lib/diagnostic-report-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+    return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   }
 
   try {
@@ -30,7 +31,7 @@ export async function GET() {
     captureRouteFailure(error, { endpoint: '/api/student/diagnostic-report', operation: 'GET' })
     return NextResponse.json(
       {
-        error: 'No se pudo armar el reporte del diagnóstico',
+        error: ERRORES_API.noSePudoArmarElReporte,
       },
       { status: 500 },
     )

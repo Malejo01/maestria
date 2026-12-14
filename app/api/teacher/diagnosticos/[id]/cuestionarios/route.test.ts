@@ -28,7 +28,7 @@ vi.mock('@/lib/diagnostico-server', () => ({
   parametrosDeGeneracion: vi.fn(async () => ({})),
 }))
 
-import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { GENERACION_FALLO, PROGRAMA_PENDIENTE, ERRORES_API } from '@/lib/textos'
 import { ErrorTopeDeSalida } from '@/lib/quiz-generation'
 import { POST } from './route'
 
@@ -61,7 +61,7 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios (AE3)', () => {
     const res = await pedir()
     expect(m.validarCuestionario).toHaveBeenCalled()
     expect(res.status).toBe(400)
-    expect((await res.json()).error).toBe('Ese reparto no corresponde a la materia')
+    expect((await res.json()).error).toBe(ERRORES_API.eseRepartoNoCorrespondeALa)
   })
 
   it('diagnóstico ajeno: 404 y no mira el programa', async () => {
@@ -134,7 +134,7 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios · LS255 · el texto
   it('cualquier otro error sigue con su texto de siempre', async () => {
     m.generateQuiz.mockRejectedValue(new Error('boom'))
     const res = await pedir()
-    expect((await res.json()).error).toBe('No se pudo generar este cuestionario')
+    expect((await res.json()).error).toBe(ERRORES_API.noSePudoGenerarEsteCuestionario)
     expect(m.generateQuiz).toHaveBeenCalledTimes(1)
   })
 })
