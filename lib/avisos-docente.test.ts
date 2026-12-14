@@ -67,7 +67,7 @@ describe('armarAvisos', () => {
       SIN_LEER,
     )
     expect(uno.map((x) => [x.titulo, x.detalle])).toEqual([
-      ['Reportaron 2 problemas', 'En un cuestionario tuyo'],
+      ['Reportaron 2 problemas', 'En una tarea tuya'],
       ['1 alumno nuevo', 'Entró a G'],
       ['1 alumno terminó la tarea', 'G · T'],
     ])

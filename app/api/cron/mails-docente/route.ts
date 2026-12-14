@@ -5,6 +5,7 @@ import { correrMailsDelDocente } from '@/lib/mails-bienvenida-server'
 import { correrLaAlertaDeGasto } from '@/lib/gasto-ia-alerta-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { pedidoAutorizado } from '@/lib/respaldo'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -25,7 +26,7 @@ export const maxDuration = 300
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET?.trim()
   if (!pedidoAutorizado(req.headers.get('authorization'), secreto)) {
-    return NextResponse.json({ ok: false, error: 'No autorizado', configurado: Boolean(secreto) }, { status: 401 })
+    return NextResponse.json({ ok: false, error: ERRORES_API.noAutorizado, configurado: Boolean(secreto) }, { status: 401 })
   }
   try {
     const produccionReal = await produccionRealAhora()
@@ -42,13 +43,13 @@ export async function GET(req: Request) {
       captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'correrMailsDelDocente' })
     }
     const alerta_gasto = await alerta
-    if (!resumen) return NextResponse.json({ ok: false, error: 'No se pudieron mandar los mails', alerta_gasto }, { status: 500 })
+    if (!resumen) return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails, alerta_gasto }, { status: 500 })
     if (resumen.cortadoPorTiempo) {
       captureRouteFailure(new Error(`La corrida de mails se cortó por tiempo: se revisaron ${resumen.revisados} docentes`), { endpoint: '/api/cron/mails-docente', operation: 'cortadoPorTiempo' })
     }
     return NextResponse.json({ ok: true, ...resumen, alerta_gasto })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'GET' })
-    return NextResponse.json({ ok: false, error: 'No se pudieron mandar los mails' }, { status: 500 })
+    return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails }, { status: 500 })
   }
 }

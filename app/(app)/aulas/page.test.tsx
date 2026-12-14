@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe('BK7 · /aulas para el alumno sin grupo y con materias', () => {
   it('va a /autodidacta', async () => {
-    await expect(Pagina()).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
   })
   it('con ?codigo no redirige: ahí se escribe el código', async () => {
     await expect(Pagina({ searchParams: Promise.resolve({ codigo: '1' }) })).resolves.toBeTruthy()
@@ -45,16 +45,16 @@ describe('BK7 · /aulas para el alumno sin grupo y con materias', () => {
   })
   it('con un grupo, sin materias, siendo invitado o docente: se queda', async () => {
     h.aulas.mockResolvedValue({ classrooms: [{ id: 1 }] })
-    await expect(Pagina()).resolves.toBeTruthy()
+    await expect(Pagina({})).resolves.toBeTruthy()
     h.aulas.mockResolvedValue({ classrooms: [] })
     h.materias.mockResolvedValue(false)
-    await expect(Pagina()).resolves.toBeTruthy()
+    await expect(Pagina({})).resolves.toBeTruthy()
     h.materias.mockResolvedValue(true)
     h.viewer.mockResolvedValue({ id: 'g1', isGuest: true })
-    await expect(Pagina()).resolves.toBeTruthy()
+    await expect(Pagina({})).resolves.toBeTruthy()
     h.viewer.mockResolvedValue({ id: 'd1', isGuest: false })
     h.docente.mockResolvedValue({ id: 'd1' })
-    await expect(Pagina()).resolves.toBeTruthy()
+    await expect(Pagina({})).resolves.toBeTruthy()
     expect(h.redirect).not.toHaveBeenCalled()
   })
 })
@@ -69,7 +69,7 @@ describe('LS69 · /aulas con un traspaso pendiente', () => {
       if (el.type === MisAulas) return el.props as { inicial?: { traspasoPendiente?: boolean } }
       return buscar(el.props?.children)
     }
-    return buscar(await Pagina())?.inicial
+    return buscar(await Pagina({}))?.inicial
   }
   it('una cuenta con la cookie de un invitado vigente: se avisa y NO se la manda a «Mis materias» antes de saber', async () => {
     h.cookie.mockReturnValue({ value: 'token' })
@@ -101,10 +101,10 @@ describe('LS69 · /aulas con un traspaso pendiente', () => {
     expect(h.invitado).not.toHaveBeenCalled()
   })
   it('sin cookie de invitado: sin aviso, y el redirect de siempre', async () => {
-    await expect(Pagina()).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
   })
   it('si leer la cookie falla, se sigue como siempre', async () => {
     h.invitado.mockRejectedValue(new Error('x'))
-    await expect(Pagina()).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
+    await expect(Pagina({})).rejects.toThrow('NEXT_REDIRECT:/autodidacta')
   })
 })

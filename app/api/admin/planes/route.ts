@@ -4,6 +4,7 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { NIVELES, sumarDias, type NivelPlan } from '@/lib/planes'
 import { acreditarPlan } from '@/lib/planes-server'
+import { ERRORES_API } from '@/lib/textos'
 
 /**
  * POST /api/admin/planes — { docenteId, nivel, dias? | venceEl?, nota }
@@ -29,11 +30,11 @@ const esquema = z
 
 export async function POST(req: Request) {
   const admin = await getAdminViewer()
-  if (!admin) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+  if (!admin) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
   const datos = esquema.safeParse(await req.json().catch(() => null))
   if (!datos.success) {
-    return NextResponse.json({ error: 'Elegí el nivel (o los cursos) y hasta cuándo.' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.elegiElNivelOLosCursos }, { status: 400 })
   }
 
   const ahora = new Date()
@@ -49,12 +50,12 @@ export async function POST(req: Request) {
       tipo: datos.data.tipo,
       cursos: datos.data.cursos,
     })
-    if (!acreditado) return NextResponse.json({ error: 'Ese docente no existe.' }, { status: 404 })
+    if (!acreditado) return NextResponse.json({ error: ERRORES_API.eseDocenteNoExiste }, { status: 404 })
     return NextResponse.json({ ok: true, venceEl: venceEl.toISOString() })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/planes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo acreditar' },
+      { error: ERRORES_API.noSePudoAcreditar },
       { status: 500 },
     )
   }

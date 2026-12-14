@@ -4,14 +4,14 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { ESTADOS_DE_PROGRAMA, TOPE_CUERPO_BYTES, validarDatosDelPrograma, validarTemario } from '@/lib/programas-compartidos'
 import { actualizarPrograma, cambiarEstado, obtenerPrograma } from '@/lib/programas-compartidos-server'
-import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { PROGRAMAS_ADMIN as T, ERRORES_API } from '@/lib/textos'
 
 /**
  * BR1 · Un programa compartido (por id o por slug). GET: el programa completo. PATCH: guarda los datos y el
  * temario editados y/o cambia el estado (publicar, archivar). Si vienen las dos cosas, primero se guarda y
  * después se cambia el estado. Solo ADMIN_EMAILS; para el resto, 404.
  */
-const NO_ENCONTRADO = () => NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+const NO_ENCONTRADO = () => NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
 const cuerpo = z.object({
   nombre: z.unknown().optional(),

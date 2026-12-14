@@ -48,17 +48,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   // LS365: `leerCuerpoJson` también descarta un texto o un número suelto (`'temas' in 123` lanzaba y daba 500).
   const cuerpo = (await leerCuerpoJson(req)) as { temas?: unknown } | null
-  if (!cuerpo || !('temas' in cuerpo)) return NextResponse.json({ error: 'Faltan los temas' }, { status: 400 })
+  if (!cuerpo || !('temas' in cuerpo)) return NextResponse.json({ error: ERRORES_API.faltanLosTemas }, { status: 400 })
 
   try {
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
     if (!grupo) return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     const resultado = await fijarTemasAbiertos(classroomId, teacher.id, cuerpo.temas)
     if (resultado.ok) return NextResponse.json({ abiertos: resultado.abiertos })
-    if (resultado.motivo === 'sin_migracion') return NextResponse.json({ error: 'Esta opción todavía no está disponible' }, { status: 409 })
+    if (resultado.motivo === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.estaOpcionTodaviaNoEstaDisponible }, { status: 409 })
     if (resultado.motivo === 'no_es_suyo') return NextResponse.json({ error: ERRORES_API.grupoNoEncontrado }, { status: 404 })
     if (resultado.motivo === 'vacio') return NextResponse.json({ error: PRACTICA_TEMAS.docente.sinElegir }, { status: 400 })
-    return NextResponse.json({ error: 'Esos temas no son del temario de este grupo' }, { status: 400 })
+    return NextResponse.json({ error: ERRORES_API.esosTemasNoSonDelTemario }, { status: 400 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/practica-temas', operation: 'PATCH' })
     return NextResponse.json({ error: PRACTICA_TEMAS.docente.errorAlGuardar }, { status: 500 })

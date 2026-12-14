@@ -18,7 +18,7 @@ vi.mock('@/lib/classrooms-server', () => ({
 }))
 
 import { olvidarLa058 } from '@/lib/borrador-docente-server'
-import { BORRADOR, REVISA_Y_APROBA } from '@/lib/textos'
+import { BORRADOR, REVISA_Y_APROBA, ERRORES_API } from '@/lib/textos'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { POST } from './route'
 
@@ -93,7 +93,7 @@ describe('POST assignments · LS229d: el cuestionario de otro docente no revela 
     const res = await pedir()
     expect(res.status).toBe(403)
     const cuerpo = await res.json()
-    expect(cuerpo).toEqual({ error: 'Esa tarea no es tuya.' })
+    expect(cuerpo).toEqual({ error: ERRORES_API.esaTareaNoEsTuya })
     expect(JSON.stringify(cuerpo)).not.toContain(CODIGO_SIN_APROBAR)
     expect(JSON.stringify(cuerpo)).not.toContain(REVISA_Y_APROBA.noSeManda)
     expect(textos().some((q) => q.includes('INSERT INTO classroom_assignments'))).toBe(false)

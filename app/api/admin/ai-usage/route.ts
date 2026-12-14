@@ -13,18 +13,19 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { getAdminViewer } from '@/lib/auth-session'
 import { readAiUsageReport } from '@/lib/ai-usage'
+import { ERRORES_API } from '@/lib/textos'
 
 export async function GET() {
   const admin = await getAdminViewer()
   if (!admin) {
     // 404 en vez de 403: para quien no es admin, esta ruta no existe.
-    return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+    return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
   }
 
   try {
     return NextResponse.json(await readAiUsageReport())
   } catch (error) {
     console.error('[GET /api/admin/ai-usage] Error:', errorParaLog(error))
-    return NextResponse.json({ error: 'No se pudo leer el uso de IA' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noSePudoLeerElUso }, { status: 500 })
   }
 }

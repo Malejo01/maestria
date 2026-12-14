@@ -22,7 +22,7 @@ import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { resultadoDelClienteValido } from '@/lib/resultado-del-cliente'
+import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -66,13 +66,13 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     LIMIT 1
   `) as AssignmentContextRow[]
 
-  if (rows.length === 0) return { error: 'No encontramos esa tarea en tus grupos.', status: 404 as const }
+  if (rows.length === 0) return { error: ERRORES_API.noEncontramosEsaTareaEnTus, status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
   const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
-    return { error: 'Esta tarea es para otro alumno.', status: 403 as const }
+    return { error: ERRORES_API.estaTareaEsParaOtroAlumno, status: 403 as const }
   }
   const attemptRows = (await sql`
     SELECT COUNT(*)::int AS used FROM quiz_attempts
@@ -125,6 +125,12 @@ export async function POST(req: Request) {
 
     const body = await leerCuerpoJson(req)
     if (!body) return pedidoIlegible()
+    // LS479b · Un resultado que quedó pendiente en este dispositivo lleva el id de su dueño. Si quien lo manda ahora es otra persona
+    // (entró otra cuenta en la misma compu), no se guarda a su nombre: 409 y el cliente conserva el pendiente. Sin `duenio` (el
+    // pedido normal, en vivo), nada cambia.
+    if (typeof body.duenio === 'string' && body.duenio !== userId) {
+      return NextResponse.json({ error: ERRORES_API.resultadoDeOtraCuenta, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    }
     const {
       subject,
       mode,
@@ -220,7 +226,7 @@ export async function POST(req: Request) {
       ])
       // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
       if (preguntas.length === 0) {
-        return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
+        return NextResponse.json({ error: ERRORES_API.noPudimosCorregirEstaTareaVolve }, { status: 400 })
       }
       const recalculado = recalcularIntento(
         preguntas,
@@ -233,7 +239,7 @@ export async function POST(req: Request) {
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
       if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
-        return NextResponse.json({ error: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.' }, { status: 400 })
+        return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
       answers = recalculado.answers
       totalQuestions = recalculado.total
@@ -244,9 +250,11 @@ export async function POST(req: Request) {
 
     // 1. Verificar/crear usuario en nuestra DB
     // The user is upserted at sign-in time in auth.ts, so this is a safety net.
-    const existingUser = await sql`
-      SELECT id FROM users WHERE id = ${userId}
-    `
+    // LS493 (P3c de LS309): reservar el id del intento (más abajo se explica por qué) no depende del usuario: sale junto con la comprobación.
+    const [existingUser, reservado] = (await Promise.all([
+      sql`SELECT id FROM users WHERE id = ${userId}`,
+      sql`SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id`,
+    ])) as [unknown[], { id: number }[]]
 
     if (existingUser.length === 0) {
       // Fallback: create minimal user row if somehow missing
@@ -282,9 +290,7 @@ export async function POST(req: Request) {
     // con la mitad de las respuestas, y con el reintento idempotente ese
     // intento a medias pasaría por bueno. El id se reserva primero porque las
     // consultas de una transacción del driver HTTP no se pasan resultados.
-    const reservado = (await sql`
-      SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id
-    `) as { id: number }[]
+    // El id se reservó arriba, junto con la comprobación del usuario.
     const quizAttemptId = Number(reservado[0].id)
 
     const consultas = [
@@ -471,7 +477,7 @@ export async function POST(req: Request) {
       if (clientAttemptId && guardarClientAttemptId && esDuplicado(error)) {
         const ganador = await buscarIntentoPrevio(userId, clientAttemptId)
         if (ganador.tipo === 'existe') return respuestaDeIntentoPrevio(ganador.intento)
-        return NextResponse.json({ error: 'Ese resultado ya se guardó desde otra cuenta.' }, { status: 409 })
+        return NextResponse.json({ error: ERRORES_API.eseResultadoYaSeGuardoDesde }, { status: 409 })
       }
       throw error
     }
@@ -518,7 +524,7 @@ export async function POST(req: Request) {
     // Sentry sólo por la integración de consola, sin tags para filtrar.
     captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosGuardarTuResultadoProba },
       { status: 500 }
     )
   }

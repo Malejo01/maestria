@@ -258,7 +258,7 @@ export async function GET(req: Request) {
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
-      { error: 'No pudimos cargar tu historial. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosCargarTuHistorialProba },
       { status: 500 }
     )
   }

@@ -367,7 +367,7 @@ export async function POST(req: Request) {
   try {
     const isTeacher = await esDocenteEnLaBase(userId)
     if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden usar guiado' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenUsarGuiado }, { status: 403 })
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
@@ -397,7 +397,7 @@ export async function POST(req: Request) {
     if (uploads.length === 0) {
       return NextResponse.json(
         {
-          error: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
+          error: ERRORES_API.volveACargarElArchivoY,
         },
         { status: 404 }
       )
@@ -555,7 +555,7 @@ ${section.slice(0, 12000)}`,
   } catch (error) {
     if (error instanceof z.ZodError) {
       // Body mal formado: es culpa del cliente, no un incidente. No se reporta.
-      return NextResponse.json({ error: 'Revisá los datos del autocompletado y probá de nuevo.', details: error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.revisaLosDatosDelAutocompletadoY, details: error.flatten() }, { status: 400 })
     }
 
     captureRouteFailure(error, {
@@ -569,7 +569,7 @@ ${section.slice(0, 12000)}`,
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
-        error: 'No pudimos generar la guia de autocompletado. Probá de nuevo en un momento.',
+        error: ERRORES_API.noPudimosGenerarLaGuiaDe,
       },
       { status: 500 }
     )

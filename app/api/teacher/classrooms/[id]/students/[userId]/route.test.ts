@@ -1,0 +1,153 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/**
+ * LS499 · GET y PATCH /api/teacher/classrooms/[id]/students/[userId]. La ficha de un alumno solo la ve la dueña del
+ * grupo y solo si el alumno es miembro activo de ESE grupo; todas las consultas van acotadas por el grupo.
+ */
+const { getTeacherViewer, getOwnedClassroom, marcarTemaDelAlumno, practicasExtraDelGrupo, leerErroresDelAlumno, temasAReforzar, consultas, base, captureRouteFailure } =
+  vi.hoisted(() => ({
+    getTeacherViewer: vi.fn(),
+    getOwnedClassroom: vi.fn(),
+    marcarTemaDelAlumno: vi.fn(),
+    practicasExtraDelGrupo: vi.fn(),
+    leerErroresDelAlumno: vi.fn(),
+    temasAReforzar: vi.fn(),
+    captureRouteFailure: vi.fn(),
+    consultas: [] as { texto: string; valores: unknown[] }[],
+    base: { miembro: true, falla: false },
+  }))
+
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
+vi.mock('@/lib/classrooms-server', () => ({ getOwnedClassroom }))
+vi.mock('@/lib/a-reforzar-server', () => ({ marcarTemaDelAlumno }))
+vi.mock('@/lib/practica-extra-server', () => ({ practicasExtraDelGrupo }))
+vi.mock('@/lib/errores-del-alumno-server', () => ({ leerErroresDelAlumno }))
+vi.mock('@/lib/a-reforzar-alumno-server', () => ({ temasAReforzar }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
+vi.mock('@/lib/db', () => ({
+  sql: async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+    const texto = partes.join('?').replace(/\s+/g, ' ').trim()
+    consultas.push({ texto, valores })
+    if (base.falla) throw new Error('base caída')
+    if (texto.includes('FROM classroom_members')) return base.miembro ? [{ id: 9, user_id: 'alumno-1', display_name: 'Beto', is_verified: true, joined_at: '2026-01-01' }] : []
+    return []
+  },
+}))
+
+import { GET, PATCH } from './route'
+
+const params = (id: string, userId: string) => ({ params: Promise.resolve({ id, userId }) })
+const patch = (cuerpo: unknown) => new Request('http://x', { method: 'PATCH', body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) })
+const get = () => new Request('http://x')
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  consultas.length = 0
+  base.miembro = true
+  base.falla = false
+  getTeacherViewer.mockResolvedValue({ id: 'doc-1' })
+  getOwnedClassroom.mockResolvedValue({ id: 4, subject_name: 'Matemática' })
+  practicasExtraDelGrupo.mockResolvedValue(new Map())
+  leerErroresDelAlumno.mockResolvedValue([])
+  temasAReforzar.mockResolvedValue([])
+  marcarTemaDelAlumno.mockResolvedValue(true)
+})
+
+describe('LS499 · GET /api/teacher/classrooms/[id]/students/[userId]', () => {
+  it('sin ser docente: 403 sin consultar', async () => {
+    getTeacherViewer.mockResolvedValue(null)
+    expect((await GET(get(), params('4', 'alumno-1'))).status).toBe(403)
+    expect(consultas).toEqual([])
+  })
+
+  it('id de grupo inválido o alumno vacío: 400', async () => {
+    expect((await GET(get(), params('x', 'alumno-1'))).status).toBe(400)
+    expect((await GET(get(), params('4', '  '))).status).toBe(400)
+    expect(getOwnedClassroom).not.toHaveBeenCalled()
+  })
+
+  it('un grupo de otra docente: 404 y no se lee nada del alumno', async () => {
+    getOwnedClassroom.mockResolvedValue(null)
+    const res = await GET(get(), params('4', 'alumno-1'))
+    expect(res.status).toBe(404)
+    expect(getOwnedClassroom).toHaveBeenCalledWith(4, 'doc-1')
+    expect(consultas).toEqual([])
+    expect(practicasExtraDelGrupo).not.toHaveBeenCalled()
+    expect(leerErroresDelAlumno).not.toHaveBeenCalled()
+    expect(temasAReforzar).not.toHaveBeenCalled()
+  })
+
+  it('un alumno que no está en el grupo (de otra docente o de otro grupo): 404 sin intentos, temas ni apuntes', async () => {
+    base.miembro = false
+    const res = await GET(get(), params('4', 'alumno-de-otra'))
+    expect(res.status).toBe(404)
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0].valores).toEqual([4, 'alumno-de-otra'])
+    expect(practicasExtraDelGrupo).not.toHaveBeenCalled()
+    expect(leerErroresDelAlumno).not.toHaveBeenCalled()
+    expect(temasAReforzar).not.toHaveBeenCalled()
+  })
+
+  it('camino feliz: la ficha dentro del grupo, con cada consulta acotada por el grupo', async () => {
+    const res = await GET(get(), params('4', 'alumno-1'))
+    expect(res.status).toBe(200)
+    const cuerpo = await res.json()
+    expect(cuerpo.student).toMatchObject({ userId: 'alumno-1', displayName: 'Beto' })
+    expect(cuerpo.attempts).toEqual([])
+    const deIntentos = consultas.filter((q) => q.texto.includes('quiz_attempts'))
+    expect(deIntentos).toHaveLength(2)
+    for (const q of deIntentos) expect(q.valores).toEqual([4, 'alumno-1'])
+    expect(leerErroresDelAlumno).toHaveBeenCalledWith(expect.objectContaining({ userId: 'alumno-1', docenteId: 'doc-1', classroomId: 4 }))
+  })
+
+  it('la base falla: 500 y se informa', async () => {
+    base.falla = true
+    expect((await GET(get(), params('4', 'alumno-1'))).status).toBe(500)
+    expect(captureRouteFailure).toHaveBeenCalledOnce()
+  })
+})
+
+describe('LS499 · PATCH /api/teacher/classrooms/[id]/students/[userId]', () => {
+  const cuerpo = { misconceptionId: 2, superado: true }
+
+  it('sin ser docente: 403 sin consultar', async () => {
+    getTeacherViewer.mockResolvedValue(null)
+    expect((await PATCH(patch(cuerpo), params('4', 'alumno-1'))).status).toBe(403)
+    expect(marcarTemaDelAlumno).not.toHaveBeenCalled()
+  })
+
+  it('cuerpo ilegible, sin booleano o con ids inválidos: 400', async () => {
+    for (const c of ['no es json', {}, { misconceptionId: 2 }, { misconceptionId: 2, superado: 'si' }, { misconceptionId: 0, superado: true }]) {
+      expect((await PATCH(patch(c), params('4', 'alumno-1'))).status).toBe(400)
+    }
+    expect((await PATCH(patch(cuerpo), params('x', 'alumno-1'))).status).toBe(400)
+    expect(marcarTemaDelAlumno).not.toHaveBeenCalled()
+  })
+
+  it('un grupo ajeno: 404; un alumno fuera del grupo: 404; en ambos no se marca nada', async () => {
+    getOwnedClassroom.mockResolvedValue(null)
+    expect((await PATCH(patch(cuerpo), params('4', 'alumno-1'))).status).toBe(404)
+    getOwnedClassroom.mockResolvedValue({ id: 4, subject_name: 'Matemática' })
+    base.miembro = false
+    expect((await PATCH(patch(cuerpo), params('4', 'alumno-1'))).status).toBe(404)
+    expect(marcarTemaDelAlumno).not.toHaveBeenCalled()
+  })
+
+  it('un tema que no es de ese alumno: 404', async () => {
+    marcarTemaDelAlumno.mockResolvedValue(false)
+    expect((await PATCH(patch(cuerpo), params('4', 'alumno-1'))).status).toBe(404)
+  })
+
+  it('camino feliz: marca el tema del alumno con el id de la docente y la materia del grupo', async () => {
+    const res = await PATCH(patch(cuerpo), params('4', 'alumno-1'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+    expect(marcarTemaDelAlumno).toHaveBeenCalledWith('alumno-1', 2, true, 'doc-1', 'Matemática')
+  })
+
+  it('la base falla: 500 y se informa', async () => {
+    marcarTemaDelAlumno.mockRejectedValue(new Error('x'))
+    expect((await PATCH(patch(cuerpo), params('4', 'alumno-1'))).status).toBe(500)
+    expect(captureRouteFailure).toHaveBeenCalledOnce()
+  })
+})

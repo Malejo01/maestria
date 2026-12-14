@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { paraRepasarHoy } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ preguntas: await paraRepasarHoy(viewer.id, materia) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/repaso', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos armar el repaso. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosArmarElRepasoProba }, { status: 500 })
   }
 }

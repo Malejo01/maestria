@@ -135,7 +135,7 @@ export default function MateriaAutodidactaPage() {
     }
     // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
     void empezar(`tema:${tema}`, 'practica', temas, 5)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: solo cuando llega la materia; `empezar` se redeclara en cada dibujo y el pedido de `temaPedido` se consume una vez
   }, [materia])
 
   // BK4: «Hacer el simulacro» del mensaje de progreso llega con #simulacro: la sección existe recién cuando la materia cargó.

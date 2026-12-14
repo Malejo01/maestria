@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { ESPERA, ESPERANDO } from '@/lib/textos'
+import { ESPERA, ESPERANDO, TEXTOS_SUELTOS } from '@/lib/textos'
 import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
 const loadingMessages = [
@@ -62,7 +62,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
         {/* Loading Message */}
         <div className="space-y-3 mb-8">
           <h2 className="text-2xl font-black text-texto">
-            Preparando tu cuestionario
+            {TEXTOS_SUELTOS.preparandoTuCuestionario}
           </h2>
           <div className="flex items-center justify-center gap-2 text-texto-suave min-h-[28px]">
             <CurrentIcon className="w-5 h-5 text-accion" />

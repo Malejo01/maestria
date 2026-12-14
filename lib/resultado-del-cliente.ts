@@ -47,3 +47,6 @@ export function resultadoDelClienteValido(body: Record<string, unknown>, opcione
   if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 10) return false
   return true
 }
+
+/** LS479b · El `codigo` del 409 de save-result: el pendiente lo mandó otra cuenta (`duenio` no es quien está ahora). */
+export const CODIGO_DE_OTRA_CUENTA = 'resultado_de_otra_cuenta'

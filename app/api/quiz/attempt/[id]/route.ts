@@ -43,7 +43,7 @@ export async function GET(
     `
 
     if (attempt.length === 0) {
-      return NextResponse.json({ error: 'Intento no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: ERRORES_API.intentoNoEncontrado }, { status: 404 })
     }
 
     // AK: un diagnóstico no es una nota. Al alumno no se le manda cómo le fue
@@ -85,7 +85,7 @@ export async function GET(
     console.error('[v0] Error fetching attempt details:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     return NextResponse.json(
-      { error: 'No pudimos abrir el intento. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosAbrirElIntentoProba },
       { status: 500 }
     )
   }

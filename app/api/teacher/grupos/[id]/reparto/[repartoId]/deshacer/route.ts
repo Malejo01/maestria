@@ -26,12 +26,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const guardado = await leerReparto(teacher.id, reparto)
     if (!guardado || guardado.classroomId !== Number(id)) return NextResponse.json({ error: ERRORES_API.repartoNoEsTuyo }, { status: 404 })
     const resultado = await deshacerReparto(teacher.id, reparto)
-    if (!resultado) return NextResponse.json({ error: 'Ese reparto ya se deshizo' }, { status: 409 })
+    if (!resultado) return NextResponse.json({ error: ERRORES_API.eseRepartoYaSeDeshizo }, { status: 409 })
     return NextResponse.json({ ok: true, ...resultado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/deshacer', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos deshacer el reparto. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosDeshacerElRepartoProba },
       { status: 500 },
     )
   }

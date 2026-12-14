@@ -1,3 +1,4 @@
+import { ERRORES_API } from '@/lib/textos'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
@@ -27,7 +28,7 @@ describe('GET /api/teacher/diagnostic-report · solo admin (AD1)', () => {
     m.getAdminViewer.mockResolvedValue(null)
     const res = await get()
     expect(res.status).toBe(404)
-    expect((await res.json()).error).toBe('No encontrado')
+    expect((await res.json()).error).toBe(ERRORES_API.noEncontrado)
     expect(m.loadCourseDiagnostic).not.toHaveBeenCalled()
     expect(m.sql).not.toHaveBeenCalled()
   })

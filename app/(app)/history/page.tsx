@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
  * cookie. Sin identidad, al ingreso (la ruta es pública para el middleware
  * justamente para que el invitado llegue).
  */
-export default async function MiProgresoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
+export default async function MiProgresoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await getViewer()
   if (!viewer) redirect(`/sign-in?callbackUrl=${encodeURIComponent(callbackDeHistory((await searchParams) ?? {}))}`)
   if (!viewer.isGuest) {

@@ -6,16 +6,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { CampoDeUnaLinea } from '@/components/admin/campo-de-una-linea'
 import { CompartirPrograma } from '@/components/admin/compartir-programa'
 import { Boton } from '@/components/sistema/boton'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { moverElemento, NIVELES_DE_PROGRAMA, TOPE_NOMBRE, TOPE_NOMBRE_MATERIA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
 import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
@@ -387,25 +378,24 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
         )}
       </section>
 
-      <AlertDialog open={pidiendoArchivar} onOpenChange={setPidiendoArchivar}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{T.estado.archivarTitulo(nombreGuardado)}</AlertDialogTitle>
-            <AlertDialogDescription>{T.estado.archivarDetalle}</AlertDialogDescription>
-            {hayCambiosSinGuardar && (
-              <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
-                {T.estado.archivarSinGuardar}
-              </p>
-            )}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{T.estado.archivarCancelar}</AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Boton variante="destructivo" onClick={() => enviar({ estado: 'archivado' }, true)}>{T.estado.archivarConfirmar}</Boton>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmarAccion
+        abierto={pidiendoArchivar}
+        titulo={T.estado.archivarTitulo(nombreGuardado)}
+        detalle={T.estado.archivarDetalle}
+        textoConfirmar={T.estado.archivarConfirmar}
+        textoCancelar={T.estado.archivarCancelar}
+        alCancelar={() => setPidiendoArchivar(false)}
+        alConfirmar={() => {
+          setPidiendoArchivar(false)
+          enviar({ estado: 'archivado' }, true)
+        }}
+      >
+        {hayCambiosSinGuardar && (
+          <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
+            {T.estado.archivarSinGuardar}
+          </p>
+        )}
+      </ConfirmarAccion>
 
       {!publicadoConLink && <p className="cuerpo-s text-texto-suave">{T.compartir.sinPublicar}</p>}
     </div>

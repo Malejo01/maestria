@@ -29,11 +29,11 @@ export async function POST(req: Request) {
   } = cuerpoLeido
 
   if (questionType === 'short_answer') {
-    return Response.json({ error: 'Para este tipo de pregunta todavía no hay explicación del error.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.paraEsteTipoDePreguntaTodavia }, { status: 400 })
   }
 
   if (typeof selectedText !== 'string' || typeof correctText !== 'string') {
-    return Response.json({ error: 'Faltan la respuesta elegida y la correcta para explicar el error.' }, { status: 400 })
+    return Response.json({ error: ERRORES_API.faltanLaRespuestaElegidaYLa }, { status: 400 })
   }
 
   // LS280: la ruta es abierta (el invitado también pide la explicación) y todo esto lo manda el cliente: lo que no

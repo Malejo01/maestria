@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { correrAvisoSemanal } from '@/lib/aviso-semanal-server'
 import { pedidoAutorizado } from '@/lib/respaldo'
 import { captureRouteFailure } from '@/lib/observability'
+import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -19,7 +20,7 @@ export const maxDuration = 300
 export async function GET(req: Request) {
   const secreto = process.env.CRON_SECRET?.trim()
   if (!pedidoAutorizado(req.headers.get('authorization'), secreto)) {
-    return NextResponse.json({ ok: false, error: 'No autorizado', configurado: Boolean(secreto) }, { status: 401 })
+    return NextResponse.json({ ok: false, error: ERRORES_API.noAutorizado, configurado: Boolean(secreto) }, { status: 401 })
   }
   try {
     const resultado = await correrAvisoSemanal()
@@ -33,6 +34,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, ...resultado })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/aviso-semanal', operation: 'GET' })
-    return NextResponse.json({ ok: false, error: 'No se pudo armar el aviso' }, { status: 500 })
+    return NextResponse.json({ ok: false, error: ERRORES_API.noSePudoArmarElAviso }, { status: 500 })
   }
 }

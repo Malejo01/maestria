@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(cambio)
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-      return NextResponse.json({ error: 'No pudimos archivar. Probá de nuevo en un momento.' }, { status: 500 })
+      return NextResponse.json({ error: ERRORES_API.noPudimosArchivarProbaDeNuevo }, { status: 500 })
     }
   }
   if (cuerpo?.nombre !== undefined && cuerpo.fechaExamen === undefined) {
@@ -59,7 +59,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(cambio)
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-      return NextResponse.json({ error: 'No pudimos cambiar el nombre. Probá de nuevo en un momento.' }, { status: 500 })
+      return NextResponse.json({ error: ERRORES_API.noPudimosCambiarElNombreProba }, { status: 500 })
     }
   }
   const fecha = cuerpo?.fechaExamen
@@ -70,6 +70,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json(cambio)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No pudimos cambiar la fecha. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosCambiarLaFechaProba }, { status: 500 })
   }
 }

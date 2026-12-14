@@ -1,0 +1,120 @@
+{
+  "persona": "monica",
+  "fuente": "ai_usage_log (estimated_cost_usd), usuarios stg-bp-monica-mxk8mfhf% y los alumnos de su grupo",
+  "totalUsd": 0.0313,
+  "llamadas": 11,
+  "pendientes": 0,
+  "sinPrecio": 0,
+  "soloClaude": true,
+  "porEndpoint": {
+    "quiz_generation": {
+      "llamadas": 1,
+      "usd": 0.0032
+    },
+    "verificar_pregunta": {
+      "llamadas": 10,
+      "usd": 0.0281
+    }
+  },
+  "detalle": [
+    {
+      "endpoint": "quiz_generation",
+      "modelo": "claude-haiku-5-5",
+      "estado": "ok",
+      "tokensEntrada": 19789,
+      "tokensSalida": 2478,
+      "usd": 0.003218,
+      "a": "2026-12-12T09:54:54.163Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 820,
+      "tokensSalida": 93,
+      "usd": 0.00257,
+      "a": "2026-12-12T09:55:02.065Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 868,
+      "tokensSalida": 97,
+      "usd": 0.002706,
+      "a": "2026-12-12T09:55:02.263Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1116,
+      "tokensSalida": 83,
+      "usd": 0.003062,
+      "a": "2026-12-12T09:55:02.272Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1157,
+      "tokensSalida": 93,
+      "usd": 0.003244,
+      "a": "2026-12-12T09:55:02.273Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1071,
+      "tokensSalida": 72,
+      "usd": 0.002862,
+      "a": "2026-12-12T09:55:03.596Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1064,
+      "tokensSalida": 76,
+      "usd": 0.002888,
+      "a": "2026-12-12T09:55:03.821Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 1107,
+      "tokensSalida": 75,
+      "usd": 0.002964,
+      "a": "2026-12-12T09:55:03.907Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 774,
+      "tokensSalida": 99,
+      "usd": 0.002538,
+      "a": "2026-12-12T09:55:03.949Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 793,
+      "tokensSalida": 105,
+      "usd": 0.002636,
+      "a": "2026-12-12T09:55:04.424Z"
+    },
+    {
+      "endpoint": "verificar_pregunta",
+      "modelo": "claude-sonnet-5-5",
+      "estado": "ok",
+      "tokensEntrada": 771,
+      "tokensSalida": 109,
+      "usd": 0.002632,
+      "a": "2026-12-12T09:55:04.438Z"
+    }
+  ]
+}

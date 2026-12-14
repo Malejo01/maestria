@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   llamadas: [] as string[],
   preguntas: null as null | Promise<unknown[]>,
   resolver: vi.fn(),
+  puertaDeUsuarios: null as null | Promise<void>,
 }))
 
 vi.mock('@/lib/db', () => {
@@ -17,6 +18,7 @@ vi.mock('@/lib/db', () => {
     if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
       return [{ id: 12, classroom_id: 4, opens_at: null, due_at: null, max_attempts: 1, classroom_status: 'open', teacher_program_id: 31, quiz_id: 5, title: 'Tarea', mode: 'practico', question_count: 1, questions: [], selected_topics: [], subject_name: 'Física', solo_user_id: null, solo_invitacion_id: null }]
     }
+    if (t.includes('FROM users') && m.puertaDeUsuarios) return m.puertaDeUsuarios.then(() => [{ id: 'alumno-1' }])
     if (t.includes('FROM quiz_attempts')) return [{ used: 0, attempts_used: 0 }]
     if (t.includes("to_jsonb(q) ->> 'tipo'")) return [{ tipo: 'tarea' }]
     if (t.includes('nextval')) return [{ id: 777 }]
@@ -86,6 +88,7 @@ beforeEach(() => {
   m.llamadas = []
   m.preguntas = Promise.resolve([PREGUNTA])
   m.resolver.mockResolvedValue([])
+  m.puertaDeUsuarios = null
 })
 
 describe('LS314 · P3a: las lecturas de la tarea van juntas', () => {
@@ -137,5 +140,27 @@ describe('LS314 · P3b (revisor): resolverPorAciertos termina antes de responder
     process.off('unhandledRejection', sinAtrapar)
     expect(res.status).toBe(200)
     expect(sinAtrapar).not.toHaveBeenCalled()
+  })
+})
+
+describe('LS493 · P3c: la comprobación del usuario y la reserva del id del intento van juntas', () => {
+  it('con la comprobación del usuario todavía pendiente, el id del intento ya se pidió', async () => {
+    let abrir!: () => void
+    m.puertaDeUsuarios = new Promise<void>((r) => (abrir = r))
+    const pedido = entregar()
+    await esperarUnPoco()
+    expect(m.ejecutadas.some((t) => t.includes('FROM users'))).toBe(true)
+    expect(m.ejecutadas.some((t) => t.includes('nextval'))).toBe(true)
+    abrir()
+    const res = await pedido
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ success: true, quizAttemptId: 777 })
+  })
+
+  it('si el usuario no existe, se crea antes de guardar el intento (la red de seguridad sigue igual)', async () => {
+    const res = await entregar()
+    expect(res.status).toBe(200)
+    const usuario = m.ejecutadas.findIndex((t) => t.includes('INSERT INTO users'))
+    expect(usuario).toBeGreaterThan(-1)
   })
 })

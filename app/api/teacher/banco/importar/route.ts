@@ -33,11 +33,11 @@ export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const largo = Number(req.headers.get('content-length'))
-  if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
+  if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: ERRORES_API.elPedidoEsDemasiadoGrande }, { status: 413 })
   // LS286: el content-length puede faltar (chunked) o mentir: el tope también vale sobre lo que se leyó de verdad.
   // LS296: en bytes, no en caracteres (con acentos o emojis, un texto de 2 M de caracteres pesa más de 3 MB).
   const crudo = await req.text().catch(() => '')
-  if (Buffer.byteLength(crudo, 'utf8') > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
+  if (Buffer.byteLength(crudo, 'utf8') > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: ERRORES_API.elPedidoEsDemasiadoGrande }, { status: 413 })
   let leido: unknown = null
   try {
     leido = JSON.parse(crudo)
@@ -82,6 +82,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ items, guardadas, tope })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco/importar', operation: 'POST' })
-    return NextResponse.json({ error: 'No pudimos importar al banco. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosImportarAlBancoProba }, { status: 500 })
   }
 }

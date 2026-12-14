@@ -21,6 +21,6 @@ export async function GET() {
     return NextResponse.json(await leerEstaSemana(teacher.id))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/esta-semana', operation: 'GET' })
-    return NextResponse.json({ error: 'No pudimos leer la semana. Probá de nuevo en un momento.' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaSemanaProba }, { status: 500 })
   }
 }

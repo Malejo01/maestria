@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver asignaciones' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenVerAsignaciones }, { status: 403 })
   }
 
   const { id } = await params
@@ -44,7 +44,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos obtener las asignaciones. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosObtenerLasAsignacionesProba },
       { status: 500 }
     )
   }
@@ -61,7 +61,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden asignar tareas' }, { status: 403 })
+    return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenAsignarTareas }, { status: 403 })
   }
 
   const { id } = await params
@@ -118,7 +118,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     `
 
     if (quizRows.length === 0) {
-      return NextResponse.json({ error: 'Esa tarea no es tuya.' }, { status: 403 })
+      return NextResponse.json({ error: ERRORES_API.esaTareaNoEsTuya }, { status: 403 })
     }
 
     // AM5: un borrador no se asigna: primero «Listo: guardar».
@@ -135,7 +135,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // would show students topics that aren't in their temario.
     if (Number(quizRows[0].teacher_program_id) !== Number(classroom.teacher_program_id)) {
       return NextResponse.json(
-        { error: 'Esa tarea es de otra materia. Asigná una de la materia del grupo.' },
+        { error: ERRORES_API.esaTareaEsDeOtraMateria },
         { status: 400 }
       )
     }
@@ -145,17 +145,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const maxAttempts = parseOptionalPositiveInt(body?.maxAttempts)
 
     if (opensAt === undefined && body?.opensAt !== undefined) {
-      return NextResponse.json({ error: 'La fecha de apertura no es válida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaDeAperturaNoEs }, { status: 400 })
     }
     if (dueAt === undefined && body?.dueAt !== undefined) {
-      return NextResponse.json({ error: 'La fecha límite no es válida' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaLimiteNoEsValida }, { status: 400 })
     }
     if (maxAttempts === undefined && body?.maxAttempts !== undefined) {
-      return NextResponse.json({ error: 'El máximo de intentos debe ser un número mayor a 0' }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.elMaximoDeIntentosDebeSer }, { status: 400 })
     }
 
     if (opensAt && dueAt && opensAt >= dueAt) {
-      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
+      return NextResponse.json({ error: ERRORES_API.laFechaLimiteTieneQueSer, codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
     }
 
     // AS2: mandarla sólo a algunos alumnos. Quién es del grupo y del docente lo valida
@@ -217,7 +217,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No pudimos asignar la tarea. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosAsignarLaTareaProba },
       { status: 500 }
     )
   }

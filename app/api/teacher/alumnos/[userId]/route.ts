@@ -40,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No pudimos leer la ficha. Probá de nuevo en un momento.' },
+      { error: ERRORES_API.noPudimosLeerLaFichaProba },
       { status: 500 },
     )
   }
