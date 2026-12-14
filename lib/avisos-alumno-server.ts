@@ -49,7 +49,7 @@ interface FilaDeAsignacion {
   solo_invitacion_id: string | null
 }
 
-async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
+async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
   const filas = (await sql`
     SELECT a.id, c.name AS grupo, q.title AS tarea, a.teacher_quiz_id, a.created_at AS creada, m.joined_at AS ingreso, a.opens_at, a.due_at,
       to_jsonb(q) ->> 'tipo' AS tipo,
@@ -103,7 +103,7 @@ async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
     })
   }
   // "Tarea nueva" sólo dentro de la ventana; lo que entró por vencer pronto ya está arriba.
-  const corte = Date.now() - VENTANA_DIAS * 86_400_000
+  const corte = ahora.getTime() - VENTANA_DIAS * 86_400_000
   return salida.filter((f) =>
     f.tipo === 'tareaNueva' ? new Date(f.disponibleDesde).getTime() > corte : f.tipo === 'diagnosticoNuevo' ? new Date(f.creadoEl).getTime() > corte : true,
   )
@@ -179,7 +179,7 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
   const [lectura, cuentaDesde, ...fuentes] = await Promise.all([
     leerLectura(userId, { esDocente: false }),
     creacionDeLaCuenta(userId),
-    conValvula(() => tareas(userId)),
+    conValvula(() => tareas(userId, ahora)),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
     // X2: el repaso del día (el invitado no tiene).
