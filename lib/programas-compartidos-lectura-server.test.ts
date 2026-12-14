@@ -87,3 +87,27 @@ describe('BR1 · lectura de un archivo (simulada, sin IA real)', () => {
     expect(d.guard).not.toHaveBeenCalled()
   })
 })
+
+describe('hotfix 14/12 · si el parser del PDF falla, el modelo lee el archivo entero', () => {
+  it('un PDF que pdf-parse no abre va entero al modelo (no 422)', async () => {
+    const leerArchivo = vi.fn(async () => ({
+      ok: true as const,
+      parsed: { units: [{ name: 'Unidad 1', topics: [{ name: 'Tema A' }, { name: 'Tema B' }] }], materia: 'Didáctica ficticia' },
+      usage: undefined as never,
+    }))
+    const { d, leerTexto, finish } = deps({ extraerTexto: vi.fn(async () => { throw new Error('DOMMatrix is not defined') }) as never, leerArchivo: leerArchivo as never })
+    const r = await leerArchivoDePrograma(archivo(), d)
+    expect(r.ok).toBe(true)
+    expect(leerArchivo).toHaveBeenCalledTimes(1)
+    expect(leerTexto).not.toHaveBeenCalled()
+    expect(finish).toHaveBeenCalledTimes(1)
+  })
+
+  it('un Word que no se puede abrir sigue siendo 422 y no gasta IA', async () => {
+    const { d } = deps({ extraerTexto: vi.fn(async () => { throw new Error('roto') }) as never })
+    const docx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(200)])
+    const r = await leerArchivoDePrograma(archivo({ nombre: 'p.docx', tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx }), d)
+    expect(r).toMatchObject({ ok: false, status: 422 })
+    expect(d.guard).not.toHaveBeenCalled()
+  })
+})
