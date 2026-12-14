@@ -20,7 +20,7 @@ import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
-import { ESPERANDO } from '@/lib/textos'
+import { ESPERANDO, EXPLICACION_Y_REVANCHA as ER, TEXTOS_SUELTOS } from '@/lib/textos'
 
 interface ExplanationModalProps {
   open: boolean
@@ -269,7 +269,7 @@ export function ExplanationModal({
           <div className="min-w-0 space-y-5 mt-3">
             {/* Question Recap */}
             <div className="p-4 bg-superficie-base rounded-lg border border-borde">
-              <p className="etiqueta text-texto-suave uppercase mb-1.5">Pregunta:</p>
+              <p className="etiqueta text-texto-suave uppercase mb-1.5">{ER.pregunta}</p>
               <div className="cuerpo-s font-semibold text-texto">
                 <LaTeXRenderer content={question} />
               </div>
@@ -281,7 +281,7 @@ export function ExplanationModal({
               <div className="p-3.5 bg-flojo-fondo rounded-lg border border-flojo space-y-1">
                 <div className="flex items-center gap-1.5 etiqueta text-texto uppercase">
                   <XCircle className="w-4 h-4 shrink-0 text-flojo" />
-                  <span>Tu respuesta</span>
+                  <span>{TEXTOS_SUELTOS.tuRespuesta}</span>
                 </div>
                 <div className="cuerpo-s font-medium text-texto pt-0.5">
                   <LaTeXRenderer content={userAnswer} />
@@ -292,7 +292,7 @@ export function ExplanationModal({
               <div className="p-3.5 bg-logrado-fondo rounded-lg border border-logrado space-y-1">
                 <div className="flex items-center gap-1.5 etiqueta text-texto uppercase">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-logrado" />
-                  <span>Respuesta correcta</span>
+                  <span>{TEXTOS_SUELTOS.respuestaCorrecta}</span>
                 </div>
                 <div className="cuerpo-s font-medium text-texto pt-0.5">
                   <LaTeXRenderer content={correctAnswer} />
@@ -319,7 +319,7 @@ export function ExplanationModal({
               <div className="p-4 rounded-lg bg-superficie-tarjeta border-2 border-accion-tenue-borde space-y-3">
                 <div className="flex items-center gap-2 cuerpo-s font-bold text-accion">
                   <Sparkles className="w-4 h-4" />
-                  <span>Explicación de MaestrIA:</span>
+                  <span>{ER.explicacionDe}</span>
                 </div>
                 <ExplicacionMarkdown content={displayedText || explanation} />
                 {streaming === 'escribiendo' && <CursorDeEscritura />}
@@ -334,7 +334,7 @@ export function ExplanationModal({
                   className="w-full h-auto min-h-11 whitespace-normal py-3 rounded-lg bg-flojo text-texto-sobre-accion font-bold text-base transition-all gap-2"
                 >
                   <Zap className="w-5 h-5 fill-texto-sobre-accion" />
-                  Tomarme la revancha (1 pregunta nueva)
+                  {ER.tomarRevancha}
                 </Button>
               )}
 
@@ -343,7 +343,7 @@ export function ExplanationModal({
                 onClick={handleCloseAll}
                 className="w-full min-h-11 h-auto whitespace-normal rounded-lg text-xs font-semibold text-texto-suave hover:text-texto"
               >
-                Entendido, seguir
+                {ER.entendidoSeguir}
               </Button>
             </div>
           </div>
@@ -355,7 +355,7 @@ export function ExplanationModal({
             <Cargando className="w-10 h-10 text-flojo mx-auto" />
             <p className="font-bold text-texto cuerpo">{ESPERANDO.creandoRevancha}</p>
             <p className="nota text-texto-suave max-w-xs mx-auto">
-              La IA está creando una situación nueva para poner a prueba si dominaste este concepto.
+              {ER.creandoDetalle}
             </p>
           </div>
         )}
@@ -365,7 +365,7 @@ export function ExplanationModal({
           <div className="space-y-5 mt-3">
             <div className="p-4 bg-flojo-fondo border-2 border-flojo rounded-lg">
               <p className="nota font-bold text-flojo uppercase tracking-wider mb-1">
-                Desafío de Revancha · {revanchaQuestion.topicName}
+                {ER.desafio} {revanchaQuestion.topicName}
               </p>
               <div className="cuerpo font-bold text-texto pt-1">
                 <LaTeXRenderer content={revanchaQuestion.question} />
@@ -400,7 +400,7 @@ export function ExplanationModal({
               disabled={selectedOpt === null}
               className="w-full min-h-11 rounded-lg bg-flojo text-texto-sobre-accion font-bold text-base transition-all disabled:opacity-40"
             >
-              Verificar Revancha
+              {ER.verificar}
             </Button>
           </div>
         )}
@@ -414,10 +414,10 @@ export function ExplanationModal({
 
             <div className="space-y-2">
               <h3 className="titulo-l text-logrado">
-                Lo superaste
+                {ER.superaste}
               </h3>
               <p className="cuerpo-s font-semibold text-texto max-w-sm mx-auto">
-                Demostraste que superaste la confusión. Este tema ya lo tenés más firme.
+                {ER.superasteDetalle}
               </p>
             </div>
 
@@ -431,7 +431,7 @@ export function ExplanationModal({
               onClick={handleCloseAll}
               className="w-full min-h-11 rounded-lg bg-logrado text-texto-sobre-accion font-bold text-base transition-all"
             >
-              Volver al cuestionario
+              {ER.volverAlCuestionario}
             </Button>
           </div>
         )}
@@ -443,16 +443,16 @@ export function ExplanationModal({
               <XCircle className="w-7 h-7 text-flojo" />
             </div>
             <div className="space-y-1">
-              <h3 className="titulo-m text-texto">Estuviste muy cerca</h3>
+              <h3 className="titulo-m text-texto">{ER.cerca}</h3>
               <p className="nota text-texto-suave max-w-xs mx-auto">
-                Guardamos este tema en tus tips, dentro de Mi progreso, para que lo repases cuando quieras.
+                {ER.cercaDetalle}
               </p>
             </div>
             <Button
               onClick={handleCloseAll}
               className="w-full min-h-12 h-auto whitespace-normal rounded-lg bg-accion text-texto-sobre-accion font-bold text-sm hover:bg-accion-hover transition-all"
             >
-              Entendido, seguir
+              {ER.entendidoSeguir}
             </Button>
           </div>
         )}
