@@ -8,8 +8,9 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
-import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
+import { INSTITUCION as T, MI_CUENTA, SEGUIMIENTO_EJEMPLO } from '@/lib/textos'
 import { fechaLargaAR } from '@/lib/fecha-ar'
+import { portalGlobalActivo } from '@/lib/portal-institucion'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.enCuenta.titulo }
@@ -43,6 +44,11 @@ export default async function InstitucionPage() {
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>
         <p className="cuerpo-s text-texto-suave">{c.detalle}</p>
         <p className="nota text-texto-suave">{c.soloLectura}</p>
+        {portalGlobalActivo() && (
+          <Link href="/teacher/institucion/seguimiento" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+            {SEGUIMIENTO_EJEMPLO.enlace}
+          </Link>
+        )}
       </header>
 
       <section aria-labelledby="coordinacion-cursos" className="space-y-3">
