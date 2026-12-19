@@ -3039,6 +3039,12 @@ export const AUTODIDACTA = {
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
     elegiAlgo: 'Marcá una o más unidades para empezar.',
+    /** BV5b: el alcance a la vista en el portal (todo, una unidad o un tema). */
+    unaUnidad: 'Una unidad',
+    unTema: 'Un tema',
+    temaLabel: 'Elegí el tema',
+    temaSinElegir: 'Elegí un tema',
+    elegiUnTema: 'Elegí un tema para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */

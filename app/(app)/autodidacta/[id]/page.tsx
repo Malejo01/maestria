@@ -231,31 +231,32 @@ export default function MateriaAutodidactaPage() {
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   const practicar = (
-          <PracticarAMedida
-            idEstado="autodidacta-generando"
-            esperando={espera === 'medida'}
-            error={errorDeGen?.donde === 'medida' ? errorDeGen.texto : null}
-            unidades={materia.unidades}
-            estados={materia.estados}
-            deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
-            aviso={
-              !puedeGenerar(acceso, 'practica') && (
-                <div className="space-y-2">
-                  <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
-                </div>
-              )
-            }
-            onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
-            tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
-            alTrabajoPractico={(temas, tipo) => {
-              // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
-              guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
-              setTipoDeTrabajo(tipo)
-              setTrabajo(temas.map((t) => t.name))
-              window.scrollTo({ top: 0 })
-            }}
-          />
+    <PracticarAMedida
+      conTema={Boolean(portal)}
+      idEstado="autodidacta-generando"
+      esperando={espera === 'medida'}
+      error={errorDeGen?.donde === 'medida' ? errorDeGen.texto : null}
+      unidades={materia.unidades}
+      estados={materia.estados}
+      deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
+      aviso={
+        !puedeGenerar(acceso, 'practica') && (
+          <div className="space-y-2">
+            <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+          </div>
+        )
+      }
+      onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
+      tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
+      alTrabajoPractico={(temas, tipo) => {
+        // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
+        guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
+        setTipoDeTrabajo(tipo)
+        setTrabajo(temas.map((t) => t.name))
+        window.scrollTo({ top: 0 })
+      }}
+    />
   )
 
   const pedidos = (

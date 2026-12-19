@@ -150,7 +150,8 @@ export async function POST(req: Request) {
     if (acceso.personal) {
       if (acceso.ajena || !viewer || (viewer.isGuest && !delPortal)) return Response.json({ questions: [], error: AUTODIDACTA.materiaAjena }, { status: 403 })
       const pedido = (body as { autodidactaTipo?: unknown } | null)?.autodidactaTipo
-      const tipo: TipoDeResultado = pedido === 'diagnostico' || pedido === 'simulacro' ? pedido : 'practica'
+      // BV5 · El invitado del portal solo practica o hace el diagnóstico: el simulacro es de quien tiene el pase.
+      const tipo: TipoDeResultado = pedido === 'diagnostico' || (pedido === 'simulacro' && !delPortal) ? pedido : 'practica'
       if (!delPortal && !puedeGenerar(acceso.acceso, tipo)) {
         return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       }

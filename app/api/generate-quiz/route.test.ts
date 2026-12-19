@@ -254,6 +254,17 @@ describe('POST — Ronda T · E2: la materia personal del modo autodidacta', () 
     expect(registrarUso).toHaveBeenCalledWith('guest-1', 57, 'practica')
   })
 
+  it('BV5 · el invitado del portal que pide «simulacro» por API recibe una práctica (y se anota como práctica)', async () => {
+    getViewer.mockResolvedValue(INVITADO)
+    viewerParaMateriaDe.mockResolvedValue({ viewer: INVITADO, portal: { slug: 'demo', nombre: 'Instituto Demo' } })
+    grupoDeLaMateriaDelPortal.mockResolvedValue({ teacherProgramId: 57, abierto: true, practicaInvitados: true, temasAbiertos: null, subjectName: 'Materia de ejemplo', nivel: 'Superior', grado: null, units: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema 1' }] }] })
+    accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: SIN_PASE })
+    generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+    const res = await POST(request({ teacherProgramId: 57, autodidactaTipo: 'simulacro', topics: [{ id: 't1', name: 'Tema 1' }] }))
+    expect(res.status).toBe(200)
+    expect(registrarUso).toHaveBeenCalledWith('guest-1', 57, 'practica')
+  })
+
   it('BV5 · el invitado con una materia personal que no es del portal (portal apagado, ajena) sigue en 403', async () => {
     getViewer.mockResolvedValue(INVITADO)
     viewerParaMateriaDe.mockResolvedValue(null)
