@@ -305,3 +305,69 @@ export async function asignarProgramas(id: number, programaIds: readonly number[
   const filas = (await sql`UPDATE programas_compartidos SET institucion_id = ${id} WHERE id = ANY(${ids}::int[]) RETURNING id`) as { id: number }[]
   return filas.length
 }
+
+// ── Vista docente de ejemplo (BV6) ───────────────────────────────────────────
+
+/** Una materia (programa asignado) para la vista de ejemplo: solo nombres, nunca alumnos. */
+export interface MateriaParaEjemplo {
+  nombre: string
+  carrera: string
+  anio: number | null
+  /** Nombres de las unidades y de los temas del temario, en orden. */
+  unidades: string[]
+  temas: string[]
+}
+
+const TOPE_DE_MATERIAS_DE_EJEMPLO = 3
+
+function nombresDelTemario(temario: unknown): { unidades: string[]; temas: string[] } {
+  const unidades: string[] = []
+  const temas: string[] = []
+  if (!Array.isArray(temario)) return { unidades, temas }
+  for (const u of temario as { name?: unknown; topics?: unknown }[]) {
+    if (typeof u?.name === 'string' && u.name.trim()) unidades.push(u.name.trim().slice(0, 120))
+    if (!Array.isArray(u?.topics)) continue
+    for (const t of u.topics as { name?: unknown }[]) {
+      if (typeof t?.name === 'string' && t.name.trim()) temas.push(t.name.trim().slice(0, 120))
+    }
+  }
+  return { unidades, temas }
+}
+
+/**
+ * BV6 · Los nombres que necesita la vista docente de ejemplo: los programas asignados a un instituto (sin pedir que su portal
+ * esté prendido, pero sí la variable global y la 074) con los nombres de sus unidades y temas. `slug` null: el primer instituto
+ * con el portal prendido. Devuelve null sin variable, sin la 074, sin instituto o sin programas. NO lee ninguna fila de alumnos.
+ */
+export async function materiasDelInstitutoParaEjemplo(
+  slug: string | null,
+): Promise<{ instituto: { slug: string; nombre: string }; materias: MateriaParaEjemplo[] } | null> {
+  if (!portalGlobalActivo()) return null
+  if (slug !== null && !slugDeInstitutoValido(slug)) return null
+  if (!(await tieneLa074())) return null
+  try {
+    const [inst] = (slug === null
+      ? await sql`SELECT id, slug, nombre FROM instituciones WHERE portal_activo = TRUE AND slug IS NOT NULL ORDER BY id LIMIT 1`
+      : await sql`SELECT id, slug, nombre FROM instituciones WHERE slug = ${slug} LIMIT 1`) as { id: number; slug: string; nombre: string }[]
+    if (!inst) return null
+    const filas = (await sql`
+      SELECT nombre, carrera, anio, temario FROM programas_compartidos
+      WHERE institucion_id = ${inst.id} AND estado <> 'archivado'
+      ORDER BY nombre
+      LIMIT ${TOPE_DE_MATERIAS_DE_EJEMPLO}
+    `) as Record<string, unknown>[]
+    if (filas.length === 0) return null
+    return {
+      instituto: { slug: String(inst.slug), nombre: String(inst.nombre) },
+      materias: filas.map((f) => ({
+        nombre: String(f.nombre),
+        carrera: String(f.carrera ?? ''),
+        anio: f.anio === null || f.anio === undefined ? null : Number(f.anio),
+        ...nombresDelTemario(f.temario),
+      })),
+    }
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return null
+    throw error
+  }
+}
