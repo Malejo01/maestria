@@ -3047,6 +3047,13 @@ export const AUTODIDACTA = {
   },
 } as const
 
+/** BV3 y BV4 · El portal del instituto (`/i/<slug>`): la portada y la entrada sin cuenta. Voseo, para adultos. */
+export const PORTAL = {
+  portada: {
+    sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+  },
+} as const
+
 /** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
 export const PREPARAR = {
   titulo: 'Preparate para tu examen',
@@ -3325,6 +3332,11 @@ export const PAGAR = {
     ninguno: 'Todavía no hay pagos desde la app.',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
+} as const
+
+/** BV2 · /admin/instituciones: el instituto del portal (nombre, link, carreras, programas asignados y la llave). Solo admin. */
+export const ADMIN_INSTITUCIONES = {
+  titulo: 'Instituciones',
 } as const
 
 /** BR1 · /admin/programas: cargar, revisar y publicar programas para compartir con un link. */
@@ -4879,6 +4891,11 @@ export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
 } as const
 
+/** BV5 · «Me preparo solo» cuando la materia es del portal de un instituto (invitado, sin pase). */
+export const PORTAL_MATERIA = {
+  volver: (instituto: string) => `Volver a ${instituto}`,
+} as const
+
 /**
  * LS417 · Los textos de error que las rutas de la API devuelven en `error:` y que se repiten (3 veces o más). Voseo, sin tecnicismos,
  * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
@@ -6299,6 +6316,11 @@ export const TITULOS_PESTANAS_DEL_GRUPO = {
   temas: 'Temas',
   diagnosticos: 'Diagnósticos',
   practica: 'Práctica',
+} as const
+
+/** BV6 · La vista docente de ejemplo del instituto: datos inventados, siempre marcados como «Ejemplo». */
+export const SEGUIMIENTO_EJEMPLO = {
+  cartel: 'Ejemplo: así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 } as const
 
 /**

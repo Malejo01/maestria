@@ -73,3 +73,16 @@ Apagar `MAESTRIA_PORTAL_INSTITUCION` (o `portal_activo`): todo lo nuevo queda en
 | BV8 + BV9 · guion y pasos de Mauro | lead | 1 h | domingo |
 
 Si algo no llega: **se recorta la vista docente (BV6) antes que el modo alumno.**
+
+## Ajustes del consejo (19/12, noche)
+
+El `revisor` está de acuerdo con (a) y marcó lo que el ADR no decía; `ux-ui` dejó su propuesta en [bv0-ux.md](bv0-ux.md). Lo que cambia:
+
+1. **Rutas públicas:** `/i` y `/api/i` entran en `lib/rutas-publicas.ts` (y sus tests: `lib/rutas-publicas.test.ts`, `tests/limites-rutas-publicas.test.ts`). `/autodidacta` y `/api/autodidacta` también, pero **el layout de servidor `app/(app)/autodidacta/layout.tsx` manda al ingreso a quien no es nadie** (hoy esa protección es solo el proxy), y a un invitado en la lista `/autodidacta` lo manda a la portada de su instituto (o a `/aulas`).
+2. **Un solo helper** para el invitado en una materia: `viewerParaMateria(id)` en `lib/portal-materia-server.ts`: devuelve el viewer si es una cuenta, o si es invitado, dueño de la materia y `portalDeLaMateria(id)` no es null. **Se aflojan solo cuatro caminos:** `GET /api/autodidacta/[id]`, `GET /api/autodidacta/[id]/resultados`, `POST /api/autodidacta/[id]/trabajo-practico` y `generate-quiz` (incluido saltar el 402 del pase). La lista, `materias`, `programa`, `compartir`, `opinion` y el `PATCH` siguen en 401 para el invitado.
+3. **Sin pase solo para el invitado:** una cuenta que entra por el portal recibe la misma materia que por `/preparar`, con las reglas de siempre (lo gratis y el pase). Si no, el portal sería una puerta para saltarse el pase de BR. Para la demo: abrir el link en una ventana de incógnito o en el celular, nunca con la sesión de Mauro.
+4. **Topes:** una regla propia en `lib/tope-de-escrituras.ts` para `POST /api/i/*/entrar` (60 por hora por IP: un wifi de instituto comparte IP); `entrar` llama primero a `getViewer()` y no crea otro si ya hay alguien. `autodidacta.guest` pasa de 0 a **8 por día y 6 por hora** (menos que el alumno). El pool diario de invitados (USD 3) sigue siendo el techo de costo y es compartido con `/aula`: queda en «Para Mauro».
+5. **IDOR:** `programaDelPortal` filtra por el instituto de la URL, el portal prendido y el programa publicado; el cuerpo se valida con Zod y todo lo que no corresponde es el mismo 404.
+6. **Traspaso a cuenta:** se extiende `traspasarDeInvitadoACuenta` (`lib/destinatario-server.ts`): primero se archivan las materias del invitado cuyo programa ya tiene la cuenta, después se mueven las demás `teacher_programs` personales, `autodidacta_usos`, `autodidacta_resultados` y `opiniones_materia`. Ya en la cuenta, las materias siguen las reglas de siempre (con pase).
+7. **Staging:** `anonymize-staging` limpia `slug`, `descripcion`, `carreras` y `portal_activo` de `instituciones`; `limpiar-staging` borra los invitados del portal de más de 7 días sin reclamar, con sus materias.
+8. **La materia en modo portal** sigue la propuesta de `ux-ui`: «Practicá lo que quieras» primero y el diagnóstico como tarjeta opcional al final; sin pase, compartir, encuesta, fecha, plan, simulacros ni cambiar nombre; «Volver a <instituto>» arriba y «Elegir otra materia» en el resultado.
