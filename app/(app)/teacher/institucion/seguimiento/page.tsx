@@ -49,16 +49,24 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
   const instituto = leidas?.instituto.nombre ?? ''
   const materias = generarSeguimiento(leidas?.instituto.slug ?? 'ejemplo', entrada)
 
+  const noEncontrado = quien.admin && slugPedido !== undefined && !leidas
+
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div role="note" data-cartel-ejemplo className="cuerpo-s sticky top-0 z-20 flex min-h-9 items-center border-b border-accion-tenue-borde bg-accion-tenue px-4 py-1.5 font-semibold text-texto">
-        {T.cartel}
+      <div role="note" data-cartel-ejemplo className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b-2 border-accion bg-accion-tenue px-6 py-2 text-texto">
+        <span className="titulo-m rounded-md bg-accion px-3 py-0.5 text-texto-sobre-accion">{T.cartelEtiqueta}</span>
+        <span className="cuerpo">{T.cartel}</span>
       </div>
-      <div className="space-y-4 px-1 py-4">
+      <div className="space-y-2 px-1 pb-24 pt-4">
         <header className="space-y-1">
           <h1 className="titulo-l text-texto">{T.titulo}</h1>
           <p className="cuerpo-s text-texto-suave">{leidas ? T.detalle(instituto) : T.detalleFicticio}</p>
         </header>
+        {noEncontrado && (
+          <p data-instituto-no-encontrado className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto">
+            {T.institutoNoEncontrado}
+          </p>
+        )}
         <SeguimientoEjemplo materias={materias} />
       </div>
     </div>

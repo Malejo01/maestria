@@ -174,12 +174,12 @@ export type ClaveDeOrden = 'ayuda' | 'alumno' | 'practicas' | 'ultima'
 export type SentidoDeOrden = 'asc' | 'desc'
 
 /**
- * El orden de la tabla. «ayuda» (el que más necesita ayuda primero) es el de por defecto: más flojos, después más regulares,
- * después hace más que no practica. Siempre con desempate por nombre, para que no baile.
+ * El orden de la tabla. «ayuda» (el que más necesita ayuda primero) es el de por defecto: más temas flojos y, a igualdad, hace más
+ * días que no practica. Siempre con desempate por nombre, para que no baile.
  */
 export function ordenarAlumnos(alumnos: readonly AlumnoEjemplo[], clave: ClaveDeOrden, sentido: SentidoDeOrden): AlumnoEjemplo[] {
   const valor = (a: AlumnoEjemplo): number =>
-    clave === 'ayuda' ? a.flojos * 1000 + a.regular * 10 + a.ultimaVezDias / 100 : clave === 'practicas' ? a.practicas : clave === 'ultima' ? a.ultimaVezDias : 0
+    clave === 'ayuda' ? a.flojos * 1000 + a.ultimaVezDias : clave === 'practicas' ? a.practicas : clave === 'ultima' ? a.ultimaVezDias : 0
   const signo = sentido === 'asc' ? 1 : -1
   return [...alumnos].sort((a, b) => {
     const d = clave === 'alumno' ? a.nombre.localeCompare(b.nombre, 'es') : valor(a) - valor(b)

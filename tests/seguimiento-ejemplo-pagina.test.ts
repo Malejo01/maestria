@@ -104,4 +104,12 @@ describe('BV6 · /teacher/institucion/seguimiento', () => {
     const pagina = await pedir('demo')
     expect(buscar(pagina, (n) => Array.isArray((n.props as { materias?: unknown } | undefined)?.materias))).not.toBeNull()
   })
+
+  it('el admin con ?i= de un instituto que no existe ve el aviso; sin ?i= no', async () => {
+    getAdminViewer.mockResolvedValue({ id: 'a' })
+    const con = await pedir('no-existe')
+    expect(buscar(con, (n) => (n.props as Record<string, unknown> | undefined)?.['data-instituto-no-encontrado'] !== undefined)).not.toBeNull()
+    const sin = await pedir()
+    expect(buscar(sin, (n) => (n.props as Record<string, unknown> | undefined)?.['data-instituto-no-encontrado'] !== undefined)).toBeNull()
+  })
 })

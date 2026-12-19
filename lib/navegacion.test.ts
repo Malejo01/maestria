@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entradaActiva, inicioDe, resolverCaparazon } from './navegacion'
+import { entradaActiva, esPantallaDeInstitucion, inicioDe, resolverCaparazon } from './navegacion'
 
 const visitante = null
 const invitado = { rol: 'ALUMNO' as const, esInvitado: true }
@@ -86,6 +86,14 @@ describe('AN1 · el perfil de inicio en la barra', () => {
     expect(entradas.map((e) => e.href)).toContain('/teacher?seccion=alumnos&vista=alumnos')
     expect(entradas.map((e) => e.href)).toContain('/teacher?seccion=alumnos&vista=grupos')
     expect(new Set(entradas.map((e) => e.id)).size).toBe(5)
+  })
+
+  it('BV6b · la coordinación del instituto no marca ninguna pestaña ni pide la acción primaria', () => {
+    expect(entradaActiva('docente', '/teacher/institucion', null)).toBeNull()
+    expect(entradaActiva('docente', '/teacher/institucion/seguimiento', null)).toBeNull()
+    expect(esPantallaDeInstitucion('/teacher/institucion/seguimiento')).toBe(true)
+    expect(esPantallaDeInstitucion('/teacher')).toBe(false)
+    expect(esPantallaDeInstitucion('/teacher/institucionales')).toBe(false)
   })
 
   it('con «los dos» la activa sigue a la vista; sin ?vista=, a la de la modalidad', () => {
