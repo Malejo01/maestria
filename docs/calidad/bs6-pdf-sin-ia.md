@@ -32,3 +32,8 @@ Primera llamada en frío: ~1,4 s (carga de pdfjs). El tiempo del modelo no se mi
 1. Subir un PDF digital en `/admin/programas` y en la ruta del docente: debe leerse como texto (en `ai_usage` / logs no debe aparecer el camino `archivo`, y la respuesta tarda menos).
 2. Que en los logs de Vercel no aparezca `DOMMatrix is not defined` ni `Cannot polyfill`.
 3. Un PDF escaneado sigue yendo al modelo (camino `archivo`) y un PDF roto no da 500.
+
+## Notas de la revisión (19/12)
+- `scripts/qa/bs6-pdf-en-build.mjs` es **solo manual**: depende de la forma interna del bundle de Next 16 / Turbopack (`R.c`, `R.m`) y escribe un archivo temporal dentro de `.next`. No se engancha al CI.
+- **Para revisar (Mauro):** `pdfjs-dist` llega por `pdf-parse@2.4.5`, que lo fija en `5.4.296` exacta. No se agregó a `package.json` porque el encargo no deja cambiar dependencias; conviene declararlo con esa misma versión el día que se saque o se actualice `pdf-parse` (que ya no se usa para extraer).
+- Sin tope de páginas propio (tampoco lo tenía `pdf-parse`); el tope de tamaño de la ruta y `maxDuration` siguen afuera.
