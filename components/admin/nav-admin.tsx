@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, ArrowLeft, BookOpenCheck, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, MessageSquareText, TicketPercent, Users, type LucideIcon } from 'lucide-react'
+import { Activity, ArrowLeft, BookOpenCheck, Building2, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, MessageSquareText, TicketPercent, Users, type LucideIcon } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { Logo } from '@/components/sistema/logo'
@@ -19,6 +19,7 @@ const ICONO: Record<SeccionAdmin, LucideIcon> = {
   planes: CreditCard,
   codigos: TicketPercent,
   programas: BookOpenCheck,
+  instituciones: Building2,
   docentes: Users,
   opiniones: MessageSquareText,
   salud: Activity,

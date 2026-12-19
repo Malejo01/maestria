@@ -166,6 +166,11 @@ const TABLA: Record<string, Fila> = {
   'components/admin/editor-de-programa.tsx|TOPE_NOMBRE': { cuenta: 2, fuera: ADMIN },
   'components/admin/editor-de-programa.tsx|TOPE_NOMBRE_MATERIA': { cuenta: 2, fuera: ADMIN },
   'components/admin/gasto-anuncios.tsx|CAMPANA_MAX': { fuera: ADMIN },
+  'components/admin/instituciones/editor-de-institucion.tsx|120': { cuenta: 2, fuera: ADMIN },
+  'components/admin/instituciones/editor-de-institucion.tsx|40': { fuera: ADMIN },
+  'components/admin/instituciones/editor-de-institucion.tsx|600': { fuera: ADMIN },
+  'components/admin/instituciones/nueva-institucion.tsx|120': { fuera: ADMIN },
+  'components/admin/instituciones/nueva-institucion.tsx|40': { fuera: ADMIN },
   'components/admin/links-por-canal.tsx|40': { fuera: ADMIN },
 }
 
