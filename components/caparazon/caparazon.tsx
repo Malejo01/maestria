@@ -22,7 +22,7 @@ import { Boton } from '@/components/sistema/boton'
 import { BotonModo } from '@/components/sistema/boton-modo'
 import { ICONO_NAV, TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Logo } from '@/components/sistema/logo'
-import { entradaActiva, esPantallaDeInstitucion, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
+import { entradaActiva, esPantallaDeInstitucion, muestraAvisoDeInvitado, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { ETIQUETAS_ACCESIBLES, CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
@@ -178,7 +178,7 @@ function Marco({
         </div>
       </header>
 
-      {contexto === 'invitado' && <AvisoInvitado />}
+      {contexto === 'invitado' && muestraAvisoDeInvitado(pathname) && <AvisoInvitado />}
       {vistaPrevia && <AvisoVistaPrevia />}
       {/* N1: a quien reportó algo que ya se corrigió (cuenta o invitado). */}
       {quien && <AvisoDeReporte quien={quien.email ?? `invitado:${quien.nombre}`} />}

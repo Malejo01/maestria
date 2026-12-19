@@ -153,6 +153,15 @@ export function esPantallaDeInstitucion(pathname: string): boolean {
   return pathname === '/teacher/institucion' || pathname.startsWith('/teacher/institucion/')
 }
 
+/**
+ * BV (C12) · El cartel «Estás como invitado. Creá tu cuenta…» no va en «Me preparo solo»: el único
+ * invitado que llega ahí es el del portal de un instituto, que no tiene que ver pedidos de cuenta;
+ * su «Guardá tu progreso» aparece recién después de la primera práctica y se puede cerrar.
+ */
+export function muestraAvisoDeInvitado(pathname: string): boolean {
+  return !(pathname === '/autodidacta' || pathname.startsWith('/autodidacta/'))
+}
+
 /** Qué entrada de la barra corresponde a la URL actual, o null si ninguna. */
 export function entradaActiva(
   contexto: Contexto,

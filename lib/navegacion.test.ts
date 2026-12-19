@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entradaActiva, esPantallaDeInstitucion, inicioDe, resolverCaparazon } from './navegacion'
+import { entradaActiva, esPantallaDeInstitucion, inicioDe, muestraAvisoDeInvitado, resolverCaparazon } from './navegacion'
 
 const visitante = null
 const invitado = { rol: 'ALUMNO' as const, esInvitado: true }
@@ -276,5 +276,17 @@ describe('BJ3 · «Mis tareas» o «Mis materias» en la barra del alumno', () =
     expect(entradaActiva('alumno', '/practicar', null, { contextoAlumno: 'materias' })).toBe('practicar')
     expect(entradaActiva('alumno', '/autodidacta', null)).toBe('practicar')
     expect(entradaActiva('alumno', '/aulas', null, { contextoAlumno: 'grupos' })).toBe('tareas')
+  })
+})
+
+describe('BV (C12) · aviso de invitado', () => {
+  it('no va en la materia del portal ni en /autodidacta', () => {
+    expect(muestraAvisoDeInvitado('/autodidacta')).toBe(false)
+    expect(muestraAvisoDeInvitado('/autodidacta/12')).toBe(false)
+  })
+  it('sigue en el aula y en el resto', () => {
+    expect(muestraAvisoDeInvitado('/aulas')).toBe(true)
+    expect(muestraAvisoDeInvitado('/quiz')).toBe(true)
+    expect(muestraAvisoDeInvitado('/autodidactas')).toBe(true)
   })
 })
