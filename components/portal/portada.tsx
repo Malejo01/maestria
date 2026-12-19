@@ -107,9 +107,9 @@ export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInsti
         alCerrar={() => setElegida(null)}
         alEntrar={async (nombre) => {
           if (!elegida) return null
-          const fallo = await irALaMateria(elegida)
-          if (!fallo) setQuien({ nombre, esInvitado: true })
-          return fallo
+          // Ya entró (hay cookie): si la materia falla, el reintento no vuelve a pedir el nombre.
+          setQuien({ nombre, esInvitado: true })
+          return irALaMateria(elegida)
         }}
       />
     </div>

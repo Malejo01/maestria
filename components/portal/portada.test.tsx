@@ -216,3 +216,36 @@ describe('Portada · quien ya entró', () => {
     expect(push).not.toHaveBeenCalled()
   })
 })
+
+describe('Portada · ajustes de la revisión', () => {
+  it('la carrera abierta se recuerda por nombre: buscar, tocar y borrar la búsqueda no abre otra', async () => {
+    const muchas = portal({
+      carreras: [
+        { nombre: 'Carrera A', anios: [{ anio: 1, materias: Array.from({ length: 6 }, (_, i) => materia(i + 1)) }] },
+        { nombre: 'Carrera B', anios: [{ anio: 1, materias: [{ slug: 'geometria', nombre: 'Geometría', unidades: 3, temas: 9 }, materia(7), materia(8)] }] },
+      ],
+      materias: 9,
+    })
+    render(<Portada portal={muchas} quien={null} />)
+    const campo = screen.getByRole('searchbox')
+    await userEvent.type(campo, 'geometria')
+    await userEvent.click(screen.getByRole('button', { name: /Carrera B/ }))
+    await userEvent.clear(campo)
+    expect(screen.getByRole('button', { name: /Carrera A/ }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: /Carrera B/ }).getAttribute('aria-expanded')).toBe('false')
+    await userEvent.click(screen.getByRole('button', { name: /Carrera B/ }))
+    expect(screen.getByRole('button', { name: /Carrera A/ }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: /Carrera B/ }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('si /materias falla después de /entrar, ya figura «Hola» y el reintento no pide el nombre', async () => {
+    respuestas.materias = { status: 500, cuerpo: { error: 'No pudimos armar tu materia. Probá de nuevo en un rato.' } }
+    render(<Portada portal={portal()} quien={null} />)
+    await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
+    await userEvent.type(await screen.findByLabelText(PORTAL.entrar.campo), 'Ana')
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.entrar.boton('Materia 1') }))
+    expect(await screen.findByText('No pudimos armar tu materia. Probá de nuevo en un rato.')).toBeTruthy()
+    expect(screen.getByText('Hola, Ana')).toBeTruthy()
+    expect(push).not.toHaveBeenCalled()
+  })
+})

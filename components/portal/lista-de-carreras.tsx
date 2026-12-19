@@ -26,7 +26,7 @@ export function ListaDeCarreras({
 }) {
   const id = useId()
   const [busqueda, setBusqueda] = useState('')
-  const [abiertas, setAbiertas] = useState<Set<number>>(() => new Set(carreras.length === 1 ? [0] : []))
+  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set(carreras.length === 1 ? [carreras[0].nombre] : []))
   const conBuscador = total > MATERIAS_PARA_EL_BUSCADOR
   const buscando = conBuscador && busqueda.trim() !== ''
   const visibles = useMemo(() => (buscando ? filtrarCarreras(carreras, busqueda) : carreras), [buscando, carreras, busqueda])
@@ -54,7 +54,7 @@ export function ListaDeCarreras({
       </div>
       <ul role="list" className="flex flex-col gap-3">
         {visibles.map((carrera, i) => {
-          const abierta = buscando || abiertas.has(i)
+          const abierta = buscando || abiertas.has(carrera.nombre)
           const idPanel = `${id}-carrera-${i}`
           const nombre = carrera.nombre || PORTAL.portada.otrasMaterias
           return (
@@ -65,10 +65,11 @@ export function ListaDeCarreras({
                   aria-expanded={abierta}
                   aria-controls={idPanel}
                   onClick={() =>
+                    !buscando &&
                     setAbiertas((previas) => {
                       const nuevas = new Set(previas)
-                      if (nuevas.has(i)) nuevas.delete(i)
-                      else nuevas.add(i)
+                      if (nuevas.has(carrera.nombre)) nuevas.delete(carrera.nombre)
+                      else nuevas.add(carrera.nombre)
                       return nuevas
                     })
                   }
