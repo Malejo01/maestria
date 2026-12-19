@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true }))
+const m = vi.hoisted(() => ({ sentencias: [] as string[], hay052: true, hay028: true, faltan: [] as string[] }))
 vi.mock('@/lib/db', () => {
   const texto = (strings: TemplateStringsArray) => strings.join('?').replace(/\s+/g, ' ').trim()
   const sql = Object.assign(
@@ -13,6 +13,8 @@ vi.mock('@/lib/db', () => {
       const t = texto(strings)
       m.sentencias.push(t)
       if (t.includes("to_regclass('classroom_assignment_alumnos')")) return [{ tabla: m.hay052 ? 'classroom_assignment_alumnos' : null, marca: m.hay052 }]
+      if (m.faltan.includes('__romper__') && t.includes('UPDATE autodidacta_usos')) throw Object.assign(new Error('la base se cayó'), { code: '08006' })
+      if (m.faltan.some((f) => f !== '__romper__' && t.includes(`UPDATE ${f}`))) throw Object.assign(new Error('no existe'), { code: '42P01' })
       if (t.includes('LIMIT 0') && !m.hay028) throw Object.assign(new Error('no existe'), { code: '42703' })
       return []
     },
@@ -33,6 +35,7 @@ beforeEach(() => {
   m.sentencias = []
   m.hay052 = true
   m.hay028 = true
+  m.faltan = []
 })
 
 describe('LS290 · traspasarDeInvitadoACuenta', () => {
@@ -60,5 +63,42 @@ describe('LS290 · traspasarDeInvitadoACuenta', () => {
     await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
     expect(m.sentencias.some((s) => /UPDATE classroom_assignment_alumnos/.test(s))).toBe(true)
     expect(m.sentencias.some((s) => /UPDATE classroom_assignments SET solo_user_id/.test(s))).toBe(false)
+  })
+})
+
+describe('BV5 · traspasarDeInvitadoACuenta con las materias del portal', () => {
+  const sinLaTabla = (tabla: string) => {
+    m.faltan = [tabla]
+  }
+
+  it('primero archiva las materias que la cuenta ya tiene (índice único 073), después mueve las personales y lo que cuelga', async () => {
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const orden = m.sentencias.map((s, i) => ({ s, i }))
+    const archiva = orden.find(({ s }) => /UPDATE teacher_programs g SET status = 'archived'/.test(s) && /programa_compartido_id = g\.programa_compartido_id/.test(s))
+    const mueve = orden.find(({ s }) => /UPDATE teacher_programs SET user_id = \?,/.test(s) && /personal = TRUE/.test(s))
+    expect(archiva).toBeTruthy()
+    expect(mueve).toBeTruthy()
+    expect(archiva!.i).toBeLessThan(mueve!.i)
+    for (const tabla of ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']) {
+      expect(m.sentencias.some((s) => new RegExp(`UPDATE ${tabla} SET user_id = \\?`).test(s))).toBe(true)
+    }
+  })
+
+  it('solo mueve lo personal del invitado (nunca las materias de docente)', async () => {
+    await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
+    const mueve = m.sentencias.find((s) => /UPDATE teacher_programs SET user_id/.test(s))!
+    expect(mueve).toMatch(/personal = TRUE/)
+    expect(mueve).toMatch(/WHERE user_id = \?/)
+  })
+
+  it('sin las migraciones de las materias (tabla o columna que falta) no falla y sigue con lo demás', async () => {
+    sinLaTabla('opiniones_materia')
+    await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).resolves.toBeUndefined()
+    expect(m.sentencias.some((s) => /UPDATE diagnosticos SET user_id/.test(s))).toBe(true)
+  })
+
+  it('un error que no es de migración sí se propaga (el claim responde 500 y se puede reintentar)', async () => {
+    m.faltan = ['__romper__']
+    await expect(traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')).rejects.toThrow('la base se cayó')
   })
 })

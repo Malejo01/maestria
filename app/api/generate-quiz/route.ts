@@ -26,6 +26,7 @@ import { getViewer } from '@/lib/auth-session'
 import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
+import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
@@ -82,12 +83,15 @@ export async function POST(req: Request) {
   // AG8: un invitado sólo practica el temario de un grupo suyo, y sólo si el
   // docente no apagó la práctica de invitados. Se decide ANTES del guard: un
   // pedido rechazado no gasta nada ni cuenta contra el tope de 3 por día.
+  // BV5 · Un invitado dueño de una materia del portal: su «grupo» es esa materia (una sola consulta), no los de un aula.
+  const portalDelInvitado = viewer?.isGuest && params.teacherProgramId ? await viewerParaMateriaDe(viewer, params.teacherProgramId) : null
   if (viewer?.isGuest) {
     let permiso: ReturnType<typeof permisoDePracticaDelInvitado>
     try {
+      const grupoDelPortal = portalDelInvitado && params.teacherProgramId ? await grupoDeLaMateriaDelPortal(viewer.id, params.teacherProgramId) : null
       permiso = permisoDePracticaDelInvitado(
         { teacherProgramId: params.teacherProgramId, topics: params.topics },
-        await gruposDelInvitado(viewer.id),
+        grupoDelPortal ? [grupoDelPortal] : await gruposDelInvitado(viewer.id),
       )
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practica_invitado' })
@@ -140,12 +144,14 @@ export async function POST(req: Request) {
   // tope ('autodidacta'), con el gasto anotado por alumno.
   let autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null = null
   if (params.teacherProgramId) {
-    const acceso = await accesoParaGenerar(viewer && !viewer.isGuest ? viewer.id : '', params.teacherProgramId)
+    // BV5 · Un invitado que es dueño de una materia del portal genera sin pase y sin el 402; con cualquier otra materia personal sigue el 403.
+    const delPortal = portalDelInvitado?.portal != null
+    const acceso = await accesoParaGenerar(viewer && (!viewer.isGuest || delPortal) ? viewer.id : '', params.teacherProgramId)
     if (acceso.personal) {
-      if (acceso.ajena || !viewer || viewer.isGuest) return Response.json({ questions: [], error: AUTODIDACTA.materiaAjena }, { status: 403 })
+      if (acceso.ajena || !viewer || (viewer.isGuest && !delPortal)) return Response.json({ questions: [], error: AUTODIDACTA.materiaAjena }, { status: 403 })
       const pedido = (body as { autodidactaTipo?: unknown } | null)?.autodidactaTipo
       const tipo: TipoDeResultado = pedido === 'diagnostico' || pedido === 'simulacro' ? pedido : 'practica'
-      if (!puedeGenerar(acceso.acceso, tipo)) {
+      if (!delPortal && !puedeGenerar(acceso.acceso, tipo)) {
         return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       }
       autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo }

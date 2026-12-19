@@ -4894,6 +4894,20 @@ export const CORRECCION_FIJADA = {
 /** BV5 · «Me preparo solo» cuando la materia es del portal de un instituto (invitado, sin pase). */
 export const PORTAL_MATERIA = {
   volver: (instituto: string) => `Volver a ${instituto}`,
+  /** El banner que aparece después de la primera práctica terminada (cerrable). */
+  guardarTitulo: 'Guardá tu progreso con Google',
+  guardarDetalle: 'Con tu cuenta de Google, lo que practicaste queda guardado y lo retomás desde cualquier dispositivo.',
+  guardarBoton: 'Guardar con Google',
+  guardarCerrar: 'Ahora no',
+  guardarRegion: 'Guardar tu progreso',
+  /** Lo que sigue al terminar un trabajo práctico. */
+  elegirOtra: 'Elegir otra materia',
+  /** El diagnóstico, como tarjeta opcional al final. */
+  diagnosticoTitulo: '¿Querés saber por dónde empezar?',
+  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',
+  hacerDiagnostico: 'Hacer el diagnóstico (5 min)',
+  /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
+  llevando: 'Te llevamos a tu instituto…',
 } as const
 
 /**

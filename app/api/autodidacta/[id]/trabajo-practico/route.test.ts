@@ -12,8 +12,13 @@ const m = vi.hoisted(() => ({
   fail: vi.fn(async () => undefined),
   generarConsignas: vi.fn(),
   corregirRespuestas: vi.fn(),
+  delPortal: { actual: null as { slug: string; nombre: string } | null },
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
+// BV5: una cuenta pasa siempre; un invitado solo con una materia del portal (`m.delPortal`).
+vi.mock('@/lib/portal-materia-server', () => ({
+  viewerParaMateriaDe: async (v: { isGuest: boolean } | null) => (!v ? null : !v.isGuest ? { viewer: v, portal: null } : m.delPortal.actual ? { viewer: v, portal: m.delPortal.actual } : null),
+}))
 vi.mock('@/lib/autodidacta-server', () => ({
   leerMateriaPersonal: async () => (m.materia.actual ? { ...(m.materia.actual as object), acceso: { pase: null, quedan: { diagnostico: null, practica: m.quedan.actual, simulacro: 0 } } } : null),
   guardarResultado: m.guardarResultado,
@@ -36,6 +41,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   m.viewer.actual = { id: 'agus', isGuest: false }
   m.quedan.actual = 2
+  m.delPortal.actual = null
   m.materia.actual = { id: 7, nombre: 'Didáctica de la Matemática', area: 'educacion', unidades: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Proporcionalidad' }] }] }
   m.guardAiCall.mockResolvedValue({ ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined })
   m.generarConsignas.mockResolvedValue([consigna('c1'), consigna('c2', 'Proporcionalidad')])
@@ -43,6 +49,31 @@ beforeEach(() => {
     { consignaId: 'c1', tema: 'Fracciones', nivel: 'logrado', bien: 'b', falto: 'f', sugerencia: 's' },
     { consignaId: 'c2', tema: 'Proporcionalidad', nivel: 'en_proceso', bien: 'b', falto: 'f', sugerencia: 's' },
   ])
+})
+
+describe('BV5 · el invitado del portal', () => {
+  it('genera sin práctica gratis que descontar (sin 402), con el tope autodidacta', async () => {
+    m.viewer.actual = { id: 'inv-1', isGuest: true }
+    m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
+    m.quedan.actual = 0
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(200)
+    expect(m.guardAiCall).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'autodidacta' }))
+    expect(m.registrarUso).toHaveBeenCalledWith('inv-1', 7, 'practica')
+  })
+
+  it('una cuenta con 0 prácticas gratis sigue en 402 aunque la materia sea del portal', async () => {
+    m.quedan.actual = 0
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(402)
+  })
+
+  it('un invitado sin materia del portal (ajena, otra materia o portal apagado): 401 y sin IA', async () => {
+    m.viewer.actual = { id: 'inv-1', isGuest: true }
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(401)
+    expect(m.guardAiCall).not.toHaveBeenCalled()
+  })
 })
 
 describe('generar', () => {

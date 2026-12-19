@@ -109,7 +109,7 @@ describe('la materia de otro', () => {
   it('no se lee: 404', async () => {
     servidor.leerMateriaPersonal.mockResolvedValue(null)
     expect((await leerMateria(json({}), conId('99'))).status).toBe(404)
-    expect(servidor.leerMateriaPersonal).toHaveBeenCalledWith('sofia', 99)
+    expect(servidor.leerMateriaPersonal).toHaveBeenCalledWith('sofia', 99, expect.any(Date), { invitado: false })
   })
 
   it('no recibe resultados: 404', async () => {
