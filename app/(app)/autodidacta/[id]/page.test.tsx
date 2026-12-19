@@ -498,3 +498,64 @@ describe('LS458 · la materia que no existe, no es tuya o no cargó', () => {
     expect(screen.queryByText(CARGA_FALLIDA.titulo(T.queCargamos))).toBeNull()
   })
 })
+
+describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
+  const delPortal = (extra: Record<string, unknown> = {}) => ({
+    ...materia('Superior'),
+    portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' },
+    acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } },
+    ...extra,
+  })
+
+  it('sin diagnóstico arranca con «Practicá lo que quieras» y el diagnóstico es una tarjeta opcional al final', async () => {
+    pedirJson.mockResolvedValueOnce({ data: delPortal() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const practicar = await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    const diagnostico = screen.getByRole('heading', { name: '¿Querés saber por dónde empezar?' })
+    expect(practicar.compareDocumentPosition(diagnostico) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Hacer el diagnóstico (5 min)' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Hacer el diagnóstico' })).toBeNull()
+    expect(container.querySelector('[data-practicar-a-medida]')).toBeTruthy()
+  })
+
+  it('«Volver a {instituto}» va a la portada y reemplaza al volver a Mis materias', async () => {
+    pedirJson.mockResolvedValueOnce({ data: delPortal() })
+    render(<MateriaAutodidactaPage />)
+    const volver = await screen.findByRole('link', { name: 'Volver a Instituto Demo' })
+    expect(volver.getAttribute('href')).toBe('/i/instituto-demo')
+    expect(screen.queryByRole('link', { name: new RegExp(T.volver) })).toBeNull()
+  })
+
+  it('no muestra pase, compartir, encuesta, fecha, simulacros ni cambiar nombre', async () => {
+    pedirJson.mockResolvedValueOnce({ data: delPortal({ hizoDiagnostico: true, practicas: 3, estados: [{ tema: 'Fracciones', estado: 'reforzar' }] }) })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    expect(screen.queryByTestId('pase')).toBeNull()
+    expect(screen.queryByTestId('compartir')).toBeNull()
+    expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(container.querySelector('[data-cambiar-de-la-materia]')).toBeNull()
+    expect(screen.queryByRole('heading', { name: T.simulacro })).toBeNull()
+  })
+
+  it('el banner «Guardá tu progreso con Google» sale después de la primera práctica, no antes', async () => {
+    pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 0 }) })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    expect(screen.queryByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeNull()
+    cleanup()
+    pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 1 }) })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeTruthy()
+  })
+
+  it('una cuenta en la misma materia no cambia: pase, diagnóstico primero y «Volver» a Mis materias', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), portal: null } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+    expect(screen.getByTestId('pase')).toBeTruthy()
+    expect(container.querySelector('[data-pase]')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeNull()
+    expect(screen.getByRole('link', { name: new RegExp(T.volver) }).getAttribute('href')).toBe('/autodidacta')
+  })
+})

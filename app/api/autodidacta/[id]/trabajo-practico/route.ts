@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
+import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { guardarResultado, leerMateriaPersonal, registrarUso } from '@/lib/autodidacta-server'
 import { puedeGenerar } from '@/lib/autodidacta'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -29,15 +30,18 @@ const esquema = z.discriminatedUnion('accion', [
 ])
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: T.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
+  // BV5 · Una cuenta pasa siempre; un invitado solo con su materia del portal (sin pase: el tope de la IA es `autodidacta.guest`).
+  const quien = await viewerParaMateriaDe(await getViewer(), id)
+  if (!quien) return NextResponse.json({ error: T.necesitasEntrar }, { status: 401 })
+  const { viewer } = quien
+  const esInvitado = quien.portal !== null
   const datos = esquema.safeParse(await req.json().catch(() => null))
   if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
 
   try {
     // Sólo el dueño: leerMateriaPersonal es null si no es suya (o no es personal).
-    const materia = await leerMateriaPersonal(viewer.id, id)
+    const materia = await leerMateriaPersonal(viewer.id, id, new Date(), { invitado: esInvitado })
     if (!materia) return NextResponse.json({ error: AUTODIDACTA.materiaAjena }, { status: 403 })
     const temasDelPrograma = materia.unidades.flatMap((u) => u.topics.map((t) => t.name))
     const pedido = datos.data
@@ -47,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const delPrograma = new Map(temasDelPrograma.map((t) => [normal(t), t]))
       const temas = limpiarTemas(pedido.temas).flatMap((t) => delPrograma.get(normal(t)) ?? [])
       if (temas.length === 0) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })
-      if (!puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
+      if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'rubrica_ensayo', nivel: 'Superior' })
       if (!guard.ok) return guard.response
       const usos: (AiSdkUsage | undefined)[] = []

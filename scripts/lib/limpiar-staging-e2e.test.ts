@@ -57,8 +57,8 @@ describe('limpiar-staging-e2e · lo que jamás entra', () => {
 
 describe('limpiar-staging-e2e · el SQL', () => {
   const pasos = pasosDeLimpieza()
-  it('cuatro pasos, los usuarios al final, y todos con WHERE', () => {
-    expect(pasos.map((p) => p.clave)).toEqual(['intentos', 'errores_frecuentes', 'materias', 'docentes_aa4'])
+  it('cinco pasos, los usuarios al final, y todos con WHERE', () => {
+    expect(pasos.map((p) => p.clave)).toEqual(['intentos', 'errores_frecuentes', 'materias', 'docentes_aa4', 'invitados_portal'])
     for (const p of pasos) {
       expect(p.borrar).toMatch(/^DELETE FROM \w+ WHERE .+/)
       expect(p.contar).toMatch(/WHERE/)
@@ -66,7 +66,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
   })
   it('sólo se borra de las tablas de prueba, nunca de las que no son de prueba', () => {
     const tablas = pasos.map((p) => p.borrar.match(/^DELETE FROM (\w+)/)![1])
-    expect(tablas).toEqual(['quiz_attempts', 'student_misconceptions', 'teacher_programs', 'users'])
+    expect(tablas).toEqual(['quiz_attempts', 'student_misconceptions', 'teacher_programs', 'users', 'users'])
   })
   it('materias e intentos: sólo el prefijo «E2E · » y sólo con más de 24 h', () => {
     for (const clave of ['intentos', 'errores_frecuentes', 'materias'] as const) {
@@ -81,6 +81,15 @@ describe('limpiar-staging-e2e · el SQL', () => {
     expect(p.borrar).toMatch(/NOT \(id LIKE ANY\(\$2\)\)/)
     expect(p.parametros[1]).toEqual(['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa'])
     expect(p.parametros[0]).toBe('aa4-docente-%')
+  })
+  it('BV5 · invitados del portal: solo invitados sin reclamar, con más de 7 días, con materia del portal, y nunca un protegido', () => {
+    const p = pasos.find((x) => x.clave === 'invitados_portal')!
+    expect(p.borrar).toMatch(/is_guest = TRUE/)
+    expect(p.borrar).toMatch(/claimed_by_user_id IS NULL/)
+    expect(p.borrar).toMatch(/make_interval\(days => 7\)/)
+    expect(p.borrar).toMatch(/programa_compartido_id IS NOT NULL/)
+    expect(p.borrar).toMatch(/NOT \(id LIKE ANY\(\$1\)\)/)
+    expect(p.parametros).toEqual([['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa']])
   })
   it('el conteo usa la misma condición que el borrado', () => {
     for (const p of pasos) expect(p.contar.split('WHERE')[1].trim()).toBe(p.borrar.split('WHERE')[1].trim())
@@ -150,14 +159,14 @@ describe('limpiar-staging-e2e · correrLimpieza con un destino falso', () => {
     await expect(correrLimpieza(d, true, sinLog)).rejects.toThrow(/e2e puede estar corriendo/)
     expect(d.transaction).not.toHaveBeenCalled()
   })
-  it('al aplicar, la guardia es la primera sentencia de la transacción y siguen los cuatro DELETE', async () => {
+  it('al aplicar, la guardia es la primera sentencia de la transacción y siguen los cinco DELETE', async () => {
     const d = destino()
     await correrLimpieza(d, true, sinLog)
     const sentencias = d.query.mock.calls.map(([t]) => t).filter((t) => /^DELETE|^DO/.test(t))
     expect(sentencias[0]).toBe(SQL_GUARDIA_E2E_EN_CURSO)
     expect(sentencias[0]).toMatch(/RAISE EXCEPTION/)
     expect(sentencias.slice(1).every((t) => t.startsWith('DELETE FROM'))).toBe(true)
-    expect(sentencias).toHaveLength(5)
+    expect(sentencias).toHaveLength(6)
     expect(d.transaction).toHaveBeenCalledTimes(1)
   })
 })

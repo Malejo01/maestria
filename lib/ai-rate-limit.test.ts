@@ -39,6 +39,20 @@ describe('BJ6 · el tope por hora de «Me preparo solo»', () => {
   })
 })
 
+describe('BV5 · el tope del invitado del portal en «Me preparo solo»', () => {
+  it('el invitado tiene 8 por día y 6 por hora: menos que el alumno', () => {
+    expect(AI_LIMITS.autodidacta.guest).toEqual({ perDay: 8, perHour: 6 })
+    expect(AI_LIMITS.autodidacta.guest.perDay).toBeLessThan(AI_LIMITS.autodidacta.alumno.perDay)
+    expect(AI_LIMITS.autodidacta.guest.perHour).toBeLessThan(AI_LIMITS.autodidacta.alumno.perHour)
+  })
+
+  it('pasa hasta el tope por hora y corta en el siguiente; también corta por día', () => {
+    expect(evaluate('autodidacta', 'guest', 5, 5).allowed).toBe(true)
+    expect(evaluate('autodidacta', 'guest', 6, 6).allowed).toBe(false)
+    expect(evaluate('autodidacta', 'guest', 8, 1).allowed).toBe(false)
+  })
+})
+
 describe('evaluateAiRateLimit — el límite corta', () => {
   it('deja pasar al invitado hasta el tope diario y corta en el siguiente', () => {
     const limit = AI_LIMITS.quiz_generation.guest.perDay

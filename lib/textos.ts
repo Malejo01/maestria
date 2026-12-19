@@ -3041,6 +3041,12 @@ export const AUTODIDACTA = {
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
     elegiAlgo: 'Marcá una o más unidades para empezar.',
+    /** BV5b: el alcance a la vista en el portal (todo, una unidad o un tema). */
+    unaUnidad: 'Una unidad',
+    unTema: 'Un tema',
+    temaLabel: 'Elegí el tema',
+    temaSinElegir: 'Elegí un tema',
+    elegiUnTema: 'Elegí un tema para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
@@ -3053,6 +3059,36 @@ export const AUTODIDACTA = {
 export const PORTAL = {
   portada: {
     sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+    vacio: 'Todavía no hay materias cargadas. Volvé en un rato.',
+    otrasMaterias: 'Otras materias',
+    materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
+    sinAnio: 'Sin año',
+    anio: (n: number) => `${n}.º año`,
+    nota: (unidades: number, temas: number) =>
+      `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
+    hola: (nombre: string) => `Hola, ${nombre}`,
+    noSoy: (nombre: string) => `No soy ${nombre}`,
+    yaTengoCuenta: 'Ya tengo cuenta',
+  },
+  buscador: {
+    etiqueta: 'Buscá tu materia',
+    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
+  },
+  entrar: {
+    titulo: '¿Cómo te llamás?',
+    ayuda: 'Solo para que veas tu progreso. No hace falta cuenta.',
+    campo: 'Tu nombre',
+    boton: (materia: string) => `Entrar a ${materia}`,
+    entrando: 'Entrando…',
+  },
+  errores: {
+    nombreVacio: 'Escribí tu nombre para seguir.',
+    red: 'No pudimos entrarte. Probá de nuevo.',
+    tope: 'Hay muchas entradas desde esta conexión. Probá en unos minutos.',
+    noPudimosSalir: 'No pudimos cerrar tu sesión. Probá de nuevo.',
+    noEncontrado: 'No encontramos esa materia.',
+    necesitaEntrar: 'Primero escribí tu nombre para entrar.',
+    noSePudo: 'No pudimos armar tu materia. Probá de nuevo en un rato.',
   },
 } as const
 
@@ -4986,6 +5022,22 @@ export const CORRECCION_FIJADA = {
 /** BV5 · «Me preparo solo» cuando la materia es del portal de un instituto (invitado, sin pase). */
 export const PORTAL_MATERIA = {
   volver: (instituto: string) => `Volver a ${instituto}`,
+  /** El banner que aparece después de la primera práctica terminada (cerrable). */
+  guardarTitulo: 'Guardá tu progreso con Google',
+  guardarDetalle: 'Con tu cuenta de Google, lo que practicaste queda guardado y lo retomás desde cualquier dispositivo.',
+  guardarBoton: 'Guardar con Google',
+  guardarCerrar: 'Ahora no',
+  guardarRegion: 'Guardar tu progreso',
+  /** Lo que sigue al terminar un trabajo práctico. */
+  elegirOtra: 'Elegir otra materia',
+  /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */
+  volverALaMateria: 'Volver a la materia',
+  /** El diagnóstico, como tarjeta opcional al final. */
+  diagnosticoTitulo: '¿Querés saber por dónde empezar?',
+  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',
+  hacerDiagnostico: 'Hacer el diagnóstico (5 min)',
+  /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
+  llevando: 'Te llevamos a tu instituto…',
 } as const
 
 /**
@@ -6454,6 +6506,8 @@ export const SEGUIMIENTO_EJEMPLO = {
  * Los nombres de personas NUNCA entran acá: se arman en páginas que exigen sesión de docente (lib/titulos.ts).
  */
 export const TITULOS = {
+  /** BV3 · La portada de un instituto (`/i/<slug>`). */
+  portal: 'Practicá con tu instituto',
   hoy: 'Hoy',
   alumnos: 'Mis alumnos',
   cursos: 'Mis cursos',

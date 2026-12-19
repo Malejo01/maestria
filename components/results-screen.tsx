@@ -3,7 +3,8 @@
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
+import Link from 'next/link'
+import { AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -786,8 +787,14 @@ export function ResultsScreen() {
                   window.location.assign(destino)
                 }}
               >
-                {esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
+                {config.autodidacta.portal ? PORTAL_MATERIA.volverALaMateria : esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
               </a>
+            </Button>
+          )}
+          {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
+          {config?.autodidacta?.portal && (
+            <Button asChild variant="outline" className="h-auto min-h-13 w-full whitespace-normal rounded-lg border-2 py-2 font-bold text-texto">
+              <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
             </Button>
           )}
           {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}

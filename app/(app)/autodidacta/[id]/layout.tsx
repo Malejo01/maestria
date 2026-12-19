@@ -2,6 +2,7 @@ import { cache, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getViewer } from '@/lib/auth-session'
+import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { idPositivoDeRuta } from '@/lib/id-valido'
 import { leerMateriaPersonal } from '@/lib/autodidacta-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -19,10 +20,13 @@ export const dynamic = 'force-dynamic'
 const materiaDeQuienMira = cache(async (idDeLaRuta: string): Promise<{ materia: Awaited<ReturnType<typeof leerMateriaPersonal>>; noExiste: boolean }> => {
   try {
     const viewer = await getViewer()
-    if (viewer && !viewer.isGuest) {
+    if (viewer) {
       const id = idPositivoDeRuta(idDeLaRuta)
       if (id === null) return { materia: null, noExiste: true }
-      const materia = await leerMateriaPersonal(viewer.id, id)
+      // BV5 · Una cuenta pasa siempre; un invitado solo con su materia del portal (con otra cosa es la 404 de siempre).
+      const quien = await viewerParaMateriaDe(viewer, id)
+      if (!quien) return { materia: null, noExiste: true }
+      const materia = await leerMateriaPersonal(viewer.id, id, new Date(), { invitado: quien.portal !== null })
       return { materia, noExiste: materia === null }
     }
   } catch (error) {
