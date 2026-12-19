@@ -6,7 +6,7 @@ const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-const {
+import {
   asignarProgramas,
   datosDeInstitucionValidos,
   leerPortal,
@@ -14,7 +14,7 @@ const {
   portalDeLaMateria,
   portalDisponible,
   programaDelPortal,
-} = await import('@/lib/portal-institucion-server')
+} from '@/lib/portal-institucion-server'
 
 const textoDe = (call: unknown[]) => (call[0] as TemplateStringsArray).join('?')
 
