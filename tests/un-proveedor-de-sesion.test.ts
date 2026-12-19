@@ -41,7 +41,7 @@ describe('LS41 · un solo proveedor de sesión por marco', () => {
   })
 
   it('LS43 · nada fuera de los marcos con proveedor usa la sesión del navegador ni la barra (la raíz, /admin, etc. no tienen proveedor)', () => {
-    const conProveedor = new Set(['(app)', '(focus)', '(publica)', '(entrada)', '(aula)'])
+    const conProveedor = new Set(['(app)', '(focus)', '(publica)', '(entrada)', '(aula)', '(portal)'])
     const archivos: string[] = []
     const recorrer = (dir: string) => {
       for (const nombre of readdirSync(dir)) {

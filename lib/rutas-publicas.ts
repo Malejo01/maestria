@@ -37,6 +37,10 @@ export const RUTAS_PUBLICAS = [
   '/opengraph-image',     // V5: la imagen para compartir el link
   '/twitter-image',       // BF1: la tarjeta de Twitter de la portada
   '/preparar',            // BI4: el link que el instituto le pasa al alumno (sin cuenta muestra la entrada; con cuenta lo manda al programa)
+  '/i',                   // BV3: la portada de un instituto (`/i/<slug>`), sin cuenta; la 404 de siempre si el portal está apagado
+  '/api/i',               // BV4: entrar con el nombre, armar la materia y salir (cada ruta resuelve quién mira)
+  '/autodidacta',         // BV3: el invitado del portal practica acá; el layout de servidor manda al ingreso a quien no es nadie
+  '/api/autodidacta',     // BV3: cada ruta decide por su cuenta (el invitado solo pasa en las cuatro del modo portal)
   '/probar',              // AG8: «Probá cómo es», el cuestionario de muestra sin cuenta (fijo, sin IA)
   '/ayuda',               // V6: el centro de ayuda (sirve antes de registrarse)
   '/sin-conexion',        // X4: la página que muestra el service worker sin internet

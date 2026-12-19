@@ -128,6 +128,10 @@ const TABLA: Record<string, Fila> = {
     cliente: 80,
     servidores: [{ campo: 'nombre del invitado al entrar a un grupo', valor: { archivo: 'app/api/classrooms/join/route.ts', patron: /nombreDePersonaLimpio\(body\?\.displayName, (\d+)\)/ }, aplicadoEn: { archivo: 'app/api/classrooms/join/route.ts', contiene: 'nombreDePersonaLimpio(body?.displayName, 80)' } }],
   },
+  'components/portal/entrar-al-portal.tsx|80': {
+    cliente: 80,
+    servidores: [{ campo: 'nombre del invitado al entrar al portal de un instituto', valor: constante('lib/portal-entrada-server.ts', 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA'), aplicadoEn: { archivo: 'app/api/i/[slug]/entrar/route.ts', contiene: 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA' } }],
+  },
   'components/alumno/mis-aulas.tsx|12': { fuera: 'Código del grupo: el servidor lo normaliza y exige 6 caracteres (isValidJoinCode); no se guarda como texto libre.' },
   'components/quiz-answer-inputs/essay-input.tsx|LARGO_MAXIMO_RESPUESTA': {
     cliente: constante('lib/ensayo.ts', 'LARGO_MAXIMO_RESPUESTA'),

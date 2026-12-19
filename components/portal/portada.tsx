@@ -1,0 +1,117 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
+import { ListaDeCarreras } from '@/components/portal/lista-de-carreras'
+import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
+import { PORTAL } from '@/lib/textos'
+
+/**
+ * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
+ *
+ * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
+ * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
+ * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
+ */
+export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInstituto; quien: { nombre: string; esInvitado: boolean } | null }) {
+  const router = useRouter()
+  const [quien, setQuien] = useState(quienInicial)
+  const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
+  const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  const armando = useRef(false)
+  const saliendo = useRef(false)
+
+  /** Arma la materia y va a ella. Devuelve el texto del error, o null si salió bien. */
+  async function irALaMateria(materia: MateriaDelPortal): Promise<string | null> {
+    if (armando.current) return null
+    armando.current = true
+    try {
+      const r = await fetch(`/api/i/${encodeURIComponent(portal.slug)}/materias`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ programa: materia.slug }),
+      })
+      const datos = (await r.json().catch(() => null)) as { id?: number; error?: string } | null
+      if (!r.ok || typeof datos?.id !== 'number') return datos?.error ?? PORTAL.errores.red
+      router.push(`/autodidacta/${datos.id}`)
+      return null
+    } catch {
+      return PORTAL.errores.red
+    } finally {
+      armando.current = false
+    }
+  }
+
+  async function elegir(materia: MateriaDelPortal) {
+    setErrorDirecto(null)
+    if (!quien) {
+      setElegida(materia)
+      return
+    }
+    const fallo = await irALaMateria(materia)
+    if (fallo) setErrorDirecto(fallo)
+  }
+
+  async function noSoy() {
+    if (saliendo.current) return
+    saliendo.current = true
+    try {
+      const r = await fetch(`/api/i/${encodeURIComponent(portal.slug)}/salir`, { method: 'POST' })
+      if (!r.ok) {
+        setErrorDirecto(PORTAL.errores.noPudimosSalir)
+        return
+      }
+      setErrorDirecto(null)
+      setQuien(null)
+      router.refresh()
+    } catch {
+      setErrorDirecto(PORTAL.errores.noPudimosSalir)
+    } finally {
+      saliendo.current = false
+    }
+  }
+
+  const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
+
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
+      <header className="flex flex-col gap-2">
+        <h1 className="titulo-l text-texto">{portal.nombre}</h1>
+        {portal.descripcion && <p className="cuerpo-s line-clamp-3 text-texto-suave">{portal.descripcion}</p>}
+        <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
+        {quien && primerNombre && (
+          <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
+            <span>{PORTAL.portada.hola(primerNombre)}</span>
+            {quien.esInvitado && (
+              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
+                {PORTAL.portada.noSoy(primerNombre)}
+              </button>
+            )}
+          </p>
+        )}
+      </header>
+
+      {errorDirecto && (
+        <p role="alert" className="cuerpo-s text-flojo">
+          {errorDirecto}
+        </p>
+      )}
+
+      <ListaDeCarreras carreras={portal.carreras} total={portal.materias} alElegir={(m) => void elegir(m)} />
+
+      <EntrarAlPortal
+        abierto={elegida !== null}
+        slug={portal.slug}
+        materia={elegida?.nombre ?? ''}
+        alCerrar={() => setElegida(null)}
+        alEntrar={async (nombre) => {
+          if (!elegida) return null
+          const fallo = await irALaMateria(elegida)
+          if (!fallo) setQuien({ nombre, esInvitado: true })
+          return fallo
+        }}
+      />
+    </div>
+  )
+}
