@@ -192,6 +192,9 @@ async function run() {
       ['gasto_anuncios.cargado_por (064)', () => sql`UPDATE gasto_anuncios SET cargado_por = NULL`],
       ['hitos_docente.ref (064)', () => sql`UPDATE hitos_docente SET ref = NULL`],
       ['instituciones.nombre (066)', () => sql`UPDATE instituciones SET nombre = 'Institución ' || id`],
+      // BV1 (074): slug, descripción y orden de carreras del portal los escribe el admin y pueden nombrar al instituto real;
+      // el portal queda apagado en staging hasta que alguien lo prenda a mano para probar.
+      ['instituciones del portal (074)', () => sql`UPDATE instituciones SET slug = 'instituto-' || id, descripcion = '', carreras = '[]'::jsonb, portal_activo = FALSE`],
       ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
       // BR (071): creado_por es el EMAIL del admin que cargó el programa; archivo_nombre es el nombre del archivo original
       // (puede traer el nombre de la institución o de un docente). El temario y el perfil son contenido del

@@ -24,6 +24,7 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(fuente).toContain('UPDATE hitos_docente SET ref = NULL')
     expect(fuente).toMatch(/UPDATE instituciones SET nombre/)
     expect(fuente).toContain('DELETE FROM invitaciones_institucion')
+    expect(fuente).toContain("UPDATE instituciones SET slug = 'instituto-' || id, descripcion = '', carreras = '[]'::jsonb, portal_activo = FALSE")
   })
 
   it('BR · programas compartidos (071) y opiniones (072): sin el email del admin, el nombre del archivo, el nombre y la carrera del programa ni los comentarios', () => {
@@ -58,6 +59,8 @@ describe('scripts/anonymize-staging.ts', () => {
       // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin, el nombre del archivo y el nombre y la carrera (identifican al instituto). 072: texto libre.
       'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
       'opiniones_materia.comentario',
+      // 074: slug y descripción del portal (el admin puede escribir el nombre real del instituto)
+      'instituciones.slug', 'instituciones.descripcion',
     ])
     const columnas = new Set<string>()
     // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.
