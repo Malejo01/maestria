@@ -105,9 +105,10 @@ describe('BV1 · portal del instituto (base)', () => {
   })
 
   it('asignar desasigna lo que no viene y filtra ids basura', async () => {
-    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 2 }, { id: 3 }])
+    sqlMock.mockResolvedValueOnce([{ id: 2, institucion_id: 4 }, { id: 3, institucion_id: 4 }, { id: 9, institucion_id: null }])
     expect(await asignarProgramas(4, [2, 3, 3, -1, 1.5, 9_999_999_999])).toBe(2)
-    expect(sqlMock.mock.calls[0][2]).toEqual([2, 3])
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+    expect(sqlMock.mock.calls[0][1]).toEqual([2, 3])
   })
 
   it('nada en el archivo lee alumnos ni usa SELECT *', () => {

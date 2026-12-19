@@ -6,7 +6,7 @@ import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getAdminViewer } from '@/lib/auth-session'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
-import { obtenerInstitucion } from '@/lib/portal-institucion-server'
+import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { urlDelPedido } from '@/lib/sitio'
 import { ADMIN_INSTITUCIONES as T, TITULOS } from '@/lib/textos'
@@ -27,6 +27,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
   // El link se arma con el origen de esta misma página (en staging abre en staging, no en producción).
   const base = urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
   const programas = inst === 'sin_migracion' ? 'sin_migracion' : await listarProgramas()
+  const duenos = inst === 'sin_migracion' || programas === 'sin_migracion' ? {} : await institutoDeLosProgramas()
 
   const faltaLa074 = inst === 'sin_migracion' || programas === 'sin_migracion'
 
@@ -56,7 +57,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           <EditorDeInstitucion
             institucion={inst}
             base={base}
-            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado }))}
+            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
         </>
       )}

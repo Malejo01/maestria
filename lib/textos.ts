@@ -3370,6 +3370,7 @@ export const ADMIN_INSTITUCIONES = {
     guardar: 'Guardar datos',
     guardando: 'Guardando…',
     guardado: 'Datos guardados.',
+    avisoLink: 'El portal está prendido: si cambiás el link, el viejo deja de funcionar.',
   },
   carreras: {
     titulo: 'Carreras, en orden',
@@ -3380,6 +3381,7 @@ export const ADMIN_INSTITUCIONES = {
     subir: (n: string) => `Subir ${n}`,
     bajar: (n: string) => `Bajar ${n}`,
     quitar: (n: string) => `Quitar ${n}`,
+    quedo: (n: string, lugar: number) => `${n} quedó en el lugar ${lugar}`,
   },
   asignar: {
     titulo: 'Programas del instituto',
@@ -3387,7 +3389,9 @@ export const ADMIN_INSTITUCIONES = {
     vacia: 'Todavía no hay programas cargados.',
     borrador: 'No se ve hasta que lo publiques',
     guardar: 'Guardar programas',
+    guardando: 'Guardando…',
     guardado: 'Programas guardados.',
+    enOtro: (instituto: string) => `Está en ${instituto}; si lo tildás, sale de ahí`,
   },
   llave: {
     titulo: 'Portal',
@@ -3403,6 +3407,19 @@ export const ADMIN_INSTITUCIONES = {
     copiar: 'Copiar link',
     copiado: 'Link copiado.',
     noSePudoCopiar: 'No se pudo copiar. Seleccionalo y copialo a mano.',
+  },
+  confirmar: {
+    cancelar: 'Cancelar',
+    guardar: 'Sí, guardar',
+    apagarTitulo: (instituto: string) => `¿Apagar el portal de «${instituto}»?`,
+    apagarDetalle: 'El link deja de funcionar al instante: quien lo abra va a ver página no encontrada.',
+    apagarBoton: 'Sí, apagar el portal',
+    programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
+    quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
+    movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
+    linkTitulo: (instituto: string) => `¿Cambiar el link de «${instituto}»?`,
+    linkDetalle: 'El link viejo deja de funcionar: quien lo tenga guardado va a ver página no encontrada.',
+    linkBoton: 'Sí, cambiar el link',
   },
   errores: {
     datos: 'Revisá el nombre y el link: el nombre no puede estar vacío y el link lleva de 3 a 40 letras minúsculas, números y guiones.',

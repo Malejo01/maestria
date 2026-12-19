@@ -300,8 +300,22 @@ export async function cambiarPortal(id: number, activo: boolean): Promise<boolea
  */
 export async function asignarProgramas(id: number, programaIds: readonly number[]): Promise<number> {
   const ids = [...new Set(programaIds.filter((n) => Number.isSafeInteger(n) && n > 0 && n <= 2_147_483_647))].slice(0, 500)
-  await sql`UPDATE programas_compartidos SET institucion_id = NULL WHERE institucion_id = ${id} AND NOT (id = ANY(${ids}::int[]))`
-  if (ids.length === 0) return 0
-  const filas = (await sql`UPDATE programas_compartidos SET institucion_id = ${id} WHERE id = ANY(${ids}::int[]) RETURNING id`) as { id: number }[]
-  return filas.length
+  // Una sola sentencia: o se aplica todo o no se aplica nada (no queda un instituto a medio asignar).
+  const filas = (await sql`
+    UPDATE programas_compartidos
+    SET institucion_id = CASE WHEN id = ANY(${ids}::int[]) THEN ${id}::int ELSE NULL END
+    WHERE id = ANY(${ids}::int[]) OR institucion_id = ${id}
+    RETURNING id, institucion_id
+  `) as { id: number; institucion_id: number | null }[]
+  return filas.filter((f) => Number(f.institucion_id) === id).length
+}
+
+/** Qué instituto tiene cada programa asignado (programa id → instituto). Solo los asignados; para avisar antes de pasar uno de un instituto a otro. */
+export async function institutoDeLosProgramas(): Promise<Record<number, { institucionId: number; nombre: string }>> {
+  const filas = (await sql`
+    SELECT p.id, p.institucion_id, i.nombre
+    FROM programas_compartidos p JOIN instituciones i ON i.id = p.institucion_id
+    LIMIT 1000
+  `) as { id: number; institucion_id: number; nombre: string }[]
+  return Object.fromEntries(filas.map((f) => [Number(f.id), { institucionId: Number(f.institucion_id), nombre: String(f.nombre) }]))
 }

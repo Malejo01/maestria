@@ -1,9 +1,10 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Copy, X } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Insignia } from '@/components/sistema/insignia'
@@ -17,6 +18,8 @@ export interface ProgramaParaAsignar {
   nombre: string
   carrera: string
   estado: 'publicado' | 'borrador' | 'archivado'
+  /** El nombre del OTRO instituto que lo tiene asignado, si lo hay. */
+  enOtro: string | null
 }
 
 export interface InstitucionParaEditar {
@@ -30,7 +33,7 @@ export interface InstitucionParaEditar {
 }
 
 /** Mueve un elemento una posición (-1 arriba, 1 abajo); sin cambios si se sale del rango. */
-function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
+function moverEn<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {
   const j = i + paso
   if (j < 0 || j >= lista.length) return [...lista]
   const copia = [...lista]
@@ -63,6 +66,25 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
   const [aviso, setAviso] = useState('')
   const [errorGeneral, setErrorGeneral] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [guardadosIds, setGuardadosIds] = useState<number[]>(institucion.programaIds)
+  const [confirmando, setConfirmando] = useState<'apagar' | 'programas' | 'link' | null>(null)
+  const lista = useRef<HTMLOListElement>(null)
+  const foco = useRef<{ carrera: string; boton: 'subir' | 'bajar' } | null>(null)
+
+  // Tras subir o bajar una carrera, el foco vuelve al mismo botón de esa fila (o al otro si quedó deshabilitado, en un extremo).
+  useEffect(() => {
+    const pedido = foco.current
+    if (!pedido) return
+    foco.current = null
+    const fila = [...(lista.current?.querySelectorAll<HTMLElement>('li') ?? [])].find((li) => li.dataset.carrera === pedido.carrera)
+    const mismo = fila?.querySelector<HTMLButtonElement>(`[data-mover="${pedido.boton}"]`)
+    const otro = fila?.querySelector<HTMLButtonElement>(`[data-mover="${pedido.boton === 'subir' ? 'bajar' : 'subir'}"]`)
+    ;(mismo && !mismo.disabled ? mismo : otro)?.focus()
+  }, [carreras])
+
+  const quitados = guardadosIds.filter((x) => !asignados.includes(x)).length
+  const movidos = programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).length
+  const cambiaElLink = activo && !!guardadoSlug && slug.trim() !== guardadoSlug
 
   const sugerido = sugerirSlugDeInstituto(nombre)
   const link = guardadoSlug ? `${base.replace(/\/+$/, '')}/i/${guardadoSlug}` : ''
@@ -94,8 +116,27 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
       setErrorDeSlug(T.errores.datos)
       return
     }
+    if (cambiaElLink && confirmando !== 'link') {
+      setConfirmando('link')
+      return
+    }
+    setConfirmando(null)
     const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}`, 'PATCH', { nombre, slug: slug.trim(), descripcion, carreras }, T.datos.guardado)
     if (ok) setGuardadoSlug(slug.trim())
+  }
+
+  function mover(i: number, paso: -1 | 1, boton: 'subir' | 'bajar') {
+    const nombreDeLaCarrera = carreras[i]
+    const j = i + paso
+    foco.current = { carrera: nombreDeLaCarrera, boton }
+    setCarreras(moverEn(carreras, i, paso))
+    avisar(T.carreras.quedo(nombreDeLaCarrera, j + 1))
+  }
+
+  async function guardarProgramas() {
+    setConfirmando(null)
+    const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}/programas`, 'PUT', { programaIds: asignados }, T.asignar.guardado)
+    if (ok) setGuardadosIds(asignados)
   }
 
   function agregarCarrera() {
@@ -104,6 +145,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
   }
 
   async function cambiarLlave(siguiente: boolean) {
+    setConfirmando(null)
     const ok = await guardar(`/api/admin/instituciones/portal/${institucion.id}/llave`, 'PUT', { activo: siguiente }, T.llave.cambiado)
     if (ok) setActivo(siguiente)
   }
@@ -138,6 +180,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
               error={errorDeSlug}
               onChange={(e) => setSlug(e.target.value)}
             />
+            {activo && <p className="nota font-semibold text-texto" data-aviso-del-link>{T.datos.avisoLink}</p>}
             {sugerido && sugerido !== slug && slugDeInstitutoValido(sugerido) && (
               <Boton type="button" variante="secundario" onClick={() => setSlug(sugerido)}>
                 {T.datos.slugUsar}: {sugerido}
@@ -160,14 +203,14 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
             {carreras.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.carreras.vacia}</p>
             ) : (
-              <ol role="list" aria-labelledby={idCarreras} className="space-y-2">
+              <ol ref={lista} role="list" aria-labelledby={idCarreras} className="space-y-2">
                 {carreras.map((c, i) => (
                   <li key={c} className="flex items-center gap-2" data-carrera={c}>
                     <span className="cuerpo-s min-w-0 flex-1 break-words text-texto">{c}</span>
-                    <Boton type="button" variante="icono" aria-label={T.carreras.subir(c)} disabled={i === 0} onClick={() => setCarreras(mover(carreras, i, -1))}>
+                    <Boton type="button" variante="icono" data-mover="subir" aria-label={T.carreras.subir(c)} disabled={i === 0} onClick={() => mover(i, -1, 'subir')}>
                       <ArrowUp aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     </Boton>
-                    <Boton type="button" variante="icono" aria-label={T.carreras.bajar(c)} disabled={i === carreras.length - 1} onClick={() => setCarreras(mover(carreras, i, 1))}>
+                    <Boton type="button" variante="icono" data-mover="bajar" aria-label={T.carreras.bajar(c)} disabled={i === carreras.length - 1} onClick={() => mover(i, 1, 'bajar')}>
                       <ArrowDown aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                     </Boton>
                     <Boton type="button" variante="icono" aria-label={T.carreras.quitar(c)} onClick={() => setCarreras(carreras.filter((_, j) => j !== i))}>
@@ -228,6 +271,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
                     <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
                     <span className="nota block text-texto-suave">{p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera}</span>
                     {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
+                    {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}
                   </span>
                   <Insignia tono={p.estado === 'publicado' ? 'logrado' : p.estado === 'borrador' ? 'borrador' : 'apagado'}>{PROGRAMAS_ADMIN.estados[p.estado]}</Insignia>
                 </label>
@@ -235,8 +279,8 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
             ))}
           </ul>
         )}
-        <Boton disabled={ocupado} onClick={() => guardar(`/api/admin/instituciones/portal/${institucion.id}/programas`, 'PUT', { programaIds: asignados }, T.asignar.guardado)}>
-          {T.asignar.guardar}
+        <Boton disabled={ocupado} onClick={() => (quitados > 0 || movidos > 0 ? setConfirmando('programas') : guardarProgramas())}>
+          {ocupado ? T.asignar.guardando : T.asignar.guardar}
         </Boton>
       </section>
 
@@ -248,7 +292,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
           {activo ? T.llave.prendido : T.llave.apagado}
         </p>
         {!guardadoSlug && <p className="nota text-texto-suave">{T.llave.necesitaSlug}</p>}
-        <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => cambiarLlave(!activo)}>
+        <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
           {activo ? T.llave.apagar : T.llave.prender}
         </Boton>
         {link && (
@@ -264,6 +308,39 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
           </div>
         )}
       </section>
+
+      <ConfirmarAccion
+        abierto={confirmando === 'apagar'}
+        titulo={T.confirmar.apagarTitulo(institucion.nombre)}
+        detalle={T.confirmar.apagarDetalle}
+        textoConfirmar={T.confirmar.apagarBoton}
+        textoCancelar={T.confirmar.cancelar}
+        ocupado={ocupado}
+        alConfirmar={() => cambiarLlave(false)}
+        alCancelar={() => setConfirmando(null)}
+      />
+      <ConfirmarAccion
+        abierto={confirmando === 'programas'}
+        titulo={T.confirmar.programasTitulo(institucion.nombre)}
+        detalle={[quitados > 0 ? T.confirmar.quitados(quitados) : '', movidos > 0 ? T.confirmar.movidos(movidos) : ''].filter(Boolean).join(' ')}
+        textoConfirmar={T.confirmar.guardar}
+        textoCancelar={T.confirmar.cancelar}
+        textoOcupado={T.asignar.guardando}
+        ocupado={ocupado}
+        alConfirmar={guardarProgramas}
+        alCancelar={() => setConfirmando(null)}
+      />
+      <ConfirmarAccion
+        abierto={confirmando === 'link'}
+        titulo={T.confirmar.linkTitulo(institucion.nombre)}
+        detalle={T.confirmar.linkDetalle}
+        textoConfirmar={T.confirmar.linkBoton}
+        textoCancelar={T.confirmar.cancelar}
+        textoOcupado={T.datos.guardando}
+        ocupado={ocupado}
+        alConfirmar={() => guardarDatos({ preventDefault() {} } as React.FormEvent)}
+        alCancelar={() => setConfirmando(null)}
+      />
 
       <div role="status" aria-live="polite" className="nota text-texto-suave">
         {aviso}

@@ -10,8 +10,8 @@ import { EditorDeInstitucion } from './editor-de-institucion'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
-  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', estado: 'publicado' as const },
-  { id: 12, nombre: 'Física I', carrera: '', estado: 'borrador' as const },
+  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', estado: 'publicado' as const, enOtro: null },
+  { id: 12, nombre: 'Física I', carrera: '', estado: 'borrador' as const, enOtro: null },
 ]
 const fetchSim = vi.fn()
 
@@ -102,5 +102,59 @@ describe('EditorDeInstitucion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
     await waitFor(() => expect(escribir).toHaveBeenCalledWith('https://staging.ejemplo.test/i/instituto-demo'))
     expect(await screen.findByText('Link copiado.')).toBeTruthy()
+  })
+
+  it('apagar el portal pide confirmación y no manda nada hasta confirmar', async () => {
+    montar({ ...INST, portalActivo: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar el portal' }))
+    expect(await screen.findByText(/¿Apagar el portal de «Instituto Demo»\?/)).toBeTruthy()
+    expect(fetchSim).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, apagar el portal' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(ultimoCuerpo()).toEqual({ activo: false })
+  })
+
+  it('destildar un programa asignado pide confirmación; tildar uno nuevo no', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalledTimes(1))
+    fetchSim.mockClear()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    expect(await screen.findByText(/Vas a sacar 1 programa/)).toBeTruthy()
+    expect(fetchSim).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, guardar' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(ultimoCuerpo()).toEqual({ programaIds: [12] })
+  })
+
+  it('un programa de otro instituto lo dice y pide confirmación si se tilda', async () => {
+    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
+    expect(screen.getByText('Está en Instituto Otro; si lo tildás, sale de ahí')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Química I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    expect(await screen.findByText(/Vas a pasar 1 programa desde otro instituto/)).toBeTruthy()
+    expect(fetchSim).not.toHaveBeenCalled()
+  })
+
+  it('cambiar el link con el portal prendido avisa y pide confirmación', async () => {
+    montar({ ...INST, portalActivo: true })
+    expect(screen.getByText(/el viejo deja de funcionar/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Link del instituto'), { target: { value: 'otro-link' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }))
+    expect(await screen.findByText(/El link viejo deja de funcionar/)).toBeTruthy()
+    expect(fetchSim).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, cambiar el link' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(ultimoCuerpo()).toMatchObject({ slug: 'otro-link' })
+  })
+
+  it('subir una carrera anuncia el lugar y deja el foco en el mismo botón; en el extremo pasa al otro', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Tecnicatura B' }))
+    expect(await screen.findByText('Tecnicatura B quedó en el lugar 1')).toBeTruthy()
+    // Ahora B es la primera: «Subir» quedó deshabilitado, el foco va a «Bajar».
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Bajar Tecnicatura B' })))
   })
 })
