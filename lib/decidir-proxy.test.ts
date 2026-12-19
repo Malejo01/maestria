@@ -9,7 +9,8 @@ function pedido(pathname: string, auth: PedidoDelProxy['auth'] = null): PedidoDe
 
 describe('BJ5 · decidirProxy sin sesión', () => {
   it('una API privada sin sesión responde 401 sesion_vencida (no un 307)', async () => {
-    const r = decidirProxy(pedido('/api/autodidacta/materias'))
+    // BV3: `/api/autodidacta` ya es pública en el proxy (cada ruta decide); ésta sigue privada.
+    const r = decidirProxy(pedido('/api/teacher/programs'))
     expect(r.status).toBe(401)
     expect(await r.json()).toEqual({ error: 'sesion_vencida' })
   })

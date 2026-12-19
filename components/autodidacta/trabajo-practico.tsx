@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
@@ -27,6 +28,8 @@ export interface TrabajoPracticoProps {
   temas: string[]
   /** BK2: el tipo de trabajo elegido; sin él, el de siempre (variado). */
   tipoDeTrabajo?: TipoDeTrabajo
+  /** BV5: en modo portal, un segundo botón al terminar para volver a elegir materia en la portada del instituto. */
+  elegirOtra?: { href: string; texto: string }
   alTerminar: () => void
 }
 
@@ -42,7 +45,7 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
   rubrica: c.criterios.map((criterio) => ({ criterio })),
 })
 
-export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: TrabajoPracticoProps) {
+export function TrabajoPractico({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar }: TrabajoPracticoProps) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
@@ -150,6 +153,11 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
         {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
         <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
+        {elegirOtra && (
+          <Boton asChild variante="secundario">
+            <Link href={elegirOtra.href}>{elegirOtra.texto}</Link>
+          </Boton>
+        )}
         {consignas.map((c, i) => {
           const d = correcciones.find((x) => x.consignaId === c.id)
           if (!d) return null

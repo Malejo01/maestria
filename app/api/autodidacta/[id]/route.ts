@@ -5,17 +5,20 @@ import { archivarMateria, cambiarFechaDeExamen, cambiarNombreDeMateria, leerMate
 import { fechaDeExamenValida } from '@/lib/autodidacta'
 import { AUTODIDACTA, ERRORES_API } from '@/lib/textos'
 import { captureRouteFailure } from '@/lib/observability'
+import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 
 export const dynamic = 'force-dynamic'
 
 /** Ronda T · E1 — GET: la materia personal con lo que sabe, lo que tiene que reforzar y el plan. Ajena: 404. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
+  // BV5 · Una cuenta pasa siempre; un invitado solo si la materia es suya y del portal de un instituto (viewerParaMateria).
+  const quien = await viewerParaMateriaDe(await getViewer(), id)
+  if (!quien) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
+  const { viewer } = quien
   if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
   try {
-    const materia = await leerMateriaPersonal(viewer.id, id)
+    const materia = await leerMateriaPersonal(viewer.id, id, new Date(), { invitado: quien.portal !== null })
     if (!materia) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     return NextResponse.json(materia)
   } catch (error) {

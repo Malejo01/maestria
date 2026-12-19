@@ -18,6 +18,7 @@ import {
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -143,17 +144,32 @@ export interface MateriaConPlan {
   acceso: Acceso
   /** E2: el precio del pase (MAESTRIA_PRECIO_PASE_ALUMNO); null sin la variable. */
   precioPase: number | null
+  /**
+   * BV5 · El instituto de la materia, SOLO cuando quien mira es un invitado del portal (sin pase, sin límite de prácticas);
+   * null para cualquier cuenta: una cuenta ve la misma materia de siempre, con el pase.
+   */
+  portal: { slug: string; nombre: string } | null
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
-export async function leerMateriaPersonal(userId: string, id: number, ahora = new Date()): Promise<MateriaConPlan | null> {
+export async function leerMateriaPersonal(
+  userId: string,
+  id: number,
+  ahora = new Date(),
+  /** BV5 · `invitado: true` solo lo pasa quien ya verificó con `viewerParaMateria` que es un invitado del portal. */
+  opciones: { invitado?: boolean } = {},
+): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
-    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta,
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
   if (!f) return null
-  const acceso = await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
+  // Un invitado solo lee una materia del portal; con cualquier llave apagada es como si no existiera.
+  const portal = opciones.invitado && f.programa_compartido_id ? await portalDeLaMateria(id) : null
+  if (opciones.invitado && !portal) return null
+  const acceso = portal ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
   const resultados = (await sql`
     SELECT tipo, por_tema FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[] }[]
@@ -175,6 +191,7 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
     plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
+    portal,
   }
 }
 

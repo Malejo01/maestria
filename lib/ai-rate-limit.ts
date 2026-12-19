@@ -95,7 +95,8 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
    * por alumno. Un día intenso: diagnóstico, dos prácticas y dos simulacros.
    */
   autodidacta: {
-    guest: { perDay: 0, perHour: 0 },
+    // BV5: el invitado del portal de un instituto practica su materia sin cuenta; menos que el alumno (el pool diario de invitados sigue de techo).
+    guest: { perDay: 8, perHour: 6 },
     alumno: { perDay: 12, perHour: 10 },
     docente: { perDay: 12, perHour: 6 },
   },

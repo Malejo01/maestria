@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
+import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { guardarResultado } from '@/lib/autodidacta-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
@@ -16,9 +17,11 @@ const esquema = z.object({
 })
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
+  // BV5 · Una cuenta pasa siempre; un invitado solo con su materia del portal.
+  const quien = await viewerParaMateriaDe(await getViewer(), id)
+  if (!quien) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
+  const { viewer } = quien
   const datos = esquema.safeParse(await req.json().catch(() => null))
   if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   if (datos.data.porTema.some((t) => t.correctas > t.total)) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })

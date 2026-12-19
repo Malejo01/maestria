@@ -65,7 +65,7 @@ export const SQL_GUARDIA_E2E_EN_CURSO = `DO $$ BEGIN IF EXISTS (SELECT 1 FROM us
 // ─── Los pasos de SQL ───────────────────────────────────────────────────────
 
 export interface PasoDeLimpieza {
-  clave: 'intentos' | 'errores_frecuentes' | 'materias' | 'docentes_aa4'
+  clave: 'intentos' | 'errores_frecuentes' | 'materias' | 'docentes_aa4' | 'invitados_portal'
   etiqueta: string
   /** `SELECT count(*)::int AS n …` con los mismos parámetros que el borrado. */
   contar: string
@@ -78,6 +78,8 @@ export interface PasoDeLimpieza {
 
 const COMO_MATERIA_E2E = `${PREFIJO_MATERIA_E2E}%`
 const COMO_AA4 = `${PREFIJO_DOCENTE_AA4}%`
+/** BV5 · Un invitado del portal de un instituto que nadie reclamó (no creó cuenta) y tiene más de esto: se va con sus materias. */
+export const DIAS_MINIMOS_DE_INVITADO_DEL_PORTAL = 7
 
 /**
  * El orden importa para leerlo (lo que cuelga primero, los usuarios al final), pero todo va en UNA transacción y las FK
@@ -91,6 +93,8 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
   const errores = `subject LIKE $1 AND created_at < now() - ${viejaMateria}`
   const materias = `subject_name LIKE $1 AND created_at < now() - ${viejaMateria}`
   const docentes = `id LIKE $1 AND NOT (id LIKE ANY($2)) AND created_at < now() - ${viejoDocente}`
+  // Solo invitados (is_guest) sin reclamar, con alguna materia personal que salió de un programa compartido (los del portal), nunca protegidos.
+  const invitadosDelPortal = `is_guest = TRUE AND claimed_by_user_id IS NULL AND NOT (id LIKE ANY($1)) AND created_at < now() - make_interval(days => ${DIAS_MINIMOS_DE_INVITADO_DEL_PORTAL}) AND EXISTS (SELECT 1 FROM teacher_programs t WHERE t.user_id = users.id AND t.personal = TRUE AND t.programa_compartido_id IS NOT NULL)`
   return [
     {
       clave: 'intentos',
@@ -129,6 +133,17 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
       arrastra: [
         { etiqueta: 'materias de esos docentes', contar: `SELECT count(*)::int AS n FROM teacher_programs WHERE user_id IN (SELECT id FROM users WHERE ${docentes})` },
         { etiqueta: 'grupos de esos docentes', contar: `SELECT count(*)::int AS n FROM classrooms WHERE teacher_id IN (SELECT id FROM users WHERE ${docentes})` },
+      ],
+    },
+    {
+      clave: 'invitados_portal',
+      etiqueta: 'invitados del portal con más de 7 días sin reclamar',
+      contar: `SELECT count(*)::int AS n FROM users WHERE ${invitadosDelPortal}`,
+      borrar: `DELETE FROM users WHERE ${invitadosDelPortal}`,
+      parametros: [protegidos],
+      arrastra: [
+        { etiqueta: 'materias de esos invitados', contar: `SELECT count(*)::int AS n FROM teacher_programs WHERE user_id IN (SELECT id FROM users WHERE ${invitadosDelPortal})` },
+        { etiqueta: 'intentos de esos invitados', contar: `SELECT count(*)::int AS n FROM quiz_attempts WHERE user_id IN (SELECT id FROM users WHERE ${invitadosDelPortal})` },
       ],
     },
   ]

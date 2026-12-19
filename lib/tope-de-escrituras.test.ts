@@ -217,3 +217,21 @@ describe('LS349 · el informe para la familia lleva el mismo tope por IP que la 
     expect(responderSiSePaso({ ...ver, forwardedFor: '6.6.6.6' }, 400)).toBeNull()
   })
 })
+
+describe('BV4 · entrar al portal de un instituto: 60 por hora por IP', () => {
+  it('la regla propia solo cubre «entrar», por IP aunque haya cuenta', () => {
+    const regla = reglaDeTope('POST', '/api/i/instituto-demo/entrar', false)
+    expect(regla).toMatchObject({ grupo: 'portal-entrar', max: 60, ventanaMs: 60 * 60_000, soloPorIp: true })
+    expect(reglaDeTope('POST', '/api/i/instituto-demo/entrar', true)?.grupo).toBe('portal-entrar')
+    expect(reglaDeTope('POST', '/api/i/instituto-demo/materias', false)?.grupo).toBe('escrituras-sin-cuenta')
+    expect(reglaDeTope('POST', '/api/i/instituto-demo/salir', false)?.grupo).toBe('escrituras-sin-cuenta')
+  })
+
+  it('el pedido 61 de la misma IP en la hora recibe 429 con el texto del portal', () => {
+    olvidarTopes()
+    const pedido = { metodo: 'POST', pathname: '/api/i/instituto-demo/entrar', quien: null, forwardedFor: '203.0.113.9' }
+    for (let i = 0; i < 60; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
+    expect(responderSiSePaso(pedido, 2000)?.status).toBe(429)
+    expect(responderSiSePaso({ ...pedido, forwardedFor: '203.0.113.10' }, 2000)).toBeNull()
+  })
+})

@@ -15,7 +15,7 @@
  */
 import { NextResponse } from 'next/server'
 import { ipDelPedido } from '@/lib/ip-del-pedido'
-import { TOPES } from '@/lib/textos'
+import { PORTAL, TOPES } from '@/lib/textos'
 
 export const METODOS_DE_ESCRITURA = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
 
@@ -75,6 +75,8 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
 
   // Probar códigos de grupo a ciegas lo frena `classroom-guest-cap`; acá el tope es ancho para una escuela con varios cursos tras un mismo wifi.
   if (pathname === '/api/classrooms/join') return REGLA_UNIRSE
+  // BV4: entrar con el nombre crea una fila en `users` por pedido: 60 por hora por IP (un wifi de instituto comparte IP).
+  if (/^\/api\/i\/[^/]+\/entrar$/.test(pathname)) return { grupo: 'portal-entrar', max: 60, ventanaMs: HORA, soloPorIp: true, mensaje: PORTAL.errores.tope }
   if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
   // Crear checkouts de pago: un puñado por hora alcanza.
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
