@@ -56,3 +56,39 @@ describe('BV6 · SeguimientoEjemplo', () => {
     expect(screen.getByRole('heading', { name: 'Materias' })).toBeTruthy()
   })
 })
+
+describe('BV6b · la ficha como diálogo modal', () => {
+  const abrirFicha = () => {
+    render(<SeguimientoEjemplo materias={materias} />)
+    fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].nombre))!)
+    fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].cursos[0].nombre))!)
+    const alumno = materias[0].cursos[0].alumnos[0]
+    fireEvent.click(screen.getByRole('button', { name: `Ver la ficha de ${alumno.nombre}` }))
+    return alumno
+  }
+
+  it('es un diálogo modal y cierra al tocar el velo', () => {
+    const alumno = abrirFicha()
+    const dialogo = screen.getByRole('dialog', { name: `Ficha de ${alumno.nombre}` })
+    expect(dialogo.getAttribute('aria-modal')).toBe('true')
+    fireEvent.click(document.querySelector('[data-velo]')!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('el foco queda atrapado: Tab desde el último vuelve al primero', () => {
+    abrirFicha()
+    const dialogo = screen.getByRole('dialog')
+    const cerrar = within(dialogo).getByRole('button', { name: 'Cerrar la ficha' })
+    cerrar.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(cerrar)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(cerrar)
+  })
+
+  it('la nota de orden y la columna «Prácticas» se ven en el curso', () => {
+    abrirFicha()
+    expect(screen.getByText('Primero, quienes más necesitan ayuda. Tocá una columna para ordenar.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ordenar por Prácticas' })).toBeTruthy()
+  })
+})

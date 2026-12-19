@@ -99,4 +99,11 @@ describe('BV6 · generador de datos de ejemplo', () => {
     expect(ult).toEqual([...ult].sort((a, b) => a - b))
     expect(ordenarAlumnos(alumnos, 'ayuda', 'asc')[0].flojos).toBeLessThanOrEqual(alumnos[0].flojos)
   })
+
+  it('el orden por defecto: más temas flojos primero y, a igualdad, más días sin practicar', () => {
+    const base = generarSeguimiento('demo', ENTRADA)[0].cursos[0].alumnos[0]
+    const mk = (nombre: string, flojos: number, dias: number) => ({ ...base, nombre, flojos, ultimaVezDias: dias })
+    const orden = ordenarAlumnos([mk('A', 0, 16), mk('B', 1, 1), mk('C', 1, 9), mk('D', 0, 2)], 'ayuda', 'desc').map((a) => a.nombre)
+    expect(orden).toEqual(['C', 'B', 'A', 'D'])
+  })
 })

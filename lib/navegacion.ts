@@ -148,6 +148,11 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
   return { contexto: 'alumno', entradas: navDelAlumno(quien.contextoAlumno), vistaPrevia: false, campanita: 'alumno' }
 }
 
+/** BV6b · La coordinación del instituto y su vista de ejemplo: no son de ninguna pestaña ni piden la acción primaria de la barra. */
+export function esPantallaDeInstitucion(pathname: string): boolean {
+  return pathname === '/teacher/institucion' || pathname.startsWith('/teacher/institucion/')
+}
+
 /** Qué entrada de la barra corresponde a la URL actual, o null si ninguna. */
 export function entradaActiva(
   contexto: Contexto,
@@ -164,7 +169,7 @@ export function entradaActiva(
   } = {},
 ): string | null {
   if (contexto === 'docente') {
-    if (!esRutaDocente(pathname)) return null
+    if (!esRutaDocente(pathname) || esPantallaDeInstitucion(pathname)) return null
     // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
     if (pathname === '/teacher/banco' || pathname.startsWith('/teacher/banco/') || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
     // Grupos, fichas y diagnósticos cuelgan de Alumnos/Cursos; con «los dos», los grupos cuelgan de Cursos.
