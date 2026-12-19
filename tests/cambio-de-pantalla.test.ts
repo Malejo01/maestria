@@ -106,7 +106,7 @@ describe('LS406 · todo layout de sección monta el foco al navegar', () => {
     .map((n) => `app/${n}/layout.tsx`)
 
   it('encuentra las seis secciones que hay hoy', () => {
-    expect(secciones.sort()).toEqual(['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx'])
+    expect(secciones.sort()).toEqual(['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(portal)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx'])
   })
 
   /** Lo que arma la sección: su layout y los componentes de marco que usa (el caparazón o el marco de entrada). */
@@ -116,7 +116,7 @@ describe('LS406 · todo layout de sección monta el foco al navegar', () => {
     return `${fuente}\n${extra}`
   }
 
-  for (const layout of ['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx']) {
+  for (const layout of ['app/(app)/layout.tsx', 'app/(aula)/layout.tsx', 'app/(entrada)/layout.tsx', 'app/(focus)/layout.tsx', 'app/(portal)/layout.tsx', 'app/(publica)/layout.tsx', 'app/admin/layout.tsx']) {
     it(`${layout} monta <FocoAlNavegar /> y tiene un elemento #contenido con tabIndex -1 (o tiene su excepción)`, () => {
       if (layout in EXCEPCIONES) return
       const fuente = marco(layout)

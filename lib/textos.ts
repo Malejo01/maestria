@@ -3057,6 +3057,36 @@ export const AUTODIDACTA = {
 export const PORTAL = {
   portada: {
     sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+    vacio: 'Todavía no hay materias cargadas. Volvé en un rato.',
+    otrasMaterias: 'Otras materias',
+    materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
+    sinAnio: 'Sin año',
+    anio: (n: number) => `${n}.º año`,
+    nota: (unidades: number, temas: number) =>
+      `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
+    hola: (nombre: string) => `Hola, ${nombre}`,
+    noSoy: (nombre: string) => `No soy ${nombre}`,
+    yaTengoCuenta: 'Ya tengo cuenta',
+  },
+  buscador: {
+    etiqueta: 'Buscá tu materia',
+    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
+  },
+  entrar: {
+    titulo: '¿Cómo te llamás?',
+    ayuda: 'Solo para que veas tu progreso. No hace falta cuenta.',
+    campo: 'Tu nombre',
+    boton: (materia: string) => `Entrar a ${materia}`,
+    entrando: 'Entrando…',
+  },
+  errores: {
+    nombreVacio: 'Escribí tu nombre para seguir.',
+    red: 'No pudimos entrarte. Probá de nuevo.',
+    tope: 'Hay muchas entradas desde esta conexión. Probá en unos minutos.',
+    noPudimosSalir: 'No pudimos cerrar tu sesión. Probá de nuevo.',
+    noEncontrado: 'No encontramos esa materia.',
+    necesitaEntrar: 'Primero escribí tu nombre para entrar.',
+    noSePudo: 'No pudimos armar tu materia. Probá de nuevo en un rato.',
   },
 } as const
 
@@ -6351,6 +6381,8 @@ export const SEGUIMIENTO_EJEMPLO = {
  * Los nombres de personas NUNCA entran acá: se arman en páginas que exigen sesión de docente (lib/titulos.ts).
  */
 export const TITULOS = {
+  /** BV3 · La portada de un instituto (`/i/<slug>`). */
+  portal: 'Practicá con tu instituto',
   hoy: 'Hoy',
   alumnos: 'Mis alumnos',
   cursos: 'Mis cursos',
