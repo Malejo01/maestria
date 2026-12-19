@@ -6413,6 +6413,39 @@ export const TITULOS_PESTANAS_DEL_GRUPO = {
 /** BV6 · La vista docente de ejemplo del instituto: datos inventados, siempre marcados como «Ejemplo». */
 export const SEGUIMIENTO_EJEMPLO = {
   cartel: 'Ejemplo: así vas a ver a tus alumnos. Los nombres y los números son inventados.',
+  enlace: 'Ver el seguimiento de ejemplo',
+  titulo: 'Seguimiento de tus alumnos',
+  detalle: (instituto: string) => `Una muestra de cómo se ve el seguimiento en ${instituto}. Las materias son las de tu instituto.`,
+  detalleFicticio: 'Una muestra de cómo se ve el seguimiento, con materias de ejemplo.',
+  migasEtiqueta: 'Dónde estás',
+  migaRaiz: 'Seguimiento',
+  materiasTitulo: 'Materias',
+  tarjetaDeMateria: (cursos: number, alumnos: number) => `${contar(cursos, 'curso', 'cursos')} · ${contar(alumnos, 'alumno', 'alumnos')}`,
+  conTemaFlojo: (cuantos: number, total: number) => `${cuantos} de ${contar(total, 'alumno', 'alumnos')} con algún tema flojo`,
+  cursosTitulo: (materia: string) => `Cursos de ${materia}`,
+  cursoAlumnos: (n: number) => contar(n, 'alumno', 'alumnos'),
+  temasFlojosDelCurso: 'Temas más flojos del curso:',
+  temasFlojosItem: (tema: string, alumnos: number) => `${tema} (${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'})`,
+  sinTemasFlojos: 'Ningún tema flojo en este curso.',
+  tablaEtiqueta: (curso: string) => `Alumnos de ${curso}`,
+  columnas: { alumno: 'Alumno', practico: 'Practicó', ultima: 'Última vez', temas: 'Temas' },
+  ordenarPor: (columna: string) => `Ordenar por ${columna}`,
+  ordenAyuda: 'Ordenados por quién necesita más ayuda',
+  verFicha: (nombre: string) => `Ver la ficha de ${nombre}`,
+  practicas: (n: number) => `${n} ${n === 1 ? 'práctica' : 'prácticas'}`,
+  hace: (dias: number) => (dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`),
+  bien: (n: number) => `${n} bien`,
+  regular: (n: number) => `${n} regular`,
+  flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
+  ficha: {
+    etiqueta: (nombre: string) => `Ficha de ${nombre}`,
+    cerrar: 'Cerrar la ficha',
+    practico: (practicas: string, ultima: string) => `${practicas}. Última vez: ${ultima}.`,
+    temasTitulo: 'Temas',
+    nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
+    repasar: (tema: string) => `Conviene repasar: ${tema}`,
+    todoBien: 'Va bien en todos los temas.',
+  },
 } as const
 
 /**
@@ -6432,6 +6465,7 @@ export const TITULOS = {
   /** LS469 · La ficha de un alumno que el docente agregó y todavía no entró. */
   invitacion: 'Alumno invitado',
   unirseAUnaInstitucion: 'Unirte a una institución',
+  seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
   progresoPorTema: 'Mi progreso por tema',
   practicar: 'Practicar',

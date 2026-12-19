@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { SeguimientoEjemplo } from './seguimiento-ejemplo'
+import { generarSeguimiento, MATERIAS_FICTICIAS } from '@/lib/seguimiento-ejemplo'
+
+afterEach(cleanup)
+const materias = generarSeguimiento('demo', MATERIAS_FICTICIAS)
+
+function abrirCurso() {
+  fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].nombre))!)
+  fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].cursos[0].nombre))!)
+}
+
+describe('BV6 · SeguimientoEjemplo', () => {
+  it('arranca con una tarjeta por materia', () => {
+    render(<SeguimientoEjemplo materias={materias} />)
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3)
+    expect(screen.getAllByText('2 cursos · 16 alumnos').length).toBe(3)
+  })
+
+  it('materia → curso: resumen de temas flojos y tabla con los 8 alumnos', () => {
+    const { container } = render(<SeguimientoEjemplo materias={materias} />)
+    abrirCurso()
+    expect(container.querySelector('[data-temas-flojos]')?.textContent).toContain('Temas más flojos del curso:')
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+    expect(container.querySelector('tbody tr')?.textContent).toMatch(/\d+ bien.*\d+ regular.*\d+ flojo/)
+  })
+
+  it('ordena por nombre al tocar la columna y marca aria-sort', () => {
+    const { container } = render(<SeguimientoEjemplo materias={materias} />)
+    abrirCurso()
+    fireEvent.click(screen.getByRole('button', { name: 'Ordenar por Alumno' }))
+    const nombres = [...container.querySelectorAll('tbody th')].map((n) => n.textContent ?? '')
+    expect(nombres).toEqual([...nombres].sort((a, b) => a.localeCompare(b, 'es')))
+    expect(container.querySelector('th[aria-sort="ascending"]')).not.toBeNull()
+  })
+
+  it('la ficha abre con foco, dice qué repasar y se cierra con Escape devolviendo el foco', () => {
+    render(<SeguimientoEjemplo materias={materias} />)
+    abrirCurso()
+    const alumno = materias[0].cursos[0].alumnos[0]
+    fireEvent.click(screen.getByRole('button', { name: `Ver la ficha de ${alumno.nombre}` }))
+    const ficha = screen.getByLabelText(`Ficha de ${alumno.nombre}`)
+    expect(document.activeElement).toBe(within(ficha).getByRole('button', { name: 'Cerrar la ficha' }))
+    expect(ficha.textContent).toContain(alumno.repasar ? `Conviene repasar: ${alumno.repasar}` : 'Va bien en todos los temas.')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByLabelText(`Ficha de ${alumno.nombre}`)).toBeNull()
+    expect((document.activeElement as HTMLElement).getAttribute('data-alumno')).toBe(alumno.id)
+  })
+
+  it('las migas llevan de vuelta a las materias', () => {
+    render(<SeguimientoEjemplo materias={materias} />)
+    abrirCurso()
+    fireEvent.click(screen.getByRole('button', { name: 'Seguimiento' }))
+    expect(screen.getByRole('heading', { name: 'Materias' })).toBeTruthy()
+  })
+})
