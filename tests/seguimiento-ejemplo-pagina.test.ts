@@ -7,6 +7,7 @@ const miInstitucion = vi.fn()
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: (...a: unknown[]) => miInstitucion(...a) }))
 const materiasDelInstitutoParaEjemplo = vi.fn()
 vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: (...a: unknown[]) => materiasDelInstitutoParaEjemplo(...a) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -69,18 +70,30 @@ describe('BV6 · /teacher/institucion/seguimiento', () => {
     expect(buscar(pagina, (n) => (n.props as Record<string, unknown> | undefined)?.['data-cartel-ejemplo'] !== undefined)).not.toBeNull()
     const lista = buscar(pagina, (n) => Array.isArray((n.props as { materias?: unknown } | undefined)?.materias))
     expect(((lista!.props as { materias: unknown[] }).materias)).toHaveLength(3)
-    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledWith(null)
+    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledWith({ slug: undefined }, { soloPublicados: false })
   })
 
-  it('la coordinación la ve y usa los programas del instituto que pide con ?i=', async () => {
+  it('el admin pide un instituto con ?i= y ve también los borradores', async () => {
+    getAdminViewer.mockResolvedValue({ id: 'a' })
+    await pedir('otro')
+    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledWith({ slug: 'otro' }, { soloPublicados: false })
+  })
+
+  it('la coordinación con ?i=otro recibe SU instituto, solo publicados: nunca el otro', async () => {
+    miInstitucion.mockResolvedValue({ id: 7, nombre: 'Mío', rol: 'coordinacion' })
+    await pedir('otro')
+    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledTimes(1)
+    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledWith({ institucionId: 7 }, { soloPublicados: true })
+  })
+
+  it('la coordinación la ve y usa los programas de su instituto', async () => {
     miInstitucion.mockResolvedValue({ id: 1, nombre: 'X', rol: 'coordinacion' })
     materiasDelInstitutoParaEjemplo.mockResolvedValue({
       instituto: { slug: 'demo', nombre: 'Instituto Demo' },
       materias: [{ nombre: 'Didáctica', carrera: 'C', anio: 1, unidades: ['U'], temas: ['Tema uno', 'Tema dos'] }],
     })
     const pagina = await pedir('demo')
-    expect(materiasDelInstitutoParaEjemplo).toHaveBeenCalledWith('demo')
-    const lista = buscar(pagina, (n) => Array.isArray((n.props as { materias?: unknown } | undefined)?.materias))
+        const lista = buscar(pagina, (n) => Array.isArray((n.props as { materias?: unknown } | undefined)?.materias))
     const materias = (lista!.props as { materias: { nombre: string }[] }).materias
     expect(materias.map((m) => m.nombre)).toEqual(['Didáctica'])
   })

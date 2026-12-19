@@ -6324,6 +6324,7 @@ export const SEGUIMIENTO_EJEMPLO = {
   enlace: 'Ver el seguimiento de ejemplo',
   titulo: 'Seguimiento de tus alumnos',
   detalle: (instituto: string) => `Una muestra de cómo se ve el seguimiento en ${instituto}. Las materias son las de tu instituto.`,
+  detalleFicticio: 'Una muestra de cómo se ve el seguimiento, con materias de ejemplo.',
   migasEtiqueta: 'Dónde estás',
   migaRaiz: 'Seguimiento',
   materiasTitulo: 'Materias',
@@ -6353,7 +6354,6 @@ export const SEGUIMIENTO_EJEMPLO = {
     repasar: (tema: string) => `Conviene repasar: ${tema}`,
     todoBien: 'Va bien en todos los temas.',
   },
-  institutoDeEjemplo: 'tu instituto',
 } as const
 
 /**

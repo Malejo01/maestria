@@ -44,7 +44,7 @@ describe('BV6 · SeguimientoEjemplo', () => {
     const ficha = screen.getByLabelText(`Ficha de ${alumno.nombre}`)
     expect(document.activeElement).toBe(within(ficha).getByRole('button', { name: 'Cerrar la ficha' }))
     expect(ficha.textContent).toContain(alumno.repasar ? `Conviene repasar: ${alumno.repasar}` : 'Va bien en todos los temas.')
-    fireEvent.keyDown(ficha, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByLabelText(`Ficha de ${alumno.nombre}`)).toBeNull()
     expect((document.activeElement as HTMLElement).getAttribute('data-alumno')).toBe(alumno.id)
   })

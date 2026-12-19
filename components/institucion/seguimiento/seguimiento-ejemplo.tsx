@@ -44,6 +44,13 @@ function Ficha({ alumno, onCerrar }: { alumno: AlumnoEjemplo; onCerrar: () => vo
   useEffect(() => {
     cerrar.current?.focus()
   }, [alumno.id])
+  useEffect(() => {
+    const alApretar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar()
+    }
+    document.addEventListener('keydown', alApretar)
+    return () => document.removeEventListener('keydown', alApretar)
+  }, [onCerrar])
   return (
     <motion.aside
       aria-label={T.ficha.etiqueta(alumno.nombre)}
@@ -51,9 +58,6 @@ function Ficha({ alumno, onCerrar }: { alumno: AlumnoEjemplo; onCerrar: () => vo
       initial={sinMovimiento ? false : { opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.18 }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onCerrar()
-      }}
       className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[26.25rem] flex-col gap-4 overflow-y-auto border-l border-borde bg-superficie-tarjeta p-4"
     >
       <div className="flex items-start justify-between gap-2">
