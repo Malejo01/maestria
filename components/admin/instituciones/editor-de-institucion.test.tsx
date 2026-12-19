@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
+
+import type React from 'react'
+import { EditorDeInstitucion } from './editor-de-institucion'
+
+const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
+const PROGRAMAS = [
+  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', estado: 'publicado' as const },
+  { id: 12, nombre: 'Física I', carrera: '', estado: 'borrador' as const },
+]
+const fetchSim = vi.fn()
+
+beforeEach(() => {
+  refresh.mockClear()
+  fetchSim.mockReset()
+  fetchSim.mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }))
+  vi.stubGlobal('fetch', fetchSim)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const montar = (inst = INST) => render(<EditorDeInstitucion institucion={inst} programas={PROGRAMAS} base="https://staging.ejemplo.test/" />)
+const ultimoCuerpo = () => JSON.parse(fetchSim.mock.calls.at(-1)![1].body as string)
+
+describe('EditorDeInstitucion', () => {
+  it('lista los programas con casillas y avisa que el borrador no se ve', () => {
+    montar()
+    expect((screen.getByRole('checkbox', { name: /Matemática I/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: /Física I/ }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByText('No se ve hasta que lo publiques')).toBeTruthy()
+  })
+
+  it('guarda los programas tildados', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(fetchSim.mock.calls[0][0]).toBe('/api/admin/instituciones/portal/4/programas')
+    expect(ultimoCuerpo()).toEqual({ programaIds: [11, 12] })
+  })
+
+  it('las carreras se suben, bajan, quitan y agregan; se guardan en ese orden', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Tecnicatura B' }))
+    fireEvent.change(screen.getByLabelText('Nueva carrera'), { target: { value: 'Tecnicatura C' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar carrera' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar Tecnicatura A' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(ultimoCuerpo()).toMatchObject({ slug: 'instituto-demo', carreras: ['Tecnicatura B', 'Tecnicatura C'] })
+  })
+
+  it('el primero no sube y el último no baja', () => {
+    montar()
+    expect((screen.getByRole('button', { name: 'Subir Tecnicatura A' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Bajar Tecnicatura B' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('un slug repetido se muestra en el campo del link', async () => {
+    fetchSim.mockResolvedValue(new Response(JSON.stringify({ error: 'Ese link ya lo usa otro instituto. Probá con otro.', campo: 'slug' }), { status: 409 }))
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }))
+    const campo = await screen.findByLabelText('Link del instituto')
+    await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
+    expect(screen.getByText('Ese link ya lo usa otro instituto. Probá con otro.')).toBeTruthy()
+  })
+
+  it('un slug inválido no se manda', () => {
+    montar()
+    fireEvent.change(screen.getByLabelText('Link del instituto'), { target: { value: 'Mal Link' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }))
+    expect(fetchSim).not.toHaveBeenCalled()
+  })
+
+  it('prende el portal y el link usa el origen del pedido', async () => {
+    montar()
+    expect(screen.getByText('https://staging.ejemplo.test/i/instituto-demo')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Prender el portal' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(fetchSim.mock.calls[0][0]).toBe('/api/admin/instituciones/portal/4/llave')
+    expect(ultimoCuerpo()).toEqual({ activo: true })
+    expect(await screen.findByRole('button', { name: 'Apagar el portal' })).toBeTruthy()
+  })
+
+  it('sin link guardado no se puede prender ni copiar', () => {
+    montar({ ...INST, slug: null })
+    expect((screen.getByRole('button', { name: 'Prender el portal' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Copiar link' })).toBeNull()
+  })
+
+  it('copia el link', async () => {
+    const escribir = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText: escribir } })
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
+    await waitFor(() => expect(escribir).toHaveBeenCalledWith('https://staging.ejemplo.test/i/instituto-demo'))
+    expect(await screen.findByText('Link copiado.')).toBeTruthy()
+  })
+})
