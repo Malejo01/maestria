@@ -146,6 +146,7 @@ export function PracticarAMedida({
                 id={idTema}
                 value={temaId}
                 aria-invalid={temaId === ""}
+                aria-required="true"
                 onChange={(e) => setTemaId(e.target.value)}
                 className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
               >

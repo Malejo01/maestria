@@ -186,7 +186,7 @@ export default function MateriaAutodidactaPage() {
       questionCount: cantidad,
       nivel: materia.nivel,
       ...(conAlFinal ? { devolucion: 'al_final' as const } : {}),
-      autodidacta: { programId: materia.id, tipo },
+      autodidacta: { programId: materia.id, tipo, ...(materia.portal ? { portal: materia.portal } : {}) },
       ...(minutos ? { limiteMinutos: minutos } : {}),
     }
     const res = await pedirGeneracion(

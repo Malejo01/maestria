@@ -4908,6 +4908,8 @@ export const PORTAL_MATERIA = {
   guardarRegion: 'Guardar tu progreso',
   /** Lo que sigue al terminar un trabajo práctico. */
   elegirOtra: 'Elegir otra materia',
+  /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */
+  volverALaMateria: 'Volver a la materia',
   /** El diagnóstico, como tarjeta opcional al final. */
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
   diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',

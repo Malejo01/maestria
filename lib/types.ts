@@ -284,7 +284,12 @@ export interface QuizConfig {
    * del día o simulacro) de una materia personal. Al terminar, el resultado se
    * guarda tema por tema para el plan hasta el examen.
    */
-  autodidacta?: { programId: number; tipo: 'diagnostico' | 'practica' | 'simulacro' }
+  autodidacta?: {
+    programId: number
+    tipo: 'diagnostico' | 'practica' | 'simulacro'
+    /** BV5c: el instituto de la materia cuando quien practica es un invitado del portal (el resultado ofrece «Elegir otra materia»). */
+    portal?: { slug: string; nombre: string }
+  }
   /** Ronda T · E1: el simulacro cronometrado. Al llegar a 0, termina solo. */
   limiteMinutos?: number
 }
