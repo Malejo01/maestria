@@ -19,7 +19,7 @@ vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion })
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: m.materias }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('next/navigation', () => ({ notFound: m.notFound }))
+vi.mock('next/navigation', () => ({ notFound: m.notFound, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children?: unknown }) => <a href={href} {...r}>{children as never}</a> }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
