@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
@@ -103,6 +104,9 @@ export default function AutodidactaPage() {
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
       ) : (
         <>
+          {/* BY3: el aviso del repaso (campanita) lleva a /aulas, que para quien solo tiene materias redirige acá: el repaso tiene que estar acá. Solo cuentas: ni invitados ni docentes en vista previa. La tarjeta se oculta sola sin preguntas. */}
+          {session?.user && session.user.role !== 'DOCENTE' && <RepasarHoy />}
+
           <section className="space-y-3" aria-labelledby={sinNinguna ? undefined : "mis-materias"}>
             {/* L6 · Sin ninguna materia no hay lista que titular: el vacío es el formulario de abajo (un solo camino, no dos pidiendo lo mismo). */}
             {!sinNinguna && (

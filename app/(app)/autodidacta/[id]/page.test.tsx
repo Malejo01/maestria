@@ -716,3 +716,52 @@ describe('/autodidacta/[id] · BX3: motivo visible cuando el diagnóstico ya no 
     expect(screen.queryByText('Ya usaste el diagnóstico gratis de esta materia.')).toBeNull()
   })
 })
+
+describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóstico', () => {
+  const plan = [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }, { fecha: '2026-12-11', temas: ['Fracciones'], simulacro: false }]
+  const estados = [{ tema: 'Fracciones', estado: 'flojo', aciertos: 1, total: 4 }]
+  const conPracticas = (extra: Record<string, unknown> = {}) => ({ ...materia('Superior'), practicas: 2, resultados: 2, estados, plan, ...extra })
+
+  it('sin resultados: como hoy (diagnóstico, práctica a medida; sin «Para hoy», grilla ni plan)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+    expect(container.querySelector('[data-practicar-a-medida]')).toBeTruthy()
+    expect(container.querySelector('[data-para-hoy]')).toBeNull()
+    expect(container.querySelector('[data-progreso-unidades]')).toBeNull()
+    expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
+    expect(container.querySelector('#plan')).toBeNull()
+  })
+
+  it('con prácticas y sin diagnóstico: «Para hoy», la grilla, el plan y el progreso por unidad, y el diagnóstico como tarjeta opcional', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    expect(await screen.findByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+    expect(container.querySelector('[data-para-hoy]')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: T.loQueSabes })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: T.loQueReforzar })).toBeTruthy()
+    expect(container.querySelector('#plan')).toBeTruthy()
+    expect(container.querySelector('[data-progreso-unidades]')).toBeTruthy()
+    expect(container.querySelectorAll('[data-practicar-a-medida]').length).toBe(1)
+  })
+
+  it('con diagnóstico: como hoy (sin tarjeta del diagnóstico)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas({ hizoDiagnostico: true, resultados: 3 }) })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    expect(container.querySelector('[data-para-hoy]')).toBeTruthy()
+    expect(container.querySelector('#plan')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Hacer el diagnóstico' })).toBeNull()
+  })
+
+  it('portal: con prácticas y sin diagnóstico no cambia (sin grilla ni plan; diagnóstico opcional al final)', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: '¿Querés saber por dónde empezar?' })
+    expect(container.querySelector('[data-para-hoy]')).toBeNull()
+    expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
+    expect(container.querySelector('#plan')).toBeNull()
+  })
+})
