@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
 import { cursosDeLaDocente, cursosDisponibles, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
@@ -30,9 +31,9 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
 /**
  * BZ3 · Los cursos reales de la docente. Solo con las llaves y la 076 (`cursosDisponibles`), solo si NO es la admin (ella sigue viendo el
  * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
- * de cumplir, es 404 (igual que uno que no existe). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
+ * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
  */
-async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso } | null> {
+async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null } | null> {
   if (!(await cursosDisponibles())) return null
   if (await getAdminViewer()) return null
   const viewer = await getTeacherViewer()
@@ -49,7 +50,7 @@ async function cursosReales(curso: string | string[] | undefined): Promise<{ cur
     const vista = await leerVistaDelCurso(viewer.id, c.id)
     if (vista) return { cursos, vista }
   }
-  return null
+  return { cursos, vista: null }
 }
 
 /**
@@ -61,7 +62,7 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
   const { i, curso } = await searchParams
   const reales = await cursosReales(curso)
   if (reales) {
-    const activo = reales.vista.cursoId
+    const activo = reales.vista?.cursoId ?? null
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-1 pb-24 pt-2" data-seguimiento-real>
         <header className="space-y-1">
@@ -85,7 +86,20 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
             </ul>
           </nav>
         )}
-        <SeguimientoDelCurso key={activo} vista={reales.vista} />
+        {reales.vista ? (
+          <SeguimientoDelCurso key={activo} vista={reales.vista} />
+        ) : (
+          <EstadoVacio
+            titulo={C.sinCursosVisibles.titulo}
+            detalle={C.sinCursosVisibles.detalle}
+            nivel="h2"
+            accion={
+              <Link href="/teacher/institucion/cursos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+                {C.sinCursosVisibles.enlace}
+              </Link>
+            }
+          />
+        )}
       </div>
     )
   }

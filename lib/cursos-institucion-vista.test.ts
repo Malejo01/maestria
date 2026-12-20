@@ -88,3 +88,28 @@ describe('BZ3 · leerVistaDelCurso', () => {
     expect((await leerVistaDelCurso('d', 4))?.temasParaReforzar).toEqual(['Límites'])
   })
 })
+
+describe('BZ3 · el tramo cuenta solo las prácticas (A4)', () => {
+  it('MAX(creado_el) va filtrado por tipo = practica y compara con NOW() adentro del SQL', async () => {
+    sqlMock.mockResolvedValueOnce([CURSO]).mockResolvedValueOnce([])
+    await leerVistaDelCurso('docente-1', 4)
+    const t = texto(1)
+    const filtrado = "MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica')"
+    expect(t.split(filtrado).length - 1).toBe(3)
+    expect(t.replace(new RegExp(filtrado.replace(/[()]/g, '\\$&'), 'g'), '').includes('MAX(r.creado_el)')).toBe(false)
+  })
+})
+
+describe('BZ3 · cursosDeLaDocente muestra solo lo que se puede ver (A2)', () => {
+  it('exige la membresía como docente y que el programa siga cumpliendo, igual que la vista', async () => {
+    const { cursosDeLaDocente } = await import('./cursos-institucion-server')
+    sqlMock.mockResolvedValueOnce([])
+    await cursosDeLaDocente('docente-1')
+    const t = texto(0)
+    expect(t).toContain("m.rol = 'docente'")
+    expect(t).toContain('m.institucion_id = c.institucion_id')
+    expect(t).toContain('p.institucion_id = c.institucion_id')
+    expect(t).toContain("p.nivel = 'Superior'")
+    expect(t).toContain("p.estado = 'publicado'")
+  })
+})

@@ -128,13 +128,14 @@ export interface ProgramaParaCurso {
 
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
-/** Los cursos abiertos de la docente. Sin conteos ni nombres de alumnos: acá no se muestra quién se sumó (eso es BZ3, y solo de quienes comparten). */
+/** Los cursos abiertos de la docente que todavía se pueden ver (sigue siendo docente del instituto y el programa cumple: los demás darían 404). Sin conteos ni nombres de alumnos: acá no se muestra quién se sumó (eso es BZ3, y solo de quienes comparten). */
 export async function cursosDeLaDocente(docenteId: string): Promise<CursoDeLaDocente[]> {
   const filas = (await sql`
     SELECT c.id, c.nombre, c.programa_compartido_id, p.nombre AS programa, c.creado_el, c.vence_el,
            (c.token_hash IS NOT NULL AND c.revocado_el IS NULL AND c.vence_el > NOW()) AS link_vigente
     FROM cursos_institucion c
-    JOIN programas_compartidos p ON p.id = c.programa_compartido_id
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
     WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
     ORDER BY c.creado_el DESC
     LIMIT 100
@@ -500,9 +501,9 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
   const filas = (await sql`
     SELECT t.id AS materia_id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version,
            COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas,
-           CASE WHEN MAX(r.creado_el) IS NULL THEN 'sin_actividad'
-                WHEN MAX(r.creado_el) > NOW() - INTERVAL '7 days' THEN 'esta_semana'
-                WHEN MAX(r.creado_el) > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
+           CASE WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') IS NULL THEN 'sin_actividad'
+                WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '7 days' THEN 'esta_semana'
+                WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
                 ELSE 'mas_de_2' END AS tramo,
            COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
     FROM cursos_institucion c
