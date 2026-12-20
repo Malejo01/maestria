@@ -421,7 +421,7 @@ describe('CN2 · «Buscar por nombre»', () => {
     expect(c.className).toContain('min-h-11')
     expect(screen.getByText('Buscar por nombre').tagName).toBe('LABEL')
     expect(c.getAttribute('aria-describedby')).toBeTruthy()
-    expect(screen.getByText(/No importan las mayúsculas ni las tildes/)).toBeTruthy()
+    expect(screen.getByText(/sin importar mayúsculas ni tildes/)).toBeTruthy()
     expect(c.getAttribute('aria-invalid')).toBeNull()
   })
 

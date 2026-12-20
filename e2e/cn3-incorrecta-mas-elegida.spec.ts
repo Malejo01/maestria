@@ -117,7 +117,7 @@ for (const ancho of [1280, 390]) {
       await expect(items.nth(0)).toContainText(PREGUNTAS[1].texto)
       await expect(items.nth(0)).toContainText(T.cuantos(4, 4))
       await expect(items.nth(0)).toContainText(T.masElegida('Belgrano', 3, 4))
-      await expect(items.nth(0)).toContainText('(3 de 4 que la erraron)')
+      await expect(items.nth(0)).toContainText('3 de las 4 que se equivocaron')
       await expect(items.nth(1)).toContainText(PREGUNTAS[0].texto)
       await expect(items.nth(1)).toContainText(T.cuantos(3, 4))
       await expect(seccion).not.toContainText(PREGUNTAS[2].texto)
