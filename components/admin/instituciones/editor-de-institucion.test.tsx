@@ -7,6 +7,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }
 
 import type React from 'react'
 import { EditorDeInstitucion } from './editor-de-institucion'
+import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
@@ -102,6 +103,17 @@ describe('EditorDeInstitucion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
     await waitFor(() => expect(escribir).toHaveBeenCalledWith('https://staging.ejemplo.test/i/instituto-demo'))
     expect(await screen.findByText('Link copiado.')).toBeTruthy()
+  })
+
+  it('BV10: «Portal» va arriba de «Datos» y «Link copiado.» queda junto al botón', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    montar()
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titulos.indexOf(T.llave.titulo)).toBeLessThan(titulos.indexOf(T.datos.titulo))
+    const boton = screen.getByRole('button', { name: 'Copiar link' })
+    fireEvent.click(boton)
+    const aviso = await screen.findByText('Link copiado.')
+    expect(boton.parentElement?.contains(aviso)).toBe(true)
   })
 
   it('apagar el portal pide confirmación y no manda nada hasta confirmar', async () => {

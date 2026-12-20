@@ -229,6 +229,45 @@ describe('BV5b · el alcance a la vista (conTema): todo, una unidad o un tema', 
     expect(alTP).toHaveBeenCalledWith([{ id: 't3', name: 'Ángulos' }], expect.any(String))
   })
 
+  it('BV10: en modo portal la cantidad arranca en 5; en la cuenta, en 10', () => {
+    const portal = montar({ conTema: true })
+    empezar()
+    expect(portal.mock.calls[0][1]).toBe(5)
+    cleanup()
+    const cuenta = montar()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    empezar()
+    expect(cuenta.mock.calls[0][1]).toBe(10)
+  })
+
+  it('BV10: «Elegí un tema» va pegado al desplegable y lo describe', () => {
+    montar({ conTema: true })
+    elegirAlcance(T.unTema)
+    const select = screen.getByLabelText(T.temaLabel)
+    const pista = screen.getByText(T.elegiUnTema)
+    expect(select.getAttribute('aria-describedby')).toBe(pista.id)
+    expect(select.parentElement?.contains(pista)).toBe(true)
+    fireEvent.change(select, { target: { value: 't1' } })
+    expect(screen.queryByText(T.elegiUnTema)).toBeNull()
+    expect(select.getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('BV10b: el botón «Empezar» describe solo ids que existen, en cada caso', () => {
+    montar({ conTema: true })
+    const boton = () => screen.getByRole('button', { name: T.empezar })
+    const existentes = () => (boton().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).every((id) => document.getElementById(id))
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    expect(boton().getAttribute('aria-describedby')).toContain('pista-tema')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unaUnidad)
+    expect(boton().getAttribute('aria-describedby') ?? '').toContain('pista')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't1' } })
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+  })
+
   it('sin conTema (la cuenta) todo sigue igual: sin selector de tema', () => {
     montar()
     expect(screen.queryByRole('button', { name: T.unTema })).toBeNull()

@@ -123,6 +123,7 @@ describe('Portada · el buscador', () => {
   it('con más de 8 filtra sin tildes, abre las carreras con coincidencias y avisa si no hay', async () => {
     render(<Portada portal={muchas()} quien={null} />)
     const campo = screen.getByRole('searchbox', { name: PORTAL.buscador.etiqueta })
+    expect(campo.getAttribute('placeholder')).toBe('Ej.: álgebra')
     await userEvent.type(campo, 'geometria')
     expect(screen.getByRole('button', { name: /Geometría/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Carrera A/ })).toBeNull()

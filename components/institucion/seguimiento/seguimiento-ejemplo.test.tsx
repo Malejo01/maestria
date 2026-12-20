@@ -92,3 +92,15 @@ describe('BV6b · la ficha como diálogo modal', () => {
     expect(screen.getByRole('button', { name: 'Ordenar por Prácticas' })).toBeTruthy()
   })
 })
+
+describe('BV10 · menos alto arriba de la tabla', () => {
+  it('la nota del orden comparte franja con las migas', () => {
+    render(<SeguimientoEjemplo materias={materias} />)
+    fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].nombre))!)
+    fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].cursos[0].nombre))!)
+    const nota = document.querySelector('[data-nota-orden]')!
+    const migas = screen.getByRole('navigation')
+    expect(nota.parentElement).toBe(migas.parentElement)
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+  })
+})

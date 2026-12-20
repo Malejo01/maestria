@@ -202,21 +202,29 @@ export function SeguimientoEjemplo({ materias }: { materias: MateriaEjemplo[] })
   if (curso) migas.push({ texto: curso.nombre })
 
   return (
-    <div className="space-y-2">
-      <nav aria-label={T.migasEtiqueta}>
-        <ol role="list" className="flex flex-wrap items-center gap-x-1">
-          {migas.map((m, i) => (
-            <li key={`${m.texto}-${i}`} className="flex items-center gap-1">
-              {i > 0 && <ChevronRight aria-hidden="true" className="size-4 text-texto-suave" strokeWidth={TRAZO_ICONO} />}
-              {m.ir ? (
-                <button type="button" onClick={m.ir} className={cn('cuerpo-s inline-flex min-h-11 items-center font-semibold text-texto-suave hover:text-texto', FOCO)}>{m.texto}</button>
-              ) : (
-                <span aria-current="page" className="cuerpo-s font-semibold text-texto">{m.texto}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+    <div className="space-y-1">
+      {/* BV10: las migas y la nota del orden en una misma franja (la nota baja a otra línea si no entra). */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <nav aria-label={T.migasEtiqueta}>
+          <ol role="list" className="flex flex-wrap items-center gap-x-1">
+            {migas.map((m, i) => (
+              <li key={`${m.texto}-${i}`} className="flex items-center gap-1">
+                {i > 0 && <ChevronRight aria-hidden="true" className="size-4 text-texto-suave" strokeWidth={TRAZO_ICONO} />}
+                {m.ir ? (
+                  <button type="button" onClick={m.ir} className={cn('cuerpo-s inline-flex min-h-11 items-center font-semibold text-texto-suave hover:text-texto', FOCO)}>{m.texto}</button>
+                ) : (
+                  <span aria-current="page" className="cuerpo-s font-semibold text-texto">{m.texto}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        {curso && (
+          <p className="cuerpo-s text-texto-suave" data-nota-orden>
+            {T.notaDeOrden}
+          </p>
+        )}
+      </div>
 
       {!materia && (
         <section aria-labelledby={`${base}-materias`} className="space-y-3">
@@ -266,7 +274,6 @@ export function SeguimientoEjemplo({ materias }: { materias: MateriaEjemplo[] })
               T.sinTemasFlojos
             )}
           </p>
-          <p className="cuerpo-s text-texto-suave" data-nota-orden>{T.notaDeOrden}</p>
           <TablaDelCurso
             curso={curso}
             onAbrir={(a) => {
