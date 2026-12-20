@@ -250,7 +250,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('encuesta-post_examen')
-    expect(container.querySelector('[data-como-te-fue]') ?? container.querySelector('[data-post-examen]')).toBeTruthy()
+    expect(container.querySelector('[data-post-examen]')).toBeTruthy()
     expect(container.querySelector('[data-pase]')).toBeNull()
     expect(screen.queryByTestId('pase')).toBeNull()
   })
