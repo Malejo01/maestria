@@ -395,6 +395,90 @@ export function informeMarkdown(r: Resultado): string {
   ].join('\n')
 }
 
+// ─── CB2: la comparación lado a lado con CB1 ────────────────────────────────
+
+export interface Comparacion {
+  claveMal: { cb1: string; cb2: string }
+  conError: { cb1: string; cb2: string }
+  falsosMal: { cb1: number; cb2: number }
+  costoPorPreguntaUsd: { cb1: number; cb2: number; bajaPct: number }
+  p90Ms: { cb1: number; cb2: number }
+  salidaPromedio: { cb1: number; cb2: number }
+  criterios: { recall: boolean; falsosMal: boolean; costo: boolean; p90: boolean }
+  seIntegra: boolean
+}
+
+/** Los cuatro criterios de CB2 contra CB1. El p90 puede subir hasta 0,2 s (margen de ruido). */
+export function comparar(cb2: Metricas | undefined, cb1: Metricas | undefined): Comparacion | null {
+  if (!cb2 || !cb1) return null
+  const bajaPct = cb1.global.costoPorPreguntaUsd ? (100 * (cb1.global.costoPorPreguntaUsd - cb2.global.costoPorPreguntaUsd)) / cb1.global.costoPorPreguntaUsd : 0
+  const criterios = {
+    recall: cb2.claveMal.atrapadas >= cb1.claveMal.atrapadas && cb2.claveMal.n === cb1.claveMal.n,
+    falsosMal: cb2.buenas.falsosMal <= cb1.buenas.falsosMal,
+    costo: bajaPct >= 30,
+    p90: cb2.global.p90Ms <= cb1.global.p90Ms + 200,
+  }
+  return {
+    claveMal: { cb1: `${cb1.claveMal.atrapadas} de ${cb1.claveMal.n}`, cb2: `${cb2.claveMal.atrapadas} de ${cb2.claveMal.n}` },
+    conError: { cb1: `${cb1.conError.atrapadas} de ${cb1.conError.n}`, cb2: `${cb2.conError.atrapadas} de ${cb2.conError.n}` },
+    falsosMal: { cb1: cb1.buenas.falsosMal, cb2: cb2.buenas.falsosMal },
+    costoPorPreguntaUsd: { cb1: cb1.global.costoPorPreguntaUsd, cb2: cb2.global.costoPorPreguntaUsd, bajaPct },
+    p90Ms: { cb1: cb1.global.p90Ms, cb2: cb2.global.p90Ms },
+    salidaPromedio: { cb1: cb1.global.salidaPromedio, cb2: cb2.global.salidaPromedio },
+    criterios,
+    seIntegra: criterios.recall && criterios.falsosMal && criterios.costo && criterios.p90,
+  }
+}
+
+export function informeComparado(r: Resultado, cb1: Resultado): string {
+  const c = comparar(r.metricas.sonnet, cb1.metricas.sonnet)
+  const m = r.metricas.sonnet
+  const m1 = cb1.metricas.sonnet
+  const sino = (b: boolean) => (b ? 'sí' : 'no')
+  return [
+    '# CB2 · El mismo verificador, más barato',
+    '',
+    `${r.simulado ? '**EN SECO**: IA simulada, sólo prueba el script; los números no sirven para decidir.' : 'Sonnet real contra staging, con los plazos de producción.'} Fecha ${r.fecha}. Gasto medido: ${dolar(r.gastoUsd)} (tope ${dolar(r.topeUsd)}). Misma muestra y misma verdad que CB1 (etiqueta más relectura de Opus, sin volver a pagarla). ${r.cortado ? `**Se cortó: ${r.cortado}**` : 'Corrida completa.'}`,
+    '',
+    'Cambio: fuera de las numéricas y de Matemática, la justificación va en 15 palabras o menos y el techo de salida baja de 600 a 250 tokens. Además, el prompt de coherencia aclara que una explicación simplificada no es un error.',
+    '',
+    '## CB1 contra CB2',
+    '',
+    c && m && m1
+      ? [
+          '| | CB1 (Sonnet) | CB2 (Sonnet) | Criterio |',
+          '|---|---|---|---|',
+          `| Preguntas medidas | ${m1.llamadas} | ${m.llamadas} | |`,
+          `| Recall de claves mal | ${c.claveMal.cb1} | ${c.claveMal.cb2} | sigue igual: ${sino(c.criterios.recall)} |`,
+          `| Recall de cualquier error | ${c.conError.cb1} | ${c.conError.cb2} | informativo |`,
+          `| Falsos «mal» | ${m1.buenas.falsosMal} de ${m1.buenas.n} (${pc(m1.buenas.pctFalsosMal)}) | ${m.buenas.falsosMal} de ${m.buenas.n} (${pc(m.buenas.pctFalsosMal)}) | 9 o menos: ${sino(c.criterios.falsosMal)} |`,
+          `|   por la llamada a ciegas | ${m1.buenas.ciego} | ${m.buenas.ciego} | |`,
+          `|   por la coherencia | ${m1.buenas.coherencia} | ${m.buenas.coherencia} | |`,
+          `| Vencidas | ${m1.global.vencidas} | ${m.global.vencidas} | |`,
+          `| Latencia p50 | ${segs(m1.global.p50Ms)} | ${segs(m.global.p50Ms)} | |`,
+          `| Latencia p90 | ${segs(m1.global.p90Ms)} | ${segs(m.global.p90Ms)} | no sube más de 0,2 s: ${sino(c.criterios.p90)} |`,
+          `| Costo por pregunta | ${dolar(m1.global.costoPorPreguntaUsd)} | ${dolar(m.global.costoPorPreguntaUsd)} | baja 30 % o más (${f1(c.costoPorPreguntaUsd.bajaPct)} %): ${sino(c.criterios.costo)} |`,
+          `| Tokens de salida por pregunta | ${Math.round(m1.global.salidaPromedio)} | ${Math.round(m.global.salidaPromedio)} | |`,
+          '',
+          `**Veredicto: ${c.seIntegra ? 'SE INTEGRA' : 'NO SE INTEGRA'}.**`,
+        ].join('\n')
+      : 'Sin mediciones comparables.',
+    '',
+    '## Por tipo (CB2)',
+    '',
+    m ? tablaDeGrupos(r, 'Tipo', (x) => [['Numérica', x.porTipo.numerica], ['No numérica', x.porTipo.noNumerica]]) : '',
+    '',
+    '## Por materia (CB2)',
+    '',
+    m ? tablaDeGrupos(r, 'Materia', (x) => Object.entries(x.porMateria)) : '',
+    '',
+    '## Claves mal o errores que no atrapó, y falsos «mal» (CB2)',
+    '',
+    r.fallidas.length ? r.fallidas.map((f) => `- ${f.id}: veredicto ${f.estado}${f.causa ? ` (${f.causa})` : ''}; verdad: ${f.verdad.claveMal ? 'clave mal' : f.verdad.conError ? 'con algún error' : 'sin defecto'}.`).join('\n') : 'Ninguno.',
+    '',
+  ].join('\n')
+}
+
 // ─── IA simulada y llamadas reales ───────────────────────────────────────────
 
 type Ctx = {
@@ -408,6 +492,12 @@ type Ctx = {
   cortar: AbortController
   ia: Awaited<ReturnType<typeof import('./medir-claves').iaSimulada>> | null
   salidaDir: string
+  /** CB2: sólo Sonnet (sin la variante de Haiku). */
+  soloSonnet?: boolean
+  /** CB2: la verdad ya fijada por CB1 (etiqueta más relectura): no se vuelve a pagar a Opus. */
+  verdadPrevia?: Map<string, Verdad>
+  /** CB2: sólo estas preguntas (para una piloto chica). */
+  soloIds?: string[]
 }
 
 function gastar(ctx: Ctx, costo: number) {
@@ -584,17 +674,20 @@ export interface Rutas {
   nuevo: string
   informeMd: string
   informeJson: string
+  /** CB2: el JSON de CB1, para la comparación lado a lado. */
+  cb1Json?: string
 }
 
-export const rutasEn = (raiz: string, simulado: boolean): Rutas => {
+export const rutasEn = (raiz: string, simulado: boolean, salida?: string): Rutas => {
   const calidad = join(raiz, 'docs', 'calidad')
   const sufijo = simulado ? '.simulado' : ''
   return {
     claves: join(calidad, 'claves-set-2026-12-07.json'),
     otras: join(calidad, 'otras-materias-set-2026-12-07.json'),
     nuevo: join(calidad, `verificador-cb1-set-nuevo${sufijo}.json`),
-    informeMd: join(calidad, `verificador-cb1-2026-12-20${sufijo}.md`),
-    informeJson: join(calidad, `verificador-cb1-2026-12-20${sufijo}.json`),
+    informeMd: join(calidad, `${salida ?? 'verificador-cb1-2026-12-20'}${sufijo}.md`),
+    informeJson: join(calidad, `${salida ?? 'verificador-cb1-2026-12-20'}${sufijo}.json`),
+    cb1Json: join(calidad, 'verificador-cb1-2026-12-20.json'),
   }
 }
 
@@ -631,14 +724,16 @@ export async function ejecutar(ctx: Ctx, rutas: Rutas): Promise<Resultado> {
     escribir(rutas.nuevo, JSON.stringify({ fecha, simulado: !ctx.real, nota: 'Preguntas ficticias de Superior, generadas con Haiku SIN verificador (CB1). Etiqueta: Opus como juez.', modelos: { generador: 'haiku', juez: 'opus' }, pedidos: nuevoSet.pedidos, preguntas: nuevoSet.preguntas, etiquetas: nuevoSet.etiquetas, costo: { totalUsd: Number(ctx.gastado.toFixed(6)) } }, null, 2))
   }
 
-  const items = armarMuestra(itemsDeSet(leerSet(rutas.claves), 'claves', 'c'), itemsDeSet(leerSet(rutas.otras), 'otras', 'o'), itemsDeSet(nuevoSet, 'nuevo', 'n'), ctx.semilla)
-  const verdadInicial = new Map(items.map((i) => [i.id, verdadDe(i.etiqueta)]))
+  let items = armarMuestra(itemsDeSet(leerSet(rutas.claves), 'claves', 'c'), itemsDeSet(leerSet(rutas.otras), 'otras', 'o'), itemsDeSet(nuevoSet, 'nuevo', 'n'), ctx.semilla)
+  if (ctx.soloIds) items = items.filter((i) => ctx.soloIds?.includes(i.id))
+  const verdadInicial = new Map(items.map((i) => [i.id, ctx.verdadPrevia?.get(i.id) ?? verdadDe(i.etiqueta)]))
   const n: Record<string, number> = { total: items.length, 'de claves': items.filter((i) => i.origen === 'claves').length, 'de otras materias': items.filter((i) => i.origen === 'otras').length, nuevas: items.filter((i) => i.origen === 'nuevo').length }
   console.log(`Muestra: ${items.length} preguntas (${Object.entries(n).filter(([k]) => k !== 'total').map(([k, v]) => `${k} ${v}`).join(', ')}).`)
 
   // 3) El verificador, con cada modelo, sobre las mismas preguntas.
   const meds: Record<ClaveDeModelo, Medicion[]> = { sonnet: [], haiku: [] }
-  for (const clave of MODELOS_A_MEDIR) {
+  const aMedir: ClaveDeModelo[] = ctx.soloSonnet ? ['sonnet'] : MODELOS_A_MEDIR
+  for (const clave of aMedir) {
     if (ctx.cortar.signal.aborted) break
     ctx.fase = `verificador_${clave}`
     meds[clave] = await medirTodas(ctx, clave, items)
@@ -649,7 +744,7 @@ export async function ejecutar(ctx: Ctx, rutas: Rutas): Promise<Resultado> {
   // 4) Relectura de Opus donde el verificador y la etiqueta no coinciden.
   ctx.fase = 'relectura_opus'
   const verdad = new Map(verdadInicial)
-  const ids = desacuerdos(items, meds, verdad)
+  const ids = ctx.verdadPrevia ? [] : desacuerdos(items, meds, verdad)
   let cambiaron = 0
   if (ids.length > 0 && !ctx.cortar.signal.aborted) {
     const deLaRelectura = items.filter((i) => ids.includes(i.id)).map((i) => ({
@@ -689,10 +784,11 @@ export async function ejecutar(ctx: Ctx, rutas: Rutas): Promise<Resultado> {
     metricas: porModelo(verdad),
     metricasConLaEtiquetaInicial: porModelo(verdadInicial),
     acuerdo: meds.sonnet.length && meds.haiku.length ? acuerdoEntre(meds.sonnet, meds.haiku) : null,
-    llamadasHechas: Object.fromEntries(MODELOS_A_MEDIR.map((k) => [k, meds[k].length])),
+    llamadasHechas: Object.fromEntries(aMedir.map((k) => [k, meds[k].length])),
     fallidas,
   }
-  escribir(rutas.informeMd, informeMarkdown(resultado))
+  const cb1 = ctx.soloSonnet && rutas.cb1Json && existsSync(rutas.cb1Json) ? (JSON.parse(readFileSync(rutas.cb1Json, 'utf8')) as Resultado & { mediciones: Record<ClaveDeModelo, Medicion[]> }) : null
+  escribir(rutas.informeMd, cb1 ? informeComparado(resultado, cb1) : informeMarkdown(resultado))
   // El JSON no lleva texto de preguntas: sólo ids, veredictos y cuentas.
   escribir(
     rutas.informeJson,
@@ -701,6 +797,7 @@ export async function ejecutar(ctx: Ctx, rutas: Rutas): Promise<Resultado> {
         ...resultado,
         items: items.map((i) => ({ id: i.id, origen: i.origen, materia: i.materia, tipo: i.tipo, verdadInicial: verdadInicial.get(i.id), verdadFinal: verdad.get(i.id) })),
         mediciones: meds,
+        ...(cb1 ? { comparacionConCb1: comparar(resultado.metricas.sonnet, cb1.metricas.sonnet) } : {}),
       },
       null,
       2,
@@ -722,6 +819,9 @@ const arg = (nombre: string) => process.argv.find((a) => a.startsWith(`--${nombr
 async function main() {
   const real = process.argv.includes('--real')
   const maxUsd = Number(arg('max-usd')) || 1.2
+  const soloSonnet = process.argv.includes('--solo-sonnet')
+  const salida = arg('salida')
+  const soloIds = arg('ids')?.split(',').filter(Boolean)
   const raiz = resolve(arg('salida-dir') ?? resolve(dirname(process.argv[1] ?? '.'), '..', '..'))
   if (real) {
     if (!process.argv.includes('--env=staging')) throw new Error('Lo real sólo corre contra staging: agregá --env=staging.')
@@ -750,9 +850,18 @@ async function main() {
     cortar: new AbortController(),
     ia: real ? null : await iaSimulada(),
     salidaDir: raiz,
+    ...(soloSonnet ? { soloSonnet } : {}),
+    ...(soloIds ? { soloIds } : {}),
+  }
+  const rutas = rutasEn(raiz, !real, salida)
+  if (soloSonnet) {
+    // CB2: la verdad sale del JSON de CB1 (etiqueta más relectura); no se vuelve a pagar a Opus.
+    if (!rutas.cb1Json || !existsSync(rutas.cb1Json)) throw new Error('--solo-sonnet necesita docs/calidad/verificador-cb1-2026-12-20.json')
+    const cb1 = JSON.parse(readFileSync(rutas.cb1Json, 'utf8')) as { items: { id: string; verdadFinal: Verdad }[] }
+    ctx.verdadPrevia = new Map(cb1.items.map((i) => [i.id, i.verdadFinal]))
   }
   console.log(real ? `REAL · tope ${dolar(maxUsd)} · salida en ${raiz}` : 'EN SECO (IA simulada)')
-  await ejecutar(ctx, rutasEn(raiz, !real))
+  await ejecutar(ctx, rutas)
 }
 
 export type { Ctx }
