@@ -57,6 +57,10 @@ function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boo
  * de la app, así que su lectura queda vieja: para estas materias la tarjeta no la usa y pide como antes de CI8.
  */
 const cambiadasEnEstaPestana = new Set<number>()
+/** CJ5 · La página lo mira para no ubicar la tarjeta con una lectura del layout que ya quedó vieja. */
+export function cursoCambiadoEnEstaPestana(materiaId: number): boolean {
+  return cambiadasEnEstaPestana.has(materiaId)
+}
 /** Para los tests: cada uno arranca sin cambios. */
 export function olvidarCambiosDelCurso() {
   cambiadasEnEstaPestana.clear()

@@ -25,7 +25,7 @@ import { useSession } from 'next-auth/react'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
 import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
-import { CompartirConElDocente, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
+import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
@@ -59,9 +59,16 @@ export default function MateriaAutodidactaPage() {
   // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
   const inicial = useMateriaInicial(id)
   const repasoInicial = useRepasoInicial(id)
-  // CJ5: si el servidor ya leyó que la alumna decidió, la tarjeta del curso se dibuja directo en su lugar (sin portal ni salto). Se decide una vez.
+  // CJ5: si el servidor ya leyó que la alumna decidió, la tarjeta del curso se dibuja directo en su lugar (sin portal ni salto).
+  // Se decide UNA vez, al montar, con la materia leída en el servidor: si después pasa a tener resultados (`conResultados` cambia),
+  // la tarjeta no cambia de padre (se remontaría y perdería el aviso, el diálogo abierto y el foco). Tampoco si el curso ya cambió
+  // en esta pestaña (la lectura del layout quedó vieja: la tarjeta pide y se ubica como antes de CJ5).
   const cursoLeido = useCursoInicial(id)
-  const [decidioAlLeer] = useState(() => Boolean(cursoLeido?.curso) && !(cursoLeido?.curso && 'respondio' in cursoLeido && cursoLeido.curso.activo !== false && cursoLeido.respondio === false))
+  const [enSuLugar] = useState(() => {
+    const decidio = Boolean(cursoLeido?.curso) && !(cursoLeido?.curso && 'respondio' in cursoLeido && cursoLeido.curso.activo !== false && cursoLeido.respondio === false)
+    const conResultadosAlMontar = inicial != null && !inicial.portal && (inicial.hizoDiagnostico || inicial.resultados > 0)
+    return decidio && conResultadosAlMontar && !cursoCambiadoEnEstaPestana(Number(id))
+  })
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
@@ -372,7 +379,6 @@ export default function MateriaAutodidactaPage() {
     />
   )
 
-  const enSuLugar = !portal && conResultados && decidioAlLeer
   const tarjetaDelCurso = (
     <CompartirConElDocente enSuLugar={enSuLugar} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined} />
   )
