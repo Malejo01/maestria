@@ -17,6 +17,14 @@ export { tokenConForma }
 /** Menos de cinco alumnos en una celda: no se muestra. */
 export const UMBRAL_DE_ALUMNOS = 5
 
+/**
+ * CG3 · Pregunta 9 del corte 3: ¿la coordinación ve los temas flojos de CADA curso? Supuesto vigente: NO.
+ * Con `false` ningún curso trae `temasFlojos`, la tabla no tiene la columna y la consulta de temas por curso
+ * no se ejecuta; siguen los «temas que más cuestan» de toda la institución, con los cursos visibles.
+ * Con `true` todo queda como en el corte 2 (BG2). Es la única llave de este supuesto.
+ */
+export const TEMAS_POR_CURSO_EN_LA_COORDINACION = false
+
 /** Una invitación sirve una vez y vence a los 7 días. */
 export const DIAS_DE_UNA_INVITACION = 7
 
@@ -231,15 +239,18 @@ export function sumaDeVisibles(valores: (number | null)[]): number | null {
  * ocultas de verdad (sin número ni rango) y cuántas se muestran en rango. Solo cuenta: no dice
  * cuáles ni por qué, para no delatar al curso chico.
  */
-export function resumenDeOcultos(cursos: CursoVisible[]): { ocultos: number; enRango: number; total: number; masDeLaMitad: boolean } {
-  const total = cursos.length * 3
+export function resumenDeOcultos(
+  cursos: CursoVisible[],
+  conTemasPorCurso: boolean = TEMAS_POR_CURSO_EN_LA_COORDINACION,
+): { ocultos: number; enRango: number; total: number; masDeLaMitad: boolean } {
+  const total = cursos.length * (conTemasPorCurso ? 3 : 2)
   let ocultos = 0
   let enRango = 0
   for (const c of cursos) {
     const celdas: [unknown, RangoDeConteo | undefined][] = [
       [c.alumnos, c.enRango?.alumnos],
       [c.entregas, c.enRango?.entregas],
-      [c.temasFlojos, c.enRango?.temasFlojos],
+      ...(conTemasPorCurso ? ([[c.temasFlojos, c.enRango?.temasFlojos]] as [unknown, RangoDeConteo | undefined][]) : []),
     ]
     for (const [exacto, rango] of celdas) {
       if (exacto !== null) continue
@@ -255,26 +266,27 @@ export function armarVistaDeCoordinacion(
   cursos: CursoCrudo[],
   temas: TemaCrudo[],
   temasPorCurso: TemaPorCursoCrudo[] = [],
+  conTemasPorCurso: boolean = TEMAS_POR_CURSO_EN_LA_COORDINACION,
 ): VistaDeCoordinacion {
   // BJ8 · Las celdas de un curso chico salen en rango. No hay supresión complementaria: ningún número
   // publicado incluye a un curso en rango (los totales suman solo los exactos y los temas de la
   // institución solo cuentan cursos visibles), así que no hay con qué restar para despejar un exacto.
   const visibles: CursoVisible[] = cursos.map((c) => {
     const base = cursoParaMostrar(c)
-    const flojos = temasFlojosDelCurso(c.id, temasPorCurso)
+    const flojos = conTemasPorCurso ? temasFlojosDelCurso(c.id, temasPorCurso) : []
     const alumnosChico = !sobreElUmbral(c.alumnos)
     const entregasChico = !sobreElUmbral(c.alumnosConEntrega)
     const enRango: CursoVisible['enRango'] = {}
     if (alumnosChico) {
       enRango.alumnos = rangoDeConteo(c.alumnos)
-      enRango.temasFlojos = rangoConTope(flojos.length)
+      if (conTemasPorCurso) enRango.temasFlojos = rangoConTope(flojos.length)
     }
     if (entregasChico) enRango.entregas = rangoConTope(c.entregas)
     return {
       ...base,
       alumnos: alumnosChico ? null : c.alumnos,
       entregas: entregasChico ? null : c.entregas,
-      temasFlojos: alumnosChico ? null : { cantidad: flojos.length, nombres: flojos.slice(0, 3) },
+      temasFlojos: !conTemasPorCurso || alumnosChico ? null : { cantidad: flojos.length, nombres: flojos.slice(0, 3) },
       conDatosOcultos: alumnosChico || entregasChico,
       enRango,
     }

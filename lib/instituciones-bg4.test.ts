@@ -9,9 +9,9 @@ const c = (alumnos: number | null, entregas: number | null, temas: boolean): Cur
 
 describe('BG4 · resumen de ocultos', () => {
   it('cuenta N de M y marca más de la mitad', () => {
-    const r = resumenDeOcultos([c(null, null, false), c(8, 6, true), c(null, 7, false), c(9, 9, true)])
+    const r = resumenDeOcultos([c(null, null, false), c(8, 6, true), c(null, 7, false), c(9, 9, true)], true)
     expect(r).toEqual({ ocultos: 5, enRango: 0, total: 12, masDeLaMitad: false })
-    expect(resumenDeOcultos([c(null, null, false), c(null, 6, false)]).masDeLaMitad).toBe(true)
+    expect(resumenDeOcultos([c(null, null, false), c(null, 6, false)], true).masDeLaMitad).toBe(true)
     expect(resumenDeOcultos([]).masDeLaMitad).toBe(false)
   })
   it('textos', () => {
@@ -30,9 +30,9 @@ describe('BG4 · resumen de ocultos', () => {
 describe('BJ8 · resumen con rangos', () => {
   it('lo que se muestra en rango no cuenta como oculto', () => {
     const chico: CursoVisible = { ...c(null, null, false), enRango: { alumnos: { desde: 0, hasta: 9 }, entregas: { desde: 0, hasta: 9 }, temasFlojos: { desde: 0, hasta: 9 } } }
-    expect(resumenDeOcultos([chico, c(8, 6, true)])).toEqual({ ocultos: 0, enRango: 3, total: 6, masDeLaMitad: false })
+    expect(resumenDeOcultos([chico, c(8, 6, true)], true)).toEqual({ ocultos: 0, enRango: 3, total: 6, masDeLaMitad: false })
     const mixto: CursoVisible = { ...c(null, null, false), enRango: { alumnos: { desde: 0, hasta: 9 } } }
-    expect(resumenDeOcultos([mixto])).toMatchObject({ ocultos: 2, enRango: 1 })
+    expect(resumenDeOcultos([mixto], true)).toMatchObject({ ocultos: 2, enRango: 1 })
   })
 })
 

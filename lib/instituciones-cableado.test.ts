@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('la consulta de temas por curso', () => {
   it('solo pide los cursos con 5 alumnos o más', async () => {
     base([curso(1, 24), curso(2, 5), curso(3, 4), curso(4, 0)])
-    await vistaDeCoordinacion('coord')
+    await vistaDeCoordinacion('coord', true) // CG3: «como hoy» es con la llave en true
     const consulta = consultaDeTemasPorCurso()
     expect(consulta).toBeTruthy()
     const ids = consulta!.slice(1).find((v) => Array.isArray(v)) as number[]

@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import {
   armarVistaDeCoordinacion,
+  TEMAS_POR_CURSO_EN_LA_COORDINACION,
   idsDeCursosVisibles,
   estadoDeInvitacion,
   sePuedeQuitarA,
@@ -175,7 +176,10 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
  * Los agregados de la coordinación. Solo para quien es coordinación de esa institución:
  * si no, null (la página responde 404). Las consultas devuelven conteos, nunca personas.
  */
-export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordinacion | null> {
+export async function vistaDeCoordinacion(
+  userId: string,
+  conTemasPorCurso: boolean = TEMAS_POR_CURSO_EN_LA_COORDINACION,
+): Promise<VistaDeCoordinacion | null> {
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
 
@@ -209,7 +213,8 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
 
   // BG2 · Temas por curso: solo de los cursos con alumnos suficientes (los demás ni se consultan).
   const idsConAlumnos = idsDeCursosVisibles(crudosCursos)
-  const temasDeCursos = idsConAlumnos.length === 0 ? [] : (await sql`
+  // CG3 · Con `TEMAS_POR_CURSO_EN_LA_COORDINACION` apagada esta consulta no se ejecuta.
+  const temasDeCursos = !conTemasPorCurso || idsConAlumnos.length === 0 ? [] : (await sql`
     SELECT c.id AS curso_id,
            ra.topic_name AS tema,
            COUNT(DISTINCT q.user_id) AS alumnos,
@@ -253,7 +258,7 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     respuestas: Number(f.respuestas),
     correctas: Number(f.correctas),
   }))
-  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas, crudosTemasPorCurso)
+  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas, crudosTemasPorCurso, conTemasPorCurso)
 }
 
 /**

@@ -1,6 +1,6 @@
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EyeOff } from 'lucide-react'
-import { resumenDeOcultos, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
+import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
 import { INSTITUCION as T, REGIONES } from '@/lib/textos'
 
 const c = T.coordinacion
@@ -25,8 +25,16 @@ function EnRango({ rango }: { rango: RangoDeConteo }) {
 }
 
 /** BG4 · La tabla de cursos de la coordinación, sin base de datos: solo recibe la vista ya armada. */
-export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'> }) {
-  const resumen = resumenDeOcultos(vista.cursos)
+export function TablaDeCursos({
+  vista,
+  conTemasPorCurso = TEMAS_POR_CURSO_EN_LA_COORDINACION,
+}: {
+  vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'>
+  /** CG3 · Sin la columna «Temas flojos» (pregunta 9 del corte 3). */
+  conTemasPorCurso?: boolean
+}) {
+  const resumen = resumenDeOcultos(vista.cursos, conTemasPorCurso)
+  const porQue = conTemasPorCurso ? c.porQueOcultos : c.porQueOcultosSinTemas
   return (
     <>
       {(resumen.ocultos > 0 || resumen.enRango > 0) && (
@@ -40,8 +48,8 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
             </p>
           )}
           <details className="nota text-texto-suave">
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-texto">{c.porQueOcultos.titulo}</summary>
-            <p>{c.porQueOcultos.detalle}</p>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-texto">{porQue.titulo}</summary>
+            <p>{porQue.detalle}</p>
           </details>
         </div>
       )}
@@ -50,7 +58,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
           <caption className="sr-only">{REGIONES.cursosDeLaInstitucion}</caption>
           <thead>
             <tr className="border-b border-borde text-texto-suave">
-              {Object.entries(c.columnasAgregadas).map(([clave, nombre]) => (
+              {Object.entries(c.columnasAgregadas).filter(([clave]) => conTemasPorCurso || clave !== 'temasFlojos').map(([clave, nombre]) => (
                 <th key={nombre} scope="col" className={`px-4 py-3 font-semibold${clave === 'materia' || clave === 'docente' ? ' hidden sm:table-cell' : ''}`}>{nombre}</th>
               ))}
             </tr>
@@ -67,6 +75,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
                 <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.docente}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.alumnos ?? (curso.enRango?.alumnos ? <EnRango rango={curso.enRango.alumnos} /> : <Oculto />)}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.entregas ?? (curso.enRango?.entregas ? <EnRango rango={curso.enRango.entregas} /> : <Oculto />)}</td>
+                {conTemasPorCurso && (
                 <td className="px-4 py-3 text-texto">
                   {curso.temasFlojos ? (
                     <>
@@ -81,6 +90,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
                     <Oculto />
                   )}
                 </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -91,7 +101,7 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
                 <th scope="row" colSpan={3} className="hidden px-4 py-3 font-semibold text-texto-suave sm:table-cell">{c.totalVisible}</th>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.alumnos ?? ''}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.entregas ?? ''}</td>
-                <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>
+                {conTemasPorCurso && <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>}
               </tr>
             </tfoot>
           )}
