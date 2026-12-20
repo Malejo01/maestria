@@ -128,7 +128,9 @@ export function redactDeep(value: unknown, depth = 0): unknown {
  */
 export function redactUrl(url: string): string {
   return url
-    .replace(/\/aula\/[^/?#\s]+/gi, '/aula/[codigo]')
+    // BS0b1: el link personal de un alumno invitado vale como contraseña (30 días): va ANTES de la regla del código, que si no lo dejaría en `/aula/[codigo]/<token>`.
+    .replace(/\/aula\/p\/[^/?#\s]+/gi, '/aula/p/[token]')
+    .replace(/\/aula\/(?!p\/)[^/?#\s]+/gi, '/aula/[codigo]')
     // LS293: los links con token de acceso (el informe para la familia, la invitación a la institución) valen
     // como contraseña mientras no vencen o no se revocan: ni en la URL, ni en la transacción, ni en las migas.
     .replace(/\/informe\/[^/?#\s]+/gi, '/informe/[token]')

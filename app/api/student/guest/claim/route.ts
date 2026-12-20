@@ -38,16 +38,27 @@ export async function POST() {
   }
 
   const cookieStore = await cookies()
-  const guestId = await verifyGuestToken(cookieStore.get(GUEST_COOKIE_NAME)?.value)
+  let guestId = await verifyGuestToken(cookieStore.get(GUEST_COOKIE_NAME)?.value)
 
   if (!guestId || guestId === userId) {
     return NextResponse.json({ claimed: false, reason: 'sin_invitado' })
   }
 
   try {
+    // BS0b2: una cookie de un invitado que la docente UNIÓ con otro sigue UN solo salto hasta el invitado vigente (que tiene todo lo
+    // de los dos); más allá no se encadena (el destino tiene que ser un invitado sin reclamar).
     const guestRows = (await sql`
-      SELECT id, claimed_by_user_id FROM users WHERE id = ${guestId} AND is_guest = true LIMIT 1
-    `) as { id: string; claimed_by_user_id: string | null }[]
+      SELECT g.id, g.claimed_by_user_id, s.id AS sucesor_id
+      FROM users g
+      LEFT JOIN users s ON s.id = g.claimed_by_user_id AND s.is_guest = true AND s.claimed_by_user_id IS NULL
+      WHERE g.id = ${guestId} AND g.is_guest = true
+      LIMIT 1
+    `) as { id: string; claimed_by_user_id: string | null; sucesor_id?: string | null }[]
+
+    if (guestRows[0]?.claimed_by_user_id && guestRows[0].sucesor_id && guestRows[0].sucesor_id !== userId) {
+      guestId = guestRows[0].sucesor_id
+      guestRows[0] = { id: guestId, claimed_by_user_id: null }
+    }
 
     if (guestRows.length === 0 || guestRows[0].claimed_by_user_id) {
       const alreadyDone = NextResponse.json({ claimed: false, reason: 'ya_reclamado' })

@@ -68,6 +68,9 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   // A valid signature isn't enough: the row may have been deleted, or already
   // absorbed into a real account (claimed_by_user_id), in which case the guest
   // identity is retired and the student continues as their signed-in self.
+  // `claimed_by_user_id` tiene DOS usos, que se distinguen por `is_guest` del destino: (a) el invitado pasó a una CUENTA (el destino no
+  // es invitado: la identidad de invitado se retira y devuelve null) y (b) la docente UNIÓ dos invitados (el destino es invitado y
+  // sin reclamar: se sigue UN solo salto). Nunca se encadena más allá.
   // BS0b2: un invitado que la docente UNIÓ con otro («es la misma persona») queda reclamado por el invitado viejo, no por una
   // cuenta: la cookie del navegador nuevo sigue funcionando y entra como el invitado viejo (con todo lo que ya tenía).
   const rows = (await sql`

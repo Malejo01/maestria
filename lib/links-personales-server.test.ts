@@ -182,13 +182,29 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     expect(borrados).toEqual(['classroom_assignment_alumnos', 'classroom_members'])
     // y la persona nueva queda unida (no se borra), así su cookie sigue funcionando
     const unida = t.find((c) => /^UPDATE users SET claimed_by_user_id/.test(c.texto))!
-    expect(unida.valores).toEqual(['guest_viejo', 'guest_nuevo'])
+    expect(unida.valores).toEqual(['guest_viejo', 'guest_nuevo', 'guest_viejo'])
+    // BS0b2 · la guarda va PRIMERA y toda sentencia de datos lleva el EXISTS sobre ella (si la guarda no pudo, nada se mueve)
+    expect(t[0].texto).toMatch(/^UPDATE users SET claimed_by_user_id/)
+    for (const c of t.slice(1)) expect(c.texto, c.texto).toContain('u.claimed_by_user_id = ?')
     // el borrado de tareas en lista va DESPUÉS de moverlas; el de membresías, después de moverlas
     const pos = (re: RegExp) => t.findIndex((c) => re.test(c.texto))
     expect(pos(/^UPDATE classroom_assignment_alumnos/)).toBeLessThan(pos(/^DELETE FROM classroom_assignment_alumnos/))
     expect(pos(/^UPDATE classroom_members/)).toBeLessThan(pos(/^DELETE FROM classroom_members/))
     // ninguna consulta toca a otra persona: todas hablan de las dos y nada más
     for (const c of t) for (const v of c.valores) expect(['guest_viejo', 'guest_nuevo']).toContain(v)
+  })
+
+  it('BS0b2 · con las columnas de la 073 pasan también las materias personales y sus resultados (archivando antes las repetidas)', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia'].map((table_name) => ({ table_name })))
+    lee(/information_schema\.columns/, [{ column_name: 'personal' }, { column_name: 'programa_compartido_id' }])
+    await unirMiembros('doc', 4, 1, 2)
+    const t = transacciones[0]
+    const pos = (re: RegExp) => t.findIndex((c) => re.test(c.texto))
+    expect(pos(/^UPDATE teacher_programs g SET status = 'archived'/)).toBeGreaterThan(-1)
+    expect(pos(/^UPDATE teacher_programs g SET status = 'archived'/)).toBeLessThan(pos(/^UPDATE teacher_programs SET user_id/))
+    for (const tabla of ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']) expect(pos(new RegExp(`^UPDATE ${tabla} SET user_id`)), tabla).toBeGreaterThan(-1)
   })
 
   it('lo que ya tenía la persona vieja (la misma tarea, la misma clave de aviso, la ficha de la misma docente) no se pisa', async () => {

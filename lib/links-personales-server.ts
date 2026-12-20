@@ -77,8 +77,11 @@ export async function crearLinkPersonal(
   if (!(await tieneLa075())) return { ok: false, motivo: 'apagado' }
   const miembro = await miembroInvitadoDeMiGrupo(docenteId, classroomId, userId)
   if (!miembro) return { ok: false, motivo: 'no_encontrado' }
-  // Deja lugar para el nuevo: se queda con los (tope - 1) más recientes.
-  await sql`
+  // Deja lugar para el nuevo (se queda con los tope - 1 más recientes) y lo crea, todo junto: dos «Copiar» a la vez no pasan del tope.
+  const token = nuevoTokenDeInvitacion()
+  const venceEl = venceElDelLinkPersonal(ahora)
+  await sql.transaction([
+    sql`
     UPDATE links_personales SET revocado_el = NOW()
     WHERE id IN (
       SELECT id FROM links_personales
@@ -86,13 +89,12 @@ export async function crearLinkPersonal(
       ORDER BY creado_el DESC, id DESC
       OFFSET ${MAXIMO_DE_LINKS_VIGENTES - 1}
     )
-  `
-  const token = nuevoTokenDeInvitacion()
-  const venceEl = venceElDelLinkPersonal(ahora)
-  await sql`
+  `,
+    sql`
     INSERT INTO links_personales (member_id, token_hash, vence_el)
     VALUES (${miembro}, ${hashDelToken(token)}, ${venceEl.toISOString()})
-  `
+  `,
+  ])
   return { ok: true, token, venceEl }
 }
 
@@ -157,7 +159,7 @@ export async function hayInvitadoConEseNombre(classroomId: number, nombre: strin
     FROM classroom_members m
     JOIN users u ON u.id = m.user_id
     WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND u.is_guest = TRUE AND u.claimed_by_user_id IS NULL
-    LIMIT 500
+    ORDER BY m.id ASC
   `) as Fila[]
   return filas.some((f) => nombreParaComparar(String(f.display_name ?? '')) === buscado)
 }
@@ -254,51 +256,88 @@ export async function descartarDuplicado(docenteId: string, classroomId: number,
  * están repetidas en la persona vieja (la misma tarea en la lista, la misma membresía) y la membresía de la persona nueva.
  * Una clave que ya existe en la vieja (la misma clave de aviso, la ficha de la misma docente) gana la vieja: la nueva queda
  * donde estaba (la persona nueva no se borra, queda unida: `claimed_by_user_id`).
+ *
+ * LA CARRERA: `sql.transaction` del driver manda todas las sentencias juntas y no se puede abortar a mitad según un resultado.
+ * Por eso la PRIMERA es una guarda que reclama a la persona nueva (`claimed_by_user_id = viejo`, solo si ambas son invitadas
+ * sin reclamar), y CADA sentencia de datos lleva `AND EXISTS (... claimed_by_user_id = viejo)`: si la guarda no pudo (otra unión,
+ * un claim a Google o un borrado se adelantaron), ninguna mueve nada. Dos uniones a la vez sobre la misma persona nueva: la
+ * segunda guarda no actualiza y la persona nueva queda reclamada por otra, así que sus `EXISTS` dan falso.
+ *
+ * TAMBIÉN MUEVE las membresías de la persona nueva en grupos de OTRA docente: es la misma persona, no un grupo. Esa docente
+ * ve, en su grupo, a la persona vieja con el progreso de las dos entradas.
+ *
+ * Las materias personales (portal, `teacher_programs.personal`) y sus resultados siguen el mismo orden que el claim a Google
+ * (`traspasarMateriasPersonales`, lib/destinatario-server.ts): primero se ARCHIVAN las de la nueva cuyo programa compartido la
+ * vieja ya tiene activo (índice único de la 073) y después se mueven.
  */
-export function consultasDeUnion(viejo: string, nuevo: string, opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean }) {
+export function consultasDeUnion(
+  viejo: string,
+  nuevo: string,
+  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean },
+) {
   const q = [
-    sql`UPDATE quiz_attempts SET user_id = ${viejo} WHERE user_id = ${nuevo}`,
-    sql`UPDATE student_misconceptions SET user_id = ${viejo} WHERE user_id = ${nuevo}`,
-    sql`UPDATE ai_usage_log SET user_id = ${viejo} WHERE user_id = ${nuevo}`,
-    sql`UPDATE diagnostico_resultados_impresos SET user_id = ${viejo} WHERE user_id = ${nuevo}`,
+    // 1. La guarda.
+    sql`
+      UPDATE users SET claimed_by_user_id = ${viejo}, updated_at = NOW()
+      WHERE id = ${nuevo} AND is_guest = TRUE AND claimed_by_user_id IS NULL
+        AND EXISTS (SELECT 1 FROM users v WHERE v.id = ${viejo} AND v.is_guest = TRUE AND v.claimed_by_user_id IS NULL)
+    `,
+    sql`UPDATE quiz_attempts SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`,
+    sql`UPDATE student_misconceptions SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`,
+    sql`UPDATE ai_usage_log SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`,
+    sql`UPDATE diagnostico_resultados_impresos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`,
     sql`
       UPDATE fichas_alumno SET user_id = ${viejo}
       WHERE user_id = ${nuevo}
         AND NOT EXISTS (SELECT 1 FROM fichas_alumno e WHERE e.teacher_id = fichas_alumno.teacher_id AND e.user_id = ${viejo})
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
     `,
   ]
   const o = opciones.opcionales
   if (o.has('rachas_alumno')) {
     q.push(sql`
       INSERT INTO rachas_alumno (user_id, racha, mejor, migrada_de_local, actualizada_el)
-      SELECT ${viejo}, racha, mejor, migrada_de_local, NOW() FROM rachas_alumno WHERE user_id = ${nuevo}
+      SELECT ${viejo}, racha, mejor, migrada_de_local, NOW() FROM rachas_alumno
+      WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
       ON CONFLICT (user_id) DO NOTHING
     `)
   }
   if (o.has('avisos_lectura')) {
-    q.push(sql`UPDATE avisos_lectura SET user_id = ${viejo} WHERE user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM avisos_lectura e WHERE e.user_id = ${viejo})`)
+    q.push(sql`UPDATE avisos_lectura SET user_id = ${viejo} WHERE user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM avisos_lectura e WHERE e.user_id = ${viejo}) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (o.has('avisos_guardados')) {
-    q.push(sql`UPDATE avisos_guardados g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM avisos_guardados e WHERE e.user_id = ${viejo} AND e.clave = g.clave)`)
+    q.push(sql`UPDATE avisos_guardados g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM avisos_guardados e WHERE e.user_id = ${viejo} AND e.clave = g.clave) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
-  if (o.has('practicas_extra')) q.push(sql`UPDATE practicas_extra SET user_id = ${viejo} WHERE user_id = ${nuevo}`)
+  if (o.has('practicas_extra')) q.push(sql`UPDATE practicas_extra SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   if (o.has('respuestas_reveladas')) {
-    q.push(sql`UPDATE respuestas_reveladas g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM respuestas_reveladas e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave)`)
+    q.push(sql`UPDATE respuestas_reveladas g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM respuestas_reveladas e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (o.has('progreso_en_vivo')) {
-    q.push(sql`UPDATE progreso_en_vivo g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM progreso_en_vivo e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave)`)
+    q.push(sql`UPDATE progreso_en_vivo g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM progreso_en_vivo e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (o.has('pistas_en_tareas')) {
-    q.push(sql`UPDATE pistas_en_tareas g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM pistas_en_tareas e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave)`)
+    q.push(sql`UPDATE pistas_en_tareas g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM pistas_en_tareas e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND e.question_id = g.question_id AND e.intento_clave = g.intento_clave) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (opciones.conLa052) {
-    q.push(sql`UPDATE classroom_assignment_alumnos g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM classroom_assignment_alumnos e WHERE e.assignment_id = g.assignment_id AND e.user_id = ${viejo})`)
+    q.push(sql`UPDATE classroom_assignment_alumnos g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM classroom_assignment_alumnos e WHERE e.assignment_id = g.assignment_id AND e.user_id = ${viejo}) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
     // Lo que quedó es la misma tarea que la persona vieja ya tenía en su lista: no se pierde nada.
-    q.push(sql`DELETE FROM classroom_assignment_alumnos WHERE user_id = ${nuevo}`)
+    q.push(sql`DELETE FROM classroom_assignment_alumnos WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (opciones.conLa028) {
-    q.push(sql`UPDATE classroom_assignments SET solo_user_id = ${viejo}, updated_at = NOW() WHERE solo_user_id = ${nuevo}`)
-    q.push(sql`UPDATE diagnosticos SET user_id = ${viejo} WHERE user_id = ${nuevo}`)
+    q.push(sql`UPDATE classroom_assignments SET solo_user_id = ${viejo}, updated_at = NOW() WHERE solo_user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+    q.push(sql`UPDATE diagnosticos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  }
+  if (opciones.conMateriasPersonales) {
+    q.push(sql`
+      UPDATE teacher_programs g SET status = 'archived', updated_at = NOW()
+      WHERE g.user_id = ${nuevo} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM teacher_programs e WHERE e.user_id = ${viejo} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id)
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
+    `)
+    q.push(sql`UPDATE teacher_programs SET user_id = ${viejo}, updated_at = NOW() WHERE user_id = ${nuevo} AND personal = TRUE AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+    if (o.has('autodidacta_resultados')) q.push(sql`UPDATE autodidacta_resultados SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+    if (o.has('autodidacta_usos')) q.push(sql`UPDATE autodidacta_usos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+    if (o.has('opiniones_materia')) q.push(sql`UPDATE opiniones_materia SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   // Las membresías: las que la persona vieja no tiene pasan a ella; las que ya tiene (el grupo de siempre) se sueltan, y con la
   // membresía se va su link personal (cascada): el link de la persona nueva ya no existe, el de la vieja sigue valiendo.
@@ -306,14 +345,22 @@ export function consultasDeUnion(viejo: string, nuevo: string, opciones: { opcio
     UPDATE classroom_members g SET user_id = ${viejo}, updated_at = NOW()
     WHERE g.user_id = ${nuevo}
       AND NOT EXISTS (SELECT 1 FROM classroom_members e WHERE e.classroom_id = g.classroom_id AND e.user_id = ${viejo})
+      AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
   `)
-  q.push(sql`DELETE FROM classroom_members WHERE user_id = ${nuevo}`)
-  // La persona nueva queda unida (no se borra): getViewer la sigue hasta la vieja, y la cookie del navegador nuevo no queda huérfana.
-  q.push(sql`UPDATE users SET claimed_by_user_id = ${viejo}, updated_at = NOW() WHERE id = ${nuevo} AND is_guest = TRUE AND claimed_by_user_id IS NULL`)
+  q.push(sql`DELETE FROM classroom_members WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   return q
 }
 
-const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas']
+const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']
+
+/** ¿Están las columnas de las materias personales (073: `personal`, `programa_compartido_id`)? Sin ellas esas materias no existen. */
+async function hayMateriasPersonales(): Promise<boolean> {
+  const filas = (await sql`
+    SELECT column_name FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'teacher_programs' AND column_name IN ('personal', 'programa_compartido_id')
+  `) as Fila[]
+  return filas.length === 2
+}
 
 /**
  * Unir: «es la misma persona». Todo lo de la persona nueva pasa a la vieja en UNA transacción. Solo la docente dueña del grupo.
@@ -331,6 +378,7 @@ export async function unirMiembros(docenteId: string, classroomId: number, viejo
     opcionales: new Set(hay.map((f) => String(f.table_name))),
     conLa052: await tieneLa052(),
     conLa028: await destinatarioDisponible(),
+    conMateriasPersonales: await hayMateriasPersonales(),
   })
   await sql.transaction(consultas)
   return 'ok'
