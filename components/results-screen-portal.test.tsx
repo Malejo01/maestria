@@ -12,7 +12,7 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => null
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { AUTODIDACTA, PORTAL_MATERIA } from '@/lib/textos'
+import { AUTODIDACTA, PANTALLA_DE_RESULTADOS, PORTAL_MATERIA } from '@/lib/textos'
 import type { Answer, QuizConfig, Question } from '@/lib/types'
 
 const pregunta: Question = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'Un entero.', options: ['0', '1', '2', '3'], correctAnswer: 1 }
@@ -20,10 +20,12 @@ const bien = { questionId: 'q1', type: 'multiple_choice', selectedAnswer: 1, cor
 const config = (autodidacta: object) =>
   ({ subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 1, autodidacta }) as unknown as QuizConfig
 
-function montar(c: QuizConfig) {
+const mal = { ...bien, selectedAnswer: 2, isCorrect: false } as unknown as Answer
+
+function montar(c: QuizConfig, respuesta: Answer = bien) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
   act(() => {
-    useAppStore.setState({ currentQuiz: { config: c, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } })
+    useAppStore.setState({ currentQuiz: { config: c, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: null } })
   })
   render(<ResultsScreen />)
 }
@@ -47,5 +49,29 @@ describe('BV5c · ResultsScreen en modo portal', () => {
     expect(screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeTruthy()
     expect(screen.queryByRole('link', { name: PORTAL_MATERIA.elegirOtra })).toBeNull()
     expect(screen.queryByRole('link', { name: PORTAL_MATERIA.volverALaMateria })).toBeNull()
+  })
+
+  describe('BV10 · el resultado bajo y el botón de rehacer', () => {
+    const portal = { programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }
+
+    it('en modo portal, con menos de la mitad bien: «Vamos de a poco» y «Volver a hacer este cuestionario»', () => {
+      montar(config(portal), mal)
+      expect(screen.getByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeTruthy()
+      expect(screen.getByText(PORTAL_MATERIA.resultadoBajoDetalle)).toBeTruthy()
+      expect(screen.getByRole('button', { name: PORTAL_MATERIA.rehacerCuestionario })).toBeTruthy()
+      expect(screen.queryByText(PANTALLA_DE_RESULTADOS.revanchaDeTodo)).toBeNull()
+    })
+
+    it('en modo portal, con todo bien, no cambia el tono', () => {
+      montar(config(portal))
+      expect(screen.queryByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeNull()
+    })
+
+    it('una cuenta con menos de la mitad bien no cambia: ni el título ni el botón', () => {
+      montar(config({ programId: 7, tipo: 'practica' }), mal)
+      expect(screen.queryByText(PORTAL_MATERIA.resultadoBajoTitulo)).toBeNull()
+      expect(screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.revanchaDeTodo })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: PORTAL_MATERIA.rehacerCuestionario })).toBeNull()
+    })
   })
 })

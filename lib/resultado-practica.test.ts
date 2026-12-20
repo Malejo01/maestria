@@ -37,3 +37,14 @@ describe('BE2 · resumenDeAciertos', () => {
     expect(resumenDeAciertos(0, 0)).toBe('')
   })
 })
+
+describe('BV10 · esResultadoBajo', () => {
+  it('menos de la mitad bien es bajo; la mitad o más, no; sin corregir, no', async () => {
+    const { esResultadoBajo } = await import('./resultado-practica')
+    expect(esResultadoBajo(1, 3)).toBe(true)
+    expect(esResultadoBajo(0, 1)).toBe(true)
+    expect(esResultadoBajo(1, 2)).toBe(false)
+    expect(esResultadoBajo(3, 3)).toBe(false)
+    expect(esResultadoBajo(0, 0)).toBe(false)
+  })
+})

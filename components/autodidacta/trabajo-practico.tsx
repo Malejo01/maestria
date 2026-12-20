@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
@@ -45,7 +47,26 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
   rubrica: c.criterios.map((criterio) => ({ criterio })),
 })
 
-export function TrabajoPractico({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar }: TrabajoPracticoProps) {
+/**
+ * BV10 · El trabajo práctico va en el mismo contenedor angosto que la pantalla de la materia, con un «Volver a la materia» arriba
+ * (para todos: cuenta e invitado del portal).
+ */
+export function TrabajoPractico(props: TrabajoPracticoProps) {
+  return (
+    <div className="mx-auto max-w-xl space-y-6 py-6" data-trabajo-practico>
+      <Link
+        href={`/autodidacta/${props.materia.id}`}
+        onClick={() => props.alTerminar()}
+        className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volverALaMateria}
+      </Link>
+      <TrabajoPracticoContenido {...props} />
+    </div>
+  )
+}
+
+function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar }: TrabajoPracticoProps) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})

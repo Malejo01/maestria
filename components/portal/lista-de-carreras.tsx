@@ -41,6 +41,7 @@ export function ListaDeCarreras({
         <Campo
           id={`${id}-buscar`}
           etiqueta={PORTAL.buscador.etiqueta}
+          placeholder={PORTAL.buscador.placeholder}
           type="search"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}

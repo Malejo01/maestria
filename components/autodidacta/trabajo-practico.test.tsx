@@ -187,3 +187,18 @@ describe('BK5d · la devolución, resumida y plegada', () => {
     await screen.findByText(T.devolucionTitulo)
   })
 })
+
+describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
+  it('arriba hay un vínculo a la materia que además cierra el trabajo, dentro del contenedor angosto', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const vinculo = screen.getByRole('link', { name: T.volverALaMateria })
+    expect(vinculo.getAttribute('href')).toBe('/autodidacta/7')
+    const contenedor = document.querySelector('[data-trabajo-practico]')
+    expect(contenedor?.className).toContain('max-w-xl')
+    expect(contenedor?.contains(vinculo)).toBe(true)
+    fireEvent.click(vinculo)
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    await screen.findAllByRole('textbox')
+  })
+})

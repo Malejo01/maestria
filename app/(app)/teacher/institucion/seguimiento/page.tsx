@@ -53,12 +53,13 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div role="note" data-cartel-ejemplo className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b-2 border-accion bg-accion-tenue px-6 py-2 text-texto">
+      <div role="note" data-cartel-ejemplo className="sticky top-0 z-20 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-0 border-b-2 border-accion bg-accion-tenue px-6 py-1 text-texto">
         <span className="titulo-m rounded-md bg-accion px-3 py-0.5 text-texto-sobre-accion">{T.cartelEtiqueta}</span>
         <span className="cuerpo">{T.cartel}</span>
       </div>
-      <div className="space-y-2 px-1 pb-24 pt-4">
-        <header className="space-y-1">
+      <div className="space-y-1 px-1 pb-24 pt-2">
+        {/* BV10: la leyenda «Cómo se ve el seguimiento…» en la misma línea que el título (se parte en pantallas angostas). */}
+        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0" data-encabezado>
           <h1 className="titulo-l text-texto">{T.titulo}</h1>
           <p className="cuerpo-s text-texto-suave">{leidas ? T.detalle(instituto) : T.detalleFicticio}</p>
         </header>

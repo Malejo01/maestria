@@ -64,6 +64,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
   const [asignados, setAsignados] = useState<number[]>(institucion.programaIds)
   const [activo, setActivo] = useState(institucion.portalActivo)
   const [aviso, setAviso] = useState('')
+  const [copiado, setCopiado] = useState('')
   const [errorGeneral, setErrorGeneral] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [guardadosIds, setGuardadosIds] = useState<number[]>(institucion.programaIds)
@@ -92,6 +93,11 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
   function avisar(texto: string) {
     setAviso(texto)
     apagarAviso(() => setAviso(''))
+  }
+
+  function avisarCopia(texto: string) {
+    setCopiado(texto)
+    apagarAviso(() => setCopiado(''))
   }
 
   async function guardar(url: string, metodo: 'PATCH' | 'PUT', cuerpo: unknown, listo: string): Promise<boolean> {
@@ -153,14 +159,45 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
   async function copiar() {
     try {
       await navigator.clipboard.writeText(link)
-      avisar(T.link.copiado)
+      avisarCopia(T.link.copiado)
     } catch {
-      avisar(T.link.noSePudoCopiar)
+      avisarCopia(T.link.noSePudoCopiar)
     }
   }
 
   return (
     <div className="space-y-6">
+      <section aria-labelledby={`${id}-portal`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`${id}-portal`} className="titulo-m text-texto">
+          {T.llave.titulo}
+        </h2>
+        <p className="cuerpo-s text-texto" data-portal-activo={activo}>
+          {activo ? T.llave.prendido : T.llave.apagado}
+        </p>
+        {!guardadoSlug && <p className="nota text-texto-suave">{T.llave.necesitaSlug}</p>}
+        <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
+          {activo ? T.llave.apagar : T.llave.prender}
+        </Boton>
+        {link && (
+          <div className="space-y-2">
+            <p className="nota font-semibold text-texto">{T.link.titulo}</p>
+            <p className="cuerpo-s break-all rounded-md bg-superficie-base p-3 text-texto" data-link-del-portal>
+              {link}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Boton variante="secundario" onClick={copiar}>
+                <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
+                {T.link.copiar}
+              </Boton>
+              {/* BV10: el aviso queda junto al botón (la región viva del final de la página no se ve desde acá). */}
+              <span role="status" aria-live="polite" data-aviso-del-copiado className="nota text-texto-suave">
+                {copiado}
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
+
       <section aria-labelledby={`${id}-datos`} className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${id}-datos`} className="titulo-m text-texto">
           {T.datos.titulo}
@@ -282,31 +319,6 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
         <Boton disabled={ocupado} onClick={() => (quitados > 0 || movidos > 0 ? setConfirmando('programas') : guardarProgramas())}>
           {ocupado ? T.asignar.guardando : T.asignar.guardar}
         </Boton>
-      </section>
-
-      <section aria-labelledby={`${id}-portal`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id={`${id}-portal`} className="titulo-m text-texto">
-          {T.llave.titulo}
-        </h2>
-        <p className="cuerpo-s text-texto" data-portal-activo={activo}>
-          {activo ? T.llave.prendido : T.llave.apagado}
-        </p>
-        {!guardadoSlug && <p className="nota text-texto-suave">{T.llave.necesitaSlug}</p>}
-        <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
-          {activo ? T.llave.apagar : T.llave.prender}
-        </Boton>
-        {link && (
-          <div className="space-y-2">
-            <p className="nota font-semibold text-texto">{T.link.titulo}</p>
-            <p className="cuerpo-s break-all rounded-md bg-superficie-base p-3 text-texto" data-link-del-portal>
-              {link}
-            </p>
-            <Boton variante="secundario" onClick={copiar}>
-              <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
-              {T.link.copiar}
-            </Boton>
-          </div>
-        )}
       </section>
 
       <ConfirmarAccion

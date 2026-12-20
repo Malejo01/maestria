@@ -3072,6 +3072,8 @@ export const PORTAL = {
   },
   buscador: {
     etiqueta: 'Buscá tu materia',
+    /** BV10 · El ejemplo dentro del campo, para que se entienda qué se escribe. */
+    placeholder: 'Ej.: álgebra',
     sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
   },
   entrar: {
@@ -3165,6 +3167,8 @@ export const TRABAJO_PRACTICO = {
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   armando: 'Armando las consignas…',
+  /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
+  volverALaMateria: 'Volver a la materia',
   titulo: 'Trabajo práctico',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
@@ -5032,6 +5036,10 @@ export const PORTAL_MATERIA = {
   elegirOtra: 'Elegir otra materia',
   /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */
   volverALaMateria: 'Volver a la materia',
+  /** BV10 · El resultado en modo portal: el botón de rehacer y el tono si salieron menos de la mitad bien. */
+  rehacerCuestionario: 'Volver a hacer este cuestionario',
+  resultadoBajoTitulo: 'Vamos de a poco',
+  resultadoBajoDetalle: 'Mirá las que no salieron y probá de nuevo.',
   /** El diagnóstico, como tarjeta opcional al final. */
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
   diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',

@@ -56,7 +56,7 @@ export function PracticarAMedida({
   const base = useId()
   const [todo, setTodo] = useState(false)
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
-  const [cantidad, setCantidad] = useState<number>(10)
+  const [cantidad, setCantidad] = useState<number>(conTema ? 5 : 10)
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
   const [alcance, setAlcance] = useState<'todo' | 'unidad' | 'tema'>('todo')
   const [temaId, setTemaId] = useState('')
@@ -147,6 +147,7 @@ export function PracticarAMedida({
                 value={temaId}
                 aria-invalid={temaId === ""}
                 aria-required="true"
+                aria-describedby={temaId === '' ? `${base}-pista` : undefined}
                 onChange={(e) => setTemaId(e.target.value)}
                 className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
               >
@@ -161,6 +162,11 @@ export function PracticarAMedida({
                   </optgroup>
                 ))}
               </select>
+              {temaId === '' && (
+                <p id={`${base}-pista`} className="nota text-texto-suave">
+                  {T.elegiUnTema}
+                </p>
+              )}
             </div>
           )}
         </fieldset>
@@ -237,9 +243,9 @@ export function PracticarAMedida({
           {aviso}
         </div>
       )}
-      {!hayAlgo && (
+      {!hayAlgo && !(conTema && alcance === 'tema') && (
         <p id={`${base}-pista`} className="nota text-texto-suave">
-          {conTema && alcance === 'tema' ? T.elegiUnTema : T.elegiAlgo}
+          {T.elegiAlgo}
         </p>
       )}
       <Boton
