@@ -164,6 +164,7 @@ const TABLA: Record<string, Fila> = {
     servidores: [{ campo: 'nombre de la materia personal', valor: { archivo: 'lib/autodidacta-server.ts', patron: /limpio\.length <= (\d+) \? limpio/ }, aplicadoEn: { archivo: 'lib/autodidacta-server.ts', contiene: 'nombreDeMateriaValido' } }],
   },
   'app/(app)/autodidacta/autodidacta-cliente.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
+  'app/(app)/autodidacta/autodidacta-cliente.tsx|LARGO_MAXIMO_DE_TEMAS_ESCRITOS': { fuera: 'CN1: los temas escritos se leen en el navegador (sin IA ni red) y a la ruta viajan topados a 30 unidades, 200 temas y 120 caracteres.' },
   'components/entrada/ingreso-con-email.tsx|7': { fuera: 'Código de ingreso por mail: se valida a otra medida en la entrada, no es un texto que se guarde.' },
   'components/pagos/resumen-de-pago.tsx|40': { fuera: 'Código promocional: se busca en la tabla de códigos, no se guarda lo escrito.' },
   // ─── Admin ─────────────────────────────────────────────────────────────────
