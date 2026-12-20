@@ -18,6 +18,7 @@ export function SumarseAlCurso({
   docente,
   instituto,
   estado,
+  cursoAnterior,
 }: {
   slug: string
   token: string
@@ -25,6 +26,8 @@ export function SumarseAlCurso({
   docente: string
   instituto: string
   estado: 'sin_cuenta' | 'con_cuenta' | 'propio'
+  /** Si su materia ya está en OTRO curso, cuál: sumarse la mueve y sale del anterior. */
+  cursoAnterior?: string | null
 }) {
   const router = useRouter()
   const idTitulo = useId()
@@ -66,6 +69,7 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.sumarte(curso, docente)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.detalle}</p>
+          {cursoAnterior && <p className="cuerpo-s text-texto">{T.sumarse.dejarElAnterior(cursoAnterior)}</p>}
           {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
           <Boton variante="principal" disabled={sumando} onClick={() => void sumarse()}>
             {sumando ? T.sumarse.sumando : T.sumarse.boton}

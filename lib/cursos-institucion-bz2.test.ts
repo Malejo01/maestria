@@ -26,7 +26,9 @@ import {
   cerrarCursosDelDocente,
   cerrarCursosDelPrograma,
   crearCurso,
+  cursoAnteriorDe,
   cursoDelLink,
+  NoSePudoComprobarLa076,
   olvidarLa076,
   quitarAlumno,
   renovarLink,
@@ -275,6 +277,7 @@ describe('BZ2 · sumarse', () => {
       ['FROM cursos_institucion c', [curso]],
       ['UPDATE teacher_programs t', []],
       ['SELECT curso_id FROM teacher_programs', [{ curso_id: null }]],
+      ['SELECT 1 AS si FROM cursos_institucion', [{ si: 1 }]],
       ['SELECT is_guest FROM users', [{ is_guest: false }]],
     ])
     expect(await sumarse('alu-1', 'demo', token)).toEqual({ ok: false, motivo: 'tope' })
@@ -284,9 +287,57 @@ describe('BZ2 · sumarse', () => {
       ['FROM cursos_institucion c', [curso]],
       ['UPDATE teacher_programs t', []],
       ['SELECT curso_id FROM teacher_programs', [{ curso_id: null }]],
+      ['SELECT 1 AS si FROM cursos_institucion', [{ si: 1 }]],
       ['SELECT is_guest FROM users', [{ is_guest: true }]],
     ])
     expect(await sumarse('alu-1', 'demo', token)).toEqual({ ok: false, motivo: 'invitado' })
+  })
+})
+
+describe('BZ2 · sumarse: el curso se cierra o se renueva en el medio', () => {
+  const token = nuevoTokenDeInvitacion()
+  const curso = { id: 4, nombre: 'Análisis I', docente_id: 'doc-1', programa_compartido_id: 5, institucion: 'Instituto Demo', docente: 'Ana Docente' }
+  beforeEach(() => {
+    m.obtenerPrograma.mockResolvedValue({ id: 5 })
+    m.materiaDelProgramaDe.mockResolvedValue(null)
+    m.crearMateriaDelPrograma.mockResolvedValue({ id: 71, creada: true })
+  })
+  it('la sentencia exige el curso todavía abierto (no cerrado, no revocado, no vencido)', async () => {
+    base([['FROM cursos_institucion c', [curso]], ['UPDATE teacher_programs t', [{ id: 71 }]]])
+    await sumarse('alu-1', 'demo', token)
+    const t = textos().find((x) => x.includes('UPDATE teacher_programs t'))!
+    expect(t).toContain('k.cerrado_el IS NULL AND k.revocado_el IS NULL AND k.vence_el > NOW()')
+  })
+  it('si el curso se cerró después de crear la materia, la materia nueva se borra (sin resultados) y no queda huérfana', async () => {
+    base([
+      ['FROM cursos_institucion c', [curso]],
+      ['UPDATE teacher_programs t', []],
+      ['SELECT curso_id FROM teacher_programs', [{ curso_id: null }]],
+      ['SELECT 1 AS si FROM cursos_institucion', []],
+    ])
+    expect(await sumarse('alu-1', 'demo', token)).toEqual({ ok: false, motivo: 'invalido' })
+    const i = textos().findIndex((x) => x.includes('DELETE FROM teacher_programs'))
+    expect(i).toBeGreaterThan(-1)
+    expect(textos()[i]).toContain('NOT EXISTS (SELECT 1 FROM autodidacta_resultados')
+    expect(textos()[i]).toContain('curso_id IS NULL')
+    expect(valores(i)).toEqual([71, 'alu-1'])
+  })
+  it('una materia que ya existía no se borra nunca', async () => {
+    m.materiaDelProgramaDe.mockResolvedValue(70)
+    base([
+      ['FROM cursos_institucion c', [curso]],
+      ['UPDATE teacher_programs t', []],
+      ['SELECT curso_id FROM teacher_programs', [{ curso_id: null }]],
+      ['SELECT 1 AS si FROM cursos_institucion', []],
+    ])
+    await sumarse('alu-1', 'demo', token)
+    expect(textos().some((x) => x.includes('DELETE'))).toBe(false)
+  })
+  it('cursoAnteriorDe: el nombre del otro curso abierto de esa materia', async () => {
+    base([['JOIN cursos_institucion c', [{ nombre: 'Análisis I, comisión A' }]]])
+    expect(await cursoAnteriorDe('alu-1', 5, 4)).toBe('Análisis I, comisión A')
+    expect(textos()[0]).toContain('t.curso_id <> ')
+    expect(await cursoAnteriorDe('alu-1', 0, 4)).toBeNull()
   })
 })
 
@@ -299,6 +350,12 @@ describe('BZ2 · cambiarConsentimientoDelCurso (hacia la docente)', () => {
     expect(t).toContain('c.cerrado_el IS NULL')
     expect(t).toContain('user_id =')
     expect(valores(0)).toContain(CONSENTIMIENTO_CURSO_VERSION)
+  })
+  it('al desmarcar, retirado_en queda con la fecha si estaba marcado', async () => {
+    base([['/* curso-destinatario */', [{ compartir_con_profe: false, compartido_en: null, retiradoEn: null }]]])
+    await cambiarConsentimientoDelCurso('alu-1', 70, false)
+    expect(textos()[0]).toContain('retirado_en = CASE WHEN ')
+    expect(textos()[0]).toContain('WHEN compartir_con_profe THEN NOW() ELSE retirado_en END')
   })
   it('una materia sin curso o con el curso cerrado (la sentencia no actualiza): sin_curso, y no prende nada', async () => {
     base([
@@ -347,6 +404,15 @@ describe('BZ2 · cerrar cursos en bloque', () => {
     expect(await cerrarCursosDeInstitucion(1)).toBe(1)
     expect(m.transaction).toHaveBeenCalledTimes(2)
     for (const t of textos().filter((x) => x.includes('UPDATE teacher_programs'))) expect(t).toContain('SET curso_id = NULL, compartir_con_profe = FALSE')
+  })
+  it('si no se pudo comprobar la 076 (red), LANZA en vez de decir «0 cursos»: quien llama lo reporta', async () => {
+    m.sqlMock.mockRejectedValue(new Error('red caída'))
+    await expect(cerrarCursosDelPrograma(5)).rejects.toBeInstanceOf(NoSePudoComprobarLa076)
+    olvidarLa076()
+    await expect(cerrarCursosDelDocente('doc-1')).rejects.toBeInstanceOf(NoSePudoComprobarLa076)
+    olvidarLa076()
+    await expect(cerrarCursosDeInstitucion(1)).rejects.toBeInstanceOf(NoSePudoComprobarLa076)
+    expect(m.transaction).not.toHaveBeenCalled()
   })
   it('sin la 076 tampoco', async () => {
     m.sqlMock.mockResolvedValue([{ tabla: null, columna: null }])

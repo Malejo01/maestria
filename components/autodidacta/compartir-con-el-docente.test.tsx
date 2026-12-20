@@ -50,6 +50,14 @@ describe('CompartirConElDocente (BZ2)', () => {
     expect(screen.queryByRole('button', { name: 'Dejar de compartir' })).toBeNull()
   })
 
+  it('un curso sin docente (cuenta borrada): no hay casilla ni texto de lo que ve; se puede salir', async () => {
+    pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'tu docente', activo: false }, compartir: false } })
+    render(<CompartirConElDocente materiaId={70} />)
+    expect(await screen.findByText(/ya no tiene docente/)).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Salir del curso' })).toBeTruthy()
+  })
+
   it('no se vende como anónimo', async () => {
     render(<CompartirConElDocente materiaId={70} />)
     await screen.findByRole('heading')

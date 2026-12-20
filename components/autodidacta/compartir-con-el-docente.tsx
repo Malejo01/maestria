@@ -17,7 +17,7 @@ const T = CURSOS_INSTITUTO.consentimiento
  */
 export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   const url = `/api/autodidacta/${materiaId}/curso`
-  const [curso, setCurso] = useState<{ nombre: string; docente: string; compartir: boolean } | null>(null)
+  const [curso, setCurso] = useState<{ nombre: string; docente: string; compartir: boolean; activo: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -26,8 +26,8 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string } | null; compartir?: boolean }>(url).then((res) => {
-      if (vigente && !('error' in res) && res.data.curso) setCurso({ ...res.data.curso, compartir: res.data.compartir === true })
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean }>(url).then((res) => {
+      if (vigente && !('error' in res) && res.data.curso) setCurso({ ...res.data.curso, activo: res.data.curso.activo !== false, compartir: res.data.compartir === true })
     })
     return () => {
       vigente = false
@@ -63,21 +63,27 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
       {curso && (
         <section aria-labelledby={`curso-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 id={`curso-${materiaId}`} className="titulo-m text-texto">{T.titulo(curso.nombre)}</h2>
-          <p id={`curso-${materiaId}-texto`} className="cuerpo-s text-texto">{T.texto(curso.docente, curso.nombre)}</p>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 shrink-0 accent-[var(--accion)]"
-              checked={curso.compartir}
-              disabled={guardando}
-              aria-describedby={`curso-${materiaId}-texto`}
-              onChange={(e) => void cambiar(e.target.checked)}
-            />
-            <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
-          </label>
-          <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
+          {curso.activo ? (
+            <>
+              <p id={`curso-${materiaId}-texto`} className="cuerpo-s text-texto">{T.texto(curso.docente, curso.nombre)}</p>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-[var(--accion)]"
+                  checked={curso.compartir}
+                  disabled={guardando}
+                  aria-describedby={`curso-${materiaId}-texto`}
+                  onChange={(e) => void cambiar(e.target.checked)}
+                />
+                <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
+              </label>
+              <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
+            </>
+          ) : (
+            <p className="cuerpo-s text-texto">{T.sinDocente}</p>
+          )}
           <div className="flex flex-wrap gap-2">
-            {curso.compartir && (
+            {curso.activo && curso.compartir && (
               <Boton variante="secundario" disabled={guardando} onClick={() => void cambiar(false)}>
                 {T.dejar}
               </Boton>

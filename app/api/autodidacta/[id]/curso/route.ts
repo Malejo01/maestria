@@ -24,7 +24,8 @@ async function quien(params: Promise<{ id: string }>) {
 
 /**
  * BZ2 · El curso de una materia y lo que se comparte con la docente. Solo la dueña, y solo cuentas (un invitado nunca tiene curso: 401).
- * GET → { curso: null } | { curso: { nombre, docente }, compartir, respondio }   (compartir = lo que se comparte HOY)
+ * GET → { curso: null } | { curso: { nombre, docente, activo }, compartir, respondio }   (compartir = lo que se comparte HOY, con la versión actual del texto;
+ *   activo = el curso sigue abierto y con docente: si no, solo se puede salir)
  * PUT { compartir } → el consentimiento hacia la docente del curso (su texto lo nombra). DELETE → «Salir del curso».
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return noEncontrado()
     if (!c.curso) return NextResponse.json({ curso: null })
-    return NextResponse.json({ curso: { nombre: c.curso.nombre, docente: c.curso.docente }, compartir: c.vigente, respondio: yaRespondio(c) })
+    return NextResponse.json({ curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo }, compartir: c.vigente, respondio: yaRespondio(c) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/curso', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })

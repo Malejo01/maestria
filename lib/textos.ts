@@ -7358,6 +7358,7 @@ export const CURSOS_INSTITUTO = {
     detalle: 'Al sumarte no compartís nada: vas a poder elegir después, desde tu materia, si tu docente ve tu avance. Podés salir del curso cuando quieras.',
     boton: 'Sumarme',
     sumando: 'Sumándote…',
+    dejarElAnterior: (anterior: string) => `Vas a dejar el curso ${anterior}.`,
     esTuCurso: 'Este es tu propio curso: no te podés sumar como alumno.',
     lleno: 'Este curso ya no tiene lugar. Avisale a tu docente.',
     error: 'No pudimos sumarte. Probá de nuevo.',
@@ -7380,6 +7381,7 @@ export const CURSOS_INSTITUTO = {
     avisoSi: 'Listo: tu docente ve lo que dice arriba.',
     avisoNo: 'Listo: dejaste de compartir. Tu docente ya no ve tu avance.',
     avisoSalio: 'Saliste del curso.',
+    sinDocente: 'Este curso ya no tiene docente: no se comparte nada con nadie. Podés salir cuando quieras.',
     error: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
 } as const

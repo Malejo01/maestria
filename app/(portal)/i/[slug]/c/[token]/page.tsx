@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SumarseAlCurso } from '@/components/portal/sumarse-al-curso'
 import { getViewer } from '@/lib/auth-session'
-import { cursoDelLink, cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { cursoAnteriorDe, cursoDelLink, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { CURSOS_INSTITUTO as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -25,5 +26,14 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
   if (!curso) notFound()
   const viewer = await getViewer()
   const estado = !viewer || viewer.isGuest ? 'sin_cuenta' : viewer.id === curso.docenteId ? 'propio' : 'con_cuenta'
-  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} docente={curso.docente} instituto={curso.institucion} estado={estado} />
+  // Si ya está en otro curso de este programa, se le avisa que sumarse lo deja. Es un aviso: si falla, la pantalla sigue sin él.
+  let cursoAnterior: string | null = null
+  if (estado === 'con_cuenta' && viewer) {
+    try {
+      cursoAnterior = await cursoAnteriorDe(viewer.id, curso.programaId, curso.id)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'portal-del-curso', operation: 'curso-anterior' })
+    }
+  }
+  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} docente={curso.docente} instituto={curso.institucion} estado={estado} cursoAnterior={cursoAnterior} />
 }

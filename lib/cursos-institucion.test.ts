@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CONSENTIMIENTO_CURSO_VERSION,
+  consentimientoDelCursoVigente,
   cursosActivos,
   DIAS_DEL_LINK_DE_CURSO,
   entraEnElTema,
@@ -68,5 +69,20 @@ describe('BZ1 · umbrales de «Temas para reforzar»', () => {
   it('el tema: 4 alumnos no, 5 sí', () => {
     expect(temaConSuficientesAlumnos(4)).toBe(false)
     expect(temaConSuficientesAlumnos(5)).toBe(true)
+  })
+})
+
+describe('BZ2 · consentimientoDelCursoVigente (la versión del texto)', () => {
+  const sobre = (version: string | null, extra = {}) => ({ compartir: true, compartidoEn: '2026-12-20T10:00:00.000Z', retiradoEn: null, version, ...extra })
+  it('marcado, no retirado y con la versión actual: vale', () => {
+    expect(consentimientoDelCursoVigente(sobre(CONSENTIMIENTO_CURSO_VERSION))).toBe(true)
+  })
+  it('con una versión vieja, sin versión o de otro texto: no vale (se vuelve a pedir)', () => {
+    expect(consentimientoDelCursoVigente(sobre('curso-2026-11-v0'))).toBe(false)
+    expect(consentimientoDelCursoVigente(sobre(null))).toBe(false)
+  })
+  it('retirado después, o sin marcar: no vale aunque la versión sea la actual', () => {
+    expect(consentimientoDelCursoVigente(sobre(CONSENTIMIENTO_CURSO_VERSION, { retiradoEn: '2026-12-21T10:00:00.000Z' }))).toBe(false)
+    expect(consentimientoDelCursoVigente(sobre(CONSENTIMIENTO_CURSO_VERSION, { compartir: false }))).toBe(false)
   })
 })

@@ -310,10 +310,12 @@ export async function sumarse(userId: string, slug: string, token: unknown, esIn
   const programa = await obtenerPrograma(String(curso.programaId))
   if (!programa || programa === 'sin_migracion') return { ok: false, motivo: 'invalido' }
   let materiaId = await materiaDelProgramaDe(userId, curso.programaId)
+  let materiaCreada = false
   if (materiaId === null) {
     const creada = await crearMateriaDelPrograma(userId, programa, { fechaExamen: null, compartir: false })
     if (!creada) return { ok: false, motivo: 'invalido' }
     materiaId = creada.id
+    materiaCreada = creada.creada
   }
 
   const filas = (await sql`
@@ -324,13 +326,24 @@ export async function sumarse(userId: string, slug: string, token: unknown, esIn
       AND t.curso_id IS DISTINCT FROM ${curso.id}
       AND (SELECT COUNT(*) FROM teacher_programs x WHERE x.curso_id = ${curso.id} AND x.status = 'active') < ${MAX_MATERIAS_POR_CURSO}
       AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.is_guest = FALSE)
+      AND EXISTS (SELECT 1 FROM cursos_institucion k WHERE k.id = ${curso.id} AND k.cerrado_el IS NULL AND k.revocado_el IS NULL AND k.vence_el > NOW())
     RETURNING t.id
   `) as { id: number }[]
   const quedo = { materiaId, cursoId: curso.id, curso: curso.nombre, docente: curso.docente }
   if (filas.length > 0) return { ok: true, ...quedo, yaEstaba: false }
-  // Sin fila: o ya estaba en este curso (no se toca nada), o el curso está lleno, o la cuenta es de invitado.
+  // Sin fila: o ya estaba en este curso (no se toca nada), o el curso se cerró/renovó en el medio, o está lleno, o la cuenta es de invitado.
   const [actual] = (await sql`SELECT curso_id FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId}`) as { curso_id: number | null }[]
   if (actual && Number(actual.curso_id) === curso.id) return { ok: true, ...quedo, yaEstaba: true }
+  // Una materia que se creó recién para esta alta y no quedó en el curso no se deja huérfana: se borra (no tiene resultados).
+  if (materiaCreada) {
+    await sql`
+      DELETE FROM teacher_programs
+      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND curso_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM autodidacta_resultados r WHERE r.program_id = teacher_programs.id)
+    `
+  }
+  const [abierto] = (await sql`SELECT 1 AS si FROM cursos_institucion WHERE id = ${curso.id} AND cerrado_el IS NULL AND revocado_el IS NULL AND vence_el > NOW()`) as unknown[]
+  if (!abierto) return { ok: false, motivo: 'invalido' }
   const [esInv] = (await sql`SELECT is_guest FROM users WHERE id = ${userId}`) as { is_guest: boolean }[]
   return { ok: false, motivo: esInv?.is_guest === false ? 'tope' : 'invitado' }
 }
@@ -345,6 +358,18 @@ export async function salir(userId: string, materiaId: number): Promise<boolean>
     RETURNING id
   `) as { id: number }[]
   return filas.length > 0
+}
+
+/** El curso en el que ya está la materia de este alumno para ese programa (si es otro que `cursoId` y sigue abierto): para avisar «Vas a dejar el curso…». */
+export async function cursoAnteriorDe(userId: string, programaId: number, cursoId: number): Promise<string | null> {
+  if (esFuera(programaId) || esFuera(cursoId)) return null
+  const [f] = (await sql`
+    SELECT c.nombre FROM teacher_programs t JOIN cursos_institucion c ON c.id = t.curso_id
+    WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND t.programa_compartido_id = ${programaId}
+      AND t.curso_id <> ${cursoId} AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as { nombre: string }[]
+  return f ? String(f.nombre) : null
 }
 
 export interface ConsentimientoDelCurso {
@@ -364,7 +389,7 @@ export async function cambiarConsentimientoDelCurso(userId: string, materiaId: n
     UPDATE teacher_programs /* curso-destinatario */ SET
       compartir_con_profe = ${compartir},
       compartido_en = CASE WHEN ${compartir} THEN NOW() ELSE compartido_en END,
-      retirado_en = CASE WHEN ${compartir} THEN retirado_en ELSE NOW() END,
+      retirado_en = CASE WHEN ${compartir} THEN retirado_en WHEN compartir_con_profe THEN NOW() ELSE retirado_en END,
       consentimiento_version = CASE WHEN ${compartir} THEN ${CONSENTIMIENTO_CURSO_VERSION} ELSE consentimiento_version END
     WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
       AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
@@ -381,7 +406,7 @@ export async function cambiarConsentimientoDelCurso(userId: string, materiaId: n
 
 /** Todos los cursos de la docente (los de cualquier instituto). Lo usa quien la saca o la baja de la cuenta. */
 export async function cerrarCursosDelDocente(docenteId: string): Promise<number> {
-  if ((await estadoDeLa076()) !== 'si') return 0
+  if (!(await tieneLa076())) return 0
   const [, cerrados] = (await sql.transaction([
     sql`
       UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
@@ -399,7 +424,7 @@ export async function cerrarCursosDelDocente(docenteId: string): Promise<number>
 
 /** Todos los cursos de un instituto (el runbook de baja: el `DELETE` del instituto falla por RESTRICT mientras queden materias en cursos). */
 export async function cerrarCursosDeInstitucion(institucionId: number): Promise<number> {
-  if (esFuera(institucionId) || (await estadoDeLa076()) !== 'si') return 0
+  if (esFuera(institucionId) || !(await tieneLa076())) return 0
   const [, cerrados] = (await sql.transaction([
     sql`
       UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
@@ -420,12 +445,12 @@ export async function cerrarCursosDeInstitucion(institucionId: number): Promise<
  * curso, cambió de nivel o se despublicó. Los que siguen cumpliendo no se tocan, así que se puede llamar con todos los programas
  * que se tocaron. Un curso nunca se reabre: si el programa vuelve a cumplir, no hay consentimientos viejos esperando.
  *
- * VÁLVULA: sin la 076 no hay cursos y no hace nada (0). Con la 076 corre aunque la variable esté apagada: cerrar protege al alumno.
+ * VÁLVULA: sin la 076 no hay cursos y no hace nada (0). Si no se pudo preguntar (red), LANZA `NoSePudoComprobarLa076`: quien llama lo reporta (no es un «no hay cursos»). Con la 076 corre aunque la variable esté apagada: cerrar protege al alumno.
  */
 export async function cerrarCursosDeLosProgramas(programaIds: readonly number[]): Promise<number> {
   const ids = [...new Set(programaIds.filter((n) => !esFuera(n)))].slice(0, 500)
   if (ids.length === 0) return 0
-  if ((await estadoDeLa076()) !== 'si') return 0
+  if (!(await tieneLa076())) return 0
   const [, cerrados] = (await sql.transaction([
     sql`
       UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,

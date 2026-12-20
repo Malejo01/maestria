@@ -42,6 +42,11 @@ describe('SumarseAlCurso (BZ2)', () => {
     expect(m.push).toHaveBeenCalledWith('/autodidacta/70')
   })
 
+  it('si su materia ya está en otro curso, avisa que sumarse lo deja', () => {
+    render(<SumarseAlCurso slug="demo" token={TOKEN} curso="Análisis I" docente="Ana Docente" instituto="Instituto Demo" estado="con_cuenta" cursoAnterior="Análisis I, comisión A" />)
+    expect(screen.getByText('Vas a dejar el curso Análisis I, comisión A.')).toBeTruthy()
+  })
+
   it('si no se pudo, lo dice y deja volver a intentar', async () => {
     m.pedirJson.mockResolvedValue({ error: 'Este curso ya no tiene lugar. Avisale a tu docente.' })
     montar('con_cuenta')

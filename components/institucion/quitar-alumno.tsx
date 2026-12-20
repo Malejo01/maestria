@@ -32,11 +32,8 @@ export function QuitarAlumno({
   async function quitar(conLinkNuevo: boolean) {
     setOcupado(true)
     setError(null)
-    const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/alumnos/${materiaId}`, { method: 'DELETE' })
-    if ('error' in res) {
-      setOcupado(false)
-      return setError(T.docente.quitar.error)
-    }
+    // Primero el link nuevo y después quitar: si el link no se puede armar, no se quita a nadie y el link viejo sigue (quitar sin cortar el
+    // link dejaría volver a quien se quitó). Si ya se renovó, el link nuevo se entrega aunque quitar falle: el viejo ya no sirve.
     if (conLinkNuevo) {
       const nuevo = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${cursoId}`, {
         method: 'PATCH',
@@ -45,13 +42,13 @@ export function QuitarAlumno({
       })
       if ('error' in nuevo) {
         setOcupado(false)
-        alQuitar(materiaId)
-        setAbierto(false)
         return setError(T.docente.link.error)
       }
       alLinkNuevo?.({ url: `${window.location.origin}/i/${nuevo.data.slug}/c/${nuevo.data.token}`, vence: fechaLargaAR(nuevo.data.venceEl) })
     }
+    const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/alumnos/${materiaId}`, { method: 'DELETE' })
     setOcupado(false)
+    if ('error' in res) return setError(T.docente.quitar.error)
     setAbierto(false)
     alQuitar(materiaId)
   }

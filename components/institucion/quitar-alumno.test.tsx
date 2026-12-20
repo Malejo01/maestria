@@ -35,16 +35,29 @@ describe('QuitarAlumno (BZ2)', () => {
   })
 
   it('«Quitar y armar un link nuevo» quita y renueva el link; entrega el link nuevo una vez', async () => {
-    pedirJson.mockResolvedValueOnce({ data: { ok: true } }).mockResolvedValueOnce({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } })
+    pedirJson.mockResolvedValueOnce({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } }).mockResolvedValueOnce({ data: { ok: true } })
     const alQuitar = vi.fn()
     const alLinkNuevo = vi.fn()
     render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={alQuitar} alLinkNuevo={alLinkNuevo} />)
     await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' }))
     expect(pedirJson).toHaveBeenCalledTimes(2)
-    expect((pedirJson.mock.calls[1][1] as RequestInit).method).toBe('PATCH')
+    // primero el link nuevo y después quitar
+    expect((pedirJson.mock.calls[0][1] as RequestInit).method).toBe('PATCH')
+    expect((pedirJson.mock.calls[1][1] as RequestInit).method).toBe('DELETE')
     expect(alLinkNuevo).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/i/demo/c/${TOKEN}` }))
     expect(alQuitar).toHaveBeenCalledWith(7)
+  })
+
+  it('si el link nuevo no se puede armar, no se quita a nadie', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    const alQuitar = vi.fn()
+    render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={alQuitar} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' }))
+    expect(await screen.findByText(/No pudimos armar el link/)).toBeTruthy()
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    expect(alQuitar).not.toHaveBeenCalled()
   })
 
   it('si no se pudo quitar, no avisa que se quitó y muestra el error', async () => {

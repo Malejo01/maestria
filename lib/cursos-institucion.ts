@@ -2,6 +2,7 @@
  * BZ1 · Los cursos del instituto, la parte que no toca la base (migración 076).
  * Decisión y revisión: docs/decisiones/bz0-institucional-2.md. La parte que lee y escribe es lib/cursos-institucion-server.ts.
  */
+import { consentimientoVigente } from '@/lib/progreso-compartido'
 
 /** Cuánto dura el link de un curso. 30 días, como los links personales: un link filtrado se apaga solo. */
 export const DIAS_DEL_LINK_DE_CURSO = 30
@@ -71,4 +72,13 @@ export function entraEnElTema(respuestasEnElTema: number): boolean {
 /** ¿Un tema tiene suficientes alumnos para mostrarse? Solo con 5 o más que entran en él. */
 export function temaConSuficientesAlumnos(alumnosEnElTema: number): boolean {
   return alumnosEnElTema >= MIN_ALUMNOS_QUE_COMPARTEN
+}
+
+/**
+ * BZ2 · ¿El consentimiento hacia la docente del curso vale HOY? Marcado, no retirado después y dado sobre la versión ACTUAL del texto:
+ * si el texto cambió (`CONSENTIMIENTO_CURSO_VERSION`), un «sí» viejo no vale y se vuelve a pedir (la casilla aparece sin marcar).
+ * Lo usan la materia del alumno y la vista de la docente (BZ3).
+ */
+export function consentimientoDelCursoVigente(fila: { compartir: boolean; compartidoEn: string | null; retiradoEn: string | null; version: string | null }): boolean {
+  return fila.version === CONSENTIMIENTO_CURSO_VERSION && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
 }

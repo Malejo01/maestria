@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
 
 const { sqlMock, la076 } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false, error: false } }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
@@ -230,17 +231,33 @@ describe('BZ2 · leerConsentimiento con los cursos del instituto', () => {
     expect(await leerConsentimiento('u1', 7)).toMatchObject({ vigente: true, ocultaLaCasillaDeBR3: false })
   })
 
+  const enCurso = { institucion_id: 3, curso_id: 4, curso: 'Análisis I', docente: 'Ana Docente', activo: true, consentimiento_version: CONSENTIMIENTO_CURSO_VERSION }
+  const compartiendo = { ...base, compartir_con_profe: true, compartido_en: '2026-12-02T10:00:00Z' }
+
   it('en un curso: devuelve el curso (nombre y docente) y oculta la casilla de BR3 aunque haya consentimiento', async () => {
     conLlaves()
-    sqlMock
-      .mockResolvedValueOnce([{ ...base, compartir_con_profe: true, compartido_en: '2026-12-02T10:00:00Z' }])
-      .mockResolvedValueOnce([{ institucion_id: 3, curso_id: 4, curso: 'Análisis I', docente: 'Ana Docente' }])
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([enCurso])
     const c = await leerConsentimiento('u1', 7)
-    expect(c).toMatchObject({ curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente' }, vigente: true, ocultaLaCasillaDeBR3: true })
-    // la consulta del curso: solo cursos abiertos y con docente, de la materia de quien pregunta
-    const t = consulta(1)
-    expect(t).toContain('c.cerrado_el IS NULL')
-    expect(t).toContain('t.user_id =')
+    expect(c).toMatchObject({ curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, vigente: true, ocultaLaCasillaDeBR3: true })
+    expect(consulta(1)).toContain('t.user_id =')
+  })
+
+  it('con el texto de una versión vieja el consentimiento NO vale: la casilla vuelve a pedirse sin marcar', async () => {
+    conLlaves()
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([{ ...enCurso, consentimiento_version: 'curso-2026-11-v0' }])
+    expect(await leerConsentimiento('u1', 7)).toMatchObject({ vigente: false, curso: { id: 4 } })
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([{ ...enCurso, consentimiento_version: null }])
+    expect(await leerConsentimiento('u1', 7)).toMatchObject({ vigente: false })
+  })
+
+  it('curso_id con la docente borrada (docente_id NULL): sigue «en curso» (oculta BR3, se puede salir), sin consentimiento que valga', async () => {
+    conLlaves()
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([{ ...enCurso, activo: false, docente: 'tu docente' }])
+    const c = await leerConsentimiento('u1', 7)
+    expect(c).toMatchObject({ curso: { id: 4, activo: false }, vigente: false, ocultaLaCasillaDeBR3: true })
+    // la consulta toma curso_id de la materia, no del JOIN con la docente
+    expect(consulta(1)).toContain('t.curso_id')
+    expect(consulta(1)).not.toContain('c.docente_id IS NOT NULL AND c.cerrado_el IS NULL\n        LEFT')
   })
 
   it('con las llaves pero sin la 076: como siempre', async () => {
