@@ -235,3 +235,31 @@ describe('BV4 · entrar al portal de un instituto: 60 por hora por IP', () => {
     expect(responderSiSePaso({ ...pedido, forwardedFor: '203.0.113.10' }, 2000)).toBeNull()
   })
 })
+
+describe('BY6 · los resultados de «Me preparo solo»: 30 por hora por cuenta', () => {
+  const ruta = '/api/autodidacta/12/resultados'
+
+  it('la regla propia solo cubre POST .../resultados; las demás escrituras no cambian', () => {
+    expect(reglaDeTope('POST', ruta, true)).toMatchObject({ grupo: 'autodidacta-resultados', max: 30, ventanaMs: 60 * 60_000 })
+    expect(reglaDeTope('POST', ruta, true)?.soloPorIp).toBeUndefined()
+    expect(reglaDeTope('PATCH', '/api/autodidacta/12', true)?.grupo).toBe('escrituras')
+    expect(reglaDeTope('POST', '/api/autodidacta/12/trabajo-practico', true)?.grupo).toBe('escrituras')
+    expect(reglaDeTope('POST', '/api/autodidacta/materias', true)?.grupo).toBe('materias')
+    expect(reglaDeTope('POST', '/api/autodidacta/12/resultados/otra', true)?.grupo).toBe('escrituras')
+  })
+
+  it('el pedido 31 de la misma cuenta recibe 429 con el texto de siempre; otra cuenta no', () => {
+    const pedido = { metodo: 'POST', pathname: ruta, quien: { id: 'u1' } }
+    for (let i = 0; i < 30; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
+    const r = responderSiSePaso(pedido, 2000)
+    expect(r?.status).toBe(429)
+    expect(responderSiSePaso({ ...pedido, quien: { id: 'u2' } }, 2000)).toBeNull()
+  })
+
+  it('el texto es el de siempre', async () => {
+    const pedido = { metodo: 'POST', pathname: ruta, quien: { id: 'u1' } }
+    for (let i = 0; i < 30; i++) responderSiSePaso(pedido, 1000 + i)
+    const cuerpo = await responderSiSePaso(pedido, 2000)!.json()
+    expect(cuerpo.error).toBe(TOPES.vasMuyRapido)
+  })
+})
