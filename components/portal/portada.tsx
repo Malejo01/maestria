@@ -89,7 +89,7 @@ export function Portada({
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
         <h1 className="titulo-l text-texto">{portal.nombre}</h1>
-        {portal.descripcion && <p className="cuerpo-s line-clamp-3 text-texto-suave">{portal.descripcion}</p>}
+        {/* CD6: una sola bajada (la descripción del instituto repetía la idea). */}
         <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">

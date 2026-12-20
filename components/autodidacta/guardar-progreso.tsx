@@ -39,3 +39,23 @@ export function GuardarProgreso() {
     </section>
   )
 }
+
+/**
+ * CD6 · En el resultado del invitado: el avance vive solo en el navegador. Mismo traspaso que `GuardarProgreso` (BV5):
+ * entra con Google y el claim pasa las materias del invitado a la cuenta al llegar a `/aulas`.
+ */
+export function AvisoDeAvanceEnElNavegador() {
+  return (
+    <section aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
+      <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
+      <Boton variante="secundario"
+        onClick={() => {
+          guardarRolElegido('alumno')
+          void signIn('google', { callbackUrl: '/aulas' })
+        }}
+      >
+        {T.guardarBoton}
+      </Boton>
+    </section>
+  )
+}

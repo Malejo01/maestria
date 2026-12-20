@@ -172,3 +172,20 @@ describe('borrador guardado durante la pausa del reloj', () => {
     expect(inicioSinLaPausa(null, 5, new Date())).toBeNull()
   })
 })
+
+describe('CD5 · el stream cortado recuerda cuántas se pidieron', () => {
+  it('guarda lo pedido al abrir y lo conserva al terminar con menos (ajustarTotal borra el total esperado, no lo pedido)', () => {
+    useAppStore.getState().startQuiz(config, [q('a')], { totalEsperado: 10 })
+    useAppStore.getState().agregarPreguntas(config, [q('b')])
+    useAppStore.getState().ajustarTotal(config)
+    expect(quiz().totalEsperado).toBeUndefined()
+    expect(quiz().vinoPorStream).toBe(true)
+    expect(quiz().pedidas).toBe(10)
+    expect(quiz().questions).toHaveLength(2)
+  })
+
+  it('sin stream no hay pedidas', () => {
+    useAppStore.getState().startQuiz(config, [q('a'), q('b')])
+    expect(quiz().pedidas).toBeUndefined()
+  })
+})

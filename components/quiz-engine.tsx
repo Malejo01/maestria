@@ -11,6 +11,9 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
+import { Aviso } from '@/components/sistema/aviso'
+import { pixelesParaVerLaExplicacion } from '@/lib/scroll-a-la-explicacion'
+import { useReducedMotion } from 'framer-motion'
 
 import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
@@ -762,6 +765,18 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           ? ESPERANDO.llegaronDeTotal(questions.length, pedidas)
           : null
 
+  // CD5: al responder, si la explicación queda tapada por la barra de acción, se baja lo justo para verla (sin animar con movimiento reducido).
+  const sinMovimiento = useReducedMotion()
+  const explicacionVisible = answerState.submitted
+  useEffect(() => {
+    if (!explicacionVisible) return
+    const caja = document.querySelector('[data-retroalimentacion]')?.getBoundingClientRect()
+    const barra = document.querySelector('[data-quiz-action-bar]')?.getBoundingClientRect()
+    if (!caja || !barra) return
+    const bajar = pixelesParaVerLaExplicacion(caja, barra.top)
+    if (bajar > 0) window.scrollBy({ top: bajar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [explicacionVisible, currentIndex, sinMovimiento])
+
   const handleExplainError = useCallback(async () => {
     if (!currentAnswer || currentQuestion.type === 'short_answer' || currentQuestion.type === 'essay') return
     setModalInitialMode('explain')
@@ -1093,7 +1108,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - correct */}
           {answerState.submitted && answerState.isCorrect && (
-            <Card className="p-5 border-2 border-logrado bg-logrado-fondo">
+            <Card data-retroalimentacion="" className="p-5 border-2 border-logrado bg-logrado-fondo">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-logrado flex items-center justify-center shrink-0">
                   <Check className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1120,7 +1135,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1165,7 +1180,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1242,7 +1257,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
         {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. No es una región viva: se ve al llegar al cuestionario. */}
-        {avisoDePreguntasQueFaltan && <p className="mb-2 nota text-texto-suave" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>}
+        {/* CD5: con más peso que una nota gris: el aviso del sistema. */}
+        <div className="-mx-4 -mt-4 mb-2">
+          <Aviso visible={Boolean(avisoDePreguntasQueFaltan)} etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
+            <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
+          </Aviso>
+        </div>
         {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
         {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
           <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">

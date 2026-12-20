@@ -39,7 +39,9 @@ describe('ResultsScreen · CC1 · cortado con menos de N', () => {
     render(<ResultsScreen />)
     // Es una práctica sin nota: el resumen dice «2 de 3 bien», no «2 de 10».
     expect(screen.getByText('2 de 3 bien')).toBeTruthy()
-    expect(screen.queryByText(/de 10/)).toBeNull()
+    expect(screen.queryByText(/ de 10 bien/)).toBeNull()
+    // CD5: y el resultado dice que es sobre las que llegaron.
+    expect(document.querySelector('[data-llegaron-de]')?.textContent).toBe('Llegaron 3 de 10 preguntas: el resultado es sobre esas 3.')
     expect(useAppStore.getState().finishQuiz().total).toBe(3)
   })
 })

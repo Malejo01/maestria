@@ -71,10 +71,10 @@ afterEach(() => {
 })
 
 describe('Portada · lo que se ve', () => {
-  it('un h1 con el nombre, la descripción y «No hace falta cuenta»', () => {
+  it('CD6 · un h1 con el nombre y una sola bajada (sin la descripción del instituto)', () => {
     render(<Portada portal={portal()} quien={null} />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Instituto Demo')
-    expect(screen.getByText('Un instituto de ejemplo.')).toBeTruthy()
+    expect(screen.queryByText('Un instituto de ejemplo.')).toBeNull()
     expect(screen.getByText(PORTAL.portada.sinCuenta)).toBeTruthy()
   })
 
@@ -139,6 +139,7 @@ describe('Portada · entrar sin cuenta', () => {
     await userEvent.click(screen.getByRole('button', { name: /Materia 2/ }))
     const dialogo = await screen.findByRole('dialog', { name: PORTAL.entrar.titulo })
     expect(within(dialogo).getByRole('button', { name: PORTAL.entrar.boton('Materia 2') })).toBeTruthy()
+    expect(within(dialogo).getByText(PORTAL.entrar.otroCelular)).toBeTruthy()
     expect(llamadas).toHaveLength(0)
   })
 

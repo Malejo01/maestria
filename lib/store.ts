@@ -52,6 +52,8 @@ interface AppState {
     retomadoDe?: number
     /** CC1: abrió con la primera pregunta de un stream (para avisar «Llegaron N de M» si terminó con menos). Las que llegan completas, no. */
     vinoPorStream?: boolean
+    /** CD5: cuántas se pidieron al abrir por stream. A diferencia de `totalEsperado`, no se borra al terminar: el resultado dice «Llegaron N de M». */
+    pedidas?: number
     /** CC1: desde cuándo está pausado el reloj del simulacro esperando la siguiente pregunta (ms). El borrador corre el inicio esa espera. */
     pausadoDesde?: number
   }
@@ -201,7 +203,7 @@ export const useAppStore = create<AppState>()(
           answers: [],
           startedAt: new Date().toISOString(),
           ...(opciones?.totalEsperado && opciones.totalEsperado > questions.length ? { totalEsperado: opciones.totalEsperado } : {}),
-          ...(opciones?.totalEsperado !== undefined ? { vinoPorStream: true } : {}),
+          ...(opciones?.totalEsperado !== undefined ? { vinoPorStream: true, pedidas: opciones.totalEsperado } : {}),
         },
         activeView: 'quiz'
         })
