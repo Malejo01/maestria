@@ -7,9 +7,11 @@
  * El JSON es la fuente de verdad; los dos CSS son copias generadas, no se editan a mano.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const raiz = join(import.meta.dirname, '..')
+// fileURLToPath y no import.meta.dirname: funciona en cualquier Node que corra el CI.
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 const json = JSON.parse(readFileSync(join(raiz, 'design-reference/sistema/tokens.json'), 'utf8'))
 
 const bloque = (selector, lineas) => `${selector} {\n${lineas.map((l) => `  ${l}`).join('\n')}\n}\n`

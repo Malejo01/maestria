@@ -43,7 +43,7 @@ export interface FiltrosEnPantalla {
   guardadas: string
 }
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; valor: string; opciones: { valor: string; texto: string }[]; onCambiar: (v: string) => void }) {
   return (
@@ -215,7 +215,7 @@ export function ListaDelBanco({
         <label
           className={cn(
             'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
-            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta',
+            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta',
           )}
         >
           <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />

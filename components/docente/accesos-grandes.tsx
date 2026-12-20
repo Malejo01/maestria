@@ -71,7 +71,7 @@ function Acceso({
         'cuerpo flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 font-bold transition-colors',
         principal
           ? 'border-accion bg-accion text-texto-sobre-accion hover:bg-accion-hover'
-          : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-texto',
+          : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-texto',
       )}
     >
       <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-6 shrink-0" />

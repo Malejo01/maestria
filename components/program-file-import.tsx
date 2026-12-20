@@ -462,7 +462,7 @@ export function ProgramFileImport({
           />
           <label
             htmlFor="program-file"
-            className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accion peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+            className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accion peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
           >
             {SUBIR_PROGRAMA.elegirArchivo}
           </label>

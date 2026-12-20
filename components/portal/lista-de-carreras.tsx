@@ -93,7 +93,7 @@ export function ListaDeCarreras({
                           <button
                             type="button"
                             onClick={() => alElegir(m)}
-                            className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-fuerte bg-superficie-base px-3 py-2 text-left hover:border-texto"
+                            className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto"
                           >
                             <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
                             <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>

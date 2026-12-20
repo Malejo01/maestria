@@ -13,7 +13,7 @@ import { CARGANDO, PAGAR as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
-const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
+const CAMPO = 'h-11 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
 
 /**
  * Ronda T · C2 — El resumen antes de pagar: el plan, "¿Tenés un código?" y el

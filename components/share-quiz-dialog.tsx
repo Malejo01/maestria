@@ -50,7 +50,7 @@ interface ShareQuizDialogProps {
 }
 
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
+  'h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -301,7 +301,7 @@ function ShareQuizDialogConEstado({
                 onChange={(evento) => setMensaje(evento.target.value)}
                 rows={5}
                 aria-describedby={`${id}-mensaje-ayuda`}
-                className="cuerpo-s w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto"
+                className="cuerpo-s w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
               />
               <p id={`${id}-mensaje-ayuda`} className="nota mt-1 text-texto-suave">
                 {T.lista.mensajeAyuda}

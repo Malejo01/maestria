@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "tokens:check": "node scripts/generar-tokens.mjs --check",
     "e2e": "playwright test",
     "check:schema": "npx tsx scripts/check-schema-drift.ts",
     "qa:semanal": "npx tsx scripts/qa/run-agents.ts --env=staging"

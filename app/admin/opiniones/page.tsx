@@ -50,7 +50,7 @@ export default async function OpinionesAdminPage() {
           <div className="max-w-xs space-y-1">
             <a
               href="/api/admin/opiniones?formato=csv"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 py-2.5 cuerpo-s font-bold text-texto hover:border-texto"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borde-control bg-superficie-tarjeta px-4 py-2.5 cuerpo-s font-bold text-texto hover:border-texto"
             >
               <Download className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
               {T.exportar}

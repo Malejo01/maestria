@@ -323,28 +323,28 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre}
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nivel}
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input autoComplete="off"
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.carrera}
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.tipoDePreguntas}
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
@@ -355,7 +355,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     <option value="mixto">{MMA.teoriaYEjercicios}</option>
                   </select>
                   <input
-                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
+                    className="h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
                     aria-label={ETIQUETAS_ACCESIBLES.filtrosDeMaterias.creadasDesde}
                     value={teacherProgramFilters.createdAfter}

@@ -63,7 +63,7 @@ export function InvitarDocente() {
             value={link.url}
             aria-label={T.invitar.copiar}
             onFocus={(e) => e.currentTarget.select()}
-            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-base px-3 text-texto"
+            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto"
           />
           <p className="nota text-texto-suave">{T.invitar.vence(link.vence)}</p>
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>

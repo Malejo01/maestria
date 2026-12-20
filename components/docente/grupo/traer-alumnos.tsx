@@ -115,7 +115,7 @@ export function TraerAlumnos({
           <label className="flex flex-col gap-1">
             <span className="nota font-semibold text-texto-suave">{T.deQueGrupo}</span>
             <select
-              className="cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 text-texto"
+              className="cuerpo-s min-h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-2 text-texto"
               value={origen}
               onChange={(e) => {
                 setMiembros(null)

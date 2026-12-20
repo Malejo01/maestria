@@ -191,7 +191,7 @@ function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDel
           <form method="get" className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1">
               <span className="nota text-texto-suave">{F.campana}</span>
-              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde-control bg-superficie-base px-2 py-2 text-texto">
                 <option value="">{F.todas}</option>
                 {campanas.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -199,7 +199,7 @@ function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDel
             {anuncios !== null && (
               <label className="flex flex-col gap-1">
                 <span className="nota text-texto-suave">{F.anuncio}</span>
-                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde-control bg-superficie-base px-2 py-2 text-texto">
                   <option value="">{F.todos}</option>
                   {anuncios.map((a) => <option key={a} value={a}>{a}</option>)}
                 </select>

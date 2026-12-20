@@ -278,7 +278,7 @@ function QuizModeDialogConEstado({
                   onBlur={() => setCantidadTocada(true)}
                   disabled={isLoading}
                   className={cn(
-                    'h-12 min-w-0 flex-1 rounded-lg border border-borde bg-superficie-tarjeta px-3 text-center titulo-xl outline-none',
+                    'h-12 min-w-0 flex-1 rounded-lg border border-borde-control bg-superficie-tarjeta px-3 text-center titulo-xl outline-none',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}

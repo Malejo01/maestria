@@ -10,7 +10,7 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 const enTexto = (fecha: string) => fechaCompletaDeDiaAR(fecha)
 
