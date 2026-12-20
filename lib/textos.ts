@@ -4530,6 +4530,7 @@ export const BANCO_GUARDADAS = {
   noSePudo: 'No se pudo guardar en el banco. Probá de nuevo.',
   etiqueta: 'Guardada',
   soloGuardadas: 'Solo las que guardé',
+  soloConAviso: (n: number) => `Solo con aviso de clave (${n})`,
   editar: 'Editar',
   editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
   borrar: 'Sacar del banco',
