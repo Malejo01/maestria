@@ -1,7 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
@@ -132,6 +132,7 @@ export function ProgramFileImport({
   const [falloDeLectura, setFalloDeLectura] = useState<string | null>(null)
   const [isExtracting, setIsExtracting] = useState(false)
   // CA1 · Pasados 5 s leyendo, el aviso pasa a «Ya casi»; al terminar o fallar, desaparece.
+  const idDeLectura = useId()
   const [esperaLarga, setEsperaLarga] = useState(false)
   useEffect(() => {
     if (!isExtracting) {
@@ -487,14 +488,14 @@ export function ProgramFileImport({
             variante={yaLeido ? 'secundario' : 'principal'}
             onClick={handleExtract}
             disabled={disabled || isExtracting || !file}
-            aria-describedby={isExtracting ? 'lectura-en-curso' : undefined}
+            aria-describedby={isExtracting ? idDeLectura : undefined}
           >
             {isExtracting ? <Cargando /> : <Upload aria-hidden="true" />}
             {yaLeido ? T.leerDeNuevo : T.boton}
           </Boton>
         </div>
         {/* CA1 · La región nace vacía (así se anuncia) y el aviso entra en ella mientras dura la lectura. */}
-        <p id="lectura-en-curso" role="status" className="cuerpo-s font-semibold text-texto empty:sr-only">
+        <p id={idDeLectura} role="status" className="cuerpo-s font-semibold text-texto empty:sr-only">
           {isExtracting ? (esperaLarga ? T.yaCasi : T.leyendoPrograma) : null}
         </p>
         {!file && !falloDeLectura && <p className="nota text-texto-suave">{T.pistaElegir}</p>}
@@ -503,7 +504,8 @@ export function ProgramFileImport({
       {/* Qué está pasando, renglón por renglón. El último es el que está en
           curso mientras dura la lectura. */}
       {/* LS124b: la región viva está siempre montada (vacía no ocupa lugar) y los renglones entran en ella. */}
-      <div aria-live="polite" data-progreso-de-lectura="" className="empty:sr-only">
+      {/* CA1 · Mientras lee, el único anuncio es el de arriba: la lista de pasos no se anuncia a la vez. */}
+      <div aria-live={isExtracting ? undefined : 'polite'} data-progreso-de-lectura="" className="empty:sr-only">
         {pasosVisibles.length > 0 && (
           <ol role="list" aria-label={T.progreso} className="flex flex-col gap-2">
             {pasosVisibles.map((paso, indice) => {

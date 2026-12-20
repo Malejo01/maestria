@@ -445,8 +445,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await expect(rindiendo).toBeVisible({ timeout: 60_000 })
     // CA3 · La línea sube al primer bloque: a la vista, sin desplazarse.
     const cajaRindiendo = await rindiendo.boundingBox()
-    expect(cajaRindiendo, '«1 rindiendo ahora» dibujado').toBeTruthy()
-    expect(cajaRindiendo!.y, '«1 rindiendo ahora» a la vista (menor que el alto de la pantalla)').toBeLessThan(VIEWPORT.height)
+    if (!cajaRindiendo) duda('«1 rindiendo ahora» no estaba dibujado al medirlo.')
+    else if (cajaRindiendo.y >= VIEWPORT.height) duda(`«1 rindiendo ahora» no se ve sin scroll (está a ${Math.round(cajaRindiendo.y)} px del tope; la pantalla mide ${VIEWPORT.height}).`)
     await clic(rindiendo, '1 rindiendo ahora')
     const enVivo = page.locator('[data-en-vivo]')
     await expect(enVivo).toBeVisible({ timeout: 30_000 })

@@ -184,7 +184,7 @@ export function TareasDelGrupo({
     <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       {/* CA3 · Quien rinde ahora va primero: arriba de todo, no enterrado en la tarjeta de su tarea. */}
       {conEnVivo.size > 0 && (
-        <div data-rindiendo-arriba="" className="flex flex-col gap-2">
+        <div data-rindiendo-arriba="" className="contents">
           {delGrupo
             .filter((t) => conEnVivo.has(t.id) && tareaAbierta?.id !== t.id)
             .map((t) => (

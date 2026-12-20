@@ -172,6 +172,9 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
       await vi.advanceTimersByTimeAsync(5_100)
     })
     expect(screen.getByText(T.yaCasi).id).toBe(aviso.id)
+    // Una sola región viva con texto mientras lee (la lista de pasos no se anuncia a la vez).
+    const vivas = [...document.querySelectorAll('[role="status"], [aria-live="polite"], [aria-live="assertive"]')].filter((e) => (e.textContent ?? '').trim() !== '')
+    expect(vivas).toHaveLength(1)
     expect(screen.queryByText(T.leyendoPrograma)).toBeNull()
     await act(async () => {
       rechazar(new Error('boom'))

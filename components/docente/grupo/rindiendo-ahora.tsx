@@ -35,15 +35,15 @@ export function RindiendoAhora({ grupoId, tareaId, alTocar, titulo }: { grupoId:
     <span aria-live="polite" className="contents">
       {n > 0 && (
         <span className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={alTocar}
-          className="nota inline-flex min-h-11 items-center gap-2 self-start rounded-md border border-accion bg-accion-tenue px-3 font-semibold text-accion focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-        >
-          <span aria-hidden="true">●</span>
-          {T.rindiendoAhora(n)}
-        </button>
-        {titulo && <span className="nota text-texto-suave">{titulo}</span>}
+          <button
+            type="button"
+            onClick={alTocar}
+            className="nota inline-flex min-h-11 items-center gap-2 self-start rounded-md border border-accion bg-accion-tenue px-3 font-semibold text-accion focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+          >
+            <span aria-hidden="true">●</span>
+            {T.rindiendoAhora(n)}
+          </button>
+          {titulo && <span className="nota text-texto-suave">{titulo}</span>}
         </span>
       )}
     </span>
