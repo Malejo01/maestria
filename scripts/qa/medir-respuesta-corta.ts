@@ -1,7 +1,7 @@
 /**
  * Tanda CB · CB4 — Corrección de respuesta corta, medida por primera vez.
  *
- * Corre la corrección de producción (`corregirRespuestaCorta`, la misma llamada que hace la ruta
+ * Corre la corrección de producción (`corregirCortaConIA`, la misma llamada que hace la ruta
  * `app/api/quiz/grade-short-answer`, después del corrector determinista local) sobre un set fijo y ficticio de n = 64:
  * 15 preguntas x 4 respuestas (a bien con otras palabras, b bien con faltas de ortografía, c parcial, d mal) + 4
  * intentos de inyección. El `isCorrect` esperado lo escribió el autor del set (docs/calidad/respuesta-corta-cb4-set.json);
@@ -394,7 +394,7 @@ async function juzgarConOpus(ctx: Ctx, items: Item[], meds: Medicion[]): Promise
 }
 
 async function corregirTodas(ctx: Ctx, items: Item[]): Promise<Medicion[]> {
-  const { corregirRespuestaCorta } = await import('../../lib/corregir-respuesta-corta')
+  const { corregirCortaConIA } = await import('../../lib/corregir-corta')
   const { gradeShortAnswerLocally } = await import('../../lib/short-answer-autograde')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
   const { modeloPara, idModeloPara } = await import('../../lib/modelos-ia')
@@ -409,7 +409,7 @@ async function corregirTodas(ctx: Ctx, items: Item[]): Promise<Medicion[]> {
       if (local.resolved) return { id: item.id, estado: 'local', isCorrect: true, category: 'Excelente', scorePercent: 100, feedback: 'Correcto.', entrada: 0, salida: 0, ms: 0, costoUsd: 0 }
       const t0 = Date.now()
       try {
-        const r = await corregirRespuestaCorta(modelo as never, { question: item.question, acceptedAnswers: item.acceptedAnswers, studentAnswer: item.texto, materia: item.materia, nivel: item.nivel, grado: item.grado }, { abortSignal: ctx.cortar.signal })
+        const r = await corregirCortaConIA({ modelo: modelo as never, question: item.question, acceptedAnswers: item.acceptedAnswers, studentAnswer: item.texto, materia: item.materia, nivel: item.nivel, grado: item.grado, abortSignal: ctx.cortar.signal })
         const entrada = r.usage?.inputTokens ?? 0
         const salida = r.usage?.outputTokens ?? 0
         const costoUsd = estimateCostUsd(idCosto, entrada, salida)

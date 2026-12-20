@@ -6,12 +6,12 @@ import { captureAiSchemaFailure } from '@/lib/observability'
 import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
-import { corregirRespuestaCorta } from '@/lib/corregir-respuesta-corta'
+import { corregirCortaConIA } from '@/lib/corregir-corta'
 import { LARGO_MAXIMO_RESPUESTA_CORTA, gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /**
- * (CB4: el techo de salida y el thinking apagado viven ahora en lib/corregir-respuesta-corta.ts; la historia queda acá.)
+ * (CB4: el techo de salida y el thinking apagado viven ahora en lib/corregir-corta.ts; la historia queda acá.)
  *
  * Era 500, el techo más bajo de todo el repo (el resto de las rutas va de 2000 a
  * 8000). No alcanzaba, y el modo de falla no era obvio: `gemini-2.5-flash` gasta
@@ -121,7 +121,8 @@ export async function POST(req: Request) {
   if (!guard.ok) return guard.response
 
   const gradeWithAi = () =>
-    corregirRespuestaCorta(modeloPara('corregir', { alRespaldo: guard.alRespaldo }).modelo, {
+    corregirCortaConIA({
+      modelo: modeloPara('corregir', { alRespaldo: guard.alRespaldo }).modelo,
       question,
       acceptedAnswers,
       studentAnswer,

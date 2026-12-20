@@ -325,7 +325,7 @@ const PROMPTS_AL_ALUMNO = [
   'app/api/quiz/revancha/route.ts',
   'app/api/explain-error/route.ts',
   // CB4: el prompt de la corrección salió de la ruta a la lib para poder medirlo sin servidor.
-  'lib/corregir-respuesta-corta.ts',
+  'lib/corregir-corta.ts',
   // BI3: consignas y corrección del trabajo práctico autodidacta (pide voseo con REGLA_VOSEO).
   'lib/trabajo-practico-ia.ts',
 ]
