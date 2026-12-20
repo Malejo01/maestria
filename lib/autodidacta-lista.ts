@@ -1,5 +1,5 @@
 import { diaArgentino, type DiaDelPlan } from '@/lib/autodidacta'
-import { AUTODIDACTA as T, MI_PROGRESO } from '@/lib/textos'
+import { AUTODIDACTA as T } from '@/lib/textos'
 
 /** CD3 · Cuántos temas se nombran en la línea de hoy antes del «y N más». */
 export const TEMAS_EN_LA_LINEA_DE_HOY = 2
@@ -26,7 +26,7 @@ export interface TarjetaDeMateria {
   puedePracticarHoy: boolean
   /** «Última práctica: hace 3 días» o «Todavía no practicaste». */
   ultima: string
-  /** «3 de 16 temas en Bien» o, sin «Bien» todavía, «Practicaste 12 de 103 temas»; null sin nada practicado. */
+  /** «Practicaste 12 de 103 temas» (+ «· 3 en Bien» con al menos el 25 % en Bien); null sin nada practicado. */
   progreso: string | null
 }
 
@@ -50,21 +50,22 @@ export function lineaDeHoy(hoy: DatosDeLaTarjeta['hoy']): string | null {
   return T.lista.hoy(resto > 0 ? `${visibles} ${T.lista.masTemas(resto)}` : visibles)
 }
 
+/** CD8 · «Practicaste X de Y temas», más «· N en Bien» solo si los temas en Bien son al menos el 25 % de los practicados. */
+function progresoDeLaTarjeta(datos: DatosDeLaTarjeta): string | null {
+  const practicados = Math.max(datos.practicados ?? 0, datos.bien)
+  if (practicados === 0) return null
+  const base = T.lista.practicaste(practicados, datos.temasTotal)
+  return datos.bien > 0 && datos.bien * 4 >= practicados ? `${base} · ${T.lista.enBien(datos.bien)}` : base
+}
+
 /** Lo que dice la tarjeta de una materia en la lista de «Me preparo solo». */
 export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date()): TarjetaDeMateria {
   // Sin resultados no hay plan de hoy a la vista: el camino es el diagnóstico, dentro de la materia (BY2: con prácticas alcanza).
   const conPlan = datos.hayResultados && datos.hoy
-  const practicados = datos.practicados ?? 0
   return {
     lineaDeHoy: conPlan ? lineaDeHoy(datos.hoy) : null,
     puedePracticarHoy: Boolean(conPlan && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
-    progreso: !datos.hayResultados
-      ? null
-      : datos.bien > 0
-        ? MI_PROGRESO.materias.temasBien(datos.bien, datos.temasTotal)
-        : practicados > 0
-          ? T.lista.practicaste(practicados, datos.temasTotal)
-          : null,
+    progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }
 }

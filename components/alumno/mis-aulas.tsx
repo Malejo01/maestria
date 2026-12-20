@@ -472,7 +472,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             </div>
           )}
           {tareas.length === 0 ? (
-            <>
             <EstadoVacio
               nivel="h3"
               titulo={vacio.titulo}
@@ -502,15 +501,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                 )
               }
             />
-            {/* CD1: el código, como secundario del plan propio. */}
-            {classrooms.length === 0 && conPlanPropio && (
-              <div>
-                <Boton variante="secundario" onClick={() => document.getElementById('join-code')?.focus()}>
-                  {T.sinGrupo.accion}
-                </Boton>
-              </div>
-            )}
-            </>
           ) : (
             <ul role="list" className="flex flex-col gap-3">
               {tareas.map(({ assignment, classroom }, i) => (

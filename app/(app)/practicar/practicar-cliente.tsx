@@ -193,7 +193,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
           )}
           {/* E1/CD2: «Preparar un examen», arriba de las tarjetas de nivel y con su mismo patrón (ícono + chevron). Se muestra a un alumno con cuenta y con la migración 040; no a un docente (ni en la vista previa: crearía una materia personal real en su cuenta y gastaría IA). */}
           {session?.user && !isDocente && autodidactaDisponible && (
-            <div className="mx-auto max-w-3xl px-4 pt-4">
+            <div className="mx-auto max-w-2xl px-4 pt-4">
               <Link
                 href="/autodidacta"
                 className="flex min-h-11 items-center gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-accion"

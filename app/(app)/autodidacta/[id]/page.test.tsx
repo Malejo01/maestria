@@ -737,8 +737,9 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
     vi.stubGlobal('fetch', fetchMock)
     render(<MateriaAutodidactaPage />)
-    expect(await screen.findByText(/20 preguntas repartidas en todo el programa/)).toBeTruthy()
-    expect(screen.getByText(/unos 30 minutos/)).toBeTruthy()
+    // CD8: la línea gris con la cantidad ya no está; queda el tiempo, y el pedido real sigue siendo de 20.
+    expect(await screen.findByText(/unos 30 minutos/)).toBeTruthy()
+    expect(screen.queryByText(/preguntas repartidas en todo el programa/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Hacer el diagnóstico' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).questionCount).toBe(20)
@@ -884,5 +885,44 @@ describe('/autodidacta/[id] · BY7: pulido', () => {
     expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
     expect(screen.getAllByTestId('pase').length).toBe(1)
     expect(container.querySelector('[data-practicas-usadas]')?.textContent).toBe(T.practicasYaUsadas)
+  })
+})
+
+describe('/autodidacta/[id] · CD8', () => {
+  it('sin diagnóstico hecho, el aviso cuenta lo practicado y no dice «el diagnóstico dejó»', async () => {
+    const m = { ...materia('Superior'), practicas: 1, resultados: 1, estados: [{ tema: 'Fracciones', estado: 'sabido', total: 3, correctas: 3 }] }
+    m.unidades = [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }]
+    pedirJson.mockResolvedValueOnce({ data: m })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const aviso = await waitFor(() => {
+      const el = container.querySelector('[data-sin-evaluar]')
+      if (!el) throw new Error('sin aviso')
+      return el
+    })
+    expect(aviso.textContent).toBe(T.sinDatosSinDiagnostico(1, 2))
+    expect(aviso.textContent).not.toMatch(/El diagnóstico dejó/)
+  })
+
+  it('sin resultados: el pase baja debajo de «Prefiero practicar sin diagnóstico» y no se repite la línea gris', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: T.hacerDiagnostico })
+    const plegado = container.querySelector('[data-practicar-plegado]') as Element
+    const pase = container.querySelector('[data-pase]') as Element
+    expect(plegado.compareDocumentPosition(pase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelector('[data-para-empezar]')?.textContent).not.toContain(T.diagnosticoDetalle(1))
+  })
+
+  it('al tocar «Hacer el diagnóstico» aparece la espera con role=status', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const { container } = render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: T.hacerDiagnostico }))
+    const estado = await waitFor(() => {
+      const el = container.querySelector('[data-para-empezar] [role="status"]')
+      if (!el) throw new Error('sin espera')
+      return el
+    })
+    expect(estado.textContent).toContain('Armando tus preguntas')
   })
 })

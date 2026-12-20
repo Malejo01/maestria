@@ -12,7 +12,6 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Aviso } from '@/components/sistema/aviso'
-import { pixelesParaVerLaExplicacion } from '@/lib/scroll-a-la-explicacion'
 import { useReducedMotion } from 'framer-motion'
 
 import { useState, useCallback, useRef, useEffect, useId } from 'react'
@@ -772,27 +771,26 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const explicacionVisible = answerState.submitted && Boolean(config?.autodidacta) && !isPreviewMode
   useEffect(() => {
     if (!explicacionVisible) return
-    const medir = () => {
-      const caja = document.querySelector('[data-retroalimentacion]')
-      const barra = document.querySelector('[data-quiz-action-bar]')
-      if (!caja || !barra) return
-      const bajar = pixelesParaVerLaExplicacion(caja.getBoundingClientRect(), barra.getBoundingClientRect().top)
-      if (bajar > 0) window.scrollBy({ top: bajar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+    let cancelado = false
+    let cuadro = 0
+    let intentos = 0
+    // CD8: se espera a que la explicación esté montada; con `scroll-margin-bottom` igual al alto de la barra, «nearest» la deja sobre la barra.
+    const mostrar = () => {
+      if (cancelado) return
+      const caja = document.querySelector<HTMLElement>('[data-retroalimentacion]')
+      const barra = document.querySelector<HTMLElement>('[data-quiz-action-bar]')
+      if (!caja || !barra) {
+        if (intentos++ < 20 && typeof requestAnimationFrame === 'function') cuadro = requestAnimationFrame(mostrar)
+        return
+      }
+      const alto = Math.ceil(barra.getBoundingClientRect().height)
+      caja.style.scrollMarginBottom = `${alto + 16}px`
+      caja.scrollIntoView({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
     }
-    medir()
-    // Si después cambia el alto de la barra o de la explicación (llegó una pista, un aviso), se vuelve a medir.
-    const cuadro = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(medir) : 0
-    let observador: ResizeObserver | undefined
-    if (typeof ResizeObserver !== 'undefined') {
-      observador = new ResizeObserver(medir)
-      const caja = document.querySelector('[data-retroalimentacion]')
-      const barra = document.querySelector('[data-quiz-action-bar]')
-      if (caja) observador.observe(caja)
-      if (barra) observador.observe(barra)
-    }
+    mostrar()
     return () => {
+      cancelado = true
       if (cuadro && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(cuadro)
-      observador?.disconnect()
     }
   }, [explicacionVisible, currentIndex, sinMovimiento])
 

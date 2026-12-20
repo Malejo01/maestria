@@ -18,8 +18,11 @@ describe('CD3 · la tarjeta de la materia en la lista', () => {
     expect(tarjetaDeMateria(base, AHORA).progreso).not.toMatch(/en Bien/)
     expect(tarjetaDeMateria({ ...base, practicados: 0 }, AHORA).progreso).toBeNull()
   })
-  it('con temas en Bien, dice «x de y temas en Bien»', () => {
-    expect(tarjetaDeMateria({ ...base, bien: 3, temasTotal: 16 }, AHORA).progreso).toBe('3 de 16 temas en Bien')
+  it('con al menos el 25 % de lo practicado en Bien, lo suma', () => {
+    expect(tarjetaDeMateria({ ...base, bien: 3, temasTotal: 16 }, AHORA).progreso).toBe('Practicaste 12 de 16 temas · 3 en Bien')
+  })
+  it('con menos del 25 % en Bien, solo dice lo practicado', () => {
+    expect(tarjetaDeMateria({ ...base, bien: 2, temasTotal: 16 }, AHORA).progreso).toBe('Practicaste 12 de 16 temas')
   })
   it('sin resultados: nada de hoy ni de progreso, «Todavía no practicaste»', () => {
     expect(tarjetaDeMateria({ ...base, hayResultados: false, ultimaPractica: null, practicados: 0 }, AHORA)).toEqual({
@@ -41,7 +44,7 @@ describe('CD3 · la tarjeta de la materia en la lista', () => {
   })
   it('una lista de datos vieja (sin los campos nuevos) no rompe', () => {
     const t = tarjetaDeMateria({ temasTotal: 16, bien: 3, hayResultados: true }, AHORA)
-    expect(t.progreso).toBe('3 de 16 temas en Bien')
+    expect(t.progreso).toBe('Practicaste 3 de 16 temas · 3 en Bien')
     expect(t.lineaDeHoy).toBeNull()
     expect(t.ultima).toBe('Todavía no practicaste')
   })

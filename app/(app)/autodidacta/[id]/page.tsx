@@ -295,6 +295,21 @@ export default function MateriaAutodidactaPage() {
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
   const cajaDelPaseVisible = !portal && (acceso.pase || !examenYaPaso(dias))
+  // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
+  const bloqueDelPase =
+    (!portal && (acceso.pase || !examenYaPaso(dias)) && (
+          <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
+            {acceso.pase ? (
+              <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
+            ) : (
+              <>
+                <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
+                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+              </>
+            )}
+          </section>
+          ))
+
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
@@ -401,7 +416,6 @@ export default function MateriaAutodidactaPage() {
             {T.paraEmpezar}
           </h2>
           <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen && !examenYaPaso(dias) ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
-          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
@@ -473,18 +487,7 @@ export default function MateriaAutodidactaPage() {
           BS2: con el examen vencido y sin pase, el cartel se esconde hasta que conteste «¿Cómo te fue?»: si va a rendir de nuevo
           o a recursar, la fecha nueva hace que `examenYaPaso` sea falso y el cartel vuelve solo. Con el pase vigente se ve igual
           (informa, no ofrece). */}
-      {!portal && (acceso.pase || !examenYaPaso(dias)) && (
-      <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
-        {acceso.pase ? (
-          <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
-        ) : (
-          <>
-            <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
-            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
-          </>
-        )}
-      </section>
-      )}
+      {conResultados && bloqueDelPase}
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
       {portal && practicar}
@@ -503,6 +506,7 @@ export default function MateriaAutodidactaPage() {
           <div className="p-4 pt-0">{practicar}</div>
         </details>
       )}
+      {!portal && !conResultados && bloqueDelPase}
 
       {portal && !materia.hizoDiagnostico ? null : (
         <>
@@ -511,7 +515,7 @@ export default function MateriaAutodidactaPage() {
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
           {(sinEvaluar > 0 || pocasRespuestas > 0) && (
             <p className="cuerpo-s text-texto" data-sin-evaluar="">
-              {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
+              {materia.hizoDiagnostico ? T.sinDatosAviso(sinEvaluar, pocasRespuestas) : [sinEvaluar > 0 ? T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length) : '', pocasRespuestas > 0 ? T.sinDatosAviso(0, pocasRespuestas) : ''].filter(Boolean).join(' ')}
             </p>
           )}
           <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-2">

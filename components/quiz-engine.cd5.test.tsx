@@ -67,34 +67,46 @@ describe('CD5 · alcance del aviso y del scroll', () => {
   })
 })
 
-describe('CD5 · scroll a la explicación', () => {
-  function responder(cajaBottom: number, barraTop: number) {
-    act(() => store().startQuiz(config, [q('a'), q('b')]))
+describe('CD8 · scroll a la explicación', () => {
+  const llamadas: Array<{ el: Element; opts: unknown }> = []
+  let originalRect: typeof Element.prototype.getBoundingClientRect
+  beforeEach(() => {
+    llamadas.length = 0
+    Element.prototype.scrollIntoView = function (this: Element, opts?: unknown) {
+      llamadas.push({ el: this, opts })
+    } as typeof Element.prototype.scrollIntoView
+    originalRect = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.hasAttribute('data-quiz-action-bar')) return { top: 700, bottom: 800, left: 0, right: 0, width: 0, height: 100, x: 0, y: 0, toJSON: () => ({}) }
+      return originalRect.call(this)
+    }
+  })
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = originalRect
+  })
+  function responder(cfg: QuizConfig = config) {
+    act(() => store().startQuiz(cfg, [q('a'), q('b')]))
     render(<QuizEngine />)
     act(() => void screen.getAllByRole('radio')[1].click())
-    const original = Element.prototype.getBoundingClientRect
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      if (this.hasAttribute('data-retroalimentacion')) return { top: 300, bottom: cajaBottom, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) }
-      if (this.hasAttribute('data-quiz-action-bar')) return { top: barraTop, bottom: barraTop + 100, left: 0, right: 0, width: 0, height: 100, x: 0, y: 0, toJSON: () => ({}) }
-      return original.call(this)
-    }
     act(() => void screen.getByRole('button', { name: 'Verificar' }).click())
-    Element.prototype.getBoundingClientRect = original
   }
 
-  it('si la barra la tapa, baja lo que falta con animación', () => {
-    responder(760, 700)
-    expect(window.scrollBy).toHaveBeenCalledWith({ top: 76, behavior: 'smooth' })
+  it('hace scrollIntoView nearest sobre la explicación y compensa la barra', () => {
+    responder()
+    expect(llamadas).toHaveLength(1)
+    expect(llamadas[0].el.hasAttribute('data-retroalimentacion')).toBe(true)
+    expect(llamadas[0].opts).toEqual({ block: 'nearest', behavior: 'smooth' })
+    expect((llamadas[0].el as HTMLElement).style.scrollMarginBottom).toBe('116px')
   })
 
-  it('con movimiento reducido baja sin animar', () => {
+  it('con movimiento reducido no anima', () => {
     movimiento.reducido = true
-    responder(760, 700)
-    expect(window.scrollBy).toHaveBeenCalledWith({ top: 76, behavior: 'auto' })
+    responder()
+    expect(llamadas[0].opts).toEqual({ block: 'nearest', behavior: 'auto' })
   })
 
-  it('si ya se ve, no se mueve', () => {
-    responder(500, 700)
-    expect(window.scrollBy).not.toHaveBeenCalled()
+  it('fuera de «Me preparo solo» no hay scroll', () => {
+    responder({ ...config, autodidacta: undefined } as unknown as QuizConfig)
+    expect(llamadas).toHaveLength(0)
   })
 })

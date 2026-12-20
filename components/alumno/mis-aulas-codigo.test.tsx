@@ -98,8 +98,9 @@ describe('MisAulas · LS425 · «Mis tareas» vacío', () => {
     // CD1: no manda a «pedirle el código a tu profe»; ofrece armar el plan propio como principal.
     expect(document.body.textContent).not.toContain('Pedile el código')
     expect(screen.getByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme }).getAttribute('href')).toBe('/autodidacta')
-    fireEvent.click(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }))
-    expect(document.activeElement).toBe(document.getElementById('join-code'))
+    // CD8: el campo del código ya está a la vista abajo: no hay un segundo botón que lo repita.
+    expect(screen.queryByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion })).toBeNull()
+    expect(document.getElementById('join-code')).toBeTruthy()
   })
 })
 

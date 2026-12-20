@@ -2964,6 +2964,7 @@ export const AUTODIDACTA = {
               ? `hace ${contar(Math.floor(dias / 7), 'semana', 'semanas')}`
               : `hace ${dias} días`,
     empezarConElDiagnostico: 'Empezar con el diagnóstico',
+    enBien: (n: number) => `${n} en Bien`,
     practicaste: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}`,
     agregarOtra: 'Agregar otra materia',
     /** El nombre accesible del botón: dice de qué materia es. */
@@ -3033,6 +3034,8 @@ export const AUTODIDACTA = {
     const pocasTxt = pocas > 0 ? (sinEvaluar > 0 ? (pocas === 1 ? `Otro ${cola}` : `Otros ${pocas} ${cola}`) : `${pocas} ${pocas === 1 ? 'tema' : 'temas'} ${cola}`) : ''
     return [afuera, pocasTxt].filter(Boolean).join(' ')
   },
+  /** CD8 · Sin diagnóstico hecho no se dice «el diagnóstico dejó…»: se cuenta lo practicado y se invita a hacerlo. */
+  sinDatosSinDiagnostico: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}. Hacé el diagnóstico para cubrir el resto.`,
   /** LS22 · El tope de uso de la IA al armar una práctica: nada de pantalla vacía. */
   topeDeIA: {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,

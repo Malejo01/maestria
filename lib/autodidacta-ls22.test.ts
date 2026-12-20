@@ -54,6 +54,10 @@ describe('LS22 · el aviso de «Sin datos»', () => {
   it('el texto cuenta las dos cosas', () => {
     expect(T.sinDatosAviso(4, 8)).toBe('El diagnóstico dejó 4 temas sin evaluar. Otros 8 tienen pocas respuestas: practicalos para saber cómo vas.')
   })
+  it('CD8 · sin diagnóstico hecho no dice «el diagnóstico dejó»', () => {
+    expect(T.sinDatosSinDiagnostico(3, 20)).toBe('Practicaste 3 de 20 temas. Hacé el diagnóstico para cubrir el resto.')
+    expect(T.sinDatosSinDiagnostico(1, 1)).toBe('Practicaste 1 de 1 tema. Hacé el diagnóstico para cubrir el resto.')
+  })
   it('si una es 0 esa frase no va', () => {
     expect(T.sinDatosAviso(4, 0)).toBe('El diagnóstico dejó 4 temas sin evaluar.')
     expect(T.sinDatosAviso(0, 8)).toBe('8 temas tienen pocas respuestas: practicalos para saber cómo vas.')
