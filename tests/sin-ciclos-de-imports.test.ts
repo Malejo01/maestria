@@ -39,11 +39,13 @@ function resolverRuta(desde: string, spec: string): string | null {
   return null
 }
 
-/** Quita comentarios para no contar imports que están en un texto o en un comentario. */
-const sinComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
-
+/**
+ * No se quitan comentarios con regex: un texto con barra y asterisco (un glob, por ejemplo) abriría un falso comentario y borraría imports reales (un ciclo
+ * pasaría sin verse). Los imports estáticos se buscan solo al principio de una línea, así que `// import …` y ` * import …` no
+ * cuentan; un import dentro de un comentario de bloque sin `*` sí cuenta, que es el error del lado seguro (da rojo, no oculta).
+ */
 export function importsDeValor(fuente: string): string[] {
-  const txt = sinComentarios(fuente)
+  const txt = fuente
   const out: string[] = []
   // import x from '..' / import '..' / export { x } from '..' / export * from '..' (sin `type` tras import/export)
   const re = /(?:^|\n)\s*(import|export)\s+(type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g
@@ -71,7 +73,7 @@ export function construirGrafo(archivos: string[], leer: (abs: string) => string
   return g
 }
 
-/** Tarjan: devuelve las componentes fuertemente conexas con más de un nodo (o con un auto-import). */
+/** Tarjan: devuelve las componentes fuertemente conexas con más de un nodo (`construirGrafo` descarta los auto-imports, que no son un ciclo en ejecución). */
 export function ciclosDe(g: Map<string, string[]>): string[][] {
   let indice = 0
   const idx = new Map<string, number>()
@@ -164,7 +166,13 @@ describe('CC5 · sin ciclos de imports', () => {
       "export * from './w'",
       "const m = await import('./v')",
       "// import { q } from './q'",
+      " * import { r } from './r'",
     ].join('\n')
     expect(importsDeValor(f).sort()).toEqual(['./v', './w', './z'])
+  })
+
+  it('un «/*» dentro de un texto no se come los imports que siguen', () => {
+    const f = ["const patron = '**/*.ts'", "import { a } from './a'", "const fin = '*/'", "import { b } from './b'"].join('\n')
+    expect(importsDeValor(f).sort()).toEqual(['./a', './b'])
   })
 })
