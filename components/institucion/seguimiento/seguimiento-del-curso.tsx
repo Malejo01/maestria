@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
@@ -64,6 +65,11 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
+  const router = useRouter()
+  // CK3 (C71): «Temas para reforzar» se calcula en el servidor (el cliente no tiene los conteos por tema). Al quitar se esconde en el momento,
+  // atada a la `vista` con la que se escondió: cuando `router.refresh()` trae una vista nueva, vuelve solo si la lectura nueva la trae.
+  const [escondidaPara, setEscondidaPara] = useState<VistaDelCurso | null>(null)
+  const reforzar = escondidaPara === vista ? undefined : vista.temasParaReforzar
   const idReforzar = useId()
   const idPorUnidad = useId()
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
@@ -101,6 +107,8 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
       alQuitar={(id) => {
         setAlumnos((previos) => previos.filter((x) => x.materiaId !== id))
         setAviso(T.quitado(nombre))
+        setEscondidaPara(vista)
+        router.refresh()
       }}
     />
   )
@@ -114,12 +122,12 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <p className="nota text-texto-suave">{T.noEsAnonimo}</p>
       </header>
 
-      {vista.temasParaReforzar && vista.temasParaReforzar.length > 0 && (
+      {reforzar && reforzar.length > 0 && (
         <section aria-labelledby={idReforzar} className="space-y-1 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4" data-temas-para-reforzar>
           <h3 id={idReforzar} className="cuerpo-l text-texto">{T.reforzarTitulo}</h3>
           <p className="cuerpo-s text-texto-suave">{T.reforzarDetalle}</p>
           <ul role="list" className="list-disc space-y-0.5 pl-5">
-            {vista.temasParaReforzar.map((t) => (
+            {reforzar.map((t) => (
               <li key={`${t.unidadOrden}-${t.tema}`} className="cuerpo-s text-texto">
                 {t.tema}
                 <span className="nota block text-texto-suave">{t.unidad}</span>
