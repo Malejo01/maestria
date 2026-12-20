@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
 import { EnVivo } from './en-vivo'
+import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
@@ -220,6 +221,8 @@ export function PlanillaDeTarea({
               </tbody>
             </table>
           </TablaConScroll>
+          {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
+          <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} />
         </>
       )}
     </div>

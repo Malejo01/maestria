@@ -2047,6 +2047,15 @@ export const PAGINA_DEL_GRUPO = {
       confirmar: 'Sí, cerrar la tarea',
       cerrando: 'Cerrando…',
     },
+    /** CL3 · «Las que más erraron»: las preguntas que más erró el grupo en el primer intento, sin nombres. */
+    masErradas: {
+      titulo: 'Las que más erraron',
+      cuantos: (erraron: number, de: number) => `La erraron ${erraron} de ${de} en el primer intento`,
+      correcta: (texto: string) => `La correcta: ${texto}`,
+      tema: (tema: string) => `Tema: ${tema}`,
+      vacio: 'Todavía no hay una pregunta que haya errado el grupo. Aparecen cuando 2 o más alumnos hicieron la tarea y alguna salió mal.',
+      error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
+    },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
     /** AO7 · En una tarea abierta, el botón lleva a lo que pasa ahora. */
