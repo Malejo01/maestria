@@ -25,6 +25,7 @@ import { useSession } from 'next-auth/react'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
 import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
+import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
@@ -70,6 +71,9 @@ export default function MateriaAutodidactaPage() {
     const conResultadosAlMontar = inicial != null && !inicial.portal && (inicial.hizoDiagnostico || inicial.resultados > 0)
     return decidio && conResultadosAlMontar && !cursoCambiadoEnEstaPestana(Number(id))
   })
+  // CL2: con la tarjeta en su lugar (abajo), la sugerencia de la docente va bajo el título con la lectura del servidor (sin portal ni fetch).
+  const [salioDelCurso, setSalioDelCurso] = useState(false)
+  const sugerenciaDelServidor = enSuLugar && !salioDelCurso && cursoLeido?.curso?.activo && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0 ? { docente: cursoLeido.curso.docente, temas: cursoLeido.sugerencia.temas } : null
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
@@ -382,8 +386,9 @@ export default function MateriaAutodidactaPage() {
     />
   )
 
+  const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} />
   )
   const pedidos = (
     <>
@@ -423,6 +428,7 @@ export default function MateriaAutodidactaPage() {
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
         {!portal && !enSuLugar && tarjetaDelCurso}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} /></div>}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
