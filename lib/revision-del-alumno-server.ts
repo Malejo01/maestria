@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
 import { armarPreguntasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
+import type { CuestionarioDeLaTarea } from '@/lib/preguntas-de-la-tarea'
 
 /** CE7a · Tope de preguntas erradas que se leen de un alumno en una tarea (varios intentos incluidos). */
 const TOPE_DE_ERRADAS = 60
@@ -10,9 +11,9 @@ const TOPE_DE_ERRADAS = 60
  * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, en el orden del cuestionario (índice ascendente; con varios intentos, el más nuevo primero).
  * Solo lectura.
  */
-export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeRevision): Promise<PreguntaErrada[]> {
+export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeRevision, cuestionario?: CuestionarioDeLaTarea | null): Promise<PreguntaErrada[]> {
   const filas = (await sql`
-    SELECT a.id, a.question_text, a.question_type, a.options, a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name
+    SELECT a.id, a.question_index, a.question_text, a.question_type, a.options, a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name
     FROM quiz_answers a
     JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
@@ -23,7 +24,29 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
     ORDER BY a.question_index ASC, a.quiz_attempt_id DESC, a.id ASC
     LIMIT ${TOPE_DE_ERRADAS}
   `) as Fila[]
-  return armarPreguntasErradas(filas)
+  return armarPreguntasErradas(filas, cuestionario)
+}
+
+/**
+ * CO3 · El cuestionario de una tarea, SOLO si el grupo y el cuestionario son de esta docente (`c.teacher_id`, `q.user_id`) y tiene materia.
+ * De otra docente, sin cuestionario o sin materia: `null`, y no sale ninguna clave. Solo lectura.
+ */
+export async function repasoDeLaTarea(teacherId: string, asignacionId: number): Promise<CuestionarioDeLaTarea | null> {
+  const filas = (await sql`
+    SELECT q.id AS quiz_id, q.teacher_program_id AS materia_id,
+           CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END AS preguntas
+    FROM classroom_assignments a
+    JOIN classrooms c ON c.id = a.classroom_id AND c.teacher_id = ${teacherId}
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id AND q.user_id = ${teacherId}
+    WHERE a.id = ${asignacionId}
+    LIMIT 1
+  `) as Fila[]
+  const f = filas[0]
+  if (!f) return null
+  const quizId = Number(f.quiz_id)
+  const materiaId = Number(f.materia_id)
+  if (!Number.isInteger(quizId) || quizId <= 0 || !Number.isInteger(materiaId) || materiaId <= 0 || !Array.isArray(f.preguntas)) return null
+  return { quizId, materiaId, preguntas: f.preguntas as unknown[] }
 }
 
 type Fila = Record<string, unknown>

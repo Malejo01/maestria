@@ -39,11 +39,13 @@ export function origenDeArmar(valor: string | null | undefined): 'repaso' | null
 }
 
 /** CM3 · La dirección de Armar con esas claves cargadas y esos temas tildados (las claves válidas y los temas, sin repetir). */
-export function urlDeArmarConClaves(materiaId: number, claves: readonly string[], temas: readonly string[], origen?: 'repaso'): string {
+export function urlDeArmarConClaves(materiaId: number, claves: readonly string[], temas: readonly string[], origen?: 'repaso', alumnoId?: string | null): string {
   const q = new URLSearchParams({ seccion: 'tareas', armar: '1', banco: '1', materia: String(materiaId) })
   if (origen === 'repaso') q.set('origen', 'repaso')
   for (const c of clavesValidas(claves)) q.append('preguntas', c)
   for (const tema of new Set(temas.map((t) => t.trim()).filter(Boolean))) q.append('temas', tema)
+  // CO3 · El alumno elegido (CE2): Armar lo valida contra la lista de la docente. Sin él, la URL es la de siempre.
+  if (alumnoId) q.set('alumno', alumnoId)
   return `/teacher?${q.toString()}`
 }
 

@@ -74,3 +74,19 @@ describe('CM3 · urlDeArmarConClaves', () => {
     expect(q.getAll('temas')).toEqual(['Sumas', 'Restas'])
   })
 })
+
+describe('CO3 · alumno en la URL de Armar', () => {
+  it('sin alumno la URL es idéntica a la de CM3', () => {
+    const base = urlDeArmarConClaves(7, ['1:0', '1:2'], ['Sumas'], 'repaso')
+    expect(urlDeArmarConClaves(7, ['1:0', '1:2'], ['Sumas'], 'repaso', null)).toBe(base)
+    expect(urlDeArmarConClaves(7, ['1:0', '1:2'], ['Sumas'], 'repaso', '')).toBe(base)
+    expect(base).not.toContain('alumno=')
+  })
+  it('con alumno agrega alumno= codificado', () => {
+    const url = urlDeArmarConClaves(7, ['1:0'], [], 'repaso', 'a b/c')
+    const q = new URL(url, 'http://x').searchParams
+    expect(q.get('alumno')).toBe('a b/c')
+    expect(q.get('origen')).toBe('repaso')
+    expect(url).toContain('alumno=a+b%2Fc')
+  })
+})

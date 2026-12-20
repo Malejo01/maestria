@@ -7,7 +7,7 @@ import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { FiltroDeRevision } from '@/components/docente/filtro-de-revision'
 import { filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
-import { intentosDelAlumnoEnLaTarea, preguntasErradasDelAlumno } from '@/lib/revision-del-alumno-server'
+import { intentosDelAlumnoEnLaTarea, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
 import type { PreguntaErrada } from '@/lib/preguntas-erradas'
 import { ENSAYO, TITULOS as TIT } from '@/lib/textos'
@@ -36,13 +36,16 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []
+  let repaso: Awaited<ReturnType<typeof repasoDeLaTarea>> = null
   if (filtro) {
     try {
       delAlumno = await intentosDelAlumnoEnLaTarea(teacher.id, filtro)
       cortas = filtrarPorIntentos(cortas, delAlumno.intentos)
       ensayos = filtrarPorIntentos(ensayos, delAlumno.intentos)
       // CE7a · Solo lectura; si esta lectura falla, lo demás sigue andando.
-      erradas = await preguntasErradasDelAlumno(teacher.id, filtro).catch(() => [])
+      // CO3 · Con el cuestionario de la docente (si es suyo y tiene materia) cada errada puede llevar su clave; si falla, sin repaso.
+      repaso = await repasoDeLaTarea(teacher.id, filtro.asignacionId).catch(() => null)
+      erradas = await preguntasErradasDelAlumno(teacher.id, filtro, repaso).catch(() => [])
     } catch {
       delAlumno = { intentos: new Set(), alumno: null, tarea: null }
       cortas = []
@@ -62,7 +65,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
       {sinNada ? null : disponible && filtro && ensayos.length === 0 ? <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.vacio}</p> : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
       {!sinNada && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
-      {filtro && <PreguntasErradas preguntas={erradas} />}
+      {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )
 }

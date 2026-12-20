@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/** CO3 · El cuestionario del repaso: con el permiso en el SQL (grupo y cuestionario de la docente), sin materia o sin filas, `null`. */
+const m = vi.hoisted(() => ({ filas: [] as Record<string, unknown>[], consultas: [] as { texto: string; valores: unknown[] }[] }))
+vi.mock('@/lib/db', () => ({
+  sql: vi.fn(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+    m.consultas.push({ texto: partes.join('?'), valores })
+    return m.filas
+  }),
+}))
+
+import { preguntasErradasDelAlumno, repasoDeLaTarea } from './revision-del-alumno-server'
+
+beforeEach(() => {
+  m.filas = []
+  m.consultas = []
+})
+
+describe('CO3 · repasoDeLaTarea', () => {
+  it('la tarea de otra docente (sin filas) da null y el SQL pide a la docente en el grupo y en el cuestionario', async () => {
+    expect(await repasoDeLaTarea('doc-1', 5)).toBeNull()
+    const { texto, valores } = m.consultas[0]
+    expect(texto).toContain('c.teacher_id =')
+    expect(texto).toContain('q.user_id =')
+    expect(valores).toEqual(['doc-1', 'doc-1', 5])
+  })
+  it('sin materia, null', async () => {
+    m.filas = [{ quiz_id: 3, materia_id: null, preguntas: [] }]
+    expect(await repasoDeLaTarea('doc-1', 5)).toBeNull()
+  })
+  it('con materia da el cuestionario', async () => {
+    m.filas = [{ quiz_id: 3, materia_id: 8, preguntas: [{ question: 'a' }] }]
+    expect(await repasoDeLaTarea('doc-1', 5)).toEqual({ quizId: 3, materiaId: 8, preguntas: [{ question: 'a' }] })
+  })
+})
+
+describe('CO3 · preguntasErradasDelAlumno', () => {
+  it('lee question_index y pone la clave con el cuestionario', async () => {
+    m.filas = [{ id: 1, question_index: 2, question_text: 'Tres', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1 }]
+    const cuest = { quizId: 3, materiaId: 8, preguntas: [{ question: 'x' }, { question: 'y' }, { question: 'Tres' }] }
+    const [p] = await preguntasErradasDelAlumno('doc-1', { alumnoId: 'u', asignacionId: 5 }, cuest)
+    expect(m.consultas[0].texto).toContain('a.question_index')
+    expect(p.clave).toBe('3:2')
+  })
+})
