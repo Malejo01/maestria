@@ -1,4 +1,6 @@
 import type { ProgramTopic, ProgramUnit } from '@/lib/types'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
+import { temarioEscrito, type TemarioEscrito } from '@/lib/temario-escrito'
 
 /**
  * CH1 · Editar los temas de una materia ya creada: solo se quita y se vuelve a poner, nunca se escribe un tema nuevo.
@@ -87,4 +89,103 @@ export function repartirTemas(unidades: readonly ProgramUnit[], quitados: readon
     if (quedan.length > 0 || c.temas.length === 0) nuevasUnidades.push({ ...c.unidad, topics: quedan })
   })
   return { unidades: nuevasUnidades, quitados: nuevosQuitados }
+}
+
+/**
+ * CO1 · Sumar temas escribiéndolos a una materia ya creada. Mismos topes que la ruta de creación (`/api/autodidacta/materias`):
+ * 300 caracteres por nombre, 500 temas en total (activos y quitados) y 30 unidades.
+ */
+export const TOPES_PARA_SUMAR = { nombre: 300, temas: 500, unidades: 30 } as const
+
+/** Un grupo de temas: a una unidad que ya existe (`unidad` = su id) o a una nueva al final (`unidad: null`, con `nombre` opcional). */
+export interface GrupoParaSumar {
+  unidad: string | null
+  nombre?: string
+  temas: string[]
+}
+
+export type SumaDeTemas =
+  | { ok: true; unidades: ProgramUnit[]; sumados: number; yaEstaban: number }
+  | { ok: false; motivo: 'tope' | 'unidad_inexistente' | 'sin_temas' }
+
+const comparable = (t: string) => sinTildesYEspacios(t)
+
+/** El primer id `<base><n>` que no esté en `usados`, con n desde `desde`; lo reserva. */
+function idLibre(usados: Set<string>, base: string, desde: number): string {
+  let n = desde
+  while (usados.has(`${base}${n}`)) n++
+  const id = `${base}${n}`
+  usados.add(id)
+  return id
+}
+
+/**
+ * Suma temas escritos. Un tema que ya está en esa unidad (activo o quitado, sin tildes ni mayúsculas) no se suma y se cuenta en
+ * `yaEstaban`. Los ids nuevos no repiten ninguno de la materia, ni de lo activo ni de lo quitado. No muta la entrada y no toca `quitados`.
+ */
+export function sumarTemas(unidades: readonly ProgramUnit[], quitados: readonly TemaQuitado[], pedido: readonly GrupoParaSumar[]): SumaDeTemas {
+  const grupos = pedido.map((g) => ({ ...g, temas: g.temas.map((t) => t.trim()).filter(Boolean) })).filter((g) => g.temas.length > 0)
+  if (grupos.length === 0) return { ok: false, motivo: 'sin_temas' }
+
+  const idsDeUnidad = new Set<string>([...unidades.map((u) => u.id), ...quitados.map((q) => q.unidad.id)])
+  const idsDeTema = new Set<string>([...unidades.flatMap((u) => u.topics.map((t) => t.id)), ...quitados.map((q) => q.tema.id)])
+  let total = unidades.reduce((n, u) => n + u.topics.length, 0) + quitados.length
+
+  const nuevas: ProgramUnit[] = unidades.map((u) => ({ ...u, topics: [...u.topics] }))
+  const creadas = new Set<string>()
+  let sumados = 0
+  let yaEstaban = 0
+
+  for (const g of grupos) {
+    if (g.temas.some((t) => t.length > TOPES_PARA_SUMAR.nombre) || (g.nombre ?? '').trim().length > TOPES_PARA_SUMAR.nombre) return { ok: false, motivo: 'tope' }
+    let destino: ProgramUnit
+    const conocidos = new Set<string>()
+    if (g.unidad === null) {
+      if (nuevas.length >= TOPES_PARA_SUMAR.unidades) return { ok: false, motivo: 'tope' }
+      const nombre = (g.nombre ?? '').trim() || `Unidad ${nuevas.length + 1}`
+      destino = { id: idLibre(idsDeUnidad, 'ad-u-', nuevas.length + 1), name: nombre, topics: [] }
+      nuevas.push(destino)
+      creadas.add(destino.id)
+    } else {
+      const existente = nuevas.find((u) => u.id === g.unidad)
+      if (!existente) return { ok: false, motivo: 'unidad_inexistente' }
+      destino = existente
+      for (const t of destino.topics) conocidos.add(comparable(t.name))
+      for (const q of quitados) if (q.unidad.id === destino.id) conocidos.add(comparable(q.tema.name))
+    }
+    for (const t of g.temas) {
+      const k = comparable(t)
+      if (conocidos.has(k)) {
+        yaEstaban++
+        continue
+      }
+      conocidos.add(k)
+      if (total + 1 > TOPES_PARA_SUMAR.temas) return { ok: false, motivo: 'tope' }
+      total++
+      sumados++
+      destino.topics.push({ id: idLibre(idsDeTema, `${destino.id}-t-`, destino.topics.length + 1), name: t, origin: 'custom' })
+    }
+  }
+  // Una unidad nueva cuyos temas ya estaban todos (repetidos dentro del mismo pedido) no queda vacía.
+  const final = nuevas.filter((u) => !creadas.has(u.id) || u.topics.length > 0)
+  return { ok: true, unidades: final, sumados, yaEstaban }
+}
+
+const MARCA = 'Zz9Marca'
+
+/**
+ * Lo que escribió la alumna, repartido en grupos para `sumarTemas`: lo que va antes del primer encabezado cae en la unidad elegida
+ * (`elegida`: id o null para una nueva con `nombreNueva`) y cada encabezado abre una unidad nueva. La lectura es la de CN1 (`temarioEscrito`).
+ */
+export function gruposDelTexto(texto: string, elegida: string | null, nombreNueva: string): { lectura: TemarioEscrito; grupos: GrupoParaSumar[] } {
+  const lectura = temarioEscrito(texto)
+  if (lectura.unidades.length === 0) return { lectura, grupos: [] }
+  // Una marca como primer encabezado separa lo que va antes del primero real (si la unidad de la marca queda vacía, no sale).
+  const conMarca = temarioEscrito(`${MARCA}:\n${texto}`).unidades
+  const antes = conMarca[0]?.name === MARCA ? conMarca[0].topics.map((t) => t.name) : []
+  const resto = conMarca.filter((u) => u.name !== MARCA)
+  const grupos: GrupoParaSumar[] = []
+  if (antes.length > 0) grupos.push({ unidad: elegida, ...(elegida === null && nombreNueva.trim() ? { nombre: nombreNueva.trim() } : {}), temas: antes })
+  for (const u of resto) grupos.push({ unidad: null, nombre: u.name, temas: u.topics.map((t) => t.name) })
+  return { lectura, grupos }
 }

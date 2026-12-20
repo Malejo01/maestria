@@ -141,6 +141,7 @@ describe('CH1 · lo quitado no entra en ningún prompt', () => {
         'lib/temas-de-la-materia.test.ts',
         'lib/autodidacta-server.ts',
         'app/api/autodidacta/[id]/route.temas.test.ts',
+        'app/api/autodidacta/[id]/route.agregar.test.ts',
         'components/autodidacta/editar-temas.tsx',
         'components/autodidacta/editar-temas.test.tsx',
         'app/(app)/autodidacta/[id]/page.tsx',

@@ -31,6 +31,7 @@ import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { EditarTemas } from '@/components/autodidacta/editar-temas'
+import { SumarTemas } from '@/components/autodidacta/sumar-temas'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
@@ -466,6 +467,8 @@ export default function MateriaAutodidactaPage() {
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
           {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
           {materia.temasEditables && <EditarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} quitados={materia.temasQuitados ?? []} alGuardar={() => setVersion((v) => v + 1)} />}
+          {/* CO1: sumar temas escribiéndolos; solo donde se pueden editar. */}
+          {materia.temasEditables && <SumarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} alGuardar={() => setVersion((v) => v + 1)} />}
           {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
           <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />
         </div>
