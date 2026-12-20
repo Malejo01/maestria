@@ -279,3 +279,17 @@ describe('CI8 · leerCursoDeLaMateria no lee a otros alumnos', () => {
     for (const patron of PROHIBIDO) expect(codigo, String(patron)).not.toMatch(patron)
   })
 })
+
+describe('CJ3 · «El curso por unidad» no lee nada nuevo', () => {
+  const VISTA = readFileSync(path.resolve(__dirname, '../lib/vista-del-curso.ts'), 'utf8')
+
+  it('lib/vista-del-curso.ts no importa la base ni nada del servidor: cuenta sobre las filas que la docente ya ve', () => {
+    expect(VISTA).not.toMatch(/from '@\/lib\/db'/)
+    expect(VISTA).not.toMatch(/-server'/)
+    expect(VISTA).not.toMatch(/\bsql`/)
+  })
+
+  it('cursoPorUnidad recibe las filas de la vista (no ids ni consultas)', () => {
+    expect(VISTA).toMatch(/export function cursoPorUnidad\(/)
+  })
+})

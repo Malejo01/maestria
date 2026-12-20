@@ -52,13 +52,24 @@ function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boo
  *
  * No es la casilla de BR3 (`CompartirConProfe`, hacia el admin): esa no se muestra en una materia de un curso.
  */
+/**
+ * CI8 · Materias cuyo curso cambió en esta pestaña (casilla o «Salir»). El layout de la materia no se vuelve a leer al navegar dentro
+ * de la app, así que su lectura queda vieja: para estas materias la tarjeta no la usa y pide como antes de CI8.
+ */
+const cambiadasEnEstaPestana = new Set<number>()
+/** Para los tests: cada uno arranca sin cambios. */
+export function olvidarCambiosDelCurso() {
+  cambiadasEnEstaPestana.clear()
+}
+
 export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true }: { materiaId: number; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   /**
    * CI8 · Si el servidor ya leyó el curso (layout de la materia), la tarjeta nace dibujada y no pide al montar: sin esto llegaba por fetch
    * y, en un celular lento, empujaba todo lo de abajo (CLS 0,565). Sin dato o con falla, undefined y pide como siempre.
    */
-  const inicial = useCursoInicial(materiaId)
+  const leidaEnElServidor = useCursoInicial(materiaId)
+  const inicial = cambiadasEnEstaPestana.has(materiaId) ? undefined : leidaEnElServidor
   const [leidoDeEntrada] = useState(() => (inicial ? deLaLectura(inicial) : null))
   const [curso, setCurso] = useState<Curso | null>(leidoDeEntrada?.curso ?? null)
   /** CG5 · La fila que ve la docente (la ruta la calcula con la misma función); null si no hay. */
@@ -135,6 +146,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     const res = await pedirJson<{ compartir: boolean }>(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compartir }) })
     setGuardando(false)
     if ('error' in res) return setError(true)
+    cambiadasEnEstaPestana.add(materiaId)
     setCurso({ ...curso, compartir: res.data.compartir })
     setAviso(res.data.compartir ? (aLaVista && comoTeVe ? T.avisoSiConFila : T.avisoSi) : T.avisoNo)
     avisoRef.current?.focus()
@@ -147,6 +159,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     setGuardando(false)
     setConfirmandoSalida(false)
     if ('error' in res) return setError(true)
+    cambiadasEnEstaPestana.add(materiaId)
     setCurso(null)
     setComoTeVe(null)
     setSugerencia(null)

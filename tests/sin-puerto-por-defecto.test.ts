@@ -10,10 +10,7 @@ import { baseExplicita, levantaServidor, MENSAJE_FALTA_BASE } from '../e2e/base-
 const RAIZ = join(__dirname, '..')
 
 // Archivos con una dirección por defecto a propósito (con el motivo).
-const EXCEPCIONES: Record<string, string> = {
-  // BV7: se corre desde loop5 contra :3000 esta noche. (Hoy no tiene valor por defecto; queda anotado.)
-  'e2e/bv7-recorrido.spec.ts': 'BV7: se corre desde loop5 contra :3000 esta noche',
-}
+const EXCEPCIONES: Record<string, string> = {}
 
 function archivos(dir: string): string[] {
   const salida: string[] = []
@@ -60,7 +57,8 @@ const MALOS: [RegExp, string][] = [
   [/\?\?\s*['"`]https?:\/\/localhost:\d+/, 'valor por defecto con `?? \'http://localhost:…\'`'],
   [/\|\|\s*['"`]https?:\/\/localhost:\d+/, 'valor por defecto con `|| \'http://localhost:…\'`'],
   [/opcion\([^)]*,\s*['"`]https?:\/\/localhost:\d+/, 'opcion(…, \'http://localhost:…\') con dirección por defecto'],
-  [/['"]http:\/\/localhost:3000['"]/, 'el literal \'http://localhost:3000\''],
+  // Cualquier :3000 en código (comillas, backticks, con ruta, 127.0.0.1 o [::1]); los comentarios no cuentan.
+  [/(localhost|127\.0\.0\.1|\[::1\]):3000(?!\d)/, 'la dirección :3000 escrita en código'],
 ]
 
 describe('CJ1 · ninguna dirección por defecto en e2e/, scripts/ ni playwright.config.ts', () => {
@@ -82,8 +80,8 @@ describe('CJ1 · ninguna dirección por defecto en e2e/, scripts/ ni playwright.
       for (const { n, linea } of codigo(readFileSync(ruta, 'utf8'))) {
         for (const [re, que] of MALOS) {
           if (!re.test(linea)) continue
-          // Única excepción: la comparación del webServer (:3000 escrito a mano).
-          if (rel === 'e2e/base-regla.ts' && /BASE_QUE_LEVANTA_SERVIDOR\s*=/.test(linea)) continue
+          // Únicas excepciones, en base-regla.ts: la comparación del webServer (:3000 escrito a mano) y el mensaje que explica cómo pedirlo.
+          if (rel === 'e2e/base-regla.ts' && (/BASE_QUE_LEVANTA_SERVIDOR\s*=/.test(linea) || /^\s*':3000 solo si lo escribís vos/.test(linea))) continue
           hallazgos.push(`${rel}:${n} ${que}: ${linea.trim()}`)
         }
       }

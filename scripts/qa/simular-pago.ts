@@ -10,7 +10,7 @@
  *      marca de fundadora.
  *
  * Uso (sólo staging):
- *   npx tsx scripts/qa/simular-pago.ts --env=staging --base=<dirección> --base=<dirección> --docente=<id> [--codigo=FUNDADORA-SIL] [--cantidad=1]
+ *   npx tsx scripts/qa/simular-pago.ts --env=staging --base=<dirección> --docente=<id> [--codigo=FUNDADORA-SIL] [--cantidad=1]
  *
  * E2 · El pase por materia de un alumno (`--docente` es entonces el alumno):
  *   npx tsx scripts/qa/simular-pago.ts --env=staging --docente=<alumno> --materia=<id> [--codigo=…]

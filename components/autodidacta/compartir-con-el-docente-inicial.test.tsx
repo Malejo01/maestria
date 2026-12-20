@@ -10,7 +10,7 @@ const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
 import { MateriaInicialProvider } from './materia-inicial'
-import { CompartirConElDocente, LUGAR_DE_LA_TARJETA_DEL_CURSO } from './compartir-con-el-docente'
+import { CompartirConElDocente, LUGAR_DE_LA_TARJETA_DEL_CURSO, olvidarCambiosDelCurso } from './compartir-con-el-docente'
 
 const materia = { id: 70, practicas: 0 } as unknown as MateriaConPlan
 const enCurso = (extra: Record<string, unknown> = {}): CursoDeLaMateria =>
@@ -24,6 +24,7 @@ const con = (curso: CursoDeLaMateria | undefined, hijo: ReactNode, m: MateriaCon
 )
 
 beforeEach(() => {
+  olvidarCambiosDelCurso()
   pedirJson.mockReset()
   pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => {
     if (init?.method === 'PUT') return { data: { compartir: JSON.parse(init.body as string).compartir } }
@@ -125,5 +126,20 @@ describe('CI8 · la tarjeta del curso con la lectura del servidor', () => {
     expect(await screen.findByRole('button', { name: 'Salir del curso' })).toBeTruthy()
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.getByRole('button', { name: 'Salir del curso' })).toBeTruthy()
+  })
+
+  it('después de marcar la casilla, al volver a montarse no usa la lectura vieja del layout: pide', async () => {
+    const user = userEvent.setup()
+    const vieja = enCurso({ compartir: false, respondio: true })
+    render(con(vieja, <CompartirConElDocente materiaId={70} />))
+    await user.click(await screen.findByRole('checkbox'))
+    await waitFor(() => expect(pedirJson).toHaveBeenCalledWith('/api/autodidacta/70/curso', expect.objectContaining({ method: 'PUT' })))
+    cleanup()
+    pedirJson.mockClear()
+    pedirJson.mockResolvedValue({ data: enCurso({ compartir: true, respondio: true }) })
+    // El layout no se volvió a leer: la lectura del servidor sigue diciendo «no comparte».
+    render(con(vieja, <CompartirConElDocente materiaId={70} />))
+    await waitFor(() => expect(pedirJson).toHaveBeenCalledWith('/api/autodidacta/70/curso'))
+    await waitFor(() => expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true))
   })
 })
