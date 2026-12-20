@@ -206,6 +206,8 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     await screen.findAllByRole('textbox')
+    // El botón se habilita cuando el contenido avisa que terminó de cargar (en un efecto): esperarlo, si no el clic cae deshabilitado.
+    await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
     expect(alTerminar).toHaveBeenCalledTimes(1)
     expect(screen.queryByText(T.salirTitulo())).toBeNull()
@@ -216,6 +218,7 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     const campo = (await screen.findAllByRole('textbox'))[0] as HTMLTextAreaElement
     fireEvent.change(campo, { target: { value: largo } })
+    await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
     expect(await screen.findByText(T.salirTitulo())).toBeTruthy()
     expect(alTerminar).not.toHaveBeenCalled()
