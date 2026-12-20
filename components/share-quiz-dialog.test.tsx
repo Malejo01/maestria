@@ -412,3 +412,45 @@ describe('ShareQuizDialog · CE2: el alumno pedido no queda pegado', () => {
     window.removeEventListener('maestria:tarea-mandada', avisos)
   })
 })
+
+/** CG6 · Avisar antes de volver a mandar la tarea a un grupo que ya la tiene (el servidor no cambia). */
+describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const OTRO = { id: 5, name: '3.º B', join_code: 'DEF', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO, OTRO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+  // 26/12/2026 02:59Z = 25/12/2026 23:59 en Argentina.
+  const conMandadas = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', hasta: '2026-12-26T02:59:00.000Z', alumnos: null }] } as TeacherQuiz
+
+  it('con el grupo que ya la tiene: dice el grupo y la fecha real en hora argentina de 24 h', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={4} />)
+    })
+    const aviso = await screen.findByText(/^Ya está en 3\.º A/)
+    expect(aviso.textContent).toBe('Ya está en 3.º A (hasta el 25/12/26, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.')
+  })
+
+  it('con otro grupo, o una tarea nunca mandada: sin aviso', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={5} />)
+    })
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    expect(screen.queryByText(/^Ya está en/)).toBeNull()
+    cleanup()
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={{ ...tarea('saved'), mandadas: [] } as TeacherQuiz} grupoInicial={4} />)
+    })
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    expect(screen.queryByText(/^Ya está en/)).toBeNull()
+  })
+})

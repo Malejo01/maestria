@@ -190,3 +190,27 @@ describe('«Mis tareas» · LS425 · vacíos', () => {
     expect(screen.queryByText(T.sinDelTipo)).toBeNull()
   })
 })
+
+describe('CG6 · «Mandada a…» en Guardadas', () => {
+  const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+  const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, alumnos })
+
+  it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
+    con([grupo(1, '3.º B')])
+    expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B'), grupo(2, '2.º A')])
+    expect(screen.getByText('Mandada a 2 grupos')).toBeTruthy()
+    cleanup()
+    con([grupo(1, '3.º B', 3)])
+    expect(screen.getByText('Mandada a 3 alumnos')).toBeTruthy()
+  })
+
+  it('nunca mandada, o sin el dato: ninguna línea', () => {
+    con([])
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+    cleanup()
+    con(undefined)
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
+  })
+})
