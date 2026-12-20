@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
@@ -95,6 +95,11 @@ function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
 export function MisMaterias({ datos }: { datos: ResumenDeMaterias }) {
   const idTitulo = useId()
   const [verTodas, setVerTodas] = useState(false)
+  const lista = useRef<HTMLUListElement>(null)
+  // Al mostrar las otras, el botón desaparece: el foco va a la primera tarjeta nueva, para no perderlo con el teclado.
+  useEffect(() => {
+    if (verTodas) lista.current?.querySelectorAll('li')[MATERIAS_VISIBLES]?.querySelector<HTMLElement>('a, button')?.focus()
+  }, [verTodas])
   const visibles = verTodas ? datos.materias : datos.materias.slice(0, MATERIAS_VISIBLES)
   const ocultas = datos.materias.length - visibles.length
   return (
@@ -115,7 +120,7 @@ export function MisMaterias({ datos }: { datos: ResumenDeMaterias }) {
           }
         />
       ) : (
-        <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]">
+        <ul ref={lista} role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]">
           {visibles.map((m, i) => (
             <Tarjeta key={m.id} m={m} indice={i} />
           ))}

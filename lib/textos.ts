@@ -4086,7 +4086,7 @@ export const PROFES = {
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
         'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
-        'Mientras practican ves cómo van, en vivo: quién empezó, quién terminó y en qué tema se traba.',
+        'Mientras practican ves cómo van, en vivo: quién empezó, quién terminó y las respuestas a medida que llegan.',
       ],
     },
   },
