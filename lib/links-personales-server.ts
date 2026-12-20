@@ -335,10 +335,17 @@ export function consultasDeUnion(
         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
     `)
     q.push(sql`UPDATE teacher_programs SET user_id = ${viejo}, updated_at = NOW() WHERE user_id = ${nuevo} AND personal = TRUE AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
-    if (o.has('autodidacta_resultados')) q.push(sql`UPDATE autodidacta_resultados SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
-    if (o.has('autodidacta_usos')) q.push(sql`UPDATE autodidacta_usos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
-    if (o.has('opiniones_materia')) q.push(sql`UPDATE opiniones_materia SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
+  if (o.has('autodidacta_resultados')) q.push(sql`UPDATE autodidacta_resultados SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  if (o.has('autodidacta_usos')) q.push(sql`UPDATE autodidacta_usos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  if (o.has('opiniones_materia')) q.push(sql`UPDATE opiniones_materia SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  // 047: el informe para la familia de un alumno (la docente lo creó para la persona nueva; puede ser un invitado).
+  if (o.has('informes_compartidos')) q.push(sql`UPDATE informes_compartidos SET alumno_id = ${viejo} WHERE alumno_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  // 019: «Reportar un problema» lo escribe también el invitado (/api/feedback, lib/reportes-server.ts): el reporte queda con la persona vieja.
+  if (o.has('feedback_reports')) q.push(sql`UPDATE feedback_reports SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  // Los repartos de práctica de la docente guardan los alumnos en un arreglo (`user_ids`, sin clave a users): si la persona nueva
+  // quedara en el arreglo, al dejar de ser miembro perdería la práctica asignada (lib/reparto-practica-server.ts filtra por membresía).
+  if (o.has('reparto_practicas')) q.push(sql`UPDATE reparto_practicas SET user_ids = ARRAY(SELECT DISTINCT unnest(array_replace(user_ids, ${nuevo}, ${viejo}))) WHERE ${nuevo} = ANY(user_ids) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   // Las membresías: las que la persona vieja no tiene pasan a ella; las que ya tiene (el grupo de siempre) se sueltan, y con la
   // membresía se va su link personal (cascada): el link de la persona nueva ya no existe, el de la vieja sigue valiendo.
   q.push(sql`
@@ -351,7 +358,7 @@ export function consultasDeUnion(
   return q
 }
 
-const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']
+const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'informes_compartidos', 'feedback_reports', 'reparto_practicas']
 
 /** ¿Están las columnas de las materias personales (073: `personal`, `programa_compartido_id`)? Sin ellas esas materias no existen. */
 async function hayMateriasPersonales(): Promise<boolean> {

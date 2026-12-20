@@ -10,11 +10,28 @@ import { describe, expect, it } from 'vitest'
 const RAIZ = path.resolve(__dirname, '..')
 const SQL = readdirSync(path.join(RAIZ, 'scripts')).filter((f) => /^\d{3}-.*\.sql$/.test(f)).sort().map((f) => readFileSync(path.join(RAIZ, 'scripts', f), 'utf8').replace(/--.*$/gm, ''))
 
+/** El cuerpo de la definición, con los paréntesis balanceados: sirve para una tabla de una sola línea y no depende de `\n);`. */
+function cuerposDeTablas(t: string): { tabla: string; cuerpo: string }[] {
+  const salida: { tabla: string; cuerpo: string }[] = []
+  for (const m of t.matchAll(/CREATE TABLE(?: IF NOT EXISTS)? (\w+)\s*\(/g)) {
+    let nivel = 1
+    let i = (m.index ?? 0) + m[0].length
+    const desde = i
+    for (; i < t.length && nivel > 0; i += 1) {
+      if (t[i] === '(') nivel += 1
+      else if (t[i] === ')') nivel -= 1
+    }
+    salida.push({ tabla: m[1], cuerpo: t.slice(desde, i - 1) })
+  }
+  return salida
+}
+
 function tablasDeUnaPersona(): string[] {
   const salida = new Set<string>()
   for (const t of SQL) {
-    for (const m of t.matchAll(/CREATE TABLE(?: IF NOT EXISTS)? (\w+)\s*\(([\s\S]*?)\n\);/g)) {
-      if (m[2].split('\n').some((l) => /^\s*user_id\s/.test(l) || /REFERENCES users\s*\(id\)/i.test(l))) salida.add(m[1])
+    for (const { tabla, cuerpo } of cuerposDeTablas(t)) {
+      // Cada columna va separada por coma de primer nivel; basta mirar el comienzo de cada columna y cada REFERENCES.
+      if (/(^|[,\n(]\s*)user_id\s/.test(cuerpo) || /REFERENCES users\s*\(id\)/i.test(cuerpo)) salida.add(tabla)
     }
     for (const m of t.matchAll(/ALTER TABLE (?:IF EXISTS )?(\w+)([\s\S]*?);/g)) {
       if (/REFERENCES users\s*\(id\)/i.test(m[2])) salida.add(m[1])
@@ -32,10 +49,8 @@ const NO_SE_MUEVE: Record<string, string> = {
   classrooms: 'solo docentes',
   correcciones_ensayo: 'solo cuentas (docentes)',
   pregunta_valoraciones: 'solo cuentas (docentes)',
-  repartos_de_practica: 'solo cuentas (docentes)',
+  repartos_de_practica: 'solo docentes: lo escribe lib/reparto-practica-server.ts con teacher_id (los alumnos viven en reparto_practicas.user_ids, que SÍ se mueve)',
   banco_guardadas: 'solo cuentas (docentes)',
-  informes_compartidos: 'solo cuentas (docentes)',
-  feedback_reports: 'el reporte queda con quien lo escribió; no es progreso',
   codigos_descuento_usos: 'pagos: solo cuentas',
   pagos: 'solo cuentas con Google',
   mails_preferencias: 'mails: solo cuentas con email',
@@ -44,14 +59,24 @@ const NO_SE_MUEVE: Record<string, string> = {
   miembros_institucion: 'solo docentes',
   instituciones: 'solo docentes',
   invitaciones_institucion: 'solo docentes',
-  referidos: 'solo cuentas',
+  referidos: 'solo cuentas: lo escribe registrarReferido al registrarse con Google (auth.ts → lib/referidos-server.ts) y el referente es siempre un DOCENTE; un invitado nunca entra',
   topic_mastery: 'en desuso (AM12): el dominio sale de quiz_attempts',
   ai_generation_log: 'sin lectores: ninguna ruta escribe hoy en ella',
 }
 
 describe('BS0b2 · «Unir» cubre cada tabla de una persona', () => {
-  const fuente = readFileSync(path.join(RAIZ, 'lib/links-personales-server.ts'), 'utf8')
+  // Solo el cuerpo de `consultasDeUnion`: un UPDATE en otra función del archivo no cuenta como «se mueve».
+  const completo = readFileSync(path.join(RAIZ, 'lib/links-personales-server.ts'), 'utf8')
+  const fuente = completo.slice(completo.indexOf('export function consultasDeUnion'), completo.indexOf('const TABLAS_OPCIONALES'))
   const tablas = tablasDeUnaPersona()
+  it('el recorte del cuerpo es el de la unión', () => {
+    expect(fuente).toContain('UPDATE quiz_attempts')
+    expect(fuente).not.toContain('unirMiembros')
+  })
+  it('la detección ve una tabla de una sola línea y paréntesis anidados', () => {
+    expect(cuerposDeTablas('CREATE TABLE IF NOT EXISTS x (id INT, user_id TEXT REFERENCES users(id))').map((c) => c.tabla)).toEqual(['x'])
+    expect(cuerposDeTablas('CREATE TABLE y (a NUMERIC(5,2), b TEXT);')[0].cuerpo).toBe('a NUMERIC(5,2), b TEXT')
+  })
   it('hay tablas que revisar', () => expect(tablas.length).toBeGreaterThan(40))
   it.each(tablas)('%s', (t) => {
     const seMueve = new RegExp(`(UPDATE|INSERT INTO|DELETE FROM) ${t}\\b`).test(fuente)

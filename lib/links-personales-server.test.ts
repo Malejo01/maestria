@@ -207,6 +207,20 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     for (const tabla of ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']) expect(pos(new RegExp(`^UPDATE ${tabla} SET user_id`)), tabla).toBeGreaterThan(-1)
   })
 
+  it('BS0b2 · sin la 073 (sin `personal`) las tablas de la 072 y la 040/041 se mueven igual, y teacher_programs no se toca', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'informes_compartidos', 'feedback_reports', 'reparto_practicas'].map((table_name) => ({ table_name })))
+    // information_schema.columns: vacío
+    await unirMiembros('doc', 4, 1, 2)
+    const t = transacciones[0]
+    for (const tabla of ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'feedback_reports', 'reparto_practicas']) {
+      expect(t.some((c) => new RegExp(`^UPDATE ${tabla} SET`).test(c.texto)), tabla).toBe(true)
+    }
+    expect(t.some((c) => /^UPDATE informes_compartidos SET alumno_id/.test(c.texto))).toBe(true)
+    expect(t.some((c) => /teacher_programs/.test(c.texto))).toBe(false)
+  })
+
   it('lo que ya tenía la persona vieja (la misma tarea, la misma clave de aviso, la ficha de la misma docente) no se pisa', async () => {
     con075()
     par()
