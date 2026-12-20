@@ -183,9 +183,11 @@ export function temasAReforzar(estados: readonly EstadoConConteo[]): string[] {
  * BI7d · Cuántos temas quedaron fuera del diagnóstico (el que recorta a los
  * primeros `limite`) y siguen sin datos.
  */
-export function temasSinEvaluar(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number): number {
+export function temasSinEvaluar(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number | readonly string[]): number {
   const porTema = new Map(estados.map((e) => [e.tema, e]))
-  return temas.slice(limite).filter((t) => {
+  // CD7: con la lista de temas del diagnóstico, «fuera» es todo lo que no está en ella; con un número, lo que pasa del corte.
+  const fuera = typeof limite === 'number' ? temas.slice(limite) : temas.filter((t) => !limite.includes(t))
+  return fuera.filter((t) => {
     const e = porTema.get(t)
     return !e || nivelDelTema(e) === 'sin_datos'
   }).length
@@ -196,9 +198,10 @@ export function temasSinEvaluar(temas: readonly string[], estados: readonly Esta
  * `limite`) siguen «Sin datos» porque tienen pocas respuestas
  * (menos de `RESPUESTAS_PARA_TENER_DATO`). Es la otra mitad de `temasSinEvaluar`.
  */
-export function temasConPocasRespuestas(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number): number {
+export function temasConPocasRespuestas(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number | readonly string[]): number {
   const porTema = new Map(estados.map((e) => [e.tema, e]))
-  return temas.slice(0, limite).filter((t) => {
+  const dentro = typeof limite === 'number' ? temas.slice(0, limite) : temas.filter((t) => limite.includes(t))
+  return dentro.filter((t) => {
     const e = porTema.get(t)
     return !e || nivelDelTema(e) === 'sin_datos'
   }).length

@@ -2963,10 +2963,9 @@ export const AUTODIDACTA = {
   volver: 'Mis materias',
   diagnostico: 'Diagnóstico inicial',
   /** CD4 · La cantidad real: una por tema hasta el tope; si el programa es más largo, se dice cuáles temas entran. */
-  diagnosticoDetalle: (preguntas: number, temas: number, todoElPrograma: boolean) =>
-    todoElPrograma
-      ? `${contar(preguntas, 'pregunta', 'preguntas')} de todo el programa, sin ver si acertás hasta el final. Con esto armamos tu plan.`
-      : `${contar(preguntas, 'pregunta', 'preguntas')}, una por cada uno de los primeros ${temas} temas del programa, sin ver si acertás hasta el final. Con esto armamos tu plan.`,
+  /** CD7 · Los temas se reparten en todo el programa. */
+  diagnosticoDetalle: (preguntas: number, _temas: number, _todoElPrograma: boolean) =>
+    `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertás hasta el final. Con esto armamos tu plan.`,
   hacerDiagnostico: 'Hacer el diagnóstico',
   /** CD4 · Sin resultados: el bloque de arriba con el diagnóstico como único botón primario. */
   paraEmpezar: 'Para empezar',
@@ -5231,8 +5230,8 @@ export const PORTAL_MATERIA = {
   /** El diagnóstico, como tarjeta opcional al final. */
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
   /** CD4 · La cantidad y los minutos reales, de `diagnosticoDeLaMateria`. */
-  diagnosticoDetalle: (preguntas: number, temas: number, todoElPrograma: boolean) =>
-    `${todoElPrograma ? `${contar(preguntas, 'pregunta', 'preguntas')} de todo el programa` : `${contar(preguntas, 'pregunta', 'preguntas')}, una por cada uno de los primeros ${temas} temas`}, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.`,
+  diagnosticoDetalle: (preguntas: number, _temas: number, _todoElPrograma: boolean) =>
+    `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.`,
   hacerDiagnostico: (minutos: number) => `Hacer el diagnóstico (${minutos} min)`,
   /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
   llevando: 'Te llevamos a tu instituto…',

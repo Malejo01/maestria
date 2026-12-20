@@ -567,7 +567,7 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
     // CD4: la materia tiene un solo tema: 5 preguntas, 8 minutos (la misma cuenta de la página, no «5 min» fijo).
     expect(screen.getByRole('button', { name: 'Hacer el diagnóstico (8 min)' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Hacer el diagnóstico' })).toBeNull()
-    expect(screen.getByText(/5 preguntas de todo el programa/)).toBeTruthy()
+    expect(screen.getByText(/5 preguntas repartidas en todo el programa/)).toBeTruthy()
     expect(container.querySelector('[data-practicar-a-medida]')).toBeTruthy()
   })
 
@@ -700,11 +700,24 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
     vi.stubGlobal('fetch', fetchMock)
     render(<MateriaAutodidactaPage />)
-    expect(await screen.findByText(/20 preguntas, una por cada uno de los primeros 20 temas del programa/)).toBeTruthy()
+    expect(await screen.findByText(/20 preguntas repartidas en todo el programa/)).toBeTruthy()
     expect(screen.getByText(/unos 30 minutos/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Hacer el diagnóstico' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).questionCount).toBe(20)
+  })
+
+  it('CD7: con varias unidades el diagnóstico pide temas de todas, en el orden del programa', async () => {
+    const unidades = [20, 20, 20, 20, 23].map((n, u) => ({ id: `u${u}`, name: `Unidad ${u}`, topics: Array.from({ length: n }, (_, i) => ({ id: `u${u}t${i}`, name: `U${u} Tema ${i}` })) }))
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), unidades } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    const topics = JSON.parse(String(fetchMock.mock.calls[0][1].body)).topics as { id: string }[]
+    expect(topics).toHaveLength(20)
+    for (let u = 0; u < 5; u++) expect([4, 5]).toContain(topics.filter((t) => t.id.startsWith(`u${u}t`)).length)
   })
 
   it('con pase y sin diagnóstico puede practicar: pide una práctica sin tocar el acceso', async () => {

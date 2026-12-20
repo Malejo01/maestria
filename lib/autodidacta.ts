@@ -187,7 +187,53 @@ export function preguntasDelDiagnostico(temas: number): number {
 export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; temas: number; minutos: number; todoElPrograma: boolean } {
   const preguntas = preguntasDelDiagnostico(totalDeTemas)
   const temas = Math.min(totalDeTemas, TEMAS_DEL_DIAGNOSTICO)
-  return { preguntas, temas, minutos: Math.ceil(preguntas * 1.5), todoElPrograma: totalDeTemas <= TEMAS_DEL_DIAGNOSTICO }
+  // CD7: los temas se reparten entre todas las unidades (`temasDelDiagnostico`), así que siempre abarca todo el programa.
+  return { preguntas, temas, minutos: Math.ceil(preguntas * 1.5), todoElPrograma: true }
+}
+
+/** Posiciones repartidas parejo: `cuantas` índices de `0..largo-1`, crecientes y sin repetir. */
+function posicionesRepartidas(largo: number, cuantas: number): number[] {
+  return Array.from({ length: cuantas }, (_, i) => Math.floor(((i + 0.5) * largo) / cuantas))
+}
+
+/**
+ * CD7 · Los temas que evalúa el diagnóstico: hasta `TEMAS_DEL_DIAGNOSTICO`, repartidos entre las unidades en proporción a
+ * su tamaño, al menos uno por unidad si entran, en el orden del programa. Con ese total o menos, todos. Es la única fuente:
+ * el pedido, `temasSinEvaluar` y `temasConPocasRespuestas` usan esta misma lista. Puro y determinista.
+ */
+export function temasDelDiagnostico<T>(unidades: readonly { topics: readonly T[] }[]): T[] {
+  const con = unidades.filter((u) => u.topics.length > 0)
+  const total = con.reduce((s, u) => s + u.topics.length, 0)
+  const tope = TEMAS_DEL_DIAGNOSTICO
+  if (total <= tope) return con.flatMap((u) => [...u.topics])
+
+  // Más unidades que el tope: una por unidad en unidades repartidas por el programa.
+  if (con.length >= tope) {
+    return posicionesRepartidas(con.length, tope).flatMap((i) => {
+      const t = con[i].topics
+      return posicionesRepartidas(t.length, 1).map((j) => t[j])
+    })
+  }
+
+  // Cuota de cada unidad: proporcional, con piso de 1 y techo de su tamaño; se ajusta a `tope` exacto.
+  const ideal = con.map((u) => (u.topics.length * tope) / total)
+  const cuota = ideal.map((x, i) => Math.min(con[i].topics.length, Math.max(1, Math.floor(x))))
+  let suma = cuota.reduce((s, c) => s + c, 0)
+  while (suma > tope) {
+    // Saca de la unidad con más cuota (la primera si empatan) que tenga más de una.
+    let k = -1
+    cuota.forEach((c, i) => { if (c > 1 && (k < 0 || c - ideal[i] > cuota[k] - ideal[k])) k = i })
+    cuota[k]--
+    suma--
+  }
+  while (suma < tope) {
+    // Suma a la unidad con más resto (ideal - cuota) que todavía tenga lugar.
+    let k = -1
+    cuota.forEach((c, i) => { if (c < con[i].topics.length && (k < 0 || ideal[i] - c > ideal[k] - cuota[k])) k = i })
+    cuota[k]++
+    suma++
+  }
+  return con.flatMap((u, i) => posicionesRepartidas(u.topics.length, cuota[i]).map((j) => u.topics[j]))
 }
 
 /** Los simulacros que se ofrecen: cantidad de preguntas y minutos. */
