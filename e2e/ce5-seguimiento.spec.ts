@@ -93,7 +93,7 @@ test.beforeAll(async () => {
   const [intentoCarla] = (await sql`SELECT id FROM quiz_attempts WHERE user_id = ${CARLA.id} AND assignment_id = ${asignacionA} LIMIT 1`) as { id: number }[]
   await sql`
     INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, answer_payload, is_correct, explanation, topic_name)
-    VALUES (${intentoCarla.id}, 1, 'ce7a-q2', ${'¿Quién fue el primer presidente? (opción)'}, 'multiple_choice', ${['Moreno', 'Rivadavia', 'Belgrano']}, 0, 1, NULL, false, 'Fue Rivadavia.', 'Revolución de Mayo')
+    VALUES (${intentoCarla.id}, 1, 'ce7a-q2', ${'¿Quién fue el primer presidente? (opción)'}, 'multiple_choice', ${JSON.stringify(['Moreno', 'Rivadavia', 'Belgrano'])}::jsonb, 0, 1, NULL, false, 'Fue Rivadavia.', 'Revolución de Mayo')
   `
   await sql`
     INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, answer_payload, is_correct, explanation, topic_name)
