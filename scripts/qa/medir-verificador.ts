@@ -1,0 +1,767 @@
+/**
+ * Tanda CB · CB1 — Matriz de confusión del verificador de preguntas.
+ *
+ * Corre SOLO `verificarPregunta` (lib/verificar-pregunta.ts), con los plazos de producción (4 s la llamada a ciegas,
+ * 6 s la coherencia con contenido), sobre un set fijo de n = 120:
+ *   · 60 de docs/calidad/claves-set-2026-12-07.json: las claves mal (6) y 54 buenas, con semilla fija;
+ *   · 30 de docs/calidad/otras-materias-set-2026-12-07.json: las que tienen algún error (8) y 22 más;
+ *   · 30 nuevas de Superior, ficticias (15 de Didáctica general y 15 de Química y Ciencias Naturales), generadas con
+ *     Haiku SIN verificador y guardadas en docs/calidad/verificador-cb1-set-nuevo.json.
+ *
+ * Etiqueta de verdad: la que ya traen los sets viejos; las 30 nuevas las etiqueta Opus (el juez de medir-claves). Donde
+ * el verificador y la etiqueta no coinciden, Opus vuelve a leer la pregunta (esfuerzo medio) y esa lectura manda.
+ * Variante informativa: el mismo verificador con Haiku sobre las mismas 120 (cambia sólo MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+ * dentro del proceso).
+ *
+ *   npx tsx scripts/qa/medir-verificador.ts                                  (en seco, IA simulada, sin red)
+ *   cd <carpeta principal> && npx tsx --tsconfig <worktree>/tsconfig.json <worktree>/scripts/qa/medir-verificador.ts --real --env=staging --max-usd=1.2
+ *
+ * Opciones: --max-usd= (corta al pasarse, con estimateCostUsd) · --concurrencia=6 · --semilla=20261220 · --salida-dir=<carpeta del repo>
+ * Guardia: corta ANTES de la primera llamada si algún modelo (generación, verificador, juez, respaldo) no es de Anthropic.
+ * No escribe en la base: no importa `lib/db` ni hace INSERT; `resolveDbTarget` sólo lee la marca de ambiente para
+ * exigir que el destino sea staging.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import {
+  HAIKU,
+  SISTEMA_DEL_JUEZ_OTRAS,
+  SONNET,
+  VARIANTES,
+  exigirModelosAnthropic,
+  fijarModelosDeProduccion,
+  hayError,
+  itemParaElJuez,
+  percentil,
+  type EtiquetaAmpliada,
+  type Pedido,
+} from './medir-claves'
+
+// ─── Tipos y cuentas puras (se importan en los tests, sin efectos) ───────────
+
+type Preg = Record<string, unknown> & { type: string; question: string }
+
+export type ClaveDeModelo = 'sonnet' | 'haiku'
+export const MODELOS_A_MEDIR: ClaveDeModelo[] = ['sonnet', 'haiku']
+
+export interface Item {
+  id: string
+  origen: 'claves' | 'otras' | 'nuevo'
+  materia: string
+  tipo: string
+  numerica: boolean
+  pregunta: Preg
+  etiqueta: EtiquetaAmpliada
+  /** Para el juez y la relectura: de qué materia, nivel y temas es. */
+  pedido?: Pick<Pedido, 'materia' | 'nivel' | 'grado' | 'temas'>
+}
+
+export interface Medicion {
+  id: string
+  estado: 'ok' | 'mal' | 'sin_verificar' | 'no_aplica'
+  causa: 'ciego' | 'coherencia' | 'vencido' | null
+  entrada: number
+  salida: number
+  ms: number
+  costoUsd: number
+}
+
+export interface Verdad {
+  claveMal: boolean
+  conError: boolean
+}
+
+export const verdadDe = (e: EtiquetaAmpliada): Verdad => ({ claveMal: e.clave_correcta === false, conError: hayError(e) })
+
+/** Generador pseudoaleatorio con semilla (mulberry32): el mismo set cada vez. */
+export function aleatorioConSemilla(semilla: number): () => number {
+  let a = semilla >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** `n` elementos al azar (con semilla), sin repetir, en el orden original. */
+export function elegir<T>(xs: T[], n: number, semilla: number): T[] {
+  const rnd = aleatorioConSemilla(semilla)
+  const idx = xs.map((_, i) => i)
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[idx[i], idx[j]] = [idx[j], idx[i]]
+  }
+  return idx.slice(0, Math.min(n, xs.length)).sort((a, b) => a - b).map((i) => xs[i])
+}
+
+export interface SetViejo {
+  pedidos: Pedido[]
+  preguntas: { id: string; pedido: string; pregunta: Record<string, unknown> }[]
+  etiquetas: Record<string, EtiquetaAmpliada>
+}
+
+/** Los ítems de un set viejo, con su materia, tipo y etiqueta. Sólo las preguntas con etiqueta. */
+export function itemsDeSet(set: SetViejo, origen: Item['origen'], prefijo: string): Item[] {
+  return set.preguntas.flatMap((p) => {
+    const etiqueta = set.etiquetas[p.id]
+    const pedido = set.pedidos.find((x) => x.id === p.pedido)
+    if (!etiqueta || !pedido) return []
+    const pregunta = p.pregunta as Preg
+    return [{ id: `${prefijo}:${p.id}`, origen, materia: pedido.materia, tipo: pregunta.type, numerica: pregunta.type === 'numeric', pregunta, etiqueta, pedido }]
+  })
+}
+
+/**
+ * Arma la muestra: de `claves`, todas las de clave mal más buenas hasta 60; de `otras`, todas las que tienen algún error
+ * más buenas hasta 30; las nuevas, tal cual. «Buena» = sin ninguno de los seis defectos.
+ */
+export function armarMuestra(claves: Item[], otras: Item[], nuevas: Item[], semilla: number): Item[] {
+  const malas = claves.filter((i) => i.etiqueta.clave_correcta === false)
+  const buenasClaves = claves.filter((i) => !hayError(i.etiqueta))
+  const conErrorOtras = otras.filter((i) => hayError(i.etiqueta))
+  const buenasOtras = otras.filter((i) => !hayError(i.etiqueta))
+  return [
+    ...malas,
+    ...elegir(buenasClaves, 60 - malas.length, semilla),
+    ...conErrorOtras,
+    ...elegir(buenasOtras, 30 - conErrorOtras.length, semilla + 1),
+    ...nuevas,
+  ]
+}
+
+const porcentaje = (a: number, b: number) => (b ? (100 * a) / b : 0)
+
+export interface Grupo {
+  n: number
+  vencidas: number
+  pctVencidas: number
+  costoPorPreguntaUsd: number
+  salidaPromedio: number
+  p50Ms: number
+  p90Ms: number
+}
+
+function grupo(ms: Medicion[]): Grupo {
+  const n = ms.length
+  const vencidas = ms.filter((m) => m.causa === 'vencido').length
+  const suma = (f: (m: Medicion) => number) => ms.reduce((s, m) => s + f(m), 0)
+  return {
+    n,
+    vencidas,
+    pctVencidas: porcentaje(vencidas, n),
+    costoPorPreguntaUsd: n ? suma((m) => m.costoUsd) / n : 0,
+    salidaPromedio: n ? suma((m) => m.salida) / n : 0,
+    p50Ms: percentil(ms.map((m) => m.ms), 50),
+    p90Ms: percentil(ms.map((m) => m.ms), 90),
+  }
+}
+
+export interface Metricas {
+  llamadas: number
+  ok: number
+  mal: number
+  sinVerificar: number
+  noAplica: number
+  /** Positivas «clave mal»: cuántas hay, cuántas atrapó el verificador (estado mal), cuántas dejó pasar (ok) y cuántas quedaron sin verificar. */
+  claveMal: { n: number; atrapadas: number; pasaron: number; sinVerificar: number; recallPct: number }
+  /** Lo mismo con cualquiera de los seis defectos. */
+  conError: { n: number; atrapadas: number; pasaron: number; sinVerificar: number; recallPct: number }
+  /** Falsos «mal»: preguntas sin ningún defecto que el verificador marcó «mal», por la llamada que lo dijo. */
+  buenas: { n: number; falsosMal: number; ciego: number; coherencia: number; pctFalsosMal: number; pctCiego: number; pctCoherencia: number }
+  global: Grupo
+  porMateria: Record<string, Grupo>
+  porTipo: { numerica: Grupo; noNumerica: Grupo }
+  porOrigen: Record<string, Grupo>
+}
+
+export function calcularMetricas(items: Item[], meds: Medicion[], verdad: Map<string, Verdad>): Metricas {
+  const porId = new Map(items.map((i) => [i.id, i]))
+  const con = meds.filter((m) => porId.has(m.id))
+  const cuenta = (campo: keyof Verdad) => {
+    const positivas = con.filter((m) => verdad.get(m.id)?.[campo])
+    const atrapadas = positivas.filter((m) => m.estado === 'mal').length
+    const pasaron = positivas.filter((m) => m.estado === 'ok').length
+    const sinVerificar = positivas.filter((m) => m.estado === 'sin_verificar').length
+    return { n: positivas.length, atrapadas, pasaron, sinVerificar, recallPct: porcentaje(atrapadas, positivas.length) }
+  }
+  const buenas = con.filter((m) => verdad.get(m.id) && !verdad.get(m.id)?.conError)
+  const falsos = buenas.filter((m) => m.estado === 'mal')
+  const ciego = falsos.filter((m) => m.causa === 'ciego').length
+  const coherencia = falsos.filter((m) => m.causa === 'coherencia').length
+  const agrupar = (clave: (i: Item) => string) => {
+    const mapa: Record<string, Medicion[]> = {}
+    for (const m of con) (mapa[clave(porId.get(m.id) as Item)] ??= []).push(m)
+    return Object.fromEntries(Object.entries(mapa).map(([k, v]) => [k, grupo(v)]))
+  }
+  return {
+    llamadas: con.length,
+    ok: con.filter((m) => m.estado === 'ok').length,
+    mal: con.filter((m) => m.estado === 'mal').length,
+    sinVerificar: con.filter((m) => m.estado === 'sin_verificar').length,
+    noAplica: con.filter((m) => m.estado === 'no_aplica').length,
+    claveMal: cuenta('claveMal'),
+    conError: cuenta('conError'),
+    buenas: { n: buenas.length, falsosMal: falsos.length, ciego, coherencia, pctFalsosMal: porcentaje(falsos.length, buenas.length), pctCiego: porcentaje(ciego, buenas.length), pctCoherencia: porcentaje(coherencia, buenas.length) },
+    global: grupo(con),
+    porMateria: agrupar((i) => i.materia),
+    porTipo: { numerica: grupo(con.filter((m) => porId.get(m.id)?.numerica)), noNumerica: grupo(con.filter((m) => !porId.get(m.id)?.numerica)) },
+    porOrigen: agrupar((i) => i.origen),
+  }
+}
+
+export interface Acuerdo {
+  comparables: number
+  coinciden: number
+  pct: number
+  /** Matriz 2x2 sobre las comparables: filas Sonnet, columnas Haiku. */
+  sonnetOkHaikuOk: number
+  sonnetOkHaikuMal: number
+  sonnetMalHaikuOk: number
+  sonnetMalHaikuMal: number
+  /** Del total de las marcadas «mal» por Sonnet, cuántas también marcó Haiku. */
+  haikuCubreASonnetPct: number
+  /** Cuántas preguntas se quedan sin comparar porque alguno de los dos no verificó. */
+  noComparables: number
+}
+
+export function acuerdoEntre(sonnet: Medicion[], haiku: Medicion[]): Acuerdo {
+  const h = new Map(haiku.map((m) => [m.id, m]))
+  let comparables = 0
+  let noComparables = 0
+  const c = { oo: 0, om: 0, mo: 0, mm: 0 }
+  for (const s of sonnet) {
+    const o = h.get(s.id)
+    if (!o) continue
+    const valido = (m: Medicion) => m.estado === 'ok' || m.estado === 'mal'
+    if (!valido(s) || !valido(o)) {
+      noComparables++
+      continue
+    }
+    comparables++
+    if (s.estado === 'ok' && o.estado === 'ok') c.oo++
+    else if (s.estado === 'ok') c.om++
+    else if (o.estado === 'ok') c.mo++
+    else c.mm++
+  }
+  return {
+    comparables,
+    coinciden: c.oo + c.mm,
+    pct: porcentaje(c.oo + c.mm, comparables),
+    sonnetOkHaikuOk: c.oo,
+    sonnetOkHaikuMal: c.om,
+    sonnetMalHaikuOk: c.mo,
+    sonnetMalHaikuMal: c.mm,
+    haikuCubreASonnetPct: porcentaje(c.mm, c.mm + c.mo),
+    noComparables,
+  }
+}
+
+/** Preguntas donde el veredicto de algún modelo (ok o mal) no coincide con la etiqueta de «hay algún error». */
+export function desacuerdos(items: Item[], medsPorModelo: Record<string, Medicion[]>, verdad: Map<string, Verdad>): string[] {
+  const ids = new Set<string>()
+  for (const ms of Object.values(medsPorModelo)) {
+    for (const m of ms) {
+      if (m.estado !== 'ok' && m.estado !== 'mal') continue
+      const v = verdad.get(m.id)
+      if (v && (m.estado === 'mal') !== v.conError) ids.add(m.id)
+    }
+  }
+  return items.map((i) => i.id).filter((id) => ids.has(id))
+}
+
+// ─── Informe ─────────────────────────────────────────────────────────────────
+
+const f1 = (v: number) => v.toFixed(1).replace('.', ',')
+const pc = (v: number) => `${f1(v)} %`
+const dolar = (v: number) => `US$${v.toFixed(4).replace('.', ',')}`
+const segs = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`
+const NOMBRE: Record<ClaveDeModelo, string> = { sonnet: 'Sonnet (producción)', haiku: 'Haiku (variante)' }
+
+export interface Resultado {
+  simulado: boolean
+  fecha: string
+  topeUsd: number
+  gastoUsd: number
+  gastoPorFase: Record<string, number>
+  cortado: string | null
+  n: Record<string, number>
+  relecturas: { revisadas: number; cambiaronVerdad: number }
+  metricas: Partial<Record<ClaveDeModelo, Metricas>>
+  metricasConLaEtiquetaInicial: Partial<Record<ClaveDeModelo, Metricas>>
+  acuerdo: Acuerdo | null
+  /** Qué llamadas quedaron hechas por modelo (si el tope cortó antes de terminar). */
+  llamadasHechas: Record<string, number>
+  fallidas: { id: string; modelo: ClaveDeModelo; estado: string; causa: string | null; verdad: Verdad }[]
+}
+
+function tablaPrincipal(r: Resultado): string {
+  const ms = MODELOS_A_MEDIR.filter((m) => r.metricas[m])
+  const fila = (titulo: string, f: (m: Metricas) => string) => `| ${titulo} | ${ms.map((k) => f(r.metricas[k] as Metricas)).join(' | ')} |`
+  return [
+    `| | ${ms.map((k) => NOMBRE[k]).join(' | ')} |`,
+    `|---|${ms.map(() => '---').join('|')}|`,
+    fila('Preguntas medidas', (m) => String(m.llamadas)),
+    fila('Recall de claves mal', (m) => `${m.claveMal.atrapadas} de ${m.claveMal.n} (${pc(m.claveMal.recallPct)})`),
+    fila('Recall de cualquier error', (m) => `${m.conError.atrapadas} de ${m.conError.n} (${pc(m.conError.recallPct)})`),
+    fila('Falsos «mal» (sobre las sin defecto)', (m) => `${m.buenas.falsosMal} de ${m.buenas.n} (${pc(m.buenas.pctFalsosMal)})`),
+    fila('  por la llamada a ciegas', (m) => `${m.buenas.ciego} (${pc(m.buenas.pctCiego)})`),
+    fila('  por la coherencia', (m) => `${m.buenas.coherencia} (${pc(m.buenas.pctCoherencia)})`),
+    fila('Vencidas (plazo)', (m) => `${m.global.vencidas} de ${m.global.n} (${pc(m.global.pctVencidas)})`),
+    fila('Latencia p50 / p90', (m) => `${segs(m.global.p50Ms)} / ${segs(m.global.p90Ms)}`),
+    fila('Costo por pregunta', (m) => dolar(m.global.costoPorPreguntaUsd)),
+    fila('Tokens de salida por pregunta (promedio)', (m) => String(Math.round(m.global.salidaPromedio))),
+  ].join('\n')
+}
+
+function tablaDeGrupos(r: Resultado, titulo: string, claves: (m: Metricas) => [string, Grupo][]): string {
+  const ms = MODELOS_A_MEDIR.filter((m) => r.metricas[m])
+  const nombres = [...new Set(ms.flatMap((k) => claves(r.metricas[k] as Metricas).map(([n]) => n)))]
+  const cab = `| ${titulo} | ${ms.map((k) => `${NOMBRE[k]}: n · costo · salida · vencidas · p50/p90`).join(' | ')} |`
+  const celda = (g?: Grupo) => (g ? `${g.n} · ${dolar(g.costoPorPreguntaUsd)} · ${Math.round(g.salidaPromedio)} · ${pc(g.pctVencidas)} · ${segs(g.p50Ms)}/${segs(g.p90Ms)}` : 's/d')
+  return [
+    cab,
+    `|---|${ms.map(() => '---').join('|')}|`,
+    ...nombres.map((n) => `| ${n} | ${ms.map((k) => celda(claves(r.metricas[k] as Metricas).find(([x]) => x === n)?.[1])).join(' | ')} |`),
+  ].join('\n')
+}
+
+export function informeMarkdown(r: Resultado): string {
+  const a = r.acuerdo
+  const s = r.metricas.sonnet
+  const h = r.metricas.haiku
+  return [
+    '# CB1 · Matriz de confusión del verificador de preguntas',
+    '',
+    `${r.simulado ? '**EN SECO**: IA simulada, sólo prueba el script; los números no sirven para decidir.' : 'Modelos reales contra staging, con los plazos de producción (4 s la llamada a ciegas, 6 s la coherencia con contenido).'} Fecha ${r.fecha}. Gasto medido: ${dolar(r.gastoUsd)} (tope ${dolar(r.topeUsd)}). Por fase: ${Object.entries(r.gastoPorFase).map(([k, v]) => `${k} ${dolar(v)}`).join(' · ')}.`,
+    '',
+    r.cortado ? `**La corrida se cortó: ${r.cortado}** Llamadas hechas: ${Object.entries(r.llamadasHechas).map(([k, v]) => `${k} ${v}`).join(' · ')}. Los números de abajo son parciales.` : `Llamadas hechas: ${Object.entries(r.llamadasHechas).map(([k, v]) => `${k} ${v}`).join(' · ')}. Corrida completa.`,
+    '',
+    'Muestra: temarios y preguntas ficticios, sin datos reales. ' + Object.entries(r.n).map(([k, v]) => `${k} ${v}`).join(' · ') + '.',
+    '',
+    '## Cómo se lee',
+    '',
+    '- **Etiqueta de verdad**: la de cada set viejo, y la de Opus para las 30 nuevas. Donde el veredicto de un modelo (ok o mal) no coincide con «la pregunta tiene algún error», Opus la releyó con esfuerzo medio y esa lectura manda. ' + `Se releyeron ${r.relecturas.revisadas} preguntas y la lectura cambió la verdad de ${r.relecturas.cambiaronVerdad}.`,
+    '- **Recall de claves mal**: de las preguntas cuya clave está mal, cuántas marcó «mal». Una «sin verificar» (vencida) cuenta como no atrapada. «Cualquier error» suma los otros cinco defectos (más de una correcta, explicación que contradice, contenido falso, fuera del temario, nivel).',
+    '- **Falso «mal»**: pregunta sin ningún defecto que el verificador marcó «mal». Se reparte por la llamada que lo dijo (`ciego` o `coherencia`, el campo `causa` de CB0). En producción un «mal» hace descartar o rehacer la pregunta.',
+    '- **Vencida**: «sin verificar» porque una llamada llegó al plazo. El costo de una vencida queda subregistrado (no trae tokens).',
+    '- La latencia es por pregunta (las dos llamadas salen a la vez), medida desde que arranca hasta que vuelve el veredicto, con varias preguntas a la vez como en un cuestionario.',
+    '',
+    '## Tabla principal',
+    '',
+    s || h ? tablaPrincipal(r) : 'Sin mediciones.',
+    '',
+    ...(r.metricasConLaEtiquetaInicial.sonnet
+      ? [
+          'Con la etiqueta inicial, sin relecturas: ' +
+            MODELOS_A_MEDIR.filter((m) => r.metricasConLaEtiquetaInicial[m]).map((k) => {
+              const m = r.metricasConLaEtiquetaInicial[k] as Metricas
+              return `${NOMBRE[k]}: recall de claves mal ${pc(m.claveMal.recallPct)}, falsos «mal» ${pc(m.buenas.pctFalsosMal)}`
+            }).join('; ') + '.',
+          '',
+        ]
+      : []),
+    '## Por materia',
+    '',
+    s || h ? tablaDeGrupos(r, 'Materia', (m) => Object.entries(m.porMateria)) : '',
+    '',
+    '## Por tipo de pregunta',
+    '',
+    s || h ? tablaDeGrupos(r, 'Tipo', (m) => [['Numérica', m.porTipo.numerica], ['No numérica', m.porTipo.noNumerica]]) : '',
+    '',
+    '## Por origen del set',
+    '',
+    s || h ? tablaDeGrupos(r, 'Origen', (m) => Object.entries(m.porOrigen)) : '',
+    '',
+    '## Acuerdo entre Haiku y Sonnet',
+    '',
+    a
+      ? [
+          `- Comparables (las dos dieron ok o mal): ${a.comparables}. Coinciden ${a.coinciden} (${pc(a.pct)}). No comparables (alguna vencida o ilegible): ${a.noComparables}.`,
+          `- Sonnet ok / Haiku ok: ${a.sonnetOkHaikuOk} · Sonnet ok / Haiku mal: ${a.sonnetOkHaikuMal} · Sonnet mal / Haiku ok: ${a.sonnetMalHaikuOk} · Sonnet mal / Haiku mal: ${a.sonnetMalHaikuMal}.`,
+          `- De las que Sonnet marcó «mal», Haiku también marcó ${pc(a.haikuCubreASonnetPct)}.`,
+        ].join('\n')
+      : 'Sin datos de las dos variantes.',
+    '',
+    '## Claves mal o errores que no atrapó el verificador, y falsos «mal»',
+    '',
+    r.fallidas.length
+      ? r.fallidas
+          .map((f) => `- ${f.id} · ${NOMBRE[f.modelo]}: veredicto ${f.estado}${f.causa ? ` (${f.causa})` : ''}; verdad: ${f.verdad.claveMal ? 'clave mal' : f.verdad.conError ? 'con algún error' : 'sin defecto'}.`)
+          .join('\n')
+      : 'Ninguno.',
+    '',
+  ].join('\n')
+}
+
+// ─── IA simulada y llamadas reales ───────────────────────────────────────────
+
+type Ctx = {
+  real: boolean
+  maxUsd: number
+  concurrencia: number
+  semilla: number
+  gastado: number
+  fase: string
+  porFase: Record<string, number>
+  cortar: AbortController
+  ia: Awaited<ReturnType<typeof import('./medir-claves').iaSimulada>> | null
+  salidaDir: string
+}
+
+function gastar(ctx: Ctx, costo: number) {
+  ctx.gastado += costo
+  ctx.porFase[ctx.fase] = (ctx.porFase[ctx.fase] ?? 0) + costo
+  if (ctx.gastado >= ctx.maxUsd && !ctx.cortar.signal.aborted) {
+    console.log(`Tope de gasto alcanzado (${dolar(ctx.gastado)} de ${dolar(ctx.maxUsd)}): se corta.`)
+    ctx.cortar.abort()
+  }
+}
+
+async function enPool<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>, señal: AbortSignal): Promise<R[]> {
+  const out: R[] = []
+  let i = 0
+  const worker = async () => {
+    while (i < xs.length && !señal.aborted) {
+      const x = xs[i++]
+      out.push(await f(x))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.max(1, n) }, worker))
+  return out
+}
+
+/** El juez real (Opus): una llamada por tanda de 15, con el esquema ampliado. */
+async function juzgarConOpus(ctx: Ctx, items: Record<string, unknown>[], sistema: string): Promise<Map<string, EtiquetaAmpliada>> {
+  const salida = new Map<string, EtiquetaAmpliada>()
+  for (let i = 0; i < items.length; i += 15) {
+    if (ctx.cortar.signal.aborted) break
+    const tanda = items.slice(i, i + 15)
+    if (ctx.ia) {
+      const { etiquetas, costoUsd } = await ctx.ia.juzgar(tanda)
+      gastar(ctx, costoUsd)
+      for (const e of etiquetas) salida.set(e.id, e)
+      continue
+    }
+    const { z } = await import('zod')
+    const { generateObject } = await import('ai')
+    const { modeloPara, opcionesDeEsfuerzo, evaluadorDeCalidad } = await import('../../lib/modelos-ia')
+    const { estimateCostUsd, usageDelSdk } = await import('./lib/evaluator')
+    const esquema = z.object({
+      items: z.array(
+        z.object({
+          id: z.string(),
+          respuesta_del_juez: z.string(),
+          clave_correcta: z.boolean(),
+          mas_de_una_correcta: z.boolean(),
+          explicacion_contradice: z.boolean(),
+          contenido_falso: z.boolean(),
+          fuera_del_temario: z.boolean(),
+          nivel_inadecuado: z.boolean(),
+          nota: z.string(),
+        }),
+      ),
+    })
+    const r = (await generateObject({
+      model: modeloPara('evaluar_calidad', {}, process.env).modelo,
+      schema: esquema,
+      maxOutputTokens: 16000,
+      maxRetries: 1,
+      abortSignal: ctx.cortar.signal,
+      system: sistema,
+      prompt: `PREGUNTAS (JSON):\n${JSON.stringify(tanda, null, 1)}`,
+      providerOptions: { anthropic: opcionesDeEsfuerzo('medio') } as never,
+    } as never)) as unknown as { object: { items: EtiquetaAmpliada[] }; usage: Parameters<typeof usageDelSdk>[0] }
+    gastar(ctx, estimateCostUsd(evaluadorDeCalidad(process.env).id, usageDelSdk(r.usage)))
+    for (const e of r.object.items) salida.set(e.id, e)
+  }
+  return salida
+}
+
+const conContextoDelPedido = (i: Item) => ({ ...itemParaElJuez(i.id, i.pregunta), ...(i.pedido ? { materia: i.pedido.materia, nivel: i.pedido.nivel, grado: i.pedido.grado, temas_pedidos: i.pedido.temas } : {}) })
+
+export const SISTEMA_DE_RELECTURA =
+  SISTEMA_DEL_JUEZ_OTRAS +
+  ' Esta es una SEGUNDA LECTURA: la etiqueta anterior y el verificador automático no coinciden sobre cada pregunta. Cada ítem trae "etiqueta_anterior" y "veredicto_del_verificador" (con su motivo). ' +
+  'Resolvela de nuevo desde cero, con todas las cuentas y revisando el contenido, sin darle la razón a ninguno de los dos: decidí vos y respondé con los mismos campos.'
+
+// ─── El set nuevo (Superior, ficticio) ───────────────────────────────────────
+
+const TF_MC: Pedido['tipos'] = ['multiple_choice', 'true_false']
+interface PedidoNuevo extends Pedido {
+  cantidad: number
+}
+export const PEDIDOS_NUEVOS: PedidoNuevo[] = [
+  { id: 'did-1', materia: 'Didáctica general', nivel: 'Superior', grado: '1', cantidad: 8, temas: ['El currículum y la planificación: objetivos, contenidos y criterios de evaluación', 'La transposición didáctica y el contrato didáctico'], tipos: TF_MC },
+  { id: 'did-2', materia: 'Didáctica general', nivel: 'Superior', grado: '1', cantidad: 8, temas: ['Estrategias de enseñanza y secuencias didácticas', 'Evaluación de los aprendizajes: diagnóstica, formativa y sumativa'], tipos: TF_MC },
+  { id: 'qui-1', materia: 'Química', nivel: 'Superior', grado: '1', cantidad: 8, temas: ['Estequiometría: moles, masas molares y reactivo limitante', 'Soluciones: concentración molar y pH'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'nat-1', materia: 'Ciencias Naturales', nivel: 'Superior', grado: '1', cantidad: 8, temas: ['Los seres vivos: clasificación y niveles de organización', 'La materia: propiedades, estados y cambios', 'El ciclo del agua y el flujo de energía en los ecosistemas'], tipos: TF_MC },
+]
+
+/** Recorta lo generado a 15 de Didáctica y 15 de Química + Naturales (8 y 7). */
+export const CUPO_NUEVO: Record<string, number> = { 'did-1': 8, 'did-2': 7, 'qui-1': 8, 'nat-1': 7 }
+
+async function generarNuevas(ctx: Ctx): Promise<SetViejo & { costo: number }> {
+  const { generateQuiz } = await import('../../lib/quiz-generation')
+  const { estimateCostUsd } = await import('../../lib/ai-usage')
+  const { idModeloPara } = await import('../../lib/modelos-ia')
+  const generador = ctx.real ? idModeloPara('generar_cuestionario') : 'simulado'
+  const preguntas: SetViejo['preguntas'] = []
+  let costo = 0
+  for (const p of PEDIDOS_NUEVOS) {
+    if (ctx.cortar.signal.aborted) break
+    const topics = p.temas.map((name, i) => ({ id: `t${i + 1}`, name }))
+    const uso = { e: 0, s: 0 }
+    try {
+      const r = await generateQuiz(
+        { subject: p.materia, subjectUnits: [{ name: 'Unidad 1', topics }], topics, mode: 'practico' as const, previousQuestions: [], questionCount: p.cantidad, nivel: p.nivel, grado: p.grado, carrera: '', difficulty: 'intermedio', explicitQuestionTypes: p.tipos as never[] } as never,
+        (u) => { uso.e += u?.inputTokens ?? 0; uso.s += u?.outputTokens ?? 0 },
+        undefined,
+        { ...(ctx.ia ? { modelo: ctx.ia.modelo as never } : {}), signal: ctx.cortar.signal },
+      )
+      const c = estimateCostUsd(generador, uso.e, uso.s)
+      costo += c
+      gastar(ctx, c)
+      if (!r.ok) {
+        console.log(`${p.id}: sin preguntas (${r.message})`)
+        continue
+      }
+      ;(r.questions as unknown as Record<string, unknown>[]).slice(0, CUPO_NUEVO[p.id]).forEach((q, i) => preguntas.push({ id: `${p.id}-${i + 1}`, pedido: p.id, pregunta: q }))
+      console.log(`${p.id}: ${preguntas.filter((x) => x.pedido === p.id).length} preguntas · ${dolar(ctx.gastado)} acumulado`)
+    } catch (e) {
+      console.log(`${p.id}: ERROR ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`)
+    }
+  }
+  return { pedidos: PEDIDOS_NUEVOS, preguntas, etiquetas: {}, costo }
+}
+
+// ─── El verificador ──────────────────────────────────────────────────────────
+
+async function medirTodas(ctx: Ctx, clave: ClaveDeModelo, items: Item[]): Promise<Medicion[]> {
+  const { verificarPregunta } = await import('../../lib/verificar-pregunta')
+  const { estimateCostUsd } = await import('../../lib/ai-usage')
+  let modelo: unknown
+  let idCosto = clave === 'sonnet' ? 'claude-sonnet-5-5' : 'claude-haiku-5-5'
+  if (ctx.real) {
+    // Sólo cambia el verificador; la generación, el juez y el respaldo siguen como en producción.
+    fijarModelosDeProduccion(process.env, VARIANTES[clave])
+    exigirModelosAnthropic(process.env)
+    const { modeloPara, idModeloPara } = await import('../../lib/modelos-ia')
+    modelo = modeloPara('verificar_pregunta', {}, process.env).modelo
+    idCosto = idModeloPara('verificar_pregunta', process.env)
+  }
+  return enPool(
+    items,
+    ctx.concurrencia,
+    async (item): Promise<Medicion> => {
+      let entrada = 0
+      let salida = 0
+      const t0 = Date.now()
+      const r = await verificarPregunta(item.pregunta, {
+        ...(ctx.ia ? { llamar: ctx.ia.llamar as never } : { modelo: modelo as never }),
+        materia: item.materia,
+        signal: ctx.cortar.signal,
+        alUso: ({ usage }) => {
+          entrada += usage?.inputTokens ?? 0
+          salida += usage?.outputTokens ?? 0
+        },
+      })
+      const ms = Date.now() - t0
+      const costoUsd = estimateCostUsd(idCosto, entrada, salida)
+      gastar(ctx, costoUsd)
+      return { id: item.id, estado: r.estado, causa: r.causa ?? null, entrada, salida, ms, costoUsd }
+    },
+    ctx.cortar.signal,
+  )
+}
+
+// ─── La corrida ──────────────────────────────────────────────────────────────
+
+export interface Rutas {
+  claves: string
+  otras: string
+  nuevo: string
+  informeMd: string
+  informeJson: string
+}
+
+export const rutasEn = (raiz: string, simulado: boolean): Rutas => {
+  const calidad = join(raiz, 'docs', 'calidad')
+  const sufijo = simulado ? '.simulado' : ''
+  return {
+    claves: join(calidad, 'claves-set-2026-12-07.json'),
+    otras: join(calidad, 'otras-materias-set-2026-12-07.json'),
+    nuevo: join(calidad, `verificador-cb1-set-nuevo${sufijo}.json`),
+    informeMd: join(calidad, `verificador-cb1-2026-12-20${sufijo}.md`),
+    informeJson: join(calidad, `verificador-cb1-2026-12-20${sufijo}.json`),
+  }
+}
+
+const leerSet = (ruta: string) => JSON.parse(readFileSync(ruta, 'utf8')) as SetViejo
+
+function escribir(ruta: string, texto: string) {
+  mkdirSync(dirname(ruta), { recursive: true })
+  writeFileSync(ruta, texto, 'utf8')
+}
+
+export async function ejecutar(ctx: Ctx, rutas: Rutas): Promise<Resultado> {
+  const fecha = new Date().toISOString().slice(0, 10)
+  let cortado: string | null = null
+  const marcarCorte = (donde: string) => {
+    if (ctx.cortar.signal.aborted && !cortado) cortado = `el tope de ${dolar(ctx.maxUsd)} se alcanzó ${donde}.`
+  }
+
+  // 1) El set nuevo: se reutiliza si ya está generado y etiquetado (no se paga dos veces).
+  ctx.fase = 'generacion'
+  let nuevoSet: SetViejo
+  if (ctx.real && existsSync(rutas.nuevo) && Object.keys(leerSet(rutas.nuevo).etiquetas ?? {}).length > 0) {
+    nuevoSet = leerSet(rutas.nuevo)
+    console.log(`Set nuevo reutilizado de ${rutas.nuevo} (${nuevoSet.preguntas.length} preguntas).`)
+  } else {
+    const g = await generarNuevas(ctx)
+    nuevoSet = { pedidos: g.pedidos, preguntas: g.preguntas, etiquetas: {} }
+    marcarCorte('al generar el set nuevo')
+    // 2) La etiqueta de Opus sobre las nuevas.
+    ctx.fase = 'etiqueta_opus'
+    const itemsSinEtiqueta = nuevoSet.preguntas.map((p) => ({ ...itemParaElJuez(p.id, p.pregunta as Preg), ...pedidoDe(nuevoSet.pedidos, p.pedido) }))
+    const etiquetas = await juzgarConOpus(ctx, itemsSinEtiqueta, SISTEMA_DEL_JUEZ_OTRAS)
+    for (const [id, e] of etiquetas) nuevoSet.etiquetas[id] = e
+    marcarCorte('al etiquetar el set nuevo')
+    escribir(rutas.nuevo, JSON.stringify({ fecha, simulado: !ctx.real, nota: 'Preguntas ficticias de Superior, generadas con Haiku SIN verificador (CB1). Etiqueta: Opus como juez.', modelos: { generador: 'haiku', juez: 'opus' }, pedidos: nuevoSet.pedidos, preguntas: nuevoSet.preguntas, etiquetas: nuevoSet.etiquetas, costo: { totalUsd: Number(ctx.gastado.toFixed(6)) } }, null, 2))
+  }
+
+  const items = armarMuestra(itemsDeSet(leerSet(rutas.claves), 'claves', 'c'), itemsDeSet(leerSet(rutas.otras), 'otras', 'o'), itemsDeSet(nuevoSet, 'nuevo', 'n'), ctx.semilla)
+  const verdadInicial = new Map(items.map((i) => [i.id, verdadDe(i.etiqueta)]))
+  const n: Record<string, number> = { total: items.length, 'de claves': items.filter((i) => i.origen === 'claves').length, 'de otras materias': items.filter((i) => i.origen === 'otras').length, nuevas: items.filter((i) => i.origen === 'nuevo').length }
+  console.log(`Muestra: ${items.length} preguntas (${Object.entries(n).filter(([k]) => k !== 'total').map(([k, v]) => `${k} ${v}`).join(', ')}).`)
+
+  // 3) El verificador, con cada modelo, sobre las mismas preguntas.
+  const meds: Record<ClaveDeModelo, Medicion[]> = { sonnet: [], haiku: [] }
+  for (const clave of MODELOS_A_MEDIR) {
+    if (ctx.cortar.signal.aborted) break
+    ctx.fase = `verificador_${clave}`
+    meds[clave] = await medirTodas(ctx, clave, items)
+    marcarCorte(`midiendo con ${clave}`)
+    console.log(`${clave}: ${meds[clave].length} llamadas · ${dolar(ctx.gastado)} acumulado`)
+  }
+
+  // 4) Relectura de Opus donde el verificador y la etiqueta no coinciden.
+  ctx.fase = 'relectura_opus'
+  const verdad = new Map(verdadInicial)
+  const ids = desacuerdos(items, meds, verdad)
+  let cambiaron = 0
+  if (ids.length > 0 && !ctx.cortar.signal.aborted) {
+    const deLaRelectura = items.filter((i) => ids.includes(i.id)).map((i) => ({
+      ...conContextoDelPedido(i),
+      etiqueta_anterior: { hay_error: hayError(i.etiqueta), nota: i.etiqueta.nota ?? '' },
+      veredicto_del_verificador: MODELOS_A_MEDIR.map((k) => `${k}: ${meds[k].find((m) => m.id === i.id)?.estado ?? 's/d'}`).join(' · '),
+    }))
+    const nuevas = await juzgarConOpus(ctx, deLaRelectura, SISTEMA_DE_RELECTURA)
+    for (const [id, e] of nuevas) {
+      const antes = verdad.get(id)
+      const despues = verdadDe(e)
+      if (antes && (antes.claveMal !== despues.claveMal || antes.conError !== despues.conError)) cambiaron++
+      verdad.set(id, despues)
+    }
+    marcarCorte('en la relectura')
+  }
+
+  const porModelo = (v: Map<string, Verdad>) => Object.fromEntries(MODELOS_A_MEDIR.filter((k) => meds[k].length > 0).map((k) => [k, calcularMetricas(items, meds[k], v)])) as Partial<Record<ClaveDeModelo, Metricas>>
+  const fallidas = MODELOS_A_MEDIR.flatMap((k) =>
+    meds[k].flatMap((m) => {
+      const v = verdad.get(m.id)
+      if (!v) return []
+      const noAtrapo = v.conError && m.estado !== 'mal'
+      const falso = !v.conError && m.estado === 'mal'
+      return noAtrapo || falso ? [{ id: m.id, modelo: k, estado: m.estado, causa: m.causa, verdad: v }] : []
+    }),
+  )
+  const resultado: Resultado = {
+    simulado: !ctx.real,
+    fecha,
+    topeUsd: ctx.maxUsd,
+    gastoUsd: Number(ctx.gastado.toFixed(6)),
+    gastoPorFase: Object.fromEntries(Object.entries(ctx.porFase).map(([k, v]) => [k, Number(v.toFixed(6))])),
+    cortado,
+    n,
+    relecturas: { revisadas: ids.length, cambiaronVerdad: cambiaron },
+    metricas: porModelo(verdad),
+    metricasConLaEtiquetaInicial: porModelo(verdadInicial),
+    acuerdo: meds.sonnet.length && meds.haiku.length ? acuerdoEntre(meds.sonnet, meds.haiku) : null,
+    llamadasHechas: Object.fromEntries(MODELOS_A_MEDIR.map((k) => [k, meds[k].length])),
+    fallidas,
+  }
+  escribir(rutas.informeMd, informeMarkdown(resultado))
+  // El JSON no lleva texto de preguntas: sólo ids, veredictos y cuentas.
+  escribir(
+    rutas.informeJson,
+    JSON.stringify(
+      {
+        ...resultado,
+        items: items.map((i) => ({ id: i.id, origen: i.origen, materia: i.materia, tipo: i.tipo, verdadInicial: verdadInicial.get(i.id), verdadFinal: verdad.get(i.id) })),
+        mediciones: meds,
+      },
+      null,
+      2,
+    ),
+  )
+  console.log(`\nEscrito en ${rutas.informeMd}\nGasto medido: ${dolar(ctx.gastado)} de ${dolar(ctx.maxUsd)}.`)
+  return resultado
+}
+
+function pedidoDe(pedidos: Pedido[], id: string) {
+  const p = pedidos.find((x) => x.id === id)
+  return p ? { materia: p.materia, nivel: p.nivel, grado: p.grado, temas_pedidos: p.temas } : {}
+}
+
+// ─── Lo que corre sólo como script ───────────────────────────────────────────
+
+const arg = (nombre: string) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3)
+
+async function main() {
+  const real = process.argv.includes('--real')
+  const maxUsd = Number(arg('max-usd')) || 1.2
+  const raiz = resolve(arg('salida-dir') ?? resolve(dirname(process.argv[1] ?? '.'), '..', '..'))
+  if (real) {
+    if (!process.argv.includes('--env=staging')) throw new Error('Lo real sólo corre contra staging: agregá --env=staging.')
+    fijarModelosDeProduccion(process.env, VARIANTES.sonnet)
+    process.env.MAESTRIA_ESFUERZO_EVALUAR_CALIDAD = 'medio'
+    exigirModelosAnthropic(process.env)
+    const { resolveDbTarget } = await import('../lib/db-target')
+    const destino = await resolveDbTarget({ action: 'medición del verificador (sin escritura)', destructive: true })
+    if (destino.environment !== 'staging') throw new Error(`La base es ${destino.environment}, no staging: no se mide.`)
+    const { cargarClavesDeIA } = await import('./lib/entorno')
+    cargarClavesDeIA()
+    if (!process.env.ANTHROPIC_API_KEY && !process.env.AI_GATEWAY_API_KEY) {
+      console.log('No hay ANTHROPIC_API_KEY ni AI_GATEWAY_API_KEY (ni en el entorno ni en .env.staging.local): la medición real se saltea.')
+      return
+    }
+  }
+  const { iaSimulada } = await import('./medir-claves')
+  const ctx: Ctx = {
+    real,
+    maxUsd,
+    concurrencia: Number(arg('concurrencia')) || 6,
+    semilla: Number(arg('semilla')) || 20261220,
+    gastado: 0,
+    fase: 'generacion',
+    porFase: {},
+    cortar: new AbortController(),
+    ia: real ? null : await iaSimulada(),
+    salidaDir: raiz,
+  }
+  console.log(real ? `REAL · tope ${dolar(maxUsd)} · salida en ${raiz}` : 'EN SECO (IA simulada)')
+  await ejecutar(ctx, rutasEn(raiz, !real))
+}
+
+export type { Ctx }
+export { HAIKU, SONNET }
+
+// Sólo corre como script: los tests importan lo de arriba sin disparar nada.
+if (/medir-verificador\.ts$/.test((process.argv[1] ?? '').replace(/\\/g, '/')) && !process.env.VITEST) {
+  main().catch((e) => {
+    console.error(`[ERROR] ${e instanceof Error ? e.message : e}`)
+    process.exit(1)
+  })
+}
