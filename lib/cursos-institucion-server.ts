@@ -7,7 +7,7 @@ import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 
 export { estadoDeLa076, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from '@/lib/valvulas-institucion'
 export type { EstadoDeLa076 } from '@/lib/valvulas-institucion'
-import { aplanarPorTema, armarVistaDelCurso, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { aplanarPorTema, armarVistaDelCurso, unidadesDelTemario, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
 
 /**
  * BZ1 · Las válvulas de los cursos del instituto (migración 076). Decisión: docs/decisiones/bz0-institucional-2.md.
@@ -430,8 +430,7 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
     GROUP BY t.id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version
     LIMIT ${MAX_MATERIAS_POR_CURSO}
   `) as Record<string, unknown>[]
-  const unidades = (Array.isArray(curso.temario) ? curso.temario : []) as { topics?: { name?: unknown }[] }[]
-  const temario = unidades.flatMap((u) => (Array.isArray(u?.topics) ? u.topics : []).map((t) => (typeof t?.name === 'string' ? t.name : '')).filter(Boolean))
+  const unidades = unidadesDelTemario(curso.temario)
   const crudos: AlumnoDelCursoCrudo[] = filas.map((f) => ({
     materiaId: Number(f.materia_id),
     nombre: typeof f.name === 'string' ? f.name : null,
@@ -443,5 +442,5 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
     retiradoEn: iso(f.retirado_en),
     version: typeof f.consentimiento_version === 'string' ? f.consentimiento_version : null,
   }))
-  return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, temario, crudos)
+  return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos)
 }

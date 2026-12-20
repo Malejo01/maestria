@@ -28,7 +28,7 @@ import Pagina from './page'
 const VISTA = { cursoId: 4, curso: 'A', programa: 'P', comparten: 0, alumnos: [] }
 const props = (q: Record<string, string> = {}) => ({ searchParams: Promise.resolve(q) })
 const esReal = (el: unknown) => JSON.stringify(el, (_k, v) => (typeof v === 'function' ? undefined : v)).includes('data-seguimiento-real')
-const alumno = (id: number, nombre: string) => ({ materiaId: id, nombre, practicas: 2, tramo: 'esta_semana' as const, bien: 1, regular: 0, flojos: 0, temas: [{ tema: 'Límites', nivel: 'bien' as const }] })
+const alumno = (id: number, nombre: string) => ({ materiaId: id, nombre, practicas: 2, tramo: 'esta_semana' as const, bien: 1, regular: 0, flojos: 0, temas: [{ tema: 'Límites', nivel: 'bien' as const, unidad: 'Unidad 1: Análisis', unidadOrden: 1 }] })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -72,7 +72,7 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
 
   it('el HTML (con los aria-label) nunca habla de quienes entraron, no comparten o están inscriptos', async () => {
     m.cursos.mockResolvedValue([{ id: 4, nombre: 'A' }, { id: 5, nombre: 'B' }])
-    m.leer.mockResolvedValue({ ...VISTA, comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto')], temasParaReforzar: ['Límites'] })
+    m.leer.mockResolvedValue({ ...VISTA, comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto')], temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Análisis', unidadOrden: 1 }] })
     const html = renderToStaticMarkup((await Pagina(props())) as never)
     expect(html).toContain('2 comparten')
     expect(html).not.toMatch(/inscript|no comparten|entraron/i)

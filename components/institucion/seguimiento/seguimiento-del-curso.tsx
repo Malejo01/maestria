@@ -5,7 +5,7 @@ import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import type { AlumnoDelCurso, VistaDelCurso } from '@/lib/vista-del-curso'
+import { temasPorUnidad, type AlumnoDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -40,18 +40,32 @@ function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }
   )
 }
 
+/** CG4: los temas del alumno por unidad, en el orden del programa; se abren solas las unidades con flojos. Solo reagrupa lo que ya se veía. */
 function ListaDeTemas({ a }: { a: AlumnoDelCurso }) {
-  return a.temas.length === 0 ? (
-    <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
-  ) : (
-    <ul role="list" className="divide-y divide-borde">
-      {a.temas.map((t) => (
-        <li key={t.tema} className="flex items-center justify-between gap-3 py-1">
-          <span className="cuerpo-s min-w-0 text-texto">{t.tema}</span>
-          <span className={cn(CHIP, CLASE_DE_NIVEL[t.nivel])}>{T.nivel[t.nivel]}</span>
-        </li>
-      ))}
-    </ul>
+  if (a.temas.length === 0) return <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+  return (
+    <div className="space-y-2">
+      {temasPorUnidad(a.temas).map((g) => {
+        const cuenta = (n: string) => g.temas.filter((t) => t.nivel === n).length
+        const flojos = cuenta('flojo')
+        return (
+          <details key={g.unidadOrden} open={flojos > 0} data-unidad={g.unidadOrden} className="rounded-md border border-borde px-3">
+            <summary className="cuerpo-s flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+              <span className="min-w-0 font-semibold text-texto">{g.unidad}</span>
+              <span className="nota text-texto-suave">{T.resumenDeUnidad(flojos, cuenta('regular'), cuenta('bien'))}</span>
+            </summary>
+            <ul role="list" className="divide-y divide-borde pb-1">
+              {g.temas.map((t) => (
+                <li key={`${t.unidadOrden}-${t.tema}`} className="flex items-center justify-between gap-3 py-1">
+                  <span className="cuerpo-s min-w-0 text-texto">{t.tema}</span>
+                  <span className={cn(CHIP, CLASE_DE_NIVEL[t.nivel])}>{T.nivel[t.nivel]}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      })}
+    </div>
   )
 }
 
@@ -145,7 +159,10 @@ export function SeguimientoDelCurso({ vista }: { vista: VistaDelCurso }) {
           <p className="cuerpo-s text-texto-suave">{T.reforzarDetalle}</p>
           <ul role="list" className="list-disc space-y-0.5 pl-5">
             {vista.temasParaReforzar.map((t) => (
-              <li key={t} className="cuerpo-s text-texto">{t}</li>
+              <li key={`${t.unidadOrden}-${t.tema}`} className="cuerpo-s text-texto">
+                {t.tema}
+                <span className="nota block text-texto-suave">{t.unidad}</span>
+              </li>
             ))}
           </ul>
         </section>

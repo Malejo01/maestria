@@ -85,7 +85,7 @@ describe('BZ3 · leerVistaDelCurso', () => {
     sqlMock.mockResolvedValueOnce([CURSO]).mockResolvedValueOnce([1, 2, 3, 4].map((n) => fila(n)))
     expect('temasParaReforzar' in ((await leerVistaDelCurso('d', 4)) ?? {})).toBe(false)
     sqlMock.mockResolvedValueOnce([CURSO]).mockResolvedValueOnce([1, 2, 3, 4, 5].map((n) => fila(n)))
-    expect((await leerVistaDelCurso('d', 4))?.temasParaReforzar).toEqual(['Límites'])
+    expect((await leerVistaDelCurso('d', 4))?.temasParaReforzar).toEqual([{ tema: 'Límites', unidad: 'Unidad 1: U1', unidadOrden: 1 }])
   })
 })
 

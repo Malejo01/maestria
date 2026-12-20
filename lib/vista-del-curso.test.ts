@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
-import { aplanarPorTema, armarVistaDelCurso, temasParaReforzar, type AlumnoDelCursoCrudo } from './vista-del-curso'
+import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, temasParaReforzar, temasPorUnidad, unidadesDelTemario, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
 
-const TEMARIO = ['Límites', 'Derivadas']
+const TEMARIO: UnidadDelCurso[] = [{ nombre: 'Unidad 1: Límites y derivadas', temas: ['Límites', 'Derivadas'] }]
 const curso = { id: 4, nombre: 'Análisis I', programa: 'Análisis Matemático' }
 
 function alumno(n: number, sobre: Partial<AlumnoDelCursoCrudo> = {}): AlumnoDelCursoCrudo {
@@ -49,10 +49,10 @@ describe('BZ3 · armarVistaDelCurso', () => {
 
   it('el nivel por tema sale como en la materia del alumno y los temas sin datos no se listan', () => {
     const v = armarVistaDelCurso(curso, TEMARIO, [alumno(1, { porTema: [{ tema: 'Límites', correctas: 4, total: 5 }] })])
-    expect(v.alumnos[0].temas).toEqual([{ tema: 'Límites', nivel: 'bien' }])
+    expect(v.alumnos[0].temas).toEqual([{ tema: 'Límites', nivel: 'bien', unidad: 'Unidad 1: Límites y derivadas', unidadOrden: 1 }])
     expect(v.alumnos[0]).toMatchObject({ bien: 1, regular: 0, flojos: 0 })
     const regular = armarVistaDelCurso(curso, TEMARIO, [alumno(1, { porTema: [{ tema: 'Límites', correctas: 1, total: 2 }, { tema: 'Derivadas', correctas: 0, total: 3 }] })])
-    expect(regular.alumnos[0].temas).toEqual([{ tema: 'Límites', nivel: 'regular' }, { tema: 'Derivadas', nivel: 'flojo' }])
+    expect(regular.alumnos[0].temas).toEqual([{ tema: 'Límites', nivel: 'regular', unidad: 'Unidad 1: Límites y derivadas', unidadOrden: 1 }, { tema: 'Derivadas', nivel: 'flojo', unidad: 'Unidad 1: Límites y derivadas', unidadOrden: 1 }])
   })
 
   it('el tramo de actividad pasa tal cual y nunca viene una fecha', () => {
@@ -72,12 +72,12 @@ describe('BZ3 · «Temas para reforzar» y sus bordes', () => {
 
   it('con 4 que comparten, la clave no viene; con 5, sí', () => {
     expect('temasParaReforzar' in armarVistaDelCurso(curso, TEMARIO, con(4, 3))).toBe(false)
-    expect(armarVistaDelCurso(curso, TEMARIO, con(5, 3)).temasParaReforzar).toEqual(['Límites'])
+    expect(armarVistaDelCurso(curso, TEMARIO, con(5, 3)).temasParaReforzar).toEqual([{ tema: 'Límites', unidad: 'Unidad 1: Límites y derivadas', unidadOrden: 1 }])
   })
 
   it('con 2 respuestas por alumno no cuenta; con 3, sí', () => {
     expect('temasParaReforzar' in armarVistaDelCurso(curso, TEMARIO, con(5, 2))).toBe(false)
-    expect(armarVistaDelCurso(curso, TEMARIO, con(5, 3)).temasParaReforzar).toEqual(['Límites'])
+    expect(armarVistaDelCurso(curso, TEMARIO, con(5, 3)).temasParaReforzar).toEqual([{ tema: 'Límites', unidad: 'Unidad 1: Límites y derivadas', unidadOrden: 1 }])
   })
 
   it('un tema entra solo si son 5 los que tienen 3 o más respuestas en él (6 comparten, 4 con datos: no)', () => {
@@ -97,10 +97,55 @@ describe('BZ3 · «Temas para reforzar» y sus bordes', () => {
 
   it('hasta 5 temas, los más flojos primero, sin cantidades', () => {
     const temas = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+    const unidades = [{ nombre: 'Uno', temas }]
     const alumnos = Array.from({ length: 5 }, (_, i) => alumno(i + 1, { porTema: temas.map((t) => ({ tema: t, correctas: 0, total: 3 })) }))
-    const r = temasParaReforzar(temas, alumnos)
+    const r = temasParaReforzar(unidades, alumnos)
     expect(r).toHaveLength(5)
-    expect(r?.every((t) => typeof t === 'string')).toBe(true)
+    expect(r?.every((t) => typeof t.tema === 'string' && t.unidad === 'Unidad 1: Uno')).toBe(true)
+  })
+})
+
+describe('CG4 · por unidad', () => {
+  const tres: UnidadDelCurso[] = [
+    { nombre: 'Unidad 1: Funciones', temas: ['Dominio', 'Gráficos'] },
+    { nombre: 'Unidad 2: Ecuaciones', temas: ['Lineales', 'Cuadráticas'] },
+    { nombre: 'Unidad 3: Límites', temas: ['Continuidad'] },
+  ]
+
+  it('temario de 3 unidades y un alumno con datos en 2: dos grupos en el orden del programa, sin las vacías', () => {
+    const a = armarAlumnoDelCurso(tres, alumno(1, { porTema: [...bienEn('Dominio', 3), ...flojoEn('Cuadráticas', 3), ...flojoEn('Lineales', 3)] }))
+    const grupos = temasPorUnidad(a.temas)
+    expect(grupos.map((g) => g.unidad)).toEqual(['Unidad 1: Funciones', 'Unidad 2: Ecuaciones'])
+    expect(grupos[1].temas.map((t) => t.tema)).toEqual(['Lineales', 'Cuadráticas'])
+    expect(a).toMatchObject({ bien: 1, flojos: 2, regular: 0 })
+  })
+
+  it('un tema con el mismo nombre en dos unidades: aparece en las dos con el mismo nivel; en «para reforzar», una sola vez con la primera unidad', () => {
+    const rep: UnidadDelCurso[] = [{ nombre: 'Uno', temas: ['Vectores'] }, { nombre: 'Dos', temas: ['Vectores'] }]
+    const a = armarAlumnoDelCurso(rep, alumno(1, { porTema: flojoEn('Vectores', 3) }))
+    expect(a.temas.map((t) => [t.unidadOrden, t.nivel])).toEqual([[1, 'flojo'], [2, 'flojo']])
+    const alumnos = Array.from({ length: 5 }, (_, i) => alumno(i + 1, { porTema: flojoEn('Vectores', 3) }))
+    expect(temasParaReforzar(rep, alumnos)).toEqual([{ tema: 'Vectores', unidad: 'Unidad 1: Uno', unidadOrden: 1 }])
+  })
+
+  it('«para reforzar» nombra la unidad de cada tema, con los mismos umbrales', () => {
+    const alumnos = Array.from({ length: 5 }, (_, i) => alumno(i + 1, { porTema: [...flojoEn('Lineales', 3), ...bienEn('Dominio', 3), ...flojoEn('Continuidad', 2)] }))
+    expect(temasParaReforzar(tres, alumnos)).toEqual([{ tema: 'Lineales', unidad: 'Unidad 2: Ecuaciones', unidadOrden: 2 }])
+  })
+
+  it('la vista no trae ningún número nuevo por unidad', () => {
+    const v = armarVistaDelCurso(curso, tres, [alumno(1, { porTema: bienEn('Dominio', 3) })])
+    expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa'])
+    expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'temas', 'tramo'])
+  })
+
+  it('unidadesDelTemario: conserva el orden y tolera basura', () => {
+    expect(unidadesDelTemario([{ name: 'A', topics: [{ name: 'x' }, { name: 3 }] }, null, { topics: 'no' }])).toEqual([
+      { nombre: 'A', temas: ['x'] },
+      { nombre: '', temas: [] },
+      { nombre: '', temas: [] },
+    ])
+    expect(unidadesDelTemario(null)).toEqual([])
   })
 })
 

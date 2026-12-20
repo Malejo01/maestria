@@ -7575,6 +7575,9 @@ export const SEGUIMIENTO_CURSO = {
   flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
   verTemas: 'Ver temas',
   sinTemas: 'Todavía no hay temas con datos.',
+  /** CG4: el resumen de UNA unidad de UN alumno («1 flojo · 2 regular»); solo cuenta lo que ya se ve de esa persona. */
+  resumenDeUnidad: (flojos: number, regular: number, bien: number) =>
+    [flojos > 0 && (flojos === 1 ? '1 flojo' : `${flojos} flojos`), regular > 0 && `${regular} regular`, bien > 0 && `${bien} bien`].filter(Boolean).join(' · '),
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
   reforzarTitulo: 'Temas para reforzar en el curso',
   reforzarDetalle: 'Temas donde menos de la mitad de quienes ya respondieron va bien.',
