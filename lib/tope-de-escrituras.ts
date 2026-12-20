@@ -93,8 +93,10 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   // Crear materias personales: 20 por hora, muy por encima de lo que se hace.
   if (pathname === '/api/autodidacta/materias' || pathname === '/api/autodidacta') return { grupo: 'materias', max: 20, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
-  // BY6: cada resultado alimenta el progreso, el repaso y la encuesta: 30 por hora por cuenta alcanza de sobra.
-  if (/^\/api\/autodidacta\/[^/]+\/resultados$/.test(pathname)) return { grupo: 'autodidacta-resultados', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // BY6: cada resultado alimenta el progreso, el repaso y la encuesta: 30 por hora por cuenta alcanza de sobra. Solo con
+  // cuenta: el invitado del portal no tiene sesión de NextAuth y contaría por IP (un curso entero tras un wifi compartiría 30);
+  // ése cae en `escrituras-sin-cuenta`.
+  if (conCuenta && /^\/api\/autodidacta\/[^/]+\/resultados$/.test(pathname)) return { grupo: 'autodidacta-resultados', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   // BS0b1: cada «Copiar link para…» crea una fila: 60 por hora por docente alcanza de sobra.
   if (pathname === '/api/teacher/links-personales') return { grupo: 'links-personales', max: 60, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 600, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }

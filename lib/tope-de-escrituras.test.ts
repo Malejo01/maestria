@@ -237,6 +237,11 @@ describe('BV4 · entrar al portal de un instituto: 60 por hora por IP', () => {
 })
 
 describe('BY6 · los resultados de «Me preparo solo»: 30 por hora por cuenta', () => {
+  it('un invitado del portal (sin sesión de cuenta) no cuenta por IP con 30 por hora: cae en las escrituras sin cuenta', () => {
+    const regla = reglaDeTope('POST', '/api/autodidacta/12/resultados', false)
+    expect(regla?.grupo).toBe('escrituras-sin-cuenta')
+    expect(regla?.max).toBe(300)
+  })
   const ruta = '/api/autodidacta/12/resultados'
 
   it('la regla propia solo cubre POST .../resultados; las demás escrituras no cambian', () => {
