@@ -36,7 +36,7 @@ describe('CM1 · borrador del trabajo práctico', () => {
     expect(claveDelTP('ana', 12)).toBe(claveDelTP('ana', 12))
   })
 
-  it('vale con 23 h 59 min desde que se armó y no con 24 h', () => {
+  it('vale con 6 días 23 h 59 min desde que se armó y no con 7 días (CQ3)', () => {
     const casi = armar({ emitidoEn: AHORA - VIGENCIA_DE_LA_FIRMA_MS + 60_000 })
     const justo = armar({ emitidoEn: AHORA - VIGENCIA_DE_LA_FIRMA_MS })
     expect(borradorDelTPVigente(casi, AHORA)).toBe(true)

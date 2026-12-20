@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { Cargando } from '@/components/sistema/cargando'
@@ -58,42 +57,24 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
  * (para todos: cuenta e invitado del portal).
  */
 export function TrabajoPractico(props: TrabajoPracticoProps) {
-  const [estado, setEstado] = useState({ ocupado: true, hayTexto: false })
-  const [confirmando, setConfirmando] = useState(false)
-  const viewerId = useViewerId()
-  // CM1: salir descarta lo escrito, y también el borrador guardado (el aviso ya lo dice).
-  function descartarYSalir() {
-    if (viewerId) descartarBorradorDelTP(almacenDelNavegador(), viewerId, props.materia.id)
-    props.alTerminar()
-  }
-  // Salir descarta lo escrito: con texto en las respuestas se pide confirmación; sin él, se sale directo.
+  const [estado, setEstado] = useState({ ocupado: true })
+  // CQ3 (D5): salir guarda el borrador (7 días en este dispositivo) y sale sin diálogo: no se pierde nada. «Empezar de nuevo» es el que descarta.
+  const guardarAhoraRef = useRef<(() => void) | null>(null)
   function salir() {
-    if (estado.hayTexto) setConfirmando(true)
-    else descartarYSalir()
+    guardarAhoraRef.current?.()
+    props.alTerminar()
   }
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6" data-trabajo-practico>
       <Boton variante="secundario" disabled={estado.ocupado} onClick={salir}>
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volverALaMateria}
       </Boton>
-      <TrabajoPracticoContenido {...props} alCambiar={setEstado} />
-      <ConfirmarAccion
-        abierto={confirmando}
-        titulo={T.salirTitulo(props.materia.nombre)}
-        detalle={T.salirDetalle}
-        textoConfirmar={T.salirConfirmar}
-        textoCancelar={T.salirCancelar}
-        alConfirmar={() => {
-          setConfirmando(false)
-          descartarYSalir()
-        }}
-        alCancelar={() => setConfirmando(false)}
-      />
+      <TrabajoPracticoContenido {...props} alCambiar={setEstado} guardarAhoraRef={guardarAhoraRef} />
     </div>
   )
 }
 
-function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, borrador, alCambiar }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean; hayTexto: boolean }) => void }) {
+function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, borrador, alCambiar, guardarAhoraRef }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean }) => void; guardarAhoraRef: MutableRefObject<(() => void) | null> }) {
   const [etapa, setEtapa] = useState<Etapa>(borrador ? 'respondiendo' : 'armando')
   const [consignas, setConsignas] = useState<Consigna[]>(borrador?.consignas ?? [])
   const [textos, setTextos] = useState<Record<string, string>>(borrador?.textos ?? {})
@@ -145,21 +126,32 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     if (error) aviso.current?.focus()
   }, [error])
 
-  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir) y si hay texto escrito (se pide confirmar).
-  const hayTexto = etapa === 'respondiendo' && Object.values(textos).some((t) => t.trim() !== '')
+  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir).
   const ocupado = etapa === 'armando' || etapa === 'corrigiendo'
   useEffect(() => {
-    alCambiar({ ocupado, hayTexto })
-  }, [alCambiar, ocupado, hayTexto])
+    alCambiar({ ocupado })
+  }, [alCambiar, ocupado])
 
   // CM1: se guarda en cada cambio de texto; la firma guardada es la de siempre, así que al entregar corrige igual.
-  function escribir(consignaId: string, texto: string) {
-    const siguientes = { ...textos, [consignaId]: texto }
-    setTextos(siguientes)
+  function guardar(siguientes: Record<string, string>) {
     if (viewerId && firmadas) {
       guardarBorradorDelTP(almacenDelNavegador(), viewerId, armarBorradorDelTP({ programId: materia.id, temas: borrador?.temas ?? temas, tipoDeTrabajo: borrador?.tipoDeTrabajo ?? tipoDeTrabajo, consignas, firma: firmadas.firma, emitidoEn: firmadas.emitidoEn, textos: siguientes }, { ahora: new Date() }))
     }
   }
+  function escribir(consignaId: string, texto: string) {
+    const siguientes = { ...textos, [consignaId]: texto }
+    setTextos(siguientes)
+    guardar(siguientes)
+  }
+  // CQ3: «Volver a la materia» guarda lo que haya (también un trabajo recién armado y sin escribir: ya se contó la práctica). Solo mientras se responde.
+  useEffect(() => {
+    guardarAhoraRef.current = () => {
+      if (etapa === 'respondiendo') guardar(textos)
+    }
+    return () => {
+      guardarAhoraRef.current = null
+    }
+  })
 
   const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
 
@@ -167,6 +159,13 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     setError(null)
     setEtapa('corrigiendo')
     const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
+    // CQ3 (D5): la firma ya se entregó (otra pestaña o un doble envío): no hay nada que reintentar y el borrador ya no sirve.
+    if ('error' in res && res.codigo === 'ya_entregado') {
+      if (viewerId) descartarBorradorDelTP(almacenDelNavegador(), viewerId, materia.id)
+      setError(T.yaEntregado)
+      setEtapa('error')
+      return
+    }
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
       setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)

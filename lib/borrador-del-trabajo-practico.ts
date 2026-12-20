@@ -6,7 +6,7 @@ import type { Almacen } from './borrador-cuestionario'
  *
  * Un borrador por persona y materia (`localStorage`, nunca en el servidor). Lleva lo que devolvió `generar`
  * (consignas, firma y `emitidoEn`), el tipo de trabajo, los temas y lo escrito en cada consigna. Vence cuando
- * vence la firma (24 h): después la corrección daría 400 y el borrador ya no sirve.
+ * vence la firma (7 días, CQ3): después la corrección daría 400 y el borrador ya no sirve.
  *
  * Puro (sin `window`): quien lo usa le pasa el `Almacen`, y los tests uno de mentira.
  */
@@ -88,7 +88,7 @@ export function leerBorradorDelTP(crudo: string | null | undefined, programId: n
   return { ...(b as BorradorDelTP), tipoDeTrabajo: esTipoDeTrabajo(b.tipoDeTrabajo) ? b.tipoDeTrabajo : TIPO_DE_TRABAJO_POR_DEFECTO, textos }
 }
 
-/** Sirve mientras la firma vale: pasadas las 24 h la corrección daría 400. */
+/** Sirve mientras la firma vale: pasados los 7 días la corrección daría 400. */
 export function borradorDelTPVigente(borrador: BorradorDelTP, ahora: number = Date.now()): boolean {
   return vigente(borrador.emitidoEn, ahora)
 }

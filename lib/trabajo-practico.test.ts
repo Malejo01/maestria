@@ -15,6 +15,8 @@ import {
   tipoDeTrabajoSugerido,
   sinTripleComilla,
   vigente,
+  VIGENCIA_DE_LA_FIRMA_MS,
+  VIGENCIA_SIN_REVOCAR_MS,
   type Consigna,
 } from './trabajo-practico'
 import { estadoPorTema } from './autodidacta'
@@ -118,10 +120,19 @@ describe('firma y prompt', () => {
     expect(contenidoFirmado('u', 1, [a], 5)).not.toBe(contenidoFirmado('u', 1, [{ ...a, enunciado: 'otra' }], 5))
     expect(contenidoFirmado('u', 1, [a], 5)).not.toBe(contenidoFirmado('v', 1, [a], 5))
   })
-  it('vigente: menos de 24 h, y no del futuro', () => {
+  it('vigente: menos de 7 días, y no del futuro (CQ3)', () => {
     const ahora = 1_000_000_000_000
-    expect(vigente(ahora - 3600_000, ahora)).toBe(true)
-    expect(vigente(ahora - 25 * 3600_000, ahora)).toBe(false)
+    const hora = 3600_000
+    expect(vigente(ahora - hora, ahora)).toBe(true)
+    expect(vigente(ahora - (6 * 24 + 23) * hora, ahora)).toBe(true)
+    expect(vigente(ahora - (7 * 24 * hora + 60_000), ahora)).toBe(false)
+    expect(vigente(ahora - 25 * hora, ahora)).toBe(true)
+    expect(VIGENCIA_DE_LA_FIRMA_MS).toBe(7 * 24 * hora)
+    expect(VIGENCIA_SIN_REVOCAR_MS).toBe(24 * hora)
+    expect(vigente(ahora - 25 * hora, ahora, VIGENCIA_SIN_REVOCAR_MS)).toBe(false)
+    expect(vigente(ahora - 23 * hora, ahora, VIGENCIA_SIN_REVOCAR_MS)).toBe(true)
+    expect(vigente(ahora + 61_000, ahora)).toBe(false)
+    expect(vigente(ahora + 30_000, ahora)).toBe(true)
     expect(vigente(ahora + 3600_000, ahora)).toBe(false)
     expect(vigente('x', ahora)).toBe(false)
   })

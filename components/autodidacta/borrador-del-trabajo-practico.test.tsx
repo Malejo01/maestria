@@ -53,8 +53,14 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('no aparece con un borrador vencido y lo borra', () => {
+  it('CQ3: con 25 h todavía se ofrece seguir (vale 7 días)', () => {
     guardarTP(12, { c1: largo }, Date.now() - 25 * 60 * 60 * 1000)
+    pagina(12)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('no aparece con un borrador vencido (más de 7 días) y lo borra', () => {
+    guardarTP(12, { c1: largo }, Date.now() - 8 * 24 * 60 * 60 * 1000)
     pagina(12)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()

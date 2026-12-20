@@ -126,5 +126,6 @@ async function traspasarMateriasPersonales(guestId: string, userId: string): Pro
   await sinFaltarLaMigracion(() => sql`UPDATE teacher_programs SET user_id = ${userId}, updated_at = NOW() WHERE user_id = ${guestId} AND personal = TRUE`)
   await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_resultados SET user_id = ${userId} WHERE user_id = ${guestId}`)
   await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_usos SET user_id = ${userId} WHERE user_id = ${guestId}`)
+  await sinFaltarLaMigracion(() => sql`UPDATE trabajos_entregados SET user_id = ${userId} WHERE user_id = ${guestId}`)
   await sinFaltarLaMigracion(() => sql`UPDATE opiniones_materia SET user_id = ${userId} WHERE user_id = ${guestId}`)
 }

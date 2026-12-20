@@ -205,7 +205,7 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     await waitFor(() => expect(volver().disabled).toBe(false))
   })
 
-  it('sin nada escrito, sale directo', async () => {
+  it('sin nada escrito, sale directo (y guarda el trabajo recién armado: ya contó una práctica)', async () => {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     await screen.findAllByRole('textbox')
@@ -213,24 +213,18 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
     expect(alTerminar).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText(T.salirTitulo())).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('con texto escrito pide confirmación; cancelar no pierde nada y confirmar sale', async () => {
+  it('CQ3: con texto escrito sale sin diálogo (no se pierde nada: el borrador se guarda)', async () => {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     const campo = (await screen.findAllByRole('textbox'))[0] as HTMLTextAreaElement
     fireEvent.change(campo, { target: { value: largo } })
     await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
-    expect(await screen.findByText(T.salirTitulo())).toBeTruthy()
-    expect(alTerminar).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: T.salirCancelar }))
-    await waitFor(() => expect(screen.queryByText(T.salirTitulo())).toBeNull())
-    expect(alTerminar).not.toHaveBeenCalled()
-    expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
-    fireEvent.click(volver())
-    fireEvent.click(await screen.findByRole('button', { name: T.salirConfirmar }))
     expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

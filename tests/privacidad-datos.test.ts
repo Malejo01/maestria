@@ -49,6 +49,7 @@ const MUEVE_EL_CLAIM = [
   'classroom_assignments', // solo_user_id
   'diagnosticos',
   'classroom_assignment_alumnos', // LS290
+  'trabajos_entregados', // CQ3: el invitado del portal entrega su TP; lo mueven destinatario-server y links-personales-server
 ]
 
 /** Un invitado no escribe ahí: hace falta una cuenta (docente, pago, mails, autodidacta, institución...). */

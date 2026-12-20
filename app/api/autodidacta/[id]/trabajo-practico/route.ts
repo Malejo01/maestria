@@ -10,8 +10,9 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
-import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
+import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente, VIGENCIA_SIN_REVOCAR_MS } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { liberarEntrega, reservarEntrega } from '@/lib/trabajos-entregados-server'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const dynamic = 'force-dynamic'
@@ -79,23 +80,35 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!revisadas.respuestas) {
       return NextResponse.json({ error: revisadas.problema === 'larga' ? T.respuestaLarga : revisadas.problema === 'corta' ? T.respuestaCorta : T.faltanRespuestas, consignaId: revisadas.consignaId }, { status: 400 })
     }
-    const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'ensayo', nivel: 'Superior' })
-    if (!guard.ok) return guard.response
-    const usos: (AiSdkUsage | undefined)[] = []
-    let cerrado = false
+    // CQ3 (D5) · Se reserva la entrega ANTES de la IA: la firma vale 7 días y corrige una sola vez (clave primaria: atómico, sin leer y escribir).
+    const reserva = await reservarEntrega(viewer.id, id, pedido.emitidoEn)
+    if (reserva === 'ya_entregado') return NextResponse.json({ error: T.yaEntregado, entregado: true, codigo: 'ya_entregado' }, { status: 409 })
+    // Sin la 078 no se recuerda qué se entregó: la firma no se puede alargar y vale 24 h, como antes.
+    if (reserva === 'sin_tabla' && !vigente(pedido.emitidoEn, Date.now(), VIGENCIA_SIN_REVOCAR_MS)) return NextResponse.json({ error: T.consignasVencidas }, { status: 400 })
+    // La fila se libera solo si la IA no devolvió nada (tope, falla o error): la alumna reintenta con lo que escribió.
+    let liberar = reserva === 'reservada'
     try {
-      const correcciones = await corregirRespuestas({ materia: materia.nombre, area: materia.area, consignas, respuestas: revisadas.respuestas, onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
-      await guard.finish(sumUsage(...usos))
-      cerrado = true
-      if (!correcciones) return NextResponse.json({ error: T.noSePudoCorregir }, { status: 502 })
-      const porTema = porTemaDelTP(correcciones)
-      if ((await guardarResultado(viewer.id, id, 'practica', porTema, null)) === 'ilegible') {
-        captureRouteFailure(new Error('autodidacta: resultado del TP rechazado'), { endpoint: '/api/autodidacta/[id]/trabajo-practico', status: 400, operation: 'ilegible', detalle: { temas: porTema.length } })
+      const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'ensayo', nivel: 'Superior' })
+      if (!guard.ok) return guard.response
+      const usos: (AiSdkUsage | undefined)[] = []
+      let cerrado = false
+      try {
+        const correcciones = await corregirRespuestas({ materia: materia.nombre, area: materia.area, consignas, respuestas: revisadas.respuestas, onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
+        if (correcciones) liberar = false
+        await guard.finish(sumUsage(...usos))
+        cerrado = true
+        if (!correcciones) return NextResponse.json({ error: T.noSePudoCorregir }, { status: 502 })
+        const porTema = porTemaDelTP(correcciones)
+        if ((await guardarResultado(viewer.id, id, 'practica', porTema, null)) === 'ilegible') {
+          captureRouteFailure(new Error('autodidacta: resultado del TP rechazado'), { endpoint: '/api/autodidacta/[id]/trabajo-practico', status: 400, operation: 'ilegible', detalle: { temas: porTema.length } })
+        }
+        return NextResponse.json({ correcciones, porTema })
+      } catch (error) {
+        if (!cerrado) await guard.fail(sumUsage(...usos))
+        throw error
       }
-      return NextResponse.json({ correcciones, porTema })
-    } catch (error) {
-      if (!cerrado) await guard.fail(sumUsage(...usos))
-      throw error
+    } finally {
+      if (liberar) await liberarEntrega(viewer.id, id, pedido.emitidoEn)
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/trabajo-practico', operation: 'POST' })

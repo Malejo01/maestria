@@ -3528,7 +3528,7 @@ export const TRABAJO_PRACTICO = {
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   armando: 'Armando las consignas…',
-  /** CM1 · Un trabajo práctico empezado y guardado en este dispositivo (vale 24 h desde que se armó). */
+  /** CM1 · Un trabajo práctico empezado y guardado en este dispositivo (vale 7 días desde que se armó). */
   empezado: {
     titulo: 'Tenés un trabajo práctico empezado',
     progreso: (conRespuesta: number, total: number) => `${conRespuesta} de ${total} ${total === 1 ? 'consigna' : 'consignas'} con respuesta`,
@@ -3544,13 +3544,9 @@ export const TRABAJO_PRACTICO = {
   },
   /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
   volverALaMateria: 'Volver a la materia',
-  salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),
-  salirDetalle: 'Lo que escribiste se pierde.',
-  salirConfirmar: 'Sí, salir',
-  salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
   /** CM6b · Dónde queda lo que se escribe. */
-  autoguardado: 'Lo que escribís se guarda en este dispositivo por 24 horas. Si salís con «Volver a la materia», se borra.',
+  autoguardado: 'Lo que escribís se guarda en este dispositivo por 7 días, también si salís con «Volver a la materia».',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
   tema: (tema: string) => `Tema: ${tema}`,
@@ -3563,7 +3559,9 @@ export const TRABAJO_PRACTICO = {
   pedidoInvalido: 'No pudimos procesar el pedido. Probá de nuevo.',
   necesitasEntrar: 'Necesitás entrar con tu cuenta.',
   consignasInvalidas: 'Estas consignas no son válidas. Armá un trabajo práctico nuevo.',
-  consignasVencidas: 'Pasó más de un día desde que armaste este trabajo. Armá uno nuevo.',
+  consignasVencidas: 'Pasaron más de 7 días desde que armaste este trabajo. Armá uno nuevo.',
+  /** CQ3 (D5): la firma se revoca al entregar; una segunda entrega con la misma firma da 409. */
+  yaEntregado: 'Este trabajo práctico ya se entregó. Para hacer otro, armalo de nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',

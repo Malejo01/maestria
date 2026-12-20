@@ -356,6 +356,7 @@ export function consultasDeUnion(
   }
   if (o.has('autodidacta_resultados')) q.push(sql`UPDATE autodidacta_resultados SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   if (o.has('autodidacta_usos')) q.push(sql`UPDATE autodidacta_usos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
+  if (o.has('trabajos_entregados')) q.push(sql`UPDATE trabajos_entregados SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   if (o.has('opiniones_materia')) q.push(sql`UPDATE opiniones_materia SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   // 047: el informe para la familia de un alumno (la docente lo creó para la persona nueva; puede ser un invitado).
   if (o.has('informes_compartidos')) q.push(sql`UPDATE informes_compartidos SET alumno_id = ${viejo} WHERE alumno_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
@@ -376,7 +377,7 @@ export function consultasDeUnion(
   return q
 }
 
-const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'informes_compartidos', 'feedback_reports', 'reparto_practicas']
+const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'trabajos_entregados', 'opiniones_materia', 'informes_compartidos', 'feedback_reports', 'reparto_practicas']
 
 /**
  * ¿Están las columnas de las materias personales (073: `personal`, `programa_compartido_id`)? Sin ellas esas materias no existen.
