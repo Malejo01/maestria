@@ -35,7 +35,7 @@ describe('BI4 · textos sin jerga', () => {
 
   it('las pantallas no escriben la jerga en un texto visible', () => {
     const archivos = [
-      'app/(app)/autodidacta/page.tsx',
+      'app/(app)/autodidacta/autodidacta-cliente.tsx',
       'app/(app)/autodidacta/[id]/page.tsx',
       'app/(publica)/preparar/page.tsx',
       'components/alumno/pase-con-codigo.tsx',

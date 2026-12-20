@@ -15,7 +15,7 @@ vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
   ),
 }))
 
-import Pagina from './page'
+import { AutodidactaCliente as Pagina } from './autodidacta-cliente'
 import { limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
 
@@ -487,5 +487,40 @@ describe('/autodidacta · CG2 · revisar lo leído antes de crear', () => {
     const boton = screen.getByRole('button', { name: AUTODIDACTA.crear }) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
     expect(document.getElementById(boton.getAttribute('aria-describedby') ?? '')?.textContent).toBe(AUTODIDACTA.loLeido.sinTemas)
+  })
+})
+
+describe('/autodidacta · CH7b · primera lectura en el servidor', () => {
+  it('con `inicial` el título y las tarjetas están en el primer render y no se pide nada', () => {
+    sesion.rol = 'ALUMNO'
+    const pedir = vi.fn()
+    vi.stubGlobal('fetch', pedir)
+    render(<Pagina inicial={{ estado: { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] } as never, resumen: [] }} />)
+    expect(screen.getByRole('heading', { level: 1, name: AUTODIDACTA.titulo })).toBeTruthy()
+    expect(screen.getByText('Historia')).toBeTruthy()
+    expect(screen.queryByText(AUTODIDACTA.armandoTuEspacio)).toBeNull()
+    const aMaterias = pedir.mock.calls.filter(([u]) => String(u).includes('/api/autodidacta') || String(u).includes('materias-progreso'))
+    expect(aMaterias).toHaveLength(0)
+  })
+  it('sin `inicial` (la lectura del servidor falló) las pide como siempre', async () => {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    expect(await screen.findByText('Historia')).toBeTruthy()
+  })
+  it('con `inicial` sin resumen pide solo el resumen', async () => {
+    sesion.rol = 'ALUMNO'
+    const pedir = vi.fn(async (..._a: unknown[]) => ({ ok: true, status: 200, json: async () => ({ materias: [], hayMas: false }) }))
+    vi.stubGlobal('fetch', pedir)
+    render(<Pagina inicial={{ estado: { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] } as never }} />)
+    await waitFor(() => expect(pedir.mock.calls.some(([u]) => String(u).includes('materias-progreso'))).toBe(true))
+    expect((pedir.mock.calls as unknown[][]).some(([u]) => String(u).endsWith('/api/autodidacta'))).toBe(false)
+  })
+  it('tras una acción (volver una materia a la lista) vuelve a pedir el estado', async () => {
+    sesion.rol = 'ALUMNO'
+    const pedir = vi.fn(async (..._a: unknown[]) => ({ ok: true, status: 200, json: async () => ({ disponible: true, materias: [], archivadas: [], hayMas: false }) }))
+    vi.stubGlobal('fetch', pedir)
+    render(<Pagina inicial={{ estado: { disponible: true, materias: [], archivadas: [{ id: 9, nombre: 'Álgebra' }] } as never, resumen: [] }} />)
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.archivadas.volverALaLista }))
+    await waitFor(() => expect((pedir.mock.calls as unknown[][]).some(([u]) => String(u).endsWith('/api/autodidacta'))).toBe(true))
   })
 })

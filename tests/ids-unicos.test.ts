@@ -53,6 +53,7 @@ const UNICOS: Record<string, string> = {
   'components/autodidacta/mensaje-de-progreso.tsx': UNICO_EN_LA_PAGINA,
   'components/autodidacta/progreso-por-unidad.tsx': UNICO_EN_LA_PAGINA,
   'components/autodidacta/trabajo-practico.tsx': UNICO_EN_LA_PAGINA,
+  'app/(app)/autodidacta/autodidacta-cliente.tsx': 'la pantalla de Me preparo solo, movida desde su page.tsx en CH7b: los mismos ids, uno por pantalla',
   'components/caparazon/caparazon.tsx': '`#contenido` es el destino del salto «Ir al contenido»: uno por pantalla (cada layout tiene el suyo)',
   'components/docente/cortas-para-revisar.tsx': UNICO_EN_LA_PAGINA,
   'components/profes/pagina-profes.tsx': 'el cuerpo de /profes: lo monta una sola vez cada página (la de siempre o una de sus tres variantes por ángulo)',

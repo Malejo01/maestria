@@ -163,7 +163,7 @@ const TABLA: Record<string, Fila> = {
     cliente: 120,
     servidores: [{ campo: 'nombre de la materia personal', valor: { archivo: 'lib/autodidacta-server.ts', patron: /limpio\.length <= (\d+) \? limpio/ }, aplicadoEn: { archivo: 'lib/autodidacta-server.ts', contiene: 'nombreDeMateriaValido' } }],
   },
-  'app/(app)/autodidacta/page.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
+  'app/(app)/autodidacta/autodidacta-cliente.tsx|120': { fuera: 'Nombre de la materia personal al crearla desde el programa: lo valida `nombreDeMateriaValido` (la misma que cambiar-nombre).' },
   'components/entrada/ingreso-con-email.tsx|7': { fuera: 'Código de ingreso por mail: se valida a otra medida en la entrada, no es un texto que se guarde.' },
   'components/pagos/resumen-de-pago.tsx|40': { fuera: 'Código promocional: se busca en la tabla de códigos, no se guarda lo escrito.' },
   // ─── Admin ─────────────────────────────────────────────────────────────────

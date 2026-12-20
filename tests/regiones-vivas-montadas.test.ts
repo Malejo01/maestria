@@ -244,8 +244,8 @@ const VISTA_PREVIA = 'Vista previa de lo que la persona escribe: anunciarla en c
 const CUENTA_DEL_PASO = 'La cuenta del paso (unidades y temas) ya está a la vista al entrar y se anuncia cuando cambia (LS124b)'
 
 const EXCEPCIONES: ReadonlyArray<readonly [archivo: string, ancla: string, motivo: string]> = [
-  ['app/(app)/autodidacta/page.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
-  ['app/(app)/autodidacta/page.tsx', 'className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto"', A_LA_VISTA],
+  ['app/(app)/autodidacta/autodidacta-cliente.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['app/(app)/autodidacta/autodidacta-cliente.tsx', 'className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto"', A_LA_VISTA],
   ['app/(app)/cuenta/avisos/page.tsx', 'data-avisos-no-disponible', A_LA_VISTA],
   ['app/(app)/cuenta/avisos/page.tsx', 'data-avisos-apagados', A_LA_VISTA],
   ['app/(publica)/preparar/page.tsx', 'className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto"', A_LA_VISTA],
