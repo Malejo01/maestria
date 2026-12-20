@@ -169,11 +169,12 @@ describe('BY4 · la cuenta regresiva del examen', () => {
   })
 
   it('títulos, detalle, destino y rol', () => {
-    expect(avisar(7)[0]).toMatchObject({ tipo: 'examenCerca', titulo: 'Faltan 7 días para el examen de Análisis', href: '/autodidacta/5', rol: 'atencion' })
-    expect(avisar(3)[0].titulo).toBe('Faltan 3 días para el examen de Análisis')
-    expect(avisar(1)[0].titulo).toBe('Mañana es el examen de Análisis')
-    expect(avisar(0)[0].titulo).toBe('Hoy es el examen de Análisis. ¡Éxitos!')
-    expect(avisar(-1)[0].titulo).toBe('¿Cómo te fue en el examen de Análisis?')
+    expect(avisar(7)[0]).toMatchObject({ tipo: 'examenCerca', titulo: 'Análisis: faltan 7 días', href: '/autodidacta/5', rol: 'atencion' })
+    expect(avisar(3)[0].titulo).toBe('Análisis: faltan 3 días')
+    expect(avisar(1)[0].titulo).toBe('Análisis: el examen es mañana')
+    expect(avisar(0)[0].titulo).toBe('Análisis: hoy es el examen')
+    expect(avisar(-1)[0].titulo).toBe('¿Cómo te fue en Análisis?')
+    expect(avisar(0)[0].detalle).toBe('Un último repaso y listo')
     expect(avisar(-1)[0].href).toBe('/autodidacta/5')
   })
 

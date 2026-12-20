@@ -1736,13 +1736,13 @@ export const AVISOS_ALUMNO = {
   /** BY4 · La cuenta regresiva de «Me preparo solo»: 7, 3 y 1 días antes, el día y el día después. */
   examenCerca: (dias: number, materia: string) =>
     dias === 0
-      ? `Hoy es el examen de ${materia}. ¡Éxitos!`
+      ? `${materia}: hoy es el examen`
       : dias === 1
-        ? `Mañana es el examen de ${materia}`
+        ? `${materia}: el examen es mañana`
         : dias < 0
-          ? `¿Cómo te fue en el examen de ${materia}?`
-          : `Faltan ${dias} días para el examen de ${materia}`,
-  detalleExamenCerca: (dias: number) => (dias < 0 ? 'Contanos cómo salió y seguí con tu materia' : dias === 0 ? 'Repasá lo último y andá tranquila o tranquilo' : 'Entrá a practicar lo que te falta'),
+          ? `¿Cómo te fue en ${materia}?`
+          : `${materia}: faltan ${dias} días`,
+  detalleExamenCerca: (dias: number) => (dias < 0 ? 'Contanos cómo salió y seguí con tu materia' : dias === 0 ? 'Un último repaso y listo' : 'Entrá a practicar lo que te falta'),
 } as const
 
 /** P3: la página de un reporte propio, a la que lleva "Tu reporte se resolvió". */
@@ -3011,6 +3011,8 @@ export const AUTODIDACTA = {
       : conDiagnostico
         ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
+  /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
+  practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
@@ -3122,7 +3124,8 @@ export const PORTAL = {
     nota: (unidades: number, temas: number) =>
       `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
     hola: (nombre: string) => `Hola, ${nombre}`,
-    noSoy: (nombre: string) => `No soy ${nombre}`,
+    noSoy: '¿No sos vos? Empezar de nuevo',
+    seguir: 'Seguir',
     yaTengoCuenta: 'Ya tengo cuenta',
     seguiCon: 'Seguí con…',
   },

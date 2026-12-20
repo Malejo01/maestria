@@ -166,6 +166,9 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
 export interface MateriaEmpezadaEnElPortal {
   id: number
   nombre: string
+  /** Cuántas unidades y temas tiene la materia (de su propia columna `units`, sin otra consulta). */
+  unidades: number
+  temas: number
 }
 
 const TOPE_DE_MATERIAS_EMPEZADAS = 3
@@ -179,14 +182,18 @@ export async function materiasDelViewerEnElPortal(userId: string, institucionId:
   if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
   try {
     const filas = (await sql`
-      SELECT t.id, t.subject_name
+      SELECT t.id, t.subject_name,
+             CASE WHEN jsonb_typeof(t.units) = 'array' THEN jsonb_array_length(t.units) ELSE 0 END AS unidades,
+             CASE WHEN jsonb_typeof(t.units) = 'array'
+                  THEN COALESCE((SELECT SUM(CASE WHEN jsonb_typeof(u -> 'topics') = 'array' THEN jsonb_array_length(u -> 'topics') ELSE 0 END) FROM jsonb_array_elements(t.units) u), 0)
+                  ELSE 0 END::int AS temas
       FROM teacher_programs t
       JOIN programas_compartidos p ON p.id = t.programa_compartido_id
       WHERE t.user_id = ${userId} AND p.institucion_id = ${institucionId} AND t.personal = TRUE AND t.status = 'active'
       ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
       LIMIT ${TOPE_DE_MATERIAS_EMPEZADAS}
-    `) as { id: number; subject_name: string }[]
-    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) }))
+    `) as { id: number; subject_name: string; unidades?: number; temas?: number }[]
+    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name), unidades: Number(f.unidades ?? 0), temas: Number(f.temas ?? 0) }))
   } catch (error) {
     if (esFaltaDeMigracion(error)) return []
     throw error
