@@ -66,10 +66,25 @@ Nunca se leen `nota`, `fecha_examen`, `quiz_answers`, `comoTeFue` ni `ultimoUso`
 - La casilla de BR3 «Compartir con tu profe» seguiría apareciendo en materias de programas del instituto fuera de un curso (ahí «tu profe» es el admin): con la variable prendida, BZ2 la oculta si el programa tiene `institucion_id` y muestra solo la del curso.
 - `'Superior'` es el valor por defecto de la columna y no prueba mayoría de edad (`users.mayor_de_18_el`, de la 040, existe sin uso).
 - Un alumno quitado puede volver con el mismo link hasta que se renueve: la pantalla de «Quitar» lo dice y ofrece «Nuevo link».
-- RESTRICT hace fallar los scripts de staging que borran programas, institutos o docentes de e2e: BZ4 suelta los cursos antes.
+- RESTRICT hace fallar los borrados de `programas_compartidos` e `instituciones` que tengan cursos con materias (e2e `bp-br`, `br1`, `br15`, `br2`, `br3-br4`, `br7` y las siembras de instituto, cuando BZ4 cree cursos): BZ4 suelta los cursos antes. Borrar `teacher_programs` o `users` **no** falla (la materia es la hija; `docente_id` es `SET NULL`).
 - El token queda en los logs de acceso de Vercel (como el de `unirse/[token]`). Se acepta.
 - La docente ve el nivel por tema de pocos alumnos: es lo que cada uno consintió con su nombre; el umbral protege solo el agregado.
 - El runner de migraciones parte el archivo por `;` al final de línea: ningún comentario del SQL termina en punto y coma.
+
+## Revisión del 20/12 (revisor): cambios antes de BZ1
+Lo de abajo **manda sobre** lo de arriba donde se contradigan.
+
+1. **Los dos sentidos del consentimiento.** `cambiarConsentimiento` (`lib/progreso-compartido-server.ts`, ruta `PUT /api/autodidacta/[id]/compartir`) es el de BR3: con la 076 suma `AND curso_id IS NULL` y, si la materia está en un curso, no cambia nada y la ruta responde 409. El consentimiento hacia la docente tiene su propia función (`cambiarConsentimientoDelCurso`) y su propia ruta, con el texto que la nombra. **Test guardián de los dos sentidos:** ninguna sentencia que ponga `compartir_con_profe = TRUE` corre sin `curso_id IS NULL`, salvo la del curso (que exige `curso_id = <curso>`); y toda sentencia que ponga `curso_id = NULL` pone `compartir_con_profe = FALSE`.
+2. **Archivar es salir.** Archivar una materia de un curso (el alumno, o el claim que archiva duplicadas) pone `curso_id = NULL`, `compartir = FALSE`, `retirado_en = NOW()` en la misma sentencia. Además, por las dudas, la vista y el tope de 200 materias por curso exigen `status = 'active'`.
+3. **Dónde va el filtro del admin.** No en el `WHERE` de `leerVistaDelPrograma` (sacaría a los alumnos de curso de los conteos sin nombre, que siguen sumándolos), sino en el `CASE` del nombre, en `consentimientoDe` y en el `WHERE` de `decideNombreConsentido`.
+4. **Qué ve la docente de quien no comparte: nada.** Ni nombre, ni conteo de «N en el curso» (reidentifica por diferencia). «Quitar» aparece solo en las filas que ve (las que comparten). Quien se sumó y no comparte no recibe ni aporta nada (no ve a nadie, no entra en ningún agregado): si el link se filtró, la salida es «Nuevo link», que no saca a nadie pero corta las nuevas altas.
+5. **Consentimiento dormido.** Un curso nunca se reabre ni cambia de docente. Desasignar el programa del instituto, cambiar su nivel o despublicarlo **cierra** sus cursos (y cerrar suelta las materias, como en §2). Un curso con `docente_id` NULL (cuenta borrada) no lo lee nadie y no se puede revivir. Así, si el programa vuelve a cumplir §4, no hay consentimientos viejos esperando.
+6. **Claim y unión de BS0b sin tocar BR3.** El reseteo va solo donde `curso_id IS NOT NULL` (`curso_id = NULL, compartir = FALSE`); el consentimiento de BR3 de un invitado hacia el admin sigue como hoy. En la unión, sobre la materia de `nuevo`, con una válvula que mire también `curso_id`.
+7. **`quitarDocente`** pasa a `sql.transaction([...])` (el driver HTTP de Neon no tiene transacciones interactivas): soltar las materias de sus cursos, cerrar los cursos, borrar la membresía. Se reescriben los mocks de `lib/instituciones-gestion.test.ts` y el comentario que decía lo contrario.
+8. **Sumarse** reusa la materia **activa** de ese programa (única por la 073) o la crea con `crearMateriaDelPrograma`; las archivadas no cuentan.
+9. **Versión del texto.** La 076 suma `teacher_programs.consentimiento_version TEXT NULL`: la clave del texto aceptado en el curso (se guarda al marcar; al cambiar el texto, se vuelve a pedir).
+10. **Lo que no es anonimato.** El umbral de 5 protege solo «Temas para reforzar»: la docente ve con nombre lo que cada uno consintió. La UI y `/privacidad` no lo venden como anónimo. Leído a diario, el paso de un tramo de actividad al siguiente revela un día: bajo, aceptado y escrito. La regla de ≥ 3 respuestas cuenta `total` (una consigna de TP vale 2).
+11. **El runner** de BZ1 usa `resolveDbTarget` y `recordMigration(sql, '076')`, como el de la 075; `tests/migrations.test.ts` en verde (BZ1 sale de `loop6/pre`, que ya tiene la 075: no hay hueco).
 
 ## SQL de la 076 (`scripts/076-cursos-institucion.sql`)
 ```sql
@@ -90,6 +105,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_cursos_institucion_token ON cursos_instituc
 CREATE INDEX IF NOT EXISTS idx_cursos_institucion_docente ON cursos_institucion (docente_id, institucion_id);
 CREATE INDEX IF NOT EXISTS idx_cursos_institucion_institucion ON cursos_institucion (institucion_id);
 ALTER TABLE teacher_programs ADD COLUMN IF NOT EXISTS curso_id INTEGER NULL REFERENCES cursos_institucion(id) ON DELETE RESTRICT;
+ALTER TABLE teacher_programs ADD COLUMN IF NOT EXISTS consentimiento_version TEXT NULL;
 CREATE INDEX IF NOT EXISTS idx_teacher_programs_curso ON teacher_programs (curso_id) WHERE curso_id IS NOT NULL;
 ```
 Aditiva e idempotente: una tabla, una columna nullable, índices; no toca datos. Válvula: sin `MAESTRIA_INSTITUCIONES_CURSOS=1` (y `MAESTRIA_INSTITUCIONES=1`) las rutas de cursos dan 404; sin la 076, no hay cursos y BR3 lee como hoy. Solo staging (`--env=staging`).
