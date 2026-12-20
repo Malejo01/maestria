@@ -33,7 +33,7 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
     const viewer = await getViewer()
     if (viewer) inicial = await aulasDelAlumno(viewer)
     // BY1: un invitado del portal, sin grupos y sin ?codigo, vuelve a su instituto (no a «Todavía no estás en ningún grupo»).
-    if (viewer?.isGuest && inicial && inicial.classrooms.length === 0 && !codigoDeLaUrl) {
+    if (viewer?.isGuest && inicial && inicial.classrooms.length === 0 && !inicial.traspasoPendiente && !codigoDeLaUrl) {
       try {
         const destino = await destinoDelInvitado(viewer.id)
         if (destino !== '/aulas') volverAlInstituto = destino
