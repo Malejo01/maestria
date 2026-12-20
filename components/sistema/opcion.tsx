@@ -38,7 +38,7 @@ export function Opcion({
         'inline-flex border text-texto transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco disabled:cursor-not-allowed disabled:opacity-60',
         forma === 'tarjeta' && 'w-full',
         FORMAS[forma],
-        activa ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta hover:border-texto',
+        activa ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta hover:border-texto',
         className,
       )}
       {...resto}

@@ -57,7 +57,7 @@ export function MatchingInput({
                 <LaTeXRenderer content={par.left} className="min-w-0 break-words" />
               </div>
               <select
-                className="cuerpo-s h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto disabled:opacity-90"
+                className="cuerpo-s h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto disabled:opacity-90"
                 aria-label={`${T.emparejamiento.pareja(par.left)}${bien ? ` ${ETIQUETAS_ACCESIBLES.correccion.bien}` : mal ? ` ${ETIQUETAS_ACCESIBLES.correccion.mal}` : ''}`}
                 value={elegida ?? ''}
                 disabled={submitted || disabled}

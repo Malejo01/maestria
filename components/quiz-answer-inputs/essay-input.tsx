@@ -43,7 +43,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
         autoComplete="off"
         rows={9}
         maxLength={LARGO_MAXIMO_RESPUESTA}
-        className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion"
+        className="cuerpo w-full resize-y rounded-lg border-2 border-borde-control bg-superficie-tarjeta p-4 text-texto focus:border-accion"
       />
       <p className="nota text-right text-texto-suave">{ENSAYO.palabras(palabras)}</p>
       <ContadorDeCaracteres largo={value.length} max={LARGO_MAXIMO_RESPUESTA} />

@@ -6,6 +6,7 @@
   --superficie-suave: #eef2ff;
   --borde: #e3e6eb;
   --borde-fuerte: #c8cdd6;
+  --borde-control: #7f8ba0;
   --texto: #15181d;
   --texto-suave: #667085;
   --accion: #2d5bff;
@@ -25,9 +26,10 @@
   --superficie-suave: #1e2a4d;
   --borde: #272d38;
   --borde-fuerte: #3a424f;
+  --borde-control: #6b7a91;
   --texto: #f2f4f7;
   --texto-suave: #9aa3b2;
-  --accion: #5b82ff;
+  --accion: #6a8dff;
   --accion-hover: #8ca6ff;
   --texto-sobre-accion: #0a0e15;
   --accion-tenue: #16203b;

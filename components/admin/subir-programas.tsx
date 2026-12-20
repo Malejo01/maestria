@@ -67,7 +67,7 @@ export function SubirProgramas() {
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {/* El selector nativo sale en el idioma del navegador: el input queda accesible pero fuera de la vista y el botón es su label. */}
-          <label className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+          <label className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
             {T.subir.elegir}
             <input
               ref={entrada}

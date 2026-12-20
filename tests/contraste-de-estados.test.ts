@@ -23,7 +23,7 @@ const PARES: Array<[string, string, string, number]> = [
   ['texto de error sobre campo', 'flojo', 'superficie-tarjeta', 4.5],
   ['texto de error sobre la página', 'flojo', 'superficie-base', 4.5],
   ['borde del campo con error', 'flojo', 'superficie-tarjeta', 3],
-  ['borde del campo', 'borde-fuerte', 'superficie-tarjeta', 1.4],
+  ['borde del campo', 'borde-control', 'superficie-tarjeta', 3],
   ['aviso de éxito (texto)', 'logrado', 'logrado-fondo', 4.5],
   ['aviso de alerta (texto)', 'flojo', 'flojo-fondo', 4.5],
   ['aviso de éxito (texto principal)', 'texto', 'logrado-fondo', 4.5],
@@ -90,16 +90,10 @@ function usosMalos(codigo: string): string[] {
 
 /**
  * Envoltorios de un ícono suelto (`<span className="… bg-superficie-suave text-accion"><Icono /></span>`): un ícono es un componente
- * gráfico y pide 3:1, no 4,5:1; `accion` sobre `superficie-suave` da 4,07 en el tema oscuro. Cuántos hay por archivo; si un archivo
+ * gráfico y pide 3:1, no 4,5:1; `accion` sobre `logrado-fondo` da 4,47 en el tema oscuro (BS3: sobre `superficie-suave` ya pasa, 4,6). Cuántos hay por archivo; si un archivo
  * deja de tenerlos, la excepción sobra y el test lo dice. Un texto (iniciales, número) sobre ese fondo usa `accion-hover`.
  */
-const SOLO_ICONO: Record<string, number> = {
-  'components/alumno/progreso/dominio-por-tema.tsx': 1,
-  'components/alumno/progreso/intento-del-historial.tsx': 2,
-  'components/curriculum-selector.tsx': 1,
-  'components/docente/mis-materias.tsx': 1,
-  'components/teacher-onboarding-modal.tsx': 1,
-}
+const SOLO_ICONO: Record<string, number> = {}
 
 function archivosDe(ruta: string): string[] {
   const abs = join(RAIZ, ruta)
@@ -111,14 +105,15 @@ describe('texto sobre fondos de estado en el código', () => {
   it('el análisis conoce los pares que fallan (si cambia un token, esto avisa)', () => {
     const claves = MALOS.map(([t, f]) => `${t}|${f}`)
     expect(claves).toContain('texto-suave|flojo-fondo')
-    expect(claves).toContain('accion|superficie-suave')
+    expect(claves).toContain('accion|logrado-fondo')
+    expect(claves).not.toContain('accion|superficie-suave') // BS3: --accion oscuro #6a8dff
     expect(claves).toContain('flojo|flojo/10')
     expect(claves).not.toContain('flojo|flojo-fondo')
   })
 
   it('el detector ve el texto y el fondo, y deja pasar los íconos', () => {
     expect(usosMalos('<p className="bg-flojo/10 text-flojo">x</p>')).toEqual(['1: text-flojo sobre bg-flojo/10'])
-    expect(usosMalos('<div className="bg-superficie-suave">\n  <a className="text-accion">x</a>\n</div>')).toEqual(['2: text-accion sobre bg-superficie-suave'])
+    expect(usosMalos('<div className="bg-logrado-fondo">\n  <a className="text-accion">x</a>\n</div>')).toEqual(['2: text-accion sobre bg-logrado-fondo'])
     expect(usosMalos('<div className="bg-flojo/10">\n  <AlertTriangle className="w-4 h-4 text-flojo shrink-0" />\n</div>')).toEqual([])
     expect(usosMalos('<p className="bg-flojo/10 text-texto">x</p>')).toEqual([])
     expect(usosMalos('<p className="hover:bg-flojo/10 text-flojo">x</p>')).toEqual([])
@@ -133,7 +128,7 @@ describe('texto sobre fondos de estado en el código', () => {
       if (!/\.tsx$/.test(ruta) || ruta.includes('.test.') || ruta.startsWith('components/ui/')) continue
       let permitidas = SOLO_ICONO[ruta] ?? 0
       for (const uso of usosMalos(leerFuente(join(RAIZ, archivo), 'utf8'))) {
-        if (permitidas > 0 && uso.endsWith('text-accion sobre bg-superficie-suave')) {
+        if (permitidas > 0 && uso.endsWith('text-accion sobre bg-logrado-fondo')) {
           permitidas--
           excepciones[ruta] = (excepciones[ruta] ?? 0) + 1
           continue

@@ -16,7 +16,7 @@ import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
-const CAMPO = 'w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 
 /** El borrador en pantalla: un nivel y una devolución por criterio, la nota y la devolución general. */
 interface Borrador {
@@ -133,7 +133,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
               <legend className="cuerpo-s font-semibold text-texto">{c.criterio}</legend>
               <div className="flex flex-wrap gap-2">
                 {NIVELES.map((n) => (
-                  <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-fuerte px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
+                  <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
                     <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNivel(i, n)} />
                     {T.niveles[n]}
                   </label>

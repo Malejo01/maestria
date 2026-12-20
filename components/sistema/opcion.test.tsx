@@ -18,7 +18,7 @@ describe('Opcion (LS205): el elegido se ve sin depender del color', () => {
     render(<><Opcion activa>Uno</Opcion><Opcion activa={false}>Dos</Opcion></>)
     const elegido = screen.getByRole('button', { name: 'Uno' })
     const libre = screen.getByRole('button', { name: 'Dos' })
-    const clasesSinEstado = (b: HTMLElement) => b.className.split(' ').filter((c) => !/^(border-accion|bg-accion-tenue|border-borde-fuerte|bg-superficie-tarjeta|hover:border-texto)$/.test(c)).sort().join(' ')
+    const clasesSinEstado = (b: HTMLElement) => b.className.split(' ').filter((c) => !/^(border-accion|bg-accion-tenue|border-borde-control|bg-superficie-tarjeta|hover:border-texto)$/.test(c)).sort().join(' ')
     expect(clasesSinEstado(elegido)).toBe(clasesSinEstado(libre))
     const t1 = elegido.querySelector('svg') as SVGElement
     const t2 = libre.querySelector('svg') as SVGElement
