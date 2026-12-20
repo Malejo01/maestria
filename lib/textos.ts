@@ -7603,6 +7603,7 @@ export const SEGUIMIENTO_CURSO = {
   regular: (n: number) => `${n} regular`,
   flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
   verTemas: 'Ver temas',
+  ocultarTemas: 'Ocultar temas',
   sinTemas: 'Todavía no hay temas con datos.',
   /** CG4: el resumen de UNA unidad de UN alumno («1 flojo · 2 regular»); solo cuenta lo que ya se ve de esa persona. */
   resumenDeUnidad: (flojos: number, regular: number, bien: number) =>

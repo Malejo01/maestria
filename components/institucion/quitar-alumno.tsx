@@ -17,6 +17,7 @@ export function QuitarAlumno({
   nombre,
   alQuitar,
   alLinkNuevo,
+  suave = false,
 }: {
   cursoId: number
   materiaId: number
@@ -24,6 +25,8 @@ export function QuitarAlumno({
   alQuitar: (materiaId: number) => void
   /** Si pidió «y armar un link nuevo»: la url completa y cuándo vence (se muestra una sola vez). */
   alLinkNuevo?: (link: { url: string; vence: string }) => void
+  /** CG7a: «Quitar» con menos peso que una acción primaria (terciario con el color de «flojo»), para las filas del seguimiento. */
+  suave?: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
   const [ocupado, setOcupado] = useState(false)
@@ -55,7 +58,7 @@ export function QuitarAlumno({
 
   return (
     <>
-      <Boton variante="secundario" aria-label={T.docente.quitar.boton(nombre)} onClick={() => setAbierto(true)}>
+      <Boton variante={suave ? 'terciario' : 'secundario'} className={suave ? 'text-flojo hover:text-flojo' : undefined} aria-label={T.docente.quitar.boton(nombre)} onClick={() => setAbierto(true)}>
         {T.docente.quitar.corto}
       </Boton>
       {error && !abierto && <p role="alert" className="nota text-flojo">{error}</p>}

@@ -25,6 +25,9 @@ const alumno = (id: number, nombre: string, sobre = {}) => ({
 })
 const vista = (sobre: Partial<VistaDelCurso> = {}): VistaDelCurso => ({ cursoId: 4, curso: 'Análisis I', programa: 'Análisis Matemático', comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto', { tramo: 'mas_de_2' })], ...sobre })
 
+const enTabla = (c: HTMLElement) => c.querySelector('[data-vista="tabla"]') as HTMLElement
+const enTarjetas = (c: HTMLElement) => c.querySelector('[data-vista="tarjetas"]') as HTMLElement
+
 beforeEach(() => pedirJson.mockReset())
 afterEach(cleanup)
 
@@ -39,7 +42,7 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista()} />)
     const tabla = screen.getByRole('table')
     expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Alumno', 'Prácticas', 'Actividad', 'Temas', 'Acciones'])
-    const fila = container.querySelector('[data-alumno="2"]') as HTMLElement
+    const fila = enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement
     expect(within(fila).getByRole('rowheader').textContent).toBe('Beto')
     expect(fila.textContent).toContain('Más de 2 semanas')
     expect(fila.textContent).toContain('3 prácticas')
@@ -65,7 +68,7 @@ describe('SeguimientoDelCurso (BZ3)', () => {
       { tema: 'Cuadráticas', nivel: 'flojo' as const, unidad: 'Unidad 2: Ecuaciones', unidadOrden: 2 },
     ]
     const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { temas })] })} />)
-    const grupos = [...container.querySelectorAll('[data-unidad]')] as HTMLDetailsElement[]
+    const grupos = [...enTabla(container).querySelectorAll('[data-unidad]')] as HTMLDetailsElement[]
     expect(grupos.map((g) => g.getAttribute('data-unidad'))).toEqual(['1', '2'])
     expect(grupos[0].textContent).toContain('Unidad 1: Funciones')
     expect(grupos[0].textContent).toContain('1 bien')
@@ -81,29 +84,30 @@ describe('SeguimientoDelCurso (BZ3)', () => {
 
   it('cada fila trae «Quitar» y al quitar la fila sale y baja el conteo', async () => {
     pedirJson.mockResolvedValue({ data: { ok: true } })
-    render(<SeguimientoDelCurso vista={vista()} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
+    const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
     expect(pedirJson).toHaveBeenCalledWith('/api/teacher/institucion/cursos/4/alumnos/1', { method: 'DELETE' })
     expect(await screen.findByText('1 comparte')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Quitar a Ana' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Quitar a Beto' })).toBeTruthy()
+    expect(within(enTabla(container)).getByRole('button', { name: 'Quitar a Beto' })).toBeTruthy()
+    expect(within(enTarjetas(container)).getByRole('button', { name: 'Quitar a Beto' })).toBeTruthy()
   })
 
   it('P2-4: con 0 prácticas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] }), alumno(2, 'Beto')] })} />)
-    const ana = container.querySelector('[data-alumno="1"]') as HTMLElement
+    const ana = enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement
     expect(ana.textContent).toContain('Todavía no practicó')
     expect(within(ana).queryByText('Ver temas')).toBeNull()
     expect(within(ana).queryByText('0 bien')).toBeNull()
-    expect(within(container.querySelector('[data-alumno="2"]') as HTMLElement).getByText('Ver temas')).toBeTruthy()
+    expect(within(enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement).getByText('Ver temas')).toBeTruthy()
   })
 
   it('P2-2: el link nuevo de «Quitar y armar un link nuevo» lleva «Copiar link» y «Quitaste a…» va con borde de acento', async () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
     pedirJson.mockResolvedValueOnce({ data: { token: 'T'.repeat(43), slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } }).mockResolvedValueOnce({ data: { ok: true } })
     const { container } = render(<SeguimientoDelCurso vista={vista()} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' }))
     const campo = (await screen.findByLabelText('Link del curso')) as HTMLInputElement
     await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
@@ -116,15 +120,24 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     expect(container.querySelector('[data-link-nuevo]')).toBeTruthy()
   })
 
-  describe('P1-2: en el celular, una tarjeta por alumno', () => {
+  describe('CG7a: tabla y tarjetas en el DOM a la vez, alternadas con CSS (sin matchMedia)', () => {
     afterEach(() => vi.unstubAllGlobals())
-    const celular = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }))
 
-    it('nombre, «N prácticas · tramo», chips, y «Ver temas» y «Quitar» en la misma línea; sin tabla', async () => {
-      celular()
+    it('se dibujan las dos vistas sin mirar matchMedia: la tabla con `hidden sm:block` y las tarjetas con `sm:hidden`', () => {
+      const matchMedia = vi.fn()
+      vi.stubGlobal('matchMedia', matchMedia)
       const { container } = render(<SeguimientoDelCurso vista={vista()} />)
-      expect(screen.queryByRole('table')).toBeNull()
-      const tarjeta = container.querySelector('[data-alumno="2"]') as HTMLElement
+      expect(matchMedia).not.toHaveBeenCalled()
+      expect(enTabla(container).className).toContain('hidden')
+      expect(enTabla(container).className).toContain('sm:block')
+      expect(enTarjetas(container).className).toContain('sm:hidden')
+      expect(enTabla(container).querySelector('table')).toBeTruthy()
+      expect(enTarjetas(container).querySelectorAll('li[data-alumno]')).toHaveLength(2)
+    })
+
+    it('la tarjeta: nombre, «N prácticas · tramo», chips, y «Ver temas» y «Quitar» en la misma línea', () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+      const tarjeta = enTarjetas(container).querySelector('[data-alumno="2"]') as HTMLElement
       expect(tarjeta.textContent).toContain('Beto')
       expect(tarjeta.textContent).toContain('3 prácticas · Más de 2 semanas')
       expect(tarjeta.textContent).toContain('1 bien')
@@ -132,27 +145,58 @@ describe('SeguimientoDelCurso (BZ3)', () => {
       const ver = within(tarjeta).getByRole('button', { name: 'Ver temas' })
       const quitar = within(tarjeta).getByRole('button', { name: 'Quitar a Beto' })
       expect(ver.parentElement).toBe(quitar.parentElement)
-      expect(ver.getAttribute('aria-expanded')).toBe('false')
-      await userEvent.click(ver)
-      expect(ver.getAttribute('aria-expanded')).toBe('true')
-      expect(within(tarjeta).getByText('Derivadas')).toBeTruthy()
+    })
+
+    it('lo abierto es de la pantalla: abrir en la tarjeta lo abre en la tabla, con «Ocultar temas» y aria-expanded en las dos', async () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+      const tarjeta = enTarjetas(container).querySelector('[data-alumno="1"]') as HTMLElement
+      const fila = enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement
+      const verT = within(tarjeta).getByRole('button', { name: 'Ver temas' })
+      const verF = within(fila).getByRole('button', { name: 'Ver temas' })
+      expect(verT.getAttribute('aria-expanded')).toBe('false')
+      expect(verF.getAttribute('aria-expanded')).toBe('false')
+      expect((document.getElementById(verT.getAttribute('aria-controls')!) as HTMLElement).hidden).toBe(true)
+      await userEvent.click(verT)
+      const ocultarT = within(tarjeta).getByRole('button', { name: 'Ocultar temas' })
+      const ocultarF = within(fila).getByRole('button', { name: 'Ocultar temas' })
+      expect(ocultarT.getAttribute('aria-expanded')).toBe('true')
+      expect(ocultarF.getAttribute('aria-expanded')).toBe('true')
+      expect((document.getElementById(ocultarF.getAttribute('aria-controls')!) as HTMLElement).hidden).toBe(false)
+      // Los de otro alumno siguen cerrados.
+      expect(within(enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement).getByRole('button', { name: 'Ver temas' }).getAttribute('aria-expanded')).toBe('false')
+      await userEvent.click(ocultarF)
+      expect(within(tarjeta).getByRole('button', { name: 'Ver temas' }).getAttribute('aria-expanded')).toBe('false')
+    })
+
+    it('ningún id se repite entre las dos vistas y cada aria-controls apunta a un solo elemento', () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+      const ids = [...container.querySelectorAll('[id]')].map((e) => e.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const b of container.querySelectorAll('[aria-controls]')) expect(ids.filter((i) => i === b.getAttribute('aria-controls'))).toHaveLength(1)
     })
 
     it('con 0 prácticas dice «Todavía no practicó» y deja «Quitar»', () => {
-      celular()
       const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const })] })} />)
-      const tarjeta = container.querySelector('[data-alumno="1"]') as HTMLElement
+      const tarjeta = enTarjetas(container).querySelector('[data-alumno="1"]') as HTMLElement
       expect(tarjeta.textContent).toContain('0 prácticas · Sin actividad')
       expect(tarjeta.textContent).toContain('Todavía no practicó')
       expect(within(tarjeta).queryByRole('button', { name: 'Ver temas' })).toBeNull()
       expect(within(tarjeta).getByRole('button', { name: 'Quitar a Ana' })).toBeTruthy()
     })
 
-    it('desde 640 px sigue la tabla accesible', () => {
-      vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }))
-      render(<SeguimientoDelCurso vista={vista()} />)
-      expect(screen.getByRole('table')).toBeTruthy()
+    it('«Quitar» pesa menos que una acción primaria (terciario con el color de «flojo»)', () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista()} />)
+      const q = within(enTarjetas(container)).getByRole('button', { name: 'Quitar a Ana' })
+      expect(q.className).toContain('text-flojo')
+      expect(q.className).not.toContain('bg-accion')
     })
+  })
+
+  it('CG7a: con muchos flojos solo se abren las 2 primeras unidades con flojos', () => {
+    const temas = [1, 2, 3, 4].map((n) => ({ tema: `Tema ${n}`, nivel: 'flojo' as const, unidad: `Unidad ${n}`, unidadOrden: n }))
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { temas, flojos: 4 })] })} />)
+    const grupos = [...enTabla(container).querySelectorAll('[data-unidad]')] as HTMLDetailsElement[]
+    expect(grupos.map((g) => g.open)).toEqual([true, true, false, false])
   })
 
   it('sin nadie que comparta, lo dice sin sugerir cuántos hay', () => {

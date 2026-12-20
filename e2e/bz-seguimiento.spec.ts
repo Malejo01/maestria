@@ -229,11 +229,11 @@ test('4 · el alumno 1 marca la casilla: la docente lo ve con nombre y tramo, si
 
   const vista = await seguimiento(docente)
   await expect(vista.locator('[data-comparten]')).toHaveText(S.comparten(1))
-  const fila = vista.locator(`[data-alumno="${materia1}"]`)
+  const fila = vista.locator(`[data-alumno="${materia1}"]:visible`)
   await expect(fila.getByRole('rowheader', { name: ALUMNO1_NOMBRE })).toBeVisible()
   await expect(fila.locator('[data-tramo]')).toHaveText(S.tramos.esta_semana)
   await expect(fila.getByText(S.practicas(1))).toBeVisible()
-  await fila.getByText(S.verTemas).click()
+  await fila.getByRole('button', { name: S.verTemas }).click()
   await foto(docente, '07-docente-ve-al-alumno-que-comparte-1366')
   // CG4: «Ver temas» agrupa por unidad (encabezado «Unidad N: …» + resumen), sin desbordar a 1366 ni a 390.
   const unidades = fila.locator('details[data-unidad]')
@@ -242,10 +242,10 @@ test('4 · el alumno 1 marca la casilla: la docente lo ve con nombre y tramo, si
   const sinDesborde = () => docente.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   expect(await sinDesborde(), 'sin scroll horizontal a 1366').toBe(true)
   await docente.setViewportSize(ALUMNO_VP)
-  const fila390 = docente.locator(`[data-alumno="${materia1}"]`)
+  const fila390 = docente.locator(`[data-alumno="${materia1}"]:visible`)
   await expect(fila390).toBeVisible()
-  const ver390 = fila390.getByText(S.verTemas)
-  if (!(await fila390.locator('details[data-unidad]').first().isVisible())) await ver390.click()
+  // CG7a: lo abierto en la tabla sigue abierto en la tarjeta (el estado es de la pantalla): no hay que volver a abrirlo.
+  await expect(fila390.getByRole('button', { name: S.ocultarTemas })).toHaveAttribute('aria-expanded', 'true')
   await expect(fila390.locator('details[data-unidad] summary').first()).toBeVisible()
   expect(await sinDesborde(), 'sin scroll horizontal a 390').toBe(true)
   await foto(docente, '07b-docente-temas-por-unidad-390')
