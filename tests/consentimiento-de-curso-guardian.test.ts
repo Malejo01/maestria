@@ -11,7 +11,7 @@
  *
  * Las ÚNICAS excepciones son dos marcadores SQL explícitos dentro de la sentencia, con lista blanca exacta (abajo):
  *  - `curso-destinatario`: el consentimiento hacia la docente del curso (BZ2, `cambiarConsentimientoDelCurso`). La sentencia tiene
- *    que contener `curso_id = <curso>`. Hoy no hay ninguna.
+ *    que contener `curso_id = <curso>`. Hoy hay una (BZ2).
  *  - `sin-076`: la variante de antes de la 076, que no puede nombrar una columna que todavía no existe. Hoy hay una.
  * Agregar otra es una decisión explícita: cambiar la lista blanca en este archivo.
  *
@@ -26,7 +26,7 @@ const RAIZ = path.resolve(__dirname, '..')
 /** Lista blanca exacta: archivo + función + cantidad de sentencias con cada marcador. */
 const LISTA_BLANCA = {
   'sin-076': [{ archivo: 'lib/progreso-compartido-server.ts', funcion: 'cambiarConsentimiento', cantidad: 1 }],
-  'curso-destinatario': [] as { archivo: string; funcion: string; cantidad: number }[],
+  'curso-destinatario': [{ archivo: 'lib/cursos-institucion-server.ts', funcion: 'cambiarConsentimientoDelCurso', cantidad: 1 }] as { archivo: string; funcion: string; cantidad: number }[],
 }
 
 const MARCADORES = {
@@ -213,9 +213,9 @@ describe('BZ1 · el consentimiento hacia el admin y hacia la docente del curso n
     expect(marcadoresEnUso(todas, 'sin-076')).toEqual(LISTA_BLANCA['sin-076'])
   })
 
-  it('A3 · lista blanca exacta de /* curso-destinatario */: hoy ninguna (llega en BZ2)', () => {
+  it('A3 · lista blanca exacta de /* curso-destinatario */: una sola (BZ2)', () => {
     expect(marcadoresEnUso(todas, 'curso-destinatario')).toEqual(LISTA_BLANCA['curso-destinatario'])
-    // y ni un marcador suelto en un archivo (fuera de una sentencia): mientras la lista blanca esté vacía, no hay ninguno
+    // y ni un marcador suelto en un archivo (fuera de una sentencia)
     const sueltos = codigos.filter((c) => MARCADORES['curso-destinatario'].test(c.codigo)).map((c) => c.archivo)
     expect(sueltos).toEqual(LISTA_BLANCA['curso-destinatario'].map((x) => x.archivo))
   })

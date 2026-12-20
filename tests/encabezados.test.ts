@@ -128,6 +128,7 @@ const SOLO_REDIRIGEN: Record<string, string> = {
  * son estados que se excluyen entre sí (carga / error / éxito, pasos de un selector) o un componente que elige su nivel por prop.
  */
 const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
+  'app/(portal)/i/[slug]/c/[token]/page.tsx': { n: 3, motivo: 'BZ2 · El link de un curso: «Guardá tu progreso con Google para sumarte» (sin cuenta), el curso propio de la docente o «Sumarte a…» (con cuenta); uno por estado.' },
   'app/(app)/autodidacta/[id]/page.tsx': { n: 2, motivo: 'LS458 · La materia (h1) o, si no existe o no es suya, la página de «no encontrado».' },
   'app/(app)/teacher/alumnos/[userId]/page.tsx': { n: 2, motivo: 'La ficha lleva el h1 (el revisor de la tarea se carga aparte desde LS427) y LS458 · si el alumno no existe o no es suyo, la página de «no encontrado».' },
   'app/(app)/teacher/tareas/[id]/revisar/page.tsx': { n: 2, motivo: 'El revisor (h1 del título) o, si la tarea no existe, la página de «no encontrado».' },

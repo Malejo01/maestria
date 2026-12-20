@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+const pedirJson = vi.fn()
+vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+
+import { CursosDocente } from './cursos-docente'
+
+const TOKEN = 'T'.repeat(43)
+const programas = [{ id: 5, nombre: 'Análisis Matemático I', carrera: 'Profesorado' }]
+const curso = { id: 4, nombre: 'Análisis I, comisión B', programaId: 5, programa: 'Análisis Matemático I', linkVigente: true, venceEl: '2027-01-19T12:00:00.000Z', creadoEl: '2026-12-20T12:00:00.000Z' }
+
+beforeEach(() => {
+  pedirJson.mockReset()
+  Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+})
+afterEach(cleanup)
+
+describe('CursosDocente (BZ2)', () => {
+  it('sin programas de nivel Superior publicados no hay formulario y lo explica', () => {
+    render(<CursosDocente cursosIniciales={[]} programas={[]} />)
+    expect(screen.getByText(/Todavía no hay programas de nivel Superior/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Crear curso' })).toBeNull()
+  })
+
+  it('crea un curso y muestra el link UNA vez, con el origen y el token del servidor', async () => {
+    pedirJson.mockResolvedValue({ data: { id: 9, token: TOKEN, slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[]} programas={programas} />)
+    await userEvent.type(screen.getByLabelText('Nombre del curso'), 'Análisis I')
+    await userEvent.selectOptions(screen.getByLabelText('Programa'), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    const [url, init] = pedirJson.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/teacher/institucion/cursos')
+    expect(JSON.parse(init.body as string)).toEqual({ nombre: 'Análisis I', programaId: 5 })
+    const campo = (await screen.findByLabelText('Link del curso')) as HTMLInputElement
+    expect(campo.value).toBe(`${window.location.origin}/i/demo/c/${TOKEN}`)
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(campo.value)
+    expect(await screen.findByRole('button', { name: 'Link copiado' })).toBeTruthy()
+  })
+
+  it('pide nombre y programa antes de ir al servidor', async () => {
+    render(<CursosDocente cursosIniciales={[]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Escribí un nombre')
+    await userEvent.type(screen.getByLabelText('Nombre del curso'), 'X')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Elegí un programa')
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('un curso ya creado no muestra el link (no se puede volver a ver) sino hasta cuándo sirve; «Nuevo link» lo arma y lo muestra una vez', async () => {
+    pedirJson.mockResolvedValue({ data: { token: TOKEN, slug: 'demo', venceEl: '2027-01-25T12:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(screen.queryByLabelText('Link del curso')).toBeNull()
+    expect(screen.getByText(/El link sirve hasta/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo link' }))
+    const [url, init] = pedirJson.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/teacher/institucion/cursos/4')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(init.body as string)).toEqual({ accion: 'renovar_link' })
+    expect(((await screen.findByLabelText('Link del curso')) as HTMLInputElement).value).toContain(`/i/demo/c/${TOKEN}`)
+  })
+
+  it('un link vencido lo dice', () => {
+    render(<CursosDocente cursosIniciales={[{ ...curso, linkVigente: false }]} programas={programas} />)
+    expect(screen.getByText(/El link ya no sirve/)).toBeTruthy()
+  })
+
+  it('NO muestra quién se sumó ni cuántos: la pantalla no tiene números de alumnos', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const tarjeta = document.querySelector('[data-curso="4"]') as HTMLElement
+    expect(within(tarjeta).queryByText(/\d+ alumn/i)).toBeNull()
+    expect(tarjeta.textContent).not.toMatch(/se sumaron|entraron|no comparten/i)
+  })
+
+  it('cerrar pide confirmar con el nombre del curso y dice que suelta a todos; al confirmar, el curso se va', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar curso' }))
+    expect(await screen.findByText('¿Cerrar el curso «Análisis I, comisión B»?')).toBeTruthy()
+    expect(screen.getByText(/todos tus alumnos salen del curso/)).toBeTruthy()
+    expect(pedirJson).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cerrar el curso' }))
+    const [url, init] = pedirJson.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/teacher/institucion/cursos/4')
+    expect(JSON.parse(init.body as string)).toEqual({ accion: 'cerrar' })
+    expect(await screen.findByText(/Listo: cerraste el curso/)).toBeTruthy()
+    expect(document.querySelector('[data-curso="4"]')).toBeNull()
+  })
+
+  it('si cerrar falla, el diálogo sigue con el error', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar curso' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, cerrar el curso' }))
+    expect((await screen.findByText(/No pudimos cerrar el curso/)).textContent).toBeTruthy()
+    expect(document.querySelector('[data-curso="4"]')).toBeTruthy()
+  })
+})

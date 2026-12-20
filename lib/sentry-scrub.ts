@@ -131,6 +131,11 @@ export function redactUrl(url: string): string {
     // BS0b1: el link personal de un alumno invitado vale como contraseña (30 días): va ANTES de la regla del código, que si no lo dejaría en `/aula/[codigo]/<token>`.
     .replace(/\/aula\/p\/[^/?#\s]+/gi, '/aula/p/[token]')
     .replace(/\/aula\/(?!p\/)[^/?#\s]+/gi, '/aula/[codigo]')
+    // BZ2: el link de un curso del instituto (`/i/<slug>/c/<token>`) vale como contraseña mientras no vence ni se renueva. El slug
+    // del instituto queda (no es secreto); el token no.
+    .replace(/(\/i\/[^/?#\s]+\/c\/)[^/?#\s]+/gi, '$1[token]')
+    // El mismo link dentro de un `callbackUrl=` (el ingreso con Google lo lleva codificado: `%2Fi%2F<slug>%2Fc%2F<token>`).
+    .replace(/(%2Fi%2F[^%/?#&\s]+%2Fc%2F)[^%/?#&\s]+/gi, '$1[token]')
     // LS293: los links con token de acceso (el informe para la familia, la invitación a la institución) valen
     // como contraseña mientras no vencen o no se revocan: ni en la URL, ni en la transacción, ni en las migas.
     .replace(/\/informe\/[^/?#\s]+/gi, '/informe/[token]')

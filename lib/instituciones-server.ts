@@ -17,6 +17,7 @@ import {
   type TemaPorCursoCrudo,
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
@@ -288,7 +289,7 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
 /**
  * BG2 · Gestión de la institución: invitaciones pendientes, docentes y quitar. Todo es solo de la
  * coordinación de ESA institución: se comprueba acá, con la institución de quien llama (nunca una
- * que venga del pedido). Sin migración nueva: revocar una invitación borra su fila y quitar a un
+ * que venga del pedido). Revocar una invitación borra su fila y quitar a un
  * docente borra su membresía (el trade-off: no queda registro de quién se quitó ni cuándo).
  */
 export interface InvitacionPendiente {
@@ -357,9 +358,10 @@ export async function docentesDeLaInstitucion(userId: string): Promise<DocenteDe
 export type ResultadoDeQuitar = 'quitada' | 'no_existe' | 'no_permitido' | null
 
 /**
- * Quita a una docente de la institución de quien llama. Solo borra la membresía: sus cursos y
- * alumnos siguen siendo suyos (la institución es solo una vista). No se puede quitar a la
- * coordinación (ni a una misma). null si quien llama no es coordinación de una institución.
+ * Quita a una docente de la institución de quien llama. Sus grupos (aulas) y sus alumnos siguen siendo suyos (la institución
+ * es solo una vista). Con la 076, además, sus CURSOS del instituto se cierran y sueltan a sus alumnos en la MISMA transacción
+ * que borra la membresía (BZ2). No se puede quitar a la coordinación (ni a una misma).
+ * null si quien llama no es coordinación de una institución.
  */
 export async function quitarDocente(userId: string, docenteId: string): Promise<ResultadoDeQuitar> {
   const mia = await miInstitucion(userId)
@@ -373,10 +375,34 @@ export async function quitarDocente(userId: string, docenteId: string): Promise<
   const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
   if (!objetivo) return 'no_existe'
   if (!sePuedeQuitarA({ userId, rol: mia.rol }, objetivo)) return 'no_permitido'
-  const borradas = (await sql`
-    DELETE FROM miembros_institucion
-    WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
-    RETURNING user_id
-  `) as { user_id: string }[]
+  // BZ2 · Con la 076, irse del instituto cierra los cursos de la docente: UNA transacción (el driver HTTP de Neon no tiene
+  // transacciones interactivas, así que va como lista), para que no quede un curso abierto sin docente del instituto ni
+  // materias con un consentimiento hacia alguien que ya no está. Sin la 076, solo la membresía, como antes.
+  let borradas: { user_id: string }[]
+  if (await tieneLa076()) {
+    const resultados = (await sql.transaction([
+      sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
+          retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END
+        WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id})
+      `,
+      sql`
+        UPDATE cursos_institucion SET cerrado_el = NOW(), revocado_el = NOW()
+        WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id} AND cerrado_el IS NULL
+      `,
+      sql`
+        DELETE FROM miembros_institucion
+        WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+        RETURNING user_id
+      `,
+    ])) as { user_id: string }[][]
+    borradas = resultados[2] ?? []
+  } else {
+    borradas = (await sql`
+      DELETE FROM miembros_institucion
+      WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+      RETURNING user_id
+    `) as { user_id: string }[]
+  }
   return borradas.length > 0 ? 'quitada' : 'no_existe'
 }

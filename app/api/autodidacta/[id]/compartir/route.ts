@@ -26,6 +26,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+    // BZ2 · Con los cursos disponibles, en una materia de un curso o de un programa de un instituto esta casilla (hacia el admin) no se
+    // muestra: la del curso va por /api/autodidacta/[id]/curso, con el texto que nombra a la docente.
+    if (c.ocultaLaCasillaDeBR3) return NextResponse.json({ deProgramaCompartido: false, compartir: false, respondio: false })
     return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente, respondio: yaRespondio(c) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'GET' })

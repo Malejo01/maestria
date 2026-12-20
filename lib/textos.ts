@@ -7291,3 +7291,102 @@ export const ELEGIR_NIVEL_Y_MATERIA = {
   queNivel: '¿Qué nivel querés trabajar?',
   volver: 'Volver',
 } as const
+
+/**
+ * BZ2 · Los cursos del instituto (docs/decisiones/bz0-institucional-2.md). Vocabulario: «curso» (de un instituto), «link», «docente».
+ * El texto del consentimiento dice EXACTAMENTE lo que ve la docente; si cambia, sube `CONSENTIMIENTO_CURSO_VERSION` (lib/cursos-institucion.ts).
+ */
+export const CURSOS_INSTITUTO = {
+  /** La pantalla de la docente: /teacher/institucion/cursos. */
+  docente: {
+    titulo: 'Tus cursos',
+    /** El renglón de «Mi cuenta» que lleva a la pantalla. */
+    enCuenta: { titulo: 'Tus cursos', detalle: 'Los cursos que armaste en tu instituto y sus links.' },
+    detalle: 'Armá un curso sobre un programa de tu instituto, pasale el link a tus alumnos y ellos deciden si comparten su avance con vos.',
+    nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
+    sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',
+    vacio: { titulo: 'Todavía no armaste ningún curso', detalle: 'Elegí un programa y poné un nombre para crear el primero.' },
+    crear: {
+      titulo: 'Crear un curso',
+      nombre: 'Nombre del curso',
+      nombreAyuda: 'Por ejemplo: «Análisis I, comisión B». Lo ven tus alumnos al sumarse.',
+      programa: 'Programa',
+      elegirPrograma: 'Elegí un programa',
+      boton: 'Crear curso',
+      creando: 'Creando…',
+      errorNombre: 'Escribí un nombre para el curso.',
+      errorPrograma: 'Elegí un programa.',
+      tope: (n: number) => `Llegaste al máximo de ${contar(n, 'curso abierto', 'cursos abiertos')}. Cerrá alguno para armar otro.`,
+      error: 'No pudimos crear el curso. Probá de nuevo.',
+    },
+    link: {
+      vigente: (vence: string) => `El link sirve hasta el ${vence}.`,
+      vencido: 'El link ya no sirve. Armá uno nuevo para que tus alumnos puedan sumarse.',
+      copiar: 'Copiar link',
+      copiado: 'Link copiado',
+      nuevo: 'Nuevo link',
+      generando: 'Armando el link…',
+      listo: 'Este es el link del curso. Copialo ahora: después no lo podés volver a ver, pero podés armar uno nuevo.',
+      etiqueta: 'Link del curso',
+      aviso: 'Un link nuevo deja de servir al anterior. No saca a nadie que ya se sumó.',
+      error: 'No pudimos armar el link. Probá de nuevo.',
+    },
+    cerrar: {
+      boton: 'Cerrar curso',
+      titulo: (nombre: string) => `¿Cerrar el curso «${nombre}»?`,
+      detalle: 'El link deja de servir y todos tus alumnos salen del curso: dejás de ver su avance. Sus resultados siguen siendo suyos. Un curso cerrado no se vuelve a abrir.',
+      confirmar: 'Sí, cerrar el curso',
+      cancelar: 'Cancelar',
+      cerrando: 'Cerrando…',
+      listo: (nombre: string) => `Listo: cerraste el curso «${nombre}».`,
+      error: 'No pudimos cerrar el curso. Probá de nuevo.',
+    },
+    quitar: {
+      /** El nombre accesible del botón: empieza por lo que dice el botón. */
+      boton: (nombre: string) => `Quitar a ${nombre}`,
+      corto: 'Quitar',
+      titulo: (nombre: string) => `¿Quitar a ${nombre} del curso?`,
+      detalle: 'Deja de aparecer en tu seguimiento. Sus resultados siguen siendo suyos. Ojo: puede volver a sumarse con el mismo link hasta que armes un link nuevo.',
+      nuevoLink: 'Quitar y armar un link nuevo',
+      soloQuitar: 'Solo quitar',
+      cancelar: 'Cancelar',
+      error: 'No pudimos quitar al alumno. Probá de nuevo.',
+    },
+  },
+  /** La pantalla del alumno: /i/<slug>/c/<token>. */
+  sumarse: {
+    titulo: 'Sumarte a un curso',
+    invitado: 'Guardá tu progreso con Google para sumarte',
+    invitadoDetalle: 'Para sumarte a un curso necesitás una cuenta, así tu docente puede ver tu avance solo si vos querés.',
+    entrar: 'Entrar con Google',
+    sumarte: (curso: string, docente: string) => `Sumarte a ${curso} con ${docente}`,
+    detalle: 'Al sumarte no compartís nada: vas a poder elegir después, desde tu materia, si tu docente ve tu avance. Podés salir del curso cuando quieras.',
+    boton: 'Sumarme',
+    sumando: 'Sumándote…',
+    dejarElAnterior: (anterior: string) => `Vas a dejar el curso ${anterior}.`,
+    esTuCurso: 'Este es tu propio curso: no te podés sumar como alumno.',
+    lleno: 'Este curso ya no tiene lugar. Avisale a tu docente.',
+    error: 'No pudimos sumarte. Probá de nuevo.',
+  },
+  /** La casilla del curso en la materia: lo que ve la docente, palabra por palabra. */
+  consentimiento: {
+    titulo: (curso: string) => `Compartir con tu docente: ${curso}`,
+    texto: (docente: string, curso: string) =>
+      `Tu docente ${docente} (${curso}) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.`,
+    casilla: 'Compartir mi avance con mi docente',
+    estaCompartiendo: 'Estás compartiendo tu avance con tu docente.',
+    noEstaCompartiendo: 'No estás compartiendo nada: tu docente no ve que estás en el curso.',
+    dejar: 'Dejar de compartir',
+    salir: 'Salir del curso',
+    salirTitulo: (curso: string) => `¿Salir del curso «${curso}»?`,
+    salirDetalle: 'Tu docente deja de ver tu avance. Tus resultados siguen siendo tuyos y podés volver a sumarte con el link.',
+    salirConfirmar: 'Sí, salir del curso',
+    cancelar: 'Cancelar',
+    guardando: 'Guardando…',
+    avisoSi: 'Listo: tu docente ve lo que dice arriba.',
+    avisoNo: 'Listo: dejaste de compartir. Tu docente ya no ve tu avance.',
+    avisoSalio: 'Saliste del curso.',
+    sinDocente: 'Este curso ya no tiene docente: no se comparte nada con nadie. Podés salir cuando quieras.',
+    error: 'No se pudo guardar el cambio. Probá de nuevo.',
+  },
+} as const

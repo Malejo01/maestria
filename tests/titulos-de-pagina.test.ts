@@ -20,6 +20,7 @@ const RAIZ = join(__dirname, '..')
 type Excepcion = { pagina: string; tipo: Problema['tipo']; razon: string }
 
 const EXCEPCIONES: Excepcion[] = [
+  { pagina: 'app/(portal)/i/[slug]/c/[token]/page.tsx', tipo: 'h1-condicional', razon: 'El link de un curso muestra un h1 por estado de quien mira: sin cuenta, la docente en su propio curso o con cuenta (sumarte); nunca más de uno a la vez.' },
   { pagina: 'app/(app)/teacher/alumnos/invitacion/[id]/page.tsx', tipo: 'salto', razon: 'El h3 de EditorPreparacion sólo sale con la prop `titulo` (varios grupos, en la ficha del alumno); esta página no la pasa.' },
   { pagina: 'app/(app)/teacher/institucion/unirse/[token]/page.tsx', tipo: 'h1-condicional', razon: 'El h1 está en cada rama del ternario: la invitación válida y la vencida (EstadoVacio nivel h1).' },
   { pagina: 'app/(app)/teacher/page.tsx', tipo: 'h1-condicional', razon: 'El panel del docente trae el h1 de la sección de la barra que está abierta (Hoy, Mis alumnos o grupos, Mis tareas, Mis materias) y el de sus esqueletos de carga: uno por estado.' },

@@ -3,7 +3,7 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { reescrituraDeProfes } from '@/lib/profes'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
 import { ERRORES_API } from '@/lib/textos'
-import { esInformeDeFamilia, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
+import { esInformeDeFamilia, esLinkDeCurso, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
  * Lo único que la decisión necesita del pedido (lo que `auth()` le da al
@@ -99,7 +99,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
   // (401, 403, 404) no gasta cupo.
   // LS285b: la ruta normalizada, como en los chequeos de arriba: `/api//classrooms/join` es «unirse», no «escrituras».
   const rutaDelTope = rutaNormalizada(nextUrl.pathname)
-  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope) || esInformeDeFamilia(req.method, rutaDelTope))) {
+  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope) || esInformeDeFamilia(req.method, rutaDelTope) || esLinkDeCurso(req.method, rutaDelTope))) {
     const tope = responderSiSePaso({
       metodo: req.method,
       pathname: rutaDelTope,

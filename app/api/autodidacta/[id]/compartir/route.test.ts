@@ -33,6 +33,10 @@ describe('/api/autodidacta/[id]/compartir (BR3)', () => {
     expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: true, compartir: true, respondio: true })
     expect(leerConsentimiento).toHaveBeenCalledWith('u1', 7)
   })
+  it('BZ2 · con los cursos disponibles, en una materia de un curso o de un programa de un instituto la casilla de BR3 no se muestra', async () => {
+    leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: true, compartidoEn: '2026-12-01T10:00:00.000Z', retiradoEn: null, curso: { id: 4 }, ocultaLaCasillaDeBR3: true })
+    expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: false, compartir: false, respondio: false })
+  })
   it('BR8 · respondio es false si nunca marcó ni retiró, y true si retiró', async () => {
     leerConsentimiento.mockResolvedValue({ deProgramaCompartido: true, vigente: false, compartidoEn: null, retiradoEn: null })
     expect(await (await GET(new Request('http://x'), params())).json()).toEqual({ deProgramaCompartido: true, compartir: false, respondio: false })

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { claveDelTope, consumirTope, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
+import { claveDelTope, consumirTope, esLinkDeCurso, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
 import { TOPES } from './textos'
 
 beforeEach(olvidarTopes)
@@ -266,5 +266,24 @@ describe('BY6 · los resultados de «Me preparo solo»: 30 por hora por cuenta',
     for (let i = 0; i < 30; i++) responderSiSePaso(pedido, 1000 + i)
     const cuerpo = await responderSiSePaso(pedido, 2000)!.json()
     expect(cuerpo.error).toBe(TOPES.vasMuyRapido)
+  })
+})
+
+describe('BZ2 · los cursos del instituto', () => {
+  it('el link de un curso (GET) tiene su propio contador por IP, 60 por hora', () => {
+    expect(esLinkDeCurso('GET', '/i/instituto-demo/c/abc')).toBe(true)
+    expect(esLinkDeCurso('GET', '/i/instituto-demo')).toBe(false)
+    expect(esLinkDeCurso('POST', '/i/instituto-demo/c/abc')).toBe(false)
+    expect(reglaDeTope('GET', '/i/instituto-demo/c/abc', false)).toMatchObject({ grupo: 'link-de-curso', max: 60, soloPorIp: true })
+  })
+  it('sumarse: 30 por hora por cuenta; crear y renovar cursos: 60 por hora por docente', () => {
+    expect(reglaDeTope('POST', '/api/i/instituto-demo/cursos', true)).toMatchObject({ grupo: 'curso-sumarse', max: 30 })
+    expect(reglaDeTope('POST', '/api/teacher/institucion/cursos', true)).toMatchObject({ grupo: 'cursos-docente', max: 60 })
+    expect(reglaDeTope('PATCH', '/api/teacher/institucion/cursos/4', true)).toMatchObject({ grupo: 'cursos-docente' })
+    expect(reglaDeTope('DELETE', '/api/teacher/institucion/cursos/4/alumnos/7', true)).toMatchObject({ grupo: 'cursos-docente' })
+  })
+  it('salir y cambiar el consentimiento del curso quedan bajo el tope general de escrituras', () => {
+    expect(reglaDeTope('PUT', '/api/autodidacta/70/curso', true)).toMatchObject({ grupo: 'escrituras' })
+    expect(reglaDeTope('DELETE', '/api/autodidacta/70/curso', true)).toMatchObject({ grupo: 'escrituras' })
   })
 })
