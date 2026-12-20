@@ -85,7 +85,7 @@ export default async function MiCuentaPage() {
       </ul>
 
       <section aria-labelledby="mi-cuenta-vista" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id="mi-cuenta-vista" className="titulo-s text-texto">
+        <h2 id="mi-cuenta-vista" className="cuerpo-l text-texto">
           {T.vista.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.vista.detalle}</p>

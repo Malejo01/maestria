@@ -233,7 +233,7 @@ export function SeguimientoEjemplo({ materias }: { materias: MateriaEjemplo[] })
             {materias.map((m) => (
               <li key={m.id}>
                 <button type="button" onClick={() => irA(m.id, null)} className={cn('flex min-h-11 w-full flex-col items-start gap-2 border border-borde bg-superficie-tarjeta p-4 text-left hover:border-borde-fuerte rounded-lg', FOCO)}>
-                  <span className="titulo-s text-texto">{m.nombre}</span>
+                  <span className="cuerpo-l text-texto">{m.nombre}</span>
                   <span className="cuerpo-s text-texto-suave">{T.tarjetaDeMateria(m.cursos.length, m.totalDeAlumnos)}</span>
                   <span className={cn(CHIP, 'border border-borde bg-superficie-suave text-texto')}>{T.conTemaFlojo(m.conTemaFlojo, m.totalDeAlumnos)}</span>
                 </button>
@@ -250,7 +250,7 @@ export function SeguimientoEjemplo({ materias }: { materias: MateriaEjemplo[] })
             {materia.cursos.map((c) => (
               <li key={c.id}>
                 <button type="button" onClick={() => irA(materia.id, c.id)} className={cn('flex min-h-11 w-full flex-col items-start gap-2 border border-borde bg-superficie-tarjeta p-4 text-left hover:border-borde-fuerte rounded-lg', FOCO)}>
-                  <span className="titulo-s text-texto">{c.nombre}</span>
+                  <span className="cuerpo-l text-texto">{c.nombre}</span>
                   <span className="cuerpo-s text-texto-suave">{T.cursoAlumnos(c.alumnos.length)}</span>
                   <span className="cuerpo-s text-texto">
                     {c.temasFlojos.length > 0 ? `${T.temasFlojosDelCurso} ${c.temasFlojos.map((t) => T.temasFlojosItem(t.tema, t.alumnos)).join(', ')}` : T.sinTemasFlojos}

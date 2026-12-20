@@ -164,7 +164,7 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div>
-                  <h2 className="titulo-s text-texto">{curso.nombre}</h2>
+                  <h2 className="cuerpo-l text-texto">{curso.nombre}</h2>
                   <p className="nota text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (

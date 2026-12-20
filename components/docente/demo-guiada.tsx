@@ -160,7 +160,7 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
   if (estado?.disponible && !tieneEjemplo && !descartada && ofreceLaDemoEnHoy(pasosHechos)) {
     return (
       <motion.section {...animacion} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-demo="oferta">
-        <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>
+        <h2 className="cuerpo-l text-texto">{T.oferta.titulo}</h2>
         <p className="cuerpo-s max-w-prose text-texto-suave">{T.oferta.detalle}</p>
         <div className="flex flex-wrap gap-2">
           {/* LS103: el texto de «armando» es largo (parte la línea en 390 px) y deshabilitado no baja la opacidad: se lee con el estilo tenue del sistema. */}

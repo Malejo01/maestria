@@ -88,7 +88,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
   return (
     <article ref={tarjetaRef} aria-labelledby={idDelNombre} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
       <header className="flex flex-col gap-0.5">
-        <h4 id={idDelNombre} className="titulo-s text-texto">
+        <h4 id={idDelNombre} className="cuerpo-l text-texto">
           {corta.alumno}
         </h4>
         <p className="nota text-texto-suave">{corta.grupo}</p>
@@ -164,7 +164,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar }: { grupo: 
   return (
     <section aria-labelledby={idDelTitulo} className="flex flex-col gap-3" data-pregunta="">
       <header className="flex flex-col gap-0.5">
-        <h3 id={idDelTitulo} className="titulo-s whitespace-pre-line text-texto">
+        <h3 id={idDelTitulo} className="cuerpo-l whitespace-pre-line text-texto">
           {grupo.consigna}
         </h3>
         <p className="nota text-texto-suave">

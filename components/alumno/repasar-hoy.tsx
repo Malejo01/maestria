@@ -91,7 +91,7 @@ export function RepasarHoy({
       aria-labelledby="repasar-hoy"
     >
       <div className="min-w-0 flex-1">
-        <Titulo id="repasar-hoy" className="titulo-s text-texto">
+        <Titulo id="repasar-hoy" className="cuerpo-l text-texto">
           {T.titulo}
         </Titulo>
         <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>

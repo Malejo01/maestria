@@ -96,7 +96,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
   return (
     <article className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-ensayo={ensayo.respuestaId}>
       <header className="space-y-0.5">
-        <h2 className="titulo-s text-texto">{ensayo.alumno}</h2>
+        <h2 className="cuerpo-l text-texto">{ensayo.alumno}</h2>
         <p className="nota text-texto-suave">
           {ensayo.grupo} · {T.tarea(ensayo.tarea)}
         </p>

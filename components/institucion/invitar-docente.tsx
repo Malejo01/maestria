@@ -46,7 +46,7 @@ export function InvitarDocente() {
 
   return (
     <section aria-labelledby="invitar-docente" className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
-      <h2 id="invitar-docente" className="titulo-s text-texto">{T.invitar.titulo}</h2>
+      <h2 id="invitar-docente" className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
       <Boton variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}

@@ -113,7 +113,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
 
       {vista.temasParaReforzar && vista.temasParaReforzar.length > 0 && (
         <section aria-labelledby={idReforzar} className="space-y-1 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4" data-temas-para-reforzar>
-          <h3 id={idReforzar} className="titulo-s text-texto">{T.reforzarTitulo}</h3>
+          <h3 id={idReforzar} className="cuerpo-l text-texto">{T.reforzarTitulo}</h3>
           <p className="cuerpo-s text-texto-suave">{T.reforzarDetalle}</p>
           <ul role="list" className="list-disc space-y-0.5 pl-5">
             {vista.temasParaReforzar.map((t) => (
@@ -132,7 +132,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
 
       {link && (
         <div className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-link-nuevo>
-          <p className="titulo-s text-texto">{T.linkNuevo.titulo}</p>
+          <p className="cuerpo-l text-texto">{T.linkNuevo.titulo}</p>
           <p className="cuerpo-s text-texto-suave">{T.linkNuevo.detalle}</p>
           <input readOnly value={link.url} aria-label={T.linkNuevo.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
           <p className="nota text-texto-suave">{T.linkNuevo.vence(link.vence)}</p>
