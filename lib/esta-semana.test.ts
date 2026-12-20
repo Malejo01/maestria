@@ -156,9 +156,9 @@ describe('AK3 · el titular cuenta sólo la práctica propia', () => {
     expect(r.frase).toBe('1 entregó la tarea; nadie practicó por su cuenta.')
   })
 
-  it('con práctica de por medio, «1 de tus 2 alumnos practicó» y la tarea no suma', () => {
+  it('con práctica de por medio, «1 de tus 2 alumnos practicó» y el que entregó se dice aparte (CE1)', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 2, ejercicios: 5 }), alumno('Bruno', { intentos: 1, notaDeTareas: 7 })])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
   })
 })
 
@@ -186,7 +186,7 @@ describe('AT2 · «Nadie practicó todavía» no se dice cuando hay entregas', (
 
   it('con práctica, el titular cuenta a los que practicaron como siempre', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, ejercicios: 5, correctas: 4, calificadas: 5 }), alumno('Beto', { intentos: 1, tareasEntregadas: 1 })])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
   })
 })
 
@@ -320,5 +320,26 @@ describe('LS350 · el texto para copiar usa los días de Argentina', () => {
     const ahora = new Date('2026-11-28T01:30:00.000Z')
     const r = { frase: 'x', total: 0, conActividad: 0, filas: [] } as unknown as Parameters<typeof textoParaCopiar>[0]
     expect(textoParaCopiar(r, ahora).split('\n')[0]).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)')
+  })
+})
+
+describe('CE1 · practicar y entregar no se mezclan', () => {
+  it('«1 de tus 3 practicó» no deja a los que entregaron como si no hubieran hecho nada', () => {
+    const r = resumenDeLaSemana([
+      alumno('A', { intentos: 2, ejercicios: 5 }),
+      alumno('B', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 }),
+      alumno('C', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 }),
+    ])
+    expect(r.frase).toBe('1 de tus 3 alumnos practicó esta semana. 2 más entregaron la tarea.')
+  })
+
+  it('con uno solo que entregó, va en singular', () => {
+    const r = resumenDeLaSemana([alumno('A', { intentos: 2, ejercicios: 5 }), alumno('B', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 })])
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. 1 más entregó la tarea.')
+  })
+
+  it('la línea del alumno que no recibió la tarea no cuenta una de más', () => {
+    const f = resumenDeLaSemana([alumno('Carla', { intentos: 0, tareasAsignadas: 0, tareasEntregadas: 0 })]).filas[0]
+    expect(partesDelAlumno(f)).toEqual([])
   })
 })

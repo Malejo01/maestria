@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { contarTareasPorAlumno } from '@/lib/tareas-por-alumno'
+
+const miembros = [
+  { classroomId: 1, userId: 'ana' },
+  { classroomId: 1, userId: 'bruno' },
+  { classroomId: 1, userId: 'carla' },
+]
+
+describe('CE1 · contarTareasPorAlumno', () => {
+  it('una tarea asignada a un alumno: solo cuenta para él', () => {
+    const tareas = [{ id: 10, classroomId: 1, destinatario: { soloUserId: 'bruno', soloInvitacionId: null } }]
+    const r = contarTareasPorAlumno({ tareas, miembros, entregas: [{ assignmentId: 10, userId: 'bruno' }] })
+    expect(r.get('bruno')).toEqual({ asignadas: 1, entregadas: 1 })
+    expect(r.get('carla')).toBeUndefined()
+    expect(r.get('ana')).toBeUndefined()
+  })
+
+  it('una tarea para varios: solo los de la lista', () => {
+    const tareas = [{ id: 11, classroomId: 1, destinatario: { soloUserId: null, soloInvitacionId: null, paraVarios: true, lista: { userIds: ['ana', 'carla'], invitacionIds: [] } } }]
+    const r = contarTareasPorAlumno({ tareas, miembros, entregas: [] })
+    expect(r.get('ana')).toEqual({ asignadas: 1, entregadas: 0 })
+    expect(r.get('bruno')).toBeUndefined()
+  })
+
+  it('una tarea al grupo: cuenta para todos, y las entregas repetidas valen una', () => {
+    const tareas = [
+      { id: 20, classroomId: 1, destinatario: { soloUserId: null, soloInvitacionId: null } },
+      { id: 21, classroomId: 1, destinatario: { soloUserId: 'bruno', soloInvitacionId: null } },
+    ]
+    const entregas = [
+      { assignmentId: 20, userId: 'carla' },
+      { assignmentId: 20, userId: 'carla' },
+      { assignmentId: 21, userId: 'bruno' },
+    ]
+    const r = contarTareasPorAlumno({ tareas, miembros, entregas })
+    expect(r.get('carla')).toEqual({ asignadas: 1, entregadas: 1 })
+    expect(r.get('ana')).toEqual({ asignadas: 1, entregadas: 0 })
+    expect(r.get('bruno')).toEqual({ asignadas: 2, entregadas: 1 })
+  })
+
+  it('no cuenta tareas de otro grupo', () => {
+    const tareas = [{ id: 30, classroomId: 2, destinatario: { soloUserId: null, soloInvitacionId: null } }]
+    expect(contarTareasPorAlumno({ tareas, miembros, entregas: [] }).size).toBe(0)
+  })
+})

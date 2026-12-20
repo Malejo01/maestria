@@ -4,6 +4,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { contarTareasPorAlumno, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
@@ -48,6 +49,8 @@ export interface EstaSemana {
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
   /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
   rindiendoAhora?: RindiendoAhora | null
+  /** CE5 · La tarea (y su grupo) con la entrega más reciente de la semana: a dónde lleva «Ver quién entregó». Ausente o null: sin dato. */
+  ultimaEntrega?: { grupoId: number; tareaId: number } | null
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -83,6 +86,24 @@ function avisarYDar0(error: unknown, operation: string): number {
   return 0
 }
 
+/** CE5 · La tarea con la entrega más reciente de los últimos 7 días (sin diagnósticos ni el grupo de ejemplo), de grupos de esta docente. */
+async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; tareaId: number } | null> {
+  const [fila] = (await sql`
+    SELECT att.assignment_id, att.classroom_id
+    FROM quiz_attempts att
+    JOIN classrooms c ON c.id = att.classroom_id
+    JOIN classroom_assignments asg ON asg.id = att.assignment_id
+    JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+    WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
+      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+      AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
+    ORDER BY att.completed_at DESC
+    LIMIT 1
+  `) as Fila[]
+  return fila ? { grupoId: Number(fila.classroom_id), tareaId: Number(fila.assignment_id) } : null
+}
+
 /**
  * AB5 · Los datos de «Esta semana». Los alumnos y su tema más flojo salen del
  * mismo listado que Mis alumnos (`leerMisAlumnos`, que arma la ficha de cada
@@ -92,7 +113,7 @@ function avisarYDar0(error: unknown, operation: string): number {
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
   const miembrosLeidos = leerMiembros(teacherId)
-  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora, ultimaEntrega] = await Promise.all([
     leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
     miembrosLeidos,
     leerModalidad(teacherId),
@@ -139,29 +160,18 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,
-    // AQ2: de las tareas a la vista esta semana (ya abiertas, y sin plazo o vencidas hace menos de 7 días), cuántas tiene cada alumno y cuántas entregó.
-    // Si la lectura falla, la línea vuelve a ser la de antes (sólo la nota).
-    (sql`
-      SELECT m.user_id,
-             COUNT(DISTINCT a.id)::int AS asignadas,
-             COUNT(DISTINCT att.assignment_id)::int AS entregadas
-      FROM classroom_members m
-      JOIN classrooms c ON c.id = m.classroom_id
-      JOIN classroom_assignments a ON a.classroom_id = c.id
-      JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
-      LEFT JOIN quiz_attempts att ON att.assignment_id = a.id AND att.user_id = m.user_id
-      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
-        AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
-        AND (a.opens_at IS NULL OR a.opens_at <= NOW())
-        AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
-      GROUP BY m.user_id
-    ` as unknown as Promise<Fila[]>).catch((error) => {
+    // AQ2 · CE1: de las tareas a la vista esta semana (ya abiertas, y sin plazo o vencidas hace menos de 7 días), cuántas le tocaban a cada alumno
+    // (del grupo, o a él entre los destinatarios) y cuántas entregó. Si la lectura falla, la línea vuelve a ser la de antes (sólo la nota).
+    leerTareasPorAlumno(teacherId).catch((error) => {
       if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'asignadas_por_alumno' }) // LS318
-      return [] as Fila[]
+      return null
     }),
     // LS5: en paralelo con las demás; si falla, null (la función ya lo atrapa).
     leerRindiendoAhora(teacherId),
+    leerUltimaEntrega(teacherId).catch((error) => {
+      if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'ultima_entrega' })
+      return null
+    }),
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
@@ -173,7 +183,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   }
   const notaDeTareas = new Map([...mejoresPorAlumno].map(([userId, mejores]) => [userId, notaDeProporciones(mejores)]))
   const porAlumno = new Map(semana.map((f) => [String(f.user_id), f]))
-  const tareasPorAlumno = new Map((asignadasPorAlumno ?? []).map((f) => [String(f.user_id), f]))
+  const tareasPorAlumno = asignadasPorAlumno ?? new Map<string, TareasDeUnAlumno>()
   const alumnos: AlumnoDeLaSemana[] = listado.alumnos
     .filter((fila) => !fila.userId || !deEjemplo.has(fila.userId))
     .map((fila) => {
@@ -190,8 +200,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
         soloParticular: esSoloParticular(fila, modalidad),
-        tareasAsignadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.asignadas ?? 0) : 0,
-        tareasEntregadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.entregadas ?? 0) : 0,
+        tareasAsignadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.asignadas ?? 0 : 0,
+        tareasEntregadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.entregadas ?? 0 : 0,
       }
     })
   const resumen = resumenDeLaSemana(alumnos)
@@ -266,6 +276,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     resumen,
     ultimaTarea,
     rindiendoAhora,
+    ultimaEntrega,
     paraCorregir,
     cortasParaRevisar,
     programaPendiente,
@@ -368,4 +379,45 @@ async function leerCursos(
     captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos' })
     return []
   }
+}
+
+/**
+ * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
+ * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
+ */
+async function leerTareasPorAlumno(teacherId: string): Promise<Map<string, TareasDeUnAlumno>> {
+  const tareasCrudas = (await sql`
+    SELECT a.id, a.classroom_id,
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+           to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+    FROM classroom_assignments a
+    JOIN classrooms c ON c.id = a.classroom_id
+    JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
+    WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+      AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+      AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
+  `) as Fila[]
+  if (tareasCrudas.length === 0) return new Map()
+  const conLista = await conDestinatarios(tareasCrudas)
+  const ids = tareasCrudas.map((t) => Number(t.id))
+  const [miembros, entregas] = await Promise.all([
+    sql`
+      SELECT m.classroom_id, m.user_id
+      FROM classroom_members m
+      JOIN classrooms c ON c.id = m.classroom_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
+    ` as unknown as Promise<Fila[]>,
+    sql`
+      SELECT DISTINCT att.assignment_id, att.user_id
+      FROM quiz_attempts att
+      WHERE att.assignment_id = ANY(${ids})
+    ` as unknown as Promise<Fila[]>,
+  ])
+  return contarTareasPorAlumno({
+    tareas: conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) })),
+    miembros: miembros.map((m) => ({ classroomId: Number(m.classroom_id), userId: String(m.user_id) })),
+    entregas: entregas.map((e) => ({ assignmentId: Number(e.assignment_id), userId: String(e.user_id) })),
+  })
 }

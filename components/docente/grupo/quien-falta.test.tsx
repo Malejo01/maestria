@@ -195,3 +195,22 @@ describe('QuienFalta (AT6b)', () => {
     expect(screen.getAllByRole('button', { name: /Copiar el mensaje para/ }).length).toBe(28)
   })
 })
+
+describe('QuienFalta (CE5) · los nombres a la vista', () => {
+  it('con conNombres lee solo y muestra los primeros nombres sin desplegar, con «y N más»', async () => {
+    const f = simular(ok([alumno(1, 'Ana'), alumno(2, 'Beto'), alumno(3, 'Cami'), alumno(4, 'Dani'), alumno(5, 'Eva')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={5} conNombres />)
+    expect(await screen.findByText(T.faltanNombres(['Ana', 'Beto', 'Cami'], 2))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.quienFalta(5) }).getAttribute('aria-expanded')).toBe('false')
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('al desplegar no vuelve a leer ni repite el resumen', async () => {
+    const f = simular(ok([alumno(1, 'Ana')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} conNombres />)
+    await screen.findByText(T.faltanNombres(['Ana'], 0))
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(screen.queryByText(T.faltanNombres(['Ana'], 0))).toBeNull()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+})

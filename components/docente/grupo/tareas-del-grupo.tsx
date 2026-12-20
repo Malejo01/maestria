@@ -29,6 +29,9 @@ import { RindiendoAhora } from './rindiendo-ahora'
 /** AO7 · Hasta cuántas tarjetas abiertas se mira «rindiendo ahora» a la vez (una lectura liviana por tarjeta). */
 const MAX_TARJETAS_EN_VIVO = 8
 
+/** CE5 · Hasta cuántas tarjetas leen «Quién falta» al abrirse para mostrar los nombres (una lectura liviana por tarjeta). */
+const MAX_TARJETAS_CON_NOMBRES = 6
+
 /** «29/11». */
 function diaYMes(iso: string): string {
   return fechaCortaAR(iso)
@@ -207,7 +210,7 @@ export function TareasDelGrupo({
       )}
 
       <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
-        {delGrupo.map((tarea) => {
+        {delGrupo.map((tarea, posicion) => {
           const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
           // todavía no abrió no se puede cerrar: su fecha límite quedaría antes de la apertura.
@@ -247,6 +250,7 @@ export function TareasDelGrupo({
                 recordatorio={recordatorioDe(tarea)}
                 cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
                 abiertoDeEntrada={faltanDeEntrada === tarea.id}
+                conNombres={posicion < MAX_TARJETAS_CON_NOMBRES}
               />
             </div>
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">

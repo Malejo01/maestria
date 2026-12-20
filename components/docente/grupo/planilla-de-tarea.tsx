@@ -21,6 +21,8 @@ import { EnVivo } from './en-vivo'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import Link from 'next/link'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -179,7 +181,14 @@ export function PlanillaDeTarea({
                   <tr key={alumno.memberId}>
                     <th scope="row" className={cn(C.celda, C.primeraCelda, 'text-left font-medium text-texto')}>
                       <span className="flex items-center gap-1.5">
-                        {alumno.nombre}
+                        {alumno.intentos > 0 ? (
+                          // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.
+                          <Link href={urlDeRevisionDelAlumno(alumno.userId, tareaId)} aria-label={T.verRespuestasDe(alumno.nombre)} data-ver-respuestas className="text-accion hover:text-accion-hover hover:underline">
+                            {alumno.nombre}
+                          </Link>
+                        ) : (
+                          alumno.nombre
+                        )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
                       </span>
                       {mensaje && (

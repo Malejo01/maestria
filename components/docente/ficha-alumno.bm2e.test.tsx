@@ -122,3 +122,17 @@ describe('LS412 · si no se pudo guardar el contexto, el campo lo dice', () => {
     }
   })
 })
+
+describe('CE5 · las filas de «Lo que hizo» abren las respuestas', () => {
+  it('la tarea es un enlace a la revisión filtrada por este alumno y esa tarea; la práctica libre no', () => {
+    const conPractica = {
+      ...inicial,
+      ficha: { ...inicial.ficha, intentos: [intento(4, null, 6), intento(3, 'Tarea de Física', 5)] },
+    } as unknown as FichaInicial
+    render(<FichaAlumno userId="alu-1" inicial={conPractica} />)
+    const enlaces = document.querySelectorAll('a[data-ver-respuestas]')
+    expect(enlaces).toHaveLength(1)
+    expect(enlaces[0].getAttribute('href')).toBe('/teacher/correcciones?alumno=alu-1&tarea=5')
+    expect(enlaces[0].getAttribute('aria-label')).toBe('Ver las respuestas en Tarea de Física')
+  })
+})

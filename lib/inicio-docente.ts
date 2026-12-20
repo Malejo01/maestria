@@ -4,6 +4,7 @@
  * lib/textos.ts (INICIO_DOCENTE); acá sólo se decide qué entra y cómo se ordena.
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
+import { urlDeVerQuien } from '@/lib/revision-del-alumno'
 
 export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas'
 
@@ -21,6 +22,8 @@ export interface EntradaDelInicio {
   sinPracticarQueEntregaron?: string[]
   /** BF5 · Quiénes entregaron una tarea esta semana, por nombre. */
   entregaron?: string[]
+  /** CE5 · La tarea (y su grupo) con la entrega más reciente: «Ver quién» abre el grupo en Tareas con esa tarea. Sin dato, lleva a «Esta semana» como antes. */
+  ultimaEntrega?: { grupoId: number; tareaId: number } | null
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number
@@ -107,7 +110,7 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0) {
-    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: fraseDeLosQueEntregaron(entregaron), boton: T.sinPracticar.boton, etiqueta: T.entregaron.etiqueta, href: '#esta-semana-titulo' })
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: fraseDeLosQueEntregaron(entregaron), boton: T.sinPracticar.boton, etiqueta: T.entregaron.etiqueta, href: e.ultimaEntrega ? urlDeVerQuien(e.ultimaEntrega.grupoId, e.ultimaEntrega.tareaId) : '#esta-semana-titulo' })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })
