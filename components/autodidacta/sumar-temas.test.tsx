@@ -29,9 +29,19 @@ describe('CO1 · SumarTemas', () => {
     const b = screen.getByRole('button', { name: T.boton })
     expect(b.getAttribute('aria-expanded')).toBe('false')
     expect(b.className).toContain('min-h-11')
+    expect(b.getAttribute('aria-controls')).toBeNull()
     fireEvent.click(b)
     expect((screen.getByLabelText(T.unidadLabel) as HTMLSelectElement).value).toBe('u2')
-    expect(screen.queryByRole('button', { name: T.boton })).toBeNull()
+  })
+
+  it('CO1 · aria-expanded sigue al formulario y aria-controls apunta a un id que existe', () => {
+    render(<SumarTemas id={7} unidades={unidades} alGuardar={() => {}} />)
+    const b = screen.getByRole('button', { name: T.boton })
+    fireEvent.click(b)
+    expect(b.getAttribute('aria-expanded')).toBe('true')
+    const destino = b.getAttribute('aria-controls')
+    expect(destino).toBeTruthy()
+    expect(document.getElementById(destino as string)).toBeTruthy()
   })
 
   it('el select ofrece las unidades y «Una unidad nueva»; con ella aparece el campo del nombre', () => {
@@ -135,6 +145,7 @@ describe('CO1 · SumarTemas', () => {
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.cancelar }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.boton })))
+    expect(screen.getByRole('button', { name: T.boton }).getAttribute('aria-expanded')).toBe('false')
     expect(screen.getByRole('status')).toBeTruthy()
   })
 

@@ -182,8 +182,11 @@ export function gruposDelTexto(texto: string, elegida: string | null, nombreNuev
   if (lectura.unidades.length === 0) return { lectura, grupos: [] }
   // Una marca como primer encabezado separa lo que va antes del primero real (si la unidad de la marca queda vacía, no sale).
   const conMarca = temarioEscrito(`${MARCA}:\n${texto}`).unidades
-  const antes = conMarca[0]?.name === MARCA ? conMarca[0].topics.map((t) => t.name) : []
-  const resto = conMarca.filter((u) => u.name !== MARCA)
+  // La unidad de la marca, si existe, es la primera de la lectura con marca (por posición, no por nombre). Si el texto mismo abre con
+  // un encabezado «Zz9Marca:», la marca quedó vacía (no sale) y esa primera unidad es la de la alumna: la lectura sin marca lo delata.
+  const hayMarca = conMarca[0]?.name === MARCA && lectura.unidades[0]?.name !== MARCA
+  const antes = hayMarca ? conMarca[0].topics.map((t) => t.name) : []
+  const resto = hayMarca ? conMarca.slice(1) : conMarca
   const grupos: GrupoParaSumar[] = []
   if (antes.length > 0) grupos.push({ unidad: elegida, ...(elegida === null && nombreNueva.trim() ? { nombre: nombreNueva.trim() } : {}), temas: antes })
   for (const u of resto) grupos.push({ unidad: null, nombre: u.name, temas: u.topics.map((t) => t.name) })

@@ -53,7 +53,9 @@ export function SugerirAlCurso({
   const [aviso, setAviso] = useState('')
   /** Los ids recién quitados: mientras existan se ofrece «Deshacer». Se van al tocar una casilla, al sugerir o al cambiar. */
   const [quitados, setQuitados] = useState<readonly string[] | null>(null)
-  const pedirFoco = useRef<'deshacer' | 'cambiar' | 'quitar' | 'denuevo' | null>(null)
+  const pedirFoco = useRef<'deshacer' | 'cambiar' | 'quitar' | 'denuevo' | 'formulario' | null>(null)
+  const formulario = useRef<HTMLDivElement>(null)
+  const encabezado = useRef<HTMLHeadingElement>(null)
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const botonCambiar = useRef<HTMLButtonElement>(null)
   const botonQuitar = useRef<HTMLButtonElement>(null)
@@ -166,6 +168,7 @@ export function SugerirAlCurso({
     else if (que === 'cambiar') botonCambiar.current?.focus()
     else if (que === 'quitar') botonQuitar.current?.focus()
     else if (que === 'denuevo') botonDeNuevo.current?.focus()
+    else if (que === 'formulario') (formulario.current?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? encabezado.current)?.focus()
   })
 
   function cambiar() {
@@ -179,7 +182,7 @@ export function SugerirAlCurso({
     <section aria-labelledby={`${base}-titulo`} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
       <details open={desplegado} onToggle={(e) => setDesplegado(e.currentTarget.open)} className="group space-y-3">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&::-webkit-details-marker]:hidden">
-        <h3 id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>
+        <h3 ref={encabezado} tabIndex={-1} id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
       </summary>
 
@@ -207,13 +210,16 @@ export function SugerirAlCurso({
           <p className="cuerpo-s font-semibold text-texto">{T.vencio(vencida.temas, fechaLargaAR(vencida.vencioEl))}</p>
           <div className="flex flex-wrap gap-2">
             <Boton ref={botonDeNuevo} variante="secundario" disabled={ocupado} onClick={() => void sugerir(vencida.ids)}>{ocupado ? T.guardando : T.sugerirDeNuevo}</Boton>
-            <Boton variante="terciario" disabled={ocupado} onClick={() => setVerVencida(false)}>{T.elegirOtros}</Boton>
+            <Boton variante="terciario" disabled={ocupado} onClick={() => {
+              pedirFoco.current = 'formulario'
+              setVerVencida(false)
+            }}>{T.elegirOtros}</Boton>
           </div>
         </div>
       ) : !hayTemas ? (
         <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
       ) : (
-        <div className="space-y-3">
+        <div ref={formulario} className="space-y-3">
           <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
           {vinoPrecargado && <p className="nota text-texto-suave" data-precargado>{T.precargado}</p>}
           <div role="group" aria-label={T.gruposEtiqueta} className="space-y-3">

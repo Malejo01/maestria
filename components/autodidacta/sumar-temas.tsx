@@ -109,18 +109,16 @@ export function SumarTemas({
 
   return (
     <div className={`space-y-2 ${className}`} data-sumar-temas>
-      {!abierto && (
-        <button
-          ref={boton}
-          type="button"
-          aria-expanded={false}
-          aria-controls={`${idBase}-form`}
-          className="nota inline-flex min-h-11 min-w-11 items-center justify-center text-accion underline underline-offset-2 hover:text-accion-hover"
-          onClick={abrir}
-        >
-          {T.sumarTemas.boton}
-        </button>
-      )}
+      <button
+        ref={boton}
+        type="button"
+        aria-expanded={abierto}
+        aria-controls={abierto ? `${idBase}-form` : undefined}
+        className="nota inline-flex min-h-11 min-w-11 items-center justify-center text-accion underline underline-offset-2 hover:text-accion-hover"
+        onClick={() => (abierto ? !sumando && setAbierto(false) : abrir())}
+      >
+        {T.sumarTemas.boton}
+      </button>
       <AnimatePresence initial={false}>
         {abierto && (
           <motion.form

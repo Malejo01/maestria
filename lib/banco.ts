@@ -46,6 +46,8 @@ export interface PreguntaDelBanco {
   pregunta: Record<string, unknown>
   /** AP3: si es una guardada, su id; editarla o borrarla sólo toca esa copia. */
   guardadaId?: number
+  /** CO4: si tiene aviso de clave; se calcula una sola vez, al armar el banco. */
+  conAviso?: boolean
 }
 
 export interface FiltrosDelBanco {
@@ -142,6 +144,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       valoracion,
       creadoEl: f.creadoEl,
       pregunta: p,
+      conAviso: avisosDeClave(p).length > 0,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
     }
     if (filtros.claves && !filtros.claves.includes(item.clave)) continue
@@ -150,7 +153,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
     if (filtros.soloGuardadas && item.guardadaId === undefined) continue
-    if (filtros.conAviso && avisosDeClave(p).length === 0) continue
+    if (filtros.conAviso && !item.conAviso) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
     if (buscado && !sinTildes(contenidoParaComparar(p as never)).includes(buscado)) continue
     vistas.add(huella)
@@ -177,7 +180,7 @@ export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { ma
     temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
     /** CO4: cuántas del banco sin filtrar tienen aviso de clave. */
-    conAviso: banco.reduce((n, b) => (avisosDeClave(b.pregunta).length > 0 ? n + 1 : n), 0),
+    conAviso: banco.reduce((n, b) => ((b.conAviso ?? avisosDeClave(b.pregunta).length > 0) ? n + 1 : n), 0),
   }
 }
 

@@ -3351,11 +3351,11 @@ export const AUTODIDACTA = {
     unidadLabel: '¿En qué unidad van?',
     unidadNueva: 'Una unidad nueva',
     nombreLabel: 'Nombre de la unidad nueva',
-    nombreAyuda: 'Si lo dejás vacío, la llamamos "Unidad" con el número que sigue.',
+    nombreAyuda: 'Si lo dejás vacío, la llamamos «Unidad» con el número que sigue.',
     sumar: 'Sumar estos temas',
     sumando: 'Sumando…',
     /** Con encabezados escritos, esa parte abre unidades nuevas al final. */
-    ayudaEncabezados: 'Si escribís "Unidad 5" en su propio renglón, lo que sigue va a una unidad nueva al final.',
+    ayudaEncabezados: 'Si escribís «Unidad 5» en su propio renglón, lo que sigue va a una unidad nueva al final.',
     sumados: (n: number) => (n === 0 ? 'No sumamos ningún tema.' : n === 1 ? 'Sumamos 1 tema.' : `Sumamos ${n} temas.`),
     yaEstaban: (n: number) => `${n === 1 ? '1 ya estaba' : `${n} ya estaban`}: si los quitaste, marcalos en «Editar los temas».`,
     tope: 'Una materia admite hasta 500 temas y 30 unidades, con 300 caracteres como máximo en cada nombre.',
@@ -7896,7 +7896,7 @@ export const REVISION_DEL_ALUMNO = {
     correcta: 'La correcta',
     tema: (t: string) => `Tema: ${t}`,
     /** CO3 · Abre Armar con estas preguntas y el alumno elegido; no se genera ni se manda nada. */
-    armarRepaso: (n: number) => `Armarle un repaso con estas (${n})`,
+    armarRepaso: (n: number) => (n === 1 ? 'Armarle un repaso con esta (1)' : `Armarle un repaso con estas (${n})`),
     armarRepasoAyuda: (nombre: string | null) => `Se abre Armar con estas preguntas y con ${nombre?.trim() || 'el alumno'} elegido. Podés sumar o sacar antes de mandar.`,
   },
 } as const

@@ -170,6 +170,23 @@ describe('CO1 · gruposDelTexto', () => {
   it('si el texto empieza con un encabezado no hay grupo para la elegida, aunque se llame «Unidad 1»', () => {
     expect(gruposDelTexto('Unidad 1\nA\nB', 'u2', '').grupos).toEqual([{ unidad: null, nombre: 'Unidad 1', temas: ['A', 'B'] }])
   })
+  it('un encabezado escrito «Zz9Marca:» es una unidad más, no se pierde ni se confunde con la marca', () => {
+    expect(gruposDelTexto('Zz9Marca:\nA\nB', 'u2', '').grupos).toEqual([{ unidad: null, nombre: 'Zz9Marca', temas: ['A', 'B'] }])
+    expect(gruposDelTexto('Series\nZz9Marca:\nA', 'u2', '').grupos).toEqual([
+      { unidad: 'u2', temas: ['Series'] },
+      { unidad: null, nombre: 'Zz9Marca', temas: ['A'] },
+    ])
+  })
+  it('en el borde de 30 unidades: 29 encabezados detrás de lo de antes dan 30 grupos y ninguno se pierde', () => {
+    const enc = (n: number) => Array.from({ length: n }, (_, i) => `Unidad ${i + 1}: Tema\nT${i + 1}`).join('\n')
+    const g = gruposDelTexto(`Previo\n${enc(29)}`, 'u2', '').grupos
+    expect(g).toHaveLength(30)
+    expect(g[0]).toEqual({ unidad: 'u2', temas: ['Previo'] })
+    expect(g[29].temas).toEqual(['T29'])
+    const h = gruposDelTexto(enc(30), 'u2', '').grupos
+    expect(h).toHaveLength(30)
+    expect(h[29].temas).toEqual(['T30'])
+  })
   it('con «Una unidad nueva» el nombre escrito va al primer grupo', () => {
     expect(gruposDelTexto('A', null, ' Extra ').grupos).toEqual([{ unidad: null, nombre: 'Extra', temas: ['A'] }])
   })

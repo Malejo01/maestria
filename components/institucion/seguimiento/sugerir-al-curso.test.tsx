@@ -232,6 +232,18 @@ describe('SugerirAlCurso (CI3)', () => {
       expect(screen.queryByText(LINEA)).toBeNull()
     })
 
+    it('CO2 · «Elegir otros temas» manda el foco a la primera casilla', async () => {
+      montar({ vencida: VENCIDA })
+      await userEvent.click(screen.getByRole('button', { name: 'Elegir otros temas' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('checkbox')[0]))
+    })
+
+    it('CO2 · sin casillas (programa sin temas), el foco va al encabezado', async () => {
+      montar({ vencida: VENCIDA, unidades: [] })
+      await userEvent.click(screen.getByRole('button', { name: 'Elegir otros temas' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3 })))
+    })
+
     it('si falla, el error queda fuera del plegado y el foco vuelve al botón', async () => {
       pedirJson.mockResolvedValue({ error: 'x' })
       const { container } = montar({ vencida: VENCIDA })

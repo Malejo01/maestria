@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { avisosDeClave } from './avisos-de-clave'
 import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
+
+vi.mock('./avisos-de-clave', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('./avisos-de-clave')>()
+  return { ...orig, avisosDeClave: vi.fn(orig.avisosDeClave) }
+})
 
 const units = [
   { name: 'Unidad 1: Mercados', topics: [{ id: 'u1t1', name: 'Oferta y demanda' }, { id: 'u1t2', name: 'Elasticidad' }] },
@@ -171,20 +177,28 @@ describe('filtro «con aviso de clave» (CO4)', () => {
     expect(armarBanco(filas, unidades, { conAviso: false })).toEqual(armarBanco(filas, unidades))
     expect(armarBanco(filas, unidades)).toHaveLength(3)
   })
-  it('con 3000 preguntas, la faceta suma menos de 100 ms', () => {
-    const muchas = Array.from({ length: 3000 }, (_, i) =>
-      fila(i + 1, 0, conClave(`¿Cuánto es la suma número ${i} del grupo?`, i % 20 === 0 ? 'x'.repeat(48) : 'y'.repeat(12))),
-    )
-    const t0 = performance.now()
+  it('con 3000 preguntas de varios tipos, el aviso se calcula una vez por pregunta', () => {
+    const muchas = Array.from({ length: 3000 }, (_, i) => {
+      const t = `¿Cuánto es la suma número ${i} del grupo?`
+      const q = i % 3 === 0
+        ? { type: 'true_false', question: t, correctAnswer: true, topic: 'u1t1', topicName: 'Oferta y demanda' }
+        : conClave(t, i % 20 === 0 ? 'x'.repeat(48) : 'y'.repeat(12))
+      return fila(i + 1, 0, q)
+    })
+    const espia = vi.mocked(avisosDeClave)
+    espia.mockClear()
     const sin = armarBanco(muchas, unidades)
-    const t1 = performance.now()
-    const f = facetasDelBanco(sin)
-    const t2 = performance.now()
     expect(sin).toHaveLength(3000)
-    expect(f.conAviso).toBe(150)
-    expect(t2 - t1).toBeLessThan(100)
-    const t3 = performance.now()
-    expect(armarBanco(muchas, unidades, { conAviso: true })).toHaveLength(150)
-    expect(performance.now() - t3 - (t1 - t0)).toBeLessThan(100)
+    expect(espia).toHaveBeenCalledTimes(3000)
+    espia.mockClear()
+    const f = facetasDelBanco(sin)
+    facetasDelBanco(sin, { materiaId: 7 })
+    expect(espia).not.toHaveBeenCalled()
+    expect(f.conAviso).toBe(sin.filter((b) => b.conAviso).length)
+    expect(f.conAviso).toBeGreaterThan(0)
+    espia.mockClear()
+    const con = armarBanco(muchas, unidades, { conAviso: true })
+    expect(con).toHaveLength(f.conAviso)
+    expect(espia).toHaveBeenCalledTimes(3000)
   })
 })
