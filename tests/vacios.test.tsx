@@ -139,7 +139,8 @@ describe('AN4 · alumno', () => {
       render(<MisAulas inicial={{ classrooms: [], viewer: { isGuest: false, displayName: 'Alumno de Prueba' } }} />) // LS136b: las lecturas del montaje terminan dentro de act
     })
     const vacio = verificarVacio()
-    expect(within(vacio).getByRole('button')).toBeTruthy()
+    // CD1: la única acción es armar el plan propio; el código queda como secundario fuera del vacío.
+    expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/autodidacta')
   })
 })
 

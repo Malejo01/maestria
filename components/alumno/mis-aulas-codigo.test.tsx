@@ -95,7 +95,29 @@ describe('MisAulas · LS425 · «Mis tareas» vacío', () => {
     expect(screen.queryByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeNull() // cargando no es vacío
     expect(await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeTruthy()
     expect(screen.getByText(MIS_TAREAS_ALUMNO.sinGrupo.detalle)).toBeTruthy()
+    // CD1: no manda a «pedirle el código a tu profe»; ofrece armar el plan propio como principal.
+    expect(document.body.textContent).not.toContain('Pedile el código')
+    expect(screen.getByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme }).getAttribute('href')).toBe('/autodidacta')
     fireEvent.click(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }))
     expect(document.activeElement).toBe(document.getElementById('join-code'))
+  })
+})
+
+describe('MisAulas · CD1 · vacío del invitado y mientras carga quién mira', () => {
+  it('un invitado sin grupo ve el detalle del código y no «Prepararme para un examen»', async () => {
+    consulta.actual = ''
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [], viewer: { isGuest: true, displayName: 'Invitado de Prueba' } }) })))
+    render(<MisAulas />)
+    expect(await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.detalleInvitado)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme })).toBeNull()
+    expect(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion })).toBeTruthy()
+  })
+
+  it('mientras no se sabe quién mira (sin viewer), no se ofrece «Prepararme para un examen»', async () => {
+    consulta.actual = ''
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [], viewer: null }) })))
+    render(<MisAulas />)
+    await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)
+    expect(screen.queryByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme })).toBeNull()
   })
 })

@@ -26,8 +26,8 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'sociales', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/practicar')
-  // LS219: la entrada es la tarjeta de `/practicar` (practicar-cliente.tsx), con el texto de AUTODIDACTA.entrada.
-  await page.getByRole('link', { name: new RegExp(AUTODIDACTA.entrada) }).click()
+  // LS219: la entrada es la tarjeta de `/practicar` (practicar-cliente.tsx), con el texto de AUTODIDACTA.entradaPracticar.titulo (CD2).
+  await page.getByRole('link', { name: new RegExp(AUTODIDACTA.entradaPracticar.titulo) }).click()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible()
 
   // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
