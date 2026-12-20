@@ -60,7 +60,7 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
  * BZ3 · El seguimiento REAL de un curso: solo quienes comparten. Nombre, cuántas prácticas, tramo de actividad (nunca la fecha) y nivel
  * por tema. «N comparten» es lo único que se cuenta. Cada fila trae «Quitar» (BZ2); al quitar, la fila sale de la pantalla al instante.
  */
-export function SeguimientoDelCurso({ vista }: { vista: VistaDelCurso }) {
+export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
@@ -125,6 +125,8 @@ export function SeguimientoDelCurso({ vista }: { vista: VistaDelCurso }) {
           </ul>
         </section>
       )}
+
+      {sugerir}
 
       <div role="status" className={cn('cuerpo-s text-texto empty:sr-only', aviso && 'border-l-2 border-accion pl-3')}>{aviso}</div>
 

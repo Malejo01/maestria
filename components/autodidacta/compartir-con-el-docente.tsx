@@ -7,7 +7,8 @@ import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
-import { partirElConsentimiento } from '@/lib/cursos-institucion'
+import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
+import { partirElConsentimiento, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
 import { pedirJson } from '@/lib/pedir-json'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '@/lib/textos'
 import type { AlumnoDelCurso } from '@/lib/vista-del-curso'
@@ -36,11 +37,13 @@ type Curso = { nombre: string; docente: string; compartir: boolean; activo: bool
  *
  * No es la casilla de BR3 (`CompartirConProfe`, hacia el admin): esa no se muestra en una materia de un curso.
  */
-export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
+export function CompartirConElDocente({ materiaId, alPracticar }: { materiaId: number; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   const [curso, setCurso] = useState<Curso | null>(null)
   /** CG5 · La fila que ve la docente (la ruta la calcula con la misma función); null si no hay. */
   const [comoTeVe, setComoTeVe] = useState<AlumnoDelCurso | null>(null)
+  /** CI3 · La sugerencia de la docente (la ven todas las del curso, compartan o no). Va aparte de la tarjeta: no depende de lo abierto. */
+  const [sugerencia, setSugerencia] = useState<SugerenciaDelCurso | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -62,12 +65,13 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso }>(url).then((res) => {
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }>(url).then((res) => {
       if (!vigente || 'error' in res || !res.data.curso) return
       const activo = res.data.curso.activo !== false
       const nuncaDecidio = activo && res.data.respondio === false
       setCurso({ ...res.data.curso, activo, compartir: res.data.compartir === true })
       setComoTeVe(activo && res.data.comoTeVe ? res.data.comoTeVe : null)
+      setSugerencia(activo && res.data.sugerencia && res.data.sugerencia.temas.length > 0 ? res.data.sugerencia : null)
       setReciente(nuncaDecidio)
       setALaVista(res.data.compartir !== true)
       setHayDiagnostico(nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
@@ -104,6 +108,7 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
     if ('error' in res) return setError(true)
     setCurso(null)
     setComoTeVe(null)
+    setSugerencia(null)
     setReciente(false)
     setSalio(true)
   }
@@ -221,6 +226,7 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
           <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
         </Aviso>
       )}
+      {curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} />}
       {destino ? createPortal(tarjeta, destino) : tarjeta}
       <ConfirmarAccion
         abierto={confirmandoSalida}

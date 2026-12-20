@@ -92,3 +92,126 @@ export function temaConSuficientesAlumnos(alumnosEnElTema: number): boolean {
 export function consentimientoDelCursoVigente(fila: { compartir: boolean; compartidoEn: string | null; retiradoEn: string | null; version: string | null }): boolean {
   return fila.version === CONSENTIMIENTO_CURSO_VERSION && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
 }
+
+// ── CI3 · La docente sugiere temas al curso (migración 077) ────────────────────────────────────────────────────────────────
+
+/** Cuántos temas puede sugerir la docente a la vez. */
+export const MAX_TEMAS_SUGERIDOS = 3
+
+/** Cuánto dura una sugerencia. Se calcula al leer: la base guarda solo cuándo se sugirió. */
+export const DIAS_DE_LA_SUGERENCIA = 7
+
+export interface UnidadParaSugerir {
+  nombre: string
+  temas: { id: string; nombre: string }[]
+}
+
+/** Lo que se guarda en `cursos_institucion.sugerencia`: los nombres los pone el servidor. */
+export interface TemaSugerido {
+  id: string
+  nombre: string
+}
+
+/**
+ * Los temas de `programas_compartidos.temario` con el id con que la materia de la alumna los numera: el propio, o `ad-u-<i>-t-<j>`
+ * cuando el temario no trae (el mismo relleno de `crearMateriaDelPrograma`). Conserva el orden. Los de nombre vacío no se ofrecen.
+ */
+export function unidadesParaSugerir(temario: unknown): UnidadParaSugerir[] {
+  if (!Array.isArray(temario)) return []
+  return (temario as { name?: unknown; topics?: { id?: unknown; name?: unknown }[] }[]).map((u, i) => ({
+    nombre: typeof u?.name === 'string' ? u.name : '',
+    temas: (Array.isArray(u?.topics) ? u.topics : [])
+      .map((t, j) => ({ id: typeof t?.id === 'string' && t.id ? t.id : `ad-u-${i + 1}-t-${j + 1}`, nombre: typeof t?.name === 'string' ? t.name.trim() : '' }))
+      .filter((t) => t.nombre !== ''),
+  }))
+}
+
+/**
+ * Los ids que mandó la docente a `{ id, nombre }` con los nombres DEL TEMARIO (nunca los que ella escriba). null si son 0 o más de
+ * `MAX_TEMAS_SUGERIDOS`, si hay uno repetido o si alguno no está en el temario. Conserva el orden en que los mandó.
+ */
+export function resolverTemasSugeridos(temario: unknown, ids: readonly unknown[]): TemaSugerido[] | null {
+  if (ids.length < 1 || ids.length > MAX_TEMAS_SUGERIDOS) return null
+  const porId = new Map<string, string>()
+  for (const u of unidadesParaSugerir(temario)) for (const t of u.temas) if (!porId.has(t.id)) porId.set(t.id, t.nombre)
+  const salida: TemaSugerido[] = []
+  for (const id of ids) {
+    if (typeof id !== 'string' || !porId.has(id) || salida.some((s) => s.id === id)) return null
+    salida.push({ id, nombre: porId.get(id) as string })
+  }
+  return salida
+}
+
+/** Los ids que corresponden a esos nombres (para precargar con «Temas para reforzar»): el primero de cada nombre, hasta el tope. */
+export function idsDeLosNombres(temario: unknown, nombres: readonly string[]): string[] {
+  const salida: string[] = []
+  const todos = unidadesParaSugerir(temario).flatMap((u) => u.temas)
+  for (const n of nombres) {
+    const t = todos.find((x) => x.nombre === n)
+    if (t && !salida.includes(t.id)) salida.push(t.id)
+  }
+  return salida.slice(0, MAX_TEMAS_SUGERIDOS)
+}
+
+/** Cuándo vence una sugerencia hecha en `sugeridaEl`. */
+export function venceLaSugerencia(sugeridaEl: Date | string): Date {
+  return new Date(new Date(sugeridaEl).getTime() + DIAS_DE_LA_SUGERENCIA * MS_POR_DIA)
+}
+
+export interface SugerenciaDelCurso {
+  temas: string[]
+  /** Hasta cuándo vale (ISO). */
+  hasta: string
+}
+
+/**
+ * La sugerencia que vale AHORA, o null: mal formada, sin temas o vencida. Vence a los 7 días: a los 7 días y 1 minuto ya no está.
+ * Los nombres salen de lo guardado (puestos por el servidor al sugerir), nunca de otro lado.
+ */
+export function sugerenciaVigente(crudo: unknown, sugeridaEl: Date | string | null | undefined, ahora: Date = new Date()): SugerenciaDelCurso | null {
+  if (!sugeridaEl || !crudo || typeof crudo !== 'object') return null
+  const desde = new Date(sugeridaEl)
+  if (Number.isNaN(desde.getTime())) return null
+  const lista = (crudo as { temas?: unknown }).temas
+  if (!Array.isArray(lista)) return null
+  const temas = lista
+    .map((t) => (t && typeof t === 'object' && typeof (t as { nombre?: unknown }).nombre === 'string' ? (t as { nombre: string }).nombre.trim() : ''))
+    .filter(Boolean)
+    .slice(0, MAX_TEMAS_SUGERIDOS)
+  if (temas.length === 0) return null
+  const hasta = venceLaSugerencia(desde)
+  if (ahora.getTime() >= hasta.getTime()) return null
+  return { temas, hasta: hasta.toISOString() }
+}
+
+/** Minúsculas, sin tildes ni signos, espacios simples: «Números Reales.» y «numeros  reales» son el mismo tema. */
+export function nombreNormalizadoDelTema(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9ñ]+/g, ' ')
+    .trim()
+}
+
+/**
+ * Cruza la sugerencia con las unidades de la materia de la alumna por nombre normalizado y devuelve los nombres DE SU materia (los
+ * que `empezar` sabe pedir). Un tema que no está en su materia se descarta; sin ninguno, null (no se dibuja el bloque).
+ */
+export function temasSugeridosEnLaMateria(sugeridos: readonly string[], unidadesDeLaAlumna: unknown): string[] | null {
+  if (!Array.isArray(unidadesDeLaAlumna)) return null
+  const suyos = new Map<string, string>()
+  for (const u of unidadesDeLaAlumna as { topics?: { name?: unknown }[] }[]) {
+    for (const t of Array.isArray(u?.topics) ? u.topics : []) {
+      if (typeof t?.name !== 'string') continue
+      const clave = nombreNormalizadoDelTema(t.name)
+      if (clave && !suyos.has(clave)) suyos.set(clave, t.name)
+    }
+  }
+  const salida: string[] = []
+  for (const s of sugeridos) {
+    const suyo = suyos.get(nombreNormalizadoDelTema(s))
+    if (suyo && !salida.includes(suyo)) salida.push(suyo)
+  }
+  return salida.length > 0 ? salida : null
+}

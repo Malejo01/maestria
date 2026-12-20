@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
-import { cursosDeLaDocente, cursosDisponibles, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
+import { cursosDeLaDocente, cursosDisponibles, leerParaSugerir, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
+import { SugerirAlCurso } from '@/components/institucion/seguimiento/sugerir-al-curso'
+import { idsDeLosNombres } from '@/lib/cursos-institucion'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
@@ -33,7 +35,7 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
  * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
  * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
  */
-async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null } | null> {
+async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>> } | null> {
   if (!(await cursosDisponibles())) return null
   if (await getAdminViewer()) return null
   const viewer = await getTeacherViewer()
@@ -43,19 +45,29 @@ async function cursosReales(curso: string | string[] | undefined): Promise<{ cur
     // BZ5 (P2-5): una docente del instituto sin cursos abiertos ve un estado vacío (no un 404). El ejemplo de BV6 es de la admin y de la
     // coordinación: una docente nunca llegó a verlo, así que haya tenido cursos o no, no hay ejemplo que mostrarle. La coordinación sigue con el ejemplo.
     const mia = await miInstitucion(viewer.id)
-    return mia?.rol === 'docente' ? { cursos: [], vista: null } : null
+    return mia?.rol === 'docente' ? { cursos: [], vista: null, sugerir: null } : null
   }
   const pedido = typeof curso === 'string' && curso ? Number(curso) : null
   if (pedido !== null) {
     const vista = await leerVistaDelCurso(viewer.id, pedido)
     if (!vista) notFound()
-    return { cursos, vista }
+    return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
   }
   for (const c of cursos) {
     const vista = await leerVistaDelCurso(viewer.id, c.id)
-    if (vista) return { cursos, vista }
+    if (vista) return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
   }
-  return { cursos, vista: null }
+  return { cursos, vista: null, sugerir: null }
+}
+
+/** CI3 · Lo que hace falta para «Sugerir temas» (`leerParaSugerir` da null sin la 077). Un fallo acá no tira el seguimiento: el bloque no se dibuja. */
+async function paraSugerir(docenteId: string, cursoId: number) {
+  try {
+    return await leerParaSugerir(docenteId, cursoId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/seguimiento', operation: 'para-sugerir' })
+    return null
+  }
 }
 
 /**
@@ -103,7 +115,21 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
             }
           />
         ) : reales.vista ? (
-          <SeguimientoDelCurso key={activo} vista={reales.vista} />
+          <SeguimientoDelCurso
+            key={activo}
+            vista={reales.vista}
+            sugerir={
+              reales.sugerir && (
+                <SugerirAlCurso
+                  cursoId={reales.vista.cursoId}
+                  unidades={reales.sugerir.unidades}
+                  sugerencia={reales.sugerir.sugerencia}
+                  idsActuales={reales.sugerir.idsActuales}
+                  precargados={idsDeLosNombres(reales.sugerir.temario, (reales.vista.temasParaReforzar ?? []).map((t) => t.tema))}
+                />
+              )
+            }
+          />
         ) : (
           <EstadoVacio
             titulo={C.sinCursosVisibles.titulo}

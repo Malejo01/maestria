@@ -7614,6 +7614,17 @@ export const CURSOS_INSTITUTO = {
     },
     error: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
+  /**
+   * CI3 · La sugerencia de la docente en la materia de la alumna. La ven todas las del curso, compartan o no, y no dice cuántas la ven ni
+   * quién la practicó. No toca `consentimiento.texto` (subiría `CONSENTIMIENTO_CURSO_VERSION`).
+   */
+  sugerencia: {
+    etiqueta: 'Sugerencia de tu docente',
+    titulo: (docente: string, temas: readonly string[]) => `${docente} sugiere practicar: ${temas.join(' · ')}.`,
+    practicar: 'Practicar estos temas',
+    nota: 'Tu docente solo ve lo que compartís con la casilla de abajo.',
+    sinPracticas: 'Ahora no podés pedir otra práctica.',
+  },
 } as const
 
 /**
@@ -7655,6 +7666,26 @@ export const SEGUIMIENTO_CURSO = {
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
   /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */
   listaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
+  /** CI3 · «Sugerir temas para practicar»: de la docente al curso, hasta 3 temas, vence a los 7 días. */
+  sugerir: {
+    titulo: 'Sugerir temas para practicar',
+    detalle: 'Elegí hasta 3 temas del programa. Cada alumna los ve en su materia.',
+    gruposEtiqueta: 'Temas del programa',
+    contador: (n: number, max: number) => `Elegiste ${n} de ${max}`,
+    precargado: 'Marcamos los temas para reforzar del curso. Podés cambiarlos.',
+    sugerir: 'Sugerir al curso',
+    guardando: 'Guardando…',
+    cancelar: 'Cancelar',
+    cambiar: 'Cambiar',
+    quitar: 'Quitar',
+    sugeriste: (temas: readonly string[], hasta: string) => `Sugeriste: ${temas.join(' · ')} (hasta el ${hasta})`,
+    privacidad: 'Lo ven todos los del curso en su materia, compartan o no. No vas a saber quién lo practicó: solo ves lo que ya te comparten.',
+    guardada: 'Listo: el curso ya ve tu sugerencia.',
+    quitada: 'Quitaste la sugerencia.',
+    sinTemas: 'El programa de este curso no tiene temas para sugerir.',
+    error: 'No pudimos guardar la sugerencia. Probá de nuevo.',
+    errorAlQuitar: 'No pudimos quitar la sugerencia. Probá de nuevo.',
+  },
 } as const
 
 /** CE5 · La revisión de correcciones, filtrada por un alumno y una tarea (desde su ficha o la planilla de la tarea). */

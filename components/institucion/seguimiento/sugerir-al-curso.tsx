@@ -1,0 +1,157 @@
+'use client'
+
+import { useId, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { pedirJson } from '@/lib/pedir-json'
+import { SEGUIMIENTO_CURSO } from '@/lib/textos'
+
+const T = SEGUIMIENTO_CURSO.sugerir
+
+/**
+ * CI3 · «Sugerir temas para practicar»: la docente elige hasta 3 temas del programa de su curso y el curso los ve en su materia.
+ * Va de la docente al curso: acá no entra ni sale ningún dato de alumnos. Los ids viajan; los nombres los pone el servidor.
+ *
+ * Con una sugerencia vigente muestra «Sugeriste: X · Y (hasta el …)» con «Cambiar» y «Quitar»; sin ella, las casillas por unidad
+ * (precargadas con «Temas para reforzar» si los hay). El contador es `role="status"`.
+ */
+export function SugerirAlCurso({
+  cursoId,
+  unidades,
+  sugerencia,
+  idsActuales,
+  precargados,
+}: {
+  cursoId: number
+  unidades: readonly UnidadParaSugerir[]
+  sugerencia: SugerenciaDelCurso | null
+  /** Los ids de la sugerencia que siguen en el temario (lo que se marca al «Cambiar»). */
+  idsActuales: readonly string[]
+  /** Los ids de «Temas para reforzar» (solo se usan sin sugerencia vigente). */
+  precargados: readonly string[]
+}) {
+  const base = useId()
+  const [actual, setActual] = useState(sugerencia)
+  const [guardados, setGuardados] = useState<readonly string[]>(idsActuales)
+  const [editando, setEditando] = useState(sugerencia === null)
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set(sugerencia ? idsActuales : precargados.slice(0, MAX_TEMAS_SUGERIDOS)))
+  const [vinoPrecargado, setVinoPrecargado] = useState(sugerencia === null && precargados.length > 0)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [aviso, setAviso] = useState('')
+
+  const hayTemas = unidades.some((u) => u.temas.length > 0)
+  const lleno = elegidos.size >= MAX_TEMAS_SUGERIDOS
+
+  function alternar(id: string) {
+    setVinoPrecargado(false)
+    setElegidos((previos) => {
+      const sig = new Set(previos)
+      if (!sig.delete(id) && sig.size < MAX_TEMAS_SUGERIDOS) sig.add(id)
+      return sig
+    })
+  }
+
+  async function sugerir() {
+    if (elegidos.size === 0 || ocupado) return
+    setOcupado(true)
+    setError(null)
+    setAviso('')
+    const ids = [...elegidos]
+    const res = await pedirJson<{ sugerencia: SugerenciaDelCurso }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ temas: ids }),
+    })
+    setOcupado(false)
+    if ('error' in res) return setError(T.error)
+    setActual(res.data.sugerencia)
+    setGuardados(ids)
+    setEditando(false)
+    setVinoPrecargado(false)
+    setAviso(T.guardada)
+  }
+
+  async function quitar() {
+    if (ocupado) return
+    setOcupado(true)
+    setError(null)
+    setAviso('')
+    const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { method: 'DELETE' })
+    setOcupado(false)
+    if ('error' in res) return setError(T.errorAlQuitar)
+    setActual(null)
+    setGuardados([])
+    setElegidos(new Set())
+    setEditando(true)
+    setAviso(T.quitada)
+  }
+
+  function cambiar() {
+    setElegidos(new Set(guardados))
+    setError(null)
+    setAviso('')
+    setEditando(true)
+  }
+
+  return (
+    <section aria-labelledby={`${base}-titulo`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
+      <h3 id={`${base}-titulo`} className="titulo-s text-texto">{T.titulo}</h3>
+
+      {actual && !editando ? (
+        <div className="space-y-2" data-sugerencia-vigente>
+          <p className="cuerpo-s font-semibold text-texto">{T.sugeriste(actual.temas, fechaLargaAR(actual.hasta))}</p>
+          <div className="flex flex-wrap gap-2">
+            <Boton variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
+            <Boton variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
+          </div>
+        </div>
+      ) : !hayTemas ? (
+        <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
+      ) : (
+        <div className="space-y-3">
+          <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+          {vinoPrecargado && <p className="nota text-texto-suave" data-precargado>{T.precargado}</p>}
+          <div role="group" aria-label={T.gruposEtiqueta} className="space-y-3">
+            {unidades.map((u, i) =>
+              u.temas.length === 0 ? null : (
+                <fieldset key={`${i}-${u.nombre}`} className="space-y-1">
+                  <legend className="cuerpo-s font-semibold text-texto">{u.nombre || `Unidad ${i + 1}`}</legend>
+                  {u.temas.map((t) => {
+                    const marcado = elegidos.has(t.id)
+                    return (
+                      <label key={t.id} className="flex min-h-11 cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          className="size-5 shrink-0 accent-[var(--accion)]"
+                          checked={marcado}
+                          disabled={ocupado || (lleno && !marcado)}
+                          onChange={() => alternar(t.id)}
+                        />
+                        <span className="cuerpo-s text-texto">{t.nombre}</span>
+                      </label>
+                    )
+                  })}
+                </fieldset>
+              ),
+            )}
+          </div>
+          <p role="status" className="nota text-texto-suave" data-contador>{T.contador(elegidos.size, MAX_TEMAS_SUGERIDOS)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Boton variante="principal" disabled={ocupado || elegidos.size === 0} onClick={() => void sugerir()}>
+              {ocupado ? T.guardando : T.sugerir}
+            </Boton>
+            {actual && (
+              <Boton variante="terciario" disabled={ocupado} onClick={() => setEditando(false)}>{T.cancelar}</Boton>
+            )}
+          </div>
+        </div>
+      )}
+
+      <p role="status" className="cuerpo-s text-texto empty:sr-only" data-aviso>{aviso}</p>
+      {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
+      <p className="nota text-texto-suave">{T.privacidad}</p>
+    </section>
+  )
+}
