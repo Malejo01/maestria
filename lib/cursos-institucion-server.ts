@@ -533,12 +533,14 @@ export async function sugerirAlCurso(docenteId: string, cursoId: number, ids: re
   return guardada ? { ok: true, sugerencia: guardada } : { ok: false, motivo: 'temas_invalidos' }
 }
 
-/** «Quitar»: la saca en el momento. false si el curso no es de la docente o está cerrado. */
+/** «Quitar»: la saca en el momento. false si el curso no es de la docente o está cerrado. Mismo permiso que sugerirAlCurso. */
 export async function quitarSugerencia(docenteId: string, cursoId: number): Promise<boolean> {
   if (typeof docenteId !== 'string' || !docenteId || esFuera(cursoId)) return false
   const filas = (await sql`
     UPDATE cursos_institucion c SET sugerencia = NULL, sugerida_el = NULL
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+      AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
     RETURNING c.id
   `) as { id: number }[]
   return filas.length > 0

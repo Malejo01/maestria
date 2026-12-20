@@ -184,7 +184,7 @@ test('2 · la docente sugiere 2 temas a 1366 y los cambia a 390', async () => {
   await docente.setViewportSize(ALUMNA_VP)
   await docente.reload()
   await expect(docente.locator('[data-sugerencia-vigente]')).toContainText(`Sugeriste: ${temas[0]} · ${temas[1]}`, { timeout: 60_000 })
-  await docente.getByRole('button', { name: Q.cambiar }).click()
+  await docente.getByRole('button', { name: Q.cambiar, exact: true }).click()
   await expect(marcar(temas[0])).toBeChecked()
   await marcar(temas[0]).uncheck()
   await marcar(temas[2]).check()
@@ -268,7 +268,7 @@ test('6 · «Quitar» la saca en el momento', async () => {
   test.setTimeout(120_000)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
   await expect(docente.locator('[data-sugerencia-vigente]')).toBeVisible({ timeout: 60_000 })
-  await docente.getByRole('button', { name: Q.quitar }).click()
+  await docente.getByRole('button', { name: Q.quitar, exact: true }).click()
   await expect(docente.getByText(Q.quitada)).toBeVisible({ timeout: 30_000 })
   await expect(docente.locator('[data-sugerencia-vigente]')).toHaveCount(0)
   for (const [alumna, materia] of [[alumna1, materia1], [alumna2, materia2]] as const) {
@@ -307,6 +307,6 @@ test('7 · con el curso cerrado no aparece y la ruta de la docente da 404', asyn
   await expect(alumna2.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 60_000 })
   await expect(alumna2.locator('[data-sugerencia-del-docente]')).toHaveCount(0)
   expect((await (await alumna2.request.get(`/api/autodidacta/${materia2}/curso`)).json()).curso).toBeNull()
-  // Otra docente tampoco: sin sesión de docente del curso, el mismo 404 (la alumna no es docente: 401).
-  expect((await alumna2.request.put(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { data: { temas: [primero] } })).status()).toBe(401)
+  // La alumna no llega a la ruta: proxy.ts corta /api/teacher/* para ALUMNO con 403 (la ruta, sin sesión de docente, da 401).
+  expect((await alumna2.request.put(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { data: { temas: [primero] } })).status()).toBe(403)
 })

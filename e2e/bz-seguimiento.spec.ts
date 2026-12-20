@@ -224,7 +224,8 @@ test('4 · el alumno 1 marca la casilla: la docente lo ve con nombre y tramo, si
   await casilla.click()
   await expect(casilla, "la casilla queda marcada (tras el PUT)").toBeChecked({ timeout: 30_000 })
   await expect(alumno1.getByText(C.consentimiento.estaCompartiendo)).toBeVisible()
-  await expect(alumno1.getByText(C.consentimiento.avisoSi)).toBeVisible()
+  // CH8a: con la fila de «Así te ve» a la vista, el aviso es avisoSiConFila.
+  await expect(alumno1.getByText(C.consentimiento.avisoSi).or(alumno1.getByText(C.consentimiento.avisoSiConFila))).toBeVisible()
   await foto(alumno1, '06-alumno1-compartiendo-390')
 
   const vista = await seguimiento(docente)
@@ -300,7 +301,8 @@ test('7 · la docente quita al alumno 1 (que comparte de nuevo) y su materia que
   await expect(casilla).toBeVisible({ timeout: 60_000 })
   await casilla.click()
   await expect(casilla, "la casilla queda marcada (tras el PUT)").toBeChecked({ timeout: 30_000 })
-  await expect(alumno1.getByText(C.consentimiento.avisoSi)).toBeVisible()
+  // CH8a: con la fila de «Así te ve» a la vista, el aviso es avisoSiConFila.
+  await expect(alumno1.getByText(C.consentimiento.avisoSi).or(alumno1.getByText(C.consentimiento.avisoSiConFila))).toBeVisible()
 
   const vista = await seguimiento(docente)
   await expect(vista.locator('[data-comparten]')).toHaveText(S.comparten(1))

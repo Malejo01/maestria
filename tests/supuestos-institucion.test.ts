@@ -132,8 +132,7 @@ describe('pregunta 4 · se asume que hay menores', () => {
     materiaEnElCurso: 'devuelve el id de una materia propia',
     cambiarConsentimientoDelCurso: 'escribe el consentimiento propio; lo que se lee de él pasa por leerVistaDelCurso (Superior)',
     leerConsentimiento: 'lo que dice el consentimiento de la alumna a ella misma',
-    quitarSugerencia: 'CI3 · quitar: borra la sugerencia de un curso de la docente (y no devuelve datos)',
-    sugerenciaParaLaMateria: 'CI3 · la sugerencia del curso, vista desde la materia propia de la alumna: solo temas de su materia, ningún dato de nadie',
+    sugerenciaParaLaMateria: 'CI3 · lee la materia propia de la alumna y el texto que puso la docente; la sugerencia no es un dato de alumnas y no lee a nadie más',
   }
 
   it('toda consulta sobre cursos_institucion exige nivel Superior, salvo cerrar, quitar y la lista cerrada de abajo', () => {
