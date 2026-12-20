@@ -25,7 +25,7 @@ const inicial = {
   ficha: {
     userId: 'alu-1', nombre: 'Alumna de Prueba', contexto: '', sinCuenta: false, materias: [{ id: 31, nombre: 'Física' }],
     ultimaVez: '2026-12-07T10:00:00.000Z',
-    temas: [tema('Fuerza', 1, 6, 'flojo'), tema('Energía', 0, 2, 'sin_datos'), tema('Calor', 6, 6, 'sin_datos'), tema('Óptica', 0, 0, 'sin_datos')],
+    temas: [tema('Fuerza', 1, 6, 'flojo'), tema('Energía', 2, 2, 'sin_datos'), tema('Calor', 6, 6, 'sin_datos'), tema('Óptica', 0, 0, 'sin_datos')],
     intentos: [intento(3, 'Tarea de Física', 5), intento(2, 'Tarea de Física', 4), intento(1, 'Tarea de Física', 3)],
     errores: [], grupoParaMarcar: 3, tareaPendiente: null,
     poblaciones: { tareas: { cantidad: 0, entregadas: 0, nota: null }, practica: { ejercicios: 0, aciertos: 0, mejora: null }, diagnosticos: { intentos: 0 } },
@@ -120,5 +120,34 @@ describe('LS412 · si no se pudo guardar el contexto, el campo lo dice', () => {
     } finally {
       vi.stubGlobal('fetch', original)
     }
+  })
+})
+
+describe('CE2 · «Empieza flojo» y el enlace a armar con contexto', () => {
+  const conEmpieza = {
+    ...inicial,
+    ficha: {
+      ...inicial.ficha,
+      userId: 'alu-9',
+      temas: [tema('Fuerza', 1, 6, 'flojo'), tema('Energía', 0, 2, 'sin_datos'), tema('Calor', 6, 6, 'sin_datos'), tema('Óptica', 0, 0, 'sin_datos')],
+    },
+  } as unknown as FichaInicial
+
+  it('un tema con 0 de 2 sale en la lista (no plegado en «sin datos») con «Empieza flojo · 0 de 2 bien»', () => {
+    render(<FichaAlumno userId="alu-9" inicial={conEmpieza} />)
+    const lista = document.querySelector('[data-temas-de-la-ficha]') as HTMLElement
+    const fila = within(lista).getByText('Energía').closest('li') as HTMLElement
+    expect(fila.textContent).toContain('Empieza flojo · 0 de 2 bien')
+    // Quedan 2 temas realmente sin datos.
+    expect(screen.getByRole('button', { name: 'Ver los 2 temas sin datos' })).toBeTruthy()
+  })
+
+  it('«Armarle una tarea nueva» lleva el alumno y los temas flojos y los que empiezan flojo', () => {
+    render(<FichaAlumno userId="alu-9" inicial={conEmpieza} />)
+    const href = screen.getAllByRole('link', { name: 'Armarle una tarea nueva' })[0].getAttribute('href') as string
+    const url = new URL(href, 'http://x')
+    expect(url.searchParams.get('materia')).toBe('31')
+    expect(url.searchParams.get('alumno')).toBe('alu-9')
+    expect(url.searchParams.getAll('temas')).toEqual(['Fuerza', 'Energía'])
   })
 })

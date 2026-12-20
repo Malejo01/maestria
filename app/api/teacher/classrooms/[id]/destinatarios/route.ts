@@ -4,7 +4,8 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
-import { claveDeInvitacion, claveDeMiembro, type AlumnoElegible } from '@/lib/elegir-alumnos'
+import { claveDeInvitacion, claveDeMiembro, conContextoDeActividad, type AlumnoElegible } from '@/lib/elegir-alumnos'
+import { leerTemas } from '@/lib/alumnos-docente-server'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
@@ -36,7 +37,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     if (!(await tieneLa052())) return NextResponse.json({ disponible: false, permitido: false, alumnos: [] })
 
-    const [miembros, pendientes, bloqueo] = await Promise.all([
+    // CE4 · Su tema flojo y su última actividad, leídos de una vez para todos (sin una consulta por alumno). Si falla, la lista sale sin eso.
+    const [miembros, pendientes, bloqueo, temas, ultimas] = await Promise.all([
       sql`
         SELECT user_id, display_name FROM classroom_members
         WHERE classroom_id = ${classroomId} AND status = 'active' AND user_id <> ${teacher.id}
@@ -44,9 +46,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       ` as Promise<Record<string, unknown>[]>,
       pendientesDelGrupo(classroomId),
       bloqueoIndividual(teacher.id, teacher.email),
+      leerTemas(teacher.id).catch(() => new Map()),
+      (sql`
+        SELECT att.user_id, MAX(att.completed_at) AS ultima_vez
+        FROM quiz_attempts att
+        JOIN classrooms c ON c.id = att.classroom_id
+        WHERE c.teacher_id = ${teacher.id} AND c.status = 'open'
+        GROUP BY att.user_id
+      ` as Promise<Record<string, unknown>[]>).catch(() => [] as Record<string, unknown>[]),
     ])
+    const ultimaVezPorAlumno = new Map<string, string>(
+      ultimas.filter((fila) => fila.ultima_vez).map((fila) => [String(fila.user_id), new Date(fila.ultima_vez as string).toISOString()]),
+    )
 
-    const alumnos: AlumnoElegible[] = [
+    const alumnos: AlumnoElegible[] = conContextoDeActividad([
       ...miembros.map((m) => ({
         clave: claveDeMiembro(String(m.user_id)),
         userId: String(m.user_id),
@@ -61,7 +74,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         nombre: i.nombre,
         pendiente: true,
       })),
-    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), temas, ultimaVezPorAlumno)
 
     return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos })
   } catch (error) {

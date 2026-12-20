@@ -1,4 +1,6 @@
 import { normalizar } from '@/lib/buscar-alumno'
+import { temaMasFlojoDe, temasParaArmarle, type TemaDeAlumno } from '@/lib/alumnos-docente'
+import { andaFlojoEn } from '@/lib/tarea-para-alumno'
 
 /**
  * AS2 · La lógica pura de «Elegir alumnos»: filtrar sin tildes ni mayúsculas,
@@ -14,6 +16,35 @@ export interface AlumnoElegible {
   nombre: string
   /** Invitado, todavía no entró. */
   pendiente: boolean
+  /** CE4 · El tema en el que peor le va (con 5 respuestas o más), para mostrarlo junto al nombre. */
+  temaFlojo?: string | null
+  /** CE4 · Todos los temas en los que anda flojo («Flojo» y «Empieza flojo»): para elegir a los que andan flojos en los de la tarea. */
+  flojos?: string[]
+  /** CE4 · Cuándo hizo algo por última vez (ISO), tareas y práctica. */
+  ultimaVez?: string | null
+}
+
+/** CE4 · A cada alumno, su tema flojo y su última actividad. Todo viene ya leído: acá no se toca la base. */
+export function conContextoDeActividad(
+  alumnos: readonly AlumnoElegible[],
+  temasPorAlumno: ReadonlyMap<string, readonly TemaDeAlumno[]>,
+  ultimaVezPorAlumno: ReadonlyMap<string, string>,
+): AlumnoElegible[] {
+  return alumnos.map((alumno) => {
+    if (!alumno.userId) return alumno
+    const temas = [...(temasPorAlumno.get(alumno.userId) ?? [])]
+    return {
+      ...alumno,
+      temaFlojo: temaMasFlojoDe(temas)?.tema ?? null,
+      flojos: temasParaArmarle(temas),
+      ultimaVez: ultimaVezPorAlumno.get(alumno.userId) ?? null,
+    }
+  })
+}
+
+/** CE4 · Las claves de los que andan flojos en alguno de los temas de la tarea. */
+export function clavesDeLosFlojosEn(alumnos: readonly AlumnoElegible[], temasDeLaTarea: readonly string[]): string[] {
+  return alumnos.filter((alumno) => andaFlojoEn(alumno.flojos, temasDeLaTarea)).map((alumno) => alumno.clave)
 }
 
 export type Destinatario = { userId: string } | { invitacionId: number }

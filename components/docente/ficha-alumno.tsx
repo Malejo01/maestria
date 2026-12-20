@@ -14,6 +14,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
@@ -36,8 +37,10 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
   RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
+  esEmpiezaFlojo,
   haceCuanto,
   resumirTemas,
+  temasParaArmarle,
   type EstadoTema,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
@@ -252,7 +255,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               nombre={ficha.nombre}
               inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
-              armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
+              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: temasParaArmarle(ficha.temas) })}
               linkPersonal={inicial?.linkPersonal ?? null}
               alCrearLink={setLinkPersonalCopiado}
             />
@@ -574,24 +577,24 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const listaId = useId()
   const sinDatosId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
-  const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
-  const ordenados = [...temas].sort(
-    (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
-  )
+  // CE2 · «Empieza flojo» (menos de 5 respuestas y menos de la mitad bien) va con los flojos, fuera del plegado de «sin datos».
+  const empiezaFlojo = (t: TemaDeAlumno) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas)
+  const orden = (t: TemaDeAlumno) => (t.estado === 'flojo' ? 0 : empiezaFlojo(t) ? 1 : t.estado === 'dominado' ? 2 : 3)
+  const ordenados = [...temas].sort((a, b) => orden(a) - orden(b) || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'))
   // BM2e · Los temas sin datos no aportan nada a primera vista: van plegados debajo.
-  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos')
-  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos')
+  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos' || empiezaFlojo(t))
+  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos' && !empiezaFlojo(t))
 
   const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
   const plegada = plegable && !verTodos
-  const flojos = conDatos.filter((t) => t.estado === 'flojo').length
+  const flojos = conDatos.filter((t) => t.estado === 'flojo' || empiezaFlojo(t)).length
   return (
     <>
     {conDatos.length === 0 && <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.sinDatosTodos}</p>}
     {plegable && (
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 sm:hidden">
         <p className="cuerpo-s font-semibold text-texto" data-resumen-de-temas>
-          {T.temas.resumen(temas.length, flojos, conDatos.length - flojos)}
+          {T.temas.resumen(temas.length, flojos, conDatos.filter((t) => t.estado === 'dominado').length)}
         </p>
         <button
           type="button"
@@ -640,7 +643,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   const sinMovimiento = useReducedMotion()
   const porcentaje = tema.calificadas > 0 ? Math.round((tema.correctas / tema.calificadas) * 100) : 0
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
-  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO
+  const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
+  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
   return (
     <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
@@ -652,10 +656,14 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
             {tema.tema}
           </span>
           <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
-            <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+            {empiezaFlojo ? (
+              <ChipTema tema={T.temas.empiezaFlojo(tema.correctas, tema.calificadas)} estado="flojo" anuncio={null} />
+            ) : (
+              <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+            )}
           </OrigenDelTema>
         </span>
-        {!soloSinDatos && (
+        {!soloSinDatos && !empiezaFlojo && (
           <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
             {`${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`}
           </span>
@@ -664,7 +672,7 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
       {!soloSinDatos && (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div
-            className={cn('h-full rounded-full', BARRA[tema.estado])}
+            className={cn('h-full rounded-full', BARRA[empiezaFlojo ? 'flojo' : tema.estado])}
             initial={sinMovimiento ? false : { width: 0 }}
             animate={{ width: `${porcentaje}%` }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}

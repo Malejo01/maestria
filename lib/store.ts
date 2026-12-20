@@ -35,6 +35,9 @@ interface AppState {
   teacherQuizzes: TeacherQuiz[]
   teacherProgramFilters: TeacherProgramFilters
   teacherSection: 'materias' | 'crear' | 'cuestionarios' | 'aulas'
+  /** CE2 · Se está armando la tarea para este alumno (llegó desde su ficha). Al mandarla, el diálogo lo deja elegido. Sin persistir. */
+  tareaParaAlumno: { userId: string; nombre: string; materiaId: number; temas: string[] } | null
+  setTareaParaAlumno: (para: { userId: string; nombre: string; materiaId: number; temas: string[] } | null) => void
   
   // Current Quiz State
   currentQuiz: {
@@ -151,6 +154,8 @@ export const useAppStore = create<AppState>()(
       teacherQuizzes: [],
       teacherProgramFilters: initialTeacherProgramFilters,
       teacherSection: 'materias',
+      tareaParaAlumno: null,
+      setTareaParaAlumno: (para) => set({ tareaParaAlumno: para }),
       
       currentQuiz: {
         config: null,

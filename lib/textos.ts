@@ -739,6 +739,8 @@ export const FICHA_ALUMNO = {
       `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} un tema todavía no tiene datos, y para darlo por dominado hacen falta ${paraDominado}.`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
+    /** CE2 · Menos de 5 respuestas y menos de la mitad bien: no es «Sin datos». */
+    empiezaFlojo: (correctas: number, calificadas: number) => `Empieza flojo · ${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
     /** LS159 · A 390 los temas van plegados detrás de un resumen que se lee sin abrirlos. */
@@ -1231,6 +1233,15 @@ export const COMPARTIR_TAREA = {
     opciones: { mostrar: 'Poner fechas o límite de intentos', ocultar: 'Sin fechas ni límite' },
     desde: 'Desde',
     hasta: 'Hasta',
+    /** CE4 · Atajos para la fecha límite (a las 23:59, hora de Argentina). */
+    atajos: {
+      grupo: 'Fecha límite rápida',
+      hoy: 'Hoy',
+      en3dias: 'En 3 días',
+      viernes: 'El viernes',
+      enUnaSemana: 'En una semana',
+      ayuda: 'Queda hasta las 23:59.',
+    },
     intentos: 'Cuántas veces la pueden hacer',
     intentosAyuda: 'Vacío: las veces que quieran.',
     boton: 'Mandar la tarea',
@@ -6224,6 +6235,13 @@ export const MANDAR_A_ALUMNOS = {
     marcarTodos: 'Elegir a todos los que se ven',
     desmarcarTodos: 'Sacar a todos los que se ven',
     alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,
+    /** CE4 · Junto a cada nombre: su tema flojo y cuándo hizo algo por última vez. */
+    flojoEn: (tema: string) => `Flojo en ${tema}`,
+    ultimaActividad: (cuando: string) => `Última actividad: ${cuando}`,
+    sinActividad: 'Todavía no hizo nada',
+    /** CE4 · Marca a los que andan flojos en los temas de la tarea. */
+    elegirFlojos: 'Elegir a los que andan flojos en estos temas',
+    flojosElegidos: (n: number) => (n === 1 ? 'Elegimos a 1 alumno que anda flojo en estos temas.' : `Elegimos a ${n} alumnos que andan flojos en estos temas.`),
   },
   boton: {
     elegirPrimero: 'Elegí al menos un alumno para mandar la tarea',
@@ -6700,6 +6718,9 @@ export const ARMAR_TAREA = {
   /** BD15 · El paso de temas no repite el nombre de la materia: ya está en el encabezado de abajo. */
   pasoTemas: 'Armar el cuestionario',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
+  /** CE2 · El cartel cuando se llega desde la ficha de un alumno. `temasEnFrase`: «Ecuaciones y Fracciones» o vacío. */
+  paraAlumno: (nombre: string, temasEnFrase: string) => (temasEnFrase ? `Para ${nombre} · flojo en ${temasEnFrase}` : `Para ${nombre}`),
+  paraAlumnoAyuda: 'Al mandarla, va a quedar elegido solo para esta persona.',
 } as const
 
 /** BD10 · La 404 propia: la pantalla a la que llega quien abre una dirección que no existe (o que no es para esa persona). */

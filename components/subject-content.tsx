@@ -3,6 +3,8 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS } from '@/lib/textos'
+import { listaEnFrase } from '@/lib/elegir-alumnos'
+import { temaCorto } from '@/lib/alumnos-docente'
 import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
@@ -94,7 +96,7 @@ const colorConfig = {
 }
 
 export function SubjectContent({ subject, classroomId, etiqueta }: SubjectContentProps) {
-  const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz } = useAppStore()
+  const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz, tareaParaAlumno } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
@@ -627,6 +629,16 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           )}
         </div>
       </Card>
+
+      {/* CE2: llegó desde la ficha de un alumno: para quién es y en qué anda flojo. Sin alumno válido de esta materia, no se dibuja. */}
+      {esDocente && tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId && (
+        <div className="max-w-4xl mx-auto rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" data-tarea-para-alumno>
+          <p className="cuerpo-s font-semibold text-texto">
+            {ARMAR_TAREA.paraAlumno(tareaParaAlumno.nombre, listaEnFrase(tareaParaAlumno.temas.map(temaCorto)))}
+          </p>
+          <p className="nota mt-1 text-texto-suave">{ARMAR_TAREA.paraAlumnoAyuda}</p>
+        </div>
+      )}
 
       {/* BM2k: llegó desde «Armar → Sumar del banco» del banco: la acción está acá arriba, sin elegir un tema antes. */}
       {sumarDesdeElBanco && (
