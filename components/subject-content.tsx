@@ -34,6 +34,7 @@ import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { clavesValidas, origenDeArmar } from '@/lib/banco-a-tarea'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
+import { minimoDeArmar } from '@/lib/minimo-del-repaso'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -132,16 +133,6 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const pedagogyContext = subject.pedagogyProfile
     ? pedagogyProfileToContext(subject.pedagogyProfile)
     : undefined
-  const parsedQuestionCount = Number(questionCountValue)
-  const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
-    && parsedQuestionCount >= MIN_QUESTION_COUNT
-    && parsedQuestionCount <= MAX_QUESTION_COUNT
-  const adjustQuestionCount = (delta: number) => {
-    const base = isQuestionCountValid ? parsedQuestionCount : DEFAULT_QUESTION_COUNT
-    const next = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, base + delta))
-    setQuestionCountValue(String(next))
-  }
-
   const totalTopics = subject.units.reduce((acc, unit) => acc + unit.topics.length, 0)
   const completedTopics = subject.units.reduce(
     (acc, unit) => acc + unit.topics.filter(t => t.completed).length, 
@@ -156,6 +147,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const vieneDelRepaso = origenDeArmar(parametrosDeLaUrl?.get('origen')) === 'repaso'
   const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
   const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
+  // CQ6 · (D8) El repaso de las erradas que llegó entero se manda desde 1 pregunta; el resto de las tareas, desde 5.
+  const [llegadasDelRepaso, setLlegadasDelRepaso] = useState(0)
+  const pedidasDelRepaso = clavesDelBanco ? clavesDelBanco.split(',').length : 0
+  const minQuestionCount = minimoDeArmar({ vieneDelRepaso, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
+  const parsedQuestionCount = Number(questionCountValue)
+  const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
+    && parsedQuestionCount >= minQuestionCount
+    && parsedQuestionCount <= MAX_QUESTION_COUNT
+  const adjustQuestionCount = (delta: number) => {
+    const base = isQuestionCountValid ? parsedQuestionCount : DEFAULT_QUESTION_COUNT
+    const next = Math.min(MAX_QUESTION_COUNT, Math.max(minQuestionCount, base + delta))
+    setQuestionCountValue(String(next))
+  }
+
   const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
@@ -176,13 +181,19 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       // Lo que la docente tildó a mano mientras llegaba la respuesta no se pisa: se suma a lo que ya había.
       setBancoElegidas((antes) => new Map([...llegaron.map((p): [string, PreguntaDelBanco] => [p.clave, p]), ...antes]))
       // La cantidad de la tarea alcanza al menos para las elegidas (y no baja si ya la cambió).
-      const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))
+      // CQ6 · (D8) Con el repaso entero (1 o más) alcanza con lo que llegó: la IA no completa nada.
+      const minimo = minimoDeArmar({ vieneDelRepaso, llegaron: llegaron.length, pedidas })
+      setLlegadasDelRepaso(llegaron.length)
+      const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(minimo, llegaron.length))
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
       const delRepaso = vieneDelRepaso && llegaron.length === pedidas
       // CO6b · Con un alumno elegido (CE2), el aviso nombra a ese alumno y no al grupo.
       const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
-      const partes = delRepaso ? [alumnoDelRepaso ? PAGINA_DEL_GRUPO.tareas.masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
+      const masErradas = PAGINA_DEL_GRUPO.tareas.masErradas
+      // CQ6 · Con 1 a 4 el repaso se manda así (y se puede sumar o subir la cantidad); con 5 o más, el aviso de siempre.
+      const pocas = llegaron.length < MIN_QUESTION_COUNT
+      const partes = delRepaso ? [pocas ? (alumnoDelRepaso ? masErradas.cargadasPocasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadasPocas(llegaron.length)) : (alumnoDelRepaso ? masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadas(llegaron.length)), pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
@@ -382,7 +393,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     if (!isQuestionCountValid) {
       toast({
         title: 'Cantidad inválida',
-        description: `Ingresá un número entero entre ${MIN_QUESTION_COUNT} y ${MAX_QUESTION_COUNT}.`,
+        description: `Ingresá un número entero entre ${minQuestionCount} y ${MAX_QUESTION_COUNT}.`,
       })
       return
     }
@@ -906,7 +917,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         onDecreaseQuestionCount={() => adjustQuestionCount(-1)}
         onIncreaseQuestionCount={() => adjustQuestionCount(1)}
         isQuestionCountValid={isQuestionCountValid}
-        minQuestionCount={MIN_QUESTION_COUNT}
+        minQuestionCount={minQuestionCount}
         maxQuestionCount={MAX_QUESTION_COUNT}
         showQuestionTypeSelector
         conMasTipos={esDocente}
