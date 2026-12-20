@@ -271,6 +271,47 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
 /** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
 export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
 
+/**
+ * CC2 · Techos de lo que un envío puede traer. El máximo real de un cuestionario es el simulacro más largo (SIMULACROS),
+ * y el diagnóstico y la práctica no lo pasan. El trabajo práctico vale 2 por consigna, así que se duplica.
+ * Por tema: en el peor caso, todo el cuestionario es de un solo tema.
+ */
+const PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO = Math.max(
+  ...SIMULACROS.map((s) => s.preguntas),
+  PREGUNTAS_DIAGNOSTICO.max,
+  ...CANTIDADES_DE_PRACTICA,
+)
+export const TOTAL_MAXIMO_POR_TEMA = PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO * 2
+export const TOTAL_MAXIMO_POR_ENVIO = PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO * 2
+
+export type DepuracionDeResultados =
+  | { ok: true; validos: ResultadoDeTema[]; descartados: number }
+  /** `sin-temas`: ningún tema coincide con el temario; `techo`: un total pasa el máximo real. */
+  | { ok: false; motivo: 'sin-temas' | 'techo'; descartados: number }
+
+/**
+ * CC2 · Deja solo los temas del temario de la materia (misma comparación que `estadoPorTema`: sin tildes ni mayúsculas)
+ * y revisa los techos. Con un total por encima del techo, o sin ningún tema válido, no se guarda nada.
+ * Una materia sin temario no tiene temas válidos: da `sin-temas` (con ese resultado no se podría calcular ningún estado).
+ */
+export function depurarResultados(porTema: readonly ResultadoDeTema[], temasDelTemario: readonly string[]): DepuracionDeResultados {
+  const permitidos = new Set(temasDelTemario.map((t) => normal(t)))
+  const validos = porTema.filter((t) => permitidos.has(normal(t.tema)))
+  const descartados = porTema.length - validos.length
+  const porClave = new Map<string, number>()
+  let totalDelEnvio = 0
+  for (const t of porTema) {
+    const clave = normal(t.tema)
+    const suma = (porClave.get(clave) ?? 0) + t.total
+    porClave.set(clave, suma)
+    totalDelEnvio += t.total
+    if (suma > TOTAL_MAXIMO_POR_TEMA) return { ok: false, motivo: 'techo', descartados }
+  }
+  if (totalDelEnvio > TOTAL_MAXIMO_POR_ENVIO) return { ok: false, motivo: 'techo', descartados }
+  if (validos.length === 0) return { ok: false, motivo: 'sin-temas', descartados }
+  return { ok: true, validos, descartados }
+}
+
 const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
 
 /**

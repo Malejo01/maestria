@@ -6,6 +6,7 @@ import {
   accesoALaMateria,
   nivelDeLaMateria,
   estadoPorTema,
+  depurarResultados,
   paseAlCambiarLaFecha,
   paseHastaPara,
   paseVigente,
@@ -18,6 +19,7 @@ import {
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 
@@ -379,17 +381,37 @@ export async function archivarMateria(userId: string, programId: number, archiva
   return filas.length > 0 ? { archivada: archivar } : null
 }
 
-/** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */
+/**
+ * Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya.
+ *
+ * CC2 · Solo guarda los temas del temario de la materia y con totales dentro del techo (`depurarResultados`).
+ * Devuelve 'ilegible' si no queda ningún tema válido o un total pasa el techo: no se guarda nada. Cada tema
+ * descartado se anota solo con el conteo (sin nombres ni datos del alumno).
+ */
 export async function guardarResultado(
   userId: string,
   programId: number,
   tipo: TipoDeResultado,
   porTema: ResultadoDeTema[],
   nota: number | null,
-): Promise<boolean> {
+): Promise<boolean | 'ilegible'> {
+  const [materia] = (await sql`
+    SELECT units FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+  `) as Record<string, unknown>[]
+  if (!materia) return false
+  const temario = normalizeUnits(materia.units).flatMap((u) => u.topics.map((t) => t.name))
+  const depurado = depurarResultados(porTema, temario)
+  if (depurado.descartados > 0) {
+    captureRouteFailure(new Error('autodidacta: resultado con temas fuera del temario'), {
+      endpoint: '/api/autodidacta/[id]/resultados',
+      status: 400,
+      operation: `descartados:${depurado.descartados}`,
+    })
+  }
+  if (!depurado.ok) return 'ilegible'
   const filas = (await sql`
     INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
-    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(porTema)}, ${nota}
+    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(depurado.validos)}, ${nota}
     FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
     RETURNING id
   `) as unknown[]

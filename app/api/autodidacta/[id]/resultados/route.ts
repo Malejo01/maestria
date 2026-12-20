@@ -27,6 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (datos.data.porTema.some((t) => t.correctas > t.total)) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   try {
     const ok = await guardarResultado(viewer.id, id, datos.data.tipo, datos.data.porTema, datos.data.nota)
+    if (ok === 'ilegible') return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     if (!ok) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
