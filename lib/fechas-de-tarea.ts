@@ -1,4 +1,4 @@
-import { diaDeLaSemanaEnAR, diaIsoAR } from '@/lib/fecha-ar'
+import { diaDeLaSemanaEnAR, diaIsoAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 /**
  * CE4 · Atajos de fecha para el «Hasta» de «Mandar la tarea». El DÍA se calcula sobre el reloj en hora de Argentina (`lib/fecha-ar`),
@@ -43,4 +43,9 @@ export function atajosDeFecha(ahora: Date, hora: string = HORA_DE_CIERRE): Atajo
     { clave: 'viernes', valor: en(diasHastaElViernes(diaDeLaSemanaEnAR(ahora))) },
     { clave: 'enUnaSemana', valor: en(7) },
   ]
+}
+
+/** CE7b · La fecha que dice un atajo, «25/12» (el día argentino de su valor `AAAA-MM-DDTHH:mm`). */
+export function fechaDeAtajo(valor: string): string {
+  return fechaCortaConCeroAR(`${valor.slice(0, 10)}T12:00:00-03:00`)
 }

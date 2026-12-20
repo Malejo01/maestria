@@ -441,3 +441,13 @@ describe('TareasDelGrupo — LS118 · el aviso se anuncia en una región que ya 
     expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })
+
+describe('TareasDelGrupo — ancho de las tarjetas (CE7b)', () => {
+  it('todas las tarjetas son iguales: ninguna ocupa toda la fila', () => {
+    dibujar([tarea(10), tarea(11), tarea(12)])
+    const tarjetas = screen.getAllByText(/^Tarea de prueba/).map((t) => t.closest('li'))
+    expect(tarjetas).toHaveLength(3)
+    for (const li of tarjetas) expect(li?.className).not.toContain('grid-column')
+    expect(tarjetas[0]?.parentElement?.className).toContain('auto-fit')
+  })
+})

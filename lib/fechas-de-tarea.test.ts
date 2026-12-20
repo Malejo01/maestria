@@ -35,3 +35,11 @@ describe('CE4 · atajos de fecha sobre el día argentino', () => {
     expect(valores('2026-12-19T01:00:00Z').viernes).toBe('2026-12-25T23:59')
   })
 })
+
+describe('CE7b · la fecha que dice cada atajo', () => {
+  it('«25/12» para el viernes del 25', async () => {
+    const { fechaDeAtajo } = await import('@/lib/fechas-de-tarea')
+    expect(fechaDeAtajo('2026-12-25T23:59')).toBe('25/12')
+    expect(fechaDeAtajo('2027-01-02T23:59')).toBe('02/01')
+  })
+})

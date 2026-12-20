@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, simularGeneracionConStream } from './ar1-ayudas'
-import { atajosDeFecha } from '../lib/fechas-de-tarea'
+import { atajosDeFecha, fechaDeAtajo } from '../lib/fechas-de-tarea'
 
 /**
  * CE2 + CE4 · Del alumno flojo a la tarea mandada, sin IA.
@@ -240,10 +240,14 @@ test('CE4 · a 390 × 844: atajos de fecha, «Hasta» a la vista y el pie fijo n
       expect(tapado, 'un campo quedó debajo del pie fijo').toBe(false)
     }
 
+    const atajosAntes = await dialogo.locator('[data-atajos-de-fecha]').evaluate((grupo, id) => Boolean(grupo.compareDocumentPosition(document.getElementById(id)!) & Node.DOCUMENT_POSITION_FOLLOWING), (await hasta.getAttribute('id')) ?? '')
+    expect(atajosAntes, 'los atajos van antes del campo «Hasta» en el DOM').toBe(true)
+
     // Los cuatro atajos llenan la fecha límite de hoy (día argentino) a las 23:59.
     const nombres: Record<string, string> = { hoy: 'Hoy', en3dias: 'En 3 días', viernes: 'El viernes', enUnaSemana: 'En una semana' }
     for (const atajo of atajosDeFecha(new Date())) {
-      await dialogo.getByRole('button', { name: nombres[atajo.clave] }).click()
+      // CE7b · Cada atajo dice su fecha («El viernes 25/12») y va antes del campo en el DOM.
+      await dialogo.getByRole('button', { name: `${nombres[atajo.clave]} ${fechaDeAtajo(atajo.valor)}`, exact: true }).click()
       await expect(hasta).toHaveValue(atajo.valor)
     }
   } finally {

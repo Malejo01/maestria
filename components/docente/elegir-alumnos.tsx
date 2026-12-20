@@ -14,6 +14,8 @@ import {
   contarElegidos,
   destinatariosDe,
   filtrarElegibles,
+  lineaDeTemas,
+  listaEnFrase,
   nombresDe,
   resumenDeElegidos,
   todosLosVisiblesElegidos,
@@ -52,11 +54,14 @@ export function ElegirAlumnos({
   modalidad = null,
   preElegido = null,
   temasDeLaTarea = [],
+  tareaId = null,
 }: {
   grupoId: number
   onCambio: (quien: QuienRecibe) => void
   /** CE2 · El alumno que llegó marcado desde su ficha: «Elegir alumnos» abre con él elegido (si es de este grupo). */
   preElegido?: string | null
+  /** CE7b · La tarea que se manda: si ya se mandó a algunos alumnos de este grupo, el selector abre con ellos marcados. */
+  tareaId?: number | null
   /** CE4 · Los temas de la tarea: con ellos se ofrece «Elegir a los que andan flojos en estos temas». */
   temasDeLaTarea?: readonly string[]
   /** BM2b: la modalidad de la docente. `particular`: «Todos mis alumnos» (y con uno solo, no hay «A quién»); `curso`: «Todo el curso (N)». */
@@ -66,6 +71,8 @@ export function ElegirAlumnos({
   const [leida, setLeida] = useState<'cargando' | 'error' | 'no' | 'ok'>('cargando')
   const [permitido, setPermitido] = useState(true)
   const [alumnos, setAlumnos] = useState<AlumnoElegible[]>([])
+  // CE7b · Las claves de a quiénes se les mandó esta tarea la última vez (vacío si fue a todo el grupo o nunca se mandó).
+  const [anteriores, setAnteriores] = useState<string[]>([])
   // CE2 · Lo que la persona eligió; mientras no toque nada, vale la preselección (el alumno que llegó de su ficha).
   const [modoPropio, setModo] = useState<'grupo' | 'alumnos' | null>(null)
   const [elegidosPropios, setElegidos] = useState<Set<string> | null>(null)
@@ -80,16 +87,17 @@ export function ElegirAlumnos({
 
   useEffect(() => {
     let vigente = true
-    fetch(`/api/teacher/classrooms/${grupoId}/destinatarios`)
+    fetch(`/api/teacher/classrooms/${grupoId}/destinatarios${tareaId ? `?tarea=${tareaId}` : ''}`)
       .then(async (res) => {
         const datos = await res.json().catch(() => null)
         if (!res.ok || !datos) throw new Error(`HTTP ${res.status}`)
-        return datos as { disponible: boolean; permitido: boolean; alumnos: AlumnoElegible[] }
+        return datos as { disponible: boolean; permitido: boolean; alumnos: AlumnoElegible[]; anteriores?: string[] }
       })
       .then((datos) => {
         if (!vigente) return
         setPermitido(datos.permitido)
         setAlumnos(datos.alumnos ?? [])
+        setAnteriores(datos.anteriores ?? [])
         setLeida(datos.disponible ? 'ok' : 'no')
 
       })
@@ -99,20 +107,21 @@ export function ElegirAlumnos({
     return () => {
       vigente = false
     }
-  }, [grupoId])
+  }, [grupoId, tareaId])
 
   // CE2: con un alumno pedido, que sea de este grupo y se pueda elegir (plan Particular); si no, «todo el grupo» como siempre.
   // La docente particular con UN solo alumno no ve el selector: ahí sigue «todo» (que es ese alumno).
-  const preseleccion =
-    preElegido !== null &&
-    leida === 'ok' &&
-    permitido &&
-    !(modalidad === 'particular' && alumnos.length === 1) &&
-    alumnos.some((alumno) => alumno.userId === preElegido)
-  const modo = modoPropio ?? (preseleccion ? 'alumnos' : 'grupo')
+  const sePuedeElegir = leida === 'ok' && permitido && !(modalidad === 'particular' && alumnos.length === 1)
+  const preseleccion = preElegido !== null && sePuedeElegir && alumnos.some((alumno) => alumno.userId === preElegido)
+  // CE7b · Sin alumno pedido desde la ficha, la tarea que ya se mandó a algunos vuelve a abrir con ellos marcados.
+  const previos = useMemo(
+    () => (preseleccion || !sePuedeElegir ? [] : anteriores.filter((clave) => alumnos.some((alumno) => alumno.clave === clave))),
+    [preseleccion, sePuedeElegir, anteriores, alumnos],
+  )
+  const modo = modoPropio ?? (preseleccion || previos.length > 0 ? 'alumnos' : 'grupo')
   const elegidos = useMemo(
-    () => elegidosPropios ?? (preseleccion && preElegido ? new Set([claveDeMiembro(preElegido)]) : new Set<string>()),
-    [elegidosPropios, preseleccion, preElegido],
+    () => elegidosPropios ?? (preseleccion && preElegido ? new Set([claveDeMiembro(preElegido)]) : new Set(previos)),
+    [elegidosPropios, preseleccion, preElegido, previos],
   )
 
   const cantidad = contarElegidos(alumnos, elegidos)
@@ -303,11 +312,7 @@ export function ElegirAlumnos({
                         <span className="min-w-0">
                           <span className="block break-words">{alumno.nombre}</span>
                           {alumno.pendiente && <span className="nota block text-texto-suave">{T.lista.invitado}</span>}
-                          {!alumno.pendiente && (alumno.temaFlojo || alumno.temaEmpiezaFlojo) && (
-                            <span className="nota block text-flojo" data-tema-flojo>
-                              {alumno.temaFlojo ? T.lista.flojoEn(temaCorto(alumno.temaFlojo)) : T.lista.empiezaFlojoEn(temaCorto(alumno.temaEmpiezaFlojo as string))}
-                            </span>
-                          )}
+                          {!alumno.pendiente && <LineaDeTemas alumno={alumno} />}
                           {!alumno.pendiente && alumno.ultimaVez !== undefined && (
                             <span className="nota block text-texto-suave" data-ultima-actividad>
                               {alumno.ultimaVez ? T.lista.ultimaActividad(haceCuanto(new Date(alumno.ultimaVez), ahora)) : T.lista.sinActividad}
@@ -325,5 +330,21 @@ export function ElegirAlumnos({
         </div>
       )}
     </fieldset>
+  )
+}
+
+/** CE7b · «Flojo en Ecuaciones · Empieza flojo en Proporcionalidad y 1 más»: hasta 2 temas, con el criterio de la ficha. */
+function LineaDeTemas({ alumno }: { alumno: AlumnoElegible }) {
+  const { flojo, empieza, resto } = lineaDeTemas(alumno)
+  if (flojo.length === 0 && empieza.length === 0) return null
+  const partes = [
+    flojo.length > 0 ? T.lista.flojoEn(listaEnFrase(flojo.map(temaCorto))) : null,
+    empieza.length > 0 ? T.lista.empiezaFlojoEn(listaEnFrase(empieza.map(temaCorto))) : null,
+  ].filter((parte): parte is string => parte !== null)
+  return (
+    <span className="nota block text-flojo" data-tema-flojo>
+      {partes.join(' · ')}
+      {resto > 0 ? ` ${T.lista.temasYMas(resto)}` : ''}
+    </span>
   )
 }

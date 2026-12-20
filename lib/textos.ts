@@ -739,9 +739,9 @@ export const FICHA_ALUMNO = {
   },
   temas: {
     titulo: 'Cómo le va en cada tema',
-    /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
-    detalle: (paraFlojo: number, paraDominado: number) =>
-      `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} un tema todavía no tiene datos, salvo que ya «Empiece flojo» (menos de la mitad bien); para darlo por dominado hacen falta ${paraDominado}.`,
+    /** CE7b · El número sale de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
+    detalle: (paraFlojo: number) =>
+      `Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} todavía no hay datos, salvo que menos de la mitad estén bien: ahí aparece «Empieza flojo».`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     /** CE2 · Menos de 5 respuestas y menos de la mitad bien: no es «Sin datos». */
@@ -1245,6 +1245,8 @@ export const COMPARTIR_TAREA = {
     /** CE4 · Atajos para la fecha límite (a las 23:59, hora de Argentina). */
     atajos: {
       grupo: 'Fecha límite rápida',
+      /** CE7b · «El viernes 25/12»: el atajo dice su fecha. */
+      conFecha: (nombre: string, fecha: string) => `${nombre} ${fecha}`,
       hoy: 'Hoy',
       en3dias: 'En 3 días',
       viernes: 'El viernes',
@@ -6265,6 +6267,8 @@ export const MANDAR_A_ALUMNOS = {
     alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,
     /** CE4 · Junto a cada nombre: su tema flojo y cuándo hizo algo por última vez. */
     flojoEn: (tema: string) => `Flojo en ${tema}`,
+    /** CE7b · Tras los temas de la línea de cada alumno, los que quedaron sin nombrar. */
+    temasYMas: (n: number) => `y ${n} más`,
     /** CE2 · Menos de 5 respuestas y menos de la mitad bien: se dice distinto, para que el enlace de «los que andan flojos» no marque gente sin explicación. */
     empiezaFlojoEn: (tema: string) => `Empieza flojo en ${tema}`,
     ultimaActividad: (cuando: string) => `Última actividad: ${cuando}`,

@@ -29,7 +29,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
-import { atajosDeFecha, CLAVES_DE_ATAJO, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
+import { atajosDeFecha, CLAVES_DE_ATAJO, fechaDeAtajo, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
   id: number
@@ -101,6 +101,10 @@ function ShareQuizDialogConEstado({
   // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
   const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
   // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
+  // CE7b · Cada atajo dice su fecha (calculada al abrir el diálogo, la misma que se pone al hacer clic).
+  const [ahoraDelDialogo] = useState(() => new Date())
+  const atajosDelDia = useMemo(() => atajosDeFecha(ahoraDelDialogo), [ahoraDelDialogo])
+  const atajoDeClave = (clave: ClaveDeAtajo) => atajosDelDia.find((a) => a.clave === clave)?.valor ?? ''
   const bloqueDeFechas = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
@@ -410,6 +414,7 @@ function ShareQuizDialogConEstado({
                   modalidad={modalidadDelDialogo}
                   preElegido={tareaParaAlumno && Number(tareaParaAlumno.materiaId) === Number(materiaId) ? tareaParaAlumno.userId : null}
                   temasDeLaTarea={temasDeLaTarea}
+                  tareaId={quiz?.id ?? null}
                 />
 
                 <div>
@@ -429,6 +434,24 @@ function ShareQuizDialogConEstado({
                         <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
                           {T.mandar.hasta}
                         </label>
+                        <div role="group" aria-label={T.mandar.atajos.grupo} className="mb-2 flex flex-wrap gap-2" data-atajos-de-fecha>
+                          {CLAVES_DE_ATAJO.map((clave) => (
+                            <Boton
+                              key={clave}
+                              variante="secundario"
+                              aria-pressed={atajoElegido === clave}
+                              className="aria-pressed:border-texto"
+                              onClick={() => {
+                                const valor = atajoDeClave(clave)
+                                if (!valor) return
+                                setHasta(valor)
+                                setAtajoElegido(clave)
+                              }}
+                            >
+                              {T.mandar.atajos.conFecha(T.mandar.atajos[clave], fechaDeAtajo(atajoDeClave(clave)))}
+                            </Boton>
+                          ))}
+                        </div>
                         <input
                           id={`${id}-hasta`}
                           type="datetime-local"
@@ -439,24 +462,6 @@ function ShareQuizDialogConEstado({
                           }}
                           className={CAMPO}
                         />
-                        <div role="group" aria-label={T.mandar.atajos.grupo} className="mt-2 flex flex-wrap gap-2" data-atajos-de-fecha>
-                          {CLAVES_DE_ATAJO.map((clave) => (
-                            <Boton
-                              key={clave}
-                              variante="secundario"
-                              aria-pressed={atajoElegido === clave}
-                              className="aria-pressed:border-texto"
-                              onClick={() => {
-                                const atajo = atajosDeFecha(new Date()).find((a) => a.clave === clave)
-                                if (!atajo) return
-                                setHasta(atajo.valor)
-                                setAtajoElegido(clave)
-                              }}
-                            >
-                              {T.mandar.atajos[clave]}
-                            </Boton>
-                          ))}
-                        </div>
                         <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>
                       </div>
                       <div className="sm:col-span-2">

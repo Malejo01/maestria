@@ -186,3 +186,39 @@ describe('ElegirAlumnos (CE2) · «Empieza flojo en …»', () => {
     expect(screen.queryByText(T.lista.flojoEn('Ecuaciones'))).toBeNull()
   })
 })
+
+describe('ElegirAlumnos (CE7b)', () => {
+  it('la línea nombra los temas flojos y los que empiezan flojo, con tope de 2 y «y N más»', async () => {
+    respuesta = {
+      disponible: true,
+      permitido: true,
+      alumnos: [
+        { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Mónica Pérez', pendiente: false, temasFlojo: ['Ecuaciones'], temasEmpiezanFlojo: ['Proporcionalidad'], flojos: ['Ecuaciones', 'Proporcionalidad'], ultimaVez: null },
+        { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Álvaro Núñez', pendiente: false, temasFlojo: ['A', 'B', 'C'], temasEmpiezanFlojo: [], flojos: ['A', 'B', 'C'], ultimaVez: null },
+      ],
+    }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
+    await elegirAlumnos()
+    expect(await screen.findByText('Flojo en Ecuaciones · Empieza flojo en Proporcionalidad')).toBeTruthy()
+    expect(screen.getByText('Flojo en A y B y 1 más')).toBeTruthy()
+  })
+
+  it('una tarea que ya se mandó a algunos abre en «Elegir alumnos» con ellos marcados', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: ALUMNOS, anteriores: ['u:u2', 'i:7', 'u:borrado'] }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} tareaId={55} />)
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: false, elegidos: 2, destinatarios: [{ userId: 'u2' }, { invitacionId: 7 }] }))
+    expect((screen.getByRole('radio', { name: T.quien.elegirAlumnos }) as HTMLInputElement).checked).toBe(true)
+    expect((fetch as unknown as { mock: { calls: string[][] } }).mock.calls[0][0]).toBe('/api/teacher/classrooms/9/destinatarios?tarea=55')
+  })
+
+  it('sin entregas anteriores, o con un alumno pedido desde la ficha, no cambia nada', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: ALUMNOS, anteriores: [] }
+    const { unmount } = render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} tareaId={55} />)
+    await screen.findByLabelText(T.quien.todoElGrupo)
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: true }))
+    unmount()
+    respuesta = { disponible: true, permitido: true, alumnos: ALUMNOS, anteriores: ['u:u2'] }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} tareaId={55} preElegido="u1" />)
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: false, destinatarios: [{ userId: 'u1' }] }))
+  })
+})
