@@ -179,7 +179,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
       )}
 
         {teacherSection === 'cuestionarios' && (
-          <section className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <section className="space-y-4 rounded-lg border-0 bg-superficie-tarjeta p-0 sm:border sm:border-borde sm:p-4">
             <div className="space-y-3">
               <div className="flex items-center gap-1">
                 <h1 className="titulo-l text-texto">{T.titulo}</h1>

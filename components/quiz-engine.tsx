@@ -1209,7 +1209,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     </div>
                   )}
 
-                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                  {/* CH8c · pb-16: el botón flotante de reportar (h-12 + aire) no tapa el final de la explicación. */}
+                  <div className="cuerpo-s text-texto leading-relaxed pt-1 pb-16 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
                 </div>

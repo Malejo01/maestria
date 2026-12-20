@@ -1292,10 +1292,11 @@ export const MIS_TAREAS = {
   titulo: 'Mis tareas',
   filtro: 'Filtrar por materia',
   todas: 'Todas las materias',
-  guardadas: (n: number) => `Guardadas (${n})`,
+  /** CH8c · «Guardadas» ya es la pestaña de Tareas; la interna se llama por lo que se hace con ellas. */
+  guardadas: (n: number) => `Listas para mandar (${n})`,
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
-  guardadasSinContar: 'Guardadas',
+  guardadasSinContar: 'Listas para mandar',
   /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
   mandadaA: (grupos: string[], alumnos: number, programadaPara: string | null = null): string | null => {
     const partes: string[] = []
