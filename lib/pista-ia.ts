@@ -230,6 +230,8 @@ export async function pensarPista(params: {
   chequeoSimulado?: (pista: string, q: Question) => Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage; modeloId: string } | null>
   /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
   onMedida?: (m: MedidaDePista) => void
+  /** Para scripts/qa (CB5): la pista que escribió la IA, antes del chequeo (la que se entrega puede ser la general). */
+  onPistaCruda?: (pista: string) => void
 }): Promise<string | null> {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
@@ -337,6 +339,7 @@ Escribí la pista.`,
     }
     usage = primera.usage
     const pista = cerrarEnOracionCompleta(limpiarPista(primera.object.pista), primera.finishReason)
+    params.onPistaCruda?.(pista)
     const restante = topeAlumnoMs - (Date.now() - inicio)
     const veredicto = await juzgar(pista, Math.min(topeMs, Math.max(0, restante)))
     if (veredicto === undefined) {
