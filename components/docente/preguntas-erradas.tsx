@@ -26,7 +26,7 @@ export function PreguntasErradas({ preguntas }: { preguntas: PreguntaErrada[] })
               <div className="flex flex-col gap-0.5 rounded-md border border-borde bg-superficie-suave p-3">
                 <dt className="nota font-semibold text-texto">{T.marco}</dt>
                 <dd className="cuerpo-s whitespace-pre-line text-texto" data-marco>
-                  {p.marco || T.sinRespuesta}
+                  {p.marco || (p.sinDato ? T.sinDato : T.sinRespuesta)}
                 </dd>
               </div>
               <div className="flex flex-col gap-0.5 rounded-md border border-borde bg-superficie-suave p-3">

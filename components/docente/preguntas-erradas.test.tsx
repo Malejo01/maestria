@@ -32,4 +32,12 @@ describe('CE7a · PreguntasErradas', () => {
     render(<PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null }]} />)
     expect(screen.getByText('1 pregunta errada')).toBeTruthy()
   })
+
+  it('CH3 · sin dato dice que no quedó guardado, no «No respondió»', () => {
+    render(<PreguntasErradas preguntas={[{ id: 3, consigna: 'q', marco: '', correcta: '', tema: null, sinDato: true }]} />)
+    const m = document.querySelector('[data-pregunta-errada="3"] [data-marco]')!
+    expect(m.textContent).toBe('No quedó guardado lo que marcó')
+    expect(screen.queryByText('No respondió')).toBeNull()
+    expect(document.querySelector('[data-pregunta-errada="3"] [data-correcta]')?.textContent).toBe('—')
+  })
 })

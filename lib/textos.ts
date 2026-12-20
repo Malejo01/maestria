@@ -7643,6 +7643,8 @@ export const REVISION_DEL_ALUMNO = {
     cuenta: (n: number) => contar(n, 'pregunta errada', 'preguntas erradas'),
     marco: 'Lo que marcó',
     sinRespuesta: 'No respondió',
+    /** CH3 · Falta el dato guardado, no la respuesta del alumno. */
+    sinDato: 'No quedó guardado lo que marcó',
     correcta: 'La correcta',
     tema: (t: string) => `Tema: ${t}`,
   },
