@@ -9,7 +9,7 @@
  * preguntas legadas, `leerNumero` y `numerosCoinciden` para las numéricas.
  */
 import { normalizeQuestion } from './normalize-questions'
-import { leerNumero, numerosCoinciden } from './verificar-pregunta'
+import { leerNumero, numerosCoinciden } from './leer-numero'
 import type { Question } from './types'
 
 export type ReglaDeClave =
