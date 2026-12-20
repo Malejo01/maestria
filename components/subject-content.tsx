@@ -180,7 +180,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
       const delRepaso = vieneDelRepaso && llegaron.length === pedidas
-      const partes = delRepaso ? [PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
+      const partes = delRepaso ? [PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),

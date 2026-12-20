@@ -32,10 +32,28 @@ describe('CL3 · PreguntasDeLaTarea', () => {
     expect(await screen.findByText(T.vacio)).toBeTruthy()
   })
 
-  it('mientras carga no dibuja nada (no empuja lo de abajo)', () => {
+  it('mientras carga no dibuja nada visible (no empuja lo de abajo): solo la región status vacía, ya montada', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    expect(container.innerHTML).toBe('')
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('section')).toBeNull()
+    const region = container.querySelector('[role="status"]')!
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.childElementCount).toBe(0)
+  })
+
+  it('CL6b · la región ya existía antes del error (el mismo nodo) y «Probar de nuevo» limpia el error mientras reintenta', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((_, rechazar) => setTimeout(() => rechazar(new Error('x')), 0))))
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const region = container.querySelector('[role="status"]')!
+    expect(await screen.findByText(T.error)).toBeTruthy()
+    expect(container.querySelector('[role="status"]')).toBe(region)
+    expect(region.contains(screen.getByText(T.error))).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    fireEvent.click(screen.getByRole('button', { name: T.probarDeNuevo }))
+    expect(screen.queryByText(T.error)).toBeNull()
+    expect(screen.queryByRole('button', { name: T.probarDeNuevo })).toBeNull()
+    expect(region.textContent).toBe('')
   })
 
   it('error: su texto', async () => {

@@ -2084,7 +2084,9 @@ export const PAGINA_DEL_GRUPO = {
       /** CM6a · Línea de ayuda sobre el botón. */
       armarRepasoAyuda: 'Abre Armar con estas mismas preguntas para que las edites antes de mandarlas.',
       /** CM6a · El aviso del Banco en Armar cuando las preguntas vienen de este repaso. */
-      cargadas: (n: number) => `${n === 1 ? 'Cargamos la pregunta que más erró el grupo.' : `Cargamos las ${n} preguntas que más erró el grupo.`} Una tarea lleva al menos 5: sumá más del Banco o dejá que MaestrIA arme las que faltan.`,
+      cargadas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo.' : `Cargamos las ${n} preguntas que más erró el grupo.`,
+      /** CM6a · Con 5 o más preguntas cargadas no falta ninguna: se puede sumar más. */
+      puedenSumarMas: 'Podés sumar más del Banco antes de generar.',
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',

@@ -219,15 +219,25 @@ export function BorradorDePractica({
   const capa = useRef<HTMLDivElement>(null)
   const idDelDetalle = useId()
   useFondoInerte(capa, visible)
+  const previo = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    if (visible) capa.current?.focus({ preventScroll: true })
+    if (!visible) return
+    previo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+    capa.current?.focus({ preventScroll: true })
+    // Al cerrarse el foco vuelve adonde estaba (o, si ya no existe, al h1 de la página), igual que el borrador del trabajo práctico.
+    return () => {
+      const destino = previo.current?.isConnected ? previo.current : document.querySelector<HTMLElement>('h1')
+      if (!destino) return
+      if (!destino.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(destino.tagName)) destino.setAttribute('tabindex', '-1')
+      destino.focus({ preventScroll: true })
+    }
   }, [visible])
 
   if (!borrador || !viewerId || cerrado) return null
 
   // CM6b · En `document.body`: ningún ancestro de la página la ata a su bloque (sólo se dibuja con `viewerId`, o sea, en el cliente).
   return createPortal(
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
         idDelDetalle={idDelDetalle}

@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
-import { PAGINA_DEL_GRUPO } from '../lib/textos'
+import { BANCO, PAGINA_DEL_GRUPO } from '../lib/textos'
+import { MIN_PREGUNTAS_POR_TAREA } from '../lib/modo-y-cantidad'
 import { BASE } from './base'
 
 /**
@@ -121,7 +122,7 @@ for (const ancho of [1280, 390]) {
       expect(q.get('banco')).toBe('1')
       expect(q.get('origen')).toBe('repaso')
       expect(q.getAll('preguntas')).toEqual([`${quizId}:0`, `${quizId}:1`])
-      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(T.cargadas(2), { timeout: 60_000 })
+      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(`${T.cargadas(2)} ${BANCO.faltanIA(MIN_PREGUNTAS_POR_TAREA)}`, { timeout: 60_000 })
       await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
 
       // Nada se generó, se guardó ni se mandó.

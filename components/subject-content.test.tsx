@@ -303,6 +303,20 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     const aviso = await screen.findByText(/^Cargamos 2 preguntas de tu banco\. Una tarea lleva al menos 5/)
     expect(aviso.textContent).not.toMatch(/mandarlas así|mandarla así/)
   })
+  it('CM6a · del repaso con menos de 5: «Cargamos las 2…» y que la IA arma las que faltan', async () => {
+    tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    expect(await screen.findByText('Cargamos las 2 preguntas que más erró el grupo. Una tarea lleva al menos 5: MaestrIA arma las que faltan.')).toBeTruthy()
+  })
+  it('CM6a · del repaso con 5 o más: no dice que falte nada, dice que se puede sumar más', async () => {
+    const claves = ['1:0', '1:1', '1:2', '1:3', '1:4']
+    tienda.query = `armar=1&banco=1&origen=repaso&${claves.map((c) => `preguntas=${c}`).join('&')}`
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map((c) => delBanco(c, `P${c}`)) }) })
+    render(<SubjectContent subject={subject} />)
+    const aviso = await screen.findByText(/^Cargamos las 5 preguntas que más erró el grupo\./)
+    expect(aviso.textContent).toBe('Cargamos las 5 preguntas que más erró el grupo. Podés sumar más del Banco antes de generar.')
+  })
   it('BO5b · la URL con más de 50: pide sólo 50 y lo dice (no «Cargamos 60»)', async () => {
     const muchas = Array.from({ length: 60 }, (_, i) => `${i + 1}:0`)
     tienda.query = `armar=1&banco=1&${muchas.map((c) => `preguntas=${c}`).join('&')}`

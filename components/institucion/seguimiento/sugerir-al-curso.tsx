@@ -86,7 +86,11 @@ export function SugerirAlCurso({
       body: JSON.stringify({ temas: ids }),
     })
     setOcupado(false)
-    if ('error' in res) return setError(T.error)
+    if ('error' in res) {
+      // CM6c: si se plegó mientras guardaba, el error no queda escondido.
+      setDesplegado(true)
+      return setError(T.error)
+    }
     setActual(res.data.sugerencia)
     setGuardados(ids)
     setEditando(false)
@@ -229,9 +233,10 @@ export function SugerirAlCurso({
         </div>
       )}
 
-      {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
       <p className="nota text-texto-suave">{T.privacidad}</p>
       </details>
+      {/* CM6c: fuera del `<details>`: plegado no lo esconde ni lo calla. */}
+      {error && <p role="alert" className="cuerpo-s mt-3 text-flojo" data-error>{error}</p>}
     </section>
   )
 }

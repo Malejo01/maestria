@@ -112,7 +112,8 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
     for (const id of abiertos) {
       const fila = [...document.querySelectorAll<HTMLElement>(`[data-seguimiento-del-curso="${vista.cursoId}"] [data-alumno="${id}"]`)].find((el) => el.getClientRects().length > 0)
       if (fila) {
-        fila.scrollIntoView({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+        // jsdom no tiene `scrollIntoView`.
+        fila.scrollIntoView?.({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
         break
       }
     }

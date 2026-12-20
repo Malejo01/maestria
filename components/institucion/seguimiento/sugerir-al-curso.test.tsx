@@ -162,6 +162,21 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quitar sugerencia' }))
   })
 
+  it('CM6c · si se pliega mientras guarda y falla, el error queda a la vista y fuera del <details>', async () => {
+    let fallar: (v: unknown) => void = () => {}
+    pedirJson.mockReturnValue(new Promise((r) => { fallar = r }))
+    const { container } = montar({ precargados: ['t2'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Sugerir al curso' }))
+    const detalles = container.querySelector('details') as HTMLDetailsElement
+    detalles.open = false
+    detalles.dispatchEvent(new Event('toggle'))
+    fallar({ error: 'x' })
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toBe('No pudimos guardar la sugerencia. Probá de nuevo.')
+    expect(detalles.contains(alerta)).toBe(false)
+    expect(detalles.open).toBe(true)
+  })
+
   it('un programa sin temas lo dice', () => {
     montar({ unidades: [{ nombre: 'U', temas: [] }] })
     expect(screen.getByText('El programa de este curso no tiene temas para sugerir.')).toBeTruthy()

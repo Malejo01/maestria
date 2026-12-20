@@ -64,7 +64,7 @@ export function BorradorDelTrabajoPractico({
 
   // CM6b · En `document.body` para tapar toda la pantalla (sólo se dibuja con `viewerId`, o sea, en el cliente).
   return createPortal(
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={T.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none" data-testid="retomar-trabajo-practico">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={T.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none" data-testid="retomar-trabajo-practico">
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         {materiaNombre && <p className="cuerpo font-semibold text-texto">{materiaNombre}</p>}

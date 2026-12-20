@@ -82,6 +82,47 @@ describe('BorradorDePractica · LS407 · el botón «Reportar»', () => {
   })
 })
 
+describe('BorradorDePractica · CM6b · foco y capa', () => {
+  it('la confirmación de «Empezar de nuevo» no queda dentro de un [inert]', () => {
+    render(<Pagina />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.empezarDeNuevo }))
+    const dialogo = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.confirmar.titulo })
+    expect(dialogo.closest('[inert]')).toBeNull()
+  })
+
+  it('al cerrar, el foco vuelve a lo que lo tenía; sin eso, al h1 de la página; y la capa va en z-40', () => {
+    const { unmount } = render(<Pagina />)
+    expect(screen.getByRole('dialog').className).toContain('z-40')
+    unmount()
+    const h1 = document.createElement('h1')
+    h1.textContent = 'Practicar'
+    document.body.appendChild(h1)
+    const previo = document.createElement('button')
+    previo.textContent = 'Antes'
+    document.body.appendChild(previo)
+    previo.focus()
+    render(<BorradorDePractica />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(document.activeElement).toBe(previo)
+    previo.remove()
+    h1.remove()
+  })
+
+  it('si lo que tenía el foco ya no existe, el foco va al h1', () => {
+    const h1 = document.createElement('h1')
+    h1.textContent = 'Practicar'
+    document.body.appendChild(h1)
+    const previo = document.createElement('button')
+    document.body.appendChild(previo)
+    previo.focus()
+    render(<BorradorDePractica />)
+    previo.remove()
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
+    expect(document.activeElement).toBe(h1)
+    h1.remove()
+  })
+})
+
 describe('BorradorDePractica · LS477 · Escape', () => {
   it('Escape no descarta el borrador ni elige por la persona: la capa sigue y el borrador queda guardado', () => {
     render(<Pagina />)

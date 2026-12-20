@@ -40,21 +40,27 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
     }
   }, [grupoId, tareaId, intento])
 
-  if (!preguntas && !error) return null
+  const mostrarSeccion = Boolean(preguntas) || error
 
   // CM3: solo las que tienen clave (el servidor la da si la consigna sigue siendo la misma).
   const conClave = repaso && preguntas ? preguntas.filter((p): p is PreguntaMasErrada & { clave: string } => typeof p.clave === 'string') : []
 
   return (
+    <>
+      {/* Región siempre montada desde el primer render (también cargando): vacía no ocupa lugar, y el texto del error entra con ella ya existente (se anuncia). */}
+      <div role="status" className="empty:sr-only">
+        {error && <p className="cuerpo-s mt-4 text-texto-suave">{T.error}</p>}
+      </div>
+      {mostrarSeccion && (
     <section aria-labelledby={`mas-erradas-${tareaId}`} className="mt-4 flex flex-col gap-2 border-t border-borde pt-4">
       <h4 id={`mas-erradas-${tareaId}`} className="cuerpo-s font-bold text-texto">{T.titulo}</h4>
-      {/* Región siempre montada: el texto del error entra cuando ya existe (se anuncia). */}
-      <div role="status" className="empty:sr-only">
-        {error && <p className="cuerpo-s text-texto-suave">{T.error}</p>}
-      </div>
       {error && (
         <div>
-          <Boton variante="secundario" className="min-h-11" onClick={() => setIntento((n) => n + 1)} data-probar-de-nuevo>
+          <Boton variante="secundario" className="min-h-11" onClick={() => {
+              // El error se limpia al reintentar: si vuelve a fallar, el texto entra de nuevo en la región y se anuncia.
+              setError(false)
+              setIntento((n) => n + 1)
+            }} data-probar-de-nuevo>
             {T.probarDeNuevo}
           </Boton>
         </div>
@@ -84,5 +90,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
         </div>
       )}
     </section>
+      )}
+    </>
   )
 }

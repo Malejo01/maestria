@@ -379,4 +379,23 @@ describe('CM2 · «Ordenar por»', () => {
     expect(within(enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement).getByRole('button', { name: 'Ocultar temas' })).toBeTruthy()
     expect((screen.getByLabelText('Ordenar por') as HTMLSelectElement).value).toBe('flojos')
   })
+
+  it('CM6c · reordenar con una fila abierta no falla sin `scrollIntoView` (jsdom) y la acerca a la vista cuando existe', async () => {
+    const rects = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    try {
+      const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: cuatro() })} />)
+      const fila = enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement
+      await userEvent.click(within(fila).getByRole('button', { name: 'Ver temas' }))
+      expect((HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView).toBeUndefined()
+      await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'flojos')
+      expect(within(fila).getByRole('button', { name: 'Ocultar temas' })).toBeTruthy()
+      const scroll = vi.fn()
+      ;(HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView = scroll
+      await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'actividad')
+      expect(scroll).toHaveBeenCalled()
+    } finally {
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+      rects.mockRestore()
+    }
+  })
 })
