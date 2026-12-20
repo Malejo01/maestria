@@ -196,3 +196,20 @@ export async function limpiar(sql: Sql, docenteId: string, ids: string[], contex
 export async function esperarHidratacion(pagina: Page) {
   await pagina.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }
+
+/**
+ * CD3 · Deja a la vista el formulario de «Nueva materia» en /autodidacta. Quien ya tiene materias ve antes el botón
+ * «Agregar otra materia» (`data-agregar-otra`) y el formulario se abre al tocarlo; quien no tiene ninguna lo ve directo.
+ * No es un reintento: se espera a que aparezca una de las dos cosas y, solo si es el botón, se abre una vez.
+ */
+export async function abrirNuevaMateria(pagina: Page) {
+  const formulario = pagina.locator('form[aria-labelledby="nueva-materia"]')
+  const agregarOtra = pagina.locator('[data-agregar-otra]')
+  await expect(formulario.or(agregarOtra)).toBeVisible({ timeout: 30_000 })
+  if (await agregarOtra.isVisible()) {
+    await esperarHidratacion(pagina)
+    await agregarOtra.click()
+  }
+  await expect(formulario).toBeVisible()
+  return formulario
+}

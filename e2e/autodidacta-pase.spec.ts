@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
-import { esperarHidratacion } from './az-ayudas'
+import { abrirNuevaMateria, esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
 /**
@@ -44,6 +46,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   const nombre = `E2E · Economía ${marca()}`
+  // CD3: Sofía ya tiene materias de otras corridas, así que el formulario queda detrás de «Agregar otra materia».
+  await abrirNuevaMateria(page)
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
   await page.getByLabel('Nombre de la materia').fill(nombre)
@@ -93,7 +97,9 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await expect(page.getByRole('textbox', { name: '¿Tenés un código?' })).toBeVisible({ timeout: 30_000 })
 
   // El pago, con Mercado Pago simulado (sólo staging): acredita el pase.
-  execFileSync('npx', ['tsx', 'scripts/qa/simular-pago.ts', '--env=staging', `--docente=${SOFIA_ID}`, `--materia=${materia}`], { stdio: 'pipe', shell: true })
+  // El script lee `.env.staging.local` del directorio donde corre: en un worktree el archivo está en la raíz del repo principal (como en `sqlDeStaging`).
+  const dirDelEnv = ['.', '../../..'].find((d) => existsSync(join(d, '.env.staging.local'))) ?? '.'
+  execFileSync('npx', ['tsx', '--tsconfig', `"${resolve('tsconfig.json')}"`, `"${resolve('scripts/qa/simular-pago.ts')}"`, '--env=staging', `--docente=${SOFIA_ID}`, `--materia=${materia}`], { stdio: 'pipe', shell: true, cwd: resolve(dirDelEnv) })
 
   await page.goto(`/autodidacta/${materia}`)
   await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })

@@ -128,8 +128,12 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
     await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
     await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
   }
-  // Se asume la primera opción correcta (como en el resto del spec): la última erra.
-  await page.getByRole('radio').last().click()
+  // Hay que errar: en una opción múltiple se asume correcta la primera (como en el resto del spec) y la última erra;
+  // la primera pregunta de la tarea es numérica (la respuesta es 13,5), y ahí un 1 erra.
+  await expect(page.getByText(/^1\/2$/)).toBeVisible()
+  const opciones = page.getByRole('radio')
+  if (await opciones.first().isVisible().catch(() => false)) await opciones.last().click()
+  else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
   await page.getByRole('button', { name: /Verificar|Comprobar/ }).click()
   const tarjeta = page.locator('[data-retroalimentacion]')
   await expect(tarjeta).toBeVisible()

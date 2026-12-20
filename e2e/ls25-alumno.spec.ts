@@ -1,8 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { entrarConId, sqlDeStaging } from './ayudas'
-import { alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
-import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
+import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
+import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
 
 /**
  * LS40 · Regresión de los hallazgos del recorrido del alumno (LS25 → LS31–LS37), a 390 px y, donde importa, a 1280 px. SIN IA (USD 0):
@@ -13,7 +13,7 @@ import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
  *   LS34  «Nueva materia» de `/autodidacta`: sin el «Choose File» nativo, con «Elegir el programa».
  *   LS35  `/aula/ZZZ999`: dice qué revisar y deja escribir otro código, que lleva a `/aula/<código>`.
  *   LS36  Una alumna y después otra en la MISMA pestaña: la barra de la segunda dice «Mis materias», activa.
- *   LS37  «Mi progreso» dice «Intentos con nota».
+ *   LS37  «Mi progreso» dice «Tareas con nota» (antes «Intentos con nota»; cambió en L6).
  *
  *   npx playwright test e2e/ls25-alumno.spec.ts --workers=1      (con `npm run dev:staging`)
  *
@@ -232,8 +232,8 @@ test('LS33 · los links legales de `/sign-in` tienen zona táctil de 44 px', asy
 test('LS34 · «Nueva materia» ofrece «Elegir el programa», no el selector nativo en inglés', async () => {
   const page = await agus.newPage()
   await page.goto('/autodidacta')
-  const form = page.getByRole('form', { name: /Nueva materia|Una materia nueva/ }).or(page.locator('form[aria-labelledby="nueva-materia"]'))
-  await expect(form).toBeVisible({ timeout: 30_000 })
+  // CD3: «agus» ya tiene una materia, así que el formulario queda detrás de «Agregar otra materia».
+  const form = await abrirNuevaMateria(page)
   await expect(form.getByText('Elegir el programa')).toBeVisible()
   await expect(form.getByText('Todavía no elegiste ningún archivo')).toBeVisible()
   // El input nativo sigue, pero oculto (de 1 px): lo que se ve es el botón en castellano.
@@ -283,10 +283,10 @@ test('LS36 · una alumna y después otra en la misma pestaña: la barra de la se
   await contexto.close()
 })
 
-test('LS37 · «Mi progreso» dice «Intentos con nota»', async () => {
+test('LS37 · «Mi progreso» dice «Tareas con nota» (L6: antes «Intentos con nota»)', async () => {
   const page = await sofi.newPage()
   await page.goto('/history')
-  await expect(page.getByRole('term').filter({ hasText: 'Intentos con nota' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('term').filter({ hasText: MI_PROGRESO.cuestionarios })).toBeVisible({ timeout: 30_000 })
   await captura(page, 'ls37-intentos-con-nota')
   await sinViolacionesGraves(page, '/history')
   await page.close()

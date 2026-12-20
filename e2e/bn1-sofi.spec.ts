@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
 
 /**
@@ -159,6 +160,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
 
     const practicar = page.locator('[data-practicar-a-medida]')
     await practicar.scrollIntoViewIfNeeded()
+    // Las casillas son controladas: tildar una antes de hidratar la página navegada se pierde y «Empezar» queda apagado.
+    await esperarHidratacion(page)
     await practicar.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
