@@ -300,7 +300,9 @@ export default function MateriaAutodidactaPage() {
     if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
     if ('stream' in res) {
       // CC1: se abre con la primera pregunta verificada; las demás se suman a medida que llegan.
-      const { total, primera, seguir } = res.stream
+      const { total, primera, seguir, cobro } = res.stream
+      // CQ1: el diagnóstico guarda el cobro firmado en su configuración (también en el borrador, para retomarlo).
+      if (cobro && config.autodidacta) config.autodidacta.cobro = cobro
       startQuiz(config, [primera], { totalEsperado: total, alAbandonar: () => corte.abort() })
       setActiveView('quiz')
       // `agregarPreguntas` devuelve false si el cuestionario ya se cerró: ahí se corta la lectura.
@@ -310,6 +312,7 @@ export default function MateriaAutodidactaPage() {
         .finally(() => ajustarTotal(config))
       return
     }
+    if (res.data.cobro && config.autodidacta) config.autodidacta.cobro = res.data.cobro
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }
@@ -744,7 +747,7 @@ async function pedirGeneracion(
   body: string,
   hayAlgoAbajo: boolean,
   signal?: AbortSignal,
-): Promise<{ data: { questions: Question[] } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
+): Promise<{ data: { questions: Question[]; cobro?: { emitidoEn: number; firma: string } } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
   try {
     const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body, signal })
     if (esRespuestaDeStream(res)) {

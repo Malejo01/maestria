@@ -185,6 +185,25 @@ describe('guardar y recuperar', () => {
   })
 })
 
+describe('CQ1 · el cobro del diagnóstico sobrevive al borrador', () => {
+  const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+  const diagnostico: QuizConfig = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined, autodidacta: { programId: 7, tipo: 'diagnostico', cobro: COBRO } } as QuizConfig
+
+  it('ida y vuelta por el almacén: un diagnóstico retomado cobra con la misma clave', () => {
+    const almacen = almacenDePrueba()
+    const b = borradorCon(3, diagnostico)
+    expect(guardarBorrador(almacen, 'u-1', b)).toBe(true)
+    const leido = cargarBorrador(almacen, 'u-1', 'materia-7')
+    expect(leido?.config.autodidacta?.cobro).toEqual(COBRO)
+    expect(leido?.config.autodidacta?.tipo).toBe('diagnostico')
+  })
+
+  it('sigue valiendo después de evaluarlo (no lo descarta por tener cobro)', () => {
+    const b = borradorCon(3, diagnostico)
+    expect(evaluarBorrador(b, { ahora })).toEqual({ valido: true })
+  })
+})
+
 describe('evaluarBorrador', () => {
   it('sirve con las mismas preguntas', () => {
     expect(evaluarBorrador(borradorCon(5), { ahora, preguntasActuales: veinte })).toEqual({ valido: true })

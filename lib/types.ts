@@ -289,6 +289,11 @@ export interface QuizConfig {
     tipo: 'diagnostico' | 'practica' | 'simulacro'
     /** BV5c: el instituto de la materia cuando quien practica es un invitado del portal (el resultado ofrece «Elegir otra materia»). */
     portal?: { slug: string; nombre: string }
+    /**
+     * CQ1 (D2): el cobro firmado del diagnóstico. El servidor lo emite al generar; el navegador solo lo devuelve
+     * (a `/uso` con la primera respuesta, y a `resultados`). No decide ningún monto.
+     */
+    cobro?: { emitidoEn: number; firma: string }
   }
   /** Ronda T · E1: el simulacro cronometrado. Al llegar a 0, termina solo. */
   limiteMinutos?: number

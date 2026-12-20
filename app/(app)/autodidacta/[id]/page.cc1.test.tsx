@@ -156,4 +156,26 @@ describe('/autodidacta/[id] · CC1 · la primera pregunta por stream', () => {
     expect((startQuiz.mock.calls[0] as unknown[]).length).toBe(2)
     expect(agregarPreguntas).not.toHaveBeenCalled()
   })
+
+  it('CQ1 · el cobro del inicio queda en la configuración del diagnóstico (para `/uso` y `resultados`)', async () => {
+    const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+    const s = stream([{ tipo: 'inicio', total: 5, cobro: COBRO }, pregunta('a', 0)])
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(s.res))
+    render(<MateriaAutodidactaPage />)
+    await diagnostico()
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    const [config] = startQuiz.mock.calls[0] as unknown as [{ autodidacta: { tipo: string; cobro?: unknown } }]
+    expect(config.autodidacta.tipo).toBe('diagnostico')
+    expect(config.autodidacta.cobro).toEqual(COBRO)
+  })
+
+  it('CQ1 · con la respuesta JSON, el cobro también queda en la configuración', async () => {
+    const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ questions: [{ id: 'a', type: 'multiple_choice', topic: 't', topicName: 'T', question: 'a', explanation: 'x', options: ['a', 'b'], correctAnswer: 0 }], cobro: COBRO }), { status: 200, headers: { 'content-type': 'application/json' } })))
+    render(<MateriaAutodidactaPage />)
+    await diagnostico()
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    const [config] = startQuiz.mock.calls[0] as unknown as [{ autodidacta: { cobro?: unknown } }]
+    expect(config.autodidacta.cobro).toEqual(COBRO)
+  })
 })

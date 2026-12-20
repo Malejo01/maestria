@@ -30,6 +30,28 @@ describe('esRespuestaDeStream', () => {
   })
 })
 
+describe('CQ1 · el cobro del diagnóstico en el inicio', () => {
+  const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+
+  it('abre con el cobro que trajo el inicio', async () => {
+    const a = await abrirStream(cuerpo(lineas({ tipo: 'inicio', total: 4, cobro: COBRO }, pregunta('a', 0))), 10)
+    expect(a.tipo).toBe('abierto')
+    if (a.tipo === 'abierto') expect(a.cobro).toEqual(COBRO)
+  })
+
+  it('sin cobro en el inicio (práctica, simulacro, tareas) no inventa uno', async () => {
+    const a = await abrirStream(cuerpo(lineas({ tipo: 'inicio', total: 4 }, pregunta('a', 0))), 10)
+    if (a.tipo === 'abierto') expect(a).not.toHaveProperty('cobro')
+    expect(a.tipo).toBe('abierto')
+  })
+
+  it('un stream que se corta sin ninguna pregunta no abre nada, aunque el inicio trajera el cobro', async () => {
+    const a = await abrirStream(cuerpo(lineas({ tipo: 'inicio', total: 4, cobro: COBRO }, { tipo: 'error', mensaje: 'no', status: 502 })), 10)
+    expect(a.tipo).toBe('vacio')
+    expect(a).not.toHaveProperty('cobro')
+  })
+})
+
 describe('abrirStream', () => {
   it('abre con la primera pregunta (sin esperar el fin) y el total del inicio', async () => {
     const a = await abrirStream(cuerpo(lineas({ tipo: 'inicio', total: 4 }, pregunta('a', 0))), 10)

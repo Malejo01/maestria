@@ -21,6 +21,8 @@ export type AperturaDeStream =
       tipo: 'abierto'
       /** Cuántas se esperan (el `inicio` del stream; nunca menos de 1). */
       total: number
+      /** CQ1: el cobro firmado del diagnóstico de «Me preparo solo» (el `inicio` lo trae); se usa al responder la primera. */
+      cobro?: { emitidoEn: number; firma: string }
       primera: Question
       /** Reparte el resto. Resuelve cuando el stream termina, se corta o se cancela; `terminado` es true si cerró con `fin`. */
       seguir: (alPregunta: (pregunta: Question) => boolean | void) => Promise<{ terminado: boolean }>
@@ -38,6 +40,7 @@ export async function abrirStream(cuerpo: ReadableStream<Uint8Array>, pedidas: n
   const decodificador = new TextDecoder()
   const reader = cuerpo.getReader()
   let total = Math.max(1, pedidas)
+  let cobro: { emitidoEn: number; firma: string } | undefined
   let terminado = false
   let error: { mensaje: string; status?: number } | null = null
   /** Eventos ya leídos que todavía no se entregaron. */
@@ -47,6 +50,7 @@ export async function abrirStream(cuerpo: ReadableStream<Uint8Array>, pedidas: n
   const mirar = (eventos: EventoDeGeneracion[]) => {
     for (const e of eventos) {
       if (e.tipo === 'inicio' && e.total >= 1) total = Math.floor(e.total)
+      if (e.tipo === 'inicio' && e.cobro && typeof e.cobro.emitidoEn === 'number' && typeof e.cobro.firma === 'string') cobro = e.cobro
       if (e.tipo === 'fin') terminado = true
       if (e.tipo === 'error') error = { mensaje: e.mensaje, ...(e.status ? { status: e.status } : {}) }
     }
@@ -88,6 +92,7 @@ export async function abrirStream(cuerpo: ReadableStream<Uint8Array>, pedidas: n
       return {
         tipo: 'abierto',
         total: Math.max(total, 1),
+        ...(cobro ? { cobro } : {}),
         primera,
         seguir: async (alPregunta) => {
           let seguirLeyendo = true
