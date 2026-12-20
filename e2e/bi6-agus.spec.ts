@@ -476,6 +476,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const comoTeFue = page.locator('[data-como-te-fue]')
     await expect(comoTeFue.getByRole('heading', { name: AUTODIDACTA.comoTeFue.titulo })).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('[data-semana-del-final]'), 'pasado el examen ya no hay semana del final').toHaveCount(0)
+    // BS2: con el examen vencido no hay cartel del pase que ofrezca nada («gratis» / «Sacar el pase») hasta contestar «¿Cómo te fue?».
+    await expect(page.locator('[data-pase="gratis"]'), 'sin cartel de venta con el examen vencido').toHaveCount(0)
     for (const boton of [AUTODIDACTA.comoTeFue.aprobe, AUTODIDACTA.comoTeFue.noAprobe, AUTODIDACTA.comoTeFue.todaviaNoRendi]) {
       await expect(comoTeFue.getByRole('button', { name: boton, exact: true })).toBeVisible()
     }

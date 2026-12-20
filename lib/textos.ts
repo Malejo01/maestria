@@ -3094,6 +3094,15 @@ export const PORTAL = {
   },
 } as const
 
+/**
+ * BS4 · Lo que ve el profe cuando el alumno comparte su progreso: UNA sola redacción, la de la casilla de /preparar
+ * (`PREPARAR.programa.compartirDetalle`), la de la pantalla de la materia (`COMPARTIR_PROGRESO.queVe`) y la del
+ * borrador de /privacidad (docs/legal/br3-compartir-progreso-borrador.md). Si cambia, cambian los tres a la vez.
+ */
+export const COMPARTIR_QUE_VE =
+  'MaestrIA le muestra a tu profe: tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo usaste MaestrIA por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y si aprobaste el examen cuando lo cuentes.'
+export const COMPARTIR_NO_VE = 'No ve tus respuestas ni tus preguntas.'
+
 /** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
 export const PREPARAR = {
   titulo: 'Preparate para tu examen',
@@ -3139,8 +3148,7 @@ export const PREPARAR = {
     /** BR3 · El texto del consentimiento; la casilla nunca viene marcada de antemano. */
     compartir: 'Compartir mi progreso con el profe que me pasó este link',
     /** BR2c · Todo lo que el profe ve, dicho en la casilla (coherente con `COMPARTIR_PROGRESO.queVe` de BR3). Sin notas ni respuestas. */
-    compartirDetalle:
-      'MaestrIA le muestra tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo la usaste por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y cómo te fue. No ve tus respuestas ni tus preguntas.',
+    compartirDetalle: `${COMPARTIR_QUE_VE} ${COMPARTIR_NO_VE}`,
     compartirAyuda: 'Si no la marcás, entrás igual. Lo podés cambiar después desde tu materia.',
     empezar: 'Empezar con el diagnóstico',
     empezando: 'Armando tu materia…',
@@ -6731,8 +6739,8 @@ export const COMPARTIR_PROGRESO = {
   titulo: 'Compartir con tu profe',
   estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.',
   noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo contás en los números, sin tu nombre.',
-  queVe: 'Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.',
-  noVe: 'No ve tus respuestas ni tus preguntas.',
+  queVe: COMPARTIR_QUE_VE,
+  noVe: COMPARTIR_NO_VE,
   si: 'Sí',
   no: 'No',
   grupo: 'Compartir con tu profe: sí o no',

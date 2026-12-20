@@ -246,12 +246,33 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
   })
 
-  it('BR12 · la tarjeta del pase no se esconde con el examen vencido, y le avisa al pase para que no diga «hasta tu examen»', async () => {
+  it('BS2 · con el examen vencido y sin pase, el cartel del pase se esconde hasta que conteste «¿Cómo te fue?»', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('encuesta-post_examen')
-    expect(container.querySelector('[data-pase]')).toBeTruthy()
-    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('true')
+    expect(container.querySelector('[data-como-te-fue]') ?? container.querySelector('[data-post-examen]')).toBeTruthy()
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(screen.queryByTestId('pase')).toBeNull()
+  })
+
+  it('BS2 · si va a rendir de nuevo o a recursar (fecha nueva, a futuro), el cartel vuelve', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('encuesta-post_examen')
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    cleanup()
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2099-03-04' } })
+    const otra = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(otra.container.querySelector('[data-pase="gratis"]')).toBeTruthy()
+    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
+  })
+
+  it('BS2 · con el pase vigente y el examen vencido, la tarjeta del pase (que informa, no ofrece) sigue', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04', acceso: { pase: '2099-01-01', quedan: { diagnostico: 0, practica: 0, simulacro: 1 } } } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('encuesta-post_examen')
+    expect(container.querySelector('[data-pase="vigente"]')).toBeTruthy()
   })
 
   it('BR12 · antes del examen el pase conserva su texto de siempre', async () => {
