@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoDelCurso } from './seguimiento-del-curso'
@@ -29,7 +31,10 @@ const vista = (sobre: Partial<VistaDelCurso> = {}): VistaDelCurso => ({ cursoId:
 const enTabla = (c: HTMLElement) => c.querySelector('[data-vista="tabla"]') as HTMLElement
 const enTarjetas = (c: HTMLElement) => c.querySelector('[data-vista="tarjetas"]') as HTMLElement
 
-beforeEach(() => pedirJson.mockReset())
+beforeEach(() => {
+  pedirJson.mockReset()
+  refresh.mockReset()
+})
 afterEach(cleanup)
 
 describe('SeguimientoDelCurso (BZ3)', () => {
@@ -240,5 +245,54 @@ describe('CJ3 · El curso por unidad', () => {
     await quitar('Alumna 5')
     expect(await screen.findByText(/Quitaste a Alumna 5/)).toBeTruthy()
     expect(container.querySelector('[data-curso-por-unidad]')).toBeNull()
+  })
+})
+
+describe('CK3 · «Temas para reforzar» al quitar', () => {
+  const REFORZAR = [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }]
+  const conReforzar = (sobre: Partial<VistaDelCurso> = {}) => vista({ temasParaReforzar: REFORZAR, ...sobre })
+  const quitar = async (container: HTMLElement, nombre: string) => {
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: `Quitar a ${nombre}` }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+  }
+
+  it('al quitar, la sección se esconde en el momento y se pide una lectura nueva al servidor, una vez', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={conReforzar()} />)
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeTruthy()
+    await quitar(container, 'Ana')
+    expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('con props nuevas que la traen, la sección vuelve; con props sin ella, no', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container, rerender } = render(<SeguimientoDelCurso vista={conReforzar()} />)
+    await quitar(container, 'Ana')
+    expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+    rerender(<SeguimientoDelCurso vista={conReforzar()} />)
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeTruthy()
+
+    await quitar(container, 'Beto')
+    expect(await screen.findByText(/Quitaste a Beto/)).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+    rerender(<SeguimientoDelCurso vista={vista({ comparten: 0, alumnos: [] })} />)
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+  })
+
+  it('el aviso y el link nuevo sobreviven al refresh: el componente no se vuelve a montar', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { token: 'T'.repeat(43), slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } }).mockResolvedValueOnce({ data: { ok: true } })
+    const { container, rerender } = render(<SeguimientoDelCurso vista={conReforzar()} />)
+    const raiz = container.querySelector('[data-seguimiento-del-curso]')
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' }))
+    expect(await screen.findByLabelText('Link del curso')).toBeTruthy()
+    rerender(<SeguimientoDelCurso vista={conReforzar({ comparten: 1, alumnos: [alumno(2, 'Beto')] })} />)
+    expect(container.querySelector('[data-seguimiento-del-curso]')).toBe(raiz)
+    expect(screen.getByText('Quitaste a Ana del curso.')).toBeTruthy()
+    expect(container.querySelector('[data-link-nuevo]')).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeTruthy()
   })
 })
