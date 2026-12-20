@@ -1,0 +1,85 @@
+'use client'
+
+import { useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { pedirJson } from '@/lib/pedir-json'
+import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+
+/**
+ * BZ2 · «Quitar» a un alumno que comparte con la docente. Dice la verdad: puede volver con el mismo link hasta que se renueve, y ofrece
+ * «Quitar y armar un link nuevo». Solo se dibuja en la fila de alguien que comparte (el seguimiento, BZ3: acá todavía no hay filas).
+ */
+export function QuitarAlumno({
+  cursoId,
+  materiaId,
+  nombre,
+  alQuitar,
+  alLinkNuevo,
+}: {
+  cursoId: number
+  materiaId: number
+  nombre: string
+  alQuitar: (materiaId: number) => void
+  /** Si pidió «y armar un link nuevo»: la url completa y cuándo vence (se muestra una sola vez). */
+  alLinkNuevo?: (link: { url: string; vence: string }) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function quitar(conLinkNuevo: boolean) {
+    setOcupado(true)
+    setError(null)
+    const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/alumnos/${materiaId}`, { method: 'DELETE' })
+    if ('error' in res) {
+      setOcupado(false)
+      return setError(T.docente.quitar.error)
+    }
+    if (conLinkNuevo) {
+      const nuevo = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${cursoId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'renovar_link' }),
+      })
+      if ('error' in nuevo) {
+        setOcupado(false)
+        alQuitar(materiaId)
+        setAbierto(false)
+        return setError(T.docente.link.error)
+      }
+      alLinkNuevo?.({ url: `${window.location.origin}/i/${nuevo.data.slug}/c/${nuevo.data.token}`, vence: fechaLargaAR(nuevo.data.venceEl) })
+    }
+    setOcupado(false)
+    setAbierto(false)
+    alQuitar(materiaId)
+  }
+
+  return (
+    <>
+      <Boton variante="secundario" aria-label={T.docente.quitar.boton(nombre)} onClick={() => setAbierto(true)}>
+        {T.docente.quitar.corto}
+      </Boton>
+      {error && !abierto && <p role="alert" className="nota text-flojo">{error}</p>}
+      <ConfirmarAccion
+        abierto={abierto}
+        titulo={T.docente.quitar.titulo(nombre)}
+        detalle={T.docente.quitar.detalle}
+        textoConfirmar={T.docente.quitar.soloQuitar}
+        textoCancelar={T.docente.quitar.cancelar}
+        ocupado={ocupado}
+        error={error}
+        alConfirmar={() => void quitar(false)}
+        alCancelar={() => {
+          setAbierto(false)
+          setError(null)
+        }}
+      >
+        <Boton variante="secundario" disabled={ocupado} onClick={() => void quitar(true)}>
+          {T.docente.quitar.nuevoLink}
+        </Boton>
+      </ConfirmarAccion>
+    </>
+  )
+}

@@ -29,6 +29,11 @@ const propiedad = (archivo: string, objeto: string, clave: string): Valor => ({
 const ADMIN = 'Pantalla de admin: sus rutas (/api/admin/**) tienen su propia validación y quedan fuera de LS404.'
 
 const TABLA: Record<string, Fila> = {
+  // ─── Cursos del instituto (BZ2) ────────────────────────────────────────────────
+  'components/institucion/cursos-docente.tsx|LARGO_MAXIMO_NOMBRE_DE_CURSO': {
+    cliente: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'),
+    servidores: [{ campo: 'nombre del curso', valor: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'), aplicadoEn: { archivo: 'app/api/teacher/institucion/cursos/route.ts', contiene: '.max(LARGO_MAXIMO_NOMBRE_DE_CURSO)' } }],
+  },
   // ─── Docente ───────────────────────────────────────────────────────────────
   'components/docente/agregar-alumno.tsx|80': {
     cuenta: 2,

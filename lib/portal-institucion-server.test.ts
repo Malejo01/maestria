@@ -5,6 +5,8 @@ import { join } from 'node:path'
 const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const cerrarCursos = vi.fn()
+vi.mock('@/lib/cursos-institucion-server', () => ({ cerrarCursosDeLosProgramas: (...a: unknown[]) => cerrarCursos(...a) }))
 
 import {
   asignarProgramas,
@@ -110,6 +112,16 @@ describe('BV1 · portal del instituto (base)', () => {
     expect(await asignarProgramas(4, [2, 3, 3, -1, 1.5, 9_999_999_999])).toBe(2)
     expect(sqlMock).toHaveBeenCalledTimes(1)
     expect(sqlMock.mock.calls[0][1]).toEqual([2, 3])
+  })
+
+  it('BZ2 · lo que desasigna o cambia de instituto cierra los cursos que ya no cumplen (y si eso falla, la asignación ya está hecha)', async () => {
+    cerrarCursos.mockReset()
+    sqlMock.mockResolvedValueOnce([{ id: 2, institucion_id: 4 }, { id: 9, institucion_id: null }])
+    expect(await asignarProgramas(4, [2])).toBe(1)
+    expect(cerrarCursos).toHaveBeenCalledWith([2, 9])
+    cerrarCursos.mockRejectedValueOnce(new Error('boom'))
+    sqlMock.mockResolvedValueOnce([{ id: 2, institucion_id: 4 }])
+    expect(await asignarProgramas(4, [2])).toBe(1)
   })
 
   it('nada en el archivo lee alumnos ni usa SELECT *', () => {

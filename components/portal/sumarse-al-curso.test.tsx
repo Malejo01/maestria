@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+const m = vi.hoisted(() => ({ pedirJson: vi.fn(), push: vi.fn(), signIn: vi.fn() }))
+vi.mock('@/lib/pedir-json', () => ({ pedirJson: m.pedirJson }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: m.push }) }))
+vi.mock('next-auth/react', () => ({ signIn: m.signIn }))
+
+import { SumarseAlCurso } from './sumarse-al-curso'
+
+const TOKEN = 'a'.repeat(43)
+const montar = (estado: 'sin_cuenta' | 'con_cuenta' | 'propio') => render(<SumarseAlCurso slug="demo" token={TOKEN} curso="Análisis I" docente="Ana Docente" instituto="Instituto Demo" estado={estado} />)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.pedirJson.mockResolvedValue({ data: { materiaId: 70 } })
+})
+afterEach(cleanup)
+
+describe('SumarseAlCurso (BZ2)', () => {
+  it('sin cuenta: «Guardá tu progreso con Google para sumarte» y el botón de entrar que vuelve a este link; no se puede sumar', async () => {
+    montar('sin_cuenta')
+    expect(screen.getByRole('heading', { level: 1, name: 'Guardá tu progreso con Google para sumarte' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sumarme' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }))
+    expect(m.signIn).toHaveBeenCalledWith('google', { callbackUrl: `/i/demo/c/${TOKEN}` })
+    expect(m.pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('con cuenta: «Sumarte a {curso} con {docente}», aclara que no comparte nada, y al sumarse manda el token en el cuerpo y va a la materia', async () => {
+    montar('con_cuenta')
+    expect(screen.getByRole('heading', { level: 1, name: 'Sumarte a Análisis I con Ana Docente' })).toBeTruthy()
+    expect(screen.getByText(/no compartís nada/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    const [url, init] = m.pedirJson.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/i/demo/cursos')
+    expect(url).not.toContain(TOKEN)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ token: TOKEN })
+    expect(m.push).toHaveBeenCalledWith('/autodidacta/70')
+  })
+
+  it('si no se pudo, lo dice y deja volver a intentar', async () => {
+    m.pedirJson.mockResolvedValue({ error: 'Este curso ya no tiene lugar. Avisale a tu docente.' })
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('ya no tiene lugar')
+    expect((screen.getByRole('button', { name: 'Sumarme' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(m.push).not.toHaveBeenCalled()
+  })
+
+  it('la docente en su propio curso: no puede sumarse', () => {
+    montar('propio')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText(/tu propio curso/)).toBeTruthy()
+  })
+})

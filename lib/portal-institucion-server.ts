@@ -8,6 +8,8 @@ import {
   type PortalDeInstituto,
   type ProgramaDelPortal,
 } from '@/lib/portal-institucion'
+import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -345,6 +347,15 @@ export async function asignarProgramas(id: number, programaIds: readonly number[
     WHERE id = ANY(${ids}::int[]) OR institucion_id = ${id}
     RETURNING id, institucion_id
   `) as { id: number; institucion_id: number | null }[]
+  // BZ2 · Los que se desasignaron o pasaron a otro instituto ya no cumplen para sus cursos: se cierran (y sueltan a los alumnos). Los que
+  // siguen asignados a este no se tocan. Con la válvula de la 076 adentro; si falla, la asignación ya está hecha y solo se avisa.
+  if (filas.length > 0) {
+    try {
+      await cerrarCursosDeLosProgramas(filas.map((f) => Number(f.id)))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'lib/portal-institucion-server', operation: 'cerrar-cursos-al-asignar' })
+    }
+  }
   return filas.filter((f) => Number(f.institucion_id) === id).length
 }
 

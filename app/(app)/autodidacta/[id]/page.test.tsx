@@ -18,6 +18,8 @@ vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: ({ examen
 // BR3/BR4: «Compartir con tu profe» y la encuesta hacen sus propios GET al montar (con `pedirJson`); acá se prueba la página, no ellos
 // (tienen sus tests). Se reemplazan por marcas para que no consuman las respuestas que cada test prepara para la materia.
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir" data-materia={materiaId} /> }))
+// BZ2: la casilla del curso también pide su GET al montar; tiene su propio test.
+vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ CompartirConElDocente: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir-curso" data-materia={materiaId} /> }))
 vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: ({ materiaId, momento }: { materiaId: number; momento: string }) => <div data-testid={`encuesta-${momento}`} data-materia={materiaId} /> }))
 
 import MateriaAutodidactaPage from './page'
@@ -72,6 +74,8 @@ describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 2 } })
     render(<MateriaAutodidactaPage />)
     expect((await screen.findByTestId('compartir')).getAttribute('data-materia')).toBe('57')
+    // BZ2: y la casilla del curso (se dibuja sola solo si la materia está en uno).
+    expect(screen.getByTestId('compartir-curso').getAttribute('data-materia')).toBe('57')
     expect(screen.getByTestId('encuesta-segunda_practica')).toBeTruthy()
     expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
   })

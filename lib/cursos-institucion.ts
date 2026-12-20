@@ -6,6 +6,9 @@
 /** Cuánto dura el link de un curso. 30 días, como los links personales: un link filtrado se apaga solo. */
 export const DIAS_DEL_LINK_DE_CURSO = 30
 
+/** El largo máximo del nombre de un curso (el `CHECK` de la 076 y la pantalla). */
+export const LARGO_MAXIMO_NOMBRE_DE_CURSO = 80
+
 /** Cursos abiertos que puede tener una docente a la vez. */
 export const MAX_CURSOS_ABIERTOS = 20
 
