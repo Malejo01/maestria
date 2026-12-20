@@ -1,4 +1,4 @@
-import { diaArgentino, type DiaDelPlan } from '@/lib/autodidacta'
+import { diaArgentino, type DiaDelPlan, type MananaDelPlan } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
 
 /** CD3 · Cuántos temas se nombran en la línea de hoy antes del «y N más». */
@@ -17,6 +17,10 @@ export interface DatosDeLaTarjeta {
   hoy?: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
   /** Cuándo fue el último resultado (ISO). */
   ultimaPractica?: string | null
+  /** CI2 · Hizo una práctica o un simulacro hoy (día argentino). Sin este dato, la tarjeta queda como antes. */
+  practicoHoy?: boolean
+  /** CI2 · Qué toca mañana (`plan[1]`); null sin plan. */
+  manana?: MananaDelPlan | null
 }
 
 export interface TarjetaDeMateria {
@@ -37,6 +41,16 @@ export function diasDesde(desde: string, ahora: Date): number {
   const a = Date.parse(`${diaArgentino(fecha)}T00:00:00Z`)
   const b = Date.parse(`${diaArgentino(ahora)}T00:00:00Z`)
   return Math.max(0, Math.round((b - a) / MS_POR_DIA))
+}
+
+/** CI2 · «Mañana: B · C», «Mañana: simulacro» o «Mañana es el examen». `max` recorta los temas con «y N más» (la tarjeta). */
+export function textoDeManana(manana: MananaDelPlan | null | undefined, max?: number): string | null {
+  if (!manana) return null
+  if (manana.tipo === 'simulacro') return T.paraHoyMananaSimulacro
+  if (manana.tipo === 'examen') return T.paraHoyMananaExamen
+  const resto = max ? manana.temas.length - max : 0
+  const temas = max && resto > 0 ? `${manana.temas.slice(0, max).join(' · ')} ${T.lista.masTemas(resto)}` : manana.temas.join(' · ')
+  return T.paraHoyManana(temas)
 }
 
 /** La línea de hoy: los primeros temas del día y «y N más». Simulacro: «Hoy: simulacro». */
@@ -62,9 +76,12 @@ function progresoDeLaTarjeta(datos: DatosDeLaTarjeta): string | null {
 export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date()): TarjetaDeMateria {
   // Sin resultados no hay plan de hoy a la vista: el camino es el diagnóstico, dentro de la materia (BY2: con prácticas alcanza).
   const conPlan = datos.hayResultados && datos.hoy
+  // CI2: con una práctica o un simulacro de hoy, la tarjeta dice «Hoy: listo · Mañana: X» y no ofrece «Practicar hoy».
+  const listo = Boolean(conPlan && datos.practicoHoy)
+  const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY)].filter(Boolean).join(' · ')
   return {
-    lineaDeHoy: conPlan ? lineaDeHoy(datos.hoy) : null,
-    puedePracticarHoy: Boolean(conPlan && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
+    lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy) : null,
+    puedePracticarHoy: Boolean(conPlan && !listo && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }

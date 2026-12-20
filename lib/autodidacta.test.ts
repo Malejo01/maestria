@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema, practicoHoy, mananaDelPlan } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -460,5 +460,43 @@ describe('CI1 · el plan no repite el mismo tema días seguidos', () => {
         if (estudio.length * porDia >= L) expect(new Set(estudio.flatMap((x) => x.temas)).size).toBe(L)
       }
     }
+  })
+})
+
+describe('CI2 · practicoHoy y mañana del plan', () => {
+  // 20/12/2026 12:00 AR = 15:00Z. El día argentino va de 03:00Z a 03:00Z.
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  it('una práctica a las 23:30 AR de ayer no cuenta; a las 00:10 AR de hoy sí', () => {
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T02:30:00Z' }], ahora)).toBe(false)
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T03:10:00Z' }], ahora)).toBe(true)
+  })
+  it('un simulacro de hoy cuenta; un diagnóstico de hoy no', () => {
+    expect(practicoHoy([{ tipo: 'simulacro', creado_el: new Date('2026-12-20T10:00:00Z') }], ahora)).toBe(true)
+    expect(practicoHoy([{ tipo: 'diagnostico', creado_el: '2026-12-20T10:00:00Z' }], ahora)).toBe(false)
+  })
+  it('sin fecha, con fecha inválida o sin resultados: no', () => {
+    expect(practicoHoy([], ahora)).toBe(false)
+    expect(practicoHoy([{ tipo: 'practica' }, { tipo: 'practica', creado_el: 'basura' }], ahora)).toBe(false)
+  })
+  it('cuenta el día de `ahora` en Argentina, no el UTC', () => {
+    // 21/12 01:00Z es todavía 20/12 22:00 AR.
+    expect(practicoHoy([{ tipo: 'practica', creado_el: '2026-12-20T20:00:00Z' }], new Date('2026-12-21T01:00:00Z'))).toBe(true)
+  })
+
+  const dia = (fecha: string, temas: string[], simulacro = false) => ({ fecha, temas, simulacro })
+  it('mañana: los temas de plan[1]', () => {
+    expect(mananaDelPlan([dia('a', ['A']), dia('b', ['B', 'C'])])).toEqual({ tipo: 'temas', temas: ['B', 'C'] })
+  })
+  it('mañana: simulacro', () => {
+    expect(mananaDelPlan([dia('a', ['A']), dia('b', ['X'], true)])).toEqual({ tipo: 'simulacro' })
+  })
+  it('mañana es el examen (plan de un solo día) y sin plan, nada', () => {
+    expect(mananaDelPlan([dia('a', ['A'], true)])).toEqual({ tipo: 'examen' })
+    expect(mananaDelPlan([])).toBeNull()
+  })
+  it('con 2 temas a 20 días, mañana alterna (CI1)', () => {
+    const plan = planHastaElExamen({ temas: [{ tema: 'A', estado: 'sin_datos' }, { tema: 'B', estado: 'sin_datos' }], hoy: ahora, fechaExamen: '2027-01-09' })
+    expect(plan[0].temas).toEqual(['A'])
+    expect(mananaDelPlan(plan)).toEqual({ tipo: 'temas', temas: ['B'] })
   })
 })
