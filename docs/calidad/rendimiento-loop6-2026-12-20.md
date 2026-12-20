@@ -1,0 +1,73 @@
+# Rendimiento en celular de lo nuevo de `loop6` · CH7 (20/12/2026)
+
+Continúa `rendimiento-celular-2026-12-06.md` (AQ1). Se midió lo que cambió desde entonces: `/autodidacta`, la materia, `/history`, la portada del portal, «Hoy» y el seguimiento del curso. **Solo se midió: no se arregló nada** (las propuestas están al final).
+
+## Cómo se midió
+
+- Build de producción del worktree `ch7-medir` (rama `tanda-ch/ch7`, con CH1 a CH6), con `MAESTRIA_PORTAL_INSTITUCION=1 MAESTRIA_INSTITUCIONES=1 MAESTRIA_INSTITUCIONES_CURSOS=1` en el build y en el start. Servido con `scripts/qa/prod-contra-staging.mjs --puerto=3200` contra STAGING (el script comprobó `deployment_env = staging`). Turbopack pidió `turbopack.root` en el worktree: se puso temporalmente y se revirtió (`next.config.mjs` y `next-env.d.ts` quedaron sin cambios).
+- Chromium móvil 390 × 844, CPU 4×, red «4G lenta» (150 ms, 1,6 Mbps, la de AA3, AM8 y AQ1, para poder comparar), caché apagada, mediana de 3 cargas en frío, 3 s de espera tras `load`. Las medidas son las de `scripts/qa/lib/vitales.mjs` (las mismas de `rendimiento-celular.mjs`); se corrió una copia fuera del repo que además guarda el elemento LCP y las rutas `/api/` que pide la página. La portada sin sesión se midió también con `rendimiento-celular.mjs` y `medir-lcp.mjs` (sin red limitada).
+- Sesiones: el build de producción no tiene el ingreso de desarrollo, así que las cookies salieron del dev server de staging (`:3000`, mismo `AUTH_SECRET`) con `/api/auth/callback/dev`, igual que en `vitales.mjs`. Docente: `stg-user-0008` (`stg-user-0008`, la de AQ1). Alumna con muchas materias: `stg-demo-sofia`. Siembra ficticia `stg-ch7-…` (una alumna con 2 materias y resultados, una docente miembro del Instituto Demo con un curso y 6 alumnos que comparten), borrada al final (0 usuarios `stg-ch7-` restantes).
+- Máquina: otros dos dev servers vivos (`:3000` y `:3100`) y sin vitest ni otros builds durante la medición. El TBT absoluto no es comparable con el de otros días.
+
+## Tabla (mediana de 3, 4G lenta)
+
+| Pantalla | FCP | LCP | TBT | CLS | JS KB | Elemento LCP | LCP del 06/12 |
+|---|---|---|---|---|---|---|---|
+| `/autodidacta` (alumna, 2 materias) | 944 | **5304** | 657 | **0,159** | 470 | `h1` «Me preparo solo para un examen» | no medida |
+| `/autodidacta` (`stg-demo-sofia`, 54 materias, control) | 936 | **5664** | 686 | **0,213** | 470 | el mismo `h1` | no medida |
+| `/autodidacta/<id>` (materia con resultados) | 1088 | 1088 | 732 | **0,138** | 503 | `h1` con el nombre de la materia | no medida |
+| `/history` (`stg-demo-sofia`) | 1020 | 1020 | 661 | 0,002 | 517 | `p` «Lo que hiciste, los temas que te conviene refor…» | no medida |
+| `/history` (alumna sembrada) | 1024 | 1024 | 722 | 0,045 | 517 | el mismo `p` | no medida |
+| `/i/instituto-demo` (sin sesión) | 1888 | 1888 | 324 | 0,000 | 330 | `p` «Instituto de formación docente ficticio para…» | no medida (portada nueva) |
+| `/teacher` (`stg-user-0008`) | 1076 | **5972** | 665 | 0,027 | 512 | `p` de la oferta de la demo («Con una materia y alumnos de ejemplo…») | 1376 |
+| `/teacher/institucion/seguimiento` (docente del Instituto Demo, 6 alumnos) | 1088 | 1124 | 662 | 0,000 | 466 | `p` «Ves el nombre de cada persona…» | no medida |
+
+Corridas sueltas de LCP: `/autodidacta` 5860 / 5148 / 5304; `stg-demo-sofia` 5732 / 5356 / 5664; `/teacher` (6 corridas) 6472, 5680, **1080**, 6308, 5972, 5632 (una de seis no mostró la oferta como elemento más grande; las otras cinco, entre 5,6 y 6,5 s).
+
+Portada sin sesión, con las herramientas del repo: `rendimiento-celular.mjs` (4G lenta) FCP/LCP 1868, TBT 308, CLS 0, INP 16 ms, JS 330 KB, puntaje ≈ 92; `medir-lcp.mjs` (solo CPU 4×, sin red limitada, 5 cargas) mediana 508 ms.
+
+Comparación con el 06/12: solo `/teacher` está en las dos mediciones. Pasó de **1376 a 5972 ms** (JS 461 → 512 KB). Ver la causa más abajo: no es una regresión del servidor sino que la docente sembrada `stg-user-0008` ahora muestra la oferta de la demo, que llega después de un fetch.
+
+**Cumplen LCP ≤ 2,5 s:** `/autodidacta/<id>`, `/history`, `/i/instituto-demo`, `/teacher/institucion/seguimiento`. **No cumplen:** `/autodidacta` y `/teacher` (con la docente sembrada `stg-user-0008`). CLS ≥ 0,1 en `/autodidacta` (0,159 y 0,213) y en `/autodidacta/<id>` (0,138).
+
+## Gasto de IA
+
+Filas de `ai_usage_log` en staging (consulta de solo lectura con `resolveDbTarget`, marcador `deployment_env = staging`): **antes 1277, después 1277: diferencia 0.** Ninguna pantalla medida pidió una ruta de generación: las rutas `/api/` observadas fueron `contexto`, `viewer`, `profile`, `avisos`, `autodidacta`, `materias-progreso`, `repaso`, `quiz/history`, `teacher/plan|programs|ejemplo|onboarding|…` (todas lecturas).
+
+## Causa de cada pantalla fuera de la meta (leída en el código y confirmada con los tiempos de red)
+
+Sonda de una carga a 4G lenta: el evento `load` llega a los **3,9–4,4 s** (≈ 500 KB de JS a 1,6 Mbps con la CPU 4× más lenta) y recién entonces el navegador empieza a pedir `/api/…`.
+
+### `/autodidacta` (LCP 5,3 s, CLS 0,16)
+
+`app/(app)/autodidacta/page.tsx` es un componente de cliente (`'use client'`). Hasta que `/api/autodidacta` no responde, `estado` es `null` y la pantalla dibuja solo «Armando tu espacio» con un `Cargando` (líneas 85 a 89); el `h1` de «Me preparo solo para un examen» (línea 97) sale recién después. En la sonda: `load` a 3887 ms, `/api/autodidacta` responde a 5111 ms, `/api/student/materias-progreso?detalle=0` a 5407 ms (la tarjeta de cada materia llega en un segundo fetch y acomoda la lista: de ahí el CLS 0,16 a 0,21). Es exactamente el patrón de AQ1: el contenido espera un fetch del navegador que el servidor podría hacer (`leerAutodidacta(viewer.id)` y `leerResumenDeMaterias` ya existen y son los que usan las rutas `/api/autodidacta` y `/api/student/materias-progreso`). El `layout.tsx` de la carpeta ya llama a `getViewer()` en el servidor, así que el usuario ya está resuelto ahí.
+
+### `/teacher` con la docente sembrada `stg-user-0008` (LCP 6,0 s; 1,1 s en una corrida de seis)
+
+El elemento más grande es la tarjeta de oferta de la demo (`components/docente/demo-guiada.tsx`, `DemoGuiada`). Solo se dibuja cuando `useMateriaDeEjemplo()` (`components/docente/materia-de-ejemplo.tsx`) recibe la respuesta de `/api/teacher/ejemplo` y no hay ejemplo creado, y además `descartada` (leída de `localStorage` en un `useEffect`) es falsa. En la sonda `/api/teacher/ejemplo` responde a 5854 ms, y es el octavo de 13 fetches que dispara «Hoy» al hidratar (cola de conexiones a 1,6 Mbps). La tarjeta aparece tarde y, como es más grande que los accesos y el título, pasa a ser el LCP. La medición de AQ1 dio 1376 ms con la misma cuenta; no se sabe por qué entonces no se vio la oferta (el estado de `stg-user-0008` en staging cambió desde el 06/12: no se pudo comprobar si tenía ejemplo creado o pasos hechos). Hoy la oferta aparece, y es el caso de una docente nueva, que es justamente a quien se le ofrece. El resto de «Hoy» (título, accesos, plan, buscador) sale en el HTML y pinta a 1,1 s; la corrida de 1080 ms es la que no mostró la oferta como elemento grande.
+
+Esta causa no es el patrón limpio de AQ1: aun con el estado del ejemplo leído en el servidor, la tarjeta depende de `localStorage` (`descartada` arranca en `true` hasta hidratar), así que no se dibujaría antes de que cargue el JS (~4,4 s). Ver propuesta 2.
+
+## Propuestas (no se aplicó ninguna)
+
+### 1. `/autodidacta`: primera lectura en el servidor (patrón AQ1, el único que entra)
+
+- Archivos: `app/(app)/autodidacta/page.tsx` pasa a Server Component (lee `getViewer()`, y en paralelo `leerAutodidacta(viewer.id)` y `leerResumenDeMaterias(viewer.id)`, con el mismo `try/catch` que cae al camino de siempre); el contenido actual pasa a `app/(app)/autodidacta/autodidacta-cliente.tsx` (`'use client'`) con una prop `inicial?: { estado, resumen }`; con `inicial`, `estado` y `resumen` arrancan cargados y se saltan los dos primeros fetches (el mismo cambio que `practicar-cliente.tsx` en AQ1). Se mantiene `loading.tsx`. Tests: adaptar `page.test.tsx` y agregar uno de que con `inicial` el `h1` está en el primer render y que sin él se pide como hoy.
+- Sin cambiar textos ni lógica. El `h1` y las tarjetas (con su avance) saldrían en el HTML: LCP esperado cercano al primer pintado (≈ 1 a 1,9 s, como `/practicar` en AQ1) y CLS ≈ 0 en la lista (las tarjetas llegan ya completas).
+- Estimación: 2 a 2,5 h (el archivo tiene 398 líneas y varios `useEffect` que leen `?aprobada=1` y el código del link; esos quedan del lado del cliente sin tocar). Riesgo: `leerResumenDeMaterias` pesa más que `leerAutodidacta` (`stg-demo-sofia` tiene 54 materias): conviene medir el TTFB antes y después.
+
+### 2. `/teacher`: la oferta de la demo (no es AQ1 puro; proponer, no hacer sin decidir)
+
+- Opción A (cambia lógica, acotada): que la oferta no dependa de un fetch ni de `localStorage` para dibujarse. La página (ya Server Component, `app/(app)/teacher/page.tsx`) lee el estado del ejemplo como lee el plan (`materia-de-ejemplo-server.ts`) y el «descartada» pasa de `localStorage` a una cookie que el servidor también lee. Archivos: `app/(app)/teacher/page.tsx`, `components/docente/panel-del-docente.tsx`, `components/docente/demo-guiada.tsx`, `components/docente/materia-de-ejemplo.tsx` (`useMateriaDeEjemplo` con estado inicial) y sus tests. Estimación: 2 a 3 h, con migración de quien ya la descartó en `localStorage` (vuelve a verla una vez). Cambia dónde se guarda una preferencia: decisión de Mauro.
+- Opción B (sin tocar código): aceptar que la oferta es un elemento opcional que llega tarde y que el LCP «real» de una docente que ya tiene ejemplo o pasos hechos es el de AQ1 (≈ 1,1 a 1,4 s). Menos honesta con una docente nueva, que es la que la ve.
+- Opción C (mínima, 1 h): que el estado `estado === null` reserve el hueco de la tarjeta (alto fijo) para que no mueva nada. No baja el LCP, sí el CLS.
+
+### 3. CLS de `/autodidacta/<id>` (0,138)
+
+Sin causa leída todavía (el LCP está en 1,1 s). Probable: bloques que llegan por fetch después del `h1` (`/api/autodidacta/<id>/curso`, `/compartir`, `/opinion`, `/api/student/repaso`) y empujan lo de abajo. Mirar con `scripts/qa/medir-cls.mjs` y reservar alto. Estimación: 1 h. Va como ítem, no se tocó.
+
+## Lo que se dejó como estaba
+
+- Ningún archivo del repo cambió salvo este `.md`. No se tocó `images.unoptimized`, no se crearon índices ni migraciones, no se subieron dependencias, no se copiaron `.env*` (el script lee `.env.staging.local` y de `.env.local` solo las claves de IA, que no se usaron).
+- Servidor de `:3200` detenido. Los dev servers de `:3000` y `:3100` siguen como estaban.
+- No se midieron `/practicar`, `/aulas` ni la ficha del alumno: no estaban en el encargo.
