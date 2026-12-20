@@ -2097,6 +2097,10 @@ export const PAGINA_DEL_GRUPO = {
       buscandoQuienes: 'Buscando…',
       errorQuienes: 'No pudimos ver quiénes la erraron. Probá de nuevo.',
       quienesEtiqueta: (n: number) => (n === 1 ? 'La erró 1 persona:' : `La erraron ${n} personas:`),
+      /** CQ6 · (D8) Con 1 a 4 en el repaso no falta nada: se puede mandar así, sin que la IA complete. */
+      cargadasPocas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erró el grupo. Se pueden mandar así.`,
+      cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró. Se puede mandar así.` : `Cargamos las ${n} preguntas que ${nombre} erró. Se pueden mandar así.`,
+      puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
