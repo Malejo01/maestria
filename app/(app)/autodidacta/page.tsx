@@ -10,6 +10,7 @@ import { TarjetaDeMateria } from '@/components/autodidacta/tarjeta-de-materia'
 import { type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
+import { cuenta, elegido, seleccionInicial, type Seleccion } from '@/lib/temario-elegido'
 import { pedirJson } from '@/lib/pedir-json'
 import { fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
@@ -190,6 +191,8 @@ interface Leido {
   units: { name: string; topics: { name: string }[] }[]
   area?: string
   areaConfianza?: number
+  /** CG2: cómo se leyó; con 'heuristic' se avisa que puede haber renglones que no son temas. */
+  extractionMethod?: 'ai' | 'heuristic'
   /** Si la lectura trae un título o nombre de materia (hoy la ruta no lo manda). */
   titulo?: string
   materia?: string
@@ -202,6 +205,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState('')
   const [leido, setLeido] = useState<Leido | null>(null)
+  const [seleccion, setSeleccion] = useState<Seleccion | null>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [creando, setCreando] = useState(false)
   // LS412 · Crear con el nombre vacío ya no es un clic que no hace nada: lo dice junto al campo y le da el foco.
@@ -237,6 +241,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       const cuerpo = (await res.json().catch(() => null)) as (Leido & { error?: string }) | null
       if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
       setLeido(cuerpo)
+      setSeleccion(seleccionInicial(cuerpo.units))
       setNombre((previo) => previo || nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
     } catch (e) {
       setError(textoDelError(e, T.noSePudoLeer))
@@ -247,7 +252,9 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
 
   async function crear(e: FormEvent) {
     e.preventDefault()
-    if (!leido || !fecha) return
+    if (!leido || !seleccion || !fecha) return
+    const marcado = elegido(leido.units, seleccion)
+    if (marcado.length === 0) return
     if (!nombre.trim()) {
       setErrorDeNombre(T.faltaNombre)
       campoNombre.current?.focus()
@@ -261,7 +268,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
     const res = await pedirJson<{ id: number }>('/api/autodidacta/materias', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
+      body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: marcado, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
       setCreando(false)
@@ -281,6 +288,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
     if (abierto) campoNombre.current?.focus()
   }, [abierto])
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
+  const sinTemas = !!leido && !!seleccion && cuenta(leido.units, seleccion).temas === 0
   if (!vacia && !abierto)
     return (
       <Boton variante="secundario" ancho className="sm:w-auto" aria-expanded={false} onClick={() => setAbierto(true)} data-agregar-otra="">
@@ -305,7 +313,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
         </p>
       )}
       {leido && <p className="nota text-logrado">{T.temasLeidos(leido.units.length, temas)}</p>}
-      {leido && <LoLeido unidades={leido.units} />}
+      {leido && seleccion && <LoLeido key={leido.units.length + (leido.extractionMethod ?? '')} unidades={leido.units} seleccion={seleccion} alCambiar={setSeleccion} simple={leido.extractionMethod === 'heuristic'} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
         <input autoComplete="off"
@@ -361,7 +369,16 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
           {T.faltaParaCrear(!leido, !fecha)}
         </p>
       )}
-      <Boton type="submit" disabled={!leido || !fecha || creando} aria-describedby={(!leido || !fecha) && !creando ? 'crear-materia-falta' : undefined}>
+      {sinTemas && (
+        <p id="crear-materia-sin-temas" className="nota text-flojo">
+          {T.loLeido.sinTemas}
+        </p>
+      )}
+      <Boton
+        type="submit"
+        disabled={!leido || !fecha || creando || sinTemas}
+        aria-describedby={sinTemas ? 'crear-materia-sin-temas' : (!leido || !fecha) && !creando ? 'crear-materia-falta' : undefined}
+      >
         {creando ? T.creando : T.crear}
       </Boton>
       {error && (
