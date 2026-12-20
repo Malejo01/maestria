@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { estadoPorTema, type ResultadoDeTema } from '@/lib/autodidacta'
+import { estadoPorTema, planHastaElExamen, type DiaDelPlan, type ResultadoDeTema } from '@/lib/autodidacta'
 import { nivelDelTema, progresoPorUnidad, type EstadoConConteo } from '@/lib/autodidacta-progreso'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { normalizeUnits } from '@/lib/teacher-programs'
@@ -24,6 +24,12 @@ export interface ResumenDeMateria {
   flojos: string[]
   /** Si hubo algún resultado (diagnóstico, práctica o simulacro). */
   hayResultados: boolean
+  /** CD3 · Temas con al menos una respuesta («Practicaste X de Y temas»). */
+  practicados: number
+  /** CD3 · El día de hoy del plan (el mismo cálculo que «Para hoy» de la materia); null sin fecha o con el examen pasado. */
+  hoy: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
+  /** CD3 · Cuándo fue el último resultado (ISO); null sin resultados. */
+  ultimaPractica: string | null
   unidades: ProgramUnit[]
   estados: EstadoConConteo[]
 }
@@ -37,7 +43,8 @@ export interface ResumenDeMaterias {
 /** Puro: arma el resumen de una materia con sus unidades y resultados. */
 export function resumirMateria(
   base: { id: number; nombre: string; fechaExamen: string | null; unidades: ProgramUnit[] },
-  resultados: readonly { por_tema: readonly ResultadoDeTema[] }[],
+  resultados: readonly { por_tema: readonly ResultadoDeTema[]; creado_el?: Date | string | null }[],
+  ahora: Date = new Date(),
 ): ResumenDeMateria {
   const temas = base.unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
@@ -50,10 +57,15 @@ export function resumirMateria(
     .sort((a, b) => a.correctas / Math.max(1, a.total) - b.correctas / Math.max(1, b.total))
     .slice(0, TEMAS_FLOJOS_POR_MATERIA)
     .map((e) => e.tema)
+  const ultimo = resultados.at(-1)?.creado_el
+  const dia = base.fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen: base.fechaExamen })[0] : undefined
   return {
     id: base.id,
     nombre: base.nombre,
     fechaExamen: base.fechaExamen,
+    practicados: estados.filter((e) => e.total > 0).length,
+    hoy: dia ? { temas: dia.temas, simulacro: dia.simulacro, ...(dia.corto ? { corto: true } : {}) } : null,
+    ultimaPractica: ultimo ? new Date(ultimo).toISOString() : null,
     temasTotal: temas.length,
     bien,
     reforzar,
@@ -89,13 +101,13 @@ export async function leerResumenDeMaterias(userId: string, opciones: { detalle?
     if (elegidas.length === 0) return { materias: [], hayMas: false }
     const ids = elegidas.map((f) => Number(f.id))
     const resultados = (await sql`
-      SELECT program_id, por_tema FROM autodidacta_resultados
+      SELECT program_id, por_tema, creado_el FROM autodidacta_resultados
       WHERE user_id = ${userId} AND program_id = ANY(${ids}) ORDER BY creado_el
-    `) as { program_id: number; por_tema: ResultadoDeTema[] }[]
-    const porMateria = new Map<number, { por_tema: ResultadoDeTema[] }[]>()
+    `) as { program_id: number; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
+    const porMateria = new Map<number, { por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]>()
     for (const r of resultados) {
       const lista = porMateria.get(Number(r.program_id)) ?? []
-      lista.push({ por_tema: Array.isArray(r.por_tema) ? r.por_tema : [] })
+      lista.push({ por_tema: Array.isArray(r.por_tema) ? r.por_tema : [], creado_el: r.creado_el })
       porMateria.set(Number(r.program_id), lista)
     }
     return {

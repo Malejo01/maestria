@@ -6,20 +6,21 @@ import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { TarjetaDeMateria } from '@/components/autodidacta/tarjeta-de-materia'
+import { type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
+import { fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import type { ResumenDeMaterias } from '@/lib/resumen-de-materias-server'
-import { AUTODIDACTA as T, MI_PROGRESO } from '@/lib/textos'
+import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
-import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -33,8 +34,8 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-
 export default function AutodidactaPage() {
   const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
-  // BX5: cómo va cada materia («3 de 16 temas en Bien»). Si no llega, la lista queda como antes.
-  const [resumen, setResumen] = useState<Map<number, { bien: number; temasTotal: number; hayResultados: boolean }>>(new Map())
+  // BX5: cómo va cada materia; CD3: y qué toca hoy (línea de hoy, última práctica). Si no llega, la lista queda como antes.
+  const [resumen, setResumen] = useState<Map<number, DatosDeLaTarjeta>>(new Map())
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
   const [aprobada, setAprobada] = useState(false)
@@ -121,28 +122,7 @@ export default function AutodidactaPage() {
               <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
-                    <Link
-                      href={`/autodidacta/${m.id}`}
-                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 hover:border-accion"
-                    >
-                      <span className="min-w-0">
-                        <span className="cuerpo block font-semibold text-texto">{m.nombre}</span>
-                        <span className="nota text-texto-suave">
-                          {T.temas(m.temas)}
-                          {m.fechaExamen
-                            ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
-                              ? ` · ${T.examenFue(fechaCompletaDeDiaAR(m.fechaExamen))}`
-                              : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
-                            : ''}
-                        </span>
-                        {resumen.get(m.id)?.hayResultados && (
-                          <span className="nota block text-texto" data-estado-materia="">
-                            {MI_PROGRESO.materias.temasBien(resumen.get(m.id)!.bien, resumen.get(m.id)!.temasTotal)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
-                    </Link>
+                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} />
                   </li>
                 ))}
               </ul>
@@ -217,6 +197,8 @@ interface Leido {
 
 /** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Todavía no subiste ninguna materia») y el para qué. */
 function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
+  // CD3: con al menos una materia, el formulario se pliega a un botón: la lista es lo primero que se ve.
+  const [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState('')
   const [leido, setLeido] = useState<Leido | null>(null)
@@ -295,6 +277,12 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   }
 
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
+  if (!vacia && !abierto)
+    return (
+      <Boton variante="secundario" ancho className="sm:w-auto" aria-expanded={false} onClick={() => setAbierto(true)} data-agregar-otra="">
+        {T.lista.agregarOtra}
+      </Boton>
+    )
   return (
     <form onSubmit={crear} noValidate className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
       <h2 id="nueva-materia" className="titulo-m text-texto">

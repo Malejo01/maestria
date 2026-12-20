@@ -2938,6 +2938,20 @@ export const AUTODIDACTA = {
     detalle: 'Subí el programa de lo que estudiás y armamos tus preguntas solo con esos temas, para que practiques antes del examen.',
   },
   nueva: 'Nueva materia',
+  /** CD3 · La lista: la tarjeta de cada materia dice qué hacer hoy. */
+  lista: {
+    hoy: (temas: string) => `Hoy: ${temas}`,
+    hoySimulacro: 'Hoy: simulacro',
+    masTemas: (n: number) => `y ${contar(n, 'más', 'más')}`,
+    practicarHoy: 'Practicar hoy',
+    ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
+    todaviaNoPracticaste: 'Todavía no practicaste',
+    hace: (dias: number) => (dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`),
+    practicaste: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}`,
+    agregarOtra: 'Agregar otra materia',
+    /** El nombre accesible del botón: dice de qué materia es. */
+    practicarHoyDe: (nombre: string) => `Practicar hoy: ${nombre}`,
+  },
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
   programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',

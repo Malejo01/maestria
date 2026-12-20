@@ -24,6 +24,24 @@ describe('BX5 · resumirMateria', () => {
   })
 })
 
+describe('CD3 · lo que necesita la tarjeta de la lista', () => {
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  const resultados = [
+    { por_tema: [{ tema: 'Límites', correctas: 1, total: 4 }], creado_el: '2026-12-10T12:00:00Z' },
+    { por_tema: [{ tema: 'Derivadas', correctas: 3, total: 3 }], creado_el: new Date('2026-12-17T12:00:00Z') },
+  ]
+  it('trae temas practicados, última práctica y el día de hoy del plan (el mismo que «Para hoy»)', () => {
+    const r = resumirMateria({ id: 1, nombre: 'A', fechaExamen: '2027-02-01', unidades }, resultados, ahora)
+    expect(r.practicados).toBe(2)
+    expect(r.ultimaPractica).toBe('2026-12-17T12:00:00.000Z')
+    expect(r.hoy).toEqual({ temas: ['Límites'], simulacro: false })
+  })
+  it('sin fecha de examen no hay día de hoy; sin resultados no hay última práctica', () => {
+    const r = resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades }, [], ahora)
+    expect(r).toMatchObject({ hoy: null, ultimaPractica: null, practicados: 0 })
+  })
+})
+
 describe('BX5 · los números coinciden con la pantalla de la materia', () => {
   it('resumirMateria y leerMateriaPersonal cuentan igual sobre los mismos datos', async () => {
     const resultados = [

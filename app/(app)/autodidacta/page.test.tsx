@@ -81,8 +81,9 @@ describe('/autodidacta · BK5c', () => {
     expect(screen.queryByRole('heading', { name: 'Nueva materia' })).toBeNull()
     expect(document.querySelectorAll('form')).toHaveLength(1)
   })
-  it('L6 · con materias, el formulario sigue llamándose «Nueva materia»', async () => {
+  it('L6 · con materias, el formulario sigue llamándose «Nueva materia» (CD3: al abrirlo con «Agregar otra materia»)', async () => {
     render(<Pagina />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar otra materia' }))
     expect(await screen.findByRole('heading', { name: 'Nueva materia' })).toBeTruthy()
   })
   it('con la fecha pasada, la lista dice cuándo fue', async () => {
@@ -296,5 +297,80 @@ describe('/autodidacta · BY3 · «Repasar hoy» arriba de la lista', () => {
     await screen.findByText('Historia')
     await act(async () => {})
     expect(container.querySelector('[data-repasar-hoy]')).toBeNull()
+  })
+})
+
+describe('/autodidacta · CD3 · la tarjeta de cada materia dice qué hacer hoy', () => {
+  const haceTres = new Date(Date.now() - 3 * 86_400_000).toISOString()
+  const enDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+  function conResumen(materia: Record<string, unknown>) {
+    estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: enDias(25), temas: 103 }], archivadas: [] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.startsWith('/api/student/materias-progreso')
+            ? { materias: [{ id: 1, bien: 0, temasTotal: 103, hayResultados: true, practicados: 12, ultimaPractica: haceTres, hoy: { temas: ['Límites', 'Derivadas'], simulacro: false }, ...materia }], hayMas: false }
+            : url.includes('/api/student/repaso')
+              ? { preguntas: [] }
+              : estadoDeLaLista,
+      })),
+    )
+    sesion.rol = 'ALUMNO'
+  }
+
+  it('muestra la línea de hoy, «Practicar hoy» hacia «Para hoy» de la materia, la última práctica y lo practicado; no «0 de N en Bien»', async () => {
+    conResumen({})
+    const { container } = render(<Pagina />)
+    expect(await screen.findByText('Hoy: Límites · Derivadas')).toBeTruthy()
+    const boton = screen.getByRole('link', { name: /Practicar hoy/ })
+    expect(boton.getAttribute('href')).toBe('/autodidacta/1#para-hoy')
+    expect(screen.getByText('Última práctica: hace 3 días')).toBeTruthy()
+    expect(screen.getByText('Practicaste 12 de 103 temas')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/0 de 103 temas en Bien/)
+  })
+
+  it('a 390 y a 1280: el botón ocupa el ancho en el celular y se ajusta desde sm; mide al menos 44 px', async () => {
+    conResumen({})
+    render(<Pagina />)
+    const clases = (await screen.findByRole('link', { name: /Practicar hoy/ })).className
+    expect(clases).toContain('w-full')
+    expect(clases).toContain('sm:w-auto')
+    expect(clases).toContain('min-h-11')
+  })
+
+  it('un día de simulacro lo dice y no ofrece «Practicar hoy»', async () => {
+    conResumen({ hoy: { temas: ['A'], simulacro: true, corto: true } })
+    render(<Pagina />)
+    expect(await screen.findByText('Hoy: simulacro')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Practicar hoy/ })).toBeNull()
+  })
+
+  it('sin resultados: «Todavía no practicaste», sin línea de hoy ni botón', async () => {
+    conResumen({ hayResultados: false, practicados: 0, ultimaPractica: null })
+    render(<Pagina />)
+    expect(await screen.findByText('Todavía no practicaste')).toBeTruthy()
+    expect(screen.queryByText(/^Hoy:/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Practicar hoy/ })).toBeNull()
+  })
+
+  it('con una materia el formulario está plegado y «Agregar otra materia» lo abre', async () => {
+    conResumen({})
+    render(<Pagina />)
+    const agregar = await screen.findByRole('button', { name: 'Agregar otra materia' })
+    expect(document.querySelectorAll('form')).toHaveLength(0)
+    fireEvent.click(agregar)
+    expect(document.querySelectorAll('form')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
+  })
+
+  it('sin ninguna materia el formulario sigue a la vista, sin botón de plegado', async () => {
+    estadoDeLaLista = { disponible: true, materias: [], archivadas: [] }
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    await screen.findByRole('heading', { name: AUTODIDACTA.ninguna })
+    expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
   })
 })

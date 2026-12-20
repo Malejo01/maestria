@@ -1,0 +1,70 @@
+import { diaArgentino, type DiaDelPlan } from '@/lib/autodidacta'
+import { AUTODIDACTA as T, MI_PROGRESO } from '@/lib/textos'
+
+/** CD3 · Cuántos temas se nombran en la línea de hoy antes del «y N más». */
+export const TEMAS_EN_LA_LINEA_DE_HOY = 2
+
+const MS_POR_DIA = 24 * 60 * 60 * 1000
+
+/** Lo que el resumen de la materia sabe para armar la tarjeta (todo opcional: sin esos datos la tarjeta queda como antes). */
+export interface DatosDeLaTarjeta {
+  temasTotal: number
+  bien: number
+  hayResultados: boolean
+  /** Temas con al menos una respuesta. */
+  practicados?: number
+  /** El día de hoy del plan (`plan[0]`), el mismo cálculo que «Para hoy» de la materia. */
+  hoy?: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
+  /** Cuándo fue el último resultado (ISO). */
+  ultimaPractica?: string | null
+}
+
+export interface TarjetaDeMateria {
+  /** «Hoy: Límites · Derivadas»; null sin plan (sin fecha, examen pasado o sin resultados). */
+  lineaDeHoy: string | null
+  /** «Practicar hoy» solo cuando hoy toca practicar (no en un día de simulacro). */
+  puedePracticarHoy: boolean
+  /** «Última práctica: hace 3 días» o «Todavía no practicaste». */
+  ultima: string
+  /** «3 de 16 temas en Bien» o, sin «Bien» todavía, «Practicaste 12 de 103 temas»; null sin nada practicado. */
+  progreso: string | null
+}
+
+/** Días enteros (en Argentina) entre `desde` y `ahora`; nunca negativo. */
+export function diasDesde(desde: string, ahora: Date): number {
+  const fecha = new Date(desde)
+  if (Number.isNaN(fecha.getTime())) return 0
+  const a = Date.parse(`${diaArgentino(fecha)}T00:00:00Z`)
+  const b = Date.parse(`${diaArgentino(ahora)}T00:00:00Z`)
+  return Math.max(0, Math.round((b - a) / MS_POR_DIA))
+}
+
+/** La línea de hoy: los primeros temas del día y «y N más». Simulacro: «Hoy: simulacro». */
+export function lineaDeHoy(hoy: DatosDeLaTarjeta['hoy']): string | null {
+  if (!hoy) return null
+  if (hoy.simulacro) return T.lista.hoySimulacro
+  const temas = hoy.temas.filter(Boolean)
+  if (temas.length === 0) return null
+  const visibles = temas.slice(0, TEMAS_EN_LA_LINEA_DE_HOY).join(' · ')
+  const resto = temas.length - TEMAS_EN_LA_LINEA_DE_HOY
+  return T.lista.hoy(resto > 0 ? `${visibles} ${T.lista.masTemas(resto)}` : visibles)
+}
+
+/** Lo que dice la tarjeta de una materia en la lista de «Me preparo solo». */
+export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date()): TarjetaDeMateria {
+  // Sin resultados no hay plan de hoy a la vista: el camino es el diagnóstico, dentro de la materia (BY2: con prácticas alcanza).
+  const conPlan = datos.hayResultados && datos.hoy
+  const practicados = datos.practicados ?? 0
+  return {
+    lineaDeHoy: conPlan ? lineaDeHoy(datos.hoy) : null,
+    puedePracticarHoy: Boolean(conPlan && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
+    ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
+    progreso: !datos.hayResultados
+      ? null
+      : datos.bien > 0
+        ? MI_PROGRESO.materias.temasBien(datos.bien, datos.temasTotal)
+        : practicados > 0
+          ? T.lista.practicaste(practicados, datos.temasTotal)
+          : null,
+  }
+}
