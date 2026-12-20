@@ -3,7 +3,7 @@ import type { Question } from '@/lib/types'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
 import { preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
-import { corregirDeterminista, recalcularIntento, seleccionCompleta, seleccionValida } from '@/lib/corregir-servidor'
+import { corregirCortaLocal, corregirDeterminista, recalcularIntento, seleccionCompleta, seleccionValida } from '@/lib/corregir-servidor'
 import { firmarVeredicto, leerVeredicto } from '@/lib/veredicto-corta'
 
 const q = (id: string) => preguntasDeEjemplo.find((p) => p.id === id)!
@@ -291,5 +291,14 @@ describe('el secreto del servidor', () => {
     } finally {
       if (viejo !== undefined) env.AUTH_SECRET = viejo
     }
+  })
+})
+
+describe('corregirCortaLocal · las dos vías incorrectas (CH4)', () => {
+  const corta = (question: string, aceptadas: string[]) => ({ id: 's', type: 'short_answer', topic: 't', topicName: 'T', question, explanation: 'x', acceptedAnswers: aceptadas }) as Question
+  it('«repite» y «varias» se resuelven como incorrectas y se distinguen', () => {
+    expect(corregirCortaLocal(corta('¿Qué clase de palabra es «correr»?', ['verbo']), 'qué clase de palabra es correr')).toEqual({ resuelta: true, isCorrect: false, via: 'repite' })
+    expect(corregirCortaLocal(corta('¿Qué río desemboca en el mar?', ['Río de la Plata']), 'Paraná, Uruguay, Río de la Plata')).toEqual({ resuelta: true, isCorrect: false, via: 'varias' })
+    expect(corregirCortaLocal(corta('¿Qué río desemboca en el mar?', ['Río de la Plata']), 'Paraná, Uruguay, Bermejo')).toEqual({ resuelta: false })
   })
 })

@@ -11,6 +11,7 @@
 import { matchesAcceptedAnswer, normalizeAnswerText } from './short-answer-grading'
 import { isNumericallyEquivalent, parseNumericAnswer } from './numeric-answer'
 import { mismaInecuacion } from './inecuacion'
+import { CORRECCION_CORTA } from './textos'
 
 /**
  * Resultado de la corrección determinista.
@@ -22,10 +23,30 @@ import { mismaInecuacion } from './inecuacion'
  */
 export type LocalGrade =
   | { resolved: true; isCorrect: true; via: 'text' | 'numeric' | 'inecuacion' }
-  | { resolved: true; isCorrect: false; via: 'repite' }
+  | { resolved: true; isCorrect: false; via: 'repite' | 'varias' }
   | { resolved: false }
 
 const UNRESOLVED: LocalGrade = { resolved: false }
+
+/** Las vías con las que la rama local resuelve. `repite` y `varias` son las dos que resuelven como incorrectas. */
+export type ViaLocal = Extract<LocalGrade, { resolved: true }>['via']
+
+/**
+ * La devolución al alumno de una corrección local, según la vía. Una sola para el navegador, la ruta de `grade-short-answer`
+ * y la de `corregir` de las tareas: `repite` y `varias` son incorrectas por motivos distintos y nunca se confunden.
+ */
+export function devolucionLocal(via: ViaLocal): string {
+  switch (via) {
+    case 'repite':
+      return CORRECCION_CORTA.repiteLaPregunta
+    case 'varias':
+      return CORRECCION_CORTA.variasRespuestas
+    case 'numeric':
+      return CORRECCION_CORTA.equivale
+    default:
+      return CORRECCION_CORTA.correcto
+  }
+}
 
 /**
  * Corrección determinista previa a la llamada a Gemini.
@@ -53,6 +74,11 @@ export function gradeShortAnswerLocally(studentAnswer: string, acceptedAnswers: 
   // texto exacto: una aceptada nunca cae acá.
   if (repiteLaPregunta(studentAnswer, acceptedAnswers, consigna)) {
     return { resolved: true, isCorrect: false, via: 'repite' }
+  }
+
+  // CH4 (C44): varias respuestas pegadas con la correcta adentro no aprueban. Después de CF9 y antes de las equivalencias.
+  if (variasRespuestas(studentAnswer, acceptedAnswers, consigna)) {
+    return { resolved: true, isCorrect: false, via: 'varias' }
   }
 
   // M2: un conjunto solución escrito de otra forma (`x ≤ 2`, `2 >= x`,
@@ -127,4 +153,63 @@ export function repiteLaPregunta(studentAnswer: string, acceptedAnswers: string[
     return n.length > 0 && respuesta.includes(n)
   })
   return !contieneAceptada
+}
+
+/** Separadores de lista: `,` `;` `/`, salvo la coma decimal entre dos dígitos. */
+const SEPARADOR_DE_LISTA = /(?<!\d),|,(?!\d)|[;/]/
+const UNIDAS_POR_O = /\s+[oó]\s+/i
+
+/** Partes de una respuesta si es una lista (3 o más por separadores, o exactamente 2 unidas por « o »); `null` si no lo es. */
+export function partesDeLista(texto: string): string[] | null {
+  if (typeof texto !== 'string') return null
+  const porSeparador = texto.split(SEPARADOR_DE_LISTA).map((p) => p.trim()).filter((p) => p.length > 0)
+  if (porSeparador.length >= 3) return porSeparador
+  const porO = texto.split(UNIDAS_POR_O).map((p) => p.trim()).filter((p) => p.length > 0)
+  if (porO.length === 2 && porSeparador.length <= 2) return porO
+  return null
+}
+
+/** Una aceptada «tiene separadores» si se parte por `,` `;` `/` o trae « o ». */
+function aceptadaConSeparadores(aceptada: string): boolean {
+  if (typeof aceptada !== 'string') return false
+  return aceptada.split(SEPARADOR_DE_LISTA).length > 1 || UNIDAS_POR_O.test(aceptada)
+}
+
+/** La consigna pide más de una cosa: «nombrá», «mencioná», «enumerá», «cuáles», «dos», «tres»… */
+const PIDE_VARIAS = /nombr[aeá]|mencion[aeá]|enumer[aeá]|\blist[aá]\b|cu[aá]les|ejemplos?|\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|varios|varias|todos|todas)\b/i
+
+export function consignaPideVarias(consigna: string | undefined): boolean {
+  return typeof consigna === 'string' && PIDE_VARIAS.test(consigna)
+}
+
+/** Una parte coincide con alguna aceptada por texto exacto. */
+function parteEsAceptada(parte: string, aceptadas: string[]): boolean {
+  return matchesAcceptedAnswer(parte, aceptadas)
+}
+
+/** Una parte coincide con alguna aceptada por texto o por valor numérico (criterio amplio: sólo achica la regla). */
+function parteEsEquivalente(parte: string, aceptadas: string[]): boolean {
+  if (matchesAcceptedAnswer(parte, aceptadas)) return true
+  const valor = parseNumericAnswer(parte)
+  if (valor === null) return false
+  return aceptadas.some((a) => {
+    const esperado = typeof a === 'string' ? parseNumericAnswer(a) : null
+    return esperado !== null && isNumericallyEquivalent(valor, esperado)
+  })
+}
+
+/**
+ * CH4 (C44): «varias respuestas pegadas». La respuesta es una lista (3 o más partes por `,` `;` `/`, o exactamente 2
+ * unidas por « o »), al menos una parte es una aceptada y al menos otra no coincide con ninguna. No aplica si alguna
+ * aceptada es una lista ni si la consigna pide varias cosas. Ante la duda no aplica y decide la IA.
+ */
+export function variasRespuestas(studentAnswer: string, acceptedAnswers: string[], consigna?: string): boolean {
+  if (!Array.isArray(acceptedAnswers) || acceptedAnswers.length === 0) return false
+  if (acceptedAnswers.some(aceptadaConSeparadores)) return false
+  if (consignaPideVarias(consigna)) return false
+  const partes = partesDeLista(studentAnswer)
+  if (!partes) return false
+  const algunaAcierta = partes.some((p) => parteEsAceptada(p, acceptedAnswers))
+  const algunaSobra = partes.some((p) => !parteEsEquivalente(p, acceptedAnswers))
+  return algunaAcierta && algunaSobra
 }

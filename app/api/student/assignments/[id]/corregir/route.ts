@@ -10,7 +10,8 @@ import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
 import { firmarVeredicto } from '@/lib/veredicto-corta'
 import { POST as corregirConIa } from '@/app/api/quiz/grade-short-answer/route'
-import { ERRORES_API, CORRECCION_CORTA } from '@/lib/textos'
+import { ERRORES_API } from '@/lib/textos'
+import { devolucionLocal } from '@/lib/short-answer-autograde'
 
 export const dynamic = 'force-dynamic'
 
@@ -118,8 +119,7 @@ async function corregirUna(
     const texto = seleccion.value
     const local = corregirCortaLocal(pregunta, texto)
     if (local.resuelta) {
-      if (local.isCorrect === false) return { isCorrect: false, feedback: CORRECCION_CORTA.repiteLaPregunta }
-      return { isCorrect: true, feedback: local.via === 'numeric' ? CORRECCION_CORTA.equivale : CORRECCION_CORTA.correcto }
+      return { isCorrect: local.isCorrect === true, feedback: local.via ? devolucionLocal(local.via) : undefined }
     }
     // La IA corrige con las respuestas aceptadas de la base, no con las del cliente.
     const respuestaIa = await corregirConIa(
