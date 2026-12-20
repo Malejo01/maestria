@@ -104,6 +104,19 @@ describe('filtro «Solo con aviso de clave» (CO4)', () => {
     expect(screen.queryByRole('checkbox', { name: /aviso de clave/ })).toBeNull()
   })
 
+  it('CO6b · con 0 avisos y con guardadas, una línea de ayuda; sin guardadas, nada', async () => {
+    const con = (g: number) => ({ ...respuesta, facetas: { ...respuesta.facetas, conAviso: 0, guardadas: g } })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(con(2)), { status: 200 })))
+    const { unmount } = render(<ListaDelBanco />)
+    await screen.findAllByText(G.etiqueta)
+    expect((await screen.findByText('Ninguna de tus guardadas tiene aviso de clave.')).hasAttribute('data-sin-avisos-de-clave')).toBe(true)
+    unmount()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(con(0)), { status: 200 })))
+    render(<ListaDelBanco />)
+    await screen.findAllByText(G.etiqueta)
+    expect(screen.queryByText('Ninguna de tus guardadas tiene aviso de clave.')).toBeNull()
+  })
+
   it('con N > 0, la casilla con su conteo; marcarla pide con aviso=1 y «Limpiar» la saca', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(conFaceta(1)), { status: 200 })))
     render(<ListaDelBanco />)

@@ -200,6 +200,22 @@ describe('SugerirAlCurso (CI3)', () => {
     const VENCIDA = { temas: ['Límites', 'Derivadas'], ids: ['t1', 't2'], vencioEl: '2026-12-13T15:00:00.000Z' }
     const LINEA = 'Tu última sugerencia (Límites · Derivadas) venció el 13 de diciembre.'
 
+    it('CO6b · vencida sin temas vigentes: línea fija bajo el título; sin eso, no está', () => {
+      montar({ vencidaSinTemas: true })
+      expect(screen.getByText('Tu sugerencia anterior venció y ya no quedan esos temas en el programa.')).toBeTruthy()
+      cleanup()
+      montar()
+      expect(screen.queryByText(/ya no quedan esos temas/)).toBeNull()
+    })
+
+    it('CO6b · «Elegir otros temas» se ve como acción: subrayado y 44 px', () => {
+      montar({ vencida: VENCIDA })
+      const b = screen.getByRole('button', { name: 'Elegir otros temas' })
+      expect(b.className).toMatch(/underline-offset-4/)
+      expect(b.className).toMatch(/\bunderline\b/)
+      expect(b.className).toMatch(/min-h-11/)
+    })
+
     it('abre desplegado, dice qué venció y ofrece los dos botones, sin casillas', () => {
       const { container } = montar({ vencida: VENCIDA })
       expect((container.querySelector('details') as HTMLDetailsElement).open).toBe(true)

@@ -64,6 +64,12 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
           <p id={idDeLaAyuda} className="nota text-texto-suave">
             {T.armarRepasoAyuda(repaso.alumno)}
           </p>
+          {/* CO6b · Si el botón cuenta menos que las tarjetas (una errada más de una vez), se dice. */}
+          {claves.length < preguntas.filter((p) => p.clave).length && (
+            <p className="nota text-texto-suave" data-repaso-distintas>
+              {T.seAbreCon(claves.length)}
+            </p>
+          )}
           <Boton variante="secundario" asChild>
             <Link href={urlDeArmarConClaves(repaso.materiaId, claves, temasDeLasErradas(preguntas), 'repaso', repaso.alumnoId)} data-armar-repaso-alumno aria-describedby={idDeLaAyuda}>
               {T.armarRepaso(claves.length)}

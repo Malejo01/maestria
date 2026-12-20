@@ -29,6 +29,8 @@ interface Facetas {
   tipos: QuestionType[]
   /** CO4: sin la 0 de antes, por si el servidor es viejo. */
   conAviso?: number
+  /** CO6b: cuántas guardadas hay; sin esto (servidor viejo) no se dibuja la ayuda. */
+  guardadas?: number
 }
 interface RespuestaDelBanco {
   preguntas: PreguntaDelBanco[]
@@ -237,6 +239,12 @@ export function ListaDelBanco({
             <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.aviso === '1'} onChange={(e) => cambiar('aviso')(e.target.checked ? '1' : '')} />
             {G.soloConAviso(datos?.facetas.conAviso ?? 0)}
           </label>
+        )}
+        {/* CO6b · Con guardadas pero ninguna con aviso, la casilla no desaparece en silencio. */}
+        {(datos?.facetas.conAviso ?? 0) === 0 && f.aviso !== '1' && (datos?.facetas.guardadas ?? 0) > 0 && (
+          <p className="nota basis-full text-texto-suave" data-sin-avisos-de-clave>
+            {G.sinAvisos}
+          </p>
         )}
       </div>
       {ancho ? (

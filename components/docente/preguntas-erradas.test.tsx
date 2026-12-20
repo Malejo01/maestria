@@ -77,6 +77,14 @@ describe('CO3 · Armarle un repaso con estas', () => {
   const con = (id: number, clave?: string, tema: string | null = 'Capitales') => ({ id, consigna: `q${id}`, marco: 'x', correcta: 'y', tema, ...(clave ? { clave } : {}) })
   const repaso = { materiaId: 7, alumnoId: 'u-1', alumno: 'Carla' }
 
+  it('CO6b · si el botón cuenta menos que las tarjetas, el párrafo lo dice; si no, no', () => {
+    const { unmount } = render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2, '9:2'), con(3, '9:2')]} repaso={repaso} />)
+    expect(document.querySelector('[data-repaso-distintas]')?.textContent).toBe('Se abre con 2 preguntas distintas: la que erró más de una vez va una sola vez.')
+    unmount()
+    render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2, '9:2')]} repaso={repaso} />)
+    expect(document.querySelector('[data-repaso-distintas]')).toBeNull()
+  })
+
   it('sin claves no hay botón', () => {
     render(<PreguntasErradas preguntas={[con(1)]} repaso={repaso} />)
     expect(document.querySelector('[data-armar-repaso-alumno]')).toBeNull()

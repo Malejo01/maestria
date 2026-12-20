@@ -27,6 +27,7 @@ export function SugerirAlCurso({
   idsActuales,
   precargados,
   vencida = null,
+  vencidaSinTemas = false,
 }: {
   cursoId: number
   unidades: readonly UnidadParaSugerir[]
@@ -37,6 +38,8 @@ export function SugerirAlCurso({
   precargados: readonly string[]
   /** CO2 · La última sugerencia que venció (sin vigente): se ofrece «Sugerir de nuevo» con sus ids. Es lo que la docente guardó. */
   vencida?: SugerenciaVencida | null
+  /** CO6b · La anterior venció y ninguno de sus temas sigue en el programa: queda una línea fija bajo el título. */
+  vencidaSinTemas?: boolean
 }) {
   const base = useId()
   const [actual, setActual] = useState(sugerencia)
@@ -197,6 +200,10 @@ export function SugerirAlCurso({
         )}
       </div>
 
+      {vencidaSinTemas && !actual && !vencida && (
+        <p className="cuerpo-s text-texto-suave" data-vencida-sin-temas>{T.vencioSinTemas}</p>
+      )}
+
       {actual && !editando ? (
         <div className="space-y-2" data-sugerencia-vigente>
           <p className="cuerpo-s font-semibold text-texto">{T.sugeriste(actual.temas, fechaLargaAR(actual.hasta))}</p>
@@ -210,7 +217,7 @@ export function SugerirAlCurso({
           <p className="cuerpo-s font-semibold text-texto">{T.vencio(vencida.temas, fechaLargaAR(vencida.vencioEl))}</p>
           <div className="flex flex-wrap gap-2">
             <Boton ref={botonDeNuevo} variante="secundario" disabled={ocupado} onClick={() => void sugerir(vencida.ids)}>{ocupado ? T.guardando : T.sugerirDeNuevo}</Boton>
-            <Boton variante="terciario" disabled={ocupado} onClick={() => {
+            <Boton variante="terciario" disabled={ocupado} className="min-h-11 underline underline-offset-4" onClick={() => {
               pedirFoco.current = 'formulario'
               setVerVencida(false)
             }}>{T.elegirOtros}</Boton>

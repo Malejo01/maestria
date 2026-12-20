@@ -219,6 +219,16 @@ export function sugerenciaVencida(crudo: unknown, sugeridaEl: Date | string | nu
   return ids.length === 0 ? null : { temas, ids, vencioEl: vencio.toISOString() }
 }
 
+/** CO6b · Hubo una sugerencia con temas, ya venció y ninguno sigue en el programa (`sugerenciaVencida` da null). */
+export function sugerenciaVencidaSinTemas(crudo: unknown, sugeridaEl: Date | string | null | undefined, ahora: Date, temario: unknown): boolean {
+  if (!sugeridaEl || !crudo || typeof crudo !== 'object') return false
+  const desde = new Date(sugeridaEl)
+  if (Number.isNaN(desde.getTime()) || ahora.getTime() < venceLaSugerencia(desde).getTime()) return false
+  const lista = (crudo as { temas?: unknown }).temas
+  const hubo = Array.isArray(lista) && lista.some((t) => typeof (t as { id?: unknown } | null)?.id === 'string' && typeof (t as { nombre?: unknown } | null)?.nombre === 'string')
+  return hubo && sugerenciaVencida(crudo, sugeridaEl, ahora, temario) === null
+}
+
 /** Minúsculas, sin tildes ni signos, espacios simples: «Números Reales.» y «numeros  reales» son el mismo tema. */
 export function nombreNormalizadoDelTema(texto: string): string {
   return texto

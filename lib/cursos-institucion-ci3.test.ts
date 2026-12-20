@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIAS_DE_LA_SUGERENCIA, idsDeLosNombres, MAX_TEMAS_SUGERIDOS, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, venceLaSugerencia } from '@/lib/cursos-institucion'
+import { DIAS_DE_LA_SUGERENCIA, idsDeLosNombres, MAX_TEMAS_SUGERIDOS, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, venceLaSugerencia } from '@/lib/cursos-institucion'
 
 const TEMARIO = [
   { id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Límites' }, { id: 't2', name: 'Derivadas' }] },
@@ -117,5 +117,18 @@ describe('CO2 · sugerenciaVencida', () => {
     const copia = JSON.stringify([guardada, TEMARIO])
     sugerenciaVencida(guardada, desde, new Date(siete + MIN), TEMARIO)
     expect(JSON.stringify([guardada, TEMARIO])).toBe(copia)
+  })
+})
+
+describe('CO6b · sugerenciaVencidaSinTemas', () => {
+  const desde = '2026-12-20T15:00:00.000Z'
+  const despues = new Date(new Date(desde).getTime() + 8 * 24 * 60 * 60 * 1000)
+  it('venció y ningún tema sigue en el programa: true', () => {
+    expect(sugerenciaVencidaSinTemas({ temas: [{ id: 'borrado', nombre: 'X' }] }, desde, despues, [])).toBe(true)
+  })
+  it('si alguno sigue, o no venció, o no había nada: false', () => {
+    expect(sugerenciaVencidaSinTemas({ temas: [{ id: 'borrado', nombre: 'X' }] }, desde, new Date(desde), [])).toBe(false)
+    expect(sugerenciaVencidaSinTemas(null, desde, despues, [])).toBe(false)
+    expect(sugerenciaVencidaSinTemas({ temas: [] }, desde, despues, [])).toBe(false)
   })
 })

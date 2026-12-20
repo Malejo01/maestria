@@ -126,6 +126,7 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
                   sugerencia={reales.sugerir.sugerencia}
                   idsActuales={reales.sugerir.idsActuales}
                   vencida={reales.sugerir.vencida}
+                  vencidaSinTemas={reales.sugerir.vencidaSinTemas}
                   precargados={idsDeLosNombres(reales.sugerir.temario, (reales.vista.temasParaReforzar ?? []).map((t) => t.tema))}
                 />
               )
