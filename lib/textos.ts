@@ -3042,7 +3042,7 @@ export const AUTODIDACTA = {
   entrada: 'Me preparo solo para un examen',
   /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
   tengoCodigo: 'Tengo un código de mi profe',
-  entradaDetalle: 'Subí el programa de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
+  entradaDetalle: 'Subí el programa o escribí los temas de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
   /** CD2 · La tarjeta de /practicar, arriba de las de nivel. */
   entradaPracticar: { titulo: 'Preparar un examen', detalle: 'Subí tu programa y armamos tu plan' },
   titulo: 'Me preparo solo para un examen',
@@ -3113,15 +3113,28 @@ export const AUTODIDACTA = {
         : 'Para crear tu materia, elegí la fecha del examen.',
   /** CN1 · Sin el archivo del programa: la alumna escribe los temas, uno por renglón (se leen en el navegador, sin IA). */
   escribirTemas: {
-    boton: 'No tengo el programa: escribo los temas',
+    boton: 'Escribir los temas',
     etiqueta: 'Los temas de tu materia',
     ayuda: 'Un tema por renglón. Si querés separar por unidades, escribí "Unidad 1", "Unidad 2"… en su propio renglón.',
     ejemplo: 'Por ejemplo:\nUnidad 1\nLímites\nDerivadas',
     usar: 'Usar estos temas',
     anotamos: (unidades: number, temas: number) => `Anotamos ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
-    recortado: (unidades: number, temas: number, caracteres: number) =>
-      `Anotamos hasta ${contar(unidades, 'unidad', 'unidades')}, ${contar(temas, 'tema', 'temas')} y ${contar(caracteres, 'carácter', 'caracteres')} por tema: lo que sobra no entró.`,
+    /** Dice solo el tope que se pasó (unidades, temas o caracteres por tema). */
+    recortado: (por: { unidades?: number; temas?: number; caracteres?: number }) => {
+      const partes = [
+        por.unidades !== undefined ? contar(por.unidades, 'unidad', 'unidades') : '',
+        por.temas !== undefined ? contar(por.temas, 'tema', 'temas') : '',
+        por.caracteres !== undefined ? `${contar(por.caracteres, 'carácter', 'caracteres')} por tema` : '',
+      ].filter(Boolean)
+      const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0]
+      return `Anotamos hasta ${lista}: lo que sobra no entró.`
+    },
+    descartados: (n: number) => `No entraron ${contar(n, 'renglón', 'renglones')} por estar vacíos o sin letras.`,
+    todoEnUnRenglon: 'Pusiste todo en un renglón. Separá los temas: uno por renglón.',
+    cambiaste: 'Cambiaste el texto: tocá «Usar estos temas» para actualizar.',
+    usamosElArchivo: 'Usamos el archivo en lugar de los temas que escribiste.',
     sinTemas: 'Escribí al menos un tema, uno por renglón.',
+    sinTemasConLetras: 'Escribí al menos un tema con letras, uno por renglón.',
   },
   examenEl: (fecha: string) => `Examen el ${fecha}`,
   faltan: (dias: number) => (dias === 0 ? 'El examen es hoy' : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`),
