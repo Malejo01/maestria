@@ -3214,6 +3214,8 @@ export const AUTODIDACTA = {
   calendario: {
     boton: 'Agendar en mi calendario',
     ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
+    /** CK2 · Después de cambiar la fecha en esta visita. */
+    agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',
     examen: (materia: string) => `Examen de ${materia}`,
     practica: (materia: string) => `Practicar ${materia}`,
     descripcionExamen: 'Tu examen. Entrá a MaestrIA para practicar:',

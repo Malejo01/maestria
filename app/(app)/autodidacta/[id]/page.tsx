@@ -84,6 +84,8 @@ export default function MateriaAutodidactaPage() {
   }, [tope])
   const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
+  // CK2: la fecha del examen cambió en esta visita (pide volver a agendar).
+  const [fechaCambiada, setFechaCambiada] = useState(false)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
   const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
@@ -417,14 +419,14 @@ export default function MateriaAutodidactaPage() {
             materiaId={materia.id}
             fechaExamen={materia.fechaExamen}
             // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-            onCambio={() => setVersion((v) => v + 1)}
+            onCambio={() => { setFechaCambiada(true); setVersion((v) => v + 1) }}
           />
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
           {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
           {materia.temasEditables && <EditarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} quitados={materia.temasQuitados ?? []} alGuardar={() => setVersion((v) => v + 1)} />}
           {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
+          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} />
         </div>
         )}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
@@ -463,7 +465,7 @@ export default function MateriaAutodidactaPage() {
           apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
       {!portal && examenYaPaso(dias) && (
         <div className="space-y-3" data-post-examen="">
-          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => setVersion((v) => v + 1)} />
+          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaCambiada(true); setVersion((v) => v + 1) }} />
           {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
           <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
         </div>

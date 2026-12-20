@@ -41,6 +41,39 @@ describe('AgendarExamen (CG1)', () => {
   })
 })
 
+describe('AgendarExamen (CK2): la fecha cambió', () => {
+  it('sin fechaCambiada, la ayuda de siempre; con ella, el texto nuevo', () => {
+    const { unmount } = render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
+    expect(screen.getByText(T.calendario.ayuda)).toBeTruthy()
+    expect(screen.queryByText(T.calendario.agendarDeNuevo)).toBeNull()
+    unmount()
+    render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} fechaCambiada />)
+    expect(screen.getByText(T.calendario.agendarDeNuevo)).toBeTruthy()
+    expect(screen.queryByText(T.calendario.ayuda)).toBeNull()
+  })
+  it('el botón no cambia y no hay región viva', () => {
+    const { container } = render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} fechaCambiada />)
+    const link = screen.getByRole('link', { name: T.calendario.boton })
+    expect(link.textContent).toBe(T.calendario.boton)
+    expect(link.className).toContain('min-h-11')
+    expect(container.querySelector('[aria-live],[role="status"],[role="alert"]')).toBeNull()
+  })
+  it('con fechaCambiada tampoco se dibuja en el portal, sin fecha, pasado, invitado ni vista previa', () => {
+    const casos = [
+      <AgendarExamen key="a" materiaId={7} fechaExamen={enDias(20)} fechaCambiada portal />,
+      <AgendarExamen key="b" materiaId={7} fechaExamen={null} fechaCambiada />,
+      <AgendarExamen key="c" materiaId={7} fechaExamen={enDias(-3)} fechaCambiada />,
+      <AgendarExamen key="d" materiaId={7} fechaExamen={enDias(20)} fechaCambiada vistaPrevia />,
+      <AgendarExamen key="e" materiaId={7} fechaExamen={enDias(20)} fechaCambiada conCuenta={false} />,
+    ]
+    for (const caso of casos) {
+      const { container, unmount } = render(caso)
+      expect(container.innerHTML).toBe('')
+      unmount()
+    }
+  })
+})
+
 describe('CG7b · agendar-examen: el botón y su ayuda', () => {
   it('el botón y la ayuda van en columna, alineados a la izquierda', () => {
     const { container } = render(<AgendarExamen materiaId={3} fechaExamen="2099-01-01" className="basis-full" />)
