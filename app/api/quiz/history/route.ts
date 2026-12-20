@@ -27,6 +27,8 @@ interface AttemptRow {
   subject: string
   mode: 'teorico' | 'practico' | 'mixto'
   topics: string[]
+  /** BX5: la tarea de grupo del intento; null en una práctica libre (sin nota). */
+  assignment_id: number | null
   total_questions: number
   correct_answers: number
   incorrect_answers: number
@@ -107,6 +109,7 @@ export async function GET(req: Request) {
     const rawAttempts = (await sql`
       SELECT
         att.id,
+        att.assignment_id,
         att.subject,
         att.mode,
         att.topics,

@@ -125,6 +125,25 @@ describe('/autodidacta · LS270b · la fecha del examen al crear la materia', ()
     expect(campo.max).toBe(max)
   })
 
+  it('BX4 · «Crear mi materia» deshabilitado dice qué falta (sin fecha) y lo asocia al botón', async () => {
+    const campo = await abrirElFormulario()
+    const boton = screen.getByRole('button', { name: AUTODIDACTA.crear }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    const aviso = screen.getByText(AUTODIDACTA.faltaParaCrear(false, true))
+    expect(boton.getAttribute('aria-describedby')).toBe(aviso.id)
+    fireEvent.change(campo, { target: { value: limitesDeLaFechaDeExamen().min } })
+    expect(boton.disabled).toBe(false)
+    expect(screen.queryByText(AUTODIDACTA.faltaParaCrear(false, true))).toBeNull()
+  })
+
+  it('BX4 · sin programa leído dice «subí tu programa»', async () => {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    await screen.findByRole('button', { name: 'Elegir programa de prueba' })
+    expect(screen.getByRole('button', { name: AUTODIDACTA.crear }).getAttribute('aria-describedby')).toBeTruthy()
+    expect(screen.getByText(AUTODIDACTA.faltaParaCrear(true, true))).toBeTruthy()
+  })
+
   it('una fecha fuera del rango no viaja: el error va junto al campo, con foco y aria-describedby', async () => {
     const campo = await abrirElFormulario()
     fireEvent.change(campo, { target: { value: '2099-12-31' } })
@@ -204,5 +223,26 @@ describe('/autodidacta · LS454 · «Volver a la lista» de una materia aprobada
       boton.click()
     })
     expect(f.mock.calls.filter(([, i]) => (i as { method?: string } | undefined)?.method === 'PATCH')).toHaveLength(1)
+  })
+})
+
+describe('/autodidacta · BX5 · una línea de estado por materia', () => {
+  it('con resultados dice «x de y temas en Bien»; sin resultados no dice nada', async () => {
+    estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 16 }, { id: 2, nombre: 'Física', fechaExamen: null, temas: 4 }], archivadas: [] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.startsWith('/api/student/materias-progreso')
+            ? { materias: [{ id: 1, bien: 3, temasTotal: 16, hayResultados: true }, { id: 2, bien: 0, temasTotal: 4, hayResultados: false }], hayMas: false }
+            : estadoDeLaLista,
+      })),
+    )
+    sesion.rol = 'ALUMNO'
+    const { container } = render(<Pagina />)
+    expect(await screen.findByText('3 de 16 temas en Bien')).toBeTruthy()
+    expect(container.querySelectorAll('[data-estado-materia]')).toHaveLength(1)
   })
 })

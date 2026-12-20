@@ -78,7 +78,7 @@ for (const ancho of ANCHOS) {
     await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=NOVALE-27`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(`${CARRERA} · 2.º año`)).toBeVisible()
-    await expect(page.getByText(/Tenés el código NOVALE-27/)).toBeVisible()
+    await expect(page.getByText(/El código NOVALE-27 se aplica/)).toBeVisible()
     const entrar = page.getByRole('link', { name: 'Entrá con Google' })
     await expect(entrar).toBeVisible()
     // La vuelta de Google conserva el programa y el código.
@@ -184,6 +184,6 @@ test('BR2 · el código inválido no frena nada (sin sesión, con basura)', asyn
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=${encodeURIComponent('<x>')}`)
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByText(/Tenés el código/)).toHaveCount(0)
+  await expect(page.getByText(/se aplica cuando saques el pase/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Entrá con Google' })).toBeVisible()
 })

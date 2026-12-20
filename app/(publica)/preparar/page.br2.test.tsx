@@ -88,7 +88,7 @@ describe('/preparar?programa= · BR2 · sin cuenta', () => {
     expect(screen.getByText('Profesorado de Primaria · 2.º año')).toBeTruthy()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
     // BR12 · El código se ve aplicado al sacar el pase, no «al subir tu materia» (acá no se sube nada).
-    expect(screen.getByText('Tenés el código INST-2027. Lo vas a ver aplicado cuando saques el pase.')).toBeTruthy()
+    expect(screen.getByText('El código INST-2027 se aplica cuando saques el pase.')).toBeTruthy()
     expect(screen.queryByText(/cuando subas tu materia/)).toBeNull()
     // BR12 · Una línea dice para qué hace falta la cuenta, y el folleto no repite «sin nota y a tu ritmo» dos veces.
     expect(screen.getByText('Para guardar tu avance.')).toBeTruthy()
@@ -103,7 +103,7 @@ describe('/preparar?programa= · BR2 · sin cuenta', () => {
 
   it('un código con basura se ignora y la vuelta lleva solo el programa', async () => {
     await abrir({ programa: SLUG, codigo: '<x>' })
-    expect(screen.queryByText(/Tenés el código/)).toBeNull()
+    expect(screen.queryByText(/se aplica cuando saques el pase/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Entrá con Google' }).getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=' + encodeURIComponent('/preparar?programa=abcdefg'))
   })
 
@@ -171,9 +171,9 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(screen.getByText('¿Cuándo rendís?')).toBeTruthy()
   })
 
-  it('LS213 · con sesión y con código, también dice «Tenés el código …» (se aplica en el pase), y la columna va centrada', async () => {
+  it('LS213 · con sesión y con código, también dice «El código … se aplica…» (se aplica en el pase), y la columna va centrada', async () => {
     const { container } = await abrir({ programa: SLUG, codigo: 'inst-2027' })
-    expect(screen.getByText('Tenés el código INST-2027. Lo vas a ver aplicado cuando saques el pase.')).toBeTruthy()
+    expect(screen.getByText('El código INST-2027 se aplica cuando saques el pase.')).toBeTruthy()
     expect((container.querySelector('[data-preparar]') as HTMLElement).className).toContain('mx-auto')
   })
 

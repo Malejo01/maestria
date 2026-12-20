@@ -93,26 +93,33 @@ describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
 describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantalla', () => {
   const conTope = () => ({ ok: false, status: 429, json: async () => ({ error: 'Llegaste al límite de 30 usos de IA por ahora.', rateLimited: true, retryAfterSeconds: 7200 }) })
 
+  // BX1: el diagnóstico no tiene «nada abajo para repasar» → otro texto (probado en BX1). Acá, una materia con algo hecho.
+  const conAlgoHecho = () => ({ ...materia('Superior'), hizoDiagnostico: true, practicas: 1 })
+  const practicar = async () => {
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+  }
+
   it('con el tope agotado la página sigue y el aviso sale junto al botón', async () => {
-    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    pedirJson.mockResolvedValueOnce({ data: conAlgoHecho() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
     render(<MateriaAutodidactaPage />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    await practicar()
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toContain('Por hoy ya armaste todas las prácticas que se pueden. Podés volver en 2 horas')
     expect(screen.getByRole('heading', { name: 'Didáctica de la Matemática' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Empezar' })).toBeTruthy()
   })
 
   it('después del error el foco vuelve al botón que se apretó', async () => {
-    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    pedirJson.mockResolvedValueOnce({ data: conAlgoHecho() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
     render(<MateriaAutodidactaPage />)
-    const boton = await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
     // Sin boton.focus(): Safari no enfoca el botón con el clic.
-    fireEvent.click(boton)
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
     await screen.findByRole('alert')
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hacer el diagnóstico' })))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Empezar' })))
   })
 
   it('«no cargó la materia» sí reemplaza la página', async () => {
@@ -557,5 +564,125 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
     expect(container.querySelector('[data-pase]')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeNull()
     expect(screen.getByRole('link', { name: new RegExp(T.volver) }).getAttribute('href')).toBe('/autodidacta')
+  })
+})
+
+describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', () => {
+  const conTope = () => ({ ok: false, status: 429, json: async () => ({ error: 'Llegaste al límite.', rateLimited: true, retryAfterSeconds: 7200 }) })
+  const practicarUnidad = async () => {
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+  }
+
+  it('en el diagnóstico: no manda a «repasar», el botón queda deshabilitado y el aviso está asociado', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toBe('Por ahora no podemos armar más preguntas. Probá de nuevo en 2 horas.')
+    const boton = screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(boton.getAttribute('aria-describedby')).toBe(alerta.id)
+    expect(alerta.id).not.toBe('')
+  })
+
+  it('en una materia vacía, la práctica queda deshabilitada con el aviso nuevo asociado', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    await practicarUnidad()
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toBe('Por ahora no podemos armar más preguntas. Probá de nuevo en 2 horas.')
+    const boton = screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(ids.some((id) => document.getElementById(id)?.contains(alerta))).toBe(true)
+  })
+
+  it('el botón se habilita cuando pasa el tiempo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({ rateLimited: true, retryAfterSeconds: 1 }) }))
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    await screen.findByRole('alert')
+    expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 })
+    // BX1: con el botón habilitado, el aviso viejo también se fue.
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('donde sí hay algo abajo (diagnóstico hecho) el texto viejo sigue y el botón no se bloquea', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1 } })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    await practicarUnidad()
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain('repasá lo que ya tenés abajo')
+    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cuenta', () => {
+  it('una cuenta sin diagnóstico ve «Practicá lo que quieras» y el diagnóstico como tarjeta opcional debajo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const practicar = await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    const diagnostico = screen.getByRole('heading', { name: T.diagnostico })
+    expect(practicar.compareDocumentPosition(diagnostico) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+    expect(container.querySelector('[data-practicar-a-medida]')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
+  })
+
+  it('con pase y sin diagnóstico puede practicar: pide una práctica sin tocar el acceso', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: '2027-06-01', quedan: { diagnostico: null, practica: null, simulacro: null } } } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    await waitFor(() => expect(startQuiz).toHaveBeenCalled())
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).autodidactaTipo).toBe('practica')
+  })
+
+  it('sin pase y sin prácticas gratis: el mismo aviso de siempre (el pase), botón deshabilitado', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getAllByText(T.gratis(0)).length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('pase').length).toBeGreaterThan(0)
+  })
+})
+
+describe('/autodidacta/[id] · BX3: motivo visible cuando el diagnóstico ya no se puede', () => {
+  const usado = () => ({ ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 0, practica: 2, simulacro: 0 } } })
+
+  it('el botón deshabilitado dice por qué, asociado con aria-describedby', async () => {
+    pedirJson.mockResolvedValueOnce({ data: usado() })
+    render(<MateriaAutodidactaPage />)
+    const boton = (await screen.findByRole('button', { name: 'Hacer el diagnóstico' })) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    const motivo = screen.getByText('Ya usaste el diagnóstico gratis de esta materia.')
+    expect(boton.getAttribute('aria-describedby')).toBe(motivo.id)
+  })
+
+  it('el cartel «Gratis» ya no promete el diagnóstico', async () => {
+    pedirJson.mockResolvedValueOnce({ data: usado() })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    expect(screen.queryByText(/Gratis: el diagnóstico/)).toBeNull()
+    expect(screen.getByText('Gratis: 2 prácticas.')).toBeTruthy()
+  })
+
+  it('con el diagnóstico disponible el cartel y el botón siguen como siempre, sin motivo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    render(<MateriaAutodidactaPage />)
+    const boton = (await screen.findByRole('button', { name: 'Hacer el diagnóstico' })) as HTMLButtonElement
+    expect(boton.disabled).toBe(false)
+    expect(boton.getAttribute('aria-describedby')).toBeNull()
+    expect(screen.getByText('Gratis: el diagnóstico y 2 prácticas.')).toBeTruthy()
+    expect(screen.queryByText('Ya usaste el diagnóstico gratis de esta materia.')).toBeNull()
   })
 })

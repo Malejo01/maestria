@@ -141,7 +141,7 @@ export const GRUPO = {
   bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta; para volver, abrí este mismo link desde este mismo dispositivo.',
   nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido', vacio: 'Escribí tu nombre.' },
   entrar: 'Entrar al grupo',
-  entrarComo: (nombre: string) => `Entrar como ${nombre}`,
+  entrarComo: (nombre: string) => `Entrar al grupo como ${nombre}`,
   entrando: 'Entrando…',
   yaTengoCuenta: 'Ya tengo cuenta: entrar con Google',
   codigoInvalido: 'Ese código no parece correcto. Tiene que tener 6 caracteres.',
@@ -2325,6 +2325,27 @@ export const MI_PROGRESO = {
     reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
     tips: 'Mis tips',
     temas: 'Por tema',
+    /** BX5 · El temario de cada materia de «Me preparo solo». */
+    materias: 'Mis materias',
+  },
+  /** BX5 · La pestaña «Mis materias». No lleva nota y el docente no ve estos números. */
+  materias: {
+    titulo: 'Cómo vas en cada materia',
+    detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota y es solo para vos.',
+    temasBien: (b: number, t: number) => `${b} de ${t} ${t === 1 ? 'tema' : 'temas'} en Bien`,
+    aReforzar: (n: number) => (n === 1 ? '1 para reforzar' : `${n} para reforzar`),
+    sinDatos: (n: number) => (n === 1 ? '1 sin datos todavía' : `${n} sin datos todavía`),
+    abrir: 'Abrir la materia',
+    verTemas: 'Ver temas por unidad',
+    sinPracticas: 'Todavía no practicaste. Con un diagnóstico o una práctica vas a ver cómo vas.',
+    temasFlojos: 'Para reforzar primero',
+    hayMas: 'Mostramos solo las materias con el examen más cerca. Las demás están en «Me preparo solo».',
+    cargando: 'Buscando tus materias…',
+    vacio: {
+      titulo: 'Todavía no armaste ninguna materia',
+      detalle: '¿Tenés un examen? Armá tu materia y te mostramos cómo vas tema por tema.',
+      boton: 'Preparar un examen',
+    },
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
   cuestionarios: 'Intentos con nota',
@@ -2355,7 +2376,9 @@ export const MI_PROGRESO = {
   sinCoincidencias: 'Ningún cuestionario coincide con los filtros.',
   empezar: 'Empezar a practicar',
   aprobado: 'Aprobado',
-  desaprobado: 'Desaprobado',
+  /** BX5 · Una tarea con nota por debajo del mínimo: sin sentencia, con cuánto hace falta. */
+  desaprobado: 'Para repasar',
+  notaMinima: (n: number) => `Se aprueba con ${n}`,
   /** AK: un diagnóstico no lleva nota para el alumno. */
   diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
@@ -2903,6 +2926,9 @@ export const AUTODIDACTA = {
   verLoLeidoAyuda: 'Revisá que estén todas tus unidades antes de seguir.',
   crear: 'Crear mi materia',
   creando: 'Creando…',
+  /** BX4 · «Crear mi materia» deshabilitado: qué falta. */
+  faltaParaCrear: (sinPrograma: boolean, sinFecha: boolean) =>
+    sinPrograma && sinFecha ? 'Para crear tu materia, subí tu programa y elegí la fecha del examen.' : sinPrograma ? 'Para crear tu materia, subí tu programa.' : 'Para crear tu materia, elegí la fecha del examen.',
   examenEl: (fecha: string) => `Examen el ${fecha}`,
   faltan: (dias: number) => (dias === 0 ? 'El examen es hoy' : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`),
   /** BK5c · Con la fecha ya pasada no se dice «hoy»: se dice cuándo fue. */
@@ -2942,7 +2968,14 @@ export const AUTODIDACTA = {
   topeDeIA: {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,
     sinEspera: 'Por hoy ya armaste todas las prácticas que se pueden. Podés volver a intentar más tarde; mientras, repasá lo que ya tenés abajo.',
+    /** BX1 · Sin nada para repasar abajo (diagnóstico o materia vacía): no se manda a «repasar lo que ya tenés». */
+    sinSalida: {
+      conEspera: (cuando: string) => `Por ahora no podemos armar más preguntas. Probá de nuevo ${cuando}.`,
+      sinEspera: 'Por ahora no podemos armar más preguntas. Probá de nuevo más tarde.',
+    },
   },
+  /** BX3 · El diagnóstico gratis de la materia ya se usó: el motivo va junto al botón. */
+  diagnosticoUsado: 'Ya usaste el diagnóstico gratis de esta materia.',
   /** BK5c · Con todas las materias aprobadas (archivadas) y ninguna activa. */
   aprobadasMasAbajo: 'Tus materias aprobadas están más abajo.',
   armandoTuEspacio: 'Armando tu espacio…',
@@ -2954,10 +2987,13 @@ export const AUTODIDACTA = {
   /** E2: el pase por materia. */
   materiaAjena: 'Esa materia no es tuya.',
   paseNecesario: 'Ya usaste lo gratis de esta materia. Con el pase seguís hasta el examen.',
-  gratis: (practicas: number) =>
+  /** BX3 · Con `conDiagnostico: false` (ya se usó) el cartel no promete el diagnóstico. */
+  gratis: (practicas: number, conDiagnostico = true) =>
     practicas === 0
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
-      : `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
+      : conDiagnostico
+        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`
+        : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
@@ -2971,6 +3007,8 @@ export const AUTODIDACTA = {
     cubre: (porcentaje: number) => `Tu código te cubre el ${porcentaje} % del pase.`,
     verPago: 'Ver el pago con mi código',
     noSePudo: 'No pudimos activar el pase. Probá de nuevo en un rato.',
+    /** BX4 · El código viene del link, no lo escribió el alumno: no se le dice «revisá cómo lo escribiste». */
+    codigoDelLinkNoValido: 'El código del link no es válido. Pedile otro a tu profe.',
   },
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
@@ -3128,7 +3166,7 @@ export const PREPARAR = {
     /** Antes de entrar, qué es MaestrIA para esta materia. */
     paraEstaMateria: 'El temario ya está cargado: vos solo elegís cuándo rendís.',
     /** BR12 · Con el link de un programa el código no se usa al subir nada: se ve aplicado al sacar el pase, dentro de la materia. */
-    conCodigo: (codigo: string) => `Tenés el código ${codigo}. Lo vas a ver aplicado cuando saques el pase.`,
+    conCodigo: (codigo: string) => `El código ${codigo} se aplica cuando saques el pase.`,
     /** BR12 · Debajo de «Entrá con Google»: para qué hace falta la cuenta. */
     paraGuardar: 'Para guardar tu avance.',
     cuando: {
@@ -6983,6 +7021,8 @@ export const MOTOR_DEL_CUESTIONARIO = {
   cambiosNoGuardados: 'Los cambios de esta pregunta no fueron guardados. ¿Continuar?',
   cambiosSinGuardar: 'Cambios sin guardar',
   explicarConIa: 'Explicar con IA',
+  /** BX4 · Con el botón de seguir deshabilitado en una respuesta escrita: qué falta. */
+  escribiTuRespuesta: 'Escribí tu respuesta para seguir',
   revancha: 'Revancha',
   siguiente: 'Siguiente',
   volverAlEditor: 'Volver al editor',

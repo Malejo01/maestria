@@ -24,6 +24,25 @@ describe('BJ7 · el historial y la nota de «Me preparo solo»', () => {
     expect(container.textContent).toMatch(/Aprobado/i)
   })
 
+  it('BX5 · una tarea con 5 dice «Para repasar» y «Se aprueba con 6», sin «Desaprobado»', () => {
+    const { container } = dibujar({ ...base, score: 5, correct_answers: 5 })
+    expect(container.textContent).toContain('Para repasar')
+    expect(container.textContent).toContain('Se aprueba con 6')
+    expect(container.textContent).not.toMatch(/Desaprobado/i)
+  })
+
+  it.each(['practico', 'teorico', 'mixto', 'simulacro', 'revancha', 'probar'])('BX5 · una práctica libre en modo %s con 5 no dice «Para repasar» ni «Se aprueba con 6»', (mode) => {
+    const { container } = dibujar({ ...base, mode, score: 5, correct_answers: 5, assignment_id: null })
+    expect(container.textContent).not.toMatch(/Para repasar|Se aprueba con|Aprobado|Desaprobado|\/10/i)
+    expect(container.textContent).toContain('5 de 10 bien')
+  })
+
+  it.each(['practico', 'teorico', 'mixto'])('BX5 · una tarea de grupo en modo %s con 5 sí dice «Para repasar»', (mode) => {
+    const { container } = dibujar({ ...base, mode, score: 5, correct_answers: 5, assignment_id: 12 })
+    expect(container.textContent).toContain('Para repasar')
+    expect(container.textContent).toContain('Se aprueba con 6')
+  })
+
   it('un intento de una materia autodidacta no muestra nota ni aprobado; sí cuántas salieron bien', () => {
     const { container } = dibujar({ ...base, score: undefined, autodidacta: true })
     expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|\/10/i)

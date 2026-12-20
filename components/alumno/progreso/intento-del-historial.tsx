@@ -4,7 +4,7 @@ import type { ElementType, ReactNode } from 'react'
 import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
-import { aprueba } from '@/lib/answer-grading'
+import { aprueba, NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -48,7 +48,8 @@ export function IntentoDelHistorial({
     )
   }
   // BJ7: una materia de «Me preparo solo» no lleva nota: ni «Aprobado» ni «x/10»; sólo cuántas salieron bien.
-  const sinNota = intento.autodidacta === true
+  // BX5: solo una tarea de grupo lleva nota. Una práctica libre (`assignment_id: null`) cuenta aciertos, como «Me preparo solo».
+  const sinNota = intento.autodidacta === true || intento.assignment_id === null
   const aprobado = !sinNota && aprueba(Number(intento.score))
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
@@ -73,12 +74,13 @@ export function IntentoDelHistorial({
                 <span
                   className={cn(
                     'nota rounded-sm px-2 py-0.5 font-semibold',
-                    aprobado ? 'bg-logrado-fondo text-logrado' : 'bg-flojo-fondo text-flojo',
+                    aprobado ? 'bg-logrado-fondo text-logrado' : 'border border-borde-fuerte bg-superficie-suave text-texto',
                   )}
                 >
                   {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
                 </span>
               )}
+              {!sinNota && !aprobado && <span className="nota text-texto-suave">{MI_PROGRESO.notaMinima(NOTA_DE_APROBACION)}</span>}
             </span>
             <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />

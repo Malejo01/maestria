@@ -499,6 +499,8 @@ export interface QuizAttempt {
   diagnostico?: boolean
   /** BJ7: intento de una materia de «Me preparo solo»: viene sin `score` ni `passed`, sólo la cuenta de aciertos. */
   autodidacta?: boolean
+  /** BX5: la tarea de grupo de la que sale el intento. `null` = práctica libre (simulacro, revancha, /probar…): sin nota. Ausente = se trata como tarea. */
+  assignment_id?: number | null
   completed_at: string
 }
 
