@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
-import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
+import { AUTODIDACTA, CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { PREGUNTAS_POR_DIA } from '../lib/autodidacta'
 import { BASE } from './base'
 
@@ -234,6 +234,42 @@ test('3 · las dos alumnas la ven a 390, compartan o no, y «Practicar estos tem
   await alumna2.unroute('**/api/generate-quiz')
 })
 
+test('3b · CL2 · la que ya decidió y ya practicó la ve bajo el título, en el HTML, y «Practicar estos temas» pide esos temas', async () => {
+  test.setTimeout(180_000)
+  const sql = await sqlPromesa
+  // alumna1 ya compartió (decidió): con un resultado, su tarjeta del curso va abajo (CJ5) y la sugerencia sube bajo el título.
+  const porTema = JSON.stringify(sugeridos.map((tema) => ({ tema, correctas: 1, total: 3 })))
+  await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema) VALUES (${ALUMNA1_ID}, ${materia1}, 'practica', ${porTema}::jsonb)`
+  // El HTML que llega antes de hidratar ya la trae (sin portal ni fetch).
+  const html = await (await alumna1.request.get(`/autodidacta/${materia1}`)).text()
+  expect(html, 'la sugerencia viene en el HTML del servidor').toContain('data-sugerencia-del-docente')
+  expect(html.split('data-sugerencia-del-docente').length - 1, 'una sola vez').toBe(1)
+
+  await alumna1.goto(`/autodidacta/${materia1}`)
+  const sugerencia = alumna1.locator('[data-sugerencia-del-docente]')
+  await expect(sugerencia).toHaveCount(1, { timeout: 60_000 })
+  const tarjeta = alumna1.locator('#compartir-con-docente')
+  await expect(tarjeta).toBeVisible({ timeout: 60_000 })
+  const y = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!.y
+  expect(await y(alumna1.getByRole('heading', { level: 1 })), 'después del título').toBeLessThan(await y(sugerencia))
+  expect(await y(sugerencia), 'antes de la tarjeta del curso').toBeLessThan(await y(tarjeta))
+  const paraHoy = alumna1.getByText(AUTODIDACTA.paraHoy, { exact: true })
+  if (await paraHoy.count()) expect(await y(sugerencia), 'antes de «Para hoy»').toBeLessThan(await y(paraHoy.first()))
+  await expect(alumna1.locator('[data-compartir-con-el-docente] [data-sugerencia-del-docente]'), 'no se repite en la tarjeta').toHaveCount(0)
+  await foto(alumna1, '05b-cl2-bajo-el-titulo-390')
+
+  let cuerpo: { topics?: { name: string }[]; autodidactaTipo?: string } | null = null
+  await alumna1.route('**/api/generate-quiz', async (ruta) => {
+    cuerpo = JSON.parse(ruta.request().postData() ?? '{}')
+    await ruta.abort()
+  })
+  await alumna1.getByRole('button', { name: V.practicar }).click()
+  await expect.poll(() => cuerpo, { timeout: 30_000 }).not.toBeNull()
+  expect(cuerpo!.topics!.map((t) => t.name)).toEqual(sugeridos)
+  expect(cuerpo!.autodidactaTipo).toBe('practica')
+  await alumna1.unroute('**/api/generate-quiz')
+})
+
 test('4 · la fila de la docente sigue mostrando solo a la que comparte', async () => {
   test.setTimeout(120_000)
   await docente.setViewportSize(DOCENTE_VP)
@@ -309,6 +345,13 @@ test('7 · con el curso cerrado no aparece y la ruta de la docente da 404', asyn
   expect(puesto.status()).toBe(200)
   const inventado = await docente.request.put(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { data: { temas: ['id-que-no-existe'] } })
   expect(inventado.status(), 'un id fuera del temario: 400').toBe(400)
+  // CL2 · Salir del curso saca la sugerencia en el momento (alumna1 ya decidió y practicó: la dibuja la página bajo el título).
+  await alumna1.goto(`/autodidacta/${materia1}`)
+  await expect(alumna1.locator('[data-sugerencia-del-docente]')).toHaveCount(1, { timeout: 60_000 })
+  await alumna1.getByRole('button', { name: C.consentimiento.salir }).click()
+  await alumna1.getByRole('button', { name: C.consentimiento.salirConfirmar }).click()
+  await expect(alumna1.locator('[data-salio-del-curso]')).toBeVisible({ timeout: 30_000 })
+  await expect(alumna1.locator('[data-sugerencia-del-docente]')).toHaveCount(0)
   expect((await alumna2.request.get(`/api/autodidacta/${materia2}/curso`)).status()).toBe(200)
 
   const cerrado = await docente.request.patch(`/api/teacher/institucion/cursos/${cursoId}`, { data: { accion: 'cerrar' } })
