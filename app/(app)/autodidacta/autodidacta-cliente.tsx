@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
@@ -28,6 +28,8 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
 import { empezadoDeLaMateria, type EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
+
+const sinSuscripcion = () => () => {}
 
 /** CH7b: lo que el servidor ya leyó. Sin `estado` la pantalla pide todo desde el navegador; sin `resumen`, pide solo el resumen. */
 export interface AutodidactaInicial {
@@ -57,11 +59,8 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
   const viewerId = useViewerId()
   // Solo el alumno con sesión (la misma guarda de «Repasar hoy») y recién montado: el HTML del servidor y el primer render del cliente coinciden.
   const esAlumno = !!session?.user && session.user.role !== 'DOCENTE'
-  const [montado, setMontado] = useState(false)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca que ya se hidrató: lo guardado en el navegador se lee recién después
-    setMontado(true)
-  }, [])
+  // false en el servidor y en la hidratación, true después: lo guardado en el navegador se lee recién entonces.
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false)
   const empezados = useMemo(() => {
     const mapa = new Map<number, EmpezadoDeLaMateria>()
     if (!montado || !viewerId || !esAlumno || !estado) return mapa
