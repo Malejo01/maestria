@@ -26,6 +26,8 @@ import {
   codigoDelLink,
 } from '@/lib/codigo-del-link'
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
@@ -36,6 +38,18 @@ import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'alumno-preparar' | 'guardando'
 
 const PASOS_ALUMNO = 3
+
+/** CD1 · Marca la «primera vez» del alumno como vista (lo único que hace falta es su id; sin él, no pasa nada). */
+async function marcarPrimerosPasosVistos(): Promise<void> {
+  try {
+    const res = await fetch('/api/student/viewer')
+    const viewer = res.ok ? ((await res.json()) as { id?: string }) : null
+    if (viewer?.id) marcarPrimeraVezVista(almacenDelNavegador(), viewer.id)
+  } catch {
+    // Sin saber quién es, el diálogo aparece como siempre: mejor repetir la guía que fallar al guardar.
+    console.warn('[bienvenida] No se pudo marcar «Primeros pasos» como visto.')
+  }
+}
 
 /** LS168 · «Viene de /preparar»: la marca del navegador, o (sin ella) estar en la URL de vuelta de /preparar. */
 function vieneDePrepararAhora(): boolean {
@@ -87,6 +101,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         alGuardar?.()
+        // CD1: un solo recorrido. Quien pasó por estas pantallas no ve después el diálogo «Primeros pasos» de /aulas.
+        if (rol === 'alumno') await marcarPrimerosPasosVistos()
 
         olvidarRolElegido()
         olvidarModalidadElegida()
@@ -312,7 +328,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                 ancho
                 className="mt-2"
                 variante={codigo ? 'secundario' : 'principal'}
-                onClick={() => setPaso('alumno-3')}
+                onClick={() => void guardar('alumno', '/autodidacta')}
               >
                 {A.grupo.sinCodigo}
               </Boton>

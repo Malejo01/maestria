@@ -2207,8 +2207,12 @@ export const MIS_TAREAS_ALUMNO = {
   queCargamos: 'tus tareas',
   sinGrupo: {
     titulo: 'Todavía no estás en ningún grupo',
-    detalle: 'Pedile el código a tu profe y escribilo acá abajo. Cuando te mande una tarea, la vas a ver en esta pantalla.',
+    /** CD1 · Sin profe no es un callejón: el código o el plan propio. */
+    detalle: 'Si tu profe te pasó un código, escribilo. Si estudiás por tu cuenta, armá tu plan.',
+    /** El invitado no puede armar un plan propio (pide cuenta): para él queda solo el código. */
+    detalleInvitado: 'Si tu profe te pasó un código, escribilo acá abajo. Cuando te mande una tarea, la vas a ver en esta pantalla.',
     accion: 'Escribir el código',
+    prepararme: 'Prepararme para un examen',
   },
   /** LS25 · Sin grupo pero con materias para un examen: el aviso va arriba del vacío. */
   conMaterias: {
@@ -2462,7 +2466,8 @@ export const ONBOARDING_ALUMNO = {
     ejemplo: '7K4P2M',
     incompleto: (largo: number) => `El código tiene ${contar(largo, 'carácter', 'caracteres')}. Fijate si te falta alguno.`,
     entrar: 'Entrar al grupo',
-    sinCodigo: 'Todavía no tengo código',
+    /** CD1 · Quien no tiene profe sigue por «Me preparo solo», no por un «Mis tareas» vacío. */
+    sinCodigo: 'No tengo profe: me preparo solo',
     yaEstas: {
       titulo: 'Ya estás en el grupo de tu profe',
       detalle: 'Si otro profe te pasa un código, lo escribís en Mis tareas.',
@@ -2930,6 +2935,8 @@ export const AUTODIDACTA = {
   /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
   tengoCodigo: 'Tengo un código de mi profe',
   entradaDetalle: 'Subí el programa de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
+  /** CD2 · La tarjeta de /practicar, arriba de las de nivel. */
+  entradaPracticar: { titulo: 'Preparar un examen', detalle: 'Subí tu programa y armamos tu plan' },
   titulo: 'Me preparo solo para un examen',
   misMaterias: 'Mis materias',
   ninguna: 'Todavía no subiste ninguna materia.',

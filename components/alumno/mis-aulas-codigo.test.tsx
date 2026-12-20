@@ -95,6 +95,9 @@ describe('MisAulas · LS425 · «Mis tareas» vacío', () => {
     expect(screen.queryByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeNull() // cargando no es vacío
     expect(await screen.findByText(MIS_TAREAS_ALUMNO.sinGrupo.titulo)).toBeTruthy()
     expect(screen.getByText(MIS_TAREAS_ALUMNO.sinGrupo.detalle)).toBeTruthy()
+    // CD1: no manda a «pedirle el código a tu profe»; ofrece armar el plan propio como principal.
+    expect(document.body.textContent).not.toContain('Pedile el código')
+    expect(screen.getByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme }).getAttribute('href')).toBe('/autodidacta')
     fireEvent.click(screen.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }))
     expect(document.activeElement).toBe(document.getElementById('join-code'))
   })

@@ -78,9 +78,28 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     await userEvent.click(seguir)
     const titulo2 = await screen.findByRole('heading', { level: 1 })
     await waitFor(() => expect(document.activeElement).toBe(titulo2))
-    await userEvent.click(screen.getByRole('button', { name: 'Todavía no tengo código' }))
-    const titulo3 = await screen.findByRole('heading', { level: 1, name: /Mis tareas/ })
-    await waitFor(() => expect(document.activeElement).toBe(titulo3))
+  })
+})
+
+describe('Bienvenida · CD1, el alumno sin profe', () => {
+  it('«No tengo profe: me preparo solo» guarda el rol y va a /autodidacta, sin pasar por «Mis tareas»', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    expect(screen.queryByRole('button', { name: 'Todavía no tengo código' })).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+  })
+
+  it('al terminar marca «Primeros pasos» como visto: un solo recorrido', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(url === '/api/student/viewer' ? '{"id":"u-1"}' : '{}', { status: 200 })))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+    expect(localStorage.getItem('maestria-primera-vez:u-1')).toBe('1')
   })
 })
 

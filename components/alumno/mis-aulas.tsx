@@ -470,13 +470,21 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             </div>
           )}
           {tareas.length === 0 ? (
+            <>
             <EstadoVacio
               nivel="h3"
               titulo={vacio.titulo}
               detalle={vacio.detalle}
               accion={
                 classrooms.length === 0 ? (
-                  <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
+                  // CD1: el alumno con cuenta arma su plan (la única acción del vacío); el invitado no tiene plan propio y escribe el código.
+                  esInvitado ? (
+                    <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
+                  ) : (
+                    <Boton asChild>
+                      <Link href="/autodidacta">{T.sinGrupo.prepararme}</Link>
+                    </Boton>
+                  )
                 ) : (
                   grupoParaPracticar && (
                     <Boton
@@ -492,6 +500,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                 )
               }
             />
+            {/* CD1: el código, como secundario del plan propio. */}
+            {classrooms.length === 0 && !esInvitado && (
+              <div>
+                <Boton variante="secundario" onClick={() => document.getElementById('join-code')?.focus()}>
+                  {T.sinGrupo.accion}
+                </Boton>
+              </div>
+            )}
+            </>
           ) : (
             <ul role="list" className="flex flex-col gap-3">
               {tareas.map(({ assignment, classroom }, i) => (
