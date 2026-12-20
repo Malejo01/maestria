@@ -43,6 +43,11 @@ interface AppState {
     currentIndex: number
     answers: Answer[]
     startedAt: string | null
+    /**
+     * CC1: cuántas preguntas se esperan cuando llegan por stream (viene de `inicio`).
+     * Sin valor, el cuestionario está completo: el total son las que hay.
+     */
+    totalEsperado?: number
   }
   
   // UI State
@@ -55,7 +60,14 @@ interface AppState {
   setSelectedSubject: (subject: string | null) => void
   toggleTopic: (topicId: string, topicName: string) => void
   clearSelectedTopics: () => void
-  startQuiz: (config: QuizConfig, questions: Question[]) => void
+  startQuiz: (config: QuizConfig, questions: Question[], opciones?: { totalEsperado?: number }) => void
+  /**
+   * CC1: suma las preguntas que llegan por stream. `config` es la del cuestionario que las pidió: si ya no es el
+   * abierto (salió, empezó otro) o ya terminó, no suma y devuelve false (quien lee el stream puede cortarlo).
+   */
+  agregarPreguntas: (config: QuizConfig, preguntas: Question[]) => boolean
+  /** CC1: cierra el total (en `fin` o si el stream se cortó). Sin `total`, son las que llegaron. */
+  ajustarTotal: (config: QuizConfig, total?: number) => void
   startQuizPreview: (config: QuizConfig, questions: Question[]) => void
   /** M1: vuelve a abrir un cuestionario donde quedó (borrador local). */
   retomarQuiz: (quiz: { config: QuizConfig; questions: Question[]; answers: Answer[]; currentIndex: number; startedAt: string | null }) => void
@@ -158,16 +170,38 @@ export const useAppStore = create<AppState>()(
       
       clearSelectedTopics: () => set({ selectedTopics: [] }),
       
-      startQuiz: (config, questions) => set({
+      startQuiz: (config, questions, opciones) => set({
         currentQuiz: {
           config,
           questions: normalizeQuestions(questions),
           currentIndex: 0,
           answers: [],
-          startedAt: new Date().toISOString()
+          startedAt: new Date().toISOString(),
+          ...(opciones?.totalEsperado && opciones.totalEsperado > questions.length ? { totalEsperado: opciones.totalEsperado } : {}),
         },
         activeView: 'quiz'
       }),
+
+      agregarPreguntas: (config, preguntas) => {
+        const { currentQuiz, activeView } = get()
+        if (currentQuiz.config !== config || activeView === 'results') return false
+        const yaEstan = new Set(currentQuiz.questions.map((q) => q.id))
+        const nuevas = normalizeQuestions(preguntas).filter((q) => !yaEstan.has(q.id))
+        if (nuevas.length === 0) return true
+        set({ currentQuiz: { ...currentQuiz, questions: [...currentQuiz.questions, ...nuevas] } })
+        return true
+      },
+
+      ajustarTotal: (config, total) => {
+        const { currentQuiz } = get()
+        if (currentQuiz.config !== config) return
+        const llegadas = currentQuiz.questions.length
+        const nuevo = Math.max(llegadas, Math.floor(total ?? llegadas))
+        // Con todas a la vista no hace falta recordar el total: queda como un cuestionario completo.
+        const { totalEsperado: _anterior, ...resto } = currentQuiz
+        void _anterior
+        set({ currentQuiz: nuevo > llegadas ? { ...resto, totalEsperado: nuevo } : resto })
+      },
 
       retomarQuiz: ({ config, questions, answers, currentIndex, startedAt }) => set({
         currentQuiz: {

@@ -5098,6 +5098,8 @@ export const ESPERANDO = {
   corrigiendoRespuesta: 'Corrigiendo tu respuesta…',
   analizando: 'Analizando…',
   generando: 'Generando…',
+  /** CC1: el alumno llegó a la última pregunta que ya llegó y la IA todavía arma la que sigue. */
+  siguientePregunta: 'Armando la siguiente…',
   generandoRevancha: 'Generando la revancha…',
   creandoRevancha: 'Creando tu desafío de revancha…',
   enviando: 'Enviando…',

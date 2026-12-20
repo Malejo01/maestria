@@ -10,6 +10,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
+import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
+import { TIPO_NDJSON } from '@/lib/stream-generacion'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
@@ -48,7 +50,7 @@ const ESPERA_SIN_DATO_S = 60
 
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
-  const { startQuiz, setActiveView } = useAppStore()
+  const { startQuiz, agregarPreguntas, ajustarTotal, setActiveView } = useAppStore()
   // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
   const inicial = useMateriaInicial(id)
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
@@ -221,7 +223,7 @@ export default function MateriaAutodidactaPage() {
       materia.portal ? true : tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0),
     )
     setEspera(null)
-    if ('error' in res || !res.data.questions?.length) {
+    if ('error' in res || ('data' in res && !res.data.questions?.length)) {
       const texto = 'error' in res ? res.error : T.noSePudo
       setErrorDeGen({ donde, texto })
       if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
@@ -229,6 +231,18 @@ export default function MateriaAutodidactaPage() {
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
     if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
+    if ('stream' in res) {
+      // CC1: se abre con la primera pregunta verificada; las demás se suman a medida que llegan.
+      const { total, primera, seguir } = res.stream
+      startQuiz(config, [primera], { totalEsperado: total })
+      setActiveView('quiz')
+      // `agregarPreguntas` devuelve false si el cuestionario ya se cerró: ahí se corta la lectura.
+      void seguir((pregunta) => agregarPreguntas(config, [pregunta]))
+        .catch(() => undefined)
+        // Con `fin` o con el stream cortado, el total pasa a ser lo que llegó.
+        .finally(() => ajustarTotal(config))
+      return
+    }
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }
@@ -555,10 +569,24 @@ export default function MateriaAutodidactaPage() {
   )
 }
 
-/** LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo. */
-async function pedirGeneracion(body: string, hayAlgoAbajo: boolean): Promise<{ data: { questions: Question[] } } | { error: string; sinSalida?: boolean; segundos?: number }> {
+/**
+ * LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo.
+ * CC1: pide el stream; si responde en NDJSON, devuelve la primera pregunta y cómo seguir. Un error antes del stream
+ * (429, 402, 409) llega como JSON y se trata como siempre.
+ */
+async function pedirGeneracion(
+  body: string,
+  hayAlgoAbajo: boolean,
+): Promise<{ data: { questions: Question[] } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
   try {
-    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body })
+    if (esRespuestaDeStream(res)) {
+      const pedidas = Number((JSON.parse(body) as { questionCount?: unknown }).questionCount)
+      const apertura = await abrirStream(res.body as ReadableStream<Uint8Array>, Number.isInteger(pedidas) ? pedidas : 1)
+      if (apertura.tipo === 'abierto') return { stream: apertura }
+      // Sin ninguna pregunta: el error de siempre (con lo que dijo el servidor, si dijo algo).
+      return { error: apertura.mensaje ? errorDeGeneracion({ status: apertura.status, mensaje: apertura.mensaje, hayAlgoAbajo }).texto : T.noSePudo }
+    }
     const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (res.ok) return { data: cuerpo as { questions: Question[] } }
     const mensaje = typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
