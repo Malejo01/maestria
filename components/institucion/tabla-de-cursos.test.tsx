@@ -69,6 +69,14 @@ describe('TablaDeCursos', () => {
     expect(d.hasAttribute('open')).toBe(false)
   })
 
+  it('CP2 · con `filas` dibuja solo esas, sin la fila de totales, y resume la vista entera', () => {
+    const todos = [curso(1, null), curso(2, 8), curso(3, 8)]
+    const { container } = render(<TablaDeCursos vista={{ cursos: todos, totales: { alumnos: 16, entregas: 16 } }} conTemasPorCurso filas={[todos[1]]} />)
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
+    expect(container.querySelector('tfoot')).toBeNull()
+    expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('3 de 9 datos ocultos')
+  })
+
   it('CG3 · con la llave en true la columna vuelve', () => {
     const { container } = render(<TablaDeCursos conTemasPorCurso vista={{ cursos: [curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
     expect([...container.querySelectorAll('thead th')].map((th) => th.textContent)).toContain('Temas flojos')
