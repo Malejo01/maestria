@@ -501,7 +501,7 @@ describe('QuizEngine — LS46, salir del cuestionario', () => {
     fireEvent.click(salir)
     expect(useAppStore.getState().activeView).toBe('dashboard')
     await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.confirmar })).toBeNull())
-    expect(document.activeElement === null || document.activeElement.isConnected).toBe(true)
+    await waitFor(() => expect(document.activeElement === null || document.activeElement.isConnected).toBe(true))
     expect(errores).not.toHaveBeenCalled()
     errores.mockRestore()
   })

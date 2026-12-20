@@ -59,7 +59,7 @@ describe('CN1 · escribir los temas', () => {
     expect(document.getElementById(campo.getAttribute('aria-describedby')!.split(' ')[0])?.textContent).toBe(E.ayuda)
     expect(campo.getAttribute('autocomplete')).toBe('off')
     expect(Number(campo.getAttribute('maxlength'))).toBeGreaterThan(0)
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
   })
 
   it('«Usar estos temas» muestra «Anotamos…» y la revisión, sin el aviso del método simple', async () => {
@@ -130,7 +130,7 @@ describe('CN1 · escribir los temas', () => {
     expect(aviso.getAttribute('role')).toBe('alert')
     expect(campo.getAttribute('aria-invalid')).toBe('true')
     expect(campo.getAttribute('aria-describedby')).toContain(aviso.id)
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(screen.queryByText(/Anotamos/)).toBeNull()
   })
 
@@ -155,7 +155,7 @@ describe('CN1 · escribir los temas', () => {
     fireEvent.change(campo, { target: { value: '-\n•\n1.' } })
     fireEvent.click(screen.getByRole('button', { name: E.usar }))
     expect(await screen.findByText(E.sinTemasConLetras)).toBeTruthy()
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
   })
 
   it('solo unidades: pide los temas debajo de cada unidad', async () => {
@@ -190,7 +190,7 @@ describe('CN1 · escribir los temas', () => {
     fireEvent.click(screen.getByRole('button', { name: E.usar }))
     const aviso = await screen.findByText(E.todoEnUnRenglon)
     expect(aviso.getAttribute('role')).toBe('alert')
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(screen.queryByText(/Anotamos/)).toBeNull()
   })
 

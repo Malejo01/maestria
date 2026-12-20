@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -108,7 +108,7 @@ describe('SugerirAlCurso (CI3)', () => {
       expect(JSON.parse(String(init.body))).toEqual({ temas: ['t1', 't2'] })
       expect(await screen.findByText('Sugeriste: Límites · Derivadas (hasta el 5 de enero)')).toBeTruthy()
       expect(screen.queryByRole('button', { name: /^Deshacer/ })).toBeNull()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar' }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar' })))
     })
 
     it('desaparece al tocar una casilla', async () => {
@@ -132,7 +132,7 @@ describe('SugerirAlCurso (CI3)', () => {
       await userEvent.click(deshacer)
       expect((await screen.findByRole('alert')).textContent).toBe('No pudimos volver a sugerirlo. Probá de nuevo.')
       expect(screen.getByRole('button', { name: /^Deshacer/ })).toBeTruthy()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Deshacer/ }))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Deshacer/ })))
     })
 
     it('CJ7a · el bloque va antes del formulario, con el estado y el botón juntos, y la nota describe el botón', async () => {
@@ -159,7 +159,7 @@ describe('SugerirAlCurso (CI3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Quitar sugerencia' }))
     expect((await screen.findByRole('alert')).textContent).toBe('No pudimos quitar la sugerencia. Probá de nuevo.')
     expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quitar sugerencia' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quitar sugerencia' })))
   })
 
   it('CM6c · si se pliega mientras guarda y falla, el error queda a la vista y fuera del <details>', async () => {

@@ -179,7 +179,7 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     act(() => cerrar.focus())
     await usuario.keyboard('{Enter}')
     const dialogo = await screen.findByRole('dialog')
-    expect(dialogo.contains(document.activeElement)).toBe(true)
+    await waitFor(() => expect(dialogo.contains(document.activeElement)).toBe(true))
     await usuario.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(mas))

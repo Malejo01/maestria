@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bienvenida } from './bienvenida'
@@ -74,6 +75,7 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     render(<Bienvenida />)
     const seguir = await screen.findByRole('button', { name: 'Seguir' })
     // La primera pantalla no roba el foco: recién se abrió.
+    await vaciarPromesas()
     expect(document.activeElement).toBe(document.body)
     await userEvent.click(seguir)
     const titulo2 = await screen.findByRole('heading', { level: 1 })

@@ -56,7 +56,7 @@ describe('errores de campo', () => {
     })
     expect(campo.getAttribute('aria-invalid')).toBe('true')
     expect(describedPor(campo)).toContain(COMO_HAGO.preguntaVacia)
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     fireEvent.change(campo, { target: { value: 'algo' } })
     expect(campo.getAttribute('aria-invalid')).not.toBe('true')
   })
@@ -90,7 +90,7 @@ describe('errores de campo', () => {
     fireEvent.click(screen.getByRole('button', { name: /guardar/i }))
     await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
     expect(describedPor(campo)).toContain('Esa fecha ya pasó.')
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
   })
 
   it('cambiar el nombre de la materia, con error del servidor: el campo es inválido, el error lo describe y el foco vuelve al campo', async () => {
@@ -102,6 +102,6 @@ describe('errores de campo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
     expect(describedPor(campo)).toContain('No se pudo cambiar el nombre')
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
   })
 })
