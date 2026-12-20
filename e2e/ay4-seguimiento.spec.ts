@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { capturarSinRecargar, DOCENTE, entrarComo, GRUPO_LENGUA, marca, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AY · AY4 — Lo que la profe ve, de punta a punta en staging, CON LOS MAILS APAGADOS:
@@ -18,7 +19,7 @@ import { capturarSinRecargar, DOCENTE, entrarComo, GRUPO_LENGUA, marca, sqlDeSta
  * Preparación: `npm run dev:staging` en :3000 (con la migración 051 en staging).
  *   npx playwright test e2e/ay4-seguimiento.spec.ts
  */
-const CARPETA = 'docs/capturas/ay4'
+const CARPETA = carpetaDeCapturas('ay4')
 const LUNES = new Date('2026-12-07T15:00:00Z') // 12:00 en Argentina
 const MARTES = new Date('2026-12-08T15:00:00Z')
 

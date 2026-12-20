@@ -19,9 +19,10 @@ import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cj3-por-unidad.spec.ts --workers=1
  */
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
-const DIR = 'docs/capturas/cj3-e2e'
+const DIR = carpetaDeCapturas('cj3-e2e')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-cj3-docente-${SUFIJO}`
 const ALUMNAS = Array.from({ length: 6 }, (_, i) => ({ id: `stg-cj3-alumna${i + 1}-${SUFIJO}`, nombre: `Alumna ${i + 1} CJ3 ${SUFIJO}`, materia: 0 }))

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda X · X2 — "Repasar hoy":
@@ -35,7 +36,7 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
     await page.goto('/aulas')
     const tarjeta = page.locator('[data-repasar-hoy]')
     await expect(tarjeta).toBeVisible({ timeout: 30_000 })
-    await capturarSinRecargar(page, 'docs/capturas/ronda-x/x2', 'mis-aulas', tarjeta)
+    await capturarSinRecargar(page, carpetaDeCapturas('ronda-x/x2'), 'mis-aulas', tarjeta)
     await tarjeta.getByRole('button', { name: 'Empezar el repaso' }).click()
     await expect(page.getByRole('heading', { name: pregunta })).toBeVisible({ timeout: 30_000 })
     await page.getByRole('radio', { name: /Argumentativo/ }).click()

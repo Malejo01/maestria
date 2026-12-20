@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS58 · «Ver intentos anteriores» en /history, de punta a punta, a 390 y 1280 px.
@@ -81,7 +82,7 @@ for (const ancho of [390, 1280]) {
       await verTodoLoCargado(page)
       await expect(intentos(page)).toHaveCount(20)
       await expect(anteriores(page)).toBeVisible()
-      await page.screenshot({ path: `docs/capturas/ls58/boton-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls58/boton-${ancho}.png`) })
 
       // Segunda página: 20 más.
       await anteriores(page).click()
@@ -99,7 +100,7 @@ for (const ancho of [390, 1280]) {
       await expect(anteriores(page)).toHaveCount(0)
       const todos = await intentos(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-intento')))
       expect(new Set(todos).size).toBe(TOTAL)
-      await page.screenshot({ path: `docs/capturas/ls58/final-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls58/final-${ancho}.png`) })
 
       // Un pedido de la primera página y dos con cursor (`antesDe=`), ni uno más.
       expect(pedidos.filter((q) => q.includes('antesDe='))).toHaveLength(2)
@@ -126,7 +127,7 @@ for (const ancho of [390, 1280]) {
       test.info().annotations.push({ type: 'filtro de materia', description: `Historia: ${antes} filas al filtrar; ${clics} clic(s) en «Ver intentos anteriores» hasta que desaparece; ${await intentos(page).count()} filas al final.` })
       // Sin el aviso de falla de la app (el `role=alert` vacío de Next en desarrollo no cuenta).
       await expect(page.getByText('No pudimos traer los intentos anteriores')).toHaveCount(0)
-      await page.screenshot({ path: `docs/capturas/ls58/filtro-${ancho}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ls58/filtro-${ancho}.png`) })
       void filtros
     })
   })

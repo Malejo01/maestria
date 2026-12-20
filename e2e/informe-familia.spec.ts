@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda V · V4 — El informe para la familia: Irina lo arma desde la ficha de
@@ -17,7 +18,7 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   const link = (await dialogo.locator('[data-link-del-informe] p.break-all').textContent())?.trim() ?? ''
   expect(link).toMatch(/\/informe\/[A-Za-z0-9_-]{43}$/)
   await expect(dialogo.getByRole('link', { name: 'Mandarlo por WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/)
-  await page.screenshot({ path: `docs/capturas/ronda-v/v4/compartir-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-v/v4/compartir-${info.project.name}.png`) })
 
   // Sin sesión, en otro navegador. El link apunta al sitio público: se abre la ruta acá.
   const ruta = new URL(link).pathname
@@ -32,9 +33,9 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   // Nada de otros alumnos ni de la ficha del docente.
   await expect(informe).not.toContainText('@')
   expect(await otra.locator('meta[name="robots"]').getAttribute('content')).toMatch(/noindex/)
-  await capturaCompleta(otra, `docs/capturas/ronda-v/v4/informe-${info.project.name}-1280.png`)
+  await capturaCompleta(otra, carpetaDeCapturas(`ronda-v/v4/informe-${info.project.name}-1280.png`))
   await otra.setViewportSize({ width: 390, height: 844 })
-  await capturaCompleta(otra, `docs/capturas/ronda-v/v4/informe-${info.project.name}-390.png`)
+  await capturaCompleta(otra, carpetaDeCapturas(`ronda-v/v4/informe-${info.project.name}-390.png`))
 
   // Se revoca y deja de abrir.
   const activos = dialogo.locator('li').filter({ hasText: 'vence el' })

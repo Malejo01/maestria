@@ -2,13 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { capturaCompleta, entrarConId } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * QA loop6/pre · BS3: axe en claro y oscuro + capturas, SIN IA, solo lectura (GET).
  *   QA_USUARIOS: ids del seed de staging. QA_DIR: carpeta de capturas (default docs/capturas/bs3).
  *   QA_SIN_AXE=1 para solo capturar (el «antes» en :3000).
  */
-const DIR = process.env.QA_DIR ?? 'docs/capturas/bs3'
+const DIR = process.env.QA_DIR ?? carpetaDeCapturas('bs3')
 mkdirSync(DIR, { recursive: true })
 const ADMIN = process.env.BV_ADMIN_ID ?? 'stg-admin-qa'
 const GRUPOS: { usuario: string | null; pantallas: [string, string][] }[] = [

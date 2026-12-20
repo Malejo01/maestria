@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AK · AK4 — recorrido de «evaluación y práctica separadas» (BORRADOR).
@@ -22,7 +23,7 @@ import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, eleg
  */
 const ID = process.env.AK4_DOCENTE_ID ?? ''
 const ALUMNA_ID = 'stg-demo-sofia'
-const DIR = 'docs/capturas/ak4-recorrido'
+const DIR = carpetaDeCapturas('ak4-recorrido')
 const sello = marca()
 
 const CONFIG = {

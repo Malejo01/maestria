@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS170 · Mide y captura lo que arregló LS170/LS170b contra :3000: la ficha en modalidad curso (encabezado «Última actividad», miga
@@ -11,7 +12,7 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  *
  *   npx playwright test e2e/ls170-capturas.spec.ts --workers=1 --output=<carpeta>
  */
-const CARPETA = 'docs/capturas/ls170'
+const CARPETA = carpetaDeCapturas('ls170')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE = `stg-ls170-curso-${SUFIJO}`
 const medidas: Record<string, unknown> = {}

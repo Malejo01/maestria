@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AF · AF7 — recorrido visual de un docente nuevo, con la mirada puesta en
@@ -24,7 +25,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  * y `notas.json` con, por pantalla, las señales de «se ve viejo» (ver `señales`).
  * Las señales automáticas ayudan; la revisión de las capturas a ojo manda.
  */
-const DIR = process.env.AF7_DIR ?? 'docs/capturas/af7-recorrido'
+const DIR = process.env.AF7_DIR ?? carpetaDeCapturas('af7-recorrido')
 const sello = marca()
 
 const PASADAS = [

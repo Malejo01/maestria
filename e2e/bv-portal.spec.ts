@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BV · e2e del portal del instituto (`/i/instituto-demo`), con la IA SIMULADA (USD 0).
@@ -33,7 +34,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bv-e2e'
+const DIR = carpetaDeCapturas('bv-e2e')
 const SUFIJO = Date.now().toString(36)
 const NOMBRE = `Rectora Prueba BV ${SUFIJO}`
 const PRIMER_NOMBRE = 'Rectora'

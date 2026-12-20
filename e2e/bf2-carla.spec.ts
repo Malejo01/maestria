@@ -5,6 +5,7 @@ import { borrarTodo, crearDocente, entrarDocente, idDelInvitado, sinPrimeraVez, 
 import { leerCookieDeOrigen } from '../lib/origen'
 import { PRIMEROS_PASOS } from '../lib/textos'
 import { datosDeRegistroDeLaCookie } from '../lib/hitos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BF2 · El primer día de Carla, de punta a punta, en el celular (390 × 844).
@@ -41,7 +42,7 @@ const IA_REAL = process.env.BF2_IA_REAL === '1' || process.env.BP_IA_REAL === '1
 // BU4: `BU4_ANGULO=a1|a2|a3` repite el recorrido entrando por la variante de ese ángulo (capturas en docs/capturas/bu4/<ángulo>).
 const ANGULO = process.env.BU4_ANGULO && /^a[1-3]$/.test(process.env.BU4_ANGULO) ? process.env.BU4_ANGULO : null
 const UTM_CONTENT = ANGULO ? `${ANGULO}-bu4` : 'a1-falta-story916'
-const DIR = ANGULO ? `docs/capturas/bu4/${ANGULO}` : 'docs/capturas/bf2'
+const DIR = ANGULO ? carpetaDeCapturas(`bu4/${ANGULO}`) : carpetaDeCapturas('bf2')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bf2-carla-${SUFIJO}`
 const MATERIA = `E2E BF2 Lengua 2.º año ${SUFIJO}`

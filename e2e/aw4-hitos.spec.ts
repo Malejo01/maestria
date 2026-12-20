@@ -7,6 +7,7 @@ import { semanaCorta } from '../lib/embudo-hitos'
 import { formatearPesosConCentavos } from '../lib/numeros'
 import { EMBUDO_HITOS } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AW · AW4 — Los hitos de activación del docente (064) y el embudo de cohortes, de punta a punta:
@@ -39,7 +40,7 @@ const MATERIA_2 = `E2E AW4 Materia dos ${SUFIJO}`
 const CURSO = `E2E AW4 Curso ${SUFIJO}`
 const CAMPANA = 'AD-PRUEBA'
 const ADMIN_ID = process.env.AW4_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/aw4'
+const DIR = carpetaDeCapturas('aw4')
 
 test.describe.configure({ mode: 'serial' })
 

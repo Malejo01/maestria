@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { DOCENTE, entrarComo, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { PROGRAMAS_ADMIN as T } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BR · BR1 (BR5 de la tanda) — /admin/programas de punta a punta, con la lectura SIMULADA (USD 0):
@@ -25,7 +26,7 @@ import { PROGRAMAS_ADMIN as T } from '../lib/textos'
 const SUFIJO = Date.now().toString(36)
 const CREADOR = `stg-br1-${SUFIJO}`
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br1'
+const DIR = carpetaDeCapturas('br1')
 const FIXTURES = 'qa-fixtures/programas-terciario'
 const ARCHIVOS = ['didactica-de-la-matematica', 'psicologia-educacional', 'alfabetizacion-inicial']
 /** De cada programa ficticio hay un PDF, salvo psicología, que solo existe en Word (de paso se prueban los dos tipos). */

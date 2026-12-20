@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DOCENTE, entrarComo, GRUPO_LENGUA } from './ayudas'
 import { saltearPrimeraVez } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS17 · Al cerrar un diálogo controlado (Escape o «Cerrar») el foco vuelve al botón que lo abrió, no a <body>.
@@ -22,12 +23,12 @@ async function probar(page: Page, nombre: string, ancho: number, abridor: () => 
     const abierto = page.getByRole('dialog', { name: dialogo })
     await expect(abierto).toBeVisible({ timeout: 15_000 })
     if (alAbrir) await alAbrir()
-    if (forma === 'Escape') await page.screenshot({ path: `docs/capturas/ls17/${nombre}-${ancho}-abierto.png` })
+    if (forma === 'Escape') await page.screenshot({ path: carpetaDeCapturas(`ls17/${nombre}-${ancho}-abierto.png`) })
     if (forma === 'Escape') await page.keyboard.press('Escape')
     else await abierto.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
     await expect(abierto).toBeHidden({ timeout: 15_000 })
     await enfocadoEs(page, boton)
-    await page.screenshot({ path: `docs/capturas/ls17/${nombre}-${ancho}-cerrado-con-${forma.toLowerCase()}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`ls17/${nombre}-${ancho}-cerrado-con-${forma.toLowerCase()}.png`) })
   }
 }
 

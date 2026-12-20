@@ -17,9 +17,10 @@ import { AUTODIDACTA } from '../lib/textos'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cj2-semana-del-examen.spec.ts --workers=1
  */
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 const VIEWPORT = { width: 390, height: 844 }
-const DIR = 'docs/capturas/cj2-e2e'
+const DIR = carpetaDeCapturas('cj2-e2e')
 const SUFIJO = Date.now().toString(36)
 const ALUMNO_ID = `stg-cj2-alumno-${SUFIJO}`
 const NOMBRES = { a: `E2E CJ2 · Con pase ${marca()}`, b: `E2E CJ2 · Sin pase ${marca()}`, c: `E2E CJ2 · Ya rendida ${marca()}` }

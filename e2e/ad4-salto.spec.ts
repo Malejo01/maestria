@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AD · AD4 — Una docente nueva recorre los cuatro pasos SOLA, sin terminal:
@@ -30,7 +31,7 @@ import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO } from '../lib
  * tiempo de cada paso. Serial, sin reintentos: corta al primer error.
  */
 const ID = process.env.AD4_ID ?? ''
-const DIR = process.env.AD4_DIR ?? 'docs/capturas/ad4-recorrido'
+const DIR = process.env.AD4_DIR ?? carpetaDeCapturas('ad4-recorrido')
 
 test.describe.configure({ mode: 'serial', retries: 0 })
 test.skip(!ID, 'Falta AD4_ID (una docente CURSO recién creada en staging)')

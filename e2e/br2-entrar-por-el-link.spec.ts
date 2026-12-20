@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR2 · El alumno entra por el link de un programa: `/preparar?programa=<slug>[&codigo=…]`.
@@ -31,7 +32,7 @@ const EN_30_DIAS = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0,
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql
-const foto = (page: Page, nombre: string, ancho: number) => capturaCompleta(page, `docs/capturas/br2/${nombre}-${ancho}.png`)
+const foto = (page: Page, nombre: string, ancho: number) => capturaCompleta(page, carpetaDeCapturas(`br2/${nombre}-${ancho}.png`))
 
 test.describe.configure({ mode: 'serial' })
 

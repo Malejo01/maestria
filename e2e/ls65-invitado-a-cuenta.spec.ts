@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, type Grupo } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS65 · Un invitado que se hizo una cuenta: el grupo que tenía aparece en `/aulas` y nunca se ve el cartel
@@ -25,7 +26,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.use({ baseURL: BASE, trace: 'off' })
 
 const SUFIJO = `${Date.now().toString(36)}ls65`
-const CAPTURAS = process.env.E2E_CAPTURAS ?? 'docs/capturas/ls65'
+const CAPTURAS = process.env.E2E_CAPTURAS ?? carpetaDeCapturas('ls65')
 // Escrito a mano (no leído de lib/textos.ts) para que el caso falle si alguien cambia el texto sin cambiar este e2e.
 const CARTEL = 'Todavía no estás en ningún grupo'
 

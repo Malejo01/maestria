@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, GRUPO_LENGUA, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda W · W2 — Duplicar una tarea desde la página del grupo y mandar la
@@ -29,7 +30,7 @@ test('W2 · duplicar una tarea y mandarla con fechas nuevas', async ({ page }, i
   if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
   await expect(mandar.getByText(/Preparando el (grupo|curso)/)).toHaveCount(0, { timeout: 30_000 })
   await page.waitForTimeout(400) // pausa de captura: la entrada del diálogo
-  await page.screenshot({ path: `docs/capturas/ronda-w/w2/mandar-copia-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w2/mandar-copia-${info.project.name}.png`) })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 30_000 })
 

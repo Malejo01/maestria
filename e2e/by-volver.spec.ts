@@ -4,6 +4,7 @@ import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA, AVISOS_ALUMNO, REPASO } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BY · Que el alumno llegue solo a practicar y vuelva (docs/tandas/tanda-by-2026-12-20.md). Sin IA: nada se genera.
@@ -18,7 +19,7 @@ import { BASE } from './base'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/by-volver.spec.ts --workers=1
  */
 const VIEWPORT = { width: 390, height: 844 }
-const DIR = 'docs/capturas/by-e2e'
+const DIR = carpetaDeCapturas('by-e2e')
 const SUFIJO = Date.now().toString(36)
 const ALUMNO_ID = `stg-by-alumno-${SUFIJO}`
 const MATERIA = `E2E BY · Biología ${marca()}`

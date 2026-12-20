@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios } from './ayudas'
 import { RESULTADOS } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda T · F2 a F7: los tipos de pregunta "como en Moodle", respondidos por
@@ -367,8 +368,8 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
   // AM5: el aviso llega con la generación y se lee en «Revisá tu cuestionario», antes de guardar.
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })
-  await page.screenshot({ path: `docs/capturas/ronda-u/u1/aviso-${info.project.name}-1280.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u1/aviso-${info.project.name}-1280.png`) })
   await page.setViewportSize({ width: 390, height: 800 })
   await expect(aviso).toBeVisible()
-  await page.screenshot({ path: `docs/capturas/ronda-u/u1/aviso-${info.project.name}-390.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u1/aviso-${info.project.name}-390.png`) })
 })

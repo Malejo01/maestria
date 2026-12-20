@@ -4,6 +4,7 @@ import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta 
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 const PREPARAR_PROGRAMA = PREPARAR.programa
 
@@ -23,7 +24,7 @@ const PREPARAR_PROGRAMA = PREPARAR.programa
 const ADMIN_ID = process.env.BP_BR_ADMIN_ID ?? ''
 /** Tope duro de BR5 (USD, medido en ai_usage_log): antes de cada test se mira lo gastado y, si pasó, se corta. */
 const TOPE_USD = 2
-const DIR = 'docs/capturas/br5'
+const DIR = carpetaDeCapturas('br5')
 const T0 = new Date()
 const SUFIJO = Date.now().toString(36)
 const AGUS_ID = `stg-br5-agus-${SUFIJO}`

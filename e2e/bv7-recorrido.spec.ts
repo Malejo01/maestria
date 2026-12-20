@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page, type Locator } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BV · BV7 · El recorrido de la demo institucional CON IA REAL (staging genera con Claude Haiku).
@@ -23,7 +24,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *
  * Mide y logea (`[bv7] ...`) y escribe `docs/capturas/bv7/medidas.json`: tiempos (materia, primera pregunta con IA real,
  * corrección del TP), toques hasta la primera pregunta, palabras de cobro/pase/cuenta vistas en `main` antes de terminar la
- * primera práctica, errores de consola y respuestas 4xx/5xx de `/api/`. Capturas en `docs/capturas/bv7/`.
+ * primera práctica, errores de consola y respuestas 4xx/5xx de `/api/`. Capturas en `docs/capturas/bv7/`. Para versionarlas: CAPTURAS_VERSIONADAS=1 (sin la variable van a test-results/capturas/bv7/).
  * Datos ficticios: instituto-demo; los invitados «Rectora (prueba)» y «Secretaria (prueba)» se borran en el `afterAll`.
  */
 const IA_REAL = process.env.BV7_IA_REAL === '1'
@@ -34,7 +35,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bv7'
+const DIR = carpetaDeCapturas('bv7')
 const PASO = 90_000 // la IA real tarda: 90 s por paso
 const RECTORA = 'Rectora (prueba)'
 const SECRETARIA = 'Secretaria (prueba)'

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda X · X1 — La pista antes de responder:
@@ -42,7 +43,7 @@ test('X1 · la pista aparece en la práctica y no regala la respuesta', async ({
   await expect(pedir).toHaveCount(0)
   expect(pedido!.contexto).toMatchObject({ autodidacta: { tipo: 'practica' } })
   expect(pedido!.contexto).not.toHaveProperty('pedagogyContext')
-  await capturarSinRecargar(page, 'docs/capturas/ronda-x/x1', 'pista')
+  await capturarSinRecargar(page, carpetaDeCapturas('ronda-x/x1'), 'pista')
 
   // La ruta real: AS3 comprueba en el servidor que la tarea es del alumno; si no, 404 antes de llamar a la IA.
   const res = await page.request.post('/api/quiz/pista', {

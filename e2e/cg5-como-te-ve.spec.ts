@@ -4,6 +4,7 @@ import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * CG5 · «Así te ve tu docente» de punta a punta (docs/tandas/tanda-cg-2026-12-20.md). Sin IA. Patrón de BZ4 (e2e/bz-seguimiento.spec.ts).
@@ -19,7 +20,7 @@ import { BASE } from './base'
  */
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
-const DIR = 'docs/capturas/cg5-e2e'
+const DIR = carpetaDeCapturas('cg5-e2e')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-cg5-docente-${SUFIJO}`
 const ALUMNA_ID = `stg-cg5-alumna-${SUFIJO}`

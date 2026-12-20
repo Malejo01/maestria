@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /** Ronda V · V6 — El centro de ayuda: público, con sus 8 guías, y el ícono "¿Cómo funciona esto?" desde la app. */
 test('V6 · el centro de ayuda y "¿Cómo funciona esto?"', async ({ page, browser }, info) => {
@@ -14,7 +15,7 @@ test('V6 · el centro de ayuda y "¿Cómo funciona esto?"', async ({ page, brows
   await expect(p.locator('[data-guia="exportar-a-moodle"]')).toContainText('Moodle XML')
   await p.goto('/ayuda/grupos-y-alumnos')
   await expect(p.getByRole('img', { name: 'El grupo, con la planilla de cada alumno' })).toBeVisible()
-  await capturaCompleta(p, `docs/capturas/ronda-v/v6/guia-${info.project.name}.png`)
+  await capturaCompleta(p, carpetaDeCapturas(`ronda-v/v6/guia-${info.project.name}.png`))
   expect((await p.goto('/ayuda/no-existe'))?.status()).toBe(404)
   await visitante.close()
 

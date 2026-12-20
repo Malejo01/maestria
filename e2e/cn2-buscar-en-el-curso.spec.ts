@@ -18,9 +18,10 @@ import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cn2-orden-del-curso.spec.ts --workers=1
  */
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
-const DIR = 'docs/capturas/cn2-e2e'
+const DIR = carpetaDeCapturas('cn2-e2e')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-cn2-docente-${SUFIJO}`
 // [nombre, temas flojos, días desde la última práctica (null = nunca practicó)]. Nombres ficticios con tilde; el nombre no lleva el sufijo para que la búsqueda no choque con él.

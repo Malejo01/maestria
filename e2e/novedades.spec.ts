@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, DOCENTE, entrarComo } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda Y · Y3 — /novedades (pública) y la novedad en la campanita del docente
@@ -10,11 +11,11 @@ test('Y3 · /novedades se lee sin cuenta', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Novedades de MaestrIA' })).toBeVisible({ timeout: 30_000 })
   const entrada = page.getByRole('link', { name: /Lo nuevo de noviembre/ })
   await expect(entrada).toBeVisible()
-  await capturarSinRecargar(page, 'docs/capturas/ronda-y/y3', 'novedades')
+  await capturarSinRecargar(page, carpetaDeCapturas('ronda-y/y3'), 'novedades')
   await entrada.click()
   await expect(page.locator('[data-novedad="lo-nuevo-de-noviembre"]')).toContainText('Para docentes')
   await expect(page.getByRole('heading', { name: 'Para alumnos' })).toBeVisible()
-  await capturarSinRecargar(page, 'docs/capturas/ronda-y/y3', 'novedad')
+  await capturarSinRecargar(page, carpetaDeCapturas('ronda-y/y3'), 'novedad')
 })
 
 for (const [quien, ruta] of [

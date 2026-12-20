@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda T · E2: el pase por materia. Gratis, el diagnóstico y dos prácticas;
@@ -137,9 +138,9 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
   await cambiar(dia(20))
   await expect(visible(page, `Tu pase se corrió con la fecha: ahora vale hasta el ${enTexto(dia(27))}.`)).toBeVisible()
   await expect(page.getByText(`Tenés el pase de esta materia hasta el ${enTexto(dia(27))}.`)).toBeVisible({ timeout: 30_000 })
-  await page.screenshot({ path: `docs/capturas/ronda-u/u2/pase-corrido-${info.project.name}-1280.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u2/pase-corrido-${info.project.name}-1280.png`) })
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.screenshot({ path: `docs/capturas/ronda-u/u2/pase-corrido-${info.project.name}-390.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u2/pase-corrido-${info.project.name}-390.png`) })
   await page.setViewportSize({ width: 1280, height: 800 })
 
   // Una sola vez: el segundo cambio no lo mueve.

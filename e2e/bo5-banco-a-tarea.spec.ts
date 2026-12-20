@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BO5 · Del Banco a una tarea, de punta a punta con la IA simulada (USD 0):
@@ -39,7 +40,7 @@ for (const persona of PERSONAS) {
     const docenteId = `stg-bo5-${persona.nombre}-${SUFIJO}`
     const materia = `${PREFIJO} BO5 Matemática ${persona.nombre} ${SUFIJO}`
     await page.setViewportSize(persona.viewport)
-    const captura = (nombre: string) => page.screenshot({ path: `docs/capturas/bo5/${persona.nombre}-${nombre}.png` })
+    const captura = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bo5/${persona.nombre}-${nombre}.png`) })
     try {
       await crearDocente(sql, { id: docenteId, nombre: `Docente Prueba BO5 ${persona.nombre}`, modalidad: persona.modalidad, planPago: true, nivelPlan: 3 })
       await entrarDocente(page, docenteId)

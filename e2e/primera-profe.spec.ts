@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { PRIMEROS_PASOS } from '../lib/textos'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * AM11 · La primera profe, de punta a punta en el celular (390 px).
@@ -44,7 +45,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
  * paso en docs/capturas/am11/. Usa un docente propio y nuevo en cada corrida
  * (`stg-am11-…`, @staging.invalid) y lo borra, con todo lo que creó, al final.
  */
-const DIR = 'docs/capturas/am11'
+const DIR = carpetaDeCapturas('am11')
 const VIEWPORT = { width: 390, height: 844 }
 const sello = marca()
 const SUFIJO = Date.now().toString(36)

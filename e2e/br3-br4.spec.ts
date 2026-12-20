@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR3 + BR4 · Compartir el progreso con el profe y la encuesta, de punta a punta con datos sembrados por SQL (USD 0, sin IA).
@@ -27,7 +28,7 @@ const NOMBRE1 = 'Alumna Uno BR3'
 const NOMBRE2 = 'Alumna Dos BR3'
 const SLUG = `br3${SUFIJO}`.slice(0, 15)
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br3'
+const DIR = carpetaDeCapturas('br3')
 const UNIDADES = [{ id: 'u-1', name: 'Unidad 1: Límites', topics: [{ id: 'u-1-t-1', name: 'Límite finito' }, { id: 'u-1-t-2', name: 'Continuidad' }] }]
 const COMENTARIO1 = `Más ejemplos resueltos ${SUFIJO}`
 const COMENTARIO2 = `Comentario reservado ${SUFIJO}`

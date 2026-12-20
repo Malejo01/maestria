@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS40 · Regresión de los hallazgos del recorrido del alumno (LS25 → LS31–LS37), a 390 px y, donde importa, a 1280 px. SIN IA (USD 0):
@@ -28,7 +29,7 @@ test.describe.configure({ mode: 'default' })
 test.use({ viewport: { width: 390, height: 844 }, baseURL: BASE, trace: 'off' })
 
 const SUFIJO = `${Date.now().toString(36)}ls40`
-const CAPTURAS = process.env.E2E_CAPTURAS ?? 'docs/capturas/ls40'
+const CAPTURAS = process.env.E2E_CAPTURAS ?? carpetaDeCapturas('ls40')
 const UNIDADES = [
   { name: 'Unidad 1: La célula', topics: [{ name: 'Estructura de la célula' }, { name: 'Membrana y transporte' }, { name: 'Organelas' }] },
   { name: 'Unidad 2: Genética', topics: [{ name: 'ADN y genes' }, { name: 'Herencia mendeliana' }, { name: 'Mutaciones' }] },

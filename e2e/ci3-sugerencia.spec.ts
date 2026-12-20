@@ -5,6 +5,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA, CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { PREGUNTAS_POR_DIA } from '../lib/autodidacta'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * CI3 · La docente del curso sugiere temas y las alumnas los ven en su materia (docs/tandas/tanda-ci-2026-12-20.md). Sin IA: el pedido a
@@ -25,7 +26,7 @@ import { BASE } from './base'
  */
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
-const DIR = 'docs/capturas/ci3-e2e'
+const DIR = carpetaDeCapturas('ci3-e2e')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-ci3-docente-${SUFIJO}`
 const ALUMNA1_ID = `stg-ci3-alumna1-${SUFIJO}`

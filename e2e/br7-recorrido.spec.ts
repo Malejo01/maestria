@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR7 · El recorrido de ux-ui de la tanda BR, SIN IA y con datos sembrados por SQL (prefijo `stg-br7-`).
@@ -27,7 +28,7 @@ import { BASE } from './base'
 const SUFIJO = Date.now().toString(36)
 const PREF = `stg-br7-${SUFIJO}`
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br7'
+const DIR = carpetaDeCapturas('br7')
 const MODOS = ['claro', 'oscuro'] as const
 const SLUG = { publicado: `stgbr7p${SUFIJO}`.slice(0, 15), archivado: `stgbr7a${SUFIJO}`.slice(0, 15) }
 const MATERIA = 'Didáctica General Ficticia BR7'

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { capturaCompleta, entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * CC3 · axe en las pantallas de BS3 (claro/oscuro × 390/1280). Sin IA, solo lectura (GET), sin crear datos.
@@ -12,7 +13,7 @@ import { capturaCompleta, entrarConId, preguntasSimuladas, sqlDeStaging } from '
  * useReducedMotion) evita medir un fundido a mitad de camino: el contraste que cuenta es el del estado final.
  *   BV_ADMIN_ID: id del admin de staging (default stg-admin-qa).
  */
-const DIR = process.env.CC3_DIR ?? 'docs/capturas/cc3'
+const DIR = process.env.CC3_DIR ?? carpetaDeCapturas('cc3')
 mkdirSync(DIR, { recursive: true })
 const ADMIN = process.env.BV_ADMIN_ID ?? 'stg-admin-qa'
 const PANTALLAS: { nombre: string; ruta: string; usuario: string | null }[] = [

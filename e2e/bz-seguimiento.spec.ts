@@ -5,6 +5,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { partirElConsentimiento } from '../lib/cursos-institucion'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BZ4 · Los cursos del instituto de punta a punta (docs/tandas/tanda-bz-2026-12-20.md, docs/decisiones/bz0-institucional-2.md). Sin IA.
@@ -28,7 +29,7 @@ import { BASE } from './base'
  */
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNO_VP = { width: 390, height: 844 }
-const DIR = 'docs/capturas/bz-e2e'
+const DIR = carpetaDeCapturas('bz-e2e')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bz-docente-${SUFIJO}`
 const ALUMNO1_ID = `stg-bz-alumno1-${SUFIJO}`

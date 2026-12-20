@@ -4,6 +4,7 @@ import { borrarTodo, crearDocente, entrarDocente, PREFIJO, sinPrimeraVez } from 
 import { esperarHidratacion } from './az-ayudas'
 import { contestar, guardarGasto, guardarMedidas, partesDelDiagnostico, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Martín (1280), profe de nivel superior, con IA REAL. `ar1-martin` simula la lectura del temario, la generación del
@@ -39,7 +40,7 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
   const sql = await sqlDeStaging()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Martín', ancho: VIEWPORT.width, iaReal: true }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/martin/${nombre}-1280.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/martin/${nombre}-1280.png`) })
   const t0 = Date.now()
 
   try {
@@ -170,7 +171,7 @@ test('BP · Martín (1280): temario, diagnóstico, en vivo, cierre, resultado y 
       await expect(resultado.getByText('Cómo te fue en el diagnóstico')).toBeVisible()
       await expect(resultado.getByText('No es una nota: es por dónde seguir.')).toBeVisible()
       expect(await resultado.innerText(), 'ni un número: ni nota ni porcentaje').not.toMatch(/\d/)
-      await alumna.screenshot({ path: 'docs/capturas/bp/martin/04-resultado-de-la-alumna-390.png' })
+      await alumna.screenshot({ path: carpetaDeCapturas('bp/martin/04-resultado-de-la-alumna-390.png') })
 
       // ── 5 · «Practicar lo que me falta» (si algo quedó flojo): práctica real ──
       const practicar = resultado.getByRole('button', { name: 'Practicar lo que me falta' })

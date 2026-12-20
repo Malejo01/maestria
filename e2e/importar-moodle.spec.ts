@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
 import { IMPORTAR_MOODLE } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda W · W3 — Importar de Moodle: la muestra de U5 (33 preguntas en Moodle
@@ -41,7 +42,7 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await expect(page.locator('[data-salteada]')).toHaveCount(0)
   const titulo = `E2E · Importadas ${Date.now()}`
   await page.getByLabel('Nombre de la tarea').fill(titulo)
-  await page.screenshot({ path: `docs/capturas/ronda-w/w3/vista-previa-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w3/vista-previa-${info.project.name}.png`) })
   await page.getByRole('button', { name: 'Importar 33 preguntas' }).click()
   await expect(page.locator('[data-importado]')).toBeVisible({ timeout: 30_000 })
 

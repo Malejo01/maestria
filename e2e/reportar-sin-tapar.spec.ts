@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -68,7 +69,7 @@ for (const ancho of [360, 390]) {
     await expect(page.getByText(/^1\/2$/)).toBeVisible()
     await expect(reportar).toBeVisible()
     await noTapa(reportar, barra, `pregunta larga sin responder (${ancho})`)
-    await page.screenshot({ path: `docs/capturas/p6-reportar/pregunta-larga-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/pregunta-larga-${ancho}.png`) })
 
     // Responder: aparece "Siguiente" (y la explicación hace crecer la barra).
     for (let i = 1; i <= 2; i++) {
@@ -80,14 +81,14 @@ for (const ancho of [360, 390]) {
       await page.getByRole('button', { name: /Verificar|Comprobar/ }).click()
       await expect(page.getByRole('button', { name: /Siguiente|Ver resultados|Terminar/ })).toBeVisible()
       await noTapa(reportar, barra, `pregunta ${i} respondida (${ancho})`)
-      if (i === 1) await page.screenshot({ path: `docs/capturas/p6-reportar/siguiente-${ancho}.png` })
+      if (i === 1) await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/siguiente-${ancho}.png`) })
       await page.getByRole('button', { name: /Siguiente|Ver resultados|Terminar/ }).click()
     }
 
     // Resultados (F2): tampoco tapa sus botones.
     await expect(page.locator('[data-quiz-action-bar]')).toBeVisible()
     await noTapa(reportar, page.locator('[data-quiz-action-bar]').getByRole('button'), `resultados (${ancho})`)
-    await page.screenshot({ path: `docs/capturas/p6-reportar/resultados-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/resultados-${ancho}.png`) })
   })
 }
 
@@ -102,7 +103,7 @@ test('a 390 px: en la ficha del alumno, "Reportar" no tapa los botones del diál
   if (await reportar.isVisible().catch(() => false)) {
     await noTapa(reportar, ficha.getByRole('button'), 'ficha del alumno')
   }
-  await page.screenshot({ path: 'docs/capturas/p6-reportar/ficha-390.png' })
+  await page.screenshot({ path: carpetaDeCapturas('p6-reportar/ficha-390.png') })
 })
 
 test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la explicación', async ({ page }) => {
@@ -142,5 +143,5 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
   const reportar = page.getByRole('button', { name: 'Reportar un problema' })
   await expect(reportar).toBeVisible()
   await noTapa(reportar, final, 'final de la explicación del error (390)')
-  await page.screenshot({ path: 'docs/capturas/p6-reportar/explicacion-error-390.png' })
+  await page.screenshot({ path: carpetaDeCapturas('p6-reportar/explicacion-error-390.png') })
 })

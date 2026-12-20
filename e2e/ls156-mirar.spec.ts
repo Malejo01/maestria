@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS156 · Mirar en pantalla lo que ninguna tanda recorrió: informe a la familia, «Esta semana» y la ficha, /sign-in
@@ -15,7 +16,7 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  *
  * Datos ficticios con ids `stg-ls156-…`, borrados al final. Necesita `npm run dev:staging` en :3000.
  */
-const CARPETA = 'docs/capturas/ls156'
+const CARPETA = carpetaDeCapturas('ls156')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE = `stg-ls156-curso-${SUFIJO}`
 const PARTICULAR = `stg-ls156-part-${SUFIJO}`

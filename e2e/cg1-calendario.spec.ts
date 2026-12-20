@@ -4,6 +4,7 @@ import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * CG1 · «Agendar en mi calendario» (docs/tandas/tanda-cg-2026-12-20.md). Sin IA: nada se genera.
@@ -13,7 +14,7 @@ import { BASE } from './base'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cg1-calendario.spec.ts --workers=1
  */
 const VIEWPORT = { width: 390, height: 844 }
-const DIR = 'docs/capturas/cg1-e2e'
+const DIR = carpetaDeCapturas('cg1-e2e')
 const SUFIJO = Date.now().toString(36)
 const ALUMNA_ID = `stg-cg1-alumna-${SUFIJO}`
 const NOMBRE_ALUMNA = `Valentina Cg${SUFIJO}`

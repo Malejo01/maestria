@@ -4,6 +4,7 @@ import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * CI2 · «Listo por hoy» y qué toca mañana (docs/tandas/tanda-ci-2026-12-20.md). Sin IA: nada se genera.
@@ -18,7 +19,7 @@ import { BASE } from './base'
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/ci2-hoy-hecha.spec.ts --workers=1
  */
 const VIEWPORT = { width: 390, height: 844 }
-const DIR = 'docs/capturas/ci2-e2e'
+const DIR = carpetaDeCapturas('ci2-e2e')
 const SUFIJO = Date.now().toString(36)
 const ALUMNO_ID = `stg-ci2-alumno-${SUFIJO}`
 const MATERIA = `E2E CI2 · Dos temas ${marca()}`
