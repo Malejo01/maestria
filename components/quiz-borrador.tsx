@@ -167,23 +167,35 @@ export function RetomarCuestionario({
  * (sus preguntas las generó la IA para este alumno y sólo existen en el
  * borrador). Devuelve `null` si no hay ninguna que sirva.
  */
-export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void }) {
+export function BorradorDePractica({
+  id = 'practica',
+  titulo,
+  onDescartado,
+}: {
+  /** CL1: el borrador que se lee: `practica` (/practicar) o `materia-<id>` («Me preparo solo»). */
+  id?: string
+  /** CL1: el título de la capa; por defecto, «Práctica de {materia}» (o el diagnóstico, si lo era). */
+  titulo?: string
+  onDescartado?: () => void
+}) {
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
   const retomar = useRetomar()
 
   const revision = useMemo(() => {
     if (!viewerId) return null
-    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, 'practica')
+    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
+    // CL1: en /practicar no se ofrece uno de «Me preparo solo» (ranura vieja anterior a CL1): esa práctica se retoma en su materia.
+    if (id === 'practica' && guardado.config.autodidacta) return null
     return evaluarBorrador(guardado, { ahora: new Date() }).valido
       ? { borrador: guardado, descartar: false }
       : { borrador: null, descartar: true }
-  }, [viewerId])
+  }, [viewerId, id])
 
   useEffect(() => {
-    if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, 'practica')
-  }, [revision, viewerId])
+    if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, id)
+  }, [revision, viewerId, id])
 
   const borrador = revision?.borrador
   const visible = Boolean(borrador && viewerId && !cerrado)
@@ -204,17 +216,22 @@ export function BorradorDePractica({ onDescartado }: { onDescartado?: () => void
       <RetomarCuestionario
         borrador={borrador}
         idDelDetalle={idDelDetalle}
-        titulo={CUESTIONARIO_EMPEZADO.practica(borrador.config.subjectName || borrador.config.subject)}
+        titulo={titulo ?? tituloDelBorrador(borrador)}
         onSeguir={() => {
           setCerrado(true)
           retomar(borrador)
         }}
         onEmpezarDeNuevo={() => {
-          descartarBorrador(almacenDelNavegador(), viewerId, 'practica')
+          descartarBorrador(almacenDelNavegador(), viewerId, id)
           setCerrado(true)
           onDescartado?.()
         }}
       />
     </div>
   )
+}
+
+function tituloDelBorrador(borrador: Borrador): string {
+  const materia = borrador.config.subjectName || borrador.config.subject
+  return borrador.config.autodidacta?.tipo === 'diagnostico' ? CUESTIONARIO_EMPEZADO.diagnostico(materia) : CUESTIONARIO_EMPEZADO.practica(materia)
 }

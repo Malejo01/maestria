@@ -90,3 +90,49 @@ describe('BorradorDePractica · LS477 · Escape', () => {
     expect(Object.keys(window.localStorage).some((k) => k.startsWith('maestria:borrador:'))).toBe(true)
   })
 })
+
+describe('BorradorDePractica · CL1 · un borrador por materia', () => {
+  const deMateria = (n: number, tipo: 'practica' | 'diagnostico' = 'practica') => ({ ...config, autodidacta: { programId: n, tipo } }) as unknown as QuizConfig
+  const guardarDe = (cfg: QuizConfig) => {
+    const b = armarBorrador({ config: cfg, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!
+    guardarBorrador(window.localStorage, 'alumno-1', b)
+    return b
+  }
+  const claves = () => Object.keys(window.localStorage)
+
+  it('la capa aparece en la materia 12 y no en la 13, con el título de la práctica o del diagnóstico', () => {
+    window.localStorage.clear()
+    guardarDe(deMateria(12))
+    const a = render(<BorradorDePractica id="materia-13" />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    a.unmount()
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.practica('Matemática'))).toBeTruthy()
+    cleanup()
+    window.localStorage.clear()
+    guardarDe(deMateria(12, 'diagnostico'))
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.diagnostico('Matemática'))).toBeTruthy()
+  })
+
+  it('«Empezar de nuevo» pide confirmación y borra solo materia-12', () => {
+    window.localStorage.clear()
+    guardarDe(deMateria(12))
+    guardarDe(deMateria(13))
+    render(<BorradorDePractica id="materia-12" />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.empezarDeNuevo }))
+    expect(claves().some((k) => k.endsWith(':materia-12'))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.confirmar.si }))
+    expect(claves().some((k) => k.endsWith(':materia-12'))).toBe(false)
+    expect(claves().some((k) => k.endsWith(':materia-13'))).toBe(true)
+  })
+
+  it('/practicar no ofrece uno viejo de «Me preparo solo» en la ranura practica', () => {
+    window.localStorage.clear()
+    const b = guardarDe(deMateria(12))
+    guardarBorrador(window.localStorage, 'alumno-1', { ...b, id: 'practica' })
+    render(<BorradorDePractica />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
