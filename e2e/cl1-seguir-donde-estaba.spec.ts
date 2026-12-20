@@ -111,7 +111,7 @@ test('una alumna con cuenta: la capa aparece al abrir la materia, sigue en la pr
   await sinPrimeraVez(contexto)
   page = await contexto.newPage()
   await entrarConId(page, ALUMNO_ID)
-  const creada = await page.request.post('/api/autodidacta/materias', { data: { nombre: `E2E CL1 · ${SUFIJO}`, unidades: UNIDADES, area: 'ciencias_naturales' } })
+  const creada = await page.request.post('/api/autodidacta/materias', { data: { nombre: `E2E CL1 · ${SUFIJO}`, fechaExamen: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10), unidades: UNIDADES, area: 'ciencias_naturales' } })
   expect(creada.ok(), await creada.text()).toBe(true)
   const materiaId = ((await creada.json()) as { id: number }).id
 
@@ -129,7 +129,11 @@ test('un invitado del portal del Instituto Demo: lo mismo', async ({ browser }) 
     await p.goto('/i/instituto-demo')
     await p.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     // Entra a la primera materia publicada con el nombre de la prueba.
-    await p.getByRole('button', { name: /^Profesorado de Matemática/ }).click()
+    // Las carreras pueden llegar abiertas o cerradas: se abren las dos si hace falta (como `abrirCarreras` de bv-portal).
+    await expect(p.getByRole('button', { name: /^Profesorado de/ }).first()).toBeVisible({ timeout: 30_000 })
+    for (const carrera of await p.getByRole('button', { name: /^Profesorado de/ }).all()) {
+      if ((await carrera.getAttribute('aria-expanded')) === 'false') await carrera.click()
+    }
     await p.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
     const dialogo = p.getByRole('dialog')
     await dialogo.getByLabel('Tu nombre').fill(NOMBRE_INVITADO)

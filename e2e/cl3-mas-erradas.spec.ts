@@ -106,7 +106,7 @@ for (const ancho of [1280, 390]) {
 
       const titulo = page.getByRole('heading', { level: 4, name: T.titulo })
       await expect(titulo).toBeVisible({ timeout: 60_000 })
-      const seccion = page.locator('section', { has: titulo })
+      const seccion = page.locator('section[aria-labelledby^="mas-erradas-"]')
       const items = seccion.getByRole('listitem')
       await expect(items).toHaveCount(2)
       await expect(items.nth(0)).toContainText(PREGUNTAS[0].texto)
