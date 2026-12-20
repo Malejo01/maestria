@@ -149,7 +149,7 @@ test('CO1 · sumar 3 renglones a la unidad 1 (uno repetido con otra tilde): 2 te
   const campo = page.getByLabel(AUTODIDACTA.escribirTemas.etiqueta)
   // Sin nada escrito: el error junto al campo, con el foco.
   await page.getByRole('button', { name: S.sumar }).click()
-  await expect(page.getByRole('alert')).toHaveText(AUTODIDACTA.escribirTemas.sinTemas)
+  await expect(page.locator('#contenido').getByRole('alert')).toHaveText(AUTODIDACTA.escribirTemas.sinTemas)
   await expect(campo).toBeFocused()
   await campo.fill('Teorema del valor medio\nLímites infinitos\nContinuidád')
   await enClaroYOscuro(page, 'el formulario de sumar a 390')

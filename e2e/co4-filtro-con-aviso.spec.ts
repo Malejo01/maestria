@@ -36,6 +36,8 @@ const pregunta = (clave: string, n: number, larga: boolean) => ({
 test.describe.configure({ mode: 'serial' })
 
 async function sembrar(sql: Awaited<typeof sqlPromesa>, n: number) {
+  // Cada ancho arranca con su Banco: sin esto el segundo ve también las 4 del primero.
+  await sql`DELETE FROM banco_guardadas WHERE teacher_id = ${DOCENTE_ID}`
   const todas = [pregunta('suma', n, true), pregunta('multiplicación', n, true), pregunta('resta', n, false), pregunta('división', n, false)]
   for (const [i, p] of todas.entries()) {
     await sql`
