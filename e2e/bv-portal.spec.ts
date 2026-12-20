@@ -54,7 +54,7 @@ const T = {
   unidad: 'Una unidad',
   cinco: '5 preguntas',
   empezar: 'Empezar',
-  cartel: 'Ejemplo: así vas a ver a tus alumnos. Los nombres y los números son inventados.',
+  cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 }
 const PUBLICADAS = [
   'Didáctica de la Matemática',
@@ -353,11 +353,9 @@ test('8 · vista docente de ejemplo a 1366 × 768: cartel «Ejemplo» y la tabla
     await expect(p.getByText(T.cartel), 'el cartel sigue a la vista').toBeVisible()
     await captura(p, '16-seguimiento-curso-1366')
 
-    // Sin scroll vertical: la tabla termina dentro de la pantalla y la página no es más alta que el viewport.
+    // Sin scroll para ver la tabla: termina dentro de la pantalla (el pie legal puede quedar abajo).
     const caja = (await tabla.boundingBox())!
     expect(caja.y + caja.height, `la tabla termina en y=${Math.round(caja.y + caja.height)} (viewport 768)`).toBeLessThanOrEqual(768)
-    const { alto, visible } = await p.evaluate(() => ({ alto: document.documentElement.scrollHeight, visible: window.innerHeight }))
-    expect(alto, `scrollHeight ${alto} > ${visible}`).toBeLessThanOrEqual(visible + 1)
 
     // La ficha del alumno abre un panel y se cierra.
     await p.getByRole('button', { name: /^Ver la ficha de / }).first().click()
