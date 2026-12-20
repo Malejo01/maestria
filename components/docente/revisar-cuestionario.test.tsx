@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ESPERA_DEL_ANUNCIO_MS, RevisarCuestionario, type RevisarCuestionarioProps } from './revisar-cuestionario'
 import type { Question } from '@/lib/types'
 
@@ -305,5 +305,40 @@ describe('RevisarCuestionario · LS118 · los avisos se anuncian en una región 
     rerender(<RevisarCuestionario {...props({ avisos: ['Una pregunta repetida se sacó.'] })} />)
     expect(document.querySelector('[data-anuncio]')).toBe(region)
     expect(region.textContent).toBe('Una pregunta repetida se sacó.')
+  })
+
+  describe('CM4 · avisos de clave en la revisión en vivo', () => {
+    const larga = (n: number): Question =>
+      ({ id: `q${n}`, type: 'multiple_choice', question: `Enunciado ${n}`, options: ['a'.repeat(48), 'b'.repeat(12), 'c'.repeat(12), 'd'.repeat(12)], correctAnswer: 0, explanation: 'x', topic: 't', topicName: 'Tema' }) as Question
+    const conLarga = () => props({ total: 2, preguntas: [{ id: 'q1', indice: 1, pregunta: pregunta(1) }, { id: 'q2', indice: 2, pregunta: larga(2) }] })
+
+    it('el aviso sale solo en la pregunta que cumple la regla, y Guardar sigue habilitado', () => {
+      render(<RevisarCuestionario {...conLarga()} />)
+      const avisos = document.querySelectorAll('[data-aviso-de-clave]')
+      expect(avisos).toHaveLength(1)
+      expect(avisos[0].closest('li')?.getAttribute('data-pregunta-id')).toBe('q2')
+      expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it('«Editar» del aviso abre el editor de esa pregunta y el aviso se oculta mientras se edita', () => {
+      render(<RevisarCuestionario {...conLarga()} />)
+      const aviso = document.querySelector('[data-aviso-de-clave]') as HTMLElement
+      fireEvent.click(within(aviso).getByRole('button', { name: /Editar: pregunta 2/ }))
+      expect(screen.getByRole('button', { name: 'Aplicar cambios' })).toBeTruthy()
+      expect(document.querySelector('[data-aviso-de-clave]')).toBeNull()
+    })
+
+    it('al llegar la edición con largos parecidos, desaparece sin recargar', () => {
+      const p = conLarga()
+      const { rerender } = render(<RevisarCuestionario {...p} />)
+      const parecida = { ...larga(2), options: ['a'.repeat(14), 'b'.repeat(12), 'c'.repeat(12), 'd'.repeat(12)] } as Question
+      rerender(<RevisarCuestionario {...p} preguntas={[p.preguntas[0], { ...p.preguntas[1], pregunta: parecida }]} />)
+      expect(document.querySelector('[data-aviso-de-clave]')).toBeNull()
+    })
+
+    it('guardado no se ve', () => {
+      render(<RevisarCuestionario {...conLarga()} despuesDeGuardar={{ onMandar: vi.fn(), onProbar: vi.fn() }} />)
+      expect(document.querySelector('[data-aviso-de-clave]')).toBeNull()
+    })
   })
 })

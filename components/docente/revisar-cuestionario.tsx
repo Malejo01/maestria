@@ -14,6 +14,7 @@ import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
 import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
+import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
@@ -320,6 +321,7 @@ export function RevisarCuestionario({
                       <p className="nota text-texto-suave">{T.sinVerificarDetalle}</p>
                     </div>
                   )}
+                  {!guardado && <AvisoDeClave pregunta={item.pregunta} numero={item.indice} onEditar={() => empezarAEditar(item)} />}
                   <div className="max-w-prose">
                     <VistaDePregunta question={item.pregunta} />
                   </div>
