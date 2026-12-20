@@ -1,5 +1,30 @@
 import { sql } from '@/lib/db'
 import type { FiltroDeRevision } from '@/lib/revision-del-alumno'
+import { armarPreguntasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
+
+/** CE7a · Tope de preguntas erradas que se leen de un alumno en una tarea (varios intentos incluidos). */
+const TOPE_DE_ERRADAS = 60
+
+/**
+ * CE7a · Las preguntas cerradas (ni cortas ni largas) que un alumno erró en una tarea, con lo que marcó y la correcta.
+ * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, más nuevas primero.
+ * Solo lectura.
+ */
+export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeRevision): Promise<PreguntaErrada[]> {
+  const filas = (await sql`
+    SELECT a.id, a.question_text, a.question_type, a.options, a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name
+    FROM quiz_answers a
+    JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+    JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    WHERE att.assignment_id = ${filtro.asignacionId} AND att.user_id = ${filtro.alumnoId}
+      AND a.is_correct = false
+      AND COALESCE(a.question_type, 'multiple_choice') NOT IN ('short_answer', 'essay')
+      AND a.answer_payload ->> 'tipo' IS NULL
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT ${TOPE_DE_ERRADAS}
+  `) as Fila[]
+  return armarPreguntasErradas(filas)
+}
 
 type Fila = Record<string, unknown>
 

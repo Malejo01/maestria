@@ -7568,4 +7568,14 @@ export const REVISION_DEL_ALUMNO = {
   verTodas: 'Ver las de todos',
   vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,
   sinResultado: 'No encontramos esa tarea entre las tuyas, o ese alumno todavía no la entregó.',
+  /** CE7a · Las preguntas cerradas que erró en esa tarea (solo lectura). */
+  erradas: {
+    titulo: 'Lo que erró en esta tarea',
+    detalle: 'Las preguntas de opción múltiple, verdadero o falso y numéricas que respondió mal. Se corrigen solas: acá solo las mirás.',
+    cuenta: (n: number) => contar(n, 'pregunta errada', 'preguntas erradas'),
+    marco: 'Lo que marcó',
+    sinRespuesta: 'No respondió',
+    correcta: 'La correcta',
+    tema: (t: string) => `Tema: ${t}`,
+  },
 } as const

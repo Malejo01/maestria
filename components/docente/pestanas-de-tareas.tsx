@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { esperaRevision, type EstadoDeLaCorta } from '@/lib/cortas-revisadas'
 import { pedirJson } from '@/lib/pedir-json'
+import { EVENTO_PARA_CORREGIR } from '@/lib/para-corregir'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { cn } from '@/lib/utils'
@@ -28,16 +29,21 @@ function useParaCorregir(): number | null {
   const [n, setN] = useState<number | null>(null)
   useEffect(() => {
     let vivo = true
-    void Promise.all([
-      pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones'),
-      pedirJson<{ cortas: { estado: EstadoDeLaCorta; correcta: boolean | null }[] }>('/api/teacher/correcciones/cortas'),
-    ]).then(([largas, cortas]) => {
-      if (!vivo || !('data' in largas) || !Array.isArray(largas.data.ensayos)) return
-      const sumadas = 'data' in cortas && Array.isArray(cortas.data.cortas) ? cortas.data.cortas.filter(esperaRevision).length : 0
-      setN(largas.data.ensayos.length + sumadas)
-    })
+    const leer = () =>
+      void Promise.all([
+        pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones'),
+        pedirJson<{ cortas: { estado: EstadoDeLaCorta; correcta: boolean | null }[] }>('/api/teacher/correcciones/cortas'),
+      ]).then(([largas, cortas]) => {
+        if (!vivo || !('data' in largas) || !Array.isArray(largas.data.ensayos)) return
+        const sumadas = 'data' in cortas && Array.isArray(cortas.data.cortas) ? cortas.data.cortas.filter(esperaRevision).length : 0
+        setN(largas.data.ensayos.length + sumadas)
+      })
+    leer()
+    // CE7a · Al guardar una revisión en esta misma pantalla, el número baja sin recargar.
+    window.addEventListener(EVENTO_PARA_CORREGIR, leer)
     return () => {
       vivo = false
+      window.removeEventListener(EVENTO_PARA_CORREGIR, leer)
     }
   }, [])
   return n

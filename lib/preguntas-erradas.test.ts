@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { armarPreguntasErradas } from '@/lib/preguntas-erradas'
+
+describe('CE7a · armarPreguntasErradas', () => {
+  it('opción múltiple de antes de la 013: sale de options / selected_answer / correct_answer', () => {
+    const [p] = armarPreguntasErradas([
+      { id: 1, question_text: '¿Capital de Francia?', question_type: 'multiple_choice', options: ['Roma', 'París', 'Lima'], selected_answer: 0, correct_answer: 1, answer_payload: null, topic_name: 'Capitales' },
+    ])
+    expect(p).toEqual({ id: 1, consigna: '¿Capital de Francia?', marco: 'A) Roma', correcta: 'B) París', tema: 'Capitales' })
+  })
+
+  it('tipo sin dato (columna vacía) se toma como opción múltiple', () => {
+    const [p] = armarPreguntasErradas([{ id: 2, question_text: 'x', question_type: null, options: ['a', 'b'], selected_answer: 1, correct_answer: 0, answer_payload: null }])
+    expect(p.marco).toBe('B) b')
+    expect(p.correcta).toBe('A) a')
+  })
+
+  it('opción múltiple con todo en answer_payload', () => {
+    const [p] = armarPreguntasErradas([
+      { id: 3, question_text: 'q', question_type: 'multiple_choice', options: null, selected_answer: null, correct_answer: null, answer_payload: { options: ['uno', 'dos'], selectedAnswer: 1, correctAnswer: 0 } },
+    ])
+    expect(p.marco).toBe('B) dos')
+    expect(p.correcta).toBe('A) uno')
+  })
+
+  it('verdadero o falso y numérica salen del payload', () => {
+    const [vf, num] = armarPreguntasErradas([
+      { id: 4, question_text: 'La Tierra es plana', question_type: 'true_false', answer_payload: { selectedAnswer: true, correctAnswer: false } },
+      { id: 5, question_text: '2 + 2', question_type: 'numeric', answer_payload: { selectedValue: 5, correctAnswer: 4 } },
+    ])
+    expect(vf.marco).toBe('Verdadero')
+    expect(vf.correcta).toBe('Falso')
+    expect(num.marco).toBe('5')
+    expect(num.correcta).toBe('4')
+  })
+
+  it('deja afuera las cortas y las largas, y lo que no tiene consigna', () => {
+    const filas = armarPreguntasErradas([
+      { id: 6, question_text: 'corta', question_type: 'short_answer', answer_payload: { selectedText: 'x' } },
+      { id: 7, question_text: 'larga', question_type: 'essay', answer_payload: { selectedText: 'x' } },
+      { id: 8, question_text: '', question_type: 'multiple_choice', options: ['a'], selected_answer: 0, correct_answer: 0 },
+      { id: 9, question_text: 'ok', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1 },
+    ])
+    expect(filas.map((f) => f.id)).toEqual([9])
+  })
+
+  it('sin lo que marcó (no respondió) lo dice vacío, sin romper', () => {
+    const [p] = armarPreguntasErradas([{ id: 10, question_text: 'q', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: -1, correct_answer: 1 }])
+    expect(p.marco).toBe('')
+    expect(p.correcta).toBe('B) b')
+  })
+})
