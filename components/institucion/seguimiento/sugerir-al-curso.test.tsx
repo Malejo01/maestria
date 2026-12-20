@@ -89,6 +89,52 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(4)
   })
 
+  describe('CJ4 · Deshacer', () => {
+    const quitarPrimero = async () => {
+      pedirJson.mockResolvedValueOnce({ data: { ok: true } })
+      montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+      await userEvent.click(screen.getByRole('button', { name: 'Quitar sugerencia' }))
+      return screen.findByRole('button', { name: /^Deshacer/ })
+    }
+
+    it('tras quitar aparece «Deshacer» (44 px, con el foco) y el PUT lleva los ids exactos con la fecha nueva', async () => {
+      const deshacer = await quitarPrimero()
+      expect(document.activeElement).toBe(deshacer)
+      expect(deshacer.className).toContain('min-h-11')
+      pedirJson.mockResolvedValueOnce({ data: { sugerencia: { temas: ['Límites', 'Derivadas'], hasta: '2027-01-05T15:00:00.000Z' } } })
+      await userEvent.click(deshacer)
+      const init = pedirJson.mock.calls[1][1] as RequestInit
+      expect(init.method).toBe('PUT')
+      expect(JSON.parse(String(init.body))).toEqual({ temas: ['t1', 't2'] })
+      expect(await screen.findByText('Sugeriste: Límites · Derivadas (hasta el 5 de enero)')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /^Deshacer/ })).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar' }))
+    })
+
+    it('desaparece al tocar una casilla', async () => {
+      await quitarPrimero()
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Series' }))
+      expect(screen.queryByRole('button', { name: /^Deshacer/ })).toBeNull()
+    })
+
+    it('desaparece al sugerir otra cosa', async () => {
+      await quitarPrimero()
+      pedirJson.mockResolvedValueOnce({ data: { sugerencia: { temas: ['Series'], hasta: '2027-01-05T15:00:00.000Z' } } })
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Series' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Sugerir al curso' }))
+      await screen.findByText(/Sugeriste: Series/)
+      expect(screen.queryByRole('button', { name: /^Deshacer/ })).toBeNull()
+    })
+
+    it('si falla, lo dice en role=alert y el botón sigue', async () => {
+      const deshacer = await quitarPrimero()
+      pedirJson.mockResolvedValueOnce({ error: 'x' })
+      await userEvent.click(deshacer)
+      expect((await screen.findByRole('alert')).textContent).toBe('No pudimos volver a sugerirlo. Probá de nuevo.')
+      expect(screen.getByRole('button', { name: /^Deshacer/ })).toBeTruthy()
+    })
+  })
+
   it('si falla al guardar o al quitar, lo dice y no cambia nada', async () => {
     pedirJson.mockResolvedValue({ error: 'x' })
     montar()

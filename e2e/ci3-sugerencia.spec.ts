@@ -271,6 +271,7 @@ test('6 · «Quitar sugerencia» la saca en el momento', async () => {
   await docente.getByRole('button', { name: Q.quitar, exact: true }).click()
   await expect(docente.getByText(Q.quitada)).toBeVisible({ timeout: 30_000 })
   await expect(docente.locator('[data-sugerencia-vigente]')).toHaveCount(0)
+  await expect(docente.getByRole('button', { name: /^Deshacer/ })).toBeVisible()
   for (const [alumna, materia] of [[alumna1, materia1], [alumna2, materia2]] as const) {
     const api = await (await alumna.request.get(`/api/autodidacta/${materia}/curso`)).json()
     expect(api.sugerencia).toBeUndefined()
@@ -282,6 +283,18 @@ test('6 · «Quitar sugerencia» la saca en el momento', async () => {
   const [fila] = (await sql`SELECT sugerencia, sugerida_el FROM cursos_institucion WHERE id = ${cursoId}`) as { sugerencia: unknown; sugerida_el: unknown }[]
   expect(fila.sugerencia).toBeNull()
   expect(fila.sugerida_el).toBeNull()
+
+  // CJ4 · «Deshacer» la vuelve a poner con los mismos temas y la alumna la ve de nuevo.
+  await docente.getByRole('button', { name: /^Deshacer/ }).click()
+  await expect(docente.locator('[data-sugerencia-vigente]')).toBeVisible({ timeout: 30_000 })
+  await expect(docente.getByRole('button', { name: /^Deshacer/ })).toHaveCount(0)
+  const api2 = await (await alumna1.request.get(`/api/autodidacta/${materia1}/curso`)).json()
+  expect(api2.sugerencia.temas).toEqual(sugeridos)
+  await alumna1.goto(`/autodidacta/${materia1}`)
+  await expect(alumna1.locator('[data-sugerencia-del-docente]')).toBeVisible({ timeout: 60_000 })
+  // Se deja como estaba para el paso 7.
+  await docente.getByRole('button', { name: Q.quitar, exact: true }).click()
+  await expect(docente.getByText(Q.quitada)).toBeVisible({ timeout: 30_000 })
 })
 
 test('7 · con el curso cerrado no aparece y la ruta de la docente da 404', async () => {
