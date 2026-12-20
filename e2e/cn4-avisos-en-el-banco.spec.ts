@@ -94,6 +94,10 @@ for (const [i, ancho] of [1280, 390].entries()) {
       await expect(tarjetaLarga).toBeVisible({ timeout: 60_000 })
       await expect(tarjetaLarga.locator('[data-aviso-de-clave]')).toHaveCount(1)
       await expect(tarjetaPareja.locator('[data-aviso-de-clave]')).toHaveCount(0)
+      // CN6b · el aviso ocupa todo el ancho de la tarjeta, no la columna angosta de texto.
+      const cajaAviso = await tarjetaLarga.locator('[data-aviso-de-clave]').boundingBox()
+      const cajaTarjeta = await tarjetaLarga.boundingBox()
+      expect(cajaAviso!.width).toBeGreaterThanOrEqual(cajaTarjeta!.width * 0.8)
       // Sin «Editar» propio: el único «Editar» de la tarjeta es el de la guardada.
       await expect(tarjetaLarga.locator('[data-aviso-de-clave]').getByRole('button')).toHaveCount(0)
       await expect(tarjetaLarga.getByRole('button', { name: new RegExp(`^${G.editar}`) })).toHaveCount(1)

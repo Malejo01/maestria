@@ -283,14 +283,11 @@ export function ListaDelBanco({
                   {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
                 </p>
               )}
-              {/* CN4 · Sin «Editar» propio: la tarjeta ya tiene el suyo (C45). */}
-              <div className="mt-2 empty:hidden">
-                <AvisoDeClave pregunta={p.pregunta} numero={1} />
-              </div>
             </>
           )
           return (
-            <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
+            <li key={p.clave} className={cn('flex flex-col gap-2 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
+              <div className="flex gap-3" data-fila-de-la-tarjeta>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
                   <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
@@ -315,6 +312,11 @@ export function ListaDelBanco({
                 ) : (
                   <ThumbsDown className="size-4 shrink-0 text-flojo" aria-label={T.valoraciones.abajo} strokeWidth={TRAZO_ICONO} />
                 ))}
+              </div>
+              {/* CN6b · A todo el ancho de la tarjeta, no en la columna angosta de texto. Sin «Editar» propio: la tarjeta ya tiene el suyo (C45). */}
+              <div className="empty:hidden" data-aviso-ancho>
+                <AvisoDeClave pregunta={p.pregunta} numero={1} />
+              </div>
             </li>
           )
         })}

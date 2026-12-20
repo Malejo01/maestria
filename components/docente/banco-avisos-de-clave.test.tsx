@@ -78,4 +78,17 @@ describe('avisos en el Banco (CN4)', () => {
     expect(screen.getAllByRole('checkbox', { name: /^Elegir/ }).length).toBeGreaterThan(0)
     expect(document.querySelectorAll('[data-aviso-de-clave]')).toHaveLength(1)
   })
+
+  it('CN6b: el aviso va a todo el ancho, hijo directo del li y fuera de la columna de texto', async () => {
+    for (const props of [{}, { onElegir: () => {}, elegidas: new Map() }]) {
+      cleanup()
+      render(<ListaDelBanco {...props} />)
+      await screen.findAllByText(G.etiqueta)
+      const nota = document.querySelector('[data-aviso-de-clave]') as HTMLElement
+      const li = nota.closest('li') as HTMLElement
+      expect(nota.parentElement?.parentElement).toBe(li)
+      expect(nota.closest('[class*="flex-1"]')).toBeNull()
+      expect(nota.closest('label')).toBeNull()
+    }
+  })
 })
