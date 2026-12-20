@@ -389,8 +389,11 @@ export default function MateriaAutodidactaPage() {
 
       {!portal && materia.hizoDiagnostico && pedidos}
 
-      {/* E2: el pase por materia, o lo gratis que queda. */}
-      {!portal && (
+      {/* E2: el pase por materia, o lo gratis que queda.
+          BS2: con el examen vencido y sin pase, el cartel se esconde hasta que conteste «¿Cómo te fue?»: si va a rendir de nuevo
+          o a recursar, la fecha nueva hace que `examenYaPaso` sea falso y el cartel vuelve solo. Con el pase vigente se ve igual
+          (informa, no ofrece). */}
+      {!portal && (acceso.pase || !examenYaPaso(dias)) && (
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
         {acceso.pase ? (
           <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>

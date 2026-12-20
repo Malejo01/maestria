@@ -228,7 +228,7 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     const casilla = screen.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ })
     const descripcion = casilla.getAttribute('aria-describedby') ?? ''
     const texto = descripcion.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
-    for (const dato of ['tu nombre', 'la fecha de tu examen', 'cuántas prácticas hiciste', 'cuándo la usaste por última vez', 'en qué temas vas bien', 'cuáles te cuesta', 'cómo te fue', 'No ve tus respuestas']) {
+    for (const dato of ['tu nombre', 'la fecha de tu examen', 'cuántas prácticas hiciste', 'cuándo usaste MaestrIA por última vez', 'en qué temas vas bien', 'cuáles te cuesta', 'si aprobaste el examen', 'No ve tus respuestas']) {
       expect(texto, dato).toContain(dato)
     }
     expect(texto).toContain('Si no la marcás, entrás igual')
