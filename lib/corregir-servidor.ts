@@ -142,7 +142,7 @@ export function corregirDeterminista(q: Question, s: AnswerSelection): boolean |
 /** La respuesta corta que se resuelve sin IA (igual que en el navegador). */
 export function corregirCortaLocal(q: Question, texto: string): { resuelta: boolean; via?: 'text' | 'numeric' | 'inecuacion' } {
   if (q.type !== 'short_answer') return { resuelta: false }
-  const local = gradeShortAnswerLocally(texto, q.acceptedAnswers)
+  const local = gradeShortAnswerLocally(texto, q.acceptedAnswers, q.question)
   return local.resolved ? { resuelta: true, via: local.via } : { resuelta: false }
 }
 

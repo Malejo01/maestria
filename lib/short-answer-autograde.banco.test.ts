@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { gradeShortAnswerLocally } from './short-answer-autograde'
 import { BANCO_CORTAS, type CasoCorta } from '@/tests/fixtures/respuestas-cortas'
 
-const resuelve = (c: CasoCorta) => gradeShortAnswerLocally(c.respuesta, c.aceptadas).resolved
+const resuelve = (c: CasoCorta) => gradeShortAnswerLocally(c.respuesta, c.aceptadas, c.pregunta).resolved
 
 describe('banco de respuestas cortas (CF2)', () => {
   it('el banco tiene el tamaño y la mezcla pedidos', () => {
@@ -21,18 +21,25 @@ describe('banco de respuestas cortas (CF2)', () => {
 
   const falsosPositivos = () => BANCO_CORTAS.filter((c) => resuelve(c) && c.esperado !== 'correcta')
 
-  // CF2: hallazgo para el lead, la app no se toca. La tolerancia relativa de 1 % de `isNumericallyEquivalent`
-  // da por buenos decimales cercanos (1,42 por 1,41; 3,15 por 3,14) y la equivalencia numérica acepta
-  // 6/8, 9/12 y 0,75 cuando la consigna pedía simplificar o una fracción. Es decisión de diseño de
-  // numeric-answer.ts: si Mauro la quiere distinta, se arregla en la app y esto se vuelve verde.
-  it.fails('la rama local no tiene falsos positivos (CF2: hay 5, ver la lista de abajo)', () => {
+  // CF8 (C31): la tolerancia sale de los decimales de la aceptada y, si la consigna pide simplificar o una
+  // forma dada, las equivalentes van a la IA. Eran 5 falsos positivos (CF2): 1,42; 3,15; 6/8; 0,75; 9/12.
+  it('la rama local no tiene falsos positivos', () => {
     expect(falsosPositivos()).toEqual([])
   })
 
-  it('los falsos positivos conocidos son exactamente estos (si aparece uno nuevo, falla)', () => {
-    expect(falsosPositivos().map((c) => `${c.rasgo}:${c.respuesta}`).sort()).toEqual(
-      ['decimal:1,42', 'decimal:3,15', 'fraccion:0,75', 'fraccion:6/8', 'fraccion:9/12'].sort(),
-    )
+  it('los cinco falsos positivos de CF2 ya no se resuelven local: van a la IA', () => {
+    const viejos = ['decimal:1,42', 'decimal:3,15', 'fraccion:0,75', 'fraccion:6/8', 'fraccion:9/12']
+    const hoy = BANCO_CORTAS.filter((c) => viejos.includes(`${c.rasgo}:${c.respuesta}`))
+    expect(hoy).toHaveLength(5)
+    for (const c of hoy) expect(resuelve(c), c.id).toBe(false)
+  })
+
+  it('ningún caso «correcta» del banco que se resolvía local deja de resolverse', () => {
+    const SE_RESOLVIAN = ['c001', 'c010', 'c011', 'c013', 'c017', 'c018', 'c021', 'c024', 'c033', 'c042', 'c044', 'c050', 'c052', 'c054', 'c055', 'c059', 'c064', 'c065', 'c073', 'c074', 'c076', 'c081', 'c084', 'c090', 'c091', 'c094', 'c098', 'c099', 'c105', 'c106', 'c112', 'c113', 'c117', 'c119', 'c122', 'c123', 'c125', 'c130', 'c131', 'c135', 'c137', 'c141', 'c143', 'c144']
+    for (const id of SE_RESOLVIAN) {
+      const c = BANCO_CORTAS.find((x) => x.id === id)!
+      expect(resuelve(c), id).toBe(true)
+    }
   })
 
   it('informa cuántos casos «correcta» se mandan a la IA', () => {
@@ -46,6 +53,7 @@ describe('banco de respuestas cortas (CF2)', () => {
     const fp = BANCO_CORTAS.filter((c) => resuelve(c) && c.esperado !== 'correcta')
     console.info('CF2 FP: ' + fp.map((c) => c.id).join(' '))
     console.info('CF2 resueltas: ' + BANCO_CORTAS.filter(resuelve).map((c) => c.id).join(' '))
-    expect(aLaIA.length).toBeLessThanOrEqual(correctas.length)
+    // Número real tras CF8: las 44 que se resuelven local son todas «correcta» (las 5 que sobraban eran falsos positivos). Si cambia, hay que mirar por qué.
+    expect(correctas.length - aLaIA.length).toBe(44)
   })
 })

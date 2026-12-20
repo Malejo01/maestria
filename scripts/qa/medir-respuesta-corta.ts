@@ -405,7 +405,7 @@ async function corregirTodas(ctx: Ctx, items: Item[]): Promise<Medicion[]> {
     ctx.concurrencia,
     async (item): Promise<Medicion> => {
       // Igual que la ruta: lo determinista primero, la IA sólo si no lo resolvió.
-      const local = gradeShortAnswerLocally(item.texto, item.acceptedAnswers)
+      const local = gradeShortAnswerLocally(item.texto, item.acceptedAnswers, item.question)
       if (local.resolved) return { id: item.id, estado: 'local', isCorrect: true, category: 'Excelente', scorePercent: 100, feedback: 'Correcto.', entrada: 0, salida: 0, ms: 0, costoUsd: 0 }
       const t0 = Date.now()
       try {

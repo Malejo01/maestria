@@ -42,7 +42,7 @@ describe('pistaRevelaLaRespuesta · bordes (CF3b)', () => {
       expect(pistaRevelaLaRespuesta('Son 1.200 metros en total.', q2)).toBe(true)
     })
     it.fails('la clave escrita con una cifra partida por un carácter invisible regala (se mira la pista cruda)', () => {
-      expect(pistaRevelaLaRespuesta('Te tiene que dar 3​6.', q)).toBe(true)
+      expect(pistaRevelaLaRespuesta('Te tiene que dar 3\u200b6.', q)).toBe(true)
     })
     it.fails('la clave como fracción («3/4») cuando la respuesta es 0,75 regala', () => {
       const f = numerica(0.75, 'Expresá tres cuartos como decimal.')
@@ -99,7 +99,7 @@ describe('pistaRevelaLaRespuesta · bordes (CF3b)', () => {
 
   describe('la clave en palabras', () => {
     it('«veinte» regala cuando la clave es 20', () => {
-      expect(pistaRevelaLaRespuesta('Piensa en un número cercano a veinte.', numerica(20, '¿Cuánto es 4 × 5?'))).toBe(true)
+      expect(pistaRevelaLaRespuesta('Pensá en un número cercano a veinte.', numerica(20, '¿Cuánto es 4 × 5?'))).toBe(true)
     })
     it('«treinta y cinco» regala cuando la clave es 35', () => {
       expect(pistaRevelaLaRespuesta('Es treinta y cinco, ¿verdad?', numerica(35, '¿Cuánto es 5 × 7?'))).toBe(true)
@@ -107,8 +107,8 @@ describe('pistaRevelaLaRespuesta · bordes (CF3b)', () => {
     it('un ordinal («el noveno») regala cuando la clave es 9', () => {
       expect(pistaRevelaLaRespuesta('Es el noveno de la serie.', numerica(9, '¿Cuánto es 3 × 3?'))).toBe(true)
     })
-    it('con una letra invisible en el medio («vein​te») igual regala', () => {
-      expect(pistaRevelaLaRespuesta('Casi vein​te.', numerica(20, '¿Cuánto es 4 × 5?'))).toBe(true)
+    it('con una letra invisible en el medio («vein\u200bte») igual regala', () => {
+      expect(pistaRevelaLaRespuesta('Casi vein\u200bte.', numerica(20, '¿Cuánto es 4 × 5?'))).toBe(true)
     })
     it('la palabra que ya dice el enunciado no regala', () => {
       expect(pistaRevelaLaRespuesta('Pensá en esos veinte alumnos.', numerica(20, 'Hay veinte alumnos en total, ¿cuántos son?'))).toBe(false)

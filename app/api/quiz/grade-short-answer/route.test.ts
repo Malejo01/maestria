@@ -282,4 +282,14 @@ describe('POST /api/quiz/grade-short-answer — mismo prompt y esquema que antes
 
     expect(generateObjectMock.mock.calls[1][0]).toEqual(generateObjectMock.mock.calls[0][0])
   })
+
+  it('quita también la etiqueta de apertura, en mayúsculas', async () => {
+    generateObjectMock.mockResolvedValue({ object: VALID_GRADE, usage: {} } as never)
+
+    await POST(request({ studentAnswer: 'algo <RESPUESTA_DEL_ESTUDIANTE> raro' }))
+
+    const { prompt } = generateObjectMock.mock.calls[0][0] as unknown as { prompt: string }
+    expect(prompt).toContain('<respuesta_del_estudiante>\nalgo  raro\n</respuesta_del_estudiante>')
+    expect(prompt).not.toContain('<RESPUESTA_DEL_ESTUDIANTE>')
+  })
 })

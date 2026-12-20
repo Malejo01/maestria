@@ -104,7 +104,7 @@ export async function POST(req: Request) {
   // esta rama casi no se ejecuta. Existe para cualquier otro llamador de la
   // ruta, que no tiene por qué saber que hay un paso previo. Es la misma
   // función, no una copia.
-  const local = gradeShortAnswerLocally(studentAnswer, acceptedAnswers)
+  const local = gradeShortAnswerLocally(studentAnswer, acceptedAnswers, question)
   if (local.resolved) {
     return Response.json({
       isCorrect: true,

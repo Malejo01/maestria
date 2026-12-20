@@ -443,7 +443,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     // ─── Etapa 1: determinista ───────────────────────────────────────────────
-    const local = gradeShortAnswerLocally(selection.value, question.acceptedAnswers)
+    const local = gradeShortAnswerLocally(selection.value, question.acceptedAnswers, question.question)
     if (local.resolved) {
       setShortAnswerFeedback(
         local.via === 'numeric'
