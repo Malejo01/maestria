@@ -1733,6 +1733,16 @@ export const AVISOS_ALUMNO = {
     conMensaje ? `${quien ?? 'Tu docente'} te dejó un mensaje` : 'Ya está corregido. Gracias por avisar.',
   temaSuperado: 'Tema superado',
   detalleTema: (tema: string, porDocente: boolean) => (porDocente ? `${tema} · lo marcó tu docente` : `${tema} · pasó a "Ya lo dominás"`),
+  /** BY4 · La cuenta regresiva de «Me preparo solo»: 7, 3 y 1 días antes, el día y el día después. */
+  examenCerca: (dias: number, materia: string) =>
+    dias === 0
+      ? `Hoy es el examen de ${materia}. ¡Éxitos!`
+      : dias === 1
+        ? `Mañana es el examen de ${materia}`
+        : dias < 0
+          ? `¿Cómo te fue en el examen de ${materia}?`
+          : `Faltan ${dias} días para el examen de ${materia}`,
+  detalleExamenCerca: (dias: number) => (dias < 0 ? 'Contanos cómo salió y seguí con tu materia' : dias === 0 ? 'Repasá lo último y andá tranquila o tranquilo' : 'Entrá a practicar lo que te falta'),
 } as const
 
 /** P3: la página de un reporte propio, a la que lleva "Tu reporte se resolvió". */
