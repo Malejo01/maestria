@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
@@ -35,6 +36,7 @@ describe('MisAulas · ?codigo=1 (BK7)', () => {
     consulta.actual = ''
     render(<MisAulas />)
     await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+    await vaciarPromesas()
     expect(document.activeElement).not.toBe(document.getElementById('join-code'))
   })
   it('LS157 · el cuadro «Sumarme a otro grupo» no está mientras carga: aparece al final, sin empujarse', async () => {

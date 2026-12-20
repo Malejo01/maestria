@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 
@@ -54,6 +55,7 @@ describe('LS17 · el foco vuelve a quien abrió el diálogo', () => {
     fireEvent.click(abrir)
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar acá' }))
     await waitFor(() => expect(propio).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(document.activeElement).not.toBe(abrir)
   })
 })

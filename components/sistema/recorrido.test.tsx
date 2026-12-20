@@ -46,7 +46,7 @@ describe('Recorrido (AM7)', () => {
     expect(globo.textContent).toContain(PASO.texto)
     // Un solo paso: el botón dice «Listo».
     expect(screen.getByRole('button', { name: T.listo })).toBeTruthy()
-    expect(document.activeElement).toBe(globo)
+    await waitFor(() => expect(document.activeElement).toBe(globo))
     expect(document.querySelector('[data-recorrido-marca]')).toBeTruthy()
     expect(objetivo.isConnected).toBe(true)
   })
@@ -81,7 +81,7 @@ describe('Recorrido (AM7)', () => {
     render(<Recorrido />)
     act(() => void iniciarRecorrido([PASO]))
     const globo = await screen.findByRole('dialog')
-    expect(document.activeElement).toBe(globo)
+    await waitFor(() => expect(document.activeElement).toBe(globo))
     otro.focus()
     // El objetivo desaparece y vuelve a aparecer.
     objetivo.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
@@ -351,10 +351,10 @@ describe('Recorrido · LS400 · el foco al cerrar', () => {
     render(<Recorrido />)
     act(() => void iniciarRecorrido([PASO]))
     const globo = await screen.findByRole('dialog')
-    expect(document.activeElement).toBe(globo)
+    await waitFor(() => expect(document.activeElement).toBe(globo))
     fireEvent.keyDown(globo, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(antes)
+    await waitFor(() => expect(document.activeElement).toBe(antes))
   })
 })
 

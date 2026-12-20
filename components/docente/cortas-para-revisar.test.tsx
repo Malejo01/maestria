@@ -93,7 +93,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Guardar revisión/ }))
     expect((await screen.findByRole('alert')).textContent).toBe('Elegí Bien, Mal o Parcial.')
     expect(pedidos).toHaveLength(0)
-    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0])
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('radio')[0]))
   })
 
   it('Parcial con una nota: manda la valoración y la nota, y se ve el resultado en el momento', async () => {
@@ -244,7 +244,7 @@ describe('CE3 · agrupadas por pregunta', () => {
     fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo/ }))
     await screen.findByText(/quedó en/)
     // CE7a · Al aviso «Listo: …», que es visible y dice lo que pasó.
-    expect(document.activeElement).toBe(document.querySelector('[data-aviso-de-revision]'))
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-aviso-de-revision]')))
     expect(document.activeElement?.textContent).toMatch(/^Listo: /)
     expect(screen.getByText('No hay respuestas cortas esperando tu revisión.')).toBeTruthy()
     expect(screen.queryByText(/esperan? tu revisión$/)).toBeNull()
