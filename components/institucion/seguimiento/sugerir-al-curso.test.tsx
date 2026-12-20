@@ -65,7 +65,7 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(await screen.findByText('Sugeriste: Límites · Derivadas (hasta el 27 de diciembre)')).toBeTruthy()
     expect(screen.getByText('Listo: el curso ya ve tu sugerencia.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cambiar' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Quitar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Quitar sugerencia' })).toBeTruthy()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
@@ -82,7 +82,7 @@ describe('SugerirAlCurso (CI3)', () => {
   it('«Quitar» la saca en el momento y vuelve a las casillas', async () => {
     pedirJson.mockResolvedValue({ data: { ok: true } })
     montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar sugerencia' }))
     expect((pedirJson.mock.calls[0][1] as RequestInit).method).toBe('DELETE')
     expect(await screen.findByText('Quitaste la sugerencia.')).toBeTruthy()
     expect(screen.queryByText(/Sugeriste:/)).toBeNull()
@@ -98,7 +98,7 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(screen.queryByText(/Sugeriste:/)).toBeNull()
     cleanup()
     montar({ sugerencia: VIGENTE, idsActuales: ['t1'] })
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar sugerencia' }))
     expect((await screen.findByRole('alert')).textContent).toBe('No pudimos quitar la sugerencia. Probá de nuevo.')
     expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
   })
@@ -112,5 +112,13 @@ describe('SugerirAlCurso (CI3)', () => {
   it('no nombra a nadie ni cuenta alumnas', () => {
     const { container } = montar({ sugerencia: VIGENTE, idsActuales: ['t1'] })
     expect(container.textContent).not.toMatch(/\d+ (alumn|comparten|practicaron|lo ven)/i)
+  })
+
+  it('CI6d · el título usa el estilo de título chico de «Para hoy» (cuerpo, negrita)', () => {
+    montar()
+    const h = screen.getByRole('heading', { name: 'Sugerir temas para practicar' })
+    expect(h.className).toContain('cuerpo')
+    expect(h.className).toContain('font-bold')
+    expect(h.className).not.toContain('titulo-s')
   })
 })

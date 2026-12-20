@@ -37,7 +37,7 @@ type Curso = { nombre: string; docente: string; compartir: boolean; activo: bool
  *
  * No es la casilla de BR3 (`CompartirConProfe`, hacia el admin): esa no se muestra en una materia de un curso.
  */
-export function CompartirConElDocente({ materiaId, alPracticar }: { materiaId: number; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
+export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true }: { materiaId: number; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   const [curso, setCurso] = useState<Curso | null>(null)
   /** CG5 · La fila que ve la docente (la ruta la calcula con la misma función); null si no hay. */
@@ -226,7 +226,7 @@ export function CompartirConElDocente({ materiaId, alPracticar }: { materiaId: n
           <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
         </Aviso>
       )}
-      {curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} />}
+      {curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} />}
       {destino ? createPortal(tarjeta, destino) : tarjeta}
       <ConfirmarAccion
         abierto={confirmandoSalida}

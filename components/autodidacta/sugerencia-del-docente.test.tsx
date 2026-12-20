@@ -32,4 +32,22 @@ describe('SugerenciaDelDocente (CI3)', () => {
     const { container } = render(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} />)
     expect(container.textContent).not.toMatch(/\d+ (alumn|compa|lo ven)|practicaron|ya lo practic/i)
   })
+
+  it('CI6b · sin diagnóstico «Practicar estos temas» es secundario; con diagnóstico, principal', () => {
+    const { rerender } = render(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} hizoDiagnostico={false} />)
+    const sec = screen.getByRole('button', { name: 'Practicar estos temas' }).className
+    rerender(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} hizoDiagnostico />)
+    const pri = screen.getByRole('button', { name: 'Practicar estos temas' }).className
+    expect(pri).toContain('bg-accion ')
+    expect(sec).not.toContain('bg-accion ')
+    expect(sec).toContain('border-borde-control')
+  })
+  it('CI6b · sin pase dice que cuenta como una gratis; con pase, o sin poder practicar, no', () => {
+    const { rerender } = render(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} tienePase={false} />)
+    expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
+    rerender(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} tienePase />)
+    expect(screen.queryByText('Cuenta como una de tus prácticas gratis.')).toBeNull()
+    rerender(<SugerenciaDelDocente docente="Ana" temas={['Límites']} tienePase={false} />)
+    expect(screen.queryByText('Cuenta como una de tus prácticas gratis.')).toBeNull()
+  })
 })

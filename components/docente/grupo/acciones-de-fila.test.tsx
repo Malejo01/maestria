@@ -38,4 +38,16 @@ describe('AccionesDeFila · CI4', () => {
     expect(document.activeElement).toBe(boton)
     expect(boton.closest('[data-acciones-de-fila]')?.className).toContain('print:hidden')
   })
+
+  it('CI6c · a 390 sale del flujo del texto (absolute, arriba a la derecha) y desde sm vuelve a su lugar; conserva los 44 px', () => {
+    render(<AccionesDeFila {...props} entrego />)
+    const boton = screen.getByRole('button', { name: 'Más acciones para Carla Gómez' })
+    const clases = boton.closest('[data-acciones-de-fila]')?.className ?? ''
+    expect(clases).toContain('absolute')
+    expect(clases).toContain('right-1')
+    expect(clases).toContain('top-1')
+    expect(clases).toContain('sm:static')
+    expect(clases).toContain('sm:ml-auto')
+    expect(boton.className).toContain('size-11')
+  })
 })

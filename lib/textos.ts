@@ -7639,6 +7639,8 @@ export const CURSOS_INSTITUTO = {
     practicar: 'Practicar estos temas',
     nota: 'Tu docente solo ve lo que compartís con la casilla de abajo.',
     sinPracticas: 'Ahora no podés pedir otra práctica.',
+    /** CI6b · Sin pase, esa práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). */
+    cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   },
 } as const
 
@@ -7692,7 +7694,7 @@ export const SEGUIMIENTO_CURSO = {
     guardando: 'Guardando…',
     cancelar: 'Cancelar',
     cambiar: 'Cambiar',
-    quitar: 'Quitar',
+    quitar: 'Quitar sugerencia',
     sugeriste: (temas: readonly string[], hasta: string) => `Sugeriste: ${temas.join(' · ')} (hasta el ${hasta})`,
     privacidad: 'Lo ven todos los del curso en su materia, compartan o no. No vas a saber quién lo practicó: solo ves lo que ya te comparten.',
     guardada: 'Listo: el curso ya ve tu sugerencia.',

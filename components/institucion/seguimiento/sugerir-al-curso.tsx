@@ -97,7 +97,7 @@ export function SugerirAlCurso({
 
   return (
     <section aria-labelledby={`${base}-titulo`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
-      <h3 id={`${base}-titulo`} className="titulo-s text-texto">{T.titulo}</h3>
+      <h3 id={`${base}-titulo`} className="cuerpo font-bold text-texto">{T.titulo}</h3>
 
       {actual && !editando ? (
         <div className="space-y-2" data-sugerencia-vigente>

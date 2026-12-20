@@ -183,7 +183,7 @@ export function PlanillaDeTarea({
                 )}
                 {visibles.map(({ alumno }) => (
                   <tr key={alumno.memberId}>
-                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'text-left font-medium text-texto')}>
+                    <th scope="row" className={cn(C.celda, C.primeraCelda, 'pr-14 text-left font-medium text-texto sm:pr-3')}>
                       <span className="flex items-center gap-1.5">
                         {alumno.intentos > 0 ? (
                           // CE5 · Quien entregó: su nombre abre sus respuestas en esta tarea.

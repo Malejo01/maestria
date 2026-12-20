@@ -32,7 +32,7 @@ export function AccionesDeFila({
   entrego: boolean
 }) {
   return (
-    <span className="ml-auto print:hidden" data-acciones-de-fila>
+    <span className="absolute right-1 top-1 sm:static sm:ml-auto print:hidden" data-acciones-de-fila>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Boton variante="icono" aria-label={T.masAcciones(nombre)}>

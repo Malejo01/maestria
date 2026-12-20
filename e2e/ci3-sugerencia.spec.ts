@@ -14,7 +14,7 @@ import { PREGUNTAS_POR_DIA } from '../lib/autodidacta'
  *   3. Las dos alumnas, a 390, ven «{docente} sugiere practicar: X · Y.» (compartan o no); «Practicar estos temas» pide esos temas.
  *   4. La fila de la docente sigue mostrando solo a la que comparte: la sugerencia no suma ni resta a nadie.
  *   5. Vence a los 7 días y 1 minuto (se envejece por SQL): la alumna ya no la ve.
- *   6. «Quitar» la saca en el momento.
+ *   6. «Quitar sugerencia» la saca en el momento.
  *   7. Con el curso cerrado no aparece, y la ruta de la docente da 404.
  *
  * Requiere la migración 077 en staging. Datos «stg-ci3-…» / @staging.invalid sobre el «Instituto Demo»; todo se borra en el `afterAll`.
@@ -264,7 +264,7 @@ test('5 · a los 7 días y 1 minuto ya no está', async () => {
   expect((await (await alumna2.request.get(`/api/autodidacta/${materia2}/curso`)).json()).sugerencia.temas).toEqual(sugeridos)
 })
 
-test('6 · «Quitar» la saca en el momento', async () => {
+test('6 · «Quitar sugerencia» la saca en el momento', async () => {
   test.setTimeout(120_000)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
   await expect(docente.locator('[data-sugerencia-vigente]')).toBeVisible({ timeout: 60_000 })
