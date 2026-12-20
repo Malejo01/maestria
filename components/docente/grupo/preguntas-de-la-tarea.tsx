@@ -74,9 +74,10 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
         </ol>
       )}
       {repaso && conClave.length > 0 && (
-        <div>
+        <div className="flex flex-col gap-1">
+          <p id={`armar-repaso-ayuda-${tareaId}`} className="nota text-texto-suave">{T.armarRepasoAyuda}</p>
           <Boton variante="secundario" asChild>
-            <Link href={urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])))} data-armar-repaso>
+            <Link href={urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])), 'repaso')} data-armar-repaso aria-describedby={`armar-repaso-ayuda-${tareaId}`}>
               {T.armarRepaso(conClave.length)}
             </Link>
           </Boton>

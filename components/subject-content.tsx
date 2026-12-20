@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { useSearchParams } from 'next/navigation'
@@ -32,7 +32,7 @@ import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
-import { clavesValidas } from '@/lib/banco-a-tarea'
+import { clavesValidas, origenDeArmar } from '@/lib/banco-a-tarea'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
@@ -153,6 +153,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
   // BO5: `&preguntas=` (una por parámetro) llega del Banco: se vuelven a pedir al servidor (sólo devuelve las del banco de la docente) y quedan elegidas.
   const clavesPedidas = clavesValidas(parametrosDeLaUrl?.getAll('preguntas') ?? [])
+  const vieneDelRepaso = origenDeArmar(parametrosDeLaUrl?.get('origen')) === 'repaso'
   const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
   const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
   const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
@@ -178,14 +179,15 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
-      const partes = [
+      const delRepaso = vieneDelRepaso && llegaron.length === pedidas
+      const partes = delRepaso ? [PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
       setAvisoDelBanco({ texto: partes.join(' '), falla: false })
     })
-  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length])
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0

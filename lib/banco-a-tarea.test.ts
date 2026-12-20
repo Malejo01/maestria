@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clavesDeLaUrl, clavesValidas, MAX_CLAVES, materiasDeLasElegidas, urlDeArmarConBanco, urlDeArmarConClaves } from './banco-a-tarea'
+import { origenDeArmar, clavesDeLaUrl, clavesValidas, MAX_CLAVES, materiasDeLasElegidas, urlDeArmarConBanco, urlDeArmarConClaves } from './banco-a-tarea'
 import { MAX_PREGUNTAS_POR_TAREA } from './modo-y-cantidad'
 import type { PreguntaDelBanco } from './banco'
 
@@ -47,6 +47,19 @@ describe('BO5 · materiasDeLasElegidas', () => {
   it('las materias distintas de lo elegido, sin las que no tienen materia, con cuántas preguntas tiene cada una', () => {
     const r = materiasDeLasElegidas([p('1:0', 7, 'A'), p('2:0', 8, 'B'), p('3:0', 7, 'A'), p('4:0', null, '')])
     expect(r).toEqual([{ id: 7, nombre: 'A', cuantas: 2 }, { id: 8, nombre: 'B', cuantas: 1 }])
+  })
+})
+
+describe('CM6a · origen del repaso', () => {
+  it('sin origen la URL queda igual; con origen=repaso lo lleva', () => {
+    expect(new URL(urlDeArmarConClaves(7, ['1:0'], []), 'http://x').searchParams.has('origen')).toBe(false)
+    expect(new URL(urlDeArmarConClaves(7, ['1:0'], [], 'repaso'), 'http://x').searchParams.get('origen')).toBe('repaso')
+    expect(new URL(urlDeArmarConBanco(7, []), 'http://x').searchParams.has('origen')).toBe(false)
+  })
+  it('origenDeArmar solo acepta repaso', () => {
+    expect(origenDeArmar('repaso')).toBe('repaso')
+    expect(origenDeArmar('otro')).toBeNull()
+    expect(origenDeArmar(null)).toBeNull()
   })
 })
 

@@ -1434,6 +1434,8 @@ export const AVISOS_DE_CLAVE = {
   editar: 'Editar',
   /** Nombre accesible del «Editar» del aviso: no se confunde con el «Editar» de la tarjeta. */
   editarEnAviso: 'Editar las opciones',
+  /** CM6a · Cierre común de todos los avisos: no bloquean. */
+  podesGuardar: 'Podés guardar igual.',
   reglas: {
     clave_fuera_de_opciones: 'La respuesta correcta no coincide con ninguna de las opciones. Elegí cuál es la correcta.',
     clave_no_unica: 'No hay una sola respuesta correcta marcada. Marcá la que corresponde.',
@@ -2079,6 +2081,10 @@ export const PAGINA_DEL_GRUPO = {
       probarDeNuevo: 'Probar de nuevo',
       /** CM3 · Lleva a Armar con esas preguntas cargadas; no se genera ni se manda nada. */
       armarRepaso: (n: number) => `Armar un repaso con estas (${n})`,
+      /** CM6a · Línea de ayuda sobre el botón. */
+      armarRepasoAyuda: 'Abre Armar con estas mismas preguntas para que las edites antes de mandarlas.',
+      /** CM6a · El aviso del Banco en Armar cuando las preguntas vienen de este repaso. */
+      cargadas: (n: number) => `${n === 1 ? 'Cargamos la pregunta que más erró el grupo.' : `Cargamos las ${n} preguntas que más erró el grupo.`} Una tarea lleva al menos 5: sumá más del Banco o dejá que MaestrIA arme las que faltan.`,
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',

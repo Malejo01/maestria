@@ -34,6 +34,7 @@ export function AvisoDeClave({ pregunta, numero, onEditar }: { pregunta: unknown
         {avisos.map((a) => (
           <p key={a.regla} className="nota text-texto">{a.texto}</p>
         ))}
+        <p className="nota text-texto">{AVISOS_DE_CLAVE.podesGuardar}</p>
       </div>
       {onEditar && (
         <div className="flex shrink-0 flex-wrap gap-1">
