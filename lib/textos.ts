@@ -1,3 +1,5 @@
+import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
+
 /**
  * Los textos de la interfaz, en un solo lugar.
  *
@@ -3050,7 +3052,7 @@ export const SEPARAR_EN_TEMAS = {
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
-  topeDeMaterias: 'Llegaste a 5 materias, el máximo por cuenta (cuentan también las archivadas). Seguí con las que tenés.',
+  topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta (cuentan también las archivadas). Seguí con las que tenés.`,
   /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
   queCargamos: 'la materia',
   entrada: 'Me preparo solo para un examen',
@@ -3093,8 +3095,6 @@ export const AUTODIDACTA = {
     enBien: (n: number) => `${n} en Bien`,
     practicaste: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}`,
     agregarOtra: 'Agregar otra materia',
-    /** CQ2 · Con 5 materias que cuentan, en lugar de «Agregar otra materia». */
-    topeDeMaterias: 'Llegaste a 5 materias, el máximo por cuenta (cuentan también las archivadas). Seguí con las que tenés.',
     /** El nombre accesible del botón: dice de qué materia es. */
     practicarHoyDe: (nombre: string) => `Practicar hoy: ${nombre}`,
     /** CP1: lo empezado en este dispositivo reemplaza la etiqueta del botón que la tarjeta ya dibuja (no suma ninguna línea). */
@@ -3498,7 +3498,7 @@ export const PREPARAR = {
     /** Programa archivado, borrador, slug que no existe o sin la migración 071. */
     linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.',
     /** CQ2 · Ya tiene 5 materias en «Me preparo solo». */
-    topeDeMaterias: 'Ya tenés 5 materias en «Me preparo solo», el máximo por cuenta. Podés seguir con las que tenés.',
+    topeDeMaterias: `Ya tenés ${TOPE_DE_MATERIAS} materias en «Me preparo solo», el máximo por cuenta. Podés seguir con las que tenés.`,
     /** BR12 · La salida de un link inactivo: la página de siempre, sin programa. */
     prepararPorMiCuenta: 'Preparar mi materia por mi cuenta',
     carreraDe: (carrera: string, anio: number | null) => (anio ? `${carrera} · ${anio}.º año` : carrera),
@@ -3578,6 +3578,10 @@ export const TRABAJO_PRACTICO = {
   consignasVencidas: 'Pasaron más de 7 días desde que armaste este trabajo. Armá uno nuevo.',
   /** CQ3 (D5): la firma se revoca al entregar; una segunda entrega con la misma firma da 409. */
   yaEntregado: 'Este trabajo práctico ya se entregó. Para hacer otro, armalo de nuevo.',
+  /** CQ3: la entrega está reservada hace menos de 3 minutos (otra pestaña, un doble envío o una corrección en curso): el borrador se conserva. */
+  entregaEnCurso: 'Tu trabajo se está corrigiendo; esperá un momento y volvé a probar.',
+  /** CQ3: sin la migración 078 la firma vale 24 h, y el texto no puede nombrar los 7 días. */
+  consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
