@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import Link from 'next/link'
 import { REVISION_DEL_ALUMNO as T } from '@/lib/textos'
 
@@ -6,10 +7,11 @@ import { REVISION_DEL_ALUMNO as T } from '@/lib/textos'
  * y cómo volver a ver las de todos. Sin estado: lo arma el servidor.
  */
 export function FiltroDeRevision({ alumno, tarea, hayAlgo }: { alumno: string | null; tarea: string | null; hayAlgo: boolean }) {
+  const idDelTitulo = useId()
   const conocido = alumno !== null && tarea !== null
   return (
-    <section aria-label={conocido ? T.titulo(alumno, tarea) : T.sinResultado} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
-      <h2 className="cuerpo font-bold text-texto">{conocido ? T.titulo(alumno, tarea) : T.sinResultado}</h2>
+    <section aria-labelledby={idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
+      <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{conocido ? T.titulo(alumno, tarea) : T.sinResultado}</h2>
       {conocido && !hayAlgo && <p className="cuerpo-s text-texto-suave">{T.vacio(alumno)}</p>}
       <Link href="/teacher/correcciones" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover hover:underline">
         {T.verTodas}

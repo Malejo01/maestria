@@ -91,7 +91,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const sql = await sqlPromesa
-  // Las materias (y con ellas grupos, tareas e intentos) caen en cascada con el docente.
+  // quiz_answers cae en cascada de quiz_attempts (FK ON DELETE CASCADE, 001) y los intentos, de users: se borran los intentos primero, explícito.
   await sql`DELETE FROM quiz_attempts WHERE user_id = ANY(${ALUMNOS.map((x) => x.id)})`.catch(() => {})
   await sql`DELETE FROM teacher_programs WHERE user_id = ${DOCENTE_ID}`.catch(() => {})
   await sql`DELETE FROM users WHERE id = ANY(${[DOCENTE_ID, ...ALUMNOS.map((x) => x.id)]})`.catch(() => {})

@@ -4,6 +4,7 @@ import {
   armarCursoDeLaSemana,
   claseInicial,
   cuantosPracticaron,
+  entregoSinPracticar,
   esDeCurso,
   esPertenenciaParticular,
   esSoloParticular,
@@ -341,5 +342,15 @@ describe('CE1 · practicar y entregar no se mezclan', () => {
   it('la línea del alumno que no recibió la tarea no cuenta una de más', () => {
     const f = resumenDeLaSemana([alumno('Carla', { intentos: 0, tareasAsignadas: 0, tareasEntregadas: 0 })]).filas[0]
     expect(partesDelAlumno(f)).toEqual([])
+  })
+})
+
+describe('CE1 · entregoSinPracticar (criterio único)', () => {
+  const fila = (p: Partial<AlumnoDeLaSemana>) => resumenDeLaSemana([alumno('A', p)]).filas[0]
+  it('entregó y no practicó: sí; entregó y practicó: no; ni una cosa ni otra: no', () => {
+    expect(entregoSinPracticar(fila({ intentos: 1, tareasEntregadas: 1 }))).toBe(true)
+    expect(entregoSinPracticar(fila({ intentos: 1, notaDeTareas: 7 }))).toBe(true)
+    expect(entregoSinPracticar(fila({ intentos: 2, ejercicios: 3, tareasEntregadas: 1 }))).toBe(false)
+    expect(entregoSinPracticar(fila({}))).toBe(false)
   })
 })

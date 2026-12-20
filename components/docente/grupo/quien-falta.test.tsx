@@ -197,20 +197,24 @@ describe('QuienFalta (AT6b)', () => {
 })
 
 describe('QuienFalta (CE5) · los nombres a la vista', () => {
-  it('con conNombres lee solo y muestra los primeros nombres sin desplegar, con «y N más»', async () => {
-    const f = simular(ok([alumno(1, 'Ana'), alumno(2, 'Beto'), alumno(3, 'Cami'), alumno(4, 'Dani'), alumno(5, 'Eva')]))
-    render(<QuienFalta grupoId={4} tareaId={10} cantidad={5} conNombres />)
-    expect(await screen.findByText(T.faltanNombres(['Ana', 'Beto', 'Cami'], 2))).toBeTruthy()
+  it('con los nombres ya leídos por la pestaña, los muestra sin desplegar y sin pedir nada', () => {
+    const f = simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={5} nombresDeEntrada={['Ana', 'Beto', 'Cami', 'Dani', 'Eva']} />)
+    expect(screen.getByText(T.faltanNombres(['Ana', 'Beto', 'Cami'], 2))).toBeTruthy()
     expect(screen.getByRole('button', { name: T.quienFalta(5) }).getAttribute('aria-expanded')).toBe('false')
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(f).not.toHaveBeenCalled()
   })
 
-  it('al desplegar no vuelve a leer ni repite el resumen', async () => {
-    const f = simular(ok([alumno(1, 'Ana')]))
-    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} conNombres />)
-    await screen.findByText(T.faltanNombres(['Ana'], 0))
+  it('sin nombres (el pedido falló o no llegó), no muestra el resumen', () => {
+    simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    expect(document.querySelector('[data-quien-falta-nombres]')).toBeNull()
+  })
+
+  it('al desplegar no repite el resumen', async () => {
+    simular(ok([alumno(1, 'Ana')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} nombresDeEntrada={['Ana']} />)
     await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
-    expect(screen.queryByText(T.faltanNombres(['Ana'], 0))).toBeNull()
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-quien-falta-nombres]')).toBeNull()
   })
 })

@@ -22,8 +22,8 @@ export interface EntradaDelInicio {
   sinPracticarQueEntregaron?: string[]
   /** BF5 · Quiénes entregaron una tarea esta semana, por nombre. */
   entregaron?: string[]
-  /** CE5 · La tarea (y su grupo) con la entrega más reciente: «Ver quién» abre el grupo en Tareas con esa tarea. Sin dato, lleva a «Esta semana» como antes. */
-  ultimaEntrega?: { grupoId: number; tareaId: number } | null
+  /** CE5 · «Ver quién» abre el grupo en Tareas, con la tarea abierta si fue una sola (`tareaId` null: tareas distintas, ninguna abierta). Sin dato, lleva a «Esta semana» como antes. */
+  ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number

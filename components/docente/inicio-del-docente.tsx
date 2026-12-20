@@ -10,6 +10,7 @@ import { armarInicio } from '@/lib/inicio-docente'
 import { TarjetaDelLunes } from '@/components/docente/tarjeta-del-lunes'
 import { armarResumenDelLunes, esLunesEnArgentina } from '@/lib/resumen-lunes'
 import { necesitaRevision } from '@/lib/revisa-y-aproba'
+import { entregoSinPracticar, entregoTarea } from '@/lib/esta-semana'
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -41,8 +42,8 @@ export function InicioDelDocente({
         primeraSinAprobar: tareas.find(necesitaRevision)?.id ?? null,
         alumnosTotal: datos?.resumen.total ?? 0,
         sinPracticar: (datos?.resumen.filas ?? []).filter((f) => !f.practico).map((f) => f.nombre),
-        sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter((f) => !f.practico && ((f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number')).map((f) => f.nombre),
-        entregaron: (datos?.resumen.filas ?? []).filter((f) => (f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number').map((f) => f.nombre),
+        sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter(entregoSinPracticar).map((f) => f.nombre),
+        entregaron: (datos?.resumen.filas ?? []).filter(entregoTarea).map((f) => f.nombre),
         ultimaEntrega: datos?.ultimaEntrega ?? null,
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,

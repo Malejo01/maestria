@@ -28,8 +28,24 @@ export function filtrarPorIntentos<T extends { intentoId: number }>(cosas: reado
 }
 
 /** «Ver quién» (en «Hoy»): el grupo, en la pestaña de tareas, con la tarea abierta (su planilla dice quién entregó). */
-export function urlDeVerQuien(grupoId: number, asignacionId: number): string {
-  return rutaDePestana(grupoId, 'tareas', new URLSearchParams({ tarea: String(asignacionId) }))
+export function urlDeVerQuien(grupoId: number, asignacionId: number | null): string {
+  return rutaDePestana(grupoId, 'tareas', asignacionId === null ? undefined : new URLSearchParams({ tarea: String(asignacionId) }))
+}
+
+/**
+ * A dónde lleva «Ver quién» según lo entregado esta semana (pares grupo-tarea, sin repetir o con repetidos):
+ * una sola tarea → su grupo con la tarea abierta; tareas distintas en un solo grupo → ese grupo, en Tareas, sin abrir ninguna;
+ * en varios grupos (o nada) → null: no hay un lugar único y queda «Esta semana».
+ */
+export function destinoDeVerQuien(entregas: readonly { grupoId: number; tareaId: number }[]): { grupoId: number; tareaId: number | null } | null {
+  const tareas = new Map(entregas.map((e) => [`${e.grupoId}|${e.tareaId}`, e]))
+  const grupos = new Set(entregas.map((e) => e.grupoId))
+  if (tareas.size === 1) {
+    const [{ grupoId, tareaId }] = [...tareas.values()]
+    return { grupoId, tareaId }
+  }
+  if (grupos.size === 1) return { grupoId: [...grupos][0], tareaId: null }
+  return null
 }
 
 /** Cuántos nombres de «Quién falta» se ven sin desplegar. */

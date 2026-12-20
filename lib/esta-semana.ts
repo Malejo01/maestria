@@ -238,6 +238,12 @@ export function armarCursoDeLaSemana(datos: {
   return { grupoId, nombre, materia, tarea, entregaron, noEntregaron: faltan.length, faltan }
 }
 
+/** CE1 · ¿Entregó alguna tarea esta semana? (alguna entregada, o una nota de tareas). */
+export const entregoTarea = (f: Pick<AlumnoDeLaSemana, 'tareasEntregadas' | 'notaDeTareas'>) => (f.tareasEntregadas ?? 0) > 0 || (f.notaDeTareas !== null && f.notaDeTareas !== undefined)
+
+/** CE1 · Entregó la tarea pero no practicó por su cuenta: es actividad, no «no hizo nada». El criterio único de «Esta semana» y «Hoy». */
+export const entregoSinPracticar = (f: Pick<FilaDeLaSemana, 'practico' | 'tareasEntregadas' | 'notaDeTareas'>) => !f.practico && entregoTarea(f)
+
 export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): ResumenDeLaSemana {
   const filas = alumnos.map((a) => ({
     ...a,
@@ -253,7 +259,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
   const nadie = total > 0 && conActividad === 0
   // El titular cuenta sólo la práctica propia; si hubo tareas pero ninguna práctica, lo dice.
   // AT2 · Si hubo entregas, el titular las dice: «12 entregaron la tarea; nadie practicó por su cuenta.», no «Nadie practicó todavía».
-  const entregaron = filas.filter((f) => (f.tareasEntregadas ?? 0) > 0 || f.notaDeTareas !== null).length
+  const entregaron = filas.filter(entregoTarea).length
   let frase =
     total > 0 && practicaron === 0 && conActividad > 0
       ? entregaron > 0
@@ -262,7 +268,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
       : // AQ2 · Si nadie entró todavía, lo que falta es que entren; LS153: y si entraron, que practiquen. Cada caso, su frase.
         cuantosPracticaron(practicaron, total, filas.filter((f) => f.todaviaNoEntro).length)
   // CE1 · Los que sólo entregaron la tarea no practicaron por su cuenta, pero tampoco «no hicieron nada»: la frase los cuenta aparte.
-  const soloEntregaron = filas.filter((f) => !f.practico && ((f.tareasEntregadas ?? 0) > 0 || f.notaDeTareas !== null)).length
+  const soloEntregaron = filas.filter(entregoSinPracticar).length
   if (practicaron > 0 && soloEntregaron > 0) frase += ` ${ESTA_SEMANA.ademasEntregaron(soloEntregaron)}`
   const nombrado = nadie ? null : aQuienNombrar(filas)
   if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${temaCitado(nombrado.temaMasFlojo)}»`)}`

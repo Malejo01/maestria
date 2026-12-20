@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filtroDeRevision, filtrarPorIntentos, urlDeRevisionDelAlumno, urlDeVerQuien, nombresQueFaltan } from '@/lib/revision-del-alumno'
+import { destinoDeVerQuien, filtroDeRevision, filtrarPorIntentos, urlDeRevisionDelAlumno, urlDeVerQuien, nombresQueFaltan } from '@/lib/revision-del-alumno'
 
 describe('CE5 · urlDeRevisionDelAlumno', () => {
   it('lleva a la revisión con el alumno y la tarea', () => {
@@ -41,5 +41,20 @@ describe('CE5 · nombresQueFaltan', () => {
   it('con pocos, todos; con más, el tope y «y N más»', () => {
     expect(nombresQueFaltan(['Ana', 'Bruno'], 3)).toEqual({ nombres: ['Ana', 'Bruno'], mas: 0 })
     expect(nombresQueFaltan(['Ana', 'Bruno', 'Carla', 'Dario', 'Eva'], 3)).toEqual({ nombres: ['Ana', 'Bruno', 'Carla'], mas: 2 })
+  })
+})
+
+describe('CE5 · destinoDeVerQuien', () => {
+  const e = (grupoId: number, tareaId: number) => ({ grupoId, tareaId })
+  it('una sola tarea (aunque entregue más de uno): la abre', () => {
+    expect(destinoDeVerQuien([e(7, 99), e(7, 99)])).toEqual({ grupoId: 7, tareaId: 99 })
+  })
+  it('tareas distintas en un grupo: el grupo en Tareas, sin abrir ninguna', () => {
+    expect(destinoDeVerQuien([e(7, 99), e(7, 100)])).toEqual({ grupoId: 7, tareaId: null })
+    expect(urlDeVerQuien(7, null)).toBe('/teacher/grupos/7?pesta%C3%B1a=tareas')
+  })
+  it('en varios grupos o sin nada: sin destino único', () => {
+    expect(destinoDeVerQuien([e(7, 99), e(8, 100)])).toBeNull()
+    expect(destinoDeVerQuien([])).toBeNull()
   })
 })

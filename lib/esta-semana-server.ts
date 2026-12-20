@@ -4,6 +4,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { destinoDeVerQuien } from '@/lib/revision-del-alumno'
 import { contarTareasPorAlumno, type TareasDeUnAlumno } from '@/lib/tareas-por-alumno'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
@@ -49,8 +50,8 @@ export interface EstaSemana {
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
   /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
   rindiendoAhora?: RindiendoAhora | null
-  /** CE5 · La tarea (y su grupo) con la entrega más reciente de la semana: a dónde lleva «Ver quién entregó». Ausente o null: sin dato. */
-  ultimaEntrega?: { grupoId: number; tareaId: number } | null
+  /** CE5 · Adónde lleva «Ver quién entregó»: la tarea (si fue una sola) o solo el grupo (tareas distintas). Ausente o null: sin dato. */
+  ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -86,22 +87,21 @@ function avisarYDar0(error: unknown, operation: string): number {
   return 0
 }
 
-/** CE5 · La tarea con la entrega más reciente de los últimos 7 días (sin diagnósticos ni el grupo de ejemplo), de grupos de esta docente. */
-async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; tareaId: number } | null> {
-  const [fila] = (await sql`
-    SELECT att.assignment_id, att.classroom_id
+/** CE5 · Las tareas entregadas en los últimos 7 días por alumnos activos (sin diagnósticos ni el grupo de ejemplo) y a dónde lleva «Ver quién». */
+async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; tareaId: number | null } | null> {
+  const filas = (await sql`
+    SELECT DISTINCT att.classroom_id, att.assignment_id
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
+    JOIN classroom_members m ON m.classroom_id = att.classroom_id AND m.user_id = att.user_id AND m.status = 'active'
     JOIN classroom_assignments asg ON asg.id = att.assignment_id
     JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
       AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
       AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
-    ORDER BY att.completed_at DESC
-    LIMIT 1
   `) as Fila[]
-  return fila ? { grupoId: Number(fila.classroom_id), tareaId: Number(fila.assignment_id) } : null
+  return destinoDeVerQuien(filas.map((f) => ({ grupoId: Number(f.classroom_id), tareaId: Number(f.assignment_id) })))
 }
 
 /**
