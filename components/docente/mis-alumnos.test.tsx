@@ -381,3 +381,27 @@ describe('MisAlumnos — LS163b: la columna de 72 px no recibe la frase larga', 
     expect(celda.querySelector('.sr-only')!.textContent).toBe(FICHA_ALUMNO.nuncaPractico)
   })
 })
+
+describe('MisAlumnos — «Agregar otro alumno» a la vista (CA2)', () => {
+  const alumno = {
+    clave: 'alumno-a', userId: 'a', pendiente: null, nombre: 'Ana Ruiz', contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }], chips: [], temaMasFlojo: null, ultimaVez: null,
+    intentos: 0, tareasEntregadas: 0, correctas: 0, calificadas: 0,
+  }
+
+  it('con alumnos en el listado, el botón se ve y abre el alta (el aviso del plan lo da el alta, como siempre)', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({ ...conMateria, alumnos: [alumno], quitados: [] })))
+    const alCambiar = vi.fn()
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={alCambiar} onArmarTarea={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: MIS_ALUMNOS.agregarOtro }))
+    expect(alCambiar).toHaveBeenCalledWith(true)
+  })
+
+  it('sin alumnos no aparece (está el vacío con su propio botón)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta(conMateria)))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText(MIS_ALUMNOS.vacio.titulo)
+    expect(screen.queryByRole('button', { name: MIS_ALUMNOS.agregarOtro })).toBeNull()
+  })
+})

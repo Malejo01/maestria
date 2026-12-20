@@ -156,6 +156,31 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
     expect(await screen.findByText(NO_SE_PUDO_LEER)).toBeTruthy()
   })
 
+  it('CA1 · mientras lee hay un aviso con role="status", a los 5 s cambia, y el botón apunta a él; al fallar desaparece', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let rechazar: (e: Error) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise((_, no) => { rechazar = no })))
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    const aviso = await screen.findByText(T.leyendoPrograma)
+    expect(aviso.getAttribute('role')).toBe('status')
+    const boton = screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(boton.getAttribute('aria-describedby')).toBe(aviso.id)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_100)
+    })
+    expect(screen.getByText(T.yaCasi).id).toBe(aviso.id)
+    expect(screen.queryByText(T.leyendoPrograma)).toBeNull()
+    await act(async () => {
+      rechazar(new Error('boom'))
+      await vi.advanceTimersByTimeAsync(10)
+    })
+    expect(screen.queryByText(T.yaCasi)).toBeNull()
+    expect(screen.queryByText(T.leyendoPrograma)).toBeNull()
+  })
+
   it('el progreso de una foto dice que la lee la IA (mientras lee; al terminar se pliega)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }, { etapa: 'leyendo-con-ia' }], true)))
     montar()

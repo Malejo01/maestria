@@ -182,6 +182,16 @@ export function TareasDelGrupo({
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      {/* CA3 · Quien rinde ahora va primero: arriba de todo, no enterrado en la tarjeta de su tarea. */}
+      {conEnVivo.size > 0 && (
+        <div data-rindiendo-arriba="" className="flex flex-col gap-2">
+          {delGrupo
+            .filter((t) => conEnVivo.has(t.id) && tareaAbierta?.id !== t.id)
+            .map((t) => (
+              <RindiendoAhora key={t.id} grupoId={grupoId} tareaId={t.id} titulo={t.title} alTocar={() => verQuienes(t.id)} />
+            ))}
+        </div>
+      )}
       <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
       {error && (
         <p className="nota text-flojo" role="alert">
@@ -239,7 +249,6 @@ export function TareasDelGrupo({
                 abiertoDeEntrada={faltanDeEntrada === tarea.id}
               />
             </div>
-            {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>

@@ -13,6 +13,7 @@ import { Check, Landmark, PenLine, Upload } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
   ESPERA_SIN_NOVEDADES_MS,
+  ESPERA_PARA_YA_CASI_MS,
   NO_SE_PUDO_LEER,
   PESO_MAXIMO_BYTES,
   mensajeDePesoExcedido,
@@ -130,6 +131,16 @@ export function ProgramFileImport({
   const [pasos, setPasos] = useState<string[]>([])
   const [falloDeLectura, setFalloDeLectura] = useState<string | null>(null)
   const [isExtracting, setIsExtracting] = useState(false)
+  // CA1 · Pasados 5 s leyendo, el aviso pasa a «Ya casi»; al terminar o fallar, desaparece.
+  const [esperaLarga, setEsperaLarga] = useState(false)
+  useEffect(() => {
+    if (!isExtracting) {
+      setEsperaLarga(false)
+      return
+    }
+    const t = setTimeout(() => setEsperaLarga(true), ESPERA_PARA_YA_CASI_MS)
+    return () => clearTimeout(t)
+  }, [isExtracting])
   const [extractSummary, setExtractSummary] = useState<{
     extractionMethod: 'ai' | 'heuristic'
     extractionConfidence: number
@@ -476,11 +487,16 @@ export function ProgramFileImport({
             variante={yaLeido ? 'secundario' : 'principal'}
             onClick={handleExtract}
             disabled={disabled || isExtracting || !file}
+            aria-describedby={isExtracting ? 'lectura-en-curso' : undefined}
           >
             {isExtracting ? <Cargando /> : <Upload aria-hidden="true" />}
             {yaLeido ? T.leerDeNuevo : T.boton}
           </Boton>
         </div>
+        {/* CA1 · La región nace vacía (así se anuncia) y el aviso entra en ella mientras dura la lectura. */}
+        <p id="lectura-en-curso" role="status" className="cuerpo-s font-semibold text-texto empty:sr-only">
+          {isExtracting ? (esperaLarga ? T.yaCasi : T.leyendoPrograma) : null}
+        </p>
         {!file && !falloDeLectura && <p className="nota text-texto-suave">{T.pistaElegir}</p>}
       </div>
 
