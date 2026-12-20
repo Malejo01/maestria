@@ -29,6 +29,7 @@ import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -79,6 +80,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
   useEffect(() => setOrigen(window.location.origin), [])
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
+  // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
+  const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
@@ -250,7 +253,13 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
+              linkPersonal={inicial?.linkPersonal ?? null}
+              alCrearLink={setLinkPersonalCopiado}
             />
+            {/* BS0b1: el link que reconoce a este alumno aunque abra desde otro navegador; solo para un invitado, con la 075. */}
+            {inicial?.linkPersonal && (
+              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} />
+            )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
               <BotonWhatsApp
@@ -260,7 +269,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   nombre: ficha.nombre,
                   tarea: ficha.tareaPendiente.tarea,
                   hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                  link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                  sugerirCuenta: ficha.sinCuenta,
                 })}
               />
             )}

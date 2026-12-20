@@ -24,6 +24,7 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(fuente).toContain('UPDATE hitos_docente SET ref = NULL')
     expect(fuente).toMatch(/UPDATE instituciones SET nombre/)
     expect(fuente).toContain('DELETE FROM invitaciones_institucion')
+    expect(fuente).toContain('DELETE FROM links_personales')
     expect(fuente).toContain("UPDATE instituciones SET slug = 'instituto-' || id, descripcion = '', carreras = '[]'::jsonb, portal_activo = FALSE")
   })
 
@@ -36,6 +37,7 @@ describe('scripts/anonymize-staging.ts', () => {
   it('BR · cada anonimización de 063 en adelante está en el bloque que omite solo «no existe» (una branch sin la 071 o la 072 no corta)', () => {
     const bloque = fuente.slice(fuente.indexOf('const deLa06x'), fuente.indexOf('for (const [que, correr] of deLa06x)'))
     for (const tabla of ['programas_compartidos', 'opiniones_materia', 'respuestas_reveladas']) expect(bloque, tabla).toContain(`UPDATE ${tabla}`)
+    expect(bloque).toContain('DELETE FROM links_personales')
   })
 
   it('BL2 · toda columna de texto nueva de 063 en adelante está clasificada (anonimizada o sin datos personales)', () => {
@@ -55,7 +57,7 @@ describe('scripts/anonymize-staging.ts', () => {
       'opiniones_materia.momento', 'opiniones_materia.recomendaria',
     ])
     const anonimizadas = new Set([
-      'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash',
+      'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash',
       // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin, el nombre del archivo y el nombre y la carrera (identifican al instituto). 072: texto libre.
       'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
       'opiniones_materia.comentario',

@@ -22,6 +22,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
+import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas-de-practica'
@@ -329,6 +330,8 @@ export function PaginaDelGrupo({
           </p>
         )}
         {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
+        {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» (nada si no hay pares o falta la 075). */}
+        <EntroDeNuevo classroomId={grupo.id} />
       </header>
 
       {/* M6: lo que reportaron los alumnos en las tareas de este grupo. */}
