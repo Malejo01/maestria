@@ -29,6 +29,7 @@ export function creaClienteDeIa(fuente: string): boolean {
 /** Helpers de lib/ que llaman al modelo -> las rutas (o archivos) que los usan y tienen que tener la guardia. */
 const HELPERS: Record<string, string[]> = {
   'lib/como-hago-ia.ts': ['app/api/ayuda/como-hago/route.ts'],
+  'lib/corregir-respuesta-corta.ts': ['app/api/quiz/grade-short-answer/route.ts'],
   'lib/corregir-tipos-server.ts': ['app/api/teacher/quizzes/[id]/corregir-tipos/route.ts'],
   'lib/dividir-parrafo-server.ts': ['app/api/teacher/programs/[id]/separar-tema/route.ts', 'app/api/teacher/programs/extract/route.ts'],
   'lib/ensayo-ia.ts': ['app/api/teacher/correcciones/[answerId]/sugerir/route.ts', 'app/api/teacher/ensayos/rubrica/route.ts'],
