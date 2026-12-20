@@ -402,10 +402,10 @@ export default function MateriaAutodidactaPage() {
             // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
             onCambio={() => setVersion((v) => v + 1)}
           />
-          {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-          <AgendarExamen materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+          {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
+          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
         </div>
         )}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}

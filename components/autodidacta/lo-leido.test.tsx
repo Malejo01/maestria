@@ -48,3 +48,41 @@ describe('BI7e + CG2 · LoLeido', () => {
     }
   })
 })
+
+describe('CG7b · LoLeido', () => {
+  it('la casilla de la unidad queda indeterminada con algún tema desmarcado, y marcar la completa', () => {
+    render(<Con />)
+    const unidad = screen.getByRole('checkbox', { name: 'Unidad 1' }) as HTMLInputElement
+    expect(unidad.indeterminate).toBe(false)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Decimales' }))
+    expect(unidad.indeterminate).toBe(true)
+    fireEvent.click(unidad)
+    expect(unidad.indeterminate).toBe(false)
+    expect(unidad.checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: 'Decimales' }) as HTMLInputElement).checked).toBe(true)
+  })
+  it('el tema desmarcado se ve atenuado y tachado; el marcado no', () => {
+    render(<Con />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fracciones' }))
+    expect(screen.getByText('Fracciones').getAttribute('data-desmarcado')).toBe('')
+    expect(screen.getByText('Decimales').getAttribute('data-desmarcado')).toBeNull()
+  })
+  it('el contador es role=status y con pocos temas no es pegajoso ni acota la lista', () => {
+    const { container } = render(<Con />)
+    const c = screen.getByRole('status')
+    expect(c.textContent).toContain('Vas a crear')
+    expect(c.className).not.toContain('sticky')
+    expect(container.querySelector('[data-lista-de-temas]')?.getAttribute('data-lista-acotada')).toBeNull()
+  })
+  it('con más de 30 temas: lista con alto máximo y contador pegajoso abajo', () => {
+    const muchas: UnidadLeida[] = [{ name: 'Unidad larga', topics: Array.from({ length: 31 }, (_, k) => ({ name: `Tema ${k}` })) }]
+    function Larga() {
+      const [s, setS] = useState(() => seleccionInicial(muchas))
+      return <LoLeido unidades={muchas} seleccion={s} alCambiar={setS} />
+    }
+    const { container } = render(<Larga />)
+    expect(container.querySelector('[data-lista-de-temas]')?.className).toContain('max-h-80')
+    expect(screen.getByRole('status').className).toContain('sticky')
+    expect(screen.getByRole('status').className).toContain('bottom-0')
+  })
+})

@@ -27,14 +27,14 @@ export function AgendarExamen({
 }) {
   if (portal || vistaPrevia || !conCuenta || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
   return (
-    <div className={className} data-agendar-examen="">
+    <div className={`flex flex-col items-start gap-1 ${className ?? ''}`} data-agendar-examen="">
       <Boton asChild variante="secundario">
         <a href={`/api/autodidacta/${materiaId}/calendario`} download>
           <CalendarPlus className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {T.calendario.boton}
         </a>
       </Boton>
-      <p className="nota mt-1 text-texto-suave">{T.calendario.ayuda}</p>
+      <p className="nota text-texto-suave">{T.calendario.ayuda}</p>
     </div>
   )
 }

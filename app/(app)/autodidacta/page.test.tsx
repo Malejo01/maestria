@@ -4,11 +4,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
 const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' as string | null }))
+const archivo = vi.hoisted(() => ({ nombre: 'Antropologia_social.pdf' }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.rol ? { user: { role: sesion.rol } } : null, status: sesion.rol ? 'authenticated' : 'unauthenticated' }) }))
 // LS270b: el selector de archivo se reemplaza por un botón que «elige» un programa (lo que importa es el formulario de abajo).
 vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
   ArchivoDelPrograma: ({ onElegido }: { onElegido: (f: File) => void }) => (
-    <button type="button" onClick={() => onElegido(new File(['x'], 'programa.pdf', { type: 'application/pdf' }))}>
+    <button type="button" onClick={() => onElegido(new File(['x'], archivo.nombre, { type: 'application/pdf' }))}>
       Elegir programa de prueba
     </button>
   ),
@@ -150,6 +151,11 @@ describe('/autodidacta · LS270b · la fecha del examen al crear la materia', ()
     await screen.findByRole('button', { name: 'Elegir programa de prueba' })
     expect(screen.getByRole('button', { name: AUTODIDACTA.crear }).getAttribute('aria-describedby')).toBeTruthy()
     expect(screen.getByText(AUTODIDACTA.faltaParaCrear(true, true))).toBeTruthy()
+  })
+
+  it('CG7b · con otro nombre de archivo el prellenado sigue como hoy', async () => {
+    await abrirElFormulario()
+    expect((screen.getByLabelText(AUTODIDACTA.nombre) as HTMLInputElement).value).toBe('Antropología')
   })
 
   it('una fecha fuera del rango no viaja: el error va junto al campo, con foco y aria-describedby', async () => {
@@ -438,8 +444,30 @@ describe('/autodidacta · CG2 · revisar lo leído antes de crear', () => {
     expect(document.querySelector('details')?.hasAttribute('open')).toBe(false)
   })
 
+  it('CG7b · un archivo que se llama «Programa…» no prellena el nombre: queda vacío con un ejemplo', async () => {
+    archivo.nombre = 'Programa 2026.pdf'
+    await leer()
+    const campo = screen.getByLabelText(AUTODIDACTA.nombre) as HTMLInputElement
+    expect(campo.value).toBe('')
+    expect(campo.placeholder).toBe(AUTODIDACTA.nombreEjemplo)
+    archivo.nombre = 'Antropologia_social.pdf'
+  })
+
+  it('CG7b · sin título leído y con otro nombre de archivo, el prellenado sigue como hoy', async () => {
+    await leer()
+    expect((screen.getByLabelText(AUTODIDACTA.nombre) as HTMLInputElement).value).toBe('Antropologia social')
+  })
+
+  it('CG7b · sin temas y sin fecha, una sola explicación: la de los temas', async () => {
+    await leer()
+    for (const n of ['Cultura', 'Instituto Ficticio de Prueba', 'Ritos']) fireEvent.click(screen.getByRole('checkbox', { name: n }))
+    expect(screen.getByText(AUTODIDACTA.loLeido.sinTemas)).toBeTruthy()
+    expect(screen.queryByText(AUTODIDACTA.faltaParaCrear(false, true))).toBeNull()
+  })
+
   it('desmarcar un renglón actualiza el contador y el POST lleva solo lo marcado', async () => {
     await leer()
+    fireEvent.change(screen.getByLabelText(AUTODIDACTA.nombre), { target: { value: 'Antropología' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Instituto Ficticio de Prueba' }))
     expect(screen.getByText(AUTODIDACTA.loLeido.vasACrear(2, 2))).toBeTruthy()
     fireEvent.change(screen.getByLabelText(AUTODIDACTA.fechaExamen), { target: { value: enDias(30) } })

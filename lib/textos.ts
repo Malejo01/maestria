@@ -3029,7 +3029,10 @@ export const AUTODIDACTA = {
     avisoSimple: 'Leímos tu programa con un método simple: puede haber renglones que no son temas. Revisalos abajo y desmarcá los que sobran.',
     vasACrear: (unidades: number, temas: number) => `Vas a crear la materia con ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
     sinTemas: 'Marcá al menos un tema para crear tu materia.',
+    listaDeTemas: 'Temas leídos del programa',
   },
+  /** CG7b · Ejemplo en el campo del nombre cuando no se prellena (el archivo se llama «programa…»). */
+  nombreEjemplo: 'Por ejemplo: Antropología Social',
   crear: 'Crear mi materia',
   creando: 'Creando…',
   /** BX4 · «Crear mi materia» deshabilitado: qué falta. */
