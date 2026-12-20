@@ -1,6 +1,6 @@
 /**
  * AU1 · Medios de /profes: capturas WebP y reel.mp4 de MaestrIA, con Playwright contra
- * http://localhost:3000 (dev server de STAGING: `npm run dev:staging`). IA SIEMPRE simulada
+ * la dirección de --base (dev server de STAGING: `npm run dev:staging`). IA SIEMPRE simulada
  * (page/context.route de /api/generate-quiz): USD 0. Datos 100 % ficticios.
  *
  *   cd <worktree> && npx tsx scripts/qa/medios-profes.ts --env=staging [--limpiar] [--salida=public/profes]
@@ -27,7 +27,11 @@ const req = createRequire(path.join(RAIZ, 'package.json'))
 const { chromium } = req('playwright')
 const sharp = req('sharp')
 
-const BASE = 'http://localhost:3000'
+const BASE = process.argv.find((a) => a.startsWith('--base='))?.slice(7) ?? ''
+if (!BASE) {
+  console.error('Falta --base=<dirección>: se pide siempre, no hay valor por defecto (:3000 solo si lo escribís).')
+  process.exit(1)
+}
 const SALIDA = path.resolve(RAIZ, (process.argv.find((a) => a.startsWith('--salida=')) ?? '--salida=public/profes').slice(9))
 const TMP = process.env.AU1_TMP ?? path.join(RAIZ, '.au1-tmp')
 const SUFIJO = Date.now().toString(36)

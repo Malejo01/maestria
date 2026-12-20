@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * AR2 · Accesibilidad (axe) de las rutas nuevas del loop, a 390 y a 1280 px.
@@ -19,7 +20,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
  *
  *   npx playwright test e2e/ar2-accesibilidad.spec.ts
  *
- * Necesita `npm run dev:staging` en http://localhost:3000.
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE.
  */
 const PREFIJO = 'E2E AR2'
 const SUFIJO = Date.now().toString(36)
@@ -27,7 +28,6 @@ const DOCENTE_ID = `stg-ar2-curso-${SUFIJO}`
 const PARTICULAR_ID = `stg-ar2-part-${SUFIJO}`
 const MATERIA = `${PREFIJO} Matemática ${SUFIJO}`
 const CURSO = `${PREFIJO} 3.º B ${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ANCHOS = [390, 1280] as const
 
 const GRAVES = new Set(['critical', 'serious'])

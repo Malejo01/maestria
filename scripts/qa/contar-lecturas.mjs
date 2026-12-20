@@ -1,6 +1,10 @@
-// BL4b · Cuenta los pedidos /api que hace Armar al abrir (docente de /sign-in/dev). Uso: [INGRESO=http://localhost:3000] node scripts/qa/contar-lecturas.mjs [http://localhost:3000] [/ruta]. No imprime la cookie.
+// BL4b · Cuenta los pedidos /api que hace Armar al abrir (docente de /sign-in/dev). Uso: [INGRESO=<dirección>] node scripts/qa/contar-lecturas.mjs <dirección> [/ruta]. No imprime la cookie.
 import { chromium } from '@playwright/test'
-const BASE = process.argv[2] ?? 'http://localhost:3000'
+const BASE = process.argv[2]
+if (!BASE || !/^https?:\/\//.test(BASE)) {
+  console.error('Falta la dirección como primer argumento: se pide siempre, no hay valor por defecto (:3000 solo si lo escribís).')
+  process.exit(1)
+}
 const INGRESO = process.env.INGRESO ?? BASE // el /sign-in/dev sólo existe en `next dev`; la cookie de localhost sirve en cualquier puerto
 const RUTA = process.argv[3] ?? '/teacher?seccion=tareas&armar=1'
 const nav = await chromium.launch()

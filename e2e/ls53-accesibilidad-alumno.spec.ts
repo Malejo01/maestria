@@ -23,7 +23,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO
  *
  *   npx playwright test e2e/ls53-accesibilidad-alumno.spec.ts
  *
- * Necesita `npm run dev:staging` en http://localhost:3000 (o E2E_BASE) y `.env.staging.local`.
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE y `.env.staging.local`.
  */
 const ANCHOS = [390, 1280] as const
 const GRAVES = new Set(['critical', 'serious'])

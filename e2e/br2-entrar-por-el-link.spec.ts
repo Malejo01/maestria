@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { BASE } from './base'
 
 /**
  * BR2 · El alumno entra por el link de un programa: `/preparar?programa=<slug>[&codigo=…]`.
@@ -16,7 +17,6 @@ import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
  * Con otro servidor: `E2E_BASE=http://localhost:3001 npx playwright test e2e/br2-entrar-por-el-link.spec.ts --workers=1`.
  */
 const SUFIJO = Date.now().toString(36)
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ANCHOS = [390, 320] as const
 const ALUMNAS = { ana: `stg-br2-ana-${SUFIJO}`, beto: `stg-br2-beto-${SUFIJO}` }
 const SLUG = { publicado: `stgbr2p${SUFIJO}`, archivado: `stgbr2a${SUFIJO}`, borrador: `stgbr2b${SUFIJO}`, inventado: `stgbr2x${SUFIJO}` }

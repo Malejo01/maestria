@@ -16,7 +16,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol   (dos veces)
  *   $env:AF7_PARTICULAR_ID="aa4-docente-…"; $env:AF7_CURSO_ID="aa4-docente-…"
  *   npx playwright test e2e/af7-recorrido.spec.ts
- * Contra `npm run dev:staging` en http://localhost:3000. Sin el id de una
+ * Contra `npm run dev:staging` en la dirección de E2E_BASE. Sin el id de una
  * pasada, esa pasada se salta. No gasta IA: la generación está simulada y el
  * wizard no sube ni lee ningún archivo.
  *

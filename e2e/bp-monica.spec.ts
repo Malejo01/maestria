@@ -2,6 +2,7 @@ import { expect, test, type Browser } from '@playwright/test'
 import { entrarConId, IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream, sinPrimeraVez } from './ar1-ayudas'
 import { guardarGasto, guardarMedidas, segundos, vigilar } from './bp-ayudas'
+import { BASE } from './base'
 
 /**
  * BP2 · Mónica (390 × 844), particular, con IA REAL: generar y mandar una tarea (1 generación de 5 preguntas, Haiku + verificador
@@ -23,7 +24,6 @@ const DOCENTE_ID = `stg-bp-monica-${SUFIJO}`
 const MATERIA = `${PREFIJO} BP Geografía ${SUFIJO}`
 const ALUMNO = `Julieta Prueba BP ${SUFIJO}`
 const CANTIDAD = 5
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const TEMAS = [{ id: 't1', name: 'Relieve de América' }, { id: 't2', name: 'Clima de América' }]
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })

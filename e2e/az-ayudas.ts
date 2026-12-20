@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * AZ5 · Ayudas de los e2e de la experiencia del alumno (primera vez y progreso por tema).
@@ -11,10 +12,10 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  * otro y «a reforzar» en el tercero (umbrales de lib/alumnos-docente.ts: 8 respuestas para «bien»,
  * 5 para opinar, 70 % de aciertos). Todo se borra al final. La IA va simulada: USD 0.
  *
- * Necesita `npm run dev:staging` (http://localhost:3000, o E2E_BASE) y `.env.staging.local`.
+ * Necesita `npm run dev:staging` (en la dirección de E2E_BASE) y `.env.staging.local`.
  */
 export const PREFIJO = 'E2E AZ'
-export const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
+export { BASE }
 // Igual que `sqlDeStaging` (e2e/ayudas.ts): en un worktree el archivo está en la carpeta principal.
 export const HAY_STAGING = ['.env.staging.local', '../../../.env.staging.local'].some((a) => existsSync(a))
 export const MOTIVO_SIN_STAGING = 'Hace falta `npm run dev:staging` y `.env.staging.local` (base de staging)'

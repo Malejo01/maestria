@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { ENTRADA, MIS_TAREAS_ALUMNO, ONBOARDING_ALUMNO, PRIMERA_VEZ, AUTODIDACTA } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CD1 · El alumno sin profe llega a «Me preparo solo» desde la entrada (docs/tandas/tanda-cd-2026-12-20.md). Sin IA: nada se genera.
@@ -32,7 +33,7 @@ test.beforeAll(async ({ browser }) => {
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${ALUMNO_ID}, ${`${ALUMNO_ID}@staging.invalid`}, 'Alumno Prueba CD1', NULL, false, NOW(), NOW())
   `
-  contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR' })
+  contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR' })
   page = await contexto.newPage()
 })
 

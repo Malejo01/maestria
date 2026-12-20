@@ -1,6 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test'
 import { MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, sinPrimeraVez, simularGeneracionConStream } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * AR1 · Laura, profe de secundaria con 3 cursos y 90 alumnos, en la compu (1280 × 800),
@@ -25,7 +26,6 @@ const DOCENTE_ID = `stg-ar1-laura-${SUFIJO}`
 const MATERIA = `${PREFIJO} Matemática 3.º B ${SUFIJO}`
 const CURSO = `${PREFIJO} 3.º B ${SUFIJO}`
 const CANTIDAD = 5
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 
 /** Treinta nombres distintos (el primero de cada uno es el que sale en el mensaje del recordatorio). */
 const PRIMEROS = [

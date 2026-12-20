@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { entrarConId, IA_REAL, marca, sqlDeStaging } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * BP2 · Agus (20), de punta a punta y con IA REAL: la lectura del programa (PDF ficticio), el diagnóstico, un trabajo
@@ -29,7 +30,7 @@ test('BP · Agus (20): del link con código a «¿Cómo te fue?», con la IA rea
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${AGUS_ID}, ${`${AGUS_ID}@staging.invalid`}, 'Agus Prueba BP', 'ALUMNO', true, NOW(), NOW())
   `
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', recordVideo: { dir: 'docs/capturas/bp/agus/video' } })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', recordVideo: { dir: 'docs/capturas/bp/agus/video' } })
   const page = await contexto.newPage()
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Agus (20)', ancho: VIEWPORT.width, iaReal: true }

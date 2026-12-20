@@ -13,7 +13,7 @@ import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, eleg
  * Necesita un docente recién creado en staging:
  *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging
  *   $env:AK4_DOCENTE_ID="aa4-docente-…"; npx playwright test e2e/ak4-recorrido.spec.ts
- * Contra `npm run dev:staging` en http://localhost:3000. La generación está simulada:
+ * Contra `npm run dev:staging` en la dirección de E2E_BASE. La generación está simulada:
  * no gasta IA. Sin AK4_DOCENTE_ID se salta.
  *
  * LA UI DE AK1–AK2 TODAVÍA NO EXISTE: los selectores que dependen de ella están en

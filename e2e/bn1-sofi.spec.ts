@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * BN1 · Sofi, alumna con cuenta y SIN grupo, con una materia de «Me preparo solo», en el celular (390 × 844) y con
@@ -117,7 +118,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${SOFI_ID}, ${`${SOFI_ID}@staging.invalid`}, 'Sofi Prueba BN1', 'ALUMNO', true, NOW(), NOW())
   `
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   const page = await contexto.newPage()
   try {
     const sim = await simular(page)

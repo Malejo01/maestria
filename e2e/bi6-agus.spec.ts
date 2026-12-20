@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * BI6 · El recorrido de Agus, de punta a punta, en el celular (390 × 844), con TODA la IA simulada (USD 0).
@@ -265,7 +266,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${AGUS_ID}, ${`${AGUS_ID}@staging.invalid`}, 'Agus Prueba BI6', 'ALUMNO', true, NOW(), NOW())
   `
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   const page = await contexto.newPage()
   const medidas: Record<string, number | string> = {}
   const t0 = Date.now()

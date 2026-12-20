@@ -9,7 +9,7 @@
  * de instalación de Git y el navegador recibe una URL inválida.
  *
  * Variables opcionales:
- *   BASE=http://localhost:3000   de dónde se sirven las rutas
+ *   BASE=<dirección>   (obligatoria) de dónde se sirven las rutas
  *   MODOS=claro,oscuro           qué modos capturar
  *   ANCHOS=1440,390              qué anchos capturar
  *   ESPERA=3000                  milisegundos a esperar en cada pantalla antes de la foto
@@ -83,7 +83,11 @@ if (!salida || rutas.length === 0) {
   process.exit(1)
 }
 
-const BASE = process.env.BASE ?? 'http://localhost:3000'
+const BASE = process.env.BASE
+if (!BASE) {
+  console.error('Falta BASE: la dirección se pide siempre, no hay valor por defecto (por ejemplo BASE=http://localhost:3100; :3000 solo si lo escribís).')
+  process.exit(1)
+}
 const MODOS = (process.env.MODOS ?? 'claro,oscuro').split(',')
 const ANCHOS = (process.env.ANCHOS ?? '1440,390').split(',').map(Number)
 const ALTO = { 1440: 900, 1280: 800, 390: 844 }

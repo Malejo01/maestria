@@ -4,6 +4,7 @@ import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { partirElConsentimiento } from '../lib/cursos-institucion'
+import { BASE } from './base'
 
 /**
  * BZ4 · Los cursos del instituto de punta a punta (docs/tandas/tanda-bz-2026-12-20.md, docs/decisiones/bz0-institucional-2.md). Sin IA.
@@ -23,12 +24,11 @@ import { partirElConsentimiento } from '../lib/cursos-institucion'
  * El caso de las llaves apagadas (404) NO se prueba acá: el server tiene las llaves prendidas (ver app/api/i/[slug]/cursos/route.test.ts y
  * app/(portal)/i/[slug]/c/[token]/page.test.tsx en vitest).
  *
- *   E2E_BASE=http://localhost:3100 npx playwright test -c playwright.l6tmp.config.ts e2e/bz-seguimiento.spec.ts --workers=1
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/bz-seguimiento.spec.ts --workers=1
  */
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNO_VP = { width: 390, height: 844 }
 const DIR = 'docs/capturas/bz-e2e'
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bz-docente-${SUFIJO}`
 const ALUMNO1_ID = `stg-bz-alumno1-${SUFIJO}`

@@ -3,6 +3,7 @@ import { contestarPreguntaDelArchivo, IA_REAL, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { contestar, guardarGasto, guardarMedidas, partesDelDiagnostico, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
+import { BASE } from './base'
 
 /**
  * BP2 · Martín (1280), profe de nivel superior, con IA REAL. `ar1-martin` simula la lectura del temario, la generación del
@@ -27,7 +28,6 @@ const DOCENTE_ID = `stg-bp-martin-${SUFIJO}`
 const MATERIA = `${PREFIJO} BP Didáctica de la Matemática ${SUFIJO}`
 const CURSO = `${PREFIJO} BP Comisión A ${SUFIJO}`
 const PDF = 'qa-fixtures/programas-terciario/didactica-de-la-matematica.pdf'
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ALUMNA = 'Lucía Prueba BP'
 const OTROS = ['Mariano Prueba BP', 'Nadia Prueba BP']
 

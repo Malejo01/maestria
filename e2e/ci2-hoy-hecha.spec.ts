@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CI2 · «Listo por hoy» y qué toca mañana (docs/tandas/tanda-ci-2026-12-20.md). Sin IA: nada se genera.
@@ -14,7 +15,7 @@ import { AUTODIDACTA } from '../lib/textos'
  *
  * Datos «stg-ci2-…» / @staging.invalid, 390 × 844, borrados al final. Hace falta `npm run dev:staging`.
  *
- *   E2E_BASE=http://localhost:3100 npx playwright test -c playwright.l6tmp.config.ts e2e/ci2-hoy-hecha.spec.ts --workers=1
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/ci2-hoy-hecha.spec.ts --workers=1
  */
 const VIEWPORT = { width: 390, height: 844 }
 const DIR = 'docs/capturas/ci2-e2e'
@@ -43,7 +44,7 @@ test.beforeAll(async ({ browser }) => {
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${ALUMNO_ID}, ${`${ALUMNO_ID}@staging.invalid`}, 'Alumno Prueba CI2', 'ALUMNO', true, NOW(), NOW())
   `
-  contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   await sinPrimeraVez(contexto)
   page = await contexto.newPage()
   await entrarConId(page, ALUMNO_ID)

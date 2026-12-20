@@ -8,7 +8,11 @@ import { chromium } from '@playwright/test'
 const args = process.argv.slice(2)
 const opcion = (n, d) => Number(args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d)
 const rutas = args.filter((a) => !a.startsWith('--'))
-const BASE = process.env.BASE ?? 'http://localhost:3000'
+const BASE = process.env.BASE
+if (!BASE) {
+  console.error('Falta BASE: la dirección se pide siempre, no hay valor por defecto (por ejemplo BASE=http://localhost:3100; :3000 solo si lo escribís).')
+  process.exit(1)
+}
 const ancho = opcion('ancho', 1280)
 const alto = opcion('alto', 585)
 const veces = opcion('veces', 3)
