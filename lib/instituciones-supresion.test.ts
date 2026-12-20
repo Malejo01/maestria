@@ -129,7 +129,7 @@ describe('temas flojos por curso', () => {
   it('el curso visible muestra cantidad y hasta 3 nombres', () => {
     const cursos = [curso(1, 28, 30), curso(2, 20, 20)]
     const datos = ['A', 'B', 'C', 'D'].map((n, i) => t(1, n, 9, 40, 10 + i))
-    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, cursos, [], datos)
+    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, cursos, [], datos, true)
     const celda = vista.cursos.find((c) => c.id === 1)!.temasFlojos
     expect(celda?.cantidad).toBe(4)
     expect(celda?.nombres).toHaveLength(3)
