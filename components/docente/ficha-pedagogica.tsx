@@ -12,9 +12,9 @@ import { ERRORES, FICHA_PEDAGOGICA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const CAMPO =
-  'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
+  'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const AREA =
-  'min-h-24 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 text-[0.9375rem] text-texto placeholder:text-texto-suave'
+  'min-h-24 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 

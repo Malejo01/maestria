@@ -14,7 +14,7 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 
 const T = EMBUDO_HITOS.gasto
-const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
+const CAMPO = 'h-10 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 
 /** AW2 · Cargar el gasto en anuncios de una semana. Al guardar, la página se relee. */
 export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: GastoListado[] }) {

@@ -7,7 +7,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
+const CAMPO = 'h-10 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 
 /** C1 · Crear un código de descuento. Al crear, la página se relee. */
 export function CrearCodigo() {

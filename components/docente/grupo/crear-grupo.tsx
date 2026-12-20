@@ -145,7 +145,7 @@ export function CrearGrupo({
                       'cuerpo-s min-h-11 rounded-md border px-3 text-left',
                       elegida === m.id
                         ? 'border-accion bg-accion text-texto-sobre-accion'
-                        : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
+                        : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-accion',
                     )}
                   >
                     {etiquetaDeMateria(materiaDePrograma(m), todas)}
@@ -178,7 +178,7 @@ export function CrearGrupo({
                 if (evento.key === 'Enter' && !evento.nativeEvent.isComposing) void crear()
               }}
               placeholder={T.ejemplo}
-              className="h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+              className="h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
             />
             <ContadorDeCaracteres largo={nombre.length} max={LARGO_MAXIMO_NOMBRE_DE_GRUPO} />
           </div>

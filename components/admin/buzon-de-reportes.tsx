@@ -104,7 +104,7 @@ export function BuzonDeReportes() {
               'nota min-h-11 rounded-full border px-3 font-semibold',
               filtro === f
                 ? 'border-accion bg-accion text-texto-sobre-accion'
-                : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
+                : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-accion',
             )}
           >
             {T.filtros[f]}
@@ -215,7 +215,7 @@ export function BuzonDeReportes() {
                       maxLength={1000}
                       rows={3}
                       aria-describedby={`mensaje-ayuda-${r.id}`}
-                      className="cuerpo-s rounded-md border border-borde-fuerte bg-superficie-tarjeta p-2 text-texto"
+                      className="cuerpo-s rounded-md border border-borde-control bg-superficie-tarjeta p-2 text-texto"
                     />
                     <p id={`mensaje-ayuda-${r.id}`} className="nota text-texto-suave">
                       {T.mensajeAyuda}

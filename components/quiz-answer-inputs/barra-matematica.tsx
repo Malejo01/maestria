@@ -65,7 +65,7 @@ export function BarraMatematica({
                 cursorPendiente.current = siguiente.cursor
                 alCambiar(siguiente.texto)
               }}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo font-semibold text-texto hover:border-texto"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo font-semibold text-texto hover:border-texto"
             >
               {simbolo.etiqueta}
             </button>

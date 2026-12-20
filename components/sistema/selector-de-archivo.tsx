@@ -30,7 +30,7 @@ export function SelectorDeArchivo({
       <Etiqueta id={`${id}-etiqueta`}>{etiqueta}</Etiqueta>
       <div className="flex flex-wrap items-center gap-3">
         {/* El input va dentro del botón (no hay un segundo <label for>): su nombre accesible es la etiqueta de arriba. */}
-        <label className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+        <label className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accion has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
           {SUBIR_PROGRAMA.elegirArchivo}
           <input
             id={id}

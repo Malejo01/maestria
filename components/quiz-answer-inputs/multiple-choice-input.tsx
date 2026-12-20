@@ -122,7 +122,7 @@ export function MultipleChoiceInput({
                   <input autoComplete="off"
                     value={optionValue}
                     onChange={(event) => onEditOption?.(index, event.target.value)}
-                    className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
+                    className="h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto"
                     aria-label={ETIQUETAS_ACCESIBLES.opcion.texto(letter)}
                   />
                 </span>

@@ -803,7 +803,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                     'w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                     isSelected
                                       ? 'bg-texto border-texto'
-                                      : 'border-borde-fuerte bg-superficie-tarjeta'
+                                      : 'border-borde-control bg-superficie-tarjeta'
                                   )}>
                                     {isSelected && <Check className="w-4 h-4 text-texto-sobre-accion" strokeWidth={3} />}
                                   </div>

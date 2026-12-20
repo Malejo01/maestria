@@ -45,7 +45,7 @@
   --destructive: var(--flojo);
   --destructive-foreground: var(--texto-sobre-accion);
   --border: var(--borde);
-  --input: var(--borde-fuerte);
+  --input: var(--borde-control);
   --ring: var(--foco);
   --chart-1: var(--accion);
   --chart-2: var(--logrado);
@@ -97,6 +97,7 @@
   --color-superficie-suave: var(--superficie-suave);
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
+  --color-borde-control: var(--borde-control);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-accion: var(--accion);

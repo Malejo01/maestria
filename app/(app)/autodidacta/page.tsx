@@ -22,7 +22,7 @@ import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 /**
  * Ronda T · E1 — "Me preparo solo para un examen". BO2: se entra sin declarar la edad

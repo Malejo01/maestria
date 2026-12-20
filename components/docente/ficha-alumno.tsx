@@ -708,7 +708,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           maxLength={120}
           autoComplete="off"
           {...propsDeError(id, estado === 'fallo' ? T.contexto.fallo : null)}
-          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+          className="h-11 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
           {estado === 'guardando' && <Cargando />}

@@ -27,11 +27,11 @@ type Variante = 'principal' | 'secundario' | 'icono' | 'destructivo'
 const CLASES: Record<Variante, string> = {
   principal: 'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold bg-accion text-texto-sobre-accion hover:bg-accion-hover disabled:border disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave disabled:opacity-100',
   secundario:
-    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-fuerte bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-fuerte dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave disabled:opacity-100',
+    'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-borde-control bg-superficie-tarjeta text-texto hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-control dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave disabled:opacity-100',
   destructivo:
     'min-h-11 h-auto px-4 py-2.5 rounded-md cuerpo-s font-bold border border-flojo bg-superficie-tarjeta text-flojo hover:bg-flojo-fondo hover:border-flojo hover:text-flojo disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave',
   icono:
-    'size-11 rounded-md border border-borde bg-superficie-tarjeta text-texto-suave hover:bg-superficie-tarjeta hover:border-borde-fuerte hover:text-texto dark:bg-superficie-tarjeta dark:border-borde dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave disabled:opacity-100 [&_svg]:size-[18px]',
+    'size-11 rounded-md border border-borde-control bg-superficie-tarjeta text-texto-suave hover:bg-superficie-tarjeta hover:border-texto hover:text-texto dark:bg-superficie-tarjeta dark:border-borde-control dark:hover:bg-superficie-tarjeta disabled:border-borde disabled:bg-superficie-base disabled:text-texto-suave disabled:opacity-100 [&_svg]:size-[18px]',
 }
 
 /**

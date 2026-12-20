@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 const T = PREPARAR.programa
 /** «Hoy» no cambia mientras se mira la pantalla: no hay nada a qué suscribirse. */
 const sinSuscripcion = () => () => {}
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 /** El código del link se recuerda en el navegador: el pase de la materia lo lee de ahí (BI4). Sin código no hace nada. */
 function useRecordarElCodigo(codigo: string | null) {
@@ -155,7 +155,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           }}
           className={cn(
             'cuerpo-s inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 font-semibold text-texto',
-            noSe ? 'border-accion bg-superficie-suave' : 'border-borde-fuerte bg-superficie-tarjeta',
+            noSe ? 'border-accion bg-superficie-suave' : 'border-borde-control bg-superficie-tarjeta',
           )}
         >
           {T.cuando.noSe}

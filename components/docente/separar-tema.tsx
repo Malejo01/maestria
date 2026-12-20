@@ -104,7 +104,7 @@ export function SepararTema({
           <li key={i} className="flex items-center gap-2">
             <input autoComplete="off"
               aria-label={T.temaN(i + 1)}
-              className="h-10 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
+              className="h-10 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto"
               value={p}
               maxLength={200}
               onChange={(e) => setPedazos((prev) => prev && prev.map((x, j) => (j === i ? e.target.value : x)))}

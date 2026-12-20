@@ -9,7 +9,7 @@ import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { pedirJson } from '@/lib/pedir-json'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
 
-const CAMPO = 'w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const OPCIONES: Valoracion[] = ['bien', 'parcial', 'mal']
 
 /** «7,5 sobre 10»: la nota que quedó en el intento, con coma. */
@@ -104,7 +104,7 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
         <legend className="nota font-semibold text-texto">{T.tuCorreccion}</legend>
         <div className="flex flex-wrap gap-2">
           {OPCIONES.map((v) => (
-            <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-fuerte px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
+            <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
               <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} onChange={() => cambiarValoracion(v)} />
               {T.valoraciones[v]}
             </label>
