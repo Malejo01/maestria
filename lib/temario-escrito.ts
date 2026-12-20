@@ -17,7 +17,7 @@ export const TOPES_DEL_TEMARIO_ESCRITO = { unidades: 30, temas: TOPES_DOCENTE.te
 /** Lo que cabe en el campo: sobre esto el navegador no deja escribir (200 temas de 120 caracteres entran de sobra). */
 export const LARGO_MAXIMO_DE_TEMAS_ESCRITOS = 30_000
 
-const VINETA = /^(?:[-•*–—·]+\s*|\d+[.)]\s+|[a-z][.)]\s+)/i
+const VINETA = /^(?:[-•*–—·]+\s*|\d+[.)]\s+|[a-z]\)\s+)/i
 
 const clave = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -41,6 +41,12 @@ export function temarioEscrito(texto: string): { unidades: UnidadEscrita[]; reco
     return t.slice(0, T.caracteres).trim()
   }
   const abrir = (nombre: string) => {
+    // Una unidad sin temas no cuenta para el tope: la que quedó vacía se reemplaza.
+    if (actual >= 0 && unidades[actual].topics.length === 0) {
+      unidades.pop()
+      vistos.pop()
+      actual = unidades.length - 1
+    }
     if (unidades.length >= T.unidades) {
       recortado = true
       return false
@@ -53,7 +59,7 @@ export function temarioEscrito(texto: string): { unidades: UnidadEscrita[]; reco
 
   // Las unidades declaradas se cuentan antes: si hay alguna, lo que va antes de la primera cae en «Unidad 1».
   const renglones = String(texto ?? '')
-    .split(/\r?\n/)
+    .split(/\r\n|[\r\n\u2028\u2029]/)
     .map((r) => normalizeLine(r).replace(VINETA, '').trim())
     .filter(Boolean)
   const hayUnidades = renglones.some(abreUnidad)

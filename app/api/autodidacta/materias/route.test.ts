@@ -43,6 +43,23 @@ describe('LS499 · POST /api/autodidacta/materias', () => {
     expect(crearMateriaPersonal).not.toHaveBeenCalled()
   })
 
+  it('temas o nombres desmedidos: 400 sin escribir; lo de un programa largo pasa', async () => {
+    const tema = (n: number) => ({ name: `T${n}` })
+    const demasiados = Array.from({ length: 501 }, (_, i) => tema(i))
+    const repartidos = Array.from({ length: 6 }, (_, u) => ({ name: `U${u}`, topics: Array.from({ length: 100 }, (_, i) => tema(i)) }))
+    for (const unidades of [
+      [{ name: 'U', topics: demasiados }],
+      repartidos,
+      [{ name: 'x'.repeat(301), topics: [tema(1)] }],
+      [{ name: 'U', topics: [{ name: 'x'.repeat(301) }] }],
+    ]) {
+      expect((await POST(pedido({ ...valido, unidades }))).status).toBe(400)
+    }
+    expect(crearMateriaPersonal).not.toHaveBeenCalled()
+    const largo = [{ name: 'U', topics: Array.from({ length: 220 }, (_, i) => tema(i)) }]
+    expect((await POST(pedido({ ...valido, unidades: largo }))).status).toBe(200)
+  })
+
   it('sin la migración: 409 y no se crea nada', async () => {
     leerAutodidacta.mockResolvedValue({ disponible: false })
     expect((await POST(pedido(valido))).status).toBe(409)

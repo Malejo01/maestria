@@ -390,7 +390,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
                 {errorDeTemas}
               </p>
             )}
-            <Boton type="button" variante="secundario" disabled={creando} onClick={usarTemas}>
+            <Boton type="button" variante="secundario" disabled={creando || leyendo} onClick={usarTemas}>
               {T.escribirTemas.usar}
             </Boton>
           </div>
@@ -409,7 +409,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
           {T.escribirTemas.recortado(TOPES_DEL_TEMARIO_ESCRITO.unidades, TOPES_DEL_TEMARIO_ESCRITO.temas, TOPES_DEL_TEMARIO_ESCRITO.caracteres)}
         </p>
       )}
-      {leido && seleccion && <LoLeido key={leido.units.length + (leido.extractionMethod ?? '')} unidades={leido.units} seleccion={seleccion} alCambiar={setSeleccion} simple={leido.extractionMethod === 'heuristic'} />}
+      {leido && seleccion && <LoLeido key={`${vueltaDelArchivo}-${leido.units.length}-${leido.extractionMethod ?? ''}`} unidades={leido.units} seleccion={seleccion} alCambiar={setSeleccion} simple={leido.extractionMethod === 'heuristic'} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
         <input autoComplete="off"

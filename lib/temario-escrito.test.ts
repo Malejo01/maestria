@@ -55,4 +55,17 @@ describe('temarioEscrito', () => {
     expect(temarioEscrito('').unidades).toEqual([])
     expect(temarioEscrito('  \n \t\n').unidades).toEqual([])
   })
+  it('«I. Introducción» y «E. coli» conservan la letra; «a) tema» la pierde', () => {
+    const t = temarioEscrito('I. Introducción\nE. coli\na) Células\nb) Tejidos').unidades[0].topics.map((x) => x.name)
+    expect(t).toEqual(['I. Introducción', 'E. coli', 'Células', 'Tejidos'])
+  })
+  it('parte renglones por \\r, U+2028 y U+2029', () => {
+    expect(temarioEscrito('uno\rdos\u2028tres\u2029cuatro').unidades[0].topics).toHaveLength(4)
+  })
+  it('las unidades vacías no cuentan para el tope de 30', () => {
+    const texto = Array.from({ length: 40 }, (_, i) => `Unidad ${i + 1}:`).join('\n') + '\nUnidad 41\ntema'
+    const r = temarioEscrito(texto)
+    expect(r.unidades).toHaveLength(1)
+    expect(r.recortado).toBe(false)
+  })
 })

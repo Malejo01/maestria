@@ -93,14 +93,14 @@ export const LARGO_DE_ELEGIDA = 80
  * CN3 · Lo que eligió el alumno en una fila incorrecta, en texto (no letra: las opciones se mezclan por alumno).
  * Solo opción única y numérica; `null` si no hay marca o es de otro tipo. Las filas viejas usan el `selected_answer` suelto.
  */
-function elegidaEnTexto(f: Fila): string | null {
+function elegidaEnTexto(f: Fila): { clave: string; texto: string } | null {
   const tipo = typeof f.question_type === 'string' && f.question_type ? f.question_type : 'multiple_choice'
   const payload = f.answer_payload && typeof f.answer_payload === 'object' ? (f.answer_payload as Record<string, unknown>) : null
   if (tipo === 'numeric') {
     const valor = numero(payload?.selectedValue)
     if (valor === undefined) return null
     const escrito = typeof payload?.selectedText === 'string' && payload.selectedText.trim() ? payload.selectedText.trim() : String(valor)
-    return escrito
+    return { clave: `n:${valor}`, texto: escrito }
   }
   if (tipo !== 'multiple_choice' && tipo !== 'missing_word') return null
   const indice = numero(f.selected_answer) ?? numero(payload?.selectedAnswer)
@@ -109,7 +109,7 @@ function elegidaEnTexto(f: Fila): string | null {
   const texto = opciones[indice]
   if (texto === undefined || texto === null) return null
   const limpio = String(texto).replace(/\s+/g, ' ').trim()
-  return limpio || null
+  return limpio ? { clave: limpio.toLowerCase(), texto: limpio } : null
 }
 
 /** CN3 · La más elegida: al menos 2 y sin empate en el primer puesto. */
@@ -144,11 +144,10 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
     actual.de += 1
     if (f.is_correct === false) {
       actual.erraron += 1
-      const texto = elegidaEnTexto(f)
-      if (texto) {
-        const k = texto.toLowerCase()
-        const previa = actual.elegidas.get(k)
-        actual.elegidas.set(k, { texto: previa?.texto ?? texto, veces: (previa?.veces ?? 0) + 1 })
+      const elegida = elegidaEnTexto(f)
+      if (elegida) {
+        const previa = actual.elegidas.get(elegida.clave)
+        actual.elegidas.set(elegida.clave, { texto: previa?.texto ?? elegida.texto, veces: (previa?.veces ?? 0) + 1 })
       }
     }
     porPregunta.set(clave, actual)
@@ -161,14 +160,17 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
     .map((p) => {
       const completa = typeof p.fila.question_text === 'string' ? p.fila.question_text : ''
       const clave = claveDeRepaso(cuestionario, p.indice, completa)
-      const masElegida = masElegidaDe(p.elegidas)
+      const correcta = correctaEnTexto(p.fila)
+      let masElegida = masElegidaDe(p.elegidas)
+      // Guarda: nunca mostrar la correcta como «lo que más eligieron» (datos viejos o raros).
+      if (masElegida && masElegida.texto.replace(/\s+/g, ' ').trim() === correcta.replace(/\s+/g, ' ').trim()) masElegida = undefined
       return {
         indice: p.indice,
         consigna: recortarConsigna(completa),
         tema: typeof p.fila.topic_name === 'string' && p.fila.topic_name.trim() ? p.fila.topic_name.trim() : null,
         erraron: p.erraron,
         de: p.de,
-        correcta: correctaEnTexto(p.fila),
+        correcta,
         ...(clave ? { clave } : {}),
         ...(masElegida ? { masElegida } : {}),
       }

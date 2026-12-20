@@ -147,6 +147,18 @@ describe('CN3 · la incorrecta más elegida', () => {
     expect(r[0].masElegida).toEqual({ texto: '12', veces: 2 })
   })
 
+  it('numérica: «0,5», «.5» y «0.5» suman juntas y se muestra la primera escrita', () => {
+    const num = (u: string, t: string) => fila(u, 1, false, { question_type: 'numeric', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedValue: 0.5, selectedText: t, correctAnswer: 10 } })
+    const r = armarMasErradas([num('a', '0,5'), num('b', '.5'), num('c', '0.5')])
+    expect(r[0].masElegida).toEqual({ texto: '0,5', veces: 3 })
+  })
+
+  it('nunca muestra la correcta como la más elegida', () => {
+    const num = (u: string) => fila(u, 1, false, { question_type: 'numeric', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedValue: 10, selectedText: '10', correctAnswer: 10 } })
+    const r = armarMasErradas([num('a'), num('b'), num('c')])
+    expect(r[0].masElegida).toBeUndefined()
+  })
+
   it('V/F y corta: nada', () => {
     const vf = (u: string) => fila(u, 1, false, { question_type: 'true_false', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedAnswer: true, correctAnswer: false } })
     const corta = (u: string) => fila(u, 2, false, { question_type: 'short_answer', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedText: 'x', acceptedAnswers: ['y'] } })
