@@ -1,11 +1,9 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
-import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { pedirJson } from '@/lib/pedir-json'
@@ -212,15 +210,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     return (
       <div className="space-y-2">
         {estadoDelAviso}
-        <EstadoVacio
-          titulo={T.vacio.titulo}
-          detalle={T.vacio.detalle}
-          accion={
-            <Boton asChild variante="secundario">
-              <Link href="/teacher?seccion=tareas">{T.vacio.irATareas}</Link>
-            </Boton>
-          }
-        />
+        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       </div>
     )
   }

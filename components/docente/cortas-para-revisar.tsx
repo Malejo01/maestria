@@ -1,10 +1,11 @@
 'use client'
 
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { LARGO_NOTA, esperaRevision, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
+import { LARGO_NOTA, agruparPorPregunta, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { pedirJson } from '@/lib/pedir-json'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
@@ -33,70 +34,70 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
   return <p className="cuerpo-s text-texto">{corta.estado === 'sin-calificar' ? T.sinCorreccionDeLaIa : T.sinDatoDeLaIa}</p>
 }
 
-function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuardar: (c: CortaParaRevisar, v: Valoracion, nota: string | null) => void }) {
+type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, mensaje: string) => void
+
+function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
   const [nota, setNota] = useState(corta.marca?.nota ?? '')
   const [guardando, setGuardando] = useState(false)
-  const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
   const opciones = useRef<HTMLFieldSetElement>(null)
+  const idDelNombre = useId()
+  const idDelAvisoDeAcuerdo = useId()
+  const pendiente = esperaRevision(corta)
+  // CE3 · Lo que ya propuso la corrección: solo si hay dato guardado de la IA.
+  const propuestaDeLaIa = pendiente ? valoracionDeLaIa(corta.ia) : null
 
-  /** El «Listo: …» era de la valoración anterior: al cambiarla o editar la nota, deja de valer. */
-  const cambiarValoracion = (v: Valoracion) => {
-    setValoracion(v)
-    setMensaje('')
+  /** Un solo camino al servidor: «Guardar revisión» y «Estoy de acuerdo con la IA» mandan el mismo cuerpo. */
+  async function enviar(v: Valoracion) {
+    setGuardando(true)
+    setError('')
+    const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ respuestaId: corta.respuestaId, valoracion: v, nota }),
+    })
+    setGuardando(false)
+    if ('error' in r) return setError(T.noSePudo)
+    alGuardar(corta, v, nota.trim() || null, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
   }
 
-  async function guardar() {
+  function guardar() {
     if (!valoracion) {
       setError(T.elegiUna)
       // El error habla de las opciones: el foco va a ellas.
       opciones.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus()
       return
     }
-    setGuardando(true)
-    setError('')
-    setMensaje('')
-    const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ respuestaId: corta.respuestaId, valoracion, nota }),
-    })
-    setGuardando(false)
-    if ('error' in r) return setError(T.noSePudo)
-    alGuardar(corta, valoracion, nota.trim() || null)
-    setMensaje(T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
+    void enviar(valoracion)
   }
 
+  const cambiarValoracion = (v: Valoracion) => {
+    setValoracion(v)
+    alCambiar()
+  }
+
+  // CE3 · Marcó un veredicto distinto del que propuso la IA: «de acuerdo» guardaría otra cosa que lo que ve en pantalla.
+  const otraOpcion = propuestaDeLaIa !== null && valoracion !== propuestaDeLaIa
   const revisada = corta.marca ? T.yaRevisada(T.valoraciones[corta.marca.valoracion]) : null
   const nombreDelGrupo = `corta-${corta.respuestaId}`
 
   return (
-    <article className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
+    <article ref={tarjetaRef} tabIndex={-1} aria-labelledby={idDelNombre} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
       <header className="flex flex-col gap-0.5">
-        <h3 className="titulo-s text-texto">{corta.alumno}</h3>
-        <p className="nota text-texto-suave">
-          {corta.grupo} · {T.tarea(corta.tarea)}
-        </p>
+        <h4 id={idDelNombre} className="titulo-s text-texto">
+          {corta.alumno}
+        </h4>
+        <p className="nota text-texto-suave">{corta.grupo}</p>
         {revisada && <p className="nota font-semibold text-texto">{revisada}</p>}
       </header>
 
       <section className="flex flex-col gap-1">
-        <h4 className="nota font-semibold text-texto">{T.consigna}</h4>
-        <p className="cuerpo-s whitespace-pre-line text-texto">{corta.consigna}</p>
-      </section>
-      <section className="flex flex-col gap-1">
-        <h4 className="nota font-semibold text-texto">{T.respuestaDelAlumno}</h4>
+        <h5 className="nota font-semibold text-texto">{T.respuestaDelAlumno}</h5>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto">{corta.respuesta || '—'}</p>
       </section>
-      {corta.aceptadas.length > 0 && (
-        <section className="flex flex-col gap-1">
-          <h4 className="nota font-semibold text-texto">{T.aceptadas}</h4>
-          <p className="cuerpo-s text-texto-suave">{corta.aceptadas.join(' · ')}</p>
-        </section>
-      )}
       <section className="flex flex-col gap-1">
-        <h4 className="nota font-semibold text-texto">{T.laIa}</h4>
+        <h5 className="nota font-semibold text-texto">{T.laIa}</h5>
         <QueDijoLaIa corta={corta} />
       </section>
 
@@ -117,7 +118,7 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
         <span className="nota font-semibold text-texto">{T.nota}</span>
         <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
           setNota(e.target.value)
-          setMensaje('')
+          alCambiar()
         }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
         <ContadorDeCaracteres largo={nota.length} max={LARGO_NOTA} />
         <span id={`${nombreDelGrupo}-ayuda`} className="nota text-texto-suave">
@@ -125,28 +126,93 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
         </span>
       </label>
 
-      <div>
-        <Boton onClick={guardar} disabled={guardando}>
+      <div className="flex flex-wrap gap-2">
+        {propuestaDeLaIa && (
+          <Boton
+            onClick={() => void enviar(propuestaDeLaIa)}
+            disabled={guardando || otraOpcion}
+            aria-label={T.deAcuerdoDe(corta.alumno)}
+            aria-describedby={otraOpcion ? idDelAvisoDeAcuerdo : undefined}
+            data-de-acuerdo-con-la-ia=""
+          >
+            {T.deAcuerdo}
+          </Boton>
+        )}
+        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando} aria-label={T.guardarDe(corta.alumno)}>
           {guardando ? T.guardando : T.guardar}
         </Boton>
       </div>
-      {/* Siempre montadas: una región que nace con su texto no se anuncia. Vacías no ocupan lugar (`empty:sr-only`). */}
+      {otraOpcion && (
+        <p id={idDelAvisoDeAcuerdo} className="nota text-texto-suave">
+          {T.deAcuerdoOtraOpcion}
+        </p>
+      )}
+      {/* Siempre montada: una región que nace con su texto no se anuncia. Vacía no ocupa lugar (`empty:sr-only`). */}
       <p role="alert" className="nota text-texto empty:sr-only">
         {error}
-      </p>
-      <p role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
-        {mensaje}
       </p>
     </article>
   )
 }
 
-/** BO3 · «Respuestas cortas para revisar»: la corrección de la IA con su motivo, y Bien / Mal / Parcial para cambiarla. */
+/** Una sección por pregunta: la pregunta una vez, y debajo la respuesta de cada alumno. */
+function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void }) {
+  const idDelTitulo = useId()
+  return (
+    <section aria-labelledby={idDelTitulo} className="flex flex-col gap-3" data-pregunta="">
+      <header className="flex flex-col gap-0.5">
+        <h3 id={idDelTitulo} className="titulo-s whitespace-pre-line text-texto">
+          {grupo.consigna}
+        </h3>
+        <p className="nota text-texto-suave">
+          {T.tarea(grupo.tarea)} · {T.respuestasDeLaPregunta(grupo.respuestas.length)}
+        </p>
+        {grupo.respuestas[0].aceptadas.length > 0 && (
+          <p className="nota text-texto-suave">
+            {T.aceptadas}: {grupo.respuestas[0].aceptadas.join(' · ')}
+          </p>
+        )}
+      </header>
+      {grupo.respuestas.map((c) => (
+        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={alCambiar} tarjetaRef={referenciar(c.respuestaId)} />
+      ))}
+    </section>
+  )
+}
+
+/** BO3 · «Respuestas cortas para revisar»: la corrección de la IA con su motivo, y Bien / Mal / Parcial para cambiarla. CE3 · Agrupadas por pregunta. */
 export function CortasParaRevisar({ inicial, disponible = true }: { inicial: CortaParaRevisar[]; disponible?: boolean }) {
   const [cortas, setCortas] = useState(inicial)
-  const esperan = cortas.filter(esperaRevision).length
+  const [aviso, setAviso] = useState('')
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const tarjetas = useRef(new Map<number, HTMLElement>())
+  // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): la siguiente pendiente, o el título.
+  const foco = useRef<{ id: number | null } | null>(null)
+  const pendientes = cortas.filter(esperaRevision)
+  const revisadas = cortas.filter((c) => !esperaRevision(c))
+  const gruposPendientes = agruparPorPregunta(pendientes)
+  const gruposRevisadas = agruparPorPregunta(revisadas)
 
-  const alGuardar = (corta: CortaParaRevisar, valoracion: Valoracion, nota: string | null) =>
+  useEffect(() => {
+    if (!foco.current) return
+    const { id } = foco.current
+    foco.current = null
+    ;(id === null ? titulo.current : tarjetas.current.get(id))?.focus()
+  }, [cortas])
+
+  const referenciar = (id: number) => (el: HTMLElement | null) => {
+    if (el) tarjetas.current.set(id, el)
+    else tarjetas.current.delete(id)
+  }
+
+  const alGuardar: AlGuardar = (corta, valoracion, nota, mensaje) => {
+    if (esperaRevision(corta)) {
+      const orden = gruposPendientes.flatMap((g) => g.respuestas)
+      const k = orden.findIndex((c) => c.respuestaId === corta.respuestaId)
+      const vecina = orden[k + 1] ?? orden[k - 1]
+      foco.current = { id: vecina ? vecina.respuestaId : null }
+    }
+    setAviso(mensaje)
     setCortas((prev) =>
       prev.map((c) =>
         c.respuestaId === corta.respuestaId
@@ -154,22 +220,46 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
           : c,
       ),
     )
+  }
+  const alCambiar = () => setAviso('')
 
   return (
     <section id="cortas" aria-labelledby="cortas-titulo" className="flex scroll-mt-20 flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h2 id="cortas-titulo" className="titulo-l text-texto">
+        <h2 id="cortas-titulo" ref={titulo} tabIndex={-1} className="titulo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
-        {disponible && esperan > 0 && <p className="nota font-semibold text-texto">{T.cuenta(esperan)}</p>}
+        {disponible && pendientes.length > 0 && <p className="nota font-semibold text-texto">{T.cuenta(pendientes.length)}</p>}
       </header>
+      {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas». */}
+      <p role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
+        {disponible ? aviso : ''}
+      </p>
       {!disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noDisponible}</p>
       ) : cortas.length === 0 ? (
         <EstadoVacio titulo={T.vacio.titulo} detalle={T.vacio.detalle} nivel="h3" />
       ) : (
-        cortas.map((c) => <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} />)
+        <>
+          {pendientes.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinPendientes}</p>}
+          {gruposPendientes.map((g) => (
+            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} />
+          ))}
+          {revisadas.length > 0 && (
+            <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3" data-ya-revisadas="">
+              <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
+                {T.yaRevisadas(revisadas.length)}
+                <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 flex flex-col gap-6">
+                {gruposRevisadas.map((g) => (
+                  <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} />
+                ))}
+              </div>
+            </details>
+          )}
+        </>
       )}
     </section>
   )

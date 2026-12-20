@@ -4566,11 +4566,8 @@ export const ENSAYO = {
   correcciones: {
     titulo: 'Respuestas para corregir',
     detalle: 'Las respuestas largas de tus alumnos. MaestrIA te sugiere una nota y una devolución por criterio; vos la confirmás o la cambiás. El alumno la ve recién cuando confirmás.',
-    vacio: {
-      titulo: 'No hay respuestas para corregir',
-      detalle: 'Acá llegan las respuestas largas que entregan tus alumnos, para que confirmes la nota que sugiere MaestrIA. Aparecen cuando alguien responde una respuesta larga en una tarea que mandaste.',
-      irATareas: 'Ir a Tareas',
-    },
+    /** CE3 · Sin respuestas largas, la sección es una línea. */
+    vacio: 'No hay respuestas largas para corregir por ahora.',
     noDisponible: 'La corrección de respuestas largas todavía no está disponible.',
     tarea: (t: string) => `En «${t}»`,
     consigna: 'Consigna',
@@ -4603,7 +4600,6 @@ export const CORTAS_REVISADAS = {
   },
   noDisponible: 'No se pudieron leer las respuestas cortas. Probá de nuevo en un rato.',
   tarea: (t: string) => `En «${t}»`,
-  consigna: 'Pregunta',
   respuestaDelAlumno: 'Lo que escribió',
   aceptadas: 'Lo que se aceptaba',
   laIa: 'Lo que dijo la IA',
@@ -4619,6 +4615,16 @@ export const CORTAS_REVISADAS = {
   nota: 'Nota para el alumno (opcional)',
   notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
   guardar: 'Guardar revisión',
+  /** CE3 · Los botones de cada respuesta nombran al alumno (`aria-label`), porque hay varios iguales en la pantalla. */
+  guardarDe: (alumno: string) => `Guardar revisión de ${alumno}`,
+  deAcuerdo: 'Estoy de acuerdo con la IA',
+  /** CE3 · Ya marcó otro veredicto: «de acuerdo» no guarda lo marcado, y se dice por qué. */
+  deAcuerdoOtraOpcion: 'Marcaste otra opción: guardala con Guardar revisión.',
+  deAcuerdoDe: (alumno: string) => `Estoy de acuerdo con la IA en la respuesta de ${alumno}`,
+  /** CE3 · Cuántas respuestas tiene la pregunta (junto al encabezado del grupo). */
+  respuestasDeLaPregunta: (n: number) => contar(n, 'respuesta', 'respuestas'),
+  yaRevisadas: (n: number) => `Ya revisadas (${n})`,
+  sinPendientes: 'No hay respuestas cortas esperando tu revisión.',
   guardando: 'Guardando…',
   yaRevisada: (v: string) => `Revisada por vos: ${v}`,
   guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,

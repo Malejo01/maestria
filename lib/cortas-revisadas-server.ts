@@ -26,6 +26,8 @@ import {
 export interface CortaParaRevisar {
   respuestaId: number
   intentoId: number
+  /** CE3 · La tarea (`classroom_assignments.id`): dos tareas con el mismo título y la misma consigna no se mezclan. */
+  assignmentId: number
   alumno: string
   grupo: string
   tarea: string
@@ -80,7 +82,7 @@ export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT ${MARCA_VALIDA
 const CONDICION_VISIBLE_SIN_ESPERAR = `(${MARCA_VALIDA} OR a.answer_payload ? 'correccionIa')`
 
 const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_text, a.answer_payload, a.is_correct, a.created_at,
-       att.id AS intento_id, att.user_id,
+       att.id AS intento_id, att.user_id, asg.id AS asignacion_id,
        COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, q.title`
 
 function armar(f: Fila): CortaParaRevisar | null {
@@ -91,6 +93,7 @@ function armar(f: Fila): CortaParaRevisar | null {
   return {
     respuestaId: Number(f.respuesta_id),
     intentoId: Number(f.intento_id),
+    assignmentId: Number(f.asignacion_id),
     alumno: String(f.alumno),
     grupo: String(f.grupo),
     tarea: String(f.title),
