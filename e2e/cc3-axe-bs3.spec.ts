@@ -139,11 +139,11 @@ test.describe('axe · Mis tareas (CH6)', () => {
       // Las tareas llegan después del esqueleto: se mide con la lista dibujada.
       await expect(page.getByRole('heading', { name: 'Tarea uno de CH6' })).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(400)
-      for (const pestana of [/^Guardadas/, /^Las que probé yo/]) {
+      for (const pestana of [/^Listas para mandar/, /^Las que probé yo/]) {
         await page.getByRole('tab', { name: pestana }).click()
         await page.waitForTimeout(300)
         const etiqueta = `mis-tareas · oscuro · ${ancho} · ${String(pestana)}`
-        await capturaCompleta(page, `${DIR}/mis-tareas-oscuro-${ancho}-${pestana.source.includes('Guardadas') ? 'guardadas' : 'probadas'}.png`).catch(() => {})
+        await capturaCompleta(page, `${DIR}/mis-tareas-oscuro-${ancho}-${pestana.source.includes('Listas') ? 'guardadas' : 'probadas'}.png`).catch(() => {})
         const { violations } = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
           .exclude('nextjs-portal')

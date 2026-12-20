@@ -90,7 +90,16 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const t of temas) expect(completo).toContain(t)
   })
 
-  it('LS38 · las pestañas Guardadas y Hechas miden al menos 44 px', () => {
+  it('CH8c · la pestaña interna no repite «Guardadas» y a 390 la tarjeta externa va sin borde ni padding', () => {
+    const { container } = render(<MisTareas panel={panel()} />)
+    const nombres = screen.getAllByRole('tab').map((t) => t.textContent ?? '')
+    expect(nombres.some((n) => n.startsWith('Listas para mandar'))).toBe(true)
+    expect(nombres.some((n) => n.includes('Guardadas'))).toBe(false)
+    const tarjeta = container.querySelector('section')!
+    for (const c of ['border-0', 'p-0', 'sm:border', 'sm:p-4']) expect(tarjeta.className).toContain(c)
+  })
+
+  it('LS38 · las pestañas «Listas para mandar» y Hechas miden al menos 44 px', () => {
     render(<MisTareas panel={panel()} />)
     const pestanas = screen.getAllByRole('tab')
     expect(pestanas).toHaveLength(2)
