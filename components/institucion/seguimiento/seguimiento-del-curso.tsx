@@ -1,13 +1,13 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
-import type { AlumnoDelCurso, VistaDelCurso } from '@/lib/vista-del-curso'
+import { cursoPorUnidad, type AlumnoDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -65,6 +65,9 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const idReforzar = useId()
+  const idPorUnidad = useId()
+  // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
+  const porUnidad = useMemo(() => cursoPorUnidad(vista.unidades ?? [], alumnos), [vista.unidades, alumnos])
   const [copiado, setCopiado] = useState(false)
   const base = useId()
   // CG7a: qué alumnos tienen los temas abiertos vive acá y lo comparten la tabla y la tarjeta: cambiar de ancho no lo pierde.
@@ -123,6 +126,23 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {porUnidad && (porUnidad.lineas.length > 0 || porUnidad.conPocos.length > 0) && (
+        <section aria-labelledby={idPorUnidad} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-curso-por-unidad>
+          <h3 id={idPorUnidad} className="cuerpo-l text-texto">{T.porUnidad.titulo}</h3>
+          <p className="cuerpo-s text-texto-suave">{T.porUnidad.detalle}</p>
+          {porUnidad.lineas.length > 0 && (
+            <ul role="list" className="space-y-0.5">
+              {porUnidad.lineas.map((l) => (
+                <li key={l.orden} className="cuerpo-s text-texto" data-unidad-del-curso={l.orden}>
+                  {T.porUnidad.linea(l.titulo, l.practicaron, l.conFlojo)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {porUnidad.conPocos.length > 0 && <p className="nota text-texto-suave">{T.porUnidad.conPocos(porUnidad.conPocos)}</p>}
         </section>
       )}
 

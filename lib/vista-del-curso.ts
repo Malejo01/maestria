@@ -50,6 +50,13 @@ export interface TemaParaReforzar {
   unidadOrden: number
 }
 
+/** CJ3 · Una unidad del programa para «El curso por unidad»: solo su posición y su título (ningún dato de alumnos). */
+export interface UnidadDeLaVista {
+  orden: number
+  /** «Unidad 2: Ecuaciones». */
+  titulo: string
+}
+
 export interface AlumnoDelCurso {
   materiaId: number
   nombre: string
@@ -69,6 +76,8 @@ export interface VistaDelCurso {
   /** «N comparten». Es lo único que se cuenta: ni cuántos entraron ni cuántos no comparten. */
   comparten: number
   alumnos: AlumnoDelCurso[]
+  /** CJ3 · Las unidades del programa, en su orden: solo los nombres. Los conteos los hace el cliente con las filas que la docente ya ve. */
+  unidades: UnidadDeLaVista[]
   /** Solo viene con 5 o más que comparten y al menos un tema que cumpla el umbral. Si no, la clave no existe. */
   temasParaReforzar?: TemaParaReforzar[]
 }
@@ -157,6 +166,45 @@ export function temasPorUnidad(temas: readonly TemaDelAlumno[]): { unidad: strin
   return [...grupos.values()].sort((x, y) => x.unidadOrden - y.unidadOrden)
 }
 
+/** CJ3 · Una unidad con números: cuántos de quienes comparten la practicaron y cuántos tienen algún tema flojo en ella. */
+export interface LineaDeUnidad {
+  orden: number
+  titulo: string
+  practicaron: number
+  conFlojo: number
+}
+
+export interface CursoPorUnidad {
+  /** Las unidades con 5 o más que la practicaron, en el orden del programa. */
+  lineas: LineaDeUnidad[]
+  /** Los títulos de las que no llegan a 5 (sin números), en el orden del programa. */
+  conPocos: string[]
+}
+
+/**
+ * CJ3 · «El curso por unidad». Función pura sobre lo que la docente YA ve con nombre (las filas de quienes comparten): ni consulta
+ * ni dato nuevo. «La practicaron» = al menos un tema con nivel en esa unidad; «flojo» = al menos un tema `flojo`. Con menos de 5 que
+ * comparten no hay sección (null) y una unidad con menos de 5 que la practicaron no muestra números. Sin porcentajes ni «N de M».
+ */
+export function cursoPorUnidad(unidades: readonly UnidadDeLaVista[], alumnos: readonly Pick<AlumnoDelCurso, 'temas'>[]): CursoPorUnidad | null {
+  if (!seMuestranTemasParaReforzar(alumnos.length)) return null
+  const lineas: LineaDeUnidad[] = []
+  const conPocos: string[] = []
+  for (const u of unidades) {
+    let practicaron = 0
+    let conFlojo = 0
+    for (const a of alumnos) {
+      const enLaUnidad = a.temas.filter((t) => t.unidadOrden === u.orden)
+      if (enLaUnidad.length === 0) continue
+      practicaron++
+      if (enLaUnidad.some((t) => t.nivel === 'flojo')) conFlojo++
+    }
+    if (temaConSuficientesAlumnos(practicaron)) lineas.push({ orden: u.orden, titulo: u.titulo, practicaron, conFlojo })
+    else conPocos.push(u.titulo)
+  }
+  return { lineas, conPocos }
+}
+
 /** Arma la vista. Descarta a quien no tenga el consentimiento vigente sobre la versión actual del texto (defensa además del SQL). */
 export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, unidades: readonly UnidadDelCurso[], crudos: readonly AlumnoDelCursoCrudo[]): VistaDelCurso {
   const quienes = crudos.filter((a) => consentimientoDelCursoVigente({ compartir: a.compartir, compartidoEn: a.compartidoEn, retiradoEn: a.retiradoEn, version: a.version }))
@@ -164,7 +212,14 @@ export function armarVistaDelCurso(curso: { id: number; nombre: string; programa
     .map((a) => armarAlumnoDelCurso(unidades, a))
     .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.materiaId - y.materiaId)
   const reforzar = temasParaReforzar(unidades, quienes)
-  const vista: VistaDelCurso = { cursoId: curso.id, curso: curso.nombre, programa: curso.programa, comparten: alumnos.length, alumnos }
+  const vista: VistaDelCurso = {
+    cursoId: curso.id,
+    curso: curso.nombre,
+    programa: curso.programa,
+    comparten: alumnos.length,
+    alumnos,
+    unidades: unidades.map((u, i) => ({ orden: i + 1, titulo: tituloDeUnidad(i + 1, u.nombre) })),
+  }
   if (reforzar) vista.temasParaReforzar = reforzar
   return vista
 }
