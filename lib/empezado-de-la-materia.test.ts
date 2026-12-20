@@ -81,7 +81,7 @@ describe('CP1 · empezadoDeLaMateria', () => {
   it('no escribe ni borra, tampoco con un TP vencido o un dato roto', () => {
     const { a, datos, llamadas } = almacen()
     datos.set(claveDeBorrador('u1', 'materia-7'), serializarBorrador(cuestionario(7, 3)))
-    datos.set(claveDelTP('u1', 8), JSON.stringify(trabajo(8, AHORA.getTime() - 48 * 3_600_000)))
+    datos.set(claveDelTP('u1', 8), JSON.stringify(trabajo(8, AHORA.getTime() - 8 * 24 * 3_600_000 /* CQ3: el TP vence a los 7 días */)))
     datos.set(claveDelTP('u1', 9), '{roto')
     expect(empezadoDeLaMateria(a, 'u1', 7, AHORA)).not.toBeNull()
     expect(empezadoDeLaMateria(a, 'u1', 8, AHORA)).toBeNull()
