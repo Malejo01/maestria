@@ -70,8 +70,11 @@ test('CD1 · «Mis tareas» sin grupo: «Prepararme para un examen» y ningún �
   const preparar = page.getByRole('link', { name: MIS_TAREAS_ALUMNO.sinGrupo.prepararme })
   await expect(preparar).toHaveAttribute('href', '/autodidacta')
   // El código sigue estando: como secundario, lleva al campo.
-  await page.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }).click()
-  await expect(page.locator('#join-code')).toBeFocused()
+  // En dev el botón llega en el HTML antes de hidratarse: se reintenta el clic hasta que el foco llegue al campo.
+  await expect(async () => {
+    await page.getByRole('button', { name: MIS_TAREAS_ALUMNO.sinGrupo.accion }).click()
+    await expect(page.locator('#join-code')).toBeFocused({ timeout: 1_000 })
+  }).toPass({ timeout: 20_000 })
 })
 
 test('CD2 · /practicar: «Preparar un examen» dentro del primer viewport, enlace a /autodidacta de ≥ 44 px', async () => {
