@@ -3106,7 +3106,23 @@ export const AUTODIDACTA = {
   creando: 'Creando…',
   /** BX4 · «Crear mi materia» deshabilitado: qué falta. */
   faltaParaCrear: (sinPrograma: boolean, sinFecha: boolean) =>
-    sinPrograma && sinFecha ? 'Para crear tu materia, subí tu programa y elegí la fecha del examen.' : sinPrograma ? 'Para crear tu materia, subí tu programa.' : 'Para crear tu materia, elegí la fecha del examen.',
+    sinPrograma && sinFecha
+      ? 'Para crear tu materia, subí tu programa o escribí sus temas, y elegí la fecha del examen.'
+      : sinPrograma
+        ? 'Para crear tu materia, subí tu programa o escribí sus temas.'
+        : 'Para crear tu materia, elegí la fecha del examen.',
+  /** CN1 · Sin el archivo del programa: la alumna escribe los temas, uno por renglón (se leen en el navegador, sin IA). */
+  escribirTemas: {
+    boton: 'No tengo el programa: escribo los temas',
+    etiqueta: 'Los temas de tu materia',
+    ayuda: 'Un tema por renglón. Si querés separar por unidades, escribí "Unidad 1", "Unidad 2"… en su propio renglón.',
+    ejemplo: 'Por ejemplo:\nUnidad 1\nLímites\nDerivadas',
+    usar: 'Usar estos temas',
+    anotamos: (unidades: number, temas: number) => `Anotamos ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
+    recortado: (unidades: number, temas: number, caracteres: number) =>
+      `Anotamos hasta ${contar(unidades, 'unidad', 'unidades')}, ${contar(temas, 'tema', 'temas')} y ${contar(caracteres, 'carácter', 'caracteres')} por tema: lo que sobra no entró.`,
+    sinTemas: 'Escribí al menos un tema, uno por renglón.',
+  },
   examenEl: (fecha: string) => `Examen el ${fecha}`,
   faltan: (dias: number) => (dias === 0 ? 'El examen es hoy' : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`),
   /** BK5c · Con la fecha ya pasada no se dice «hoy»: se dice cuándo fue. */
