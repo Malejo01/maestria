@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
-const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' }))
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: sesion.rol } }, status: 'authenticated' }) }))
+const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' as string | null }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.rol ? { user: { role: sesion.rol } } : null, status: sesion.rol ? 'authenticated' : 'unauthenticated' }) }))
 vi.mock('@/components/autodidacta/lo-leido', () => ({ LoLeido: () => null }))
 // LS270b: el selector de archivo se reemplaza por un botón que «elige» un programa (lo que importa es el formulario de abajo).
 vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
@@ -20,14 +20,16 @@ import { limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
 
 let estadoDeLaLista: Record<string, unknown>
+let preguntasDeRepaso: unknown[] = []
 beforeEach(() => {
+  preguntasDeRepaso = []
   estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] }
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({
+    vi.fn(async (url: string) => ({
       ok: true,
       status: 200,
-      json: async () => estadoDeLaLista,
+      json: async () => (String(url).includes('/api/student/repaso') ? { preguntas: preguntasDeRepaso } : estadoDeLaLista),
     })),
   )
 })
@@ -250,5 +252,49 @@ describe('/autodidacta · BX5 · una línea de estado por materia', () => {
     const { container } = render(<Pagina />)
     expect(await screen.findByText('3 de 16 temas en Bien')).toBeTruthy()
     expect(container.querySelectorAll('[data-estado-materia]')).toHaveLength(1)
+  })
+})
+
+describe('/autodidacta · BY3 · «Repasar hoy» arriba de la lista', () => {
+  const pregunta = { id: 'q1', topic: 't', topicName: 'Tema', type: 'multiple_choice', question: '?', options: ['a', 'b'], correctAnswer: 0, explanation: '' }
+
+  it('una cuenta con preguntas para repasar ve la tarjeta, antes de la lista', async () => {
+    sesion.rol = 'ALUMNO'
+    preguntasDeRepaso = [pregunta]
+    const { container } = render(<Pagina />)
+    const tarjeta = await waitFor(() => {
+      const t = container.querySelector('[data-repasar-hoy]')
+      expect(t).toBeTruthy()
+      return t as HTMLElement
+    })
+    const lista = await screen.findByText('Historia')
+    expect(tarjeta.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sin preguntas para repasar no se ve', async () => {
+    sesion.rol = 'ALUMNO'
+    const { container } = render(<Pagina />)
+    await screen.findByText('Historia')
+    await act(async () => {})
+    expect(container.querySelector('[data-repasar-hoy]')).toBeNull()
+  })
+
+  it('un docente en vista previa no la ve, ni pide el repaso', async () => {
+    sesion.rol = 'DOCENTE'
+    preguntasDeRepaso = [pregunta]
+    const { container } = render(<Pagina />)
+    await screen.findByText('Historia')
+    await act(async () => {})
+    expect(container.querySelector('[data-repasar-hoy]')).toBeNull()
+    expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([u]) => String(u).includes('/api/student/repaso'))).toBe(false)
+  })
+
+  it('un invitado (sin sesión de cuenta) no la ve', async () => {
+    sesion.rol = null
+    preguntasDeRepaso = [pregunta]
+    const { container } = render(<Pagina />)
+    await screen.findByText('Historia')
+    await act(async () => {})
+    expect(container.querySelector('[data-repasar-hoy]')).toBeNull()
   })
 })

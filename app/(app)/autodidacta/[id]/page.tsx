@@ -138,7 +138,8 @@ export default function MateriaAutodidactaPage() {
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
     temaPedido.current = null
-    if (!tema || !materia.hizoDiagnostico) return
+    // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico, o prácticas fuera del portal).
+    if (!tema || !(materia.hizoDiagnostico || (!materia.portal && materia.resultados > 0))) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
     if (temas.length === 0) {
       setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
@@ -236,6 +237,8 @@ export default function MateriaAutodidactaPage() {
   const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
+  // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. El portal queda como estaba (C21).
+  const conResultados = materia.hizoDiagnostico || (!portal && materia.resultados > 0)
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
@@ -366,8 +369,8 @@ export default function MateriaAutodidactaPage() {
       {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
           repaso espaciado (X2) y la práctica de hoy (BJ4). */}
-      {!portal && materia.hizoDiagnostico && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
-      {!portal && materia.hizoDiagnostico && hoy && !juntoAlAviso && (
+      {!portal && conResultados && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+      {!portal && conResultados && hoy && !juntoAlAviso && (
         <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
           <h2 id="para-hoy" className="titulo-m text-texto">
             {T.paraHoy}
@@ -387,7 +390,7 @@ export default function MateriaAutodidactaPage() {
         </section>
       )}
 
-      {!portal && materia.hizoDiagnostico && pedidos}
+      {!portal && conResultados && pedidos}
 
       {/* E2: el pase por materia, o lo gratis que queda.
           BS2: con el examen vencido y sin pase, el cartel se esconde hasta que conteste «¿Cómo te fue?»: si va a rendir de nuevo
@@ -411,29 +414,11 @@ export default function MateriaAutodidactaPage() {
       {portal && materia.practicas >= 1 && <GuardarProgreso />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
-      {!portal && !materia.hizoDiagnostico && practicar}
+      {!portal && !conResultados && practicar}
 
-      {portal && !materia.hizoDiagnostico ? null : !materia.hizoDiagnostico ? (
-        <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-          <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
-          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
-          {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
-          {diagnosticoUsado && !topeDe('diagnostico') && (
-            <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
-              {T.diagnosticoUsado}
-            </p>
-          )}
-          <Boton
-            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
-            aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
-            onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}
-          >
-            {T.hacerDiagnostico}
-          </Boton>
-          {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
-          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
-        </section>
-      ) : (
+      {portal && !materia.hizoDiagnostico ? null : (
+        <>
+        {conResultados && (
         <>
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
           {(sinEvaluar > 0 || pocasRespuestas > 0) && (
@@ -462,10 +447,33 @@ export default function MateriaAutodidactaPage() {
 
           {!portal && practicar}
         </>
+        )}
+        {!materia.hizoDiagnostico && (
+        <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
+          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
+          {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
+          {diagnosticoUsado && !topeDe('diagnostico') && (
+            <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
+              {T.diagnosticoUsado}
+            </p>
+          )}
+          <Boton
+            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
+            onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}
+          >
+            {T.hacerDiagnostico}
+          </Boton>
+          {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
+          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
+        </section>
+        )}
+        </>
       )}
 
       {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
-      {!portal && !materia.hizoDiagnostico && pedidos}
+      {!portal && !conResultados && pedidos}
 
       {!portal && (
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="simulacro">
@@ -489,7 +497,7 @@ export default function MateriaAutodidactaPage() {
       )}
 
 
-      {materia.hizoDiagnostico && (
+      {conResultados && (
         <>
           {!portal && materia.plan.length > 0 && (
             <section className="space-y-2" aria-labelledby="plan">
