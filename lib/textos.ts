@@ -2074,6 +2074,8 @@ export const PAGINA_DEL_GRUPO = {
       tema: (tema: string) => `Tema: ${tema}`,
       vacio: 'Todavía no hay una pregunta que haya errado el grupo. Aparecen cuando 2 o más alumnos hicieron la tarea y alguna salió mal.',
       error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
+      /** CM3 · Lleva a Armar con esas preguntas cargadas; no se genera ni se manda nada. */
+      armarRepaso: (n: number) => `Armar un repaso con estas (${n})`,
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',

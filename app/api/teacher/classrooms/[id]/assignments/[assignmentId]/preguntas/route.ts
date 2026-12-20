@@ -27,10 +27,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const grupo = await getOwnedClassroom(classroomId, teacher.id)
     if (!grupo) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
-    const preguntas = await masErradasDeLaTarea(teacher.id, classroomId, tareaId)
-    if (!preguntas) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
+    const resultado = await masErradasDeLaTarea(teacher.id, classroomId, tareaId)
+    if (!resultado) return NextResponse.json({ error: ERRORES_API.asignacionNoEncontrada }, { status: 404 })
 
-    return NextResponse.json({ preguntas })
+    return NextResponse.json({ preguntas: resultado.preguntas, repaso: resultado.repaso })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]/preguntas', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaTareaProba }, { status: 500 })

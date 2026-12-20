@@ -101,3 +101,41 @@ describe('GET .../assignments/[assignmentId]/preguntas (CL3)', () => {
     expect(JSON.stringify(await res.json())).not.toContain('la base se cayó')
   })
 })
+
+describe('GET .../preguntas · repaso (CM3)', () => {
+  const CON_QUIZ = { ...TAREA, quiz_id: 12, quiz_program_id: 7, quiz_questions: [{ question: 'x' }, { question: 'Consigna 1' }, { question: 'Consigna 2' }] }
+  const dos = [resp('u1', 1, false), resp('u2', 1, false), resp('u1', 2, false), resp('u2', 2, true)]
+
+  it('la dueña recibe las claves y la materia', async () => {
+    m.sql.mockResolvedValueOnce([CON_QUIZ]).mockResolvedValueOnce(dos)
+    const cuerpo = await (await llamar()).json()
+    expect(cuerpo.repaso).toEqual({ materiaId: 7 })
+    expect(cuerpo.preguntas.map((p: { clave: string }) => p.clave)).toEqual(['12:1', '12:2'])
+    expect(JSON.stringify(cuerpo)).not.toMatch(/u1|u2|user/)
+  })
+  it('un cuestionario que no es de la docente o sin materia (el JOIN no lo trae): repaso null y ninguna clave', async () => {
+    m.sql.mockResolvedValueOnce([TAREA]).mockResolvedValueOnce(dos)
+    const cuerpo = await (await llamar()).json()
+    expect(cuerpo.repaso).toBeNull()
+    expect(cuerpo.preguntas.every((p: { clave?: string }) => p.clave === undefined)).toBe(true)
+    m.sql.mockReset()
+    m.sql.mockResolvedValueOnce([{ ...CON_QUIZ, quiz_program_id: null }]).mockResolvedValueOnce(dos)
+    expect((await (await llamar()).json()).repaso).toBeNull()
+  })
+  it('la consigna editada después de mandar la tarea no tiene clave', async () => {
+    m.sql.mockResolvedValueOnce([{ ...CON_QUIZ, quiz_questions: [{ question: 'x' }, { question: 'Cambiada' }, { question: 'Consigna 2' }] }]).mockResolvedValueOnce(dos)
+    const { preguntas } = await (await llamar()).json()
+    expect(preguntas.map((p: { indice: number; clave?: string }) => [p.indice, p.clave])).toEqual([[1, undefined], [2, '12:2']])
+  })
+  it('el dueño del cuestionario se comprueba en el SQL (q.user_id) y la otra docente recibe 404 sin leer', async () => {
+    m.sql.mockResolvedValueOnce([CON_QUIZ]).mockResolvedValueOnce([])
+    await llamar()
+    const primera = m.sql.mock.calls[0]
+    expect((primera[0] as string[]).join('?')).toContain('q.user_id')
+    expect(primera).toContain('irina')
+    m.sql.mockReset()
+    m.duenio.mockResolvedValue(null)
+    expect((await llamar()).status).toBe(404)
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+})

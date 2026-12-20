@@ -1,4 +1,5 @@
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
+import { normalizeQuestionText } from '@/lib/question-dedup'
 import type { AttemptAnswer, QuestionType } from '@/lib/types'
 
 /**
@@ -25,6 +26,29 @@ export interface PreguntaMasErrada {
   erraron: number
   de: number
   correcta: string
+  /** CM3 · `quizId:índice` (la clave del Banco), solo si la consigna sigue siendo la que respondió el grupo. */
+  clave?: string
+}
+
+/** CM3 · El cuestionario de la tarea, solo si es de la docente y tiene materia (lo comprueba el SQL). */
+export interface CuestionarioDeLaTarea {
+  quizId: number
+  materiaId: number
+  preguntas: readonly unknown[]
+}
+
+/**
+ * CM3 · La clave `quizId:índice` de una pregunta, o `null` si la consigna que respondió el grupo ya no es la del cuestionario
+ * (la docente lo editó después de mandar la tarea). Compara la consigna normalizada y entera, no la recortada.
+ */
+export function claveDeRepaso(cuestionario: CuestionarioDeLaTarea | null | undefined, indice: number, consignaRespondida: string): string | null {
+  if (!cuestionario || !Number.isInteger(indice) || indice < 0) return null
+  const actual = cuestionario.preguntas[indice]
+  if (!actual || typeof actual !== 'object') return null
+  const texto = String((actual as Record<string, unknown>).question ?? '')
+  const a = normalizeQuestionText(texto)
+  if (!a || a !== normalizeQuestionText(consignaRespondida)) return null
+  return `${cuestionario.quizId}:${indice}`
 }
 
 export function recortarConsigna(texto: string, largo = LARGO_DE_CONSIGNA): string {
@@ -71,7 +95,7 @@ function claveDe(f: Fila): string {
  * `filas`: una por alumno y pregunta del PRIMER intento de cada alumno que la tarea alcanza, con `user_id` (solo para contar,
  * no sale), `is_correct` y lo de la pregunta. Con menos de `MINIMO_DE_ALUMNOS` alumnos distintos, vacío.
  */
-export function armarMasErradas(filas: readonly Fila[]): PreguntaMasErrada[] {
+export function armarMasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaMasErrada[] {
   const alumnos = new Set<string>()
   const porPregunta = new Map<string, { fila: Fila; indice: number; erraron: number; de: number }>()
   for (const f of filas) {
@@ -90,14 +114,19 @@ export function armarMasErradas(filas: readonly Fila[]): PreguntaMasErrada[] {
     .filter((p) => p.erraron > 0)
     .sort((a, b) => b.erraron - a.erraron || a.indice - b.indice)
     .slice(0, TOPE_DE_MAS_ERRADAS)
-    .map((p) => ({
-      indice: p.indice,
-      consigna: recortarConsigna(typeof p.fila.question_text === 'string' ? p.fila.question_text : ''),
-      tema: typeof p.fila.topic_name === 'string' && p.fila.topic_name.trim() ? p.fila.topic_name.trim() : null,
-      erraron: p.erraron,
-      de: p.de,
-      correcta: correctaEnTexto(p.fila),
-    }))
+    .map((p) => {
+      const completa = typeof p.fila.question_text === 'string' ? p.fila.question_text : ''
+      const clave = claveDeRepaso(cuestionario, p.indice, completa)
+      return {
+        indice: p.indice,
+        consigna: recortarConsigna(completa),
+        tema: typeof p.fila.topic_name === 'string' && p.fila.topic_name.trim() ? p.fila.topic_name.trim() : null,
+        erraron: p.erraron,
+        de: p.de,
+        correcta: correctaEnTexto(p.fila),
+        ...(clave ? { clave } : {}),
+      }
+    })
 }
 
 /**

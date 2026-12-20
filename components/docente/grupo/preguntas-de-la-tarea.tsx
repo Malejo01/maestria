@@ -1,6 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
@@ -14,11 +17,12 @@ const T = PAGINA_DEL_GRUPO.tareas.masErradas
  */
 export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tareaId: number }) {
   const [preguntas, setPreguntas] = useState<PreguntaMasErrada[] | null>(null)
+  const [repaso, setRepaso] = useState<{ materiaId: number } | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ preguntas?: PreguntaMasErrada[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
+    void pedirJson<{ preguntas?: PreguntaMasErrada[]; repaso?: { materiaId?: number } | null }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
         // Una sesión vencida ya la avisa la franja global.
@@ -26,6 +30,8 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
       } else {
         setError(false)
         setPreguntas(Array.isArray(respuesta.data.preguntas) ? respuesta.data.preguntas : [])
+        const materiaId = respuesta.data.repaso?.materiaId
+        setRepaso(typeof materiaId === 'number' && Number.isInteger(materiaId) && materiaId > 0 ? { materiaId } : null)
       }
     })
     return () => {
@@ -35,6 +41,9 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
 
   if (error) return <p className="cuerpo-s text-texto-suave">{T.error}</p>
   if (!preguntas) return null
+
+  // CM3: solo las que tienen clave (el servidor la da si la consigna sigue siendo la misma).
+  const conClave = repaso ? preguntas.filter((p): p is PreguntaMasErrada & { clave: string } => typeof p.clave === 'string') : []
 
   return (
     <section aria-labelledby={`mas-erradas-${tareaId}`} className="flex flex-col gap-2">
@@ -52,6 +61,15 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
             </li>
           ))}
         </ol>
+      )}
+      {repaso && conClave.length > 0 && (
+        <div>
+          <Boton variante="secundario" asChild>
+            <Link href={urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])))} data-armar-repaso>
+              {T.armarRepaso(conClave.length)}
+            </Link>
+          </Boton>
+        </div>
       )}
     </section>
   )

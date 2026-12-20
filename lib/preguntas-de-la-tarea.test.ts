@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { armarMasErradas, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
+import { clavesValidas } from './banco-a-tarea'
+import { armarMasErradas, claveDeRepaso, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
 
 const fila = (user: string, idx: number, ok: boolean | null, extra: Record<string, unknown> = {}) => ({
   user_id: user,
@@ -87,5 +88,33 @@ describe('CL3 · sinLaPreguntaCortada', () => {
   })
   it('en el tope descarta la última pregunta, que pudo quedar a medias', () => {
     expect(sinLaPreguntaCortada(filas, 5).map((f) => f.question_index)).toEqual([0, 0, 1, 1])
+  })
+})
+
+describe('CM3 · la clave del repaso', () => {
+  const filas = [fila('a', 1, false), fila('b', 1, false), fila('a', 2, false), fila('b', 2, true)]
+  const cuestionario = (consigna1: string, consigna2 = 'consigna 2') => ({ quizId: 12, materiaId: 7, preguntas: [{ question: 'x' }, { question: consigna1 }, { question: consigna2 }] })
+
+  it('con la consigna igual (aunque cambien mayúsculas, tildes o espacios) hay clave quizId:índice', () => {
+    const r = armarMasErradas(filas, cuestionario('  CONSIGNA   1 ', 'Consigna 2'))
+    expect(r.map((p) => p.clave)).toEqual(['12:1', '12:2'])
+    expect(clavesValidas(r.map((p) => p.clave as string))).toEqual(['12:1', '12:2'])
+  })
+  it('con la consigna editada, esa pregunta no tiene clave y la otra sí', () => {
+    const r = armarMasErradas(filas, cuestionario('Otra consigna distinta'))
+    expect(r.find((p) => p.indice === 1)?.clave).toBeUndefined()
+    expect(r.find((p) => p.indice === 2)?.clave).toBe('12:2')
+  })
+  it('sin cuestionario (ajeno o sin materia) no hay ninguna clave', () => {
+    expect(armarMasErradas(filas, null).every((p) => p.clave === undefined)).toBe(true)
+    expect(armarMasErradas(filas).every((p) => p.clave === undefined)).toBe(true)
+  })
+  it('un índice fuera del cuestionario o una pregunta sin texto no dan clave', () => {
+    expect(claveDeRepaso(cuestionario('a'), 9, 'a')).toBeNull()
+    expect(claveDeRepaso(cuestionario(''), 1, '')).toBeNull()
+    expect(claveDeRepaso(cuestionario('a'), -1, 'a')).toBeNull()
+  })
+  it('la clave no lleva ids de alumnos', () => {
+    expect(JSON.stringify(armarMasErradas(filas, cuestionario('consigna 1')))).not.toMatch(/"a"|"b"|user/)
   })
 })

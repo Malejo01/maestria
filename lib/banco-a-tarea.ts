@@ -33,11 +33,16 @@ export function materiasDeLasElegidas(elegidas: readonly PreguntaDelBanco[]): { 
   return [...porMateria.values()]
 }
 
+/** CM3 · La dirección de Armar con esas claves cargadas y esos temas tildados (las claves válidas y los temas, sin repetir). */
+export function urlDeArmarConClaves(materiaId: number, claves: readonly string[], temas: readonly string[]): string {
+  const q = new URLSearchParams({ seccion: 'tareas', armar: '1', banco: '1', materia: String(materiaId) })
+  for (const c of clavesValidas(claves)) q.append('preguntas', c)
+  for (const tema of new Set(temas.map((t) => t.trim()).filter(Boolean))) q.append('temas', tema)
+  return `/teacher?${q.toString()}`
+}
+
 /** La dirección de Armar con las preguntas de `materiaId` cargadas y sus temas tildados. */
 export function urlDeArmarConBanco(materiaId: number, elegidas: readonly PreguntaDelBanco[]): string {
   const deLaMateria = elegidas.filter((e) => e.materiaId === materiaId)
-  const q = new URLSearchParams({ seccion: 'tareas', armar: '1', banco: '1', materia: String(materiaId) })
-  for (const e of deLaMateria) q.append('preguntas', e.clave)
-  for (const tema of new Set(deLaMateria.map((e) => e.tema.trim()).filter(Boolean))) q.append('temas', tema)
-  return `/teacher?${q.toString()}`
+  return urlDeArmarConClaves(materiaId, deLaMateria.map((e) => e.clave), deLaMateria.map((e) => e.tema))
 }
