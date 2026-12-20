@@ -10,6 +10,7 @@ import {
   asignarProgramas,
   datosDeInstitucionValidos,
   leerPortal,
+  materiasDelViewerEnElPortal,
   olvidarLa074,
   portalDeLaMateria,
   portalDisponible,
@@ -115,5 +116,29 @@ describe('BV1 · portal del instituto (base)', () => {
     const fuente = readFileSync(join(process.cwd(), 'lib/portal-institucion-server.ts'), 'utf8')
     expect(fuente).not.toMatch(/SELECT \*/)
     expect(fuente).not.toMatch(/quiz_attempts|autodidacta_resultados|\bemail\b/)
+  })
+})
+
+describe('BY5 · materiasDelViewerEnElPortal', () => {
+  it('filtra por usuario y por instituto, con tope de 3, y devuelve id y nombre', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 9, subject_name: 'Álgebra' }])
+    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([{ id: 9, nombre: 'Álgebra' }])
+    const texto = textoDe(sqlMock.mock.calls[0])
+    expect(texto).toContain('t.user_id = ')
+    expect(texto).toContain('p.institucion_id = ')
+    expect(texto).toContain('LIMIT')
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual(['u1', 4, 3])
+  })
+  it('sin la migración devuelve []', async () => {
+    sqlMock.mockRejectedValueOnce({ code: '42703' })
+    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([])
+  })
+  it('otro error se propaga; datos inválidos no consultan', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('boom'))
+    await expect(materiasDelViewerEnElPortal('u1', 4)).rejects.toThrow('boom')
+    sqlMock.mockClear()
+    expect(await materiasDelViewerEnElPortal('', 4)).toEqual([])
+    expect(await materiasDelViewerEnElPortal('u1', 0)).toEqual([])
+    expect(sqlMock).not.toHaveBeenCalled()
   })
 })

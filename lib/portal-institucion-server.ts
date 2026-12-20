@@ -162,6 +162,37 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
   }
 }
 
+/** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
+export interface MateriaEmpezadaEnElPortal {
+  id: number
+  nombre: string
+}
+
+const TOPE_DE_MATERIAS_EMPEZADAS = 3
+
+/**
+ * BY5 · «Seguí con…»: hasta 3 materias personales activas de ESTE usuario cuyo programa compartido es de ESTE instituto, la más
+ * reciente primero. Filtra siempre por `user_id` e `institucion_id` (nunca devuelve materias ajenas ni de otro instituto). No mira
+ * las llaves del portal: quien llama ya leyó la portada. Sin la 074 (o la 073) devuelve [].
+ */
+export async function materiasDelViewerEnElPortal(userId: string, institucionId: number): Promise<MateriaEmpezadaEnElPortal[]> {
+  if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
+  try {
+    const filas = (await sql`
+      SELECT t.id, t.subject_name
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      WHERE t.user_id = ${userId} AND p.institucion_id = ${institucionId} AND t.personal = TRUE AND t.status = 'active'
+      ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
+      LIMIT ${TOPE_DE_MATERIAS_EMPEZADAS}
+    `) as { id: number; subject_name: string }[]
+    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) }))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
+}
+
 // ── Admin (/admin/instituciones) ─────────────────────────────────────────────
 
 export interface InstitucionParaAdmin {
