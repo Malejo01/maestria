@@ -6,12 +6,16 @@
  *  - cada elemento con `style` de ancho o alto en `%` (una barra) es decorativo (el valor está escrito al lado) o está dentro de
  *    un `role="meter"`, `"progressbar"` o `"img"` con nombre.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
+/** Filtro previo: sin un svg, un progress, un meter o un style no hay gráfico que mirar. */
+const PISTAS = /svg|progress|meter|style/i
+const yaBien = veredictos('graficos', __filename)
 
 function archivos(dir: string, salida: string[] = []): string[] {
   for (const nombre of readdirSync(dir)) {
@@ -103,10 +107,14 @@ describe('gráficos con alternativa de texto · LS459', () => {
       for (const ruta of archivos(join(RAIZ, carpeta))) {
         const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
         if (rel.startsWith('components/ui/') || rel.startsWith('app/icono-pwa/')) continue // el ícono de la app es una imagen generada, no se dibuja en la pantalla
-        const faltan = graficosSinTexto(readFileSync(ruta, 'utf8'), rel)
+        const firma = yaBien.medir(rel) // antes de leer
+        if (yaBien.pasoYa(rel, firma)) continue
+        const texto = leerFuente(ruta)
+        const faltan = PISTAS.test(texto) ? graficosSinTexto(texto, rel) : []
         const permitidos = EXCEPCIONES[rel]?.faltan ?? []
         const reales = faltan.filter((f) => !permitidos.includes(f))
         if (reales.length > 0) sin[rel] = reales
+        else if (faltan.length === 0) yaBien.anotar(rel, firma)
       }
     }
     expect(sin).toEqual({})
@@ -114,7 +122,7 @@ describe('gráficos con alternativa de texto · LS459', () => {
 
   it('cada excepción sigue haciendo falta', () => {
     for (const [rel, { faltan, motivo }] of Object.entries(EXCEPCIONES)) {
-      expect(graficosSinTexto(readFileSync(join(RAIZ, rel), 'utf8'), rel), rel).toEqual(faltan)
+      expect(graficosSinTexto(leerFuente(join(RAIZ, rel)), rel), rel).toEqual(faltan)
       expect(motivo.length).toBeGreaterThan(10)
     }
   })

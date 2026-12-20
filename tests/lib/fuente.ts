@@ -16,7 +16,8 @@ import { isAbsolute, join, relative } from 'node:path'
 import { afterAll } from 'vitest'
 
 const RAIZ = join(__dirname, '..', '..')
-const CARPETA = join(RAIZ, 'node_modules', '.cache', 'guardias-de-fuente')
+/** `GUARDIAS_CACHE_DIR` cambia la carpeta (el test del propio caché usa una temporal para no pisar el de las demás guardias). */
+const CARPETA = process.env.GUARDIAS_CACHE_DIR || join(RAIZ, 'node_modules', '.cache', 'guardias-de-fuente')
 const HUELLA = createHash('sha1').update(RAIZ).digest('hex').slice(0, 8)
 /** Por encima de esto se lee siempre de nuevo: no vale la pena guardarlo. */
 const MAXIMO = 300_000
@@ -69,6 +70,14 @@ function crearArchivo<T>(ruta: string) {
     sucio = false
     try {
       mkdirSync(CARPETA, { recursive: true })
+      // Otro worker pudo escribir mientras tanto: se combina con lo que hay en disco (lo propio manda) en vez de pisarlo entero.
+      let enDisco: Record<string, [number, number, number, T]> = {}
+      try {
+        enDisco = JSON.parse(readFileSync(ruta, 'utf8'))
+      } catch {
+        // no existe o está a medio escribir: se guarda solo lo propio
+      }
+      datos = { ...enDisco, ...datos }
       const tmp = `${ruta}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
       writeFileSync(tmp, JSON.stringify(datos))
       renameSync(tmp, ruta)
