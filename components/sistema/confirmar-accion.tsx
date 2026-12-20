@@ -33,6 +33,9 @@ export function ConfirmarAccion({
   alConfirmar,
   alCancelar,
   alCerrarFoco,
+  confirmarComo = 'destructivo',
+  cancelarComo = 'secundario',
+  accionPrincipal,
   children,
 }: {
   abierto: boolean
@@ -50,6 +53,12 @@ export function ConfirmarAccion({
   alCancelar: () => void
   /** A dónde vuelve el foco al cerrar (por defecto, al botón que abrió el diálogo). */
   alCerrarFoco?: (evento: Event) => void
+  /** BZ5 · Un diálogo con dos caminos (quitar solo, o quitar y armar un link nuevo): el que confirma deja de ser el rojo y se ofrece como secundario neutro. */
+  confirmarComo?: 'destructivo' | 'secundario'
+  /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. */
+  cancelarComo?: 'secundario' | 'terciario'
+  /** BZ5 · La acción principal del diálogo, al final del pie (arriba en el celular). */
+  accionPrincipal?: ReactNode
   children?: ReactNode
 }) {
   // LS444b (revisor): quien la usa suele vaciar lo que se borraba al mismo tiempo que cierra; durante la animación de salida el
@@ -72,14 +81,15 @@ export function ConfirmarAccion({
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Boton variante="secundario" disabled={ocupado}>
+            <Boton variante={cancelarComo} disabled={ocupado}>
               {textoCancelar}
             </Boton>
           </AlertDialogCancel>
-          <Boton variante="destructivo" disabled={ocupado} aria-busy={ocupado || undefined} onClick={alConfirmar}>
+          <Boton variante={confirmarComo} disabled={ocupado} aria-busy={ocupado || undefined} onClick={alConfirmar}>
             {ocupado && <Cargando />}
             {ocupado && textoOcupado ? textoOcupado : textoConfirmar}
           </Boton>
+          {accionPrincipal}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

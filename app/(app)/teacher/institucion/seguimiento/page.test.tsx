@@ -88,6 +88,18 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     expect(m.leer).not.toHaveBeenCalled()
   })
 
+  it('docente del instituto sin cursos abiertos (tuvo o no): un estado vacío con el enlace a sus cursos, no un 404', async () => {
+    m.cursos.mockResolvedValue([])
+    const el = await Pagina(props())
+    expect(esReal(el)).toBe(true)
+    const html = renderToStaticMarkup(el as never)
+    expect(html).toContain('Todavía no tenés cursos abiertos')
+    expect(html).toContain('Armá uno para ver quiénes comparten su avance con vos.')
+    expect(html).toContain('href="/teacher/institucion/cursos"')
+    expect(html).toContain('Ir a tus cursos')
+    expect(html).not.toContain('data-cartel-ejemplo')
+  })
+
   it('sin cursos: el ejemplo de BV6 (la coordinación sigue entrando)', async () => {
     m.cursos.mockResolvedValue([])
     m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })

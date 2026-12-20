@@ -19,7 +19,7 @@ vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: ({ examen
 // (tienen sus tests). Se reemplazan por marcas para que no consuman las respuestas que cada test prepara para la materia.
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir" data-materia={materiaId} /> }))
 // BZ2: la casilla del curso también pide su GET al montar; tiene su propio test.
-vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ CompartirConElDocente: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir-curso" data-materia={materiaId} /> }))
+vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir-curso" data-materia={materiaId} /> }))
 vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: ({ materiaId, momento }: { materiaId: number; momento: string }) => <div data-testid={`encuesta-${momento}`} data-materia={materiaId} /> }))
 
 import MateriaAutodidactaPage from './page'

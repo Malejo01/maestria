@@ -34,7 +34,7 @@ export default async function MiCuentaPage() {
     return null
   })
 
-  // BZ2: la docente de un instituto, con los cursos disponibles (las dos variables y la 076), ve «Tus cursos». Opcional como el de arriba.
+  // BZ2: la docente de un instituto, con los cursos disponibles (las dos variables y la 076), ve «Cursos del instituto». Opcional como el de arriba.
   const conCursos =
     institucion?.rol === 'docente' &&
     (await cursosDisponibles().catch((error) => {

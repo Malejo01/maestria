@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -39,6 +39,36 @@ describe('CursosDocente (BZ2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(campo.value)
     expect(await screen.findByRole('button', { name: 'Link copiado' })).toBeTruthy()
+  })
+
+  it('P0-1: al crear, el foco va al link nuevo, se anuncia con role=status, la tarjeta se resalta y «Copiar link» es la principal', async () => {
+    pedirJson.mockResolvedValue({ data: { id: 9, token: TOKEN, slug: 'demo', venceEl: '2027-01-19T12:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    await userEvent.type(screen.getByLabelText('Nombre del curso'), 'Análisis I')
+    await userEvent.selectOptions(screen.getByLabelText('Programa'), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    const campo = (await screen.findByLabelText('Link del curso')) as HTMLInputElement
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(screen.getByRole('status').textContent).toBe('Curso «Análisis I» creado. Copiá el link ahora.')
+    const tarjeta = document.querySelector('[data-curso="9"]') as HTMLElement
+    expect(tarjeta.className).toContain('border-accion-tenue-borde')
+    expect(tarjeta.className).toContain('bg-accion-tenue')
+    expect((document.querySelector('[data-curso="4"]') as HTMLElement).className).not.toContain('bg-accion-tenue')
+    // P2-1: con un link nuevo en pantalla, «Copiar link» es la principal y «Ver seguimiento» la secundaria
+    expect(within(tarjeta).getByRole('button', { name: 'Copiar link' }).className).toContain('bg-accion')
+    expect(within(tarjeta).getByRole('link', { name: /Ver seguimiento/ }).className).not.toContain('bg-accion ')
+    // sin link, «Ver seguimiento» es la principal
+    expect(within(document.querySelector('[data-curso="4"]') as HTMLElement).getByRole('link', { name: /Ver seguimiento/ }).className).toContain('bg-accion')
+  })
+
+  it('P2-7: con el formulario vacío, el foco va al campo con aria-invalid', async () => {
+    render(<CursosDocente cursosIniciales={[]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Nombre del curso')))
+    await userEvent.type(screen.getByLabelText('Nombre del curso'), 'X')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear curso' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Programa')))
+    expect(screen.getByLabelText('Programa').getAttribute('aria-invalid')).toBe('true')
   })
 
   it('pide nombre y programa antes de ir al servidor', async () => {

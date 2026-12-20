@@ -374,6 +374,17 @@ export async function cursoAnteriorDe(userId: string, programaId: number, cursoI
   return f ? String(f.nombre) : null
 }
 
+/** BZ5 · La materia de esta persona que ya está en ESTE curso (abierto), o null: el link le dice «Ya estás en este curso» en vez de ofrecerle sumarse otra vez. */
+export async function materiaEnElCurso(userId: string, cursoId: number): Promise<number | null> {
+  if (esFuera(cursoId)) return null
+  const [f] = (await sql`
+    SELECT t.id FROM teacher_programs t JOIN cursos_institucion c ON c.id = t.curso_id
+    WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND t.curso_id = ${cursoId} AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as { id: number }[]
+  return f ? Number(f.id) : null
+}
+
 export interface ConsentimientoDelCurso {
   compartir: boolean
   compartidoEn: string | null

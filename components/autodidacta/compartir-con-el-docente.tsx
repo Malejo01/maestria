@@ -1,38 +1,67 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { createPortal } from 'react-dom'
+import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { partirElConsentimiento } from '@/lib/cursos-institucion'
 import { pedirJson } from '@/lib/pedir-json'
 import { CURSOS_INSTITUTO } from '@/lib/textos'
 
 const T = CURSOS_INSTITUTO.consentimiento
+
+/** El punto de la página donde la tarjeta queda cuando la alumna ya decidió (BZ5): la página lo dibuja con este id. */
+export const LUGAR_DE_LA_TARJETA_DEL_CURSO = 'lugar-de-la-tarjeta-del-curso'
+const ID_DE_LA_TARJETA = 'compartir-con-docente'
+
+type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean }
 
 /**
  * BZ2 · La casilla del CURSO, en la materia que está en un curso del instituto: el consentimiento hacia la docente del curso, con un
  * texto que la nombra y dice EXACTAMENTE lo que ella ve. Arranca SIN marcar (sumarse no comparte nada). Debajo, «Dejar de compartir» y
  * «Salir del curso» (suelta la materia; sus resultados siguen siendo suyos). Fuera de un curso, o con los cursos apagados, no dibuja nada.
  *
+ * BZ5 · La alumna recién sumada (nunca compartió ni retiró nada): bajo el título de la materia, un aviso «Te sumaste a «{curso}»…» con un
+ * ancla a la tarjeta, y la tarjeta justo debajo. Quien ya decidió, la ve donde siempre (en `LUGAR_DE_LA_TARJETA_DEL_CURSO`, si la página
+ * lo dibuja; si no, en el mismo lugar del componente). El lugar se decide UNA vez, al leer: marcar la casilla no mueve la tarjeta.
+ *
  * No es la casilla de BR3 (`CompartirConProfe`, hacia el admin): esa no se muestra en una materia de un curso.
  */
 export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   const url = `/api/autodidacta/${materiaId}/curso`
-  const [curso, setCurso] = useState<{ nombre: string; docente: string; compartir: boolean; activo: boolean } | null>(null)
+  const [curso, setCurso] = useState<Curso | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [salio, setSalio] = useState(false)
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
+  /** Recién sumada: arriba, con el aviso. */
+  const [reciente, setReciente] = useState(false)
+  /** Ya decidió: el lugar de siempre en la página (null si la página no lo dibuja). */
+  const [destino, setDestino] = useState<HTMLElement | null>(null)
   const avisoRef = useRef<HTMLParagraphElement>(null)
+  const salioRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean }>(url).then((res) => {
-      if (vigente && !('error' in res) && res.data.curso) setCurso({ ...res.data.curso, activo: res.data.curso.activo !== false, compartir: res.data.compartir === true })
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean }>(url).then((res) => {
+      if (!vigente || 'error' in res || !res.data.curso) return
+      const activo = res.data.curso.activo !== false
+      const nuncaDecidio = activo && res.data.respondio === false
+      setCurso({ ...res.data.curso, activo, compartir: res.data.compartir === true })
+      setReciente(nuncaDecidio)
+      setDestino(nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
     })
     return () => {
       vigente = false
     }
   }, [url])
+
+  useEffect(() => {
+    if (salio) salioRef.current?.focus()
+  }, [salio])
 
   async function cambiar(compartir: boolean) {
     if (!curso || guardando || curso.compartir === compartir) return
@@ -55,53 +84,86 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
     setConfirmandoSalida(false)
     if ('error' in res) return setError(true)
     setCurso(null)
-    setAviso(T.avisoSalio)
+    setReciente(false)
+    setSalio(true)
   }
 
-  return (
-    <div data-compartir-con-el-docente>
-      {curso && (
-        <section aria-labelledby={`curso-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-          <h2 id={`curso-${materiaId}`} className="titulo-m text-texto">{T.titulo(curso.nombre)}</h2>
-          {curso.activo ? (
-            <>
-              <p id={`curso-${materiaId}-texto`} className="cuerpo-s text-texto">{T.texto(curso.docente, curso.nombre)}</p>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-[var(--accion)]"
-                  checked={curso.compartir}
-                  disabled={guardando}
-                  aria-describedby={`curso-${materiaId}-texto`}
-                  onChange={(e) => void cambiar(e.target.checked)}
-                />
-                <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
-              </label>
-              <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
-            </>
-          ) : (
-            <p className="cuerpo-s text-texto">{T.sinDocente}</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {curso.activo && curso.compartir && (
-              <Boton variante="secundario" disabled={guardando} onClick={() => void cambiar(false)}>
-                {T.dejar}
-              </Boton>
-            )}
-            <Boton variante="secundario" disabled={guardando} onClick={() => setConfirmandoSalida(true)}>
-              {T.salir}
+  // BZ5 (P2-8): el MISMO texto del consentimiento, en dos párrafos; el segundo («No ve tus respuestas…») en `nota`.
+  const [parteUno, parteDos] = curso ? partirElConsentimiento(T.texto(curso.docente, curso.nombre)) : ['', '']
+
+  const tarjeta: ReactNode = curso ? (
+    <>
+      <section id={ID_DE_LA_TARJETA} aria-labelledby={`curso-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`curso-${materiaId}`} className="titulo-m text-texto">{T.titulo(curso.nombre)}</h2>
+        {curso.activo ? (
+          <>
+            <div id={`curso-${materiaId}-texto`} className="space-y-1">
+              <p className="cuerpo-s text-texto">{parteUno}</p>
+              {parteDos && <p className="nota text-texto-suave">{parteDos}</p>}
+            </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-[var(--accion)]"
+                checked={curso.compartir}
+                disabled={guardando}
+                aria-describedby={`curso-${materiaId}-texto`}
+                onChange={(e) => void cambiar(e.target.checked)}
+              />
+              <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
+            </label>
+            <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
+          </>
+        ) : (
+          <p className="cuerpo-s text-texto">{T.sinDocente}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {curso.activo && curso.compartir && (
+            <Boton variante="secundario" disabled={guardando} onClick={() => void cambiar(false)}>
+              {T.dejar}
             </Boton>
-          </div>
-          {error && (
-            <p role="alert" className="cuerpo-s text-flojo">
-              {T.error}
-            </p>
           )}
-        </section>
-      )}
+          <Boton variante="secundario" disabled={guardando} onClick={() => setConfirmandoSalida(true)}>
+            {T.salir}
+          </Boton>
+        </div>
+        {error && (
+          <p role="alert" className="cuerpo-s text-flojo">
+            {T.error}
+          </p>
+        )}
+      </section>
       <p ref={avisoRef} tabIndex={-1} role="status" className="nota text-texto-suave empty:sr-only">
         {guardando ? T.guardando : aviso}
       </p>
+    </>
+  ) : salio ? (
+    // BZ5 (P1-5): «Saliste del curso» es una tarjeta propia, con el camino de vuelta.
+    <section ref={salioRef} tabIndex={-1} aria-label={T.salirTituloCorto} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-salio-del-curso>
+      <p className="cuerpo-s text-texto">{T.avisoSalio}</p>
+      <Boton variante="principal" asChild>
+        <Link href="/autodidacta">{T.volverAMisMaterias}</Link>
+      </Boton>
+    </section>
+  ) : null
+
+  return (
+    <div data-compartir-con-el-docente className="space-y-3 pt-2 empty:hidden">
+      {curso && reciente && (
+        <Aviso
+          visible
+          etiqueta={T.recienSumada.titulo(curso.nombre)}
+          accion={
+            <Boton variante="secundario" asChild>
+              <a href={`#${ID_DE_LA_TARJETA}`}>{T.recienSumada.ancla}</a>
+            </Boton>
+          }
+        >
+          <p className="cuerpo-s font-semibold text-texto">{T.recienSumada.titulo(curso.nombre)}</p>
+          <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
+        </Aviso>
+      )}
+      {destino ? createPortal(tarjeta, destino) : tarjeta}
       <ConfirmarAccion
         abierto={confirmandoSalida}
         titulo={T.salirTitulo(curso?.nombre ?? '')}

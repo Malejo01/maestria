@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CURSOS_INSTITUTO } from '@/lib/textos'
 import {
   CONSENTIMIENTO_CURSO_VERSION,
   consentimientoDelCursoVigente,
@@ -6,6 +7,7 @@ import {
   DIAS_DEL_LINK_DE_CURSO,
   entraEnElTema,
   MAX_CURSOS_ABIERTOS,
+  partirElConsentimiento,
   MAX_MATERIAS_POR_CURSO,
   seMuestranTemasParaReforzar,
   temaConSuficientesAlumnos,
@@ -84,5 +86,18 @@ describe('BZ2 · consentimientoDelCursoVigente (la versión del texto)', () => {
   it('retirado después, o sin marcar: no vale aunque la versión sea la actual', () => {
     expect(consentimientoDelCursoVigente(sobre(CONSENTIMIENTO_CURSO_VERSION, { retiradoEn: '2026-12-21T10:00:00.000Z' }))).toBe(false)
     expect(consentimientoDelCursoVigente(sobre(CONSENTIMIENTO_CURSO_VERSION, { compartir: false }))).toBe(false)
+  })
+})
+
+describe('partirElConsentimiento (BZ5 · P2-8)', () => {
+  const texto = CURSOS_INSTITUTO.consentimiento.texto('Ana Docente', 'Análisis I')
+  it('parte en «No ve tus respuestas…» y, juntas, las dos partes son EXACTAMENTE el texto versionado', () => {
+    const [a, b] = partirElConsentimiento(texto)
+    expect(a.endsWith('regular o flojo.')).toBe(true)
+    expect(b).toBe('No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.')
+    expect(`${a} ${b}`).toBe(texto)
+  })
+  it('sin esa frase, todo queda en el primer párrafo', () => {
+    expect(partirElConsentimiento('Otro texto.')).toEqual(['Otro texto.', ''])
   })
 })

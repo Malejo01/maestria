@@ -13,7 +13,9 @@ import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
-import { MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { Building2, ChevronRight } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { CURSOS_INSTITUTO, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -45,7 +47,7 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | null }) {
+export function PanelDelDocente({ planInicial, cursosDelInstituto = false }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean }) {
   const panel = usePanelDocente()
   const {
     isSignedIn,
@@ -219,6 +221,20 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           <EntroDeNuevo />
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
+          {cursosDelInstituto && (
+            <Link
+              href="/teacher/institucion/cursos"
+              data-acceso-cursos-del-instituto
+              className="flex min-h-11 items-center gap-3 rounded-lg border border-borde bg-superficie-tarjeta px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            >
+              <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+              <span className="min-w-0 flex-1">
+                <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
+                <span className="nota block text-texto-suave">{CURSOS_INSTITUTO.docente.enHoy.detalle}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+            </Link>
+          )}
         </div>
       )}
 

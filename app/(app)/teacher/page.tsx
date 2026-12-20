@@ -5,6 +5,8 @@ import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { miInstitucion } from '@/lib/instituciones-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +32,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
  */
 export default async function TeacherPage() {
   let planInicial: PlanDelPanel | undefined
+  let cursosDelInstituto = false
   try {
     const viewer = await getViewer()
     if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
@@ -38,5 +41,14 @@ export default async function TeacherPage() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
   }
-  return <PanelDelDocente planInicial={planInicial} />
+  // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
+  try {
+    const viewer = await getViewer()
+    if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE' && (await cursosDisponibles())) {
+      cursosDelInstituto = (await miInstitucion(viewer.id))?.rol === 'docente'
+    }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
+  }
+  return <PanelDelDocente planInicial={planInicial} cursosDelInstituto={cursosDelInstituto} />
 }

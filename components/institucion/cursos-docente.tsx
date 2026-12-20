@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -10,6 +10,7 @@ import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-instituci
 import { LARGO_MAXIMO_NOMBRE_DE_CURSO } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
+import { cn } from '@/lib/utils'
 import { CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
 
 /**
@@ -34,17 +35,39 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
   const [cerrando, setCerrando] = useState(false)
   const [errorDeCerrar, setErrorDeCerrar] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
+  /** El curso recién creado: se resalta y el foco va a su link. */
+  const [nuevoId, setNuevoId] = useState<number | null>(null)
+  const campoDelLink = useRef<HTMLInputElement>(null)
 
   const idNombre = useId()
   const idPrograma = useId()
   const idCrear = useId()
   const urlDe = (slug: string, token: string) => `${window.location.origin}/i/${slug}/c/${token}`
 
+  // P0-1: al crear, el foco va al link nuevo (su onFocus lo selecciona) y se lo lleva a la vista.
+  useEffect(() => {
+    if (nuevoId === null) return
+    const campo = campoDelLink.current
+    if (!campo) return
+    campo.focus()
+    campo.scrollIntoView?.({ block: 'center' })
+  }, [nuevoId])
+
+  function enfocarElCampoInvalido(idDelCampo: string) {
+    document.getElementById(idDelCampo)?.focus()
+  }
+
   async function crear(evento: React.FormEvent) {
     evento.preventDefault()
     setErrorDeCrear(null)
-    if (!nombre.trim()) return setErrorDeCrear(T.docente.crear.errorNombre)
-    if (!programaId) return setErrorDeCrear(T.docente.crear.errorPrograma)
+    if (!nombre.trim()) {
+      setErrorDeCrear(T.docente.crear.errorNombre)
+      return enfocarElCampoInvalido(idNombre)
+    }
+    if (!programaId) {
+      setErrorDeCrear(T.docente.crear.errorPrograma)
+      return enfocarElCampoInvalido(idPrograma)
+    }
     setCreando(true)
     const res = await pedirJson<{ id: number; token: string; slug: string; venceEl: string }>('/api/teacher/institucion/cursos', {
       method: 'POST',
@@ -56,6 +79,8 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
     const programa = programas.find((p) => p.id === Number(programaId))
     setCursos((previos) => [{ id: res.data.id, nombre: nombre.trim(), programaId: Number(programaId), programa: programa?.nombre ?? '', linkVigente: true, venceEl: res.data.venceEl, creadoEl: new Date().toISOString() }, ...previos])
     setLinks((previos) => ({ ...previos, [res.data.id]: { url: urlDe(res.data.slug, res.data.token), vence: fechaLargaAR(res.data.venceEl) } }))
+    setNuevoId(res.data.id)
+    setAviso(T.docente.crear.listo(nombre.trim()))
     setNombre('')
     setProgramaId('')
   }
@@ -64,6 +89,7 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
     setOcupadoLink(curso.id)
     setErrorDeLink(null)
     setCopiado(null)
+    setNuevoId(null)
     const res = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${curso.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -133,8 +159,10 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
         <ul role="list" className="space-y-4">
           {cursos.map((curso) => {
             const link = links[curso.id]
+            const reciente = curso.id === nuevoId
+            const hayLink = Boolean(link)
             return (
-              <li key={curso.id} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-curso={curso.id}>
+              <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div>
                   <h2 className="titulo-s text-texto">{curso.nombre}</h2>
                   <p className="nota text-texto-suave">{curso.programa}</p>
@@ -142,7 +170,7 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
                 {link ? (
                   <div className="space-y-2">
                     <p className="cuerpo-s text-texto">{T.docente.link.listo}</p>
-                    <input readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
+                    <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
                     <p className="nota text-texto-suave">{T.docente.link.vigente(link.vence)}</p>
                     <Boton variante="principal" onClick={() => void copiar(curso.id, link.url)}>
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
@@ -154,7 +182,7 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Boton variante="principal" asChild>
+                  <Boton variante={hayLink ? 'secundario' : 'principal'} asChild>
                     <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}`} aria-label={S.verSeguimientoDe(curso.nombre)}>{S.verSeguimiento}</Link>
                   </Boton>
                   <Boton variante="secundario" disabled={ocupadoLink === curso.id} onClick={() => void renovar(curso)}>

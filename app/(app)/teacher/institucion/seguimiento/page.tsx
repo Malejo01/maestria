@@ -39,7 +39,12 @@ async function cursosReales(curso: string | string[] | undefined): Promise<{ cur
   const viewer = await getTeacherViewer()
   if (!viewer) return null
   const cursos = await cursosDeLaDocente(viewer.id)
-  if (cursos.length === 0) return null
+  if (cursos.length === 0) {
+    // BZ5 (P2-5): una docente del instituto sin cursos abiertos ve un estado vacío (no un 404). El ejemplo de BV6 es de la admin y de la
+    // coordinación: una docente nunca llegó a verlo, así que haya tenido cursos o no, no hay ejemplo que mostrarle. La coordinación sigue con el ejemplo.
+    const mia = await miInstitucion(viewer.id)
+    return mia?.rol === 'docente' ? { cursos: [], vista: null } : null
+  }
   const pedido = typeof curso === 'string' && curso ? Number(curso) : null
   if (pedido !== null) {
     const vista = await leerVistaDelCurso(viewer.id, pedido)
@@ -86,7 +91,18 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
             </ul>
           </nav>
         )}
-        {reales.vista ? (
+        {reales.cursos.length === 0 ? (
+          <EstadoVacio
+            titulo={C.sinCursosAbiertos.titulo}
+            detalle={C.sinCursosAbiertos.detalle}
+            nivel="h2"
+            accion={
+              <Link href="/teacher/institucion/cursos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+                {C.sinCursosAbiertos.enlace}
+              </Link>
+            }
+          />
+        ) : reales.vista ? (
           <SeguimientoDelCurso key={activo} vista={reales.vista} />
         ) : (
           <EstadoVacio

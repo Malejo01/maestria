@@ -5,7 +5,7 @@ import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cursosDeLaDocente, cursosDisponibles, programasParaCurso } from '@/lib/cursos-institucion-server'
 import { miInstitucion } from '@/lib/instituciones-server'
-import { CURSOS_INSTITUTO as T, INSTITUCION, MI_CUENTA } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.docente.titulo }
@@ -28,7 +28,7 @@ export default async function CursosDelInstitutoPage() {
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.docente.titulo}</h1>
-        <p className="cuerpo-s text-texto-suave">{INSTITUCION.coordinacion.titulo(mia.nombre)}</p>
+        <p className="cuerpo-s text-texto-suave">{T.docente.instituto(mia.nombre)}</p>
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>

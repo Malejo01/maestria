@@ -17,9 +17,21 @@ describe('QuitarAlumno (BZ2)', () => {
     render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
     expect(await screen.findByText('¿Quitar a Ana del curso?')).toBeTruthy()
-    expect(screen.getByText(/puede volver a sumarse con el mismo link hasta que armes un link nuevo/)).toBeTruthy()
+    expect(screen.getByText(/Con el mismo link puede volver a sumarse; un link nuevo lo evita/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Quitar y armar un link nuevo' })).toBeTruthy()
     expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('P2-3: «Quitar y armar un link nuevo» es la principal, «Solo quitar» un secundario neutro (sin rojo) y «Cancelar» el terciario', async () => {
+    render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar a Ana' }))
+    const principal = await screen.findByRole('button', { name: 'Quitar y armar un link nuevo' })
+    const solo = screen.getByRole('button', { name: 'Solo quitar' })
+    const cancelar = screen.getByRole('button', { name: 'Cancelar' })
+    expect(principal.className).toContain('bg-accion')
+    expect(solo.className).not.toContain('text-flojo')
+    expect(solo.className).not.toContain('bg-accion ')
+    expect(cancelar.className).toContain('bg-transparent')
   })
 
   it('«Solo quitar» borra el vínculo de ese alumno en ese curso', async () => {

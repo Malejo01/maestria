@@ -11,6 +11,8 @@ const redirect = vi.fn((destino: string) => {
 vi.mock('next/navigation', () => ({ redirect: (d: string) => redirect(d), useRouter: () => ({ push: vi.fn() }) }))
 const miInstitucion = vi.fn()
 vi.mock('@/lib/instituciones-server', async (original) => ({ ...(await original<typeof import('@/lib/instituciones-server')>()), miInstitucion: (...a: unknown[]) => miInstitucion(...a) }))
+const cursosDisponibles = vi.fn()
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: () => cursosDisponibles() }))
 const fallo = vi.fn()
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: (...a: unknown[]) => fallo(...a) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'authenticated', update: vi.fn() }) }))
@@ -18,6 +20,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'au
 beforeEach(() => {
   delete process.env.ADMIN_EMAILS
   miInstitucion.mockResolvedValue(null)
+  cursosDisponibles.mockResolvedValue(false)
 })
 afterEach(() => {
   cleanup()
@@ -51,6 +54,30 @@ describe('/cuenta · «Mi cuenta» (AT1)', () => {
     process.env.ADMIN_EMAILS = 'irina@x.com'
     render(await MiCuentaPage())
     expect(screen.getByRole('link', { name: /^Administración/ }).getAttribute('href')).toBe('/admin')
+  })
+})
+
+describe('/cuenta · BZ5 · «Cursos del instituto»', () => {
+  it('la docente de un instituto, con los cursos disponibles, ve la fila con su nombre y su detalle nuevos', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
+    cursosDisponibles.mockResolvedValue(true)
+    render(await MiCuentaPage())
+    const fila = screen.getByRole('link', { name: /^Cursos del instituto/ })
+    expect(fila.getAttribute('href')).toBe('/teacher/institucion/cursos')
+    expect(fila.textContent).toContain('Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.')
+  })
+
+  it('sin los cursos disponibles, o siendo coordinación, no hay fila', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
+    render(await MiCuentaPage())
+    expect(document.querySelector('a[href="/teacher/institucion/cursos"]')).toBeNull()
+    cleanup()
+    cursosDisponibles.mockResolvedValue(true)
+    miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'coordinacion' })
+    render(await MiCuentaPage())
+    expect(document.querySelector('a[href="/teacher/institucion/cursos"]')).toBeNull()
   })
 })
 
