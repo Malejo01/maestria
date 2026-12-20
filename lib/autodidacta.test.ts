@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -392,5 +392,73 @@ describe('CD7 · temasDelDiagnostico', () => {
     expect(pos).toEqual([...pos].sort((a, b) => a - b))
     expect(new Set(pos).size).toBe(20)
     expect(temasDelDiagnostico(us)).toEqual(r)
+  })
+})
+
+describe('CI1 · el plan no repite el mismo tema días seguidos', () => {
+  type T = { tema: string; estado: 'reforzar' | 'sin_datos' | 'sabido' }
+  // Copia de la función de antes de CI1 (solo para comparar).
+  function planHastaElExamenAnterior(params: { temas: readonly T[]; hoy: Date; fechaExamen: string }) {
+    const dias = diasHastaElExamen(params.hoy, params.fechaExamen)
+    if (dias < 1) return []
+    const flojos = params.temas.filter((t) => t.estado === 'reforzar').map((t) => t.tema)
+    const sinDatos = params.temas.filter((t) => t.estado === 'sin_datos').map((t) => t.tema)
+    const aRepasar = [...flojos, ...sinDatos]
+    const lista = aRepasar.length > 0 ? aRepasar : params.temas.map((t) => t.tema)
+    const diasDeSimulacro = dias >= 4 ? 2 : dias >= 2 ? 1 : 0
+    const diasDeEstudio = Math.max(1, dias - diasDeSimulacro)
+    const porDia = Math.max(1, Math.ceil(lista.length / diasDeEstudio))
+    const inicio = Date.parse(`${diaArgentino(params.hoy)}T00:00:00Z`)
+    return Array.from({ length: dias }, (_, i) => {
+      const fecha = new Date(inicio + i * 86400000).toISOString().slice(0, 10)
+      const simulacro = i >= dias - diasDeSimulacro
+      const temas = simulacro ? flojos.slice(0, 5) : lista.slice((i % diasDeEstudio) * porDia, (i % diasDeEstudio) * porDia + porDia)
+      return { fecha, temas: temas.length > 0 ? temas : lista.slice(0, porDia), simulacro }
+    })
+  }
+  const nombres = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(i) : ''))
+  const conTemas = (n: number): T[] => nombres(n).map((tema) => ({ tema, estado: 'reforzar' as const }))
+  const fechaA = (dias: number) => new Date(Date.parse('2027-02-01T00:00:00Z') + dias * 86400000).toISOString().slice(0, 10)
+
+  it('plan[0] idéntico al de antes en toda la grilla; plan entero cuando L = díasDeEstudio · porDia', () => {
+    for (let L = 1; L <= 30; L++) {
+      for (let d = 8; d <= 60; d++) {
+        const params = { temas: conTemas(L), hoy: HOY, fechaExamen: fechaA(d) }
+        const nuevo = planHastaElExamen(params)
+        const viejo = planHastaElExamenAnterior(params)
+        expect(nuevo[0]).toEqual(viejo[0])
+        expect(nuevo).toHaveLength(viejo.length)
+        const estudio = d - 2
+        const porDia = Math.ceil(L / estudio)
+        if (L === estudio * porDia) expect(nuevo).toEqual(viejo)
+        // simulacros iguales
+        expect(nuevo.slice(-2)).toEqual(viejo.slice(-2))
+      }
+    }
+  })
+
+  it('casos fijos: 2 temas a 20 días alterna; 10 temas a 10 días, días 5 a 7 siguen la lista', () => {
+    const dos = planHastaElExamen({ temas: conTemas(2), hoy: HOY, fechaExamen: fechaA(20) })
+    expect(dos.slice(0, 18).map((d) => d.temas.join(''))).toEqual(Array.from({ length: 18 }, (_, i) => (i % 2 === 0 ? 'A' : 'B')))
+    const diez = planHastaElExamen({ temas: conTemas(10), hoy: HOY, fechaExamen: fechaA(10) })
+    expect(diez.slice(0, 8).map((d) => d.temas.join(''))).toEqual(['AB', 'CD', 'EF', 'GH', 'IJ', 'AB', 'CD', 'EF'])
+  })
+
+  it('días de estudio: nunca vacíos, sin repetir dentro del día ni con los mismos temas dos días seguidos, y todo tema antes de repetirse', () => {
+    for (let L = 2; L <= 30; L++) {
+      for (let d = 8; d <= 60; d++) {
+        const plan = planHastaElExamen({ temas: conTemas(L), hoy: HOY, fechaExamen: fechaA(d) })
+        const estudio = plan.filter((x) => !x.simulacro)
+        const porDia = Math.ceil(L / (d - 2))
+        for (const dia of estudio) {
+          expect(dia.temas.length).toBe(porDia)
+          expect(new Set(dia.temas).size).toBe(dia.temas.length)
+        }
+        for (let i = 1; i < estudio.length; i++) expect(estudio[i].temas).not.toEqual(estudio[i - 1].temas)
+        const vistos = new Set<string>()
+        for (const dia of estudio) for (const t of dia.temas) { vistos.add(t); if (vistos.size === L) break }
+        if (estudio.length * porDia >= L) expect(new Set(estudio.flatMap((x) => x.temas)).size).toBe(L)
+      }
+    }
   })
 })

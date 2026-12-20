@@ -169,7 +169,13 @@ export function planHastaElExamen(params: {
   return Array.from({ length: dias }, (_, i) => {
     const fecha = new Date(inicio + i * MS_POR_DIA).toISOString().slice(0, 10)
     const simulacro = i >= dias - diasDeSimulacro
-    const temas = simulacro ? flojos.slice(0, 5) : lista.slice((i % diasDeEstudio) * porDia, (i % diasDeEstudio) * porDia + porDia)
+    // CI1 · Los días de estudio recorren la lista en rueda (índice módulo el largo): nunca vacío ni el
+    // primer tema otra vez. Mientras entra sin dar la vuelta, es el mismo corte de siempre (`plan[0]` igual).
+    const temas = simulacro
+      ? flojos.slice(0, 5)
+      : lista.length === 0
+        ? []
+        : Array.from({ length: Math.min(porDia, lista.length) }, (_, k) => lista[((i % diasDeEstudio) * porDia + k) % lista.length])
     return { fecha, temas: temas.length > 0 ? temas : lista.slice(0, porDia), simulacro }
   })
 }
