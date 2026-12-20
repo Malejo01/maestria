@@ -33,9 +33,15 @@ export function materiasDeLasElegidas(elegidas: readonly PreguntaDelBanco[]): { 
   return [...porMateria.values()]
 }
 
+/** CM6a · De dónde llega Armar: solo se reconoce `repaso` («Las que más erraron»); cualquier otro valor es el Banco de siempre. */
+export function origenDeArmar(valor: string | null | undefined): 'repaso' | null {
+  return valor === 'repaso' ? 'repaso' : null
+}
+
 /** CM3 · La dirección de Armar con esas claves cargadas y esos temas tildados (las claves válidas y los temas, sin repetir). */
-export function urlDeArmarConClaves(materiaId: number, claves: readonly string[], temas: readonly string[]): string {
+export function urlDeArmarConClaves(materiaId: number, claves: readonly string[], temas: readonly string[], origen?: 'repaso'): string {
   const q = new URLSearchParams({ seccion: 'tareas', armar: '1', banco: '1', materia: String(materiaId) })
+  if (origen === 'repaso') q.set('origen', 'repaso')
   for (const c of clavesValidas(claves)) q.append('preguntas', c)
   for (const tema of new Set(temas.map((t) => t.trim()).filter(Boolean))) q.append('temas', tema)
   return `/teacher?${q.toString()}`
