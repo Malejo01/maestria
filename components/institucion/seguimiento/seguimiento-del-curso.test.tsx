@@ -216,8 +216,8 @@ describe('CJ3 · El curso por unidad', () => {
     const { container } = render(<SeguimientoDelCurso vista={conSeis()} />)
     const s = container.querySelector('[data-curso-por-unidad]') as HTMLElement
     expect(within(s).getByRole('heading', { name: 'El curso por unidad' })).toBeTruthy()
-    expect(within(s).getByText('Unidad 1 · Funciones: la practicaron 6 · ninguno con tema flojo')).toBeTruthy()
-    expect(s.textContent).toContain('Con menos de 5 que la practicaron: Unidad 2, Unidad 3')
+    expect(within(s).getByText('Unidad 1 · Funciones: la practicaron 6; ninguno con tema flojo')).toBeTruthy()
+    expect(s.textContent).toContain('Con menos de 5 que la practicaron: Unidad 2 · Derivadas; Unidad 3 · Integrales')
     expect(s.textContent).not.toMatch(/%|\bde 6\b|no comparten|entraron/)
   })
 

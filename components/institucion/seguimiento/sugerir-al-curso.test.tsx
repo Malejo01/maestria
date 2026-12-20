@@ -132,6 +132,18 @@ describe('SugerirAlCurso (CI3)', () => {
       await userEvent.click(deshacer)
       expect((await screen.findByRole('alert')).textContent).toBe('No pudimos volver a sugerirlo. Probá de nuevo.')
       expect(screen.getByRole('button', { name: /^Deshacer/ })).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Deshacer/ }))
+    })
+
+    it('CJ7a · el bloque va antes del formulario, con el estado y el botón juntos, y la nota describe el botón', async () => {
+      const deshacer = await quitarPrimero()
+      const bloque = document.querySelector('[data-deshacer]') as HTMLElement
+      expect(bloque.contains(deshacer)).toBe(true)
+      expect(bloque.textContent).toContain('Quitaste la sugerencia.')
+      expect(bloque.className).toContain('scroll-mb-24')
+      expect(bloque.compareDocumentPosition(screen.getAllByRole('checkbox')[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const nota = document.getElementById(deshacer.getAttribute('aria-describedby')!)
+      expect(nota?.textContent).toContain('7 días')
     })
   })
 
@@ -147,6 +159,7 @@ describe('SugerirAlCurso (CI3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Quitar sugerencia' }))
     expect((await screen.findByRole('alert')).textContent).toBe('No pudimos quitar la sugerencia. Probá de nuevo.')
     expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quitar sugerencia' }))
   })
 
   it('un programa sin temas lo dice', () => {
@@ -160,10 +173,10 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(container.textContent).not.toMatch(/\d+ (alumn|comparten|practicaron|lo ven)/i)
   })
 
-  it('CI6d · el título usa el estilo de título chico de «Para hoy» (cuerpo, negrita)', () => {
+  it('CI6d · el título usa el mismo estilo que «El curso por unidad» (cuerpo-l, negrita)', () => {
     montar()
     const h = screen.getByRole('heading', { name: 'Sugerir temas para practicar' })
-    expect(h.className).toContain('cuerpo')
+    expect(h.className).toContain('cuerpo-l')
     expect(h.className).toContain('font-bold')
     expect(h.className).not.toContain('titulo-s')
   })

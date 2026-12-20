@@ -42,9 +42,10 @@ export function SugerirAlCurso({
   const [aviso, setAviso] = useState('')
   /** Los ids recién quitados: mientras existan se ofrece «Deshacer». Se van al tocar una casilla, al sugerir o al cambiar. */
   const [quitados, setQuitados] = useState<readonly string[] | null>(null)
-  const pedirFoco = useRef<'deshacer' | 'cambiar' | null>(null)
+  const pedirFoco = useRef<'deshacer' | 'cambiar' | 'quitar' | null>(null)
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const botonCambiar = useRef<HTMLButtonElement>(null)
+  const botonQuitar = useRef<HTMLButtonElement>(null)
 
   const hayTemas = unidades.some((u) => u.temas.length > 0)
   const lleno = elegidos.size >= MAX_TEMAS_SUGERIDOS
@@ -87,7 +88,10 @@ export function SugerirAlCurso({
     setAviso('')
     const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { method: 'DELETE' })
     setOcupado(false)
-    if ('error' in res) return setError(T.errorAlQuitar)
+    if ('error' in res) {
+      pedirFoco.current = 'quitar'
+      return setError(T.errorAlQuitar)
+    }
     setQuitados(guardados)
     setActual(null)
     setGuardados([])
@@ -109,7 +113,10 @@ export function SugerirAlCurso({
       body: JSON.stringify({ temas: ids }),
     })
     setOcupado(false)
-    if ('error' in res) return setError(T.errorAlDeshacer)
+    if ('error' in res) {
+      pedirFoco.current = 'deshacer'
+      return setError(T.errorAlDeshacer)
+    }
     setActual(res.data.sugerencia)
     setGuardados(ids)
     setElegidos(new Set(ids))
@@ -125,6 +132,7 @@ export function SugerirAlCurso({
     pedirFoco.current = null
     if (que === 'deshacer') botonDeshacer.current?.focus()
     else if (que === 'cambiar') botonCambiar.current?.focus()
+    else if (que === 'quitar') botonQuitar.current?.focus()
   })
 
   function cambiar() {
@@ -136,14 +144,25 @@ export function SugerirAlCurso({
 
   return (
     <section aria-labelledby={`${base}-titulo`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
-      <h3 id={`${base}-titulo`} className="cuerpo font-bold text-texto">{T.titulo}</h3>
+      <h3 id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>
+
+      {/* CJ7a · El estado, «Deshacer» y su nota van justo bajo el título, no debajo del formulario que se reabre; `scroll-mb-24` deja el foco sobre la barra inferior. */}
+      <div className="scroll-mb-24 space-y-1 [&:not([data-deshacer])]:contents" data-deshacer={quitados && quitados.length > 0 ? '' : undefined}>
+        <p role="status" className="cuerpo-s text-texto empty:sr-only" data-aviso>{aviso}</p>
+        {quitados && quitados.length > 0 && (
+          <>
+            <Boton ref={botonDeshacer} variante="secundario" disabled={ocupado} aria-describedby={`${base}-deshacer-nota`} className="scroll-mb-24" onClick={() => void deshacer()}>{T.deshacer}</Boton>
+            <p id={`${base}-deshacer-nota`} className="nota text-texto-suave">{T.deshacerNota}</p>
+          </>
+        )}
+      </div>
 
       {actual && !editando ? (
         <div className="space-y-2" data-sugerencia-vigente>
           <p className="cuerpo-s font-semibold text-texto">{T.sugeriste(actual.temas, fechaLargaAR(actual.hasta))}</p>
           <div className="flex flex-wrap gap-2">
             <Boton ref={botonCambiar} variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
-            <Boton variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
+            <Boton ref={botonQuitar} variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
           </div>
         </div>
       ) : !hayTemas ? (
@@ -188,13 +207,6 @@ export function SugerirAlCurso({
         </div>
       )}
 
-      <p role="status" className="cuerpo-s text-texto empty:sr-only" data-aviso>{aviso}</p>
-      {quitados && quitados.length > 0 && (
-        <div className="space-y-1" data-deshacer>
-          <Boton ref={botonDeshacer} variante="secundario" disabled={ocupado} onClick={() => void deshacer()}>{T.deshacer}</Boton>
-          <p className="nota text-texto-suave">{T.deshacerNota}</p>
-        </div>
-      )}
       {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
       <p className="nota text-texto-suave">{T.privacidad}</p>
     </section>

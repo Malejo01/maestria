@@ -7692,8 +7692,8 @@ export const SEGUIMIENTO_CURSO = {
     titulo: 'El curso por unidad',
     detalle: 'Con lo que ya ves de quienes comparten, unidad por unidad.',
     linea: (titulo: string, practicaron: number, conFlojo: number) =>
-      `${titulo.replace(/^(Unidad \d+): /, '$1 · ')}: la practicaron ${practicaron} · ${conFlojo === 0 ? 'ninguno con tema flojo' : `${conFlojo} con algún tema flojo`}`,
-    conPocos: (titulos: readonly string[]) => `Con menos de 5 que la practicaron: ${titulos.map((t) => t.match(/^Unidad \d+/)?.[0] ?? t).join(', ')}`,
+      `${titulo.replace(/^(Unidad \d+): /, '$1 · ')}: la practicaron ${practicaron}; ${conFlojo === 0 ? 'ninguno con tema flojo' : `${conFlojo} con algún tema flojo`}`,
+    conPocos: (titulos: readonly string[]) => `Con menos de 5 que la practicaron: ${titulos.map((t) => t.replace(/^(Unidad \d+): /, '$1 · ')).join('; ')}`,
   },
   quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
