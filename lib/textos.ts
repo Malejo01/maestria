@@ -3012,7 +3012,13 @@ export const AUTODIDACTA = {
   temasLeidos: (unidades: number, temas: number) => `Leímos ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
   verLoLeido: 'Ver lo que leímos',
-  verLoLeidoAyuda: 'Revisá que estén todas tus unidades antes de seguir.',
+  /** CG2 · Revisar lo leído: casillas por unidad y tema, todas marcadas. */
+  loLeido: {
+    ayuda: 'Desmarcá lo que no entra en tu examen o lo que no es un tema.',
+    avisoSimple: 'Leímos tu programa con un método simple: puede haber renglones que no son temas. Revisalos abajo y desmarcá los que sobran.',
+    vasACrear: (unidades: number, temas: number) => `Vas a crear la materia con ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
+    sinTemas: 'Marcá al menos un tema para crear tu materia.',
+  },
   crear: 'Crear mi materia',
   creando: 'Creando…',
   /** BX4 · «Crear mi materia» deshabilitado: qué falta. */

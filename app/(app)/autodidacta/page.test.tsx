@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
 const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' as string | null }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.rol ? { user: { role: sesion.rol } } : null, status: sesion.rol ? 'authenticated' : 'unauthenticated' }) }))
-vi.mock('@/components/autodidacta/lo-leido', () => ({ LoLeido: () => null }))
 // LS270b: el selector de archivo se reemplaza por un botón que «elige» un programa (lo que importa es el formulario de abajo).
 vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
   ArchivoDelPrograma: ({ onElegido }: { onElegido: (f: File) => void }) => (
@@ -381,5 +380,84 @@ describe('/autodidacta · CD3 · la tarjeta de cada materia dice qué hacer hoy'
     render(<Pagina />)
     await screen.findByRole('heading', { name: AUTODIDACTA.ninguna })
     expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
+  })
+})
+
+describe('/autodidacta · CG2 · revisar lo leído antes de crear', () => {
+  const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
+  const posts: { cuerpo: { unidades: { name: string; topics: { name: string }[] }[] } }[] = []
+  let metodo: 'ai' | 'heuristic'
+
+  beforeEach(() => {
+    posts.length = 0
+    metodo = 'heuristic'
+    estadoDeLaLista = { disponible: true, materias: [], archivadas: [] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+        if (url === '/api/curriculum/parse-program') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              extractionMethod: metodo,
+              units: [
+                { name: 'Unidad 1', topics: [{ name: 'Cultura' }, { name: 'Instituto Ficticio de Prueba' }] },
+                { name: 'Unidad 2', topics: [{ name: 'Ritos' }] },
+              ],
+            }),
+          }
+        }
+        if (init?.method === 'POST') {
+          posts.push({ cuerpo: JSON.parse(init.body ?? '{}') })
+          return { ok: true, status: 200, json: async () => ({ id: 5 }) }
+        }
+        return { ok: true, status: 200, json: async () => (String(url).includes('/api/student/repaso') ? { preguntas: [] } : estadoDeLaLista) }
+      }),
+    )
+  })
+
+  async function leer() {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir programa de prueba' }))
+    await screen.findByText(AUTODIDACTA.loLeido.vasACrear(2, 3))
+  }
+
+  it('lectura simple: aviso, lista abierta y todo marcado', async () => {
+    await leer()
+    expect(screen.getByText(AUTODIDACTA.loLeido.avisoSimple)).toBeTruthy()
+    expect(document.querySelector('details')?.hasAttribute('open')).toBe(true)
+    expect(screen.getAllByRole('checkbox').every((c) => (c as HTMLInputElement).checked)).toBe(true)
+  })
+
+  it('lectura con IA: sin aviso y la lista plegada', async () => {
+    metodo = 'ai'
+    await leer()
+    expect(screen.queryByText(AUTODIDACTA.loLeido.avisoSimple)).toBeNull()
+    expect(document.querySelector('details')?.hasAttribute('open')).toBe(false)
+  })
+
+  it('desmarcar un renglón actualiza el contador y el POST lleva solo lo marcado', async () => {
+    await leer()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Instituto Ficticio de Prueba' }))
+    expect(screen.getByText(AUTODIDACTA.loLeido.vasACrear(2, 2))).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(AUTODIDACTA.fechaExamen), { target: { value: enDias(30) } })
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.crear }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].cuerpo.unidades).toEqual([
+      { name: 'Unidad 1', topics: [{ name: 'Cultura' }] },
+      { name: 'Unidad 2', topics: [{ name: 'Ritos' }] },
+    ])
+  })
+
+  it('sin ningún tema marcado, «Crear» queda apagado con el motivo al lado', async () => {
+    await leer()
+    fireEvent.change(screen.getByLabelText(AUTODIDACTA.fechaExamen), { target: { value: enDias(30) } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unidad 1' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unidad 2' }))
+    const boton = screen.getByRole('button', { name: AUTODIDACTA.crear }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(document.getElementById(boton.getAttribute('aria-describedby') ?? '')?.textContent).toBe(AUTODIDACTA.loLeido.sinTemas)
   })
 })
