@@ -44,6 +44,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
     if (r === 'ajena') return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     if (r === 'sin_programa') return NextResponse.json({ error: ERRORES_API.estaMateriaNoVieneDeUn }, { status: 409 })
+    // BZ1 · La materia está en un curso: su consentimiento es hacia la docente del curso y no se cambia por acá.
+    if (r === 'en_curso') return NextResponse.json({ error: ERRORES_API.estaMateriaEstaEnUnCurso }, { status: 409 })
     if (r === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.estaFuncionTodaviaNoEstaDisponible }, { status: 409 })
     return NextResponse.json({ deProgramaCompartido: true, compartir: r.vigente })
   } catch (error) {

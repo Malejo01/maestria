@@ -75,3 +75,12 @@ describe('/api/autodidacta/[id]/compartir (BR3)', () => {
     expect((await put({ compartir: true })).status).toBe(409)
   })
 })
+
+describe('BZ1 · la materia está en un curso', () => {
+  it('PUT responde 409 (no es «no existe» ni «no viene de un programa») y el mensaje manda al curso', async () => {
+    cambiarConsentimiento.mockResolvedValue('en_curso')
+    const r = await put({ compartir: true })
+    expect(r.status).toBe(409)
+    expect((await r.json()).error).toMatch(/curso/)
+  })
+})

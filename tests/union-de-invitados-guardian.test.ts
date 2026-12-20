@@ -59,6 +59,7 @@ const NO_SE_MUEVE: Record<string, string> = {
   miembros_institucion: 'solo docentes',
   instituciones: 'solo docentes',
   invitaciones_institucion: 'solo docentes',
+  cursos_institucion: 'solo docentes: el curso lo crea una docente (docente_id); los alumnos se suman con cuenta y su materia lleva curso_id (el claim y la unión la sueltan)',
   referidos: 'solo cuentas: lo escribe registrarReferido al registrarse con Google (auth.ts → lib/referidos-server.ts) y el referente es siempre un DOCENTE; un invitado nunca entra',
   topic_mastery: 'en desuso (AM12): el dominio sale de quiz_attempts',
   ai_generation_log: 'sin lectores: ninguna ruta escribe hoy en ella',

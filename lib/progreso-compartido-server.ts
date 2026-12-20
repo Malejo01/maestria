@@ -4,6 +4,7 @@ import { diaArgentino } from '@/lib/autodidacta'
 import { claveDeConsentimiento, consentimientoVigente, decideNombreDesde, armarVistaDelPrograma, type AlumnoCrudo, type Consentimiento, type ResultadoCrudo, type UnidadBase, type VistaDelPrograma } from '@/lib/progreso-compartido'
 import type { DecideNombre } from '@/lib/opiniones'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -11,6 +12,11 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  * La válvula: sin la 071 (columna inexistente, 42703, o tabla, 42P01) no hay materias enlazadas:
  * `leerConsentimiento` devuelve null, `cambiarConsentimiento` 'sin_migracion', la vista queda vacía y
  * el nombre nunca se muestra. Nada da 500 por eso.
+ *
+ * BZ1 (076): este consentimiento es el de BR3, cuyo destinatario es el admin. Una materia en un curso (`curso_id`) tiene otro
+ * destinatario (la docente del curso): el admin no ve su nombre ni su consentimiento (el CASE del nombre, `consentimientoDe`
+ * y `decideNombreConsentido`), pero los conteos sin nombre la siguen sumando, así que el WHERE de la vista NO filtra por curso.
+ * Y `cambiarConsentimiento` no la toca. Sin la 076, todo queda como antes (`tieneLa076()`).
  */
 const faltaLaMigracion = (e: unknown) => esFaltaDeMigracion(e)
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
@@ -42,10 +48,22 @@ export async function leerConsentimiento(userId: string, materiaId: number): Pro
  * «Compartir con tu profe: sí / no». Solo la dueña, solo en una materia que vino de un programa compartido.
  * Retirar apaga el consentimiento en el momento y deja `retirado_en`; volver a darlo lo vuelve a encender.
  */
-export async function cambiarConsentimiento(userId: string, materiaId: number, compartir: boolean): Promise<EstadoDelConsentimiento | 'ajena' | 'sin_programa' | 'sin_migracion'> {
+export async function cambiarConsentimiento(userId: string, materiaId: number, compartir: boolean): Promise<EstadoDelConsentimiento | 'ajena' | 'sin_programa' | 'en_curso' | 'sin_migracion'> {
   try {
-    const [f] = (await sql`
+    // Con la 076, este es el consentimiento de BR3 (hacia el admin): una materia en un curso no cambia (`curso_id IS NULL`).
+    const conCursos = await tieneLa076()
+    const [f] = (conCursos
+      ? await sql`
       UPDATE teacher_programs SET
+        compartir_con_profe = ${compartir},
+        compartido_en = CASE WHEN ${compartir} THEN NOW() ELSE compartido_en END,
+        retirado_en = CASE WHEN ${compartir} THEN retirado_en ELSE NOW() END
+      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND curso_id IS NULL
+        AND (programa_compartido_id IS NOT NULL OR NOT ${compartir})
+      RETURNING compartir_con_profe, compartido_en, retirado_en
+    `
+      : await sql`
+      UPDATE teacher_programs /* sin-076: la columna curso_id no existe todavía */ SET
         compartir_con_profe = ${compartir},
         compartido_en = CASE WHEN ${compartir} THEN NOW() ELSE compartido_en END,
         retirado_en = CASE WHEN ${compartir} THEN retirado_en ELSE NOW() END
@@ -54,8 +72,12 @@ export async function cambiarConsentimiento(userId: string, materiaId: number, c
       RETURNING compartir_con_profe, compartido_en, retirado_en
     `) as Record<string, unknown>[]
     if (!f) {
-      const hay = (await sql`SELECT programa_compartido_id FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE`) as unknown[]
-      return hay.length > 0 ? 'sin_programa' : 'ajena'
+      const hay = (conCursos
+        ? await sql`SELECT programa_compartido_id, curso_id FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE`
+        : await sql`SELECT programa_compartido_id FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE`) as Record<string, unknown>[]
+      if (hay.length === 0) return 'ajena'
+      // «No cambió por estar en un curso» no es «no existe» ni «no viene de un programa»: la ruta responde 409.
+      return hay[0].curso_id != null ? 'en_curso' : 'sin_programa'
     }
     const c: Consentimiento = { compartir: f.compartir_con_profe === true, compartidoEn: iso(f.compartido_en), retiradoEn: iso(f.retirado_en) }
     return { ...c, deProgramaCompartido: true, vigente: consentimientoVigente(c) }
@@ -69,7 +91,18 @@ export async function cambiarConsentimiento(userId: string, materiaId: number, c
 export async function leerVistaDelPrograma(programaId: number, unidades: readonly UnidadBase[], ahora = new Date()): Promise<VistaDelPrograma | 'sin_migracion'> {
   try {
     // Leer lo justo: el nombre solo de quien comparte (el CASE), los conteos agregados de todos y el detalle por tema solo de los vigentes.
-    const materias = (await sql`
+    // Con la 076, quien está en un curso no comparte con el admin: ni nombre ni consentimiento (pero sigue en los conteos: el WHERE no filtra).
+    const conCursos = await tieneLa076()
+    const materias = (conCursos
+      ? await sql`
+      SELECT p.id, p.user_id, p.fecha_examen, p.status, p.compartir_con_profe, p.compartido_en, p.retirado_en, p.curso_id,
+             CASE WHEN p.compartir_con_profe = TRUE AND p.curso_id IS NULL AND (p.retirado_en IS NULL OR p.compartido_en > p.retirado_en) THEN u.name END AS name,
+             (SELECT COUNT(*)::int FROM autodidacta_resultados r WHERE r.program_id = p.id AND r.tipo = 'diagnostico') AS n_diagnosticos,
+             (SELECT COUNT(*)::int FROM autodidacta_resultados r WHERE r.program_id = p.id AND r.tipo = 'practica') AS n_practicas
+      FROM teacher_programs p LEFT JOIN users u ON u.id = p.user_id
+      WHERE p.programa_compartido_id = ${programaId} AND p.personal = TRUE
+    `
+      : await sql`
       SELECT p.id, p.user_id, p.fecha_examen, p.status, p.compartir_con_profe, p.compartido_en, p.retirado_en,
              CASE WHEN p.compartir_con_profe = TRUE AND (p.retirado_en IS NULL OR p.compartido_en > p.retirado_en) THEN u.name END AS name,
              (SELECT COUNT(*)::int FROM autodidacta_resultados r WHERE r.program_id = p.id AND r.tipo = 'diagnostico') AS n_diagnosticos,
@@ -77,7 +110,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
       FROM teacher_programs p LEFT JOIN users u ON u.id = p.user_id
       WHERE p.programa_compartido_id = ${programaId} AND p.personal = TRUE
     `) as Record<string, unknown>[]
-    const consentimientoDe = (m: Record<string, unknown>): Consentimiento => ({ compartir: m.compartir_con_profe === true, compartidoEn: iso(m.compartido_en), retiradoEn: iso(m.retirado_en) })
+    // El consentimiento de quien está en un curso es hacia la docente: para el admin es como si no hubiera dicho que sí.
+    const consentimientoDe = (m: Record<string, unknown>): Consentimiento => ({ compartir: m.compartir_con_profe === true && m.curso_id == null, compartidoEn: iso(m.compartido_en), retiradoEn: iso(m.retirado_en) })
     const ids = materias.filter((m) => consentimientoVigente(consentimientoDe(m))).map((m) => Number(m.id))
     const resultados = ids.length
       ? ((await sql`SELECT program_id, tipo, por_tema, creado_el FROM autodidacta_resultados WHERE program_id = ANY(${ids}) ORDER BY creado_el`) as Record<string, unknown>[])
@@ -108,7 +142,12 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
 /** El `DecideNombre` real de /admin/opiniones: el nombre sale solo de las materias con consentimiento vigente. */
 export async function decideNombreConsentido(): Promise<DecideNombre> {
   try {
-    const filas = (await sql`
+    const filas = ((await tieneLa076())
+      ? await sql`
+      SELECT id, user_id, compartir_con_profe, compartido_en, retirado_en FROM teacher_programs
+      WHERE personal = TRUE AND programa_compartido_id IS NOT NULL AND compartir_con_profe = TRUE AND curso_id IS NULL
+    `
+      : await sql`
       SELECT id, user_id, compartir_con_profe, compartido_en, retirado_en FROM teacher_programs
       WHERE personal = TRUE AND programa_compartido_id IS NOT NULL AND compartir_con_profe = TRUE
     `) as Record<string, unknown>[]

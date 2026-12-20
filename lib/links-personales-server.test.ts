@@ -207,6 +207,33 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     for (const tabla of ['autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia']) expect(pos(new RegExp(`^UPDATE ${tabla} SET user_id`)), tabla).toBeGreaterThan(-1)
   })
 
+  it('BZ1 · con la columna curso_id (076) suelta el curso de la materia de la persona nueva ANTES de moverla, y archivar también lo suelta', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, ['autodidacta_resultados'].map((table_name) => ({ table_name })))
+    lee(/information_schema\.columns/, [{ column_name: 'personal' }, { column_name: 'programa_compartido_id' }, { column_name: 'curso_id' }])
+    await unirMiembros('doc', 4, 1, 2)
+    const t = transacciones[0]
+    const pos = (re: RegExp) => t.findIndex((c) => re.test(c.texto))
+    const suelta = pos(/^UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE/)
+    expect(suelta).toBeGreaterThan(-1)
+    expect(suelta).toBeLessThan(pos(/^UPDATE teacher_programs SET user_id/))
+    // lleva el EXISTS de la guarda como toda sentencia de datos, y solo toca las que tienen curso
+    expect(t[suelta].texto).toContain('u.claimed_by_user_id = ?')
+    expect(t[suelta].texto).toContain('curso_id IS NOT NULL')
+    expect(t[pos(/^UPDATE teacher_programs g SET status = 'archived'/)].texto).toMatch(/curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW\(\)/)
+    for (const c of t.slice(1)) expect(c.texto, c.texto).toContain('u.claimed_by_user_id = ?')
+  })
+
+  it('BZ1 · sin curso_id (sin la 076) la unión no nombra curso_id', async () => {
+    con075()
+    par()
+    lee(/information_schema\.tables/, ['autodidacta_resultados'].map((table_name) => ({ table_name })))
+    lee(/information_schema\.columns/, [{ column_name: 'personal' }, { column_name: 'programa_compartido_id' }])
+    await unirMiembros('doc', 4, 1, 2)
+    expect(transacciones[0].some((c) => /curso_id/.test(c.texto))).toBe(false)
+  })
+
   it('BS0b2 · sin la 073 (sin `personal`) las tablas de la 072 y la 040/041 se mueven igual, y teacher_programs no se toca', async () => {
     con075()
     par()

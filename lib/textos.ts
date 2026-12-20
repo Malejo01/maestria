@@ -5279,6 +5279,7 @@ export const ERRORES_API = {
   faltanElNombreLaFechaDel: 'Faltan el nombre, la fecha del examen o el temario.',
   noPudimosCrearLaMateriaProba: 'No pudimos crear la materia. Probá de nuevo en un momento.',
   estaMateriaNoVieneDeUn: 'Esta materia no viene de un programa compartido',
+  estaMateriaEstaEnUnCurso: 'Esta materia está en un curso: lo que compartís lo decidís desde el curso.',
   estaFuncionTodaviaNoEstaDisponible: 'Esta función todavía no está disponible.',
   todaviaNoCorrespondeEstaEncuesta: 'Todavía no corresponde esta encuesta',
   noPudimosArchivarProbaDeNuevo: 'No pudimos archivar. Probá de nuevo en un momento.',

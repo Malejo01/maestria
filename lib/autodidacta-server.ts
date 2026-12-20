@@ -19,6 +19,7 @@ import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -349,15 +350,32 @@ export async function cambiarNombreDeMateria(userId: string, programId: number, 
  * BK3 · «Aprobé»: archiva la materia personal (sale de la lista principal; se ve en «Archivadas»). Con
  * `archivar: false` la vuelve a la lista. Solo la dueña: ajena o inexistente, null. No borra nada de lo
  * que hizo. Usa `status = 'archived'`, sin columna nueva ni migración.
+ *
+ * BZ1 (076) · Archivar es salir del curso: si la materia estaba en uno, la MISMA transacción suelta el curso y apaga el consentimiento
+ * (`curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW()`). Desarchivar no la devuelve al curso. Una materia sin curso
+ * no cambia su consentimiento de BR3.
  */
 export async function archivarMateria(userId: string, programId: number, archivar: boolean): Promise<{ archivada: boolean } | null> {
   // Idempotente: archivar dos veces (o desarchivar dos veces) no da 404; el dueño lo garantizan user_id y personal.
   const hasta = archivar ? 'archived' : 'active'
-  const filas = (await sql`
+  const cambiar = () => sql`
     UPDATE teacher_programs SET status = ${hasta}, updated_at = NOW()
     WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status IN ('active', 'archived')
     RETURNING id
-  `) as unknown[]
+  `
+  let filas: unknown[]
+  if (archivar && (await tieneLa076())) {
+    const [, archivada] = (await sql.transaction([
+      sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+        WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND curso_id IS NOT NULL
+      `,
+      cambiar(),
+    ])) as unknown[][]
+    filas = archivada
+  } else {
+    filas = (await cambiar()) as unknown[]
+  }
   return filas.length > 0 ? { archivada: archivar } : null
 }
 

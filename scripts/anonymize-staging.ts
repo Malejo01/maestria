@@ -198,6 +198,9 @@ async function run() {
       ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
       // BS0b (075): links_personales guarda el hash del token de un link que reconoce a un alumno invitado: es una credencial.
       ['links_personales (075)', () => sql`DELETE FROM links_personales`],
+      // BZ1 (076): el nombre del curso lo escribe el docente (puede nombrar a la materia o al grupo real) y token_hash es la credencial
+      // del link multiuso del curso. Sin hash no hay link vigente: el CHECK de la tabla exige también anular el vencimiento.
+      ['cursos_institucion (076)', () => sql`UPDATE cursos_institucion SET nombre = 'Curso ' || id, token_hash = NULL, vence_el = NULL`],
       // BR (071): creado_por es el EMAIL del admin que cargó el programa; archivo_nombre es el nombre del archivo original
       // (puede traer el nombre de la institución o de un docente). El temario y el perfil son contenido del
       // programa, no datos de una persona.

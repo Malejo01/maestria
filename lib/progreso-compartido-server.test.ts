@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { sqlMock } = vi.hoisted(() => ({ sqlMock: vi.fn() }))
+const { sqlMock, la076 } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false } }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => la076.hay }))
 
 import { cambiarConsentimiento, decideNombreConsentido, leerConsentimiento, leerVistaDelPrograma } from './progreso-compartido-server'
 
@@ -9,6 +10,7 @@ const sinColumna = () => Object.assign(new Error('no existe'), { code: '42703' }
 const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
 beforeEach(() => {
   sqlMock.mockReset()
+  la076.hay = false
 })
 
 describe('BR3 · consentimiento en la base', () => {
@@ -91,5 +93,68 @@ describe('BR3 · consentimiento en la base', () => {
     expect(await cambiarConsentimiento('u1', 7, false)).toMatchObject({ vigente: false })
     expect(consulta(0)).toContain('programa_compartido_id IS NOT NULL OR NOT')
     expect(sqlMock.mock.calls[0].slice(1)).toContain(false)
+  })
+})
+
+describe('BZ1 · con la 076, el admin no ve a quien está en un curso', () => {
+  const CURSO = { id: 1, user_id: 'a', fecha_examen: null, status: 'active', compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null, curso_id: 9, name: null, n_diagnosticos: 1, n_practicas: 2 }
+  const LIBRE = { id: 2, user_id: 'b', fecha_examen: null, status: 'active', compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null, curso_id: null, name: 'Alumna Ficticia', n_diagnosticos: 1, n_practicas: 0 }
+
+  it('la vista: el filtro va en el CASE del nombre y NO en el WHERE; el de curso aparece en los conteos pero sin nombre ni detalle', async () => {
+    la076.hay = true
+    sqlMock.mockResolvedValueOnce([CURSO, LIBRE]).mockResolvedValueOnce([])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.numeros.entraron).toBe(2)
+    expect(v.alumnos.map((a) => a.nombre)).toEqual(['Alumna Ficticia'])
+    expect(consulta(0)).toMatch(/CASE WHEN p\.compartir_con_profe = TRUE AND p\.curso_id IS NULL AND/)
+    const where = consulta(0).slice(consulta(0).indexOf('WHERE'))
+    expect(where).not.toContain('curso_id')
+    // el detalle por tema se pide solo de la materia que comparte con el admin (la libre, id 2), nunca la del curso
+    expect(sqlMock.mock.calls[1][1]).toEqual([2])
+  })
+  it('si solo hay alumnos en curso, no pide detalle de nadie', async () => {
+    la076.hay = true
+    sqlMock.mockResolvedValueOnce([CURSO])
+    const v = await leerVistaDelPrograma(3, [], new Date('2026-12-11T15:00:00Z'))
+    if (v === 'sin_migracion') throw new Error('no debía')
+    expect(v.numeros.entraron).toBe(1)
+    expect(v.alumnos).toEqual([])
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+  it('sin la 076, la consulta de la vista es la de siempre (sin curso_id)', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    await leerVistaDelPrograma(3, [])
+    expect(consulta(0)).not.toContain('curso_id')
+  })
+  it('el nombre de las opiniones: con la 076 el WHERE excluye los de curso; sin ella, no', async () => {
+    la076.hay = true
+    sqlMock.mockResolvedValueOnce([])
+    await decideNombreConsentido()
+    expect(consulta(0)).toContain('curso_id IS NULL')
+    sqlMock.mockReset()
+    la076.hay = false
+    sqlMock.mockResolvedValueOnce([])
+    await decideNombreConsentido()
+    expect(consulta(0)).not.toContain('curso_id')
+  })
+  it('cambiarConsentimiento con la 076 suma curso_id IS NULL: en un curso no prende nada y avisa en_curso', async () => {
+    la076.hay = true
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ programa_compartido_id: 3, curso_id: 9 }])
+    expect(await cambiarConsentimiento('u1', 7, true)).toBe('en_curso')
+    expect(consulta(0)).toContain('AND curso_id IS NULL')
+    expect(consulta(0)).toContain('compartir_con_profe =')
+  })
+  it('con la 076, una materia propia sin programa sigue siendo sin_programa y una ajena, ajena', async () => {
+    la076.hay = true
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ programa_compartido_id: null, curso_id: null }])
+    expect(await cambiarConsentimiento('u1', 7, true)).toBe('sin_programa')
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+    expect(await cambiarConsentimiento('u1', 8, true)).toBe('ajena')
+  })
+  it('sin la 076, cambiarConsentimiento no menciona curso_id', async () => {
+    sqlMock.mockResolvedValueOnce([{ compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null }])
+    await cambiarConsentimiento('u1', 7, true)
+    expect(consulta(0)).not.toContain('curso_id IS NULL')
   })
 })

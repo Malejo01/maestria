@@ -269,11 +269,15 @@ export async function descartarDuplicado(docenteId: string, classroomId: number,
  * Las materias personales (portal, `teacher_programs.personal`) y sus resultados siguen el mismo orden que el claim a Google
  * (`traspasarMateriasPersonales`, lib/destinatario-server.ts): primero se ARCHIVAN las de la nueva cuyo programa compartido la
  * vieja ya tiene activo (índice único de la 073) y después se mueven.
+ *
+ * BZ1 (076, `conCursos`) · Sobre la materia de la persona nueva: si estaba en un curso, antes de moverla suelta el curso y apaga el
+ * consentimiento (`curso_id = NULL, compartir_con_profe = FALSE`); archivar una repetida también lo suelta. El consentimiento de
+ * BR3 de una materia sin curso (hacia el admin) no se toca.
  */
 export function consultasDeUnion(
   viejo: string,
   nuevo: string,
-  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean },
+  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean; conCursos?: boolean },
 ) {
   const q = [
     // 1. La guarda.
@@ -328,7 +332,21 @@ export function consultasDeUnion(
     q.push(sql`UPDATE diagnosticos SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (opciones.conMateriasPersonales) {
-    q.push(sql`
+    if (opciones.conCursos) {
+      q.push(sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+        WHERE user_id = ${nuevo} AND personal = TRUE AND curso_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
+      `)
+    }
+    q.push(opciones.conCursos
+      ? sql`
+      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+      WHERE g.user_id = ${nuevo} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM teacher_programs e WHERE e.user_id = ${viejo} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id)
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
+    `
+      : sql`
       UPDATE teacher_programs g SET status = 'archived', updated_at = NOW()
       WHERE g.user_id = ${nuevo} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM teacher_programs e WHERE e.user_id = ${viejo} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id)
@@ -360,13 +378,17 @@ export function consultasDeUnion(
 
 const TABLAS_OPCIONALES = ['rachas_alumno', 'avisos_lectura', 'avisos_guardados', 'practicas_extra', 'respuestas_reveladas', 'progreso_en_vivo', 'pistas_en_tareas', 'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'informes_compartidos', 'feedback_reports', 'reparto_practicas']
 
-/** ¿Están las columnas de las materias personales (073: `personal`, `programa_compartido_id`)? Sin ellas esas materias no existen. */
-async function hayMateriasPersonales(): Promise<boolean> {
+/**
+ * ¿Están las columnas de las materias personales (073: `personal`, `programa_compartido_id`)? Sin ellas esas materias no existen.
+ * Y la de los cursos (076: `curso_id`): la válvula de soltar el curso al unir, que mira la columna misma.
+ */
+async function columnasDeLasMaterias(): Promise<{ materiasPersonales: boolean; cursos: boolean }> {
   const filas = (await sql`
     SELECT column_name FROM information_schema.columns
-    WHERE table_schema = current_schema() AND table_name = 'teacher_programs' AND column_name IN ('personal', 'programa_compartido_id')
+    WHERE table_schema = current_schema() AND table_name = 'teacher_programs' AND column_name IN ('personal', 'programa_compartido_id', 'curso_id')
   `) as Fila[]
-  return filas.length === 2
+  const hay = new Set(filas.map((f) => String(f.column_name)))
+  return { materiasPersonales: hay.has('personal') && hay.has('programa_compartido_id'), cursos: hay.has('curso_id') }
 }
 
 /**
@@ -381,11 +403,13 @@ export async function unirMiembros(docenteId: string, classroomId: number, viejo
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = current_schema() AND table_name = ANY(${TABLAS_OPCIONALES})
   `) as Fila[]
+  const columnas = await columnasDeLasMaterias()
   const consultas = consultasDeUnion(par.viejo.userId, par.nuevo.userId, {
     opcionales: new Set(hay.map((f) => String(f.table_name))),
     conLa052: await tieneLa052(),
     conLa028: await destinatarioDisponible(),
-    conMateriasPersonales: await hayMateriasPersonales(),
+    conMateriasPersonales: columnas.materiasPersonales,
+    conCursos: columnas.materiasPersonales && columnas.cursos,
   })
   await sql.transaction(consultas)
   return 'ok'
