@@ -147,7 +147,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
+    await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deDiagnostico = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
     expect(sim.pedidos[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: deDiagnostico })
@@ -174,6 +175,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.locator('[data-barra-inferior]').getByRole('link', { name: NAVEGACION.alumno.progreso }).click()
     await page.waitForURL(/\/history/, { timeout: 30_000 })
     await expect(page.getByRole('heading', { name: MI_PROGRESO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
+    // BX5: con materias propias la pestaña de entrada es «Mis materias»; la práctica suelta está en «Lo que hice».
+    await page.getByRole('tab', { name: MI_PROGRESO.pestanas.historial }).click()
     await expect(page.getByText(RESULTADOS.practica.bien(3, 5)), 'la práctica de la materia propia, con su «N de M bien»').toBeVisible({ timeout: 30_000 })
     sinNota(await page.locator('main').innerText(), 'Mi progreso')
     // BK7: sus prácticas se cuentan aparte, como «Prácticas hechas», y no entran en «Intentos con nota».

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DOCENTE, entrarComo, GRUPO_LENGUA, marca, sqlDeStaging } from './ayudas'
+import { DOCENTE, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
  * BS0b · El mismo alumno invitado entra dos veces. NO se corrió al escribirlo (hace falta `npm run dev:staging` con la migración 075
@@ -21,10 +21,16 @@ let guestId = ''
 let linkPersonal = ''
 let tareaTitulo = ''
 
+// El grupo de staging tiene cupo: al terminar, las entradas de esta corrida se dan de baja (como las «E2E ·» anteriores).
+test.afterAll(async () => {
+  const sql = await sqlDeStaging()
+  await sql`UPDATE classroom_members SET status = 'removed' WHERE classroom_id = ${GRUPO_LENGUA.id} AND status = 'active' AND display_name LIKE 'E2E · BS0b %'`
+})
+
 async function entrarAlGrupo(page: import('@playwright/test').Page, nombre: string) {
   await page.goto(`/aula/${GRUPO_LENGUA.codigo}`)
-  await page.getByRole('textbox', { name: /nombre/i }).fill(nombre)
-  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.getByRole('textbox', { name: /llam/i }).fill(nombre)
+  await page.getByRole('button', { name: 'Entrar al grupo' }).click()
 }
 
 test('1 · un invitado entra y la docente le asigna una tarea', async ({ browser }) => {
@@ -38,10 +44,19 @@ test('1 · un invitado entra y la docente le asigna una tarea', async ({ browser
   const [m] = (await sql`SELECT user_id FROM classroom_members WHERE classroom_id = ${GRUPO_LENGUA.id} AND display_name = ${NOMBRE}`) as { user_id: string }[]
   expect(m, 'el invitado quedó en el grupo').toBeTruthy()
   guestId = m.user_id
+  // Una tarea propia de la corrida (como `pista.spec.ts`), asignada solo a este invitado.
+  const [grupo] = (await sql`SELECT c.teacher_program_id, c.teacher_id, p.subject_name FROM classrooms c JOIN teacher_programs p ON p.id = c.teacher_program_id WHERE c.id = ${GRUPO_LENGUA.id}`) as {
+    teacher_program_id: number
+    teacher_id: string
+    subject_name: string
+  }[]
+  tareaTitulo = `E2E · BS0b tarea ${marca()}`
   const [q] = (await sql`
-    SELECT q.id, q.title FROM teacher_quizzes q JOIN classrooms c ON c.teacher_id = q.teacher_id WHERE c.id = ${GRUPO_LENGUA.id} ORDER BY q.id DESC LIMIT 1
-  `) as { id: number; title: string }[]
-  tareaTitulo = q.title
+    INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, created_at, updated_at)
+    VALUES (${grupo.teacher_id}, ${grupo.teacher_program_id}, ${tareaTitulo}, ${grupo.subject_name}, 'practico', 'saved', ${JSON.stringify([{ id: 'e2e', name: 'Tema' }])},
+            2, ${JSON.stringify(preguntasSimuladas(2))}, NOW(), NOW())
+    RETURNING id
+  `) as { id: number }[]
   await sql`
     INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, solo_user_id) VALUES (${GRUPO_LENGUA.id}, ${q.id}, ${guestId})
   `
@@ -64,7 +79,6 @@ test('2 · «Copiar link para…» y abrirlo en otro navegador reconoce al MISMO
   await w.goto(linkPersonal)
   await w.waitForURL('**/aulas')
   await expect(w.getByText(tareaTitulo).first()).toBeVisible()
-  await expect(w.getByText('Tu profe todavía no te mandó ninguna tarea')).toHaveCount(0)
   await whatsapp.close()
 
   // No se creó otro alumno con el mismo nombre.
@@ -81,10 +95,13 @@ test('3 · el mismo nombre otra vez: se pregunta, la docente ve «entró de nuev
   // «Soy yo» manda a pedir el link personal, sin crear nada.
   await p.getByRole('button', { name: 'Soy yo' }).click()
   await expect(p.getByText(/Pedile a tu profe tu link personal/)).toBeVisible()
+  // «Volver» deja el nombre escrito en el formulario: entrar otra vez vuelve a preguntar.
   await p.getByRole('button', { name: 'Volver' }).click()
+  await p.getByRole('button', { name: 'Entrar al grupo' }).click()
   await p.getByRole('button', { name: 'Soy otra persona' }).click()
   await p.waitForURL('**/aulas')
-  await expect(p.getByText('Tu profe todavía no te mandó ninguna tarea')).toBeVisible()
+  // El grupo de staging tiene tareas para todos: lo que importa es que la tarea personal todavía no le aparece a la entrada nueva.
+  await expect(p.getByText(tareaTitulo)).toHaveCount(0)
 
   const docente = await browser.newContext()
   const d = await docente.newPage()
