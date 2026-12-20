@@ -282,11 +282,11 @@ export default function MateriaAutodidactaPage() {
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
-  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, delDiagnostico.map((t) => t.name))
+  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados)
   const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
   const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
   const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
-  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, delDiagnostico.map((t) => t.name))
+  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
@@ -401,7 +401,7 @@ export default function MateriaAutodidactaPage() {
             {T.paraEmpezar}
           </h2>
           <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen && !examenYaPaso(dias) ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
-          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
+          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
@@ -539,7 +539,7 @@ export default function MateriaAutodidactaPage() {
         {!materia.hizoDiagnostico && conResultados && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
-          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
+          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
@@ -621,7 +621,7 @@ export default function MateriaAutodidactaPage() {
           <h2 id="diagnostico-opcional" className="titulo-m text-texto">
             {TP.diagnosticoTitulo}
           </h2>
-          <p className="cuerpo-s text-texto-suave">{TP.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
+          <p className="cuerpo-s text-texto-suave">{TP.diagnosticoDetalle(diag.preguntas)}</p>
           <Boton variante="secundario" disabled={generando} onClick={pedirDiagnostico}>
             {TP.hacerDiagnostico(diag.minutos)}
           </Boton>

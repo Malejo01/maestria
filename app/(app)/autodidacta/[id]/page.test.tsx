@@ -707,7 +707,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), unidades: [{ id: 'u1', name: 'Unidad 1', topics: [] }] } })
     render(<MateriaAutodidactaPage />)
     expect((await screen.findAllByText(/no tiene temas/)).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/preguntas de todo el programa/)).toBeNull()
+    expect(screen.queryByText(/preguntas repartidas en todo el programa/)).toBeNull()
     expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(true)
   })
 

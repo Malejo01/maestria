@@ -180,17 +180,15 @@ export function preguntasDelDiagnostico(temas: number): number {
 }
 
 /**
- * CD4 · Lo que de verdad pide el diagnóstico de una materia: cuántas preguntas, cuántos temas evalúa y cuántos minutos
+ * CD4 · Lo que de verdad pide el diagnóstico de una materia: cuántas preguntas y cuántos minutos
  * lleva (1,5 min por pregunta, la misma cuenta de los simulacros: 10 → 15, 20 → 30). Es la única fuente: el pedido y lo
  * que se le dice al alumno salen de acá.
  */
-export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; temas: number; minutos: number; todoElPrograma: boolean } {
+export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; minutos: number } {
   // Sin temas no hay nada que evaluar: no se promete ninguna pregunta.
-  if (totalDeTemas <= 0) return { preguntas: 0, temas: 0, minutos: 0, todoElPrograma: true }
+  if (totalDeTemas <= 0) return { preguntas: 0, minutos: 0 }
   const preguntas = preguntasDelDiagnostico(totalDeTemas)
-  const temas = Math.min(totalDeTemas, TEMAS_DEL_DIAGNOSTICO)
-  // CD7: los temas se reparten entre todas las unidades (`temasDelDiagnostico`), así que siempre abarca todo el programa.
-  return { preguntas, temas, minutos: Math.ceil(preguntas * 1.5), todoElPrograma: true }
+  return { preguntas, minutos: Math.ceil(preguntas * 1.5) }
 }
 
 /** Posiciones repartidas parejo: `cuantas` índices de `0..largo-1`, crecientes y sin repetir. */
@@ -416,7 +414,7 @@ export function temasParaPracticar<T extends { id: string; name: string }>(param
   return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
 }
 
-/** BI7d · Los temas que evalúa el diagnóstico: los primeros 20 del programa (el resto se practica desde su unidad). */
+/** BI7d · Cuántos temas evalúa el diagnóstico como máximo; CD7: se reparten en todas las unidades (`temasDelDiagnostico`). */
 export const TEMAS_DEL_DIAGNOSTICO = 20
 
 /** BI7d · Cuántos días próximos muestra el plan antes de «Ver el plan completo». */
