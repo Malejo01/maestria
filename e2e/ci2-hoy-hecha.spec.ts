@@ -113,7 +113,8 @@ test('el plan visible alterna A y B (CI1)', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${materiaId}`)
   await expect(page.getByRole('heading', { name: AUTODIDACTA.plan })).toBeVisible({ timeout: 60_000 })
-  const plan = page.locator('#plan-filas, #plan').first()
+  // La sección que tiene el título del plan (con sus filas), no el título solo.
+  const plan = page.locator('section').filter({ has: page.getByRole('heading', { name: AUTODIDACTA.plan }) }).last()
   const texto = (await plan.innerText()).replace(/\s+/g, ' ')
   expect(texto).toContain('Tema A')
   expect(texto).toContain('Tema B')
