@@ -1,15 +1,20 @@
 import { useId } from 'react'
-import type { PreguntaErrada } from '@/lib/preguntas-erradas'
+import { Info } from 'lucide-react'
+import { ID_DE_LO_QUE_ERRO, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import { REVISION_DEL_ALUMNO } from '@/lib/textos'
 
 const T = REVISION_DEL_ALUMNO.erradas
+
+/** CH8b · «Sin dato» va con otro tono: borde punteado sobre la tarjeta, sin el relleno de las respuestas. */
+const CAJA_SIN_DATO = 'border-dashed border-borde bg-superficie-tarjeta'
+const CAJA_COMUN = 'border-borde bg-superficie-suave'
 
 /** CE7a · «Lo que erró en esta tarea»: la consigna, lo que marcó y la correcta. Solo lectura, la arma el servidor. */
 export function PreguntasErradas({ preguntas }: { preguntas: PreguntaErrada[] }) {
   const idDelTitulo = useId()
   if (preguntas.length === 0) return null
   return (
-    <section aria-labelledby={idDelTitulo} className="flex flex-col gap-3" data-preguntas-erradas>
+    <section id={ID_DE_LO_QUE_ERRO} aria-labelledby={idDelTitulo} className="flex scroll-mt-24 flex-col gap-3" data-preguntas-erradas>
       <header className="flex flex-col gap-1">
         <h2 id={idDelTitulo} className="titulo-l text-texto">
           {T.titulo}
@@ -23,19 +28,28 @@ export function PreguntasErradas({ preguntas }: { preguntas: PreguntaErrada[] })
             <p className="cuerpo-s whitespace-pre-line font-semibold text-texto">{p.consigna}</p>
             {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
             <dl className="grid gap-2 sm:grid-cols-2">
-              <div className="flex flex-col gap-0.5 rounded-md border border-borde bg-superficie-suave p-3">
+              <div
+                className={`flex flex-col gap-0.5 rounded-md border p-3 ${p.sinDato ? CAJA_SIN_DATO : CAJA_COMUN}`}
+                data-sin-dato={p.sinDato ? '' : undefined}
+              >
                 <dt className="nota font-semibold text-texto">{T.marco}</dt>
-                <dd className="cuerpo-s whitespace-pre-line text-texto" data-marco>
+                <dd className={`cuerpo-s whitespace-pre-line ${p.sinDato ? 'flex items-start gap-2 text-texto-suave' : 'text-texto'}`} data-marco>
+                  {p.sinDato && <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
                   {p.marco || (p.sinDato ? T.sinDato : T.sinRespuesta)}
                 </dd>
               </div>
               <div className="flex flex-col gap-0.5 rounded-md border border-borde bg-superficie-suave p-3">
                 <dt className="nota font-semibold text-texto">{T.correcta}</dt>
                 <dd className="cuerpo-s whitespace-pre-line text-texto" data-correcta>
-                  {p.correcta || '—'}
+                  {p.correcta || T.correctaNoDisponible}
                 </dd>
               </div>
             </dl>
+            {p.sinDato && !p.correcta && (
+              <p className="nota text-texto-suave" data-sin-dato-nota>
+                {T.sinDatoNota}
+              </p>
+            )}
           </li>
         ))}
       </ul>

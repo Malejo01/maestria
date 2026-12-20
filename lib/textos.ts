@@ -7662,6 +7662,8 @@ export const REVISION_DEL_ALUMNO = {
   verTodas: 'Ver las de todos',
   vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,
   sinResultado: 'No encontramos esa tarea entre las tuyas, o ese alumno todavía no la entregó.',
+  /** CH8b · Enlace bajo el filtro que baja a «Lo que erró». */
+  irALoQueError: (n: number) => `Ir a lo que erró (${n})`,
   /** CE7a · Las preguntas cerradas que erró en esa tarea (solo lectura). */
   erradas: {
     titulo: 'Lo que erró en esta tarea',
@@ -7671,6 +7673,9 @@ export const REVISION_DEL_ALUMNO = {
     sinRespuesta: 'No respondió',
     /** CH3 · Falta el dato guardado, no la respuesta del alumno. */
     sinDato: 'No quedó guardado lo que marcó',
+    /** CH8b · La correcta que no se pudo reconstruir, y de quién es la falta. */
+    correctaNoDisponible: 'No disponible',
+    sinDatoNota: 'Este intento se guardó sin esa respuesta. No es algo que hizo el alumno.',
     correcta: 'La correcta',
     tema: (t: string) => `Tema: ${t}`,
   },

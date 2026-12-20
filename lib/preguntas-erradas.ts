@@ -18,6 +18,9 @@ export interface PreguntaErrada {
   sinDato?: true
 }
 
+/** CH8b · Ancla estable de la sección «Lo que erró» (el enlace del filtro baja acá). */
+export const ID_DE_LO_QUE_ERRO = 'lo-que-erro'
+
 type Fila = Record<string, unknown>
 
 const numero = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)

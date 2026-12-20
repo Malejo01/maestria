@@ -59,8 +59,8 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} />}
-      {sinNada ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} erradas={erradas.length} />}
+      {sinNada ? null : disponible && filtro && ensayos.length === 0 ? <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.vacio}</p> : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
       {!sinNada && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && <PreguntasErradas preguntas={erradas} />}
     </div>

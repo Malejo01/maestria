@@ -7,7 +7,7 @@ const TOPE_DE_ERRADAS = 60
 
 /**
  * CE7a · Las preguntas cerradas (ni cortas ni largas) que un alumno erró en una tarea, con lo que marcó y la correcta.
- * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, más nuevas primero.
+ * Solo si la tarea es de un grupo de esta docente (`c.teacher_id`); de otra, vacío. Una sola consulta, en el orden del cuestionario (índice ascendente; con varios intentos, el más nuevo primero).
  * Solo lectura.
  */
 export async function preguntasErradasDelAlumno(teacherId: string, filtro: FiltroDeRevision): Promise<PreguntaErrada[]> {
@@ -20,7 +20,7 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
       AND a.is_correct = false
       AND COALESCE(a.question_type, 'multiple_choice') NOT IN ('short_answer', 'essay')
       AND a.answer_payload ->> 'tipo' IS NULL
-    ORDER BY a.created_at DESC, a.id DESC
+    ORDER BY a.question_index ASC, a.quiz_attempt_id DESC, a.id ASC
     LIMIT ${TOPE_DE_ERRADAS}
   `) as Fila[]
   return armarPreguntasErradas(filas)

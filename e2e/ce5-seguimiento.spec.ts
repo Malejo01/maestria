@@ -179,7 +179,11 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   // CH3 · La fila sin payload no dice «No respondió» ni inventa «Falso».
   const sinDato = erradas.locator('[data-pregunta-errada]', { hasText: '(sin dato)' })
   await expect(sinDato.locator('[data-marco]')).toHaveText('No quedó guardado lo que marcó')
-  await expect(sinDato.locator('[data-correcta]')).toHaveText('—')
+  await expect(sinDato.locator('[data-correcta]')).toHaveText('No disponible')
+  await expect(sinDato).toContainText('No es algo que hizo el alumno')
+  // CH8b · En el orden del cuestionario, y el enlace del filtro baja a la sección.
+  await expect(erradas.locator('[data-pregunta-errada]')).toHaveText([/\(opción\)/, /verdadero o falso/, /\(sin dato\)/])
+  await expect(page.getByRole('link', { name: 'Ir a lo que erró (3)' })).toHaveAttribute('href', '#lo-que-erro')
 
   // «Ver las de todos» quita el filtro.
   await page.getByRole('link', { name: 'Ver las de todos' }).click()
