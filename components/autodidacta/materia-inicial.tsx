@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question } from '@/lib/types'
+import type { CursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
 
 /**
  * BL4: la materia leída en el servidor (layout de /autodidacta/[id]) llega a la
@@ -18,11 +19,13 @@ interface LeidoDeLaMateria {
   practicas: number
   preguntas?: Question[]
   encuesta?: boolean
+  /** CI8: el curso de la materia (lo que responde `GET /api/autodidacta/[id]/curso`), leído en el servidor. */
+  curso?: CursoDeLaMateria
 }
 const ContextoLeido = createContext<LeidoDeLaMateria | null>(null)
 
-export function MateriaInicialProvider({ materia, repaso, encuesta, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; children: ReactNode }) {
-  const leido = materia && (repaso || encuesta !== undefined) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta } : null
+export function MateriaInicialProvider({ materia, repaso, encuesta, curso, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; curso?: CursoDeLaMateria; children: ReactNode }) {
+  const leido = materia && (repaso || encuesta !== undefined || curso) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta, curso } : null
   return (
     <Contexto.Provider value={materia}>
       <ContextoLeido.Provider value={leido}>{children}</ContextoLeido.Provider>
@@ -46,4 +49,10 @@ export function useRepasoInicial(id: string | number): Question[] | undefined {
 export function useEncuestaInicial(id: string | number, practicas: number): boolean | undefined {
   const r = useContext(ContextoLeido)
   return r && String(r.materiaId) === String(id) && r.practicas === practicas ? r.encuesta : undefined
+}
+
+/** CI8: el curso de esa materia leído en el servidor, solo si es la que se pide; si no, undefined y la tarjeta del curso lo pide como siempre. */
+export function useCursoInicial(id: string | number): CursoDeLaMateria | undefined {
+  const r = useContext(ContextoLeido)
+  return r && String(r.materiaId) === String(id) ? r.curso : undefined
 }

@@ -254,3 +254,28 @@ describe('CI3 · la sugerencia del curso no toca datos de alumnos', () => {
     expect(texto).not.toMatch(/\d+ (alumn|compa|personas)|ya (lo )?practic|practicaron/i)
   })
 })
+
+/**
+ * CI8 · La tarjeta del curso se lee también en el servidor (layout de la materia): la función compartida no tiene SQL propio ni lee a otros
+ * alumnos; solo junta las tres lecturas de siempre (cada una acotada a la materia y a la persona de la sesión, ya guardadas arriba).
+ */
+describe('CI8 · leerCursoDeLaMateria no lee a otros alumnos', () => {
+  const fuente = readFileSync(path.resolve(__dirname, '../lib/curso-de-la-materia-server.ts'), 'utf8').replace(/\r\n/g, '\n')
+  const codigo = sinComentarios(fuente)
+
+  it('no tiene SQL ni importa la base', () => {
+    expect(plantillas(codigo)).toEqual([])
+    expect(codigo).not.toMatch(/@\/lib\/db|\bsql\b/)
+  })
+
+  it('solo usa las tres lecturas de la propia materia, con el id de la sesión', () => {
+    expect(codigo).toMatch(/leerConsentimiento\(userId, materiaId\)/)
+    expect(codigo).toMatch(/leerComoTeVeTuDocente\(userId, materiaId\)/)
+    expect(codigo).toMatch(/sugerenciaParaLaMateria\(userId, materiaId\)/)
+    expect(codigo).not.toMatch(/leerVistaDelCurso|leerParaSugerir|sugerirAlCurso|quitarSugerencia/)
+  })
+
+  it('no nombra nada de lo prohibido', () => {
+    for (const patron of PROHIBIDO) expect(codigo, String(patron)).not.toMatch(patron)
+  })
+})

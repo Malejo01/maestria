@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
-import { cambiarConsentimientoDelCurso, cursosDisponibles, leerComoTeVeTuDocente, salir, sugerenciaParaLaMateria } from '@/lib/cursos-institucion-server'
+import { cambiarConsentimientoDelCurso, cursosDisponibles, salir } from '@/lib/cursos-institucion-server'
+import { leerCursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
-import { yaRespondio } from '@/lib/progreso-compartido'
-import { leerConsentimiento } from '@/lib/progreso-compartido-server'
 import { CURSOS_INSTITUTO as T, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -15,15 +14,6 @@ export const dynamic = 'force-dynamic'
 const noEncontrado = () => new NextResponse(null, { status: 404 })
 
 const Cuerpo = z.object({ compartir: z.boolean() }).strict()
-
-async function sugerenciaSinRomper(userId: string, materiaId: number) {
-  try {
-    return await sugerenciaParaLaMateria(userId, materiaId)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/curso', operation: 'GET-sugerencia' })
-    return null
-  }
-}
 
 async function quien(params: Promise<{ id: string }>) {
   const viewer = await getViewer()
@@ -43,20 +33,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!viewer) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   if (!id) return noEncontrado()
   try {
-    const c = await leerConsentimiento(viewer.id, id)
-    if (!c) return noEncontrado()
-    if (!c.curso) return NextResponse.json({ curso: null })
-    // CG5 · «Así te ve tu docente»: la fila que ve la docente (misma función), también antes de compartir. Sin curso abierto con docente, no hay bloque.
-    const comoTeVe = c.curso.activo ? await leerComoTeVeTuDocente(viewer.id, id) : null
-    // CI3 · La sugerencia de la docente: del curso a la alumna, sin mirar si comparte. Un fallo acá no tira la tarjeta del curso.
-    const sugerencia = c.curso.activo ? await sugerenciaSinRomper(viewer.id, id) : null
-    return NextResponse.json({
-      curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo },
-      compartir: c.vigente,
-      respondio: yaRespondio(c),
-      ...(comoTeVe ? { comoTeVe } : {}),
-      ...(sugerencia ? { sugerencia } : {}),
-    })
+    // CI8 · La misma lectura que hace el layout de la materia en el servidor (lib/curso-de-la-materia-server.ts).
+    const lectura = await leerCursoDeLaMateria(viewer.id, id)
+    return lectura ? NextResponse.json(lectura) : noEncontrado()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/curso', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })

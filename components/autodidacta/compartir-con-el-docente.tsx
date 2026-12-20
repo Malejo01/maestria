@@ -7,6 +7,7 @@ import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
+import { useCursoInicial } from '@/components/autodidacta/materia-inicial'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { partirElConsentimiento, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
 import { pedirJson } from '@/lib/pedir-json'
@@ -26,6 +27,20 @@ const ID_PARA_EMPEZAR = 'para-empezar'
 
 type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean }
 
+/** Lo que dice la lectura (la ruta o el servidor) pasado al estado de la tarjeta; sin curso (o sin la lectura), null. */
+function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }) {
+  if (!r.curso) return null
+  const activo = r.curso.activo !== false
+  return {
+    curso: { ...r.curso, activo, compartir: r.compartir === true } as Curso,
+    comoTeVe: activo && r.comoTeVe ? r.comoTeVe : null,
+    sugerencia: activo && r.sugerencia && r.sugerencia.temas.length > 0 ? r.sugerencia : null,
+    nuncaDecidio: activo && r.respondio === false,
+    // CH8a · lo abierto se decide UNA vez, al leer.
+    aLaVista: r.compartir !== true,
+  }
+}
+
 /**
  * BZ2 · La casilla del CURSO, en la materia que está en un curso del instituto: el consentimiento hacia la docente del curso, con un
  * texto que la nombra y dice EXACTAMENTE lo que ella ve. Arranca SIN marcar (sumarse no comparte nada). Debajo, «Dejar de compartir» y
@@ -39,48 +54,74 @@ type Curso = { nombre: string; docente: string; compartir: boolean; activo: bool
  */
 export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true }: { materiaId: number; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
-  const [curso, setCurso] = useState<Curso | null>(null)
+  /**
+   * CI8 · Si el servidor ya leyó el curso (layout de la materia), la tarjeta nace dibujada y no pide al montar: sin esto llegaba por fetch
+   * y, en un celular lento, empujaba todo lo de abajo (CLS 0,565). Sin dato o con falla, undefined y pide como siempre.
+   */
+  const inicial = useCursoInicial(materiaId)
+  const [leidoDeEntrada] = useState(() => (inicial ? deLaLectura(inicial) : null))
+  const [curso, setCurso] = useState<Curso | null>(leidoDeEntrada?.curso ?? null)
   /** CG5 · La fila que ve la docente (la ruta la calcula con la misma función); null si no hay. */
-  const [comoTeVe, setComoTeVe] = useState<AlumnoDelCurso | null>(null)
+  const [comoTeVe, setComoTeVe] = useState<AlumnoDelCurso | null>(leidoDeEntrada?.comoTeVe ?? null)
   /** CI3 · La sugerencia de la docente (la ven todas las del curso, compartan o no). Va aparte de la tarjeta: no depende de lo abierto. */
-  const [sugerencia, setSugerencia] = useState<SugerenciaDelCurso | null>(null)
+  const [sugerencia, setSugerencia] = useState<SugerenciaDelCurso | null>(leidoDeEntrada?.sugerencia ?? null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [salio, setSalio] = useState(false)
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
   /** Recién sumada: arriba, con el aviso. */
-  const [reciente, setReciente] = useState(false)
+  const [reciente, setReciente] = useState(leidoDeEntrada?.nuncaDecidio ?? false)
   /** Ya decidió: el lugar de siempre en la página (null si la página no lo dibuja). */
   const [destino, setDestino] = useState<HTMLElement | null>(null)
   /**
    * CH8a · Si la fila va a la vista o plegada se decide UNA vez, al leer (`!comparte`), y no cambia al marcar la casilla: si no, la pantalla
    * subiría bajo el dedo y «Listo» apuntaría a algo cerrado. Vive acá (el componente no se remonta: la página lo monta con `key` fija).
    */
-  const [aLaVista, setALaVista] = useState(false)
+  const [aLaVista, setALaVista] = useState(leidoDeEntrada?.aLaVista ?? false)
   /** CH8a · «Ir al diagnóstico» solo si la página dibujó «Para empezar». */
   const [hayDiagnostico, setHayDiagnostico] = useState(false)
+  /**
+   * CI8 · Con la lectura del servidor, dónde va la tarjeta de quien ya decidió (el lugar de la página) solo se sabe al montar: hasta
+   * entonces no se dibuja (si no, se dibujaría en el encabezado y saltaría). Sin lectura del servidor se resuelve junto con el fetch.
+   */
+  const [lugarResuelto, setLugarResuelto] = useState(leidoDeEntrada === null)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const salioRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
+    // CI8 · Lo que depende de la página (el DOM) se decide al montar, con la lectura del servidor o con la del fetch.
+    if (leidoDeEntrada) {
+      let vigente = true
+      void Promise.resolve().then(() => {
+        if (!vigente) return
+        setHayDiagnostico(leidoDeEntrada.nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
+        setDestino(leidoDeEntrada.nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
+        setLugarResuelto(true)
+      })
+      return () => {
+        vigente = false
+      }
+    }
+    // Con la lectura del servidor (aunque diga «sin curso») no se pide: la pantalla la trae con el primer HTML.
+    if (inicial) return
     let vigente = true
     void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }>(url).then((res) => {
-      if (!vigente || 'error' in res || !res.data.curso) return
-      const activo = res.data.curso.activo !== false
-      const nuncaDecidio = activo && res.data.respondio === false
-      setCurso({ ...res.data.curso, activo, compartir: res.data.compartir === true })
-      setComoTeVe(activo && res.data.comoTeVe ? res.data.comoTeVe : null)
-      setSugerencia(activo && res.data.sugerencia && res.data.sugerencia.temas.length > 0 ? res.data.sugerencia : null)
-      setReciente(nuncaDecidio)
-      setALaVista(res.data.compartir !== true)
-      setHayDiagnostico(nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
-      setDestino(nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
+      if (!vigente || 'error' in res) return
+      const l = deLaLectura(res.data)
+      if (!l) return
+      setCurso(l.curso)
+      setComoTeVe(l.comoTeVe)
+      setSugerencia(l.sugerencia)
+      setReciente(l.nuncaDecidio)
+      setALaVista(l.aLaVista)
+      setHayDiagnostico(l.nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
+      setDestino(l.nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
     })
     return () => {
       vigente = false
     }
-  }, [url])
+  }, [url, inicial, leidoDeEntrada])
 
   useEffect(() => {
     if (salio) salioRef.current?.focus()
@@ -227,7 +268,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         </Aviso>
       )}
       {curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} />}
-      {destino ? createPortal(tarjeta, destino) : tarjeta}
+      {destino ? createPortal(tarjeta, destino) : lugarResuelto || reciente ? tarjeta : null}
       <ConfirmarAccion
         abierto={confirmandoSalida}
         titulo={T.salirTitulo(curso?.nombre ?? '')}

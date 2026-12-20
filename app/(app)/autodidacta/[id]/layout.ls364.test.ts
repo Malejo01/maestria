@@ -11,6 +11,9 @@ vi.mock('@/lib/portal-materia-server', () => ({
 const { paraRepasarHoy, hayEncuestaPendiente } = vi.hoisted(() => ({ paraRepasarHoy: vi.fn(), hayEncuestaPendiente: vi.fn() }))
 vi.mock('@/lib/repaso-server', () => ({ paraRepasarHoy }))
 vi.mock('@/lib/opiniones-server', () => ({ hayEncuestaPendiente }))
+const { cursosDisponibles, leerCursoDeLaMateria } = vi.hoisted(() => ({ cursosDisponibles: vi.fn(), leerCursoDeLaMateria: vi.fn() }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles }))
+vi.mock('@/lib/curso-de-la-materia-server', () => ({ leerCursoDeLaMateria }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 const { notFound } = vi.hoisted(() => ({
   notFound: vi.fn(() => {
@@ -25,6 +28,8 @@ import MateriaLayout, { generateMetadata } from './layout'
 beforeEach(() => {
   vi.clearAllMocks()
   delPortal.actual = null
+  cursosDisponibles.mockResolvedValue(false)
+  leerCursoDeLaMateria.mockResolvedValue(null)
 })
 
 describe('LS364 · el título de «Me preparo solo»: el nombre de la materia, solo para su dueño', () => {
@@ -138,5 +143,67 @@ describe('CI5 · el repaso de hoy y la encuesta de la materia se leen en el serv
     const p = await props()
     expect(p.repaso).toBeUndefined()
     expect(p.encuesta).toBeUndefined()
+  })
+})
+
+describe('CI8 · el curso de la materia se lee en el servidor, a la vez que la materia', () => {
+  const sinResultados = { id: 7, nombre: 'Análisis I', hizoDiagnostico: false, resultados: 0, practicas: 0, portal: null }
+  const EN_CURSO = { curso: { nombre: 'Análisis I', docente: 'Ana', activo: true }, compartir: false, respondio: false }
+  const curso = async (id = '7') => ((await MateriaLayout({ children: null, params: Promise.resolve({ id }) })) as { props: { curso?: unknown } }).props.curso
+
+  beforeEach(() => {
+    hayEncuestaPendiente.mockResolvedValue(false)
+    paraRepasarHoy.mockResolvedValue([])
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerMateriaPersonal.mockResolvedValue(sinResultados)
+    cursosDisponibles.mockResolvedValue(true)
+    leerCursoDeLaMateria.mockResolvedValue(EN_CURSO)
+  })
+
+  it('una cuenta con los cursos disponibles: lleva el curso, leído con SU id y la materia de la ruta', async () => {
+    expect(await curso()).toEqual(EN_CURSO)
+    expect(leerCursoDeLaMateria).toHaveBeenCalledWith('u1', 7)
+  })
+
+  it('una materia que no está en un curso lleva { curso: null }: la tarjeta no pide', async () => {
+    leerCursoDeLaMateria.mockResolvedValue({ curso: null })
+    expect(await curso()).toEqual({ curso: null })
+  })
+
+  it('con los cursos apagados, un invitado, el portal o un id malo: no se lee y la tarjeta pide sola', async () => {
+    cursosDisponibles.mockResolvedValue(false)
+    expect(await curso()).toBeUndefined()
+    cursosDisponibles.mockResolvedValue(true)
+    leerMateriaPersonal.mockResolvedValue({ ...sinResultados, portal: { slug: 'x', nombre: 'X' } })
+    expect(await curso()).toBeUndefined()
+    leerMateriaPersonal.mockResolvedValue(sinResultados)
+    getViewer.mockResolvedValue({ id: 'g', isGuest: true })
+    delPortal.actual = { slug: 'x', nombre: 'X' }
+    expect(await curso()).toBeUndefined()
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerCursoDeLaMateria.mockClear()
+    await expect(MateriaLayout({ children: null, params: Promise.resolve({ id: 'abc' }) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(leerCursoDeLaMateria).not.toHaveBeenCalled()
+  })
+
+  it('materia ajena (la lectura da null): ni siquiera se dibuja la 404 con el curso', async () => {
+    leerCursoDeLaMateria.mockResolvedValue(null)
+    expect(await curso()).toBeUndefined()
+  })
+
+  it('si la lectura del curso falla, la materia igual llega y la tarjeta lo pide sola', async () => {
+    leerCursoDeLaMateria.mockRejectedValue(new Error('x'))
+    expect(await curso()).toBeUndefined()
+    cursosDisponibles.mockRejectedValue(new Error('y'))
+    expect(await curso()).toBeUndefined()
+  })
+
+  it('se lee a la vez que la materia: no suma una espera', async () => {
+    let soltar: (v: unknown) => void = () => {}
+    leerMateriaPersonal.mockReturnValue(new Promise((r) => (soltar = r)))
+    const montando = MateriaLayout({ children: null, params: Promise.resolve({ id: '7' }) })
+    await vi.waitFor(() => expect(leerCursoDeLaMateria).toHaveBeenCalled())
+    soltar(sinResultados)
+    await montando
   })
 })

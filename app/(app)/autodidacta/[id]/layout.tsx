@@ -6,6 +6,8 @@ import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { idPositivoDeRuta } from '@/lib/id-valido'
 import { leerMateriaPersonal } from '@/lib/autodidacta-server'
 import { paraRepasarHoy } from '@/lib/repaso-server'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { leerCursoDeLaMateria, type CursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
 import { hayEncuestaPendiente } from '@/lib/opiniones-server'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import type { Question } from '@/lib/types'
@@ -62,6 +64,22 @@ async function encuestaPendienteDe(idDeLaRuta: string): Promise<boolean | undefi
   }
 }
 
+/**
+ * CI8 · El curso de la materia (la tarjeta «Compartir con tu docente»), que la pantalla pedía por fetch y al llegar empujaba todo. Solo
+ * cuentas y con los cursos disponibles; se lee a la vez que la materia. Sin dato o con falla, undefined y la tarjeta lo pide sola.
+ */
+async function cursoDeLaMateria(idDeLaRuta: string): Promise<CursoDeLaMateria | undefined> {
+  const id = idPositivoDeRuta(idDeLaRuta)
+  const viewer = await getViewer().catch(() => null)
+  if (id === null || !viewer || viewer.isGuest) return undefined
+  try {
+    if (!(await cursosDisponibles())) return undefined
+    return (await leerCursoDeLaMateria(viewer.id, id)) ?? undefined
+  } catch (error) {
+    return falla('lectura-inicial-curso')(error)
+  }
+}
+
 async function repasoDeHoy(materia: Awaited<ReturnType<typeof leerMateriaPersonal>>): Promise<Question[] | undefined> {
   if (!materia || materia.portal || !(materia.hizoDiagnostico || materia.resultados > 0)) return undefined
   const viewer = await getViewer().catch(() => null)
@@ -87,14 +105,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  */
 export default async function MateriaLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const idDeLaRuta = (await params).id
-  const [{ materia, noExiste }, encuestaLeida] = await Promise.all([materiaDeQuienMira(idDeLaRuta), encuestaPendienteDe(idDeLaRuta)])
+  const [{ materia, noExiste }, encuestaLeida, cursoLeido] = await Promise.all([materiaDeQuienMira(idDeLaRuta), encuestaPendienteDe(idDeLaRuta), cursoDeLaMateria(idDeLaRuta)])
   // LS458 · Una materia que no existe o es de otra persona es la 404 de siempre (la misma para las dos), con la barra.
   if (noExiste) notFound()
   const repaso = await repasoDeHoy(materia)
   // La encuesta solo se dibuja con 2 prácticas o más (y sin portal): con menos, la pantalla ni la monta.
   const encuesta = materia && !materia.portal && materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA ? encuestaLeida : undefined
+  // La tarjeta del curso no se dibuja en una materia del portal.
+  const curso = materia && !materia.portal ? cursoLeido : undefined
   return (
-    <MateriaInicialProvider materia={materia} repaso={repaso} encuesta={encuesta}>
+    <MateriaInicialProvider materia={materia} repaso={repaso} encuesta={encuesta} curso={curso}>
       {children}
     </MateriaInicialProvider>
   )
