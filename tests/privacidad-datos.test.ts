@@ -56,7 +56,7 @@ const SOLO_CON_CUENTA = [
   'accounts', 'teacher_programs', 'teacher_program_uploads', 'teacher_quizzes', 'classrooms', 'fichas_alumno',
   'correcciones_ensayo', 'pregunta_valoraciones', 'repartos_de_practica', 'banco_guardadas', 'informes_compartidos',
   'mails_preferencias', 'mails_enviados', 'hitos_docente', 'miembros_institucion', 'instituciones',
-  'invitaciones_institucion', 'referidos', 'pagos', 'codigos_descuento_usos', 'codigos_descuento',
+  'invitaciones_institucion', 'cursos_institucion', 'referidos', 'pagos', 'codigos_descuento_usos', 'codigos_descuento',
   'autodidacta_resultados', 'autodidacta_usos', 'opiniones_materia', 'feedback_reports',
   'topic_mastery', // AM12: ya no se usa
   'ai_generation_log', // ninguna ruta escribe hoy en ella

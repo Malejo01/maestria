@@ -28,6 +28,12 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(fuente).toContain("UPDATE instituciones SET slug = 'instituto-' || id, descripcion = '', carreras = '[]'::jsonb, portal_activo = FALSE")
   })
 
+  it('BZ1 · los cursos (076): nombre ficticio, sin hash ni vencimiento, y en el bloque que omite solo «no existe»', () => {
+    expect(fuente).toContain("UPDATE cursos_institucion SET nombre = 'Curso ' || id, token_hash = NULL, vence_el = NULL")
+    const bloque = fuente.slice(fuente.indexOf('const deLa06x'), fuente.indexOf('for (const [que, correr] of deLa06x)'))
+    expect(bloque).toContain('UPDATE cursos_institucion')
+  })
+
   it('BR · programas compartidos (071) y opiniones (072): sin el email del admin, el nombre del archivo, el nombre y la carrera del programa ni los comentarios', () => {
     expect(fuente).toMatch(/UPDATE programas_compartidos SET creado_por = [^,]+, archivo_nombre = NULL, nombre = 'Programa ' \|\| id, carrera = 'Carrera ' \|\| id/)
     expect(fuente).toContain('UPDATE opiniones_materia SET comentario = NULL')
@@ -55,9 +61,13 @@ describe('scripts/anonymize-staging.ts', () => {
       'programas_compartidos.slug', 'programas_compartidos.nivel', 'programas_compartidos.estado',
       // 072: el momento y el «recomendaría» (sí, tal vez, no) no identifican a nadie
       'opiniones_materia.momento', 'opiniones_materia.recomendaria',
+      // 076: la clave del texto de consentimiento que aceptó el alumno (una versión, no una persona)
+      'teacher_programs.consentimiento_version',
+      // 076: docente_id es la clave a users (ya anonimizada con ellos)
+      'cursos_institucion.docente_id',
     ])
     const anonimizadas = new Set([
-      'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash',
+      'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',
       // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin, el nombre del archivo y el nombre y la carrera (identifican al instituto). 072: texto libre.
       'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
       'opiniones_materia.comentario',

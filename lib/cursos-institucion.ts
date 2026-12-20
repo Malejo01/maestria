@@ -1,0 +1,71 @@
+/**
+ * BZ1 · Los cursos del instituto, la parte que no toca la base (migración 076).
+ * Decisión y revisión: docs/decisiones/bz0-institucional-2.md. La parte que lee y escribe es lib/cursos-institucion-server.ts.
+ */
+
+/** Cuánto dura el link de un curso. 30 días, como los links personales: un link filtrado se apaga solo. */
+export const DIAS_DEL_LINK_DE_CURSO = 30
+
+/** Cursos abiertos que puede tener una docente a la vez. */
+export const MAX_CURSOS_ABIERTOS = 20
+
+/** Materias (alumnos) que puede tener un curso. Cuentan solo las activas. */
+export const MAX_MATERIAS_POR_CURSO = 200
+
+/** «Temas para reforzar» solo aparece si comparten al menos tantos alumnos. */
+export const MIN_ALUMNOS_QUE_COMPARTEN = 5
+
+/** Un alumno entra en el agregado de un tema solo con al menos tantas respuestas en él (`total`: cada consigna del TP vale 2). */
+export const MIN_RESPUESTAS_POR_TEMA = 3
+
+/** Hasta cuántos nombres de temas se muestran en «Temas para reforzar». */
+export const MAX_TEMAS_PARA_REFORZAR = 5
+
+/**
+ * La clave del texto del consentimiento hacia la docente del curso. Se guarda en `teacher_programs.consentimiento_version` al
+ * marcar; al cambiar el texto se sube la versión y se vuelve a pedir.
+ */
+export const CONSENTIMIENTO_CURSO_VERSION = 'curso-2026-12-v1'
+
+/** Las dos llaves juntas: sin cualquiera de las dos, los cursos no existen (404). Solo el valor exacto `1` prende. */
+export function cursosActivos(env: Record<string, string | undefined> = process.env): boolean {
+  return env.MAESTRIA_INSTITUCIONES_CURSOS === '1' && env.MAESTRIA_INSTITUCIONES === '1'
+}
+
+export type TramoDeActividad = 'esta_semana' | '1_2_semanas' | 'mas_de_2' | 'sin_actividad'
+
+const MS_POR_DIA = 86_400_000
+
+/**
+ * El tramo de la última práctica, nunca la fecha. Es el mismo corte que hace el SQL de la vista docente (`NOW()` contra
+ * `MAX(creado_el)`): menos de 7 días, de 7 a menos de 14, y más.
+ */
+export function tramoDeActividad(ultima: Date | string | null | undefined, ahora: Date = new Date()): TramoDeActividad {
+  if (ultima === null || ultima === undefined) return 'sin_actividad'
+  const t = new Date(ultima).getTime()
+  if (!Number.isFinite(t)) return 'sin_actividad'
+  const dias = (ahora.getTime() - t) / MS_POR_DIA
+  if (dias < 7) return 'esta_semana'
+  if (dias < 14) return '1_2_semanas'
+  return 'mas_de_2'
+}
+
+/** El vencimiento del link de un curso. */
+export function venceElDelLinkDeCurso(ahora: Date, dias: number = DIAS_DEL_LINK_DE_CURSO): Date {
+  return new Date(ahora.getTime() + dias * MS_POR_DIA)
+}
+
+/** ¿Se muestra «Temas para reforzar»? Solo con 5 o más que comparten. */
+export function seMuestranTemasParaReforzar(quienesComparten: number): boolean {
+  return quienesComparten >= MIN_ALUMNOS_QUE_COMPARTEN
+}
+
+/** ¿Este alumno entra en el agregado de un tema? Con 3 o más respuestas en él. */
+export function entraEnElTema(respuestasEnElTema: number): boolean {
+  return respuestasEnElTema >= MIN_RESPUESTAS_POR_TEMA
+}
+
+/** ¿Un tema tiene suficientes alumnos para mostrarse? Solo con 5 o más que entran en él. */
+export function temaConSuficientesAlumnos(alumnosEnElTema: number): boolean {
+  return alumnosEnElTema >= MIN_ALUMNOS_QUE_COMPARTEN
+}

@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CONSENTIMIENTO_CURSO_VERSION,
+  cursosActivos,
+  DIAS_DEL_LINK_DE_CURSO,
+  entraEnElTema,
+  MAX_CURSOS_ABIERTOS,
+  MAX_MATERIAS_POR_CURSO,
+  seMuestranTemasParaReforzar,
+  temaConSuficientesAlumnos,
+  tramoDeActividad,
+  venceElDelLinkDeCurso,
+} from './cursos-institucion'
+
+describe('BZ1 · las dos llaves', () => {
+  it('solo con las dos en 1', () => {
+    expect(cursosActivos({ MAESTRIA_INSTITUCIONES_CURSOS: '1', MAESTRIA_INSTITUCIONES: '1' })).toBe(true)
+    expect(cursosActivos({ MAESTRIA_INSTITUCIONES_CURSOS: '1' })).toBe(false)
+    expect(cursosActivos({ MAESTRIA_INSTITUCIONES: '1' })).toBe(false)
+    expect(cursosActivos({ MAESTRIA_INSTITUCIONES_CURSOS: 'true', MAESTRIA_INSTITUCIONES: '1' })).toBe(false)
+    expect(cursosActivos({})).toBe(false)
+  })
+})
+
+describe('BZ1 · constantes', () => {
+  it('los topes y la versión', () => {
+    expect(DIAS_DEL_LINK_DE_CURSO).toBe(30)
+    expect(MAX_CURSOS_ABIERTOS).toBe(20)
+    expect(MAX_MATERIAS_POR_CURSO).toBe(200)
+    expect(CONSENTIMIENTO_CURSO_VERSION).toMatch(/\S/)
+  })
+  it('el link vence a los 30 días', () => {
+    const ahora = new Date('2026-12-20T12:00:00Z')
+    expect(venceElDelLinkDeCurso(ahora).toISOString()).toBe('2027-01-19T12:00:00.000Z')
+  })
+})
+
+describe('BZ1 · tramos de actividad', () => {
+  const ahora = new Date('2026-12-20T12:00:00Z')
+  const haceDias = (d: number) => new Date(ahora.getTime() - d * 86_400_000)
+  it('los bordes', () => {
+    expect(tramoDeActividad(haceDias(0), ahora)).toBe('esta_semana')
+    expect(tramoDeActividad(haceDias(6.9), ahora)).toBe('esta_semana')
+    expect(tramoDeActividad(haceDias(7), ahora)).toBe('1_2_semanas')
+    expect(tramoDeActividad(haceDias(13.9), ahora)).toBe('1_2_semanas')
+    expect(tramoDeActividad(haceDias(14), ahora)).toBe('mas_de_2')
+    expect(tramoDeActividad(haceDias(90), ahora)).toBe('mas_de_2')
+  })
+  it('sin práctica o fecha ilegible: sin actividad', () => {
+    expect(tramoDeActividad(null, ahora)).toBe('sin_actividad')
+    expect(tramoDeActividad(undefined, ahora)).toBe('sin_actividad')
+    expect(tramoDeActividad('no es fecha', ahora)).toBe('sin_actividad')
+  })
+  it('acepta texto ISO', () => {
+    expect(tramoDeActividad(haceDias(8).toISOString(), ahora)).toBe('1_2_semanas')
+  })
+})
+
+describe('BZ1 · umbrales de «Temas para reforzar»', () => {
+  it('la sección: 4 no, 5 sí', () => {
+    expect(seMuestranTemasParaReforzar(4)).toBe(false)
+    expect(seMuestranTemasParaReforzar(5)).toBe(true)
+  })
+  it('el alumno en el tema: 2 respuestas no, 3 sí', () => {
+    expect(entraEnElTema(2)).toBe(false)
+    expect(entraEnElTema(3)).toBe(true)
+  })
+  it('el tema: 4 alumnos no, 5 sí', () => {
+    expect(temaConSuficientesAlumnos(4)).toBe(false)
+    expect(temaConSuficientesAlumnos(5)).toBe(true)
+  })
+})

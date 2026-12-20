@@ -46,6 +46,7 @@ const FUERA_DEL_RESPALDO: Record<string, string> = {
   instituciones: 'PENDIENTE (Mauro): estructura de una institución',
   miembros_institucion: 'PENDIENTE (Mauro): quién es de qué institución',
   invitaciones_institucion: 'PENDIENTE (Mauro): hashes de invitaciones que vencen',
+  cursos_institucion: 'PENDIENTE (Mauro): cursos de los docentes del instituto y el hash de su link (BZ1); sin datos de alumnos',
   opiniones_materia: 'PENDIENTE (Mauro): comentario libre del alumno (dato nuevo)',
   repartos_de_practica: 'PENDIENTE (Mauro): reparto de práctica del docente (y su hija reparto_practicas, que guarda ids de alumnos pero no tiene clave a users)',
 }

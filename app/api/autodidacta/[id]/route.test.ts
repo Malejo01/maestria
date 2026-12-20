@@ -14,6 +14,7 @@ const { viewer, sqlMock, fila, escrituras } = vi.hoisted(() => ({
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => false }))
 
 import { PATCH } from './route'
 
