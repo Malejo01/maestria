@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Check, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
@@ -74,8 +75,18 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
               <p className="cuerpo font-semibold text-texto">{T.cuantos(p.erraron, p.de)}</p>
               <p className="cuerpo-s text-texto line-clamp-2" title={p.consigna}>{p.consigna}</p>
               {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
-              {p.correcta && <p className="nota text-texto-suave">{T.correcta(p.correcta)}</p>}
-              {p.masElegida && <p className="nota text-texto-suave" data-mas-elegida>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</p>}
+              {p.correcta && (
+                <p className="nota flex items-start gap-1.5 text-texto">
+                  <Check className="size-4 shrink-0 text-logrado" aria-hidden />
+                  <span>{T.correcta(p.correcta)}</span>
+                </p>
+              )}
+              {p.masElegida && (
+                <p className="nota flex items-start gap-1.5 text-texto" data-mas-elegida>
+                  <X className="size-4 shrink-0 text-flojo" aria-hidden />
+                  <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
+                </p>
+              )}
             </li>
           ))}
         </ol>

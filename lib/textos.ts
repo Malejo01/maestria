@@ -2074,10 +2074,10 @@ export const PAGINA_DEL_GRUPO = {
     masErradas: {
       titulo: 'Las que más erraron',
       cuantos: (erraron: number, de: number) => `La erraron ${erraron} de ${de} en el primer intento`,
-      correcta: (texto: string) => `La correcta: ${texto}`,
+      correcta: (texto: string) => `Correcta: ${texto}`,
       tema: (tema: string) => `Tema: ${tema}`,
       /** CN3 · Qué incorrecta eligieron más entre quienes la erraron (sin nombres). */
-      masElegida: (texto: string, veces: number, erraron: number) => `La incorrecta más elegida: «${texto}» (${veces} de ${erraron} que la erraron)`,
+      masElegida: (texto: string, veces: number, erraron: number) => `Eligieron «${texto}»: ${veces} de las ${erraron} que se equivocaron`,
       vacio: 'Acá van a aparecer las preguntas que más erró el grupo cuando 2 o más alumnos hayan hecho la tarea.',
       error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
       probarDeNuevo: 'Probar de nuevo',
@@ -7811,7 +7811,7 @@ export const SEGUIMIENTO_CURSO = {
   /** CN2 · «Buscar por nombre»: con más de 8 que comparten; solo achica la lista, los conteos del curso no cambian. */
   buscar: {
     etiqueta: 'Buscar por nombre',
-    ayuda: 'Escribí parte del nombre. No importan las mayúsculas ni las tildes.',
+    ayuda: 'Parte del nombre; sin importar mayúsculas ni tildes.',
     mostrando: (n: number, total: number) => `Mostrando ${n} de ${total}`,
     ninguno: (texto: string) => `Nadie del curso coincide con «${texto}».`,
     borrar: 'Borrar la búsqueda',
