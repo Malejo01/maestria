@@ -243,7 +243,9 @@ test('3b · CL2 · la que ya decidió y ya practicó la ve bajo el título, en e
   // El HTML que llega antes de hidratar ya la trae (sin portal ni fetch).
   const html = await (await alumna1.request.get(`/autodidacta/${materia1}`)).text()
   expect(html, 'la sugerencia viene en el HTML del servidor').toContain('data-sugerencia-del-docente')
-  expect(html.split('data-sugerencia-del-docente').length - 1, 'una sola vez').toBe(1)
+  // El HTML con streaming puede traer la página dos veces (una oculta, que React reemplaza al hidratar): una sugerencia por copia.
+  const copias = html.split('id="contenido"').length - 1
+  expect(html.split('data-sugerencia-del-docente').length - 1, 'una sola vez por copia de la página').toBe(copias)
 
   await alumna1.goto(`/autodidacta/${materia1}`)
   const sugerencia = alumna1.locator('[data-sugerencia-del-docente]')

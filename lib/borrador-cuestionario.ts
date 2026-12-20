@@ -256,6 +256,20 @@ export function guardarBorrador(almacen: Almacen | null, viewerId: string, borra
   }
 }
 
+/**
+ * CL1 · Antes de CL1, la práctica y el diagnóstico de «Me preparo solo» se guardaban en la ranura `practica`.
+ * Al abrir su materia, ese borrador pasa a `materia-<id>` (y deja la ranura vieja libre), para que no se pierda
+ * lo respondido. Solo si la ranura nueva está vacía y el borrador viejo es de esta materia.
+ */
+export function moverBorradorViejoDeMateria(almacen: Almacen | null, viewerId: string, id: string): void {
+  if (!almacen || !id.startsWith(PREFIJO_DE_MATERIA)) return
+  if (cargarBorrador(almacen, viewerId, id)) return
+  const viejo = cargarBorrador(almacen, viewerId, 'practica')
+  const auto = viejo?.config.autodidacta
+  if (!viejo || !auto || auto.tipo === 'simulacro' || `${PREFIJO_DE_MATERIA}${auto.programId}` !== id) return
+  if (guardarBorrador(almacen, viewerId, { ...viejo, id })) descartarBorrador(almacen, viewerId, 'practica')
+}
+
 export function cargarBorrador(almacen: Almacen | null, viewerId: string, id: string): Borrador | null {
   if (!almacen) return null
   try {

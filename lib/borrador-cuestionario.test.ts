@@ -10,6 +10,7 @@ import {
   guardarBorrador,
   idDeBorrador,
   leerBorrador,
+  moverBorradorViejoDeMateria,
   reconciliarBorrador,
   resumenDeBorrador,
   serializarBorrador,
@@ -252,5 +253,40 @@ describe('reconciliarBorrador', () => {
     const r = reconciliarBorrador(practica)
     expect(r.questions).toHaveLength(20)
     expect(r.currentIndex).toBe(3)
+  })
+})
+
+describe('CL1 · moverBorradorViejoDeMateria', () => {
+  const sinTarea = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined }
+  const viejoDe = (programId: number, tipo: 'practica' | 'diagnostico' | 'simulacro' = 'practica') => ({
+    ...borradorCon(3, { ...sinTarea, autodidacta: { programId, tipo } }),
+    id: 'practica',
+  })
+
+  it('el borrador de la ranura vieja `practica` pasa a la de su materia y la vieja queda libre', () => {
+    const almacen = almacenDePrueba()
+    guardarBorrador(almacen, 'u-1', viejoDe(12))
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'materia-12')?.id).toBe('materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).toBeNull()
+  })
+
+  it('no lo mueve a otra materia, ni el simulacro, ni pisa uno que ya está, ni toca la práctica libre', () => {
+    const almacen = almacenDePrueba()
+    guardarBorrador(almacen, 'u-1', viejoDe(12))
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-13')
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).not.toBeNull()
+    expect(cargarBorrador(almacen, 'u-1', 'materia-13')).toBeNull()
+
+    const ya = { ...borradorCon(5, { ...sinTarea, autodidacta: { programId: 12, tipo: 'practica' as const } }) }
+    guardarBorrador(almacen, 'u-1', ya)
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'materia-12')?.answers).toHaveLength(5)
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).not.toBeNull()
+
+    const otro = almacenDePrueba()
+    guardarBorrador(otro, 'u-1', { ...borradorCon(3, sinTarea), id: 'practica' })
+    moverBorradorViejoDeMateria(otro, 'u-1', 'materia-12')
+    expect(cargarBorrador(otro, 'u-1', 'practica')).not.toBeNull()
   })
 })

@@ -388,7 +388,7 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={alPracticarLosTemas} />
   )
   const pedidos = (
     <>

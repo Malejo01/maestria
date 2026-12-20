@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarMasErradas, LARGO_DE_CONSIGNA, recortarConsigna, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
+import { armarMasErradas, LARGO_DE_CONSIGNA, recortarConsigna, sinLaPreguntaCortada, TOPE_DE_MAS_ERRADAS } from './preguntas-de-la-tarea'
 
 const fila = (user: string, idx: number, ok: boolean | null, extra: Record<string, unknown> = {}) => ({
   user_id: user,
@@ -77,5 +77,15 @@ describe('CL3 · armarMasErradas', () => {
     expect(r.length).toBe(LARGO_DE_CONSIGNA)
     expect(r.endsWith('…')).toBe(true)
     expect(recortarConsigna('  corta   y   limpia ')).toBe('corta y limpia')
+  })
+})
+
+describe('CL3 · sinLaPreguntaCortada', () => {
+  const filas = [0, 0, 1, 1, 2].map((question_index, i) => ({ question_index, user_id: `u${i}` }))
+  it('debajo del tope no toca nada', () => {
+    expect(sinLaPreguntaCortada(filas, 6)).toEqual(filas)
+  })
+  it('en el tope descarta la última pregunta, que pudo quedar a medias', () => {
+    expect(sinLaPreguntaCortada(filas, 5).map((f) => f.question_index)).toEqual([0, 0, 1, 1])
   })
 })

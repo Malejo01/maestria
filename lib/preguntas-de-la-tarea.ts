@@ -99,3 +99,13 @@ export function armarMasErradas(filas: readonly Fila[]): PreguntaMasErrada[] {
       correcta: correctaEnTexto(p.fila),
     }))
 }
+
+/**
+ * CL3 · Las filas llegan ordenadas por `question_index`. Si la lectura llegó al tope, la última pregunta pudo quedar
+ * cortada a mitad de los alumnos: se descarta para no mostrar un conteo sesgado.
+ */
+export function sinLaPreguntaCortada<F extends Record<string, unknown>>(filas: F[], tope: number): F[] {
+  if (filas.length < tope || filas.length === 0) return filas
+  const ultima = filas[filas.length - 1].question_index
+  return filas.filter((f) => f.question_index !== ultima)
+}

@@ -16,6 +16,7 @@ import {
   evaluarBorrador,
   guardarBorrador,
   idDeBorrador,
+  moverBorradorViejoDeMateria,
   reconciliarBorrador,
   resumenDeBorrador,
   type Borrador,
@@ -184,6 +185,7 @@ export function BorradorDePractica({
 
   const revision = useMemo(() => {
     if (!viewerId) return null
+    moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
     const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
     // CL1: en /practicar no se ofrece uno de «Me preparo solo» (ranura vieja anterior a CL1): esa práctica se retoma en su materia.

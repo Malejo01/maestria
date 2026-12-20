@@ -1,10 +1,14 @@
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
-import { armarMasErradas, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
+import { armarMasErradas, sinLaPreguntaCortada, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 
-/** CL3 · Tope de respuestas que se leen de una tarea (alumnos × preguntas del primer intento). */
-const TOPE_DE_RESPUESTAS = 5000
+/**
+ * CL3 · Tope de respuestas que se leen de una tarea (alumnos × preguntas del primer intento): 20.000 cubre, por
+ * ejemplo, 200 alumnos × 100 preguntas. Si se alcanza, la última pregunta leída puede venir incompleta y se descarta
+ * (`sinLaPreguntaCortada`): las que quedan tienen sus conteos enteros; las posteriores no se leyeron.
+ */
+const TOPE_DE_RESPUESTAS = 20_000
 
 type Fila = Record<string, unknown>
 
@@ -45,5 +49,5 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
     LIMIT ${TOPE_DE_RESPUESTAS}
   `) as Fila[]
 
-  return armarMasErradas(filas.filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id)))
+  return armarMasErradas(sinLaPreguntaCortada(filas, TOPE_DE_RESPUESTAS).filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id)))
 }
