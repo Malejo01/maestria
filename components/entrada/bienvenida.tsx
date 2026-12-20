@@ -42,7 +42,8 @@ const PASOS_ALUMNO = 3
 /** CD1 · Marca la «primera vez» del alumno como vista (lo único que hace falta es su id; sin él, no pasa nada). */
 async function marcarPrimerosPasosVistos(): Promise<void> {
   try {
-    const res = await fetch('/api/student/viewer')
+    // Con tope: si la lectura se cuelga, el guardado no espera de más.
+    const res = await fetch('/api/student/viewer', { signal: AbortSignal.timeout(3000) })
     const viewer = res.ok ? ((await res.json()) as { id?: string }) : null
     if (viewer?.id) marcarPrimeraVezVista(almacenDelNavegador(), viewer.id)
   } catch {
@@ -86,12 +87,15 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
   const arranco = useRef(false)
+  /** CD1 · A dónde iba el alumno al fallar el guardado: el reintento de «Ir a mis tareas» no lo pierde. */
+  const destinoPendiente = useRef<string | undefined>(undefined)
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
     async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
       setPaso('guardando')
       setError(null)
+      destinoPendiente.current = despues
       try {
         const res = await fetch('/api/user/profile', {
           method: 'PATCH',
@@ -102,6 +106,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         alGuardar?.()
         // CD1: un solo recorrido. Quien pasó por estas pantallas no ve después el diálogo «Primeros pasos» de /aulas.
+        // A propósito también para quien entra con código: ya vio la intro de la entrada (decisión del consejo, C28).
         if (rol === 'alumno') await marcarPrimerosPasosVistos()
 
         olvidarRolElegido()
@@ -201,7 +206,11 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     </p>
   )
   const volver = (a: Paso) => (
-    <button type="button" className={CLASE_ENLACE_SUAVE} onClick={() => setPaso(a)}>
+    <button type="button" className={CLASE_ENLACE_SUAVE} onClick={() => {
+        destinoPendiente.current = undefined
+        setPaso(a)
+      }}
+    >
       {A.volver}
     </button>
   )
@@ -343,7 +352,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           {contador}
           <TituloEntrada>{A.tareas.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{A.tareas.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => guardar('alumno')}>
+          <Boton ancho onClick={() => guardar('alumno', destinoPendiente.current)}>
             {A.tareas.boton}
           </Boton>
           {error && (

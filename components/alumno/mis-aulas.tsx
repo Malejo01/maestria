@@ -392,9 +392,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
   // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
   const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
+  // CD1: el plan propio es de quien tiene cuenta; mientras no se sabe quién mira (viewer sin cargar) no se ofrece, para que no parpadee.
+  const conPlanPropio = Boolean(viewer) && !esInvitado
   const vacio =
     classrooms.length === 0
-      ? T.sinGrupo
+      ? { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
@@ -478,7 +480,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               accion={
                 classrooms.length === 0 ? (
                   // CD1: el alumno con cuenta arma su plan (la única acción del vacío); el invitado no tiene plan propio y escribe el código.
-                  esInvitado ? (
+                  !viewer ? undefined : esInvitado ? (
                     <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
                   ) : (
                     <Boton asChild>
@@ -501,7 +503,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               }
             />
             {/* CD1: el código, como secundario del plan propio. */}
-            {classrooms.length === 0 && !esInvitado && (
+            {classrooms.length === 0 && conPlanPropio && (
               <div>
                 <Boton variante="secundario" onClick={() => document.getElementById('join-code')?.focus()}>
                   {T.sinGrupo.accion}

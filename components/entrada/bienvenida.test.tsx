@@ -78,6 +78,9 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     await userEvent.click(seguir)
     const titulo2 = await screen.findByRole('heading', { level: 1 })
     await waitFor(() => expect(document.activeElement).toBe(titulo2))
+    // CD1: la salida de la segunda pantalla ya no es «Mis tareas»: guarda y va a «Me preparo solo».
+    await userEvent.click(screen.getByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
   })
 })
 
@@ -90,6 +93,24 @@ describe('Bienvenida · CD1, el alumno sin profe', () => {
     await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+  })
+
+  it('si falla el guardado, el reintento conserva el destino /autodidacta', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    let patches = 0
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        patches += 1
+        return new Response('{}', { status: patches === 1 ? 500 : 200 })
+      }
+      return new Response('{}', { status: 200 })
+    }))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
+    await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+    expect(patches).toBe(2)
   })
 
   it('al terminar marca «Primeros pasos» como visto: un solo recorrido', async () => {

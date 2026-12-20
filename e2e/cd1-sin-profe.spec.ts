@@ -12,7 +12,7 @@ import { ENTRADA, MIS_TAREAS_ALUMNO, ONBOARDING_ALUMNO, PRIMERA_VEZ, AUTODIDACTA
  *
  * Datos «stg-cd1-…» / @staging.invalid, borrados al final. Hace falta `npm run dev:staging`.
  *
- *   E2E_BASE=http://localhost:3100 npx playwright test -c playwright.l6tmp.config.ts e2e/cd1-sin-profe.spec.ts --workers=1
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cd1-sin-profe.spec.ts --workers=1
  */
 const VIEWPORT = { width: 390, height: 844 }
 const SUFIJO = Date.now().toString(36)
@@ -38,9 +38,9 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   const sql = await sqlPromesa
-  await contexto?.close().catch(() => {})
-  await sql`DELETE FROM teacher_programs WHERE user_id = ${ALUMNO_ID}`.catch(() => {})
-  await sql`DELETE FROM users WHERE id = ${ALUMNO_ID}`.catch(() => {})
+  await contexto?.close().catch((e) => console.warn('[cd1] no se pudo cerrar el contexto:', e))
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${ALUMNO_ID}`.catch((e) => console.warn('[cd1] limpieza de materias:', e))
+  await sql`DELETE FROM users WHERE id = ${ALUMNO_ID}`.catch((e) => console.warn('[cd1] limpieza del usuario:', e))
 })
 
 test('CD1 · cuenta nueva sin profe: 3 clics hasta /autodidacta, sin «Pedile el código» ni «Primeros pasos»', async () => {
