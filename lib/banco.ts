@@ -11,6 +11,7 @@
 import { contenidoParaComparar, normalizeQuestionText } from '@/lib/question-dedup'
 import type { QuestionType } from '@/lib/types'
 import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
+import { avisosDeClave } from '@/lib/avisos-de-clave'
 
 export type Valoracion = 'arriba' | 'abajo' | 'sin'
 
@@ -56,6 +57,8 @@ export interface FiltrosDelBanco {
   valoracion?: Valoracion | null
   /** AP3: sólo las que se guardaron en el banco. */
   soloGuardadas?: boolean
+  /** CO4: sólo las que tienen algún aviso de clave (CF1, CL4). */
+  conAviso?: boolean
   /** BO5: sólo estas (las que el Banco manda a Armar). Una lista vacía no deja pasar ninguna. */
   claves?: readonly string[]
 }
@@ -147,6 +150,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
     if (filtros.soloGuardadas && item.guardadaId === undefined) continue
+    if (filtros.conAviso && avisosDeClave(p).length === 0) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
     if (buscado && !sinTildes(contenidoParaComparar(p as never)).includes(buscado)) continue
     vistas.add(huella)
@@ -172,6 +176,8 @@ export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { ma
     unidades: unicos(deLaMateria.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
     temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
+    /** CO4: cuántas del banco sin filtrar tienen aviso de clave. */
+    conAviso: banco.reduce((n, b) => (avisosDeClave(b.pregunta).length > 0 ? n + 1 : n), 0),
   }
 }
 

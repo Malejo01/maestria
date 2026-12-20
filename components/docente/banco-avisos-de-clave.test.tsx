@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { ListaDelBanco } from './banco-de-preguntas'
 import { preguntaDelFormulario } from './editar-guardada'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
-import { AVISOS_DE_CLAVE, BANCO_GUARDADAS as G } from '@/lib/textos'
+import { AVISOS_DE_CLAVE, BANCO, BANCO_GUARDADAS as G } from '@/lib/textos'
 
 const LARGA = 'Una respuesta muy larga, detallada y obvia ya'
 const larga = { type: 'multiple_choice', question: '¿Cuál es la capital?', options: ['Lima de ahi', 'Quito de alla', LARGA, 'Bogota de aca'], correctAnswer: 2, explanation: '' }
@@ -90,5 +90,47 @@ describe('avisos en el Banco (CN4)', () => {
       expect(nota.closest('[class*="flex-1"]')).toBeNull()
       expect(nota.closest('label')).toBeNull()
     }
+  })
+})
+
+describe('filtro «Solo con aviso de clave» (CO4)', () => {
+  const conFaceta = (n: number) => ({ ...respuesta, facetas: { ...respuesta.facetas, conAviso: n } })
+  const pedidos = () => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => String(c[0]))
+
+  it('con N = 0 no hay casilla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(conFaceta(0)), { status: 200 })))
+    render(<ListaDelBanco />)
+    await screen.findAllByText(G.etiqueta)
+    expect(screen.queryByRole('checkbox', { name: /aviso de clave/ })).toBeNull()
+  })
+
+  it('con N > 0, la casilla con su conteo; marcarla pide con aviso=1 y «Limpiar» la saca', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(conFaceta(1)), { status: 200 })))
+    render(<ListaDelBanco />)
+    await screen.findAllByText(G.etiqueta)
+    const casilla = (await screen.findByRole('checkbox', { name: G.soloConAviso(1) })) as HTMLInputElement
+    expect(casilla.checked).toBe(false)
+    expect(pedidos().every((u) => !u.includes('aviso=1'))).toBe(true)
+    fireEvent.click(casilla)
+    await vi.waitFor(() => expect(pedidos().some((u) => u.includes('aviso=1'))).toBe(true))
+    expect((screen.getByRole('checkbox', { name: G.soloConAviso(1) }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('con el filtro puesto y la lista vacía, la casilla sigue (se puede sacar) y «Limpiar» la desmarca', async () => {
+    const vacia = { ...conFaceta(0), preguntas: [], total: 0 }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(vacia), { status: 200 })))
+    render(<ListaDelBanco inicial={{ aviso: '1' }} />)
+    const limpiar = await screen.findByRole('button', { name: BANCO.vacio.limpiar })
+    expect((screen.getByRole('checkbox', { name: G.soloConAviso(0) }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(limpiar)
+    await vi.waitFor(() => expect(screen.queryByRole('checkbox', { name: /aviso de clave/ })).toBeNull())
+  })
+
+  it('en el modo de elegir, la casilla está y las de cada pregunta siguen con su aria-label', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(conFaceta(1)), { status: 200 })))
+    render(<ListaDelBanco onElegir={() => {}} elegidas={new Map()} />)
+    await screen.findAllByText(G.etiqueta)
+    expect(await screen.findByRole('checkbox', { name: G.soloConAviso(1) })).toBeTruthy()
+    expect(screen.getAllByRole('checkbox', { name: /^Elegir/ }).length).toBe(2)
   })
 })

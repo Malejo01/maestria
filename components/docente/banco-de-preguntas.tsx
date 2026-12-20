@@ -27,6 +27,8 @@ interface Facetas {
   unidades: string[]
   temas: string[]
   tipos: QuestionType[]
+  /** CO4: sin la 0 de antes, por si el servidor es viejo. */
+  conAviso?: number
 }
 interface RespuestaDelBanco {
   preguntas: PreguntaDelBanco[]
@@ -42,6 +44,8 @@ export interface FiltrosEnPantalla {
   valoracion: string
   /** AP3: '1' = sólo las guardadas. */
   guardadas: string
+  /** CO4: '1' = sólo las que tienen aviso de clave. */
+  aviso?: string
 }
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -113,7 +117,7 @@ export function ListaDelBanco({
   /** BO5b · Llegó la lista del servidor (al abrir, al filtrar y al recargar tras editar o sacar). */
   onCargada?: (preguntas: PreguntaDelBanco[]) => void
 }) {
-  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
+  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', aviso: '', ...inicial })
   // AP3: editar o sacar una guardada vuelve a leer el banco.
   const [recarga, setRecarga] = useState(0)
   const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
@@ -126,7 +130,7 @@ export function ListaDelBanco({
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
-    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas'] as const) if (todos[k]) q.set(k, String(todos[k]))
+    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas', 'aviso'] as const) if (todos[k]) q.set(k, String(todos[k]))
     return q.toString()
   }, [f, fijos])
 
@@ -222,6 +226,18 @@ export function ListaDelBanco({
           <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />
           {G.soloGuardadas}
         </label>
+        {((datos?.facetas.conAviso ?? 0) > 0 || f.aviso === '1') && (
+          <label
+            className={cn(
+              'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
+              f.aviso === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta',
+            )}
+            data-filtro-con-aviso
+          >
+            <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.aviso === '1'} onChange={(e) => cambiar('aviso')(e.target.checked ? '1' : '')} />
+            {G.soloConAviso(datos?.facetas.conAviso ?? 0)}
+          </label>
+        )}
       </div>
       {ancho ? (
         filtros
@@ -254,7 +270,7 @@ export function ListaDelBanco({
           detalle={T.vacio.detalle}
           accion={
             <Boton variante="secundario" onClick={() => {
-              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' }
+              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', aviso: '' }
               setF(limpios)
               onFiltros?.(limpios)
             }}>

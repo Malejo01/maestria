@@ -50,3 +50,16 @@ describe('GET /api/teacher/banco · claves (BO5)', () => {
     expect(leerBanco.mock.calls[0][1].claves).toEqual([])
   })
 })
+
+describe('GET /api/teacher/banco · aviso (CO4)', () => {
+  it('`aviso=1` filtra; otro valor o ninguno se ignora', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'docente-1' })
+    await pedir('aviso=1')
+    expect(leerBanco.mock.calls[0][1].conAviso).toBe(true)
+    for (const q of ['aviso=0', 'aviso=true', 'aviso=', 'aviso=11', 'materia=3']) {
+      leerBanco.mockClear()
+      await pedir(q)
+      expect(leerBanco.mock.calls[0][1].conAviso).toBe(false)
+    }
+  })
+})
