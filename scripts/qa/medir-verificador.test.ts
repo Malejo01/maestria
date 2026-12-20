@@ -9,6 +9,9 @@ import {
   calcularMetricas,
   desacuerdos,
   ejecutar,
+  ejecutarSoloCoherencia,
+  filtrarPorMaterias,
+  itemsDeBn2,
   elegir,
   informeMarkdown,
   rutasEn,
@@ -160,4 +163,31 @@ describe('medir-verificador · prueba en seco, de punta a punta', () => {
     expect(fuente).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER)\s/)
     expect(fuente).not.toMatch(/lib\/db['"]|neon\(/)
   })
+})
+
+describe('CB3 · sólo coherencia, antes y después', () => {
+  it('filtrarPorMaterias ignora tildes y mayúsculas; sin materias deja todo', () => {
+    const xs = [{ materia: 'Química' }, { materia: 'Ciencias Naturales' }, { materia: 'Lengua' }]
+    expect(filtrarPorMaterias(xs, ['quimica', 'CIENCIAS NATURALES']).map((x) => x.materia)).toEqual(['Química', 'Ciencias Naturales'])
+    expect(filtrarPorMaterias(xs, [])).toHaveLength(3)
+  })
+  it('itemsDeBn2 toma las preguntas con etiqueta de las materias pedidas', () => {
+    const q = { type: 'true_false', question: 'q', correctAnswer: true }
+    const bn2 = { variantes: { 0: { pedidos: [{ pedido: 'a', materia: 'Química', preguntas: [{ id: 'x-1', pregunta: q, etiqueta: etiqueta() }, { id: 'x-2', pregunta: q }] }, { pedido: 'b', materia: 'Lengua', preguntas: [{ id: 'y-1', pregunta: q, etiqueta: etiqueta() }] }] } } }
+    expect(itemsDeBn2(bn2, ['Química']).map((i) => i.id)).toEqual(['b:x-1'])
+  })
+  it('en seco mide 35 de Química y Naturales (15 de CB1 + 20 de BN2), con las dos condiciones y sin tocar la base', async () => {
+    const raiz = join(__dirname, '..', '..')
+    const salida = mkdtempSync(join(tmpdir(), 'cb3-'))
+    const calidad = join(raiz, 'docs', 'calidad')
+    const ctx: Ctx = { real: false, maxUsd: 0.2, concurrencia: 6, semilla: 1, gastado: 0, fase: 'coherencia', porFase: {}, cortar: new AbortController(), ia: await iaSimulada(), salidaDir: raiz }
+    const rutas = { md: join(salida, 'cb3.md'), json: join(salida, 'cb3.json') }
+    const r = await ejecutarSoloCoherencia(ctx, { nuevo: join(calidad, 'verificador-cb1-set-nuevo.json'), cb1Json: join(calidad, 'verificador-cb1-2026-12-20.json'), bn2: join(calidad, 'final-bn2-claves-2026-12-10.json') }, ['Química', 'Ciencias Naturales', 'Geografía'], rutas)
+    expect(r.n).toBe(35)
+    expect(r.plazosMs).toEqual({ antes: 4000, despues: 6000 })
+    expect(r.metricas.antes?.llamadas).toBe(35)
+    expect(r.metricas.despues?.llamadas).toBe(35)
+    expect(existsSync(rutas.md)).toBe(true)
+    expect(JSON.parse(readFileSync(rutas.json, 'utf8')).simulado).toBe(true)
+  }, 30_000)
 })
