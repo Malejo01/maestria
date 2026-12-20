@@ -59,7 +59,7 @@ export function SemanaDelFinal({
   return (
     <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
       <p className="cuerpo font-semibold text-texto">
-        {elExamen ? T.hoyEsElExamen : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
+        {elExamen ? T.hoyEsElExamen : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
       {textoMañana && (
         <p className="cuerpo-s text-texto" data-manana="">

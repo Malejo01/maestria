@@ -81,5 +81,7 @@ describe('ComoTeFue (BK3)', () => {
     await userEvent.type(campo, '2027-02-10')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(alCambiar).toHaveBeenCalledWith('2027-02-10', null))
+    // CK7a · confirma con una sola región viva.
+    expect(screen.getAllByRole('status').filter((n) => n.textContent === 'Listo, cambiamos la fecha del examen.')).toHaveLength(1)
   })
 })

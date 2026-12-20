@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { pedirJson } from '@/lib/pedir-json'
@@ -22,10 +23,10 @@ export function ComoTeFue({
 }: {
   materiaId: number
   fechaExamen: string | null
-  alCambiarLaFecha: () => void
+  alCambiarLaFecha: (fechaExamen?: string, pase?: string | null) => void
 }) {
   const router = useRouter()
-  const [paso, setPaso] = useState<'preguntando' | 'fecha'>('preguntando')
+  const [paso, setPaso] = useState<'preguntando' | 'fecha' | 'listo'>('preguntando')
   const [archivando, setArchivando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -63,11 +64,22 @@ export function ComoTeFue({
             </Boton>
           </div>
         </>
+      ) : paso === 'listo' ? (
+        <>
+          {/* CK7a: la misma región viva que CambiarFechaDelExamen; el texto visible va oculto a lectores. */}
+          <Anuncio texto={AUTODIDACTA.fechaCambiada} />
+          <p aria-hidden="true" className="cuerpo-s text-texto">
+            {AUTODIDACTA.fechaCambiada}
+          </p>
+        </>
       ) : (
         <>
           <p className="cuerpo-s text-texto">{T.fechaNueva}</p>
           <CambiarFechaDelExamen materiaId={materiaId} fechaExamen={fechaExamen} abierta
-            onCambio={alCambiarLaFecha}
+            onCambio={(f, p) => {
+              setPaso('listo')
+              alCambiarLaFecha(f, p)
+            }}
             onCancelar={() => setPaso('preguntando')}
           />
         </>

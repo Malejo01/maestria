@@ -3010,6 +3010,8 @@ export const AUTODIDACTA = {
   lista: {
     hoy: (temas: string) => `Hoy: ${temas}`,
     hoySimulacro: 'Hoy: simulacro',
+    /** CK7a · Sin pase no se promete un simulacro hoy. */
+    hoyRepasar: 'Hoy: repasá lo flojo',
     masTemas: (n: number) => `y ${contar(n, 'más', 'más')}`,
     practicarHoy: 'Practicar hoy',
     /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
@@ -3101,6 +3103,10 @@ export const AUTODIDACTA = {
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
   cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   diaDeSimulacro: 'Simulacro',
+  /** CK7a · Sin pase, el día de simulacro del plan se lee como repaso. */
+  diaDeRepaso: 'Repaso',
+  /** CK7a · La tarjeta de la lista, sin fecha de examen. */
+  sinFechaDeExamen: 'Sin fecha de examen',
   simulacro: 'Simulacro de examen',
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado solo desde tu programa.',
   nuncaReales: 'Nunca usamos preguntas de exámenes reales.',
@@ -3175,6 +3181,8 @@ export const AUTODIDACTA = {
   semanaDelFinal: {
     faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
     hoySimulacro: (minutos: number) => `hoy, simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
+    /** CK7a · Sin pase el título no promete un simulacro. */
+    hoyRepasar: 'hoy, repasá lo flojo',
     hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
     hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías flojo: mucha suerte.',
@@ -3185,6 +3193,8 @@ export const AUTODIDACTA = {
     repasarLoFlojo: 'Repasar lo flojo',
     sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
     simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
+    /** CK7a · Sin pase, el mismo día del plan se llama repaso. */
+    repasoCorto: (temas: string) => `Repaso corto · ${temas}`,
     /** BK5c · El aviso y «Para hoy» eran la misma idea: una sola tarjeta, con los temas del día. */
     temasDeHoy: (temas: string) => `Temas de hoy: ${temas}`,
   },
@@ -3216,6 +3226,8 @@ export const AUTODIDACTA = {
     ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
     /** CK2 · Después de cambiar la fecha en esta visita. */
     agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',
+    /** CK7a · Tras «¿Cómo te fue?» → fecha nueva: puede que nunca lo haya agendado. */
+    agendarNueva: 'Nueva fecha del examen: agendala en tu calendario para que te avise.',
     examen: (materia: string) => `Examen de ${materia}`,
     practica: (materia: string) => `Practicar ${materia}`,
     descripcionExamen: 'Tu examen. Entrá a MaestrIA para practicar:',

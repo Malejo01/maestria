@@ -27,7 +27,7 @@ export function TarjetaDeMateria({ materia, datos, ahora = new Date() }: { mater
           <span className="cuerpo block break-words font-semibold text-texto">{materia.nombre}</span>
           <span className="nota text-texto-suave">
             {T.temas(materia.temas)}
-            {dias === null ? '' : dias < 0 ? ` · ${T.examenFue(fechaCompletaDeDiaAR(materia.fechaExamen!))}` : ` · ${T.faltan(dias)}`}
+            {dias === null ? ` · ${T.sinFechaDeExamen}` : dias < 0 ? ` · ${T.examenFue(fechaCompletaDeDiaAR(materia.fechaExamen!))}` : ` · ${T.faltan(dias)}`}
           </span>
         </span>
         <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
@@ -52,19 +52,23 @@ export function TarjetaDeMateria({ materia, datos, ahora = new Date() }: { mater
           </Link>
         </Boton>
       )}
-      {dias !== null && dias < 0 && (
-        <Boton asChild variante="secundario" className="w-full sm:w-auto">
-          <Link href={`/autodidacta/${materia.id}#como-te-fue`} aria-label={T.comoTeFue.contarDe(materia.nombre)}>
-            {T.comoTeFue.contar}
-          </Link>
-        </Boton>
-      )}
-      {tarjeta?.puedePracticarHoy && (
-        <Boton asChild className="w-full sm:w-auto">
-          <Link href={`/autodidacta/${materia.id}#para-hoy`} aria-label={T.lista.practicarHoyDe(materia.nombre)}>
-            {T.lista.practicarHoy}
-          </Link>
-        </Boton>
+      {((dias !== null && dias < 0) || tarjeta?.puedePracticarHoy) && (
+        <div className="flex flex-wrap gap-2">
+          {dias !== null && dias < 0 && (
+            <Boton asChild variante="secundario" className="w-full sm:w-auto">
+              <Link href={`/autodidacta/${materia.id}#como-te-fue`} aria-label={T.comoTeFue.contarDe(materia.nombre)}>
+                {T.comoTeFue.contar}
+              </Link>
+            </Boton>
+          )}
+          {tarjeta?.puedePracticarHoy && (
+            <Boton asChild className="w-full sm:w-auto">
+              <Link href={`/autodidacta/${materia.id}#para-hoy`} aria-label={T.lista.practicarHoyDe(materia.nombre)}>
+                {T.lista.practicarHoy}
+              </Link>
+            </Boton>
+          )}
+        </div>
       )}
     </div>
   )

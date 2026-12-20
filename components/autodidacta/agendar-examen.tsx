@@ -16,6 +16,7 @@ export function AgendarExamen({
   vistaPrevia = false,
   conCuenta = true,
   fechaCambiada = false,
+  fechaNueva = false,
   className,
 }: {
   materiaId: number
@@ -26,6 +27,8 @@ export function AgendarExamen({
   conCuenta?: boolean
   /** CK2: la fecha cambió en esta visita; la ayuda pide volver a agendar. Es texto, no una región viva. */
   fechaCambiada?: boolean
+  /** CK7a: la fecha nueva vino de «¿Cómo te fue?»; puede que nunca la haya agendado, así que no dice «de nuevo». */
+  fechaNueva?: boolean
   className?: string
 }) {
   if (portal || vistaPrevia || !conCuenta || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
@@ -37,7 +40,7 @@ export function AgendarExamen({
           {T.calendario.boton}
         </a>
       </Boton>
-      <p className="nota text-texto-suave">{fechaCambiada ? T.calendario.agendarDeNuevo : T.calendario.ayuda}</p>
+      <p className={fechaNueva || fechaCambiada ? 'cuerpo-s text-texto' : 'nota text-texto-suave'}>{fechaNueva ? T.calendario.agendarNueva : fechaCambiada ? T.calendario.agendarDeNuevo : T.calendario.ayuda}</p>
     </div>
   )
 }
