@@ -558,6 +558,11 @@ export async function guardarResultado(
   tipo: TipoDeResultado,
   porTema: ResultadoDeTema[],
   nota: number | null,
+  /**
+   * CQ1-M1: guarda el diagnóstico SOLO si hay más cobros de diagnóstico que diagnósticos guardados (un cobro viejo sin
+   * consumir). Candado y chequeo van en la misma transacción que el INSERT: dos pedidos a la vez consumen un solo cobro.
+   */
+  opciones: { soloConCobroViejoSinConsumir?: boolean } = {},
 ): Promise<boolean | 'ilegible'> {
   const [materia] = (await sql`
     SELECT units FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
@@ -582,6 +587,26 @@ export async function guardarResultado(
   // Sin temas válidos igual se guarda la fila (por_tema vacío): los contadores y «hizo el diagnóstico» tienen que avanzar. Solo el techo es 400.
   if (!depurado.ok && depurado.motivo === 'techo') return 'ilegible'
   const guardar = depurado.ok ? depurado.validos : []
+  if (opciones.soloConCobroViejoSinConsumir) {
+    try {
+      const r = (await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`uso-diagnostico:${userId}:${programId}`}::text, 0))`,
+        sql`
+          INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
+          SELECT ${userId}, id, ${tipo}, ${JSON.stringify(guardar)}, ${nota}
+          FROM teacher_programs
+          WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+            AND (SELECT COUNT(*) FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ${programId} AND tipo = 'diagnostico')
+              > (SELECT COUNT(*) FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${programId} AND tipo = 'diagnostico')
+          RETURNING id
+        `,
+      ])) as unknown[][]
+      return Array.isArray(r[1]) && r[1].length > 0
+    } catch (error) {
+      if (faltaLaMigracion(error)) return false
+      throw error
+    }
+  }
   const filas = (await sql`
     INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
     SELECT ${userId}, id, ${tipo}, ${JSON.stringify(guardar)}, ${nota}

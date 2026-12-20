@@ -11,11 +11,11 @@ import AxeBuilder from '@axe-core/playwright'
  *
  *   A (sin IA, `page.route`): la generación se ataja con un `cobro` de mentira y `/uso` con un 200 de mentira.
  *     0 `/uso` hasta la primera respuesta, 1 después, 1 todavía después de la quinta; salir sin responder: 0. A 390 y a 1280.
- *   B (sin interceptar, :3100 sin claves: cae al respaldo heurístico): una alumna genera y no responde, y el conteo de
+ *   B (sin interceptar, con IA real): necesita un servidor con clave de IA (≈ USD 0,01); sin `CQ1_IA_REAL=1` se saltea. Una alumna genera y no responde, y el conteo de
  *     `autodidacta_usos` no cambia. Con el `cobro` real, 2 `POST /uso` en paralelo suben el conteo en 1, y `resultados`
  *     no lo sube otra vez. `ai_usage_log` sin filas con costo mayor a 0.
  *
- * Datos «stg-cq1-» con limpieza. Gasto de IA: USD 0 (:3100 no tiene claves).
+ * Datos «stg-cq1-» con limpieza. Gasto de IA: A, USD 0; B solo con CQ1_IA_REAL=1.
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cq1-cobro-del-diagnostico.spec.ts --workers=1
  */
@@ -127,7 +127,9 @@ for (const ancho of [390, 1280]) {
   })
 }
 
-test.describe('B · sin interceptar, :3100 sin claves (respaldo heurístico)', () => {
+test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
+  // Necesita un servidor con clave de IA (≈ USD 0,01): :3100 sin claves no genera el diagnóstico y «Empezar» no aparece.
+  test.skip(!process.env.CQ1_IA_REAL, 'B necesita IA real: CQ1_IA_REAL=1 contra un servidor con clave')
   test.use({ viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', baseURL: BASE })
 
   test('generar y no responder no cobra; con el cobro real, 2 /uso en paralelo suben 1; resultados no lo sube otra vez', async ({ page }) => {
