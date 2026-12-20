@@ -489,3 +489,30 @@ describe('CN2 · «Buscar por nombre»', () => {
     expect(ids(enTabla(container))).toHaveLength(12)
   })
 })
+
+describe('CQ4 · D6: el seguimiento real abre por nombre', () => {
+  const fueraDeOrden = () => [
+    alumno(1, 'Zoe', { flojos: 3 }),
+    alumno(2, 'Ana', { flojos: 0 }),
+  ]
+  const nombres = (el: HTMLElement) => [...el.querySelectorAll('[data-alumno]')].map((f) => f.getAttribute('data-alumno'))
+
+  it('con Zoe (3 flojos) y Ana (0), la primera fila de la tabla y la primera tarjeta son Ana, y «Alumno» está ascendente', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: fueraDeOrden() })} />)
+    expect(nombres(enTabla(container))).toEqual(['2', '1'])
+    expect(nombres(enTarjetas(container))).toEqual(['2', '1'])
+    const primera = enTabla(container).querySelector('tbody tr') as HTMLElement
+    expect(within(primera).getByRole('rowheader').textContent).toBe('Ana')
+    expect(enTarjetas(container).querySelector('[data-alumno]')?.textContent).toContain('Ana')
+    const cab = within(enTabla(container)).getAllByRole('columnheader')
+    expect(cab[0].getAttribute('aria-sort')).toBe('ascending')
+  })
+
+  it('al elegir «Más temas flojos primero», la primera es Zoe', async () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: fueraDeOrden() })} />)
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'flojos')
+    await waitFor(() => expect(nombres(enTabla(container))).toEqual(['1', '2']))
+    expect(nombres(enTarjetas(container))).toEqual(['1', '2'])
+    expect(within(enTabla(container).querySelector('tbody tr') as HTMLElement).getByRole('rowheader').textContent).toBe('Zoe')
+  })
+})
