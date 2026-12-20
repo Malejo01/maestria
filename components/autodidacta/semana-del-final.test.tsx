@@ -62,6 +62,15 @@ describe('SemanaDelFinal (BK3)', () => {
     }
   })
 
+  it('CK7a · sin pase el título no promete un simulacro; con pase, como hoy', () => {
+    const { unmount } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase />)
+    expect(screen.getByText('Te faltan 5 días: hoy, repasá lo flojo')).toBeTruthy()
+    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo flojo.')).toBeTruthy()
+    unmount()
+    render(<SemanaDelFinal {...base} dias={5} />)
+    expect(screen.getByText('Te faltan 5 días: hoy, simulacro de 20 minutos')).toBeTruthy()
+  })
+
   describe('CJ2 · lo que ya hiciste hoy', () => {
     it('con pase y un simulacro de hoy: «listo por hoy», «Mañana: simulacro» y el botón secundario «Hacer otro simulacro»', () => {
       render(<SemanaDelFinal {...base} dias={5} practicoHoy manana={{ tipo: 'simulacro' }} />)

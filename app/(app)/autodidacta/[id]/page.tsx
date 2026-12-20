@@ -96,6 +96,8 @@ export default function MateriaAutodidactaPage() {
   const [version, setVersion] = useState(0)
   // CK2: la fecha del examen cambió en esta visita (pide volver a agendar).
   const [fechaCambiada, setFechaCambiada] = useState(false)
+  // CK7a: la fecha nueva vino de «¿Cómo te fue?» (el texto no dice «de nuevo»).
+  const [fechaNueva, setFechaNueva] = useState(false)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
   const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
@@ -432,14 +434,14 @@ export default function MateriaAutodidactaPage() {
             materiaId={materia.id}
             fechaExamen={materia.fechaExamen}
             // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-            onCambio={() => { setFechaCambiada(true); setVersion((v) => v + 1) }}
+            onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
           />
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
           {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
           {materia.temasEditables && <EditarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} quitados={materia.temasQuitados ?? []} alGuardar={() => setVersion((v) => v + 1)} />}
           {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} />
+          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />
         </div>
         )}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
@@ -478,7 +480,7 @@ export default function MateriaAutodidactaPage() {
           apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
       {!portal && examenYaPaso(dias) && (
         <div className="space-y-3" data-post-examen="">
-          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaCambiada(true); setVersion((v) => v + 1) }} />
+          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaNueva(true); setVersion((v) => v + 1) }} />
           {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
           <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
         </div>
@@ -524,7 +526,7 @@ export default function MateriaAutodidactaPage() {
                 )}
               </>
             ) : (
-              <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+              <p className="cuerpo-s text-texto">{hoy.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
             )}
             {!hoy.simulacro && (
               <Boton
@@ -668,7 +670,7 @@ export default function MateriaAutodidactaPage() {
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
                     <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
                       <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
-                      <span className="min-w-0 break-words text-texto">{d.corto ? T.semanaDelFinal.simulacroCorto(d.temas.join(' · ')) : d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
+                      <span className="min-w-0 break-words text-texto">{d.corto ? (acceso.pase ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (acceso.pase ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
                     </li>
                   </Fragment>
                 ))}

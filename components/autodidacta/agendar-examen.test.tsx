@@ -51,6 +51,13 @@ describe('AgendarExamen (CK2): la fecha cambió', () => {
     expect(screen.getByText(T.calendario.agendarDeNuevo)).toBeTruthy()
     expect(screen.queryByText(T.calendario.ayuda)).toBeNull()
   })
+  it('CK7a · fechaNueva (desde «¿Cómo te fue?») no dice «de nuevo», y los recordatorios van en cuerpo-s text-texto', () => {
+    render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} fechaCambiada fechaNueva />)
+    const texto = screen.getByText(T.calendario.agendarNueva)
+    expect(texto.className).toContain('cuerpo-s')
+    expect(texto.className).toMatch(/text-texto(\s|$)/)
+    expect(screen.queryByText(T.calendario.agendarDeNuevo)).toBeNull()
+  })
   it('el botón no cambia y no hay región viva', () => {
     const { container } = render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} fechaCambiada />)
     const link = screen.getByRole('link', { name: T.calendario.boton })

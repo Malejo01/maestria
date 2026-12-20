@@ -33,6 +33,20 @@ describe('CJ7b · la tarjeta sin pase', () => {
   })
 })
 
+describe('CK7a · la tarjeta', () => {
+  it('sin fecha de examen lo dice', () => {
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: null }} ahora={AHORA} />)
+    expect(screen.getByText(/Sin fecha de examen/)).toBeTruthy()
+  })
+  it('con el examen pasado y práctica de hoy, los botones van en un contenedor con separación', () => {
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={datos} />)
+    const contenedor = screen.getByRole('link', { name: 'Contar cómo me fue: Biología' }).parentElement!
+    expect(contenedor.className).toContain('flex')
+    expect(contenedor.className).toContain('flex-wrap')
+    expect(contenedor.className).toContain('gap-2')
+  })
+})
+
 describe('CJ2 · «Contar cómo me fue»', () => {
   it('con el examen pasado: botón secundario a #como-te-fue con el nombre de la materia', () => {
     render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={datos} />)

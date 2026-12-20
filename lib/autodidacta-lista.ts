@@ -57,9 +57,10 @@ export function textoDeManana(manana: MananaDelPlan | null | undefined, max?: nu
 }
 
 /** La línea de hoy: los primeros temas del día y «y N más». Simulacro: «Hoy: simulacro». */
-export function lineaDeHoy(hoy: DatosDeLaTarjeta['hoy']): string | null {
+export function lineaDeHoy(hoy: DatosDeLaTarjeta['hoy'], sinPase = false): string | null {
   if (!hoy) return null
-  if (hoy.simulacro) return T.lista.hoySimulacro
+  // CK7a · Sin pase no se promete un simulacro hoy.
+  if (hoy.simulacro) return sinPase ? T.lista.hoyRepasar : T.lista.hoySimulacro
   const temas = hoy.temas.filter(Boolean)
   if (temas.length === 0) return null
   const visibles = temas.slice(0, TEMAS_EN_LA_LINEA_DE_HOY).join(' · ')
@@ -83,7 +84,7 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
   const listo = Boolean(conPlan && datos.practicoHoy)
   const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY, datos.sinPase)].filter(Boolean).join(' · ')
   return {
-    lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy) : null,
+    lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy, datos.sinPase) : null,
     puedePracticarHoy: Boolean(conPlan && !listo && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,

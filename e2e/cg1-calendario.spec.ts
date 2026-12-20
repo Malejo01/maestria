@@ -156,6 +156,6 @@ test('CK2 · por «¿Cómo te fue?» → «Todavía no rendí» → fecha nueva 
   await bloque.getByRole('button', { name: AUTODIDACTA.comoTeFue.todaviaNoRendi }).click()
   await page.getByLabel('Fecha nueva del examen').fill(argentina(10))
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(AUTODIDACTA.calendario.agendarNueva)).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `${DIR}/ck2-02-como-te-fue-390.png`, fullPage: true })
 })
