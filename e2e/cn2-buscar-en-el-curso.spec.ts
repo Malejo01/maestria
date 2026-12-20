@@ -24,7 +24,7 @@ const DIR = 'docs/capturas/cn2-e2e'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-cn2-docente-${SUFIJO}`
 // [nombre, temas flojos, días desde la última práctica (null = nunca practicó)]. Nombres ficticios con tilde; el nombre no lleva el sufijo para que la búsqueda no choque con él.
-const PERFILES: [string, number, number | null][] = [['Ana', 0, 1],['Bárbara', 2, 1],['Clara', 3, 1],['Dora', 3, 20],['Eva', 1, 1],['Flor', 0, 1],['María José', 4, 1],['Nuria', 0, 1],['Óscar', 1, 1],['Pía', 0, 1]]
+const PERFILES: [string, number, number | null][] = [['Ana', 0, 1],['Bárbara', 2, 1],['Clara', 3, 1],['Delia', 3, 20],['Eva', 1, 1],['Flor', 0, 1],['María José', 4, 1],['Nuria', 0, 1],['Óscar', 1, 1],['Pía', 0, 1]]
 const TEMAS_DEL_TEMARIO = ['Dominio', 'Gráficos', 'Lineales', 'Cuadráticas', 'Continuidad', 'Asíntotas']
 const ALUMNAS = PERFILES.map(([n, flojos, dias], i) => ({ id: `stg-cn2-alumna${i + 1}-${SUFIJO}`, nombre: `${n} CN2`, materia: 0, flojos, dias }))
 const DOCENTE_NOMBRE = `Docente Prueba CN2 ${SUFIJO}`

@@ -32,8 +32,10 @@ let page: Page
 const cuenta = { parseProgram: 0, generateQuiz: 0 }
 
 async function sinGravesNiCriticos(p: Page, donde: string) {
+  // Como cc3-axe-bs3: dejar terminar las transiciones (el botón que se habilita, el cambio de tema) antes de medir el contraste.
+  await p.waitForTimeout(300)
   const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
-  const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.impact} · ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)
+  const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.impact} · ${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 160)} ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 160)}`).slice(0, 3).join(' | ')}`)
   expect(graves, `axe en ${donde}`).toEqual([])
 }
 

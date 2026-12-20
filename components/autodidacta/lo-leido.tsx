@@ -19,7 +19,8 @@ interface Props {
   estabaQuitado?: (unidad: number, tema: number) => boolean
 }
 
-const FILA = 'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1 hover:bg-superficie-suave'
+// `group`: con el fondo de hover, el texto desmarcado (texto-suave, 4,45:1 sobre superficie-suave) pasa a texto pleno.
+const FILA = 'group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1 hover:bg-superficie-suave'
 const CASILLA = 'shrink-0 accent-[var(--accion)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco'
 
 /** BI7e + CG2: lo que se leyó del programa, para revisarlo y desmarcar lo que sobra antes de crear la materia. */
@@ -72,7 +73,7 @@ export function LoLeido({ unidades, seleccion, alCambiar, simple = false, textos
                     <li key={`${j}-${t.name}`}>
                       <label className={FILA}>
                         <input type="checkbox" className={`size-5 ${CASILLA}`} checked={marcado} onChange={() => alCambiar(alternarTema(seleccion, i, j))} />
-                        <span data-desmarcado={marcado ? undefined : ''} className={`min-w-0 break-words ${marcado ? 'text-texto' : 'text-texto-suave line-through'}`}>{t.name}</span>
+                        <span data-desmarcado={marcado ? undefined : ''} className={`min-w-0 break-words ${marcado ? 'text-texto' : 'text-texto-suave line-through group-hover:text-texto'}`}>{t.name}</span>
                         {textos && estabaQuitado?.(i, j) && (
                           <span data-quitado className="nota shrink-0 rounded-sm border border-borde px-2 text-texto-suave">
                             {textos.quitado}
