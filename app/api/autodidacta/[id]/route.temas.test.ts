@@ -45,7 +45,8 @@ beforeEach(() => {
       if (!propia || f!.programa_compartido_id || f!.curso_id) return []
       if (JSON.stringify(f!.units) !== JSON.stringify(JSON.parse(String(valores[4])))) return []
       f!.units = JSON.parse(String(valores[0]))
-      f!.pedagogy_profile = JSON.parse(String(valores[1]))
+      // La escritura fusiona en SQL (`|| jsonb_build_object('temasQuitados', …)`): el mock hace lo mismo.
+      f!.pedagogy_profile = { ...f!.pedagogy_profile, temasQuitados: JSON.parse(String(valores[1])) }
       return [{ id: 7 }]
     }
     return []
@@ -60,6 +61,7 @@ describe('PATCH /api/autodidacta/[id] { temas } (CH1)', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ unidades: 2, temas: 2, quitados: 1 })
     expect(nombres(db.fila!.units as never)).toEqual(['El concepto de cultura', 'Familia y parentesco'])
+    expect(sentencias.find((q) => q.includes('UPDATE'))).toContain("|| jsonb_build_object('temasQuitados'")
     expect(db.fila!.pedagogy_profile).toMatchObject({ area: 'sociales', temasQuitados: [{ tema: { id: 'basura', name: 'Instituto Ficticio de Prueba' }, unidad: { id: 'u1' }, posUnidad: 0, posTema: 1 }] })
     const lectura = await GET(new Request('http://localhost:3000/api/autodidacta/7'), conId('7'))
     const materia = await lectura.json()

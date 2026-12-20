@@ -1283,6 +1283,27 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   )}
                 </Button>
               )}
+              {/* CH5: sin la tarjeta, la vista previa también explica el error desde la barra. */}
+              {answerState.submitted && answerState.isCorrect === false && currentQuestion.type !== 'short_answer' && currentQuestion.type !== 'essay' && (
+                <Button
+                  variant="outline"
+                  onClick={handleExplainError}
+                  disabled={isLoadingExplanation}
+                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                >
+                  {isLoadingExplanation ? (
+                    <>
+                      <Cargando className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">{ESPERANDO.analizando}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">{ME.explicarConIa}</span>
+                    </>
+                  )}
+                </Button>
+              )}
               <div className="flex gap-2.5">
                 <Button
                   variant="outline"

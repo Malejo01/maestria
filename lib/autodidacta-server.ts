@@ -388,10 +388,9 @@ export async function cambiarTemasDeMateria(
   const temas = reparto.unidades.reduce((n, u) => n + u.topics.length, 0)
   const hayMarcado = reparto.unidades.some((u) => u.topics.some((t) => conservar.includes(t.id)))
   if (!hayMarcado || temas === 0) return { ok: false, motivo: 'sin_temas' }
-  const perfilNuevo = { ...perfil, temasQuitados: reparto.quitados }
   // Una sola sentencia: dueña, materia personal activa, sin programa compartido ni curso, y los temas como se leyeron.
   const filas = (await sql`
-    UPDATE teacher_programs SET units = ${JSON.stringify(reparto.unidades)}::jsonb, pedagogy_profile = ${JSON.stringify(perfilNuevo)}::jsonb, updated_at = NOW()
+    UPDATE teacher_programs SET units = ${JSON.stringify(reparto.unidades)}::jsonb, pedagogy_profile = COALESCE(pedagogy_profile, '{}'::jsonb) || jsonb_build_object('temasQuitados', ${JSON.stringify(reparto.quitados)}::jsonb), updated_at = NOW()
     WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
       AND to_jsonb(teacher_programs) ->> 'programa_compartido_id' IS NULL
       AND to_jsonb(teacher_programs) ->> 'curso_id' IS NULL
