@@ -3,11 +3,12 @@
  * LS391 · (1) cada loading.tsx de las pantallas del docente se dibuja con su nombre accesible; (2) ningún «Cargando…» pelado: todo
  * texto de carga dice qué se carga, y los textos viven en lib/textos.ts.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CARGANDO } from '@/lib/textos'
+import { leerFuente } from './lib/fuente'
 import CargandoBanco from '@/app/(app)/teacher/banco/loading'
 import CargandoTarea from '@/app/(app)/teacher/tareas/[id]/loading'
 import CargandoCorrecciones from '@/app/(app)/teacher/correcciones/loading'
@@ -39,15 +40,22 @@ describe('LS391 · loading.tsx del docente', () => {
   }
 })
 
-function fuentes(dir: string, salida: string[] = []): string[] {
+function recorrer(dir: string, salida: string[] = []): string[] {
   for (const n of readdirSync(join(RAIZ, dir))) {
     const ruta = join(dir, n)
     if (statSync(join(RAIZ, ruta)).isDirectory()) {
       if (n === 'node_modules' || n === '.next') continue
-      fuentes(ruta, salida)
+      recorrer(ruta, salida)
     } else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) salida.push(ruta.split(sep).join('/'))
   }
   return salida
+}
+const recorridas = new Map<string, string[]>()
+/** CK4 · Cada carpeta se recorre una sola vez (los tests de abajo piden las mismas tres o cuatro veces). */
+function fuentes(dir: string): string[] {
+  let lista = recorridas.get(dir)
+  if (!lista) recorridas.set(dir, (lista = recorrer(dir)))
+  return lista
 }
 
 /** Un «Cargando…» (o «Cargando...») solo, como texto entero de un string o de un nodo JSX. */
@@ -65,7 +73,7 @@ describe('LS391 · ningún «Cargando…» pelado', () => {
     const halladas: string[] = []
     for (const dir of ['app', 'components', 'lib', 'hooks']) {
       for (const ruta of fuentes(dir)) {
-        readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+        leerFuente(join(RAIZ, ruta)).split('\n').forEach((linea, i) => {
           if (PELADO.test(linea.replace(/«Cargando(…|\.\.\.)»/g, ''))) halladas.push(`${ruta}:${i + 1}`)
         })
       }
@@ -78,7 +86,7 @@ describe('LS391 · ningún «Cargando…» pelado', () => {
     for (const dir of ['app', 'components']) {
       for (const ruta of fuentes(dir)) {
         if (ruta.startsWith('components/ui/')) continue
-        readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+        leerFuente(join(RAIZ, ruta)).split('\n').forEach((linea, i) => {
           if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
           if (/(['"`]|>)\s*Cargando\b/.test(linea) && !/includes\(|katex/i.test(linea)) halladas.push(`${ruta}:${i + 1}`)
         })
@@ -104,7 +112,7 @@ describe('LS396 · ningún texto de interfaz termina en tres puntos', () => {
     const halladas: string[] = []
     const rutas = [...fuentes('app'), ...fuentes('components').filter((r) => !r.startsWith('components/ui/')), 'lib/textos.ts']
     for (const ruta of rutas) {
-      readFileSync(join(RAIZ, ruta), 'utf8').split('\n').forEach((linea, i) => {
+      leerFuente(join(RAIZ, ruta)).split('\n').forEach((linea, i) => {
         if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
         if (TRES_PUNTOS.test(linea)) halladas.push(`${ruta}:${i + 1}`)
       })

@@ -5,13 +5,14 @@
  * así que se fijan acá: hoy son DOS, el script del tema (una constante) y la salida de KaTeX (con `trust: false`).
  * Un tercero tiene que pasar por esta lista y por una revisión.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 import { parsearMarkdown, parsearEnLinea } from '@/lib/markdown-explicacion'
 
 const RAIZ = path.resolve(__dirname, '..')
-const leer = (rel: string) => readFileSync(path.join(RAIZ, rel), 'utf8')
+const leer = (rel: string) => leerFuente(path.join(RAIZ, rel))
 function archivos(dir: string, ext: RegExp): string[] {
   return readdirSync(path.join(RAIZ, dir)).flatMap((n) => {
     if (n === 'node_modules' || n === '.next') return []
