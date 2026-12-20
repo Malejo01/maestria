@@ -90,7 +90,7 @@ describe('banco de respuestas cortas (CF2)', () => {
   // CH4 (C44): varias respuestas pegadas no aprueban, sin IA.
   describe('CH4 · «varias respuestas pegadas»', () => {
     const esVarias = (c: CasoCorta) => { const l = local(c); return l.resolved && !l.isCorrect && l.via === 'varias' }
-    const pegadas = BANCO_CORTAS.filter((c) => c.rasgo === 'varias_pegadas' && c.esperado === 'incorrecta')
+    const pegadas = BANCO_CORTAS.filter((c) => c.rasgo === 'varias_pegadas' && c.esperado === 'incorrecta' && Number(c.id.slice(1)) <= 162)
 
     it('c133 («Paraná, Uruguay, Río de la Plata») se resuelve sin IA como incorrecta, vía «varias»', () => {
       const c = BANCO_CORTAS.find((x) => x.id === 'c133')!
@@ -98,14 +98,14 @@ describe('banco de respuestas cortas (CF2)', () => {
       expect(local(c)).toEqual({ resolved: true, isCorrect: false, via: 'varias' })
     })
 
-    it('caen 10 de las 12 varias_pegadas «incorrecta» (13 con la «parcial» de x² = 9): se fija cuáles', () => {
+    it('caen 11 de las 12 varias_pegadas «incorrecta» (13 con la «parcial» de x² = 9): se fija cuáles', () => {
       const caen = pegadas.filter(esVarias)
       expect(BANCO_CORTAS.filter((c) => c.rasgo === 'varias_pegadas' && Number(c.id.slice(1)) <= 150)).toHaveLength(13)
       expect(pegadas).toHaveLength(12)
       expect(caen.length).toBeGreaterThanOrEqual(9)
-      expect(caen.map((c) => c.id)).toEqual(['c005', 'c006', 'c037', 'c060', 'c077', 'c095', 'c109', 'c120', 'c133', 'c146'])
-      // Las dos que quedan para la IA: «omnisciente, protagonista, testigo» (ninguna parte es una aceptada exacta) y «1810 1816» (se separa por espacios, que la regla no hace).
-      expect(pegadas.filter((c) => !esVarias(c)).map((c) => c.respuesta).sort()).toEqual(['1810 1816', 'omnisciente, protagonista, testigo'])
+      expect(caen.map((c) => c.id)).toEqual(['c005', 'c006', 'c037', 'c060', 'c077', 'c083', 'c095', 'c109', 'c120', 'c133', 'c146'])
+      // Queda para la IA solo «omnisciente, protagonista, testigo» (ninguna parte es una aceptada exacta); «1810 1816» cae desde CP4.
+      expect(pegadas.filter((c) => !esVarias(c)).map((c) => c.respuesta).sort()).toEqual(['omnisciente, protagonista, testigo'])
     })
 
     it('ningún caso esperado «correcta» o «parcial» del banco entero cae en «varias» ni en «repite»', () => {
@@ -120,7 +120,7 @@ describe('banco de respuestas cortas (CF2)', () => {
     })
 
     it('no caen las listas legítimas que suma CH4', () => {
-      const legitimas = BANCO_CORTAS.filter((c) => Number(c.id.slice(1)) > 150)
+      const legitimas = BANCO_CORTAS.filter((c) => { const n = Number(c.id.slice(1)); return n > 150 && n <= 162 })
       expect(legitimas.length).toBeGreaterThanOrEqual(12)
       for (const c of legitimas) expect(esVarias(c), `${c.id} «${c.respuesta}»`).toBe(false)
     })
@@ -135,6 +135,35 @@ describe('banco de respuestas cortas (CF2)', () => {
       expect(devolucionLocal('varias')).toBe(CORRECCION_CORTA.variasRespuestas)
       expect(devolucionLocal('varias')).not.toBe(devolucionLocal('repite'))
       expect(CORRECCION_CORTA.variasRespuestas).toBe('Escribiste varias respuestas: elegí una.')
+    })
+  })
+
+  // CP4: dos números separados por un espacio no aprueban. Solo puede marcar incorrecta.
+  describe('CP4 · números separados por espacios', () => {
+    const nuevos = BANCO_CORTAS.filter((c) => Number(c.id.slice(1)) > 162)
+    const via = (c: CasoCorta) => { const l = local(c); return l.resolved ? l.via : null }
+
+    it('los pegados nuevos caen como «varias» y los legítimos no', () => {
+      const caen = nuevos.filter((c) => via(c) === 'varias').map((c) => c.respuesta)
+      expect(caen).toEqual(['12 15', '1806 1810 1816', '0,5 0,25'])
+      for (const c of nuevos.filter((x) => !caen.includes(x.respuesta))) expect(local(c).resolved && !(local(c) as { isCorrect: boolean }).isCorrect, `${c.id} «${c.respuesta}»`).toBe(false)
+    })
+
+    it('«1810 1816» (banco original) cae sin IA como «varias»', () => {
+      const c = BANCO_CORTAS.find((x) => x.respuesta === '1810 1816' && x.esperado === 'incorrecta')!
+      expect(local(c)).toEqual({ resolved: true, isCorrect: false, via: 'varias' })
+    })
+
+    it('foto del veredicto local de los 150 originales: lo que resolvía como correcta no cambia y lo único nuevo es «varias» incorrecta', () => {
+      const FOTO_CORRECTAS = ['c001', 'c010', 'c011', 'c013', 'c017', 'c018', 'c021', 'c024', 'c033', 'c042', 'c044', 'c050', 'c052', 'c054', 'c055', 'c059', 'c064', 'c065', 'c073', 'c074', 'c076', 'c081', 'c084', 'c090', 'c091', 'c094', 'c098', 'c099', 'c105', 'c106', 'c112', 'c113', 'c117', 'c119', 'c122', 'c123', 'c125', 'c130', 'c131', 'c135', 'c137', 'c141', 'c143', 'c144']
+      expect(ORIGINALES.filter(resuelve).map((c) => c.id)).toEqual(FOTO_CORRECTAS)
+      const varias = ORIGINALES.filter((c) => via(c) === 'varias')
+      expect(varias).toHaveLength(11)
+      for (const c of varias) expect(c.esperado, c.id).toBe('incorrecta')
+    })
+
+    it('el banco entero no tiene falsos positivos', () => {
+      expect(falsosPositivos()).toEqual([])
     })
   })
 })

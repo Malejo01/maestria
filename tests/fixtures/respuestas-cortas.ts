@@ -192,6 +192,17 @@ const filas: T[] = [
   ['Secundario', 'naturales', 'orden', 'Enumerá las fases de la mitosis.', ['profase'], 'profase, metafase, anafase, telofase', 'parcial', 'la consigna pide varias («enumerá»)'],
   ['Secundario', 'matematica', 'fraccion', '¿Cuánto es la mitad de 3/2?', ['3/4'], '3/4 o 0,75', 'correcta', 'las dos partes son lo mismo: no se la juzga sin IA'],
   ['Primario', 'lengua', 'orden', '¿Cuál es el plural de «lápiz»?', ['lápices'], 'lápices o lapices', 'correcta', 'dos escrituras de lo mismo'],
+  // ---------- CP4 · números separados por espacios ----------
+  ['Secundario', 'matematica', 'decimal', '¿Cuánto es 500 + 500?', ['1000'], '1 000', 'correcta', 'miles con espacio'],
+  ['Secundario', 'matematica', 'decimal', '¿Cuánto es 10000 + 500?', ['10500'], '10 500', 'correcta', 'miles con espacio'],
+  ['Secundario', 'matematica', 'fraccion', '¿Cuánto es 5/2 como número mixto?', ['2 1/2'], '2 1/2', 'correcta', 'número mixto'],
+  ['Secundario', 'matematica', 'decimal', '¿Cuánto es 3 − 8?', ['-5'], '-5', 'correcta', 'negativo'],
+  ['Secundario', 'matematica', 'decimal', '¿Cuánto es 3 − 8?', ['-5'], '− 5', 'correcta', 'negativo con signo suelto'],
+  ['Secundario', 'matematica', 'decimal', '¿Cuánto es 7 ÷ 2?', ['3,5'], '3,5', 'correcta', 'decimal con coma'],
+  ['Primario', 'matematica', 'varias_pegadas', '¿Cuánto es 3 × 5?', ['15'], '12 15', 'incorrecta', 'dos números pegados'],
+  ['Primario', 'historia', 'varias_pegadas', '¿En qué año se declaró la Independencia?', ['1816'], '1806 1810 1816', 'incorrecta', 'tres años pegados'],
+  ['Secundario', 'matematica', 'varias_pegadas', '¿Cuánto es 1/4 como decimal?', ['0,25'], '0,5 0,25', 'incorrecta', 'dos decimales pegados'],
+  ['Primario', 'historia', 'orden', 'Nombrá dos años de la historia argentina del siglo XIX.', ['1810'], '1810 1816', 'parcial', 'la consigna pide varias'],
 ]
 
 export const BANCO_CORTAS: CasoCorta[] = filas.map(([nivel, area, rasgo, pregunta, aceptadas, respuesta, esperado, motivo], i) => ({

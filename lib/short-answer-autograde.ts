@@ -159,6 +159,21 @@ export function repiteLaPregunta(studentAnswer: string, acceptedAnswers: string[
 const SEPARADOR_DE_LISTA = /(?<!\d),|,(?!\d)|[;/]/
 const UNIDAS_POR_O = /\s+[oó]\s+/i
 
+const NUMERO_SUELTO = /^[−-]?\d+([.,]\d+)?$/
+
+/**
+ * CP4: «1810 1816». Dos o más números sueltos separados por espacios. No aplica si parece un número con espacios de
+ * miles (todas las partes después de la primera tienen exactamente 3 cifras: «1 000», «10 500», «1 000 000»).
+ */
+function numerosPorEspacios(texto: string): string[] | null {
+  if (typeof texto !== 'string') return null
+  const partes = texto.trim().split(/\s+/).filter((p) => p.length > 0)
+  if (partes.length < 2) return null
+  if (!partes.every((p) => NUMERO_SUELTO.test(p))) return null
+  if (partes.slice(1).every((p) => /^\d{3}$/.test(p))) return null
+  return partes
+}
+
 /** Partes de una respuesta si es una lista (3 o más por separadores, o exactamente 2 unidas por « o »); `null` si no lo es. */
 export function partesDeLista(texto: string): string[] | null {
   if (typeof texto !== 'string') return null
@@ -166,13 +181,13 @@ export function partesDeLista(texto: string): string[] | null {
   if (porSeparador.length >= 3) return porSeparador
   const porO = texto.split(UNIDAS_POR_O).map((p) => p.trim()).filter((p) => p.length > 0)
   if (porO.length === 2 && porSeparador.length <= 2) return porO
-  return null
+  return numerosPorEspacios(texto)
 }
 
 /** Una aceptada «tiene separadores» si se parte por `,` `;` `/` o trae « o ». */
 function aceptadaConSeparadores(aceptada: string): boolean {
   if (typeof aceptada !== 'string') return false
-  return aceptada.split(SEPARADOR_DE_LISTA).length > 1 || UNIDAS_POR_O.test(aceptada)
+  return aceptada.split(SEPARADOR_DE_LISTA).length > 1 || UNIDAS_POR_O.test(aceptada) || numerosPorEspacios(aceptada) !== null
 }
 
 /** La consigna pide más de una cosa: «nombrá», «mencioná», «enumerá», «cuáles», «dos», «tres»… */

@@ -242,8 +242,41 @@ describe('CH4 · varias respuestas pegadas (C44)', () => {
     expect(variasRespuestas('20, 24, 25', ['20'])).toBe(true)
   })
 
-  it('no se parte por espacios', () => {
-    expect(gradeShortAnswerLocally('1810 1816', ['1816'], '¿En qué año se declaró la Independencia?')).toEqual({ resolved: false })
+  describe('CP4 · números separados por espacios', () => {
+    const C = '¿En qué año se declaró la Independencia?'
+    it('dos años pegados caen como «varias», sin IA', () => {
+      expect(gradeShortAnswerLocally('1810 1816', ['1816'], C)).toEqual({ resolved: true, isCorrect: false, via: 'varias' })
+      expect(gradeShortAnswerLocally('12 15', ['15'])).toMatchObject({ resolved: true, isCorrect: false, via: 'varias' })
+      expect(gradeShortAnswerLocally('1806 1810 1816', ['1816'], C)).toMatchObject({ via: 'varias' })
+      expect(gradeShortAnswerLocally('0,5 0,25', ['0,25'])).toMatchObject({ via: 'varias' })
+    })
+    it('los miles con espacio no caen (mutación: sin la exclusión, «1 000» cae)', () => {
+      for (const [r, a] of [['1 000', '1000'], ['10 500', '10500'], ['1 000 000', '1000000']])
+        expect(variasRespuestas(r, [a]), r).toBe(false)
+      // Con una parte que coincide con la aceptada, la exclusión es lo único que la deja para la IA («1 500» puede ser 1500).
+      expect(variasRespuestas('1 500', ['500'])).toBe(false)
+      expect(gradeShortAnswerLocally('1 500', ['500'])).toEqual({ resolved: false })
+      expect(variasRespuestas('1 000', ['1'])).toBe(false)
+    })
+    it('fracciones mixtas, negativos y decimales no caen', () => {
+      expect(variasRespuestas('2 1/2', ['2 1/2'])).toBe(false)
+      expect(variasRespuestas('2 1/2', ['5/2'])).toBe(false)
+      expect(variasRespuestas('-5', ['5'])).toBe(false)
+      expect(variasRespuestas('− 5', ['5'])).toBe(false)
+      expect(variasRespuestas('3,5', ['3,5'])).toBe(false)
+    })
+    it('no parte palabras ni unidades', () => {
+      expect(variasRespuestas('Manuel Belgrano', ['Belgrano'])).toBe(false)
+      expect(variasRespuestas('5 km', ['5'])).toBe(false)
+    })
+    it('si la consigna pide varias, o la aceptada son números con espacios, no cae', () => {
+      expect(gradeShortAnswerLocally('1810 1816', ['1816'], 'Nombrá dos años de la Independencia.')).not.toMatchObject({ via: 'varias' })
+      expect(variasRespuestas('1810 1816', ['1810 1816'])).toBe(false)
+    })
+    it('si todas son correctas o ninguna lo es, no cae', () => {
+      expect(variasRespuestas('1816 1816', ['1816'])).toBe(false)
+      expect(variasRespuestas('1810 1811', ['1816'])).toBe(false)
+    })
   })
 
   it('va después de CF9: repetir la pregunta sigue siendo «repite»', () => {
