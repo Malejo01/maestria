@@ -64,6 +64,8 @@ export interface Medicion {
   salida: number
   ms: number
   costoUsd: number
+  /** CB2b: por qué marcó «mal» (lo que dijo el verificador), para leerlo después. */
+  motivo?: string
 }
 
 export interface Verdad {
@@ -436,11 +438,11 @@ export function informeComparado(r: Resultado, cb1: Resultado): string {
   const m1 = cb1.metricas.sonnet
   const sino = (b: boolean) => (b ? 'sí' : 'no')
   return [
-    '# CB2 · El mismo verificador, más barato',
+    '# CB2b · La coherencia sin falsos «mal»',
     '',
     `${r.simulado ? '**EN SECO**: IA simulada, sólo prueba el script; los números no sirven para decidir.' : 'Sonnet real contra staging, con los plazos de producción.'} Fecha ${r.fecha}. Gasto medido: ${dolar(r.gastoUsd)} (tope ${dolar(r.topeUsd)}). Misma muestra y misma verdad que CB1 (etiqueta más relectura de Opus, sin volver a pagarla). ${r.cortado ? `**Se cortó: ${r.cortado}**` : 'Corrida completa.'}`,
     '',
-    'Cambio: fuera de las numéricas y de Matemática, la justificación va en 15 palabras o menos y el techo de salida baja de 600 a 250 tokens. Además, el prompt de coherencia aclara que una explicación simplificada no es un error.',
+    'Cambio: sólo el prompt de coherencia, que aclara que una explicación simplificada o que no detalla todos los pasos no es un error. Sin brevedad y sin techos nuevos.',
     '',
     '## CB1 contra CB2',
     '',
@@ -660,7 +662,7 @@ async function medirTodas(ctx: Ctx, clave: ClaveDeModelo, items: Item[]): Promis
       const ms = Date.now() - t0
       const costoUsd = estimateCostUsd(idCosto, entrada, salida)
       gastar(ctx, costoUsd)
-      return { id: item.id, estado: r.estado, causa: r.causa ?? null, entrada, salida, ms, costoUsd }
+      return { id: item.id, estado: r.estado, causa: r.causa ?? null, entrada, salida, ms, costoUsd, ...(r.estado === 'mal' && r.motivo ? { motivo: r.motivo } : {}) }
     },
     ctx.cortar.signal,
   )
