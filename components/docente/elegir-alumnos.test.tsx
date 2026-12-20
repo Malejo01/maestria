@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { ElegirAlumnos, type QuienRecibe } from './elegir-alumnos'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 
@@ -52,8 +53,8 @@ describe('ElegirAlumnos (AS2)', () => {
     respuesta = { disponible: false, permitido: false, alumnos: [] }
     const { container } = dibujar()
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 0))
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar.
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 

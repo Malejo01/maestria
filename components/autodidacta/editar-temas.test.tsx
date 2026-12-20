@@ -54,7 +54,8 @@ describe('CH1 · EditarTemas', () => {
     expect(url).toBe('/api/autodidacta/7')
     expect(init.method).toBe('PATCH')
     expect(JSON.parse(String(init.body))).toEqual({ temas: ['a', 'c', 'd'] })
-    expect(screen.getByRole('status').textContent).toBe(AUTODIDACTA.editarTemas.guardado)
+    // Al guardar se cierra la lista (y con ella su contador): recién entonces queda un solo role=status.
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(AUTODIDACTA.editarTemas.guardado))
   })
 
   it('«Guardar» queda apagado y con el motivo si no hay temas marcados', () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { CambiarNombre } from './cambiar-nombre'
 
 afterEach(() => {
@@ -79,6 +80,7 @@ describe('BK6 · CambiarNombre con la sesión vencida', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(avisos).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('alert')).toBeNull()
     window.removeEventListener('maestria:sesion-vencida', avisos)
   })
