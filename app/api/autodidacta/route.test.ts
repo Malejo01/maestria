@@ -16,6 +16,12 @@ const { viewer, servidor } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
 vi.mock('@/lib/autodidacta-server', () => servidor)
+// CQ1: el cobro del diagnóstico tiene su propio test (`[id]/uso` y `[id]/resultados`); acá solo importa que la materia ajena da 404.
+vi.mock('@/lib/cobro-del-diagnostico-server', () => ({
+  esMateriaPersonalDe: async () => true,
+  cobroEsValido: async () => true,
+  cobrarDiagnosticoUnaVez: async () => true,
+}))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'materias') }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
@@ -114,7 +120,7 @@ describe('la materia de otro', () => {
 
   it('no recibe resultados: 404', async () => {
     servidor.guardarResultado.mockResolvedValue(false)
-    const res = await guardar(json({ tipo: 'diagnostico', porTema: [{ tema: 'Cultura', correctas: 1, total: 1 }], nota: 10 }), conId('99'))
+    const res = await guardar(json({ tipo: 'diagnostico', porTema: [{ tema: 'Cultura', correctas: 1, total: 1 }], nota: 10, cobro: { emitidoEn: Date.now(), firma: 'x' } }), conId('99'))
     expect(res.status).toBe(404)
   })
 

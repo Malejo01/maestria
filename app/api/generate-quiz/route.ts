@@ -26,6 +26,7 @@ import { getViewer } from '@/lib/auth-session'
 import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
+import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
@@ -216,9 +217,17 @@ export async function POST(req: Request) {
     }
 
     await guard.finish(sumUsage(...usageParts))
-    if (autodidacta) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+    // CQ1 (D2): el diagnóstico NO se anota al generar: se firma un cobro y se descuenta al responder la primera pregunta
+    // (`/api/autodidacta/[id]/uso`, o `resultados`). Práctica y simulacro siguen contando al generar, como siempre.
+    let cobro: Awaited<ReturnType<typeof firmarCobro>> | null = null
+    if (autodidacta?.tipo === 'diagnostico') cobro = await firmarCobro(autodidacta.userId, autodidacta.programId)
+    else if (autodidacta) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
     // U1: los tipos pedidos que no salieron, con el porqué (la interfaz avisa).
-    return Response.json({ questions: result.questions, ...(result.avisosDeTipos ? { avisosDeTipos: result.avisosDeTipos } : {}) })
+    return Response.json({
+      questions: result.questions,
+      ...(result.avisosDeTipos ? { avisosDeTipos: result.avisosDeTipos } : {}),
+      ...(cobro ? { cobro } : {}),
+    })
   } catch (error) {
     // La fila queda en 'error' y sigue contando: si Gemini alcanzó a responder
     // antes de romperse, ese consumo ya se facturó (LS414: y queda anotado).
@@ -299,10 +308,12 @@ function respuestaEnVivo(ctx: {
       // finish ya se llamó (bien o mal): el catch no cierra la fila dos veces.
       let finishIntentado = false
       let finishOk = false
-      enviar({ tipo: 'inicio', total: params.questionCount })
+      // CQ1 (D2): el diagnóstico lleva el cobro firmado en `inicio`; el cliente lo usa recién con la primera respuesta.
+      const cobro = autodidacta?.tipo === 'diagnostico' ? await firmarCobro(autodidacta.userId, autodidacta.programId) : null
+      enviar({ tipo: 'inicio', total: params.questionCount, ...(cobro ? { cobro } : {}) })
       // AS0: cada llamada del verificador queda anotada (uso `verificar_pregunta`); se espera antes de cerrar.
       const anotaciones: Promise<void>[] = []
-      // CC1: el uso de «Me preparo solo» se cuenta UNA vez, al salir la primera pregunta (ya se entregó algo). Si el stream
+      // CC1: el uso de la práctica y del simulacro de «Me preparo solo» se cuenta UNA vez, al salir la primera pregunta (ya se entregó algo). Si el stream
       // se corta después, igual quedó contado; si no salió ninguna, no se cuenta. Al final no se vuelve a registrar.
       let usoAnotado: Promise<void> | null = null
       const modeloDelVerificador = idModeloPara('verificar_pregunta')
@@ -320,7 +331,8 @@ function respuestaEnVivo(ctx: {
           enVivo: {
             alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
-              if (autodidacta && !usoAnotado) {
+              // CQ1: el diagnóstico no se anota acá (se cobra al responder).
+              if (autodidacta && autodidacta.tipo !== 'diagnostico' && !usoAnotado) {
                 const { userId, programId, tipo } = autodidacta
                 // Un fallo al anotar no rompe el stream: se reintenta una vez y, si sigue, se captura (sin datos del alumno) y se cierra con `fin`.
                 usoAnotado = registrarUso(userId, programId, tipo)

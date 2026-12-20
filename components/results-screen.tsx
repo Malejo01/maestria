@@ -343,7 +343,8 @@ export function ResultsScreen() {
     autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null }),
+      // CQ1: el diagnóstico lleva su cobro firmado: el servidor lo cobra (una sola vez) antes de guardar.
+      body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null, ...(ad.tipo === 'diagnostico' && ad.cobro ? { cobro: ad.cobro } : {}) }),
       keepalive: true,
     })
       .then((res) => {

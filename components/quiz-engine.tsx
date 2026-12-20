@@ -83,6 +83,39 @@ function respuestaLista(selection: AnswerSelection): boolean {
   }
 }
 
+/**
+ * CQ1 (D2) · El diagnóstico de «Me preparo solo» se cobra al responder la PRIMERA pregunta. Un solo `POST /uso` por cobro
+ * (la ref guarda la hora firmada): responder la segunda o la décima no manda otro. Si falla, la ref se libera y la respuesta
+ * siguiente lo reintenta; `resultados` lo vuelve a cobrar de todos modos (el servidor cobra una sola vez). Nunca bloquea
+ * la pantalla ni muestra un error. El navegador no decide ningún monto: solo devuelve el cobro firmado por el servidor.
+ */
+function useCobrarAlResponder() {
+  const { currentQuiz } = useAppStore()
+  const auto = currentQuiz.config?.autodidacta
+  const cobro = auto?.tipo === 'diagnostico' ? auto.cobro : undefined
+  const programId = auto?.programId
+  const hayRespuesta = currentQuiz.answers.length > 0
+  const enviado = useRef<number | null>(null)
+  const emitidoEn = cobro?.emitidoEn
+  const firma = cobro?.firma
+  useEffect(() => {
+    if (!hayRespuesta || emitidoEn === undefined || firma === undefined || programId === undefined) return
+    if (enviado.current === emitidoEn) return
+    enviado.current = emitidoEn
+    fetch(`/api/autodidacta/${programId}/uso`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emitidoEn, firma }),
+    })
+      .then((res) => {
+        if (!res.ok && enviado.current === emitidoEn) enviado.current = null
+      })
+      .catch(() => {
+        if (enviado.current === emitidoEn) enviado.current = null
+      })
+  }, [hayRespuesta, emitidoEn, firma, programId, currentQuiz.answers.length])
+}
+
 export function QuizEngine() {
   const { currentQuiz } = useAppStore()
   const { questions, currentIndex } = currentQuiz
@@ -92,6 +125,7 @@ export function QuizEngine() {
   // M1: el borrador local se escribe después de cada respuesta, y si al abrir
   // hay uno que sirve, se ofrece seguir donde estaba.
   useGuardarBorrador()
+  useCobrarAlResponder()
   const borrador = useBorradorParaRetomar()
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
