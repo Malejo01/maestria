@@ -11,6 +11,7 @@ const nextConfig = {
   },
   // AU4 (Next 16.5): que `next dev` no escriba un bloque propio en AGENTS.md.
   agentRules: false,
+  turbopack: { root: 'C:/Programacion/Math Malejo/MalejoMath' }, // TEMP-WORKTREE
   // …ni instrucciones de actualización en AGENTS.md.
   experimental: { agentUpgrade: false },
   // BE2: «Mi progreso» es una sola pantalla; la del invitado vivía en otra ruta y quien la tenga guardada llega a la de siempre.
