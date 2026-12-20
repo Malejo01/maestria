@@ -134,7 +134,7 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
   const conDiagnostico = () => ({
     ...materia('Superior'),
     hizoDiagnostico: true,
-    plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }],
+    plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }, { fecha: '2026-12-11', temas: ['Fracciones'], simulacro: false }],
   })
 
   it('en el DOM (y entonces en el Tab) «Práctica de hoy» viene antes que «Practicá a medida»', async () => {
@@ -773,5 +773,34 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(container.querySelector('[data-para-hoy]')).toBeNull()
     expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
     expect(container.querySelector('#plan')).toBeNull()
+  })
+})
+
+describe('/autodidacta/[id] · BY7: pulido', () => {
+  const estados = [{ tema: 'Fracciones', estado: 'flojo', aciertos: 1, total: 4 }]
+  const conPracticas = (extra: Record<string, unknown> = {}) => ({ ...materia('Superior'), practicas: 2, resultados: 2, estados, ...extra })
+
+  it('P2-2: con resultados y sin días armados, no se pinta «Tu plan hasta el examen»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas({ plan: [] }) })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    expect(container.querySelector('#plan')).toBeNull()
+    expect(screen.queryByRole('heading', { name: T.plan })).toBeNull()
+  })
+
+  it('P2-2: con solo el día de hoy tampoco queda un título vacío', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas({ plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }] }) })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    expect(screen.queryByRole('heading', { name: T.plan })).toBeNull()
+  })
+
+  it('P2-1: sin prácticas gratis, el botón del pase queda en la caja y «Practicá» sólo avisa', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
+    expect(screen.getAllByTestId('pase').length).toBe(1)
+    expect(container.querySelector('[data-practicas-usadas]')?.textContent).toBe(T.practicasYaUsadas)
   })
 })

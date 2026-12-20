@@ -195,7 +195,7 @@ describe('Portada · quien ya entró', () => {
 
   it('«No soy Ana» borra la cookie, vuelve a pedir el nombre y refresca', async () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: true }} />)
-    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy('Ana') }))
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/salir'])
     expect(screen.queryByText('Hola, Ana')).toBeNull()
@@ -253,9 +253,17 @@ describe('Portada · ajustes de la revisión', () => {
 
 describe('BY5 · «Seguí con…»', () => {
   it('con materias empezadas se ve la sección con sus links', () => {
-    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} />)
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I', unidades: 3, temas: 11 }]} />)
     expect(screen.getByRole('heading', { name: PORTAL.portada.seguiCon })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Álgebra I' }).getAttribute('href')).toBe('/autodidacta/12')
+    const link = screen.getByRole('link', { name: /Álgebra I/ })
+    expect(link.getAttribute('href')).toBe('/autodidacta/12')
+    expect(link.className).toContain('min-h-11')
+    expect(link.textContent).toContain(PORTAL.portada.seguir)
+    expect(link.textContent).toContain('3 unidades · 11 temas')
+  })
+  it('sin conteo no pinta la nota', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} />)
+    expect(screen.getByRole('link', { name: /Álgebra I/ }).textContent).not.toContain('unidades')
   })
   it('sin materias, no se ve', () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[]} />)

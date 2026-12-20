@@ -11,7 +11,7 @@ import { PORTAL } from '@/lib/textos'
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
  *
- * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
+ * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo» (borra
  * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
  * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
  */
@@ -23,7 +23,7 @@ export function Portada({
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean } | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
-  empezadas?: { id: number; nombre: string }[]
+  empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
@@ -95,8 +95,8 @@ export function Portada({
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
             <span>{PORTAL.portada.hola(primerNombre)}</span>
             {quien.esInvitado && (
-              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
-                {PORTAL.portada.noSoy(primerNombre)}
+              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+                {PORTAL.portada.noSoy}
               </button>
             )}
           </p>
@@ -117,8 +117,15 @@ export function Portada({
           <ul role="list" className="flex flex-col gap-2">
             {empezadas.slice(0, 3).map((m) => (
               <li key={m.id}>
-                <Link href={`/autodidacta/${m.id}`} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
-                  {m.nombre}
+                <Link
+                  href={`/autodidacta/${m.id}`}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <span className="flex flex-col">
+                    <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
+                    {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                  </span>
+                  <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
                 </Link>
               </li>
             ))}

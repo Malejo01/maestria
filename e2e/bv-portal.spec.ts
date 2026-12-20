@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 
@@ -49,7 +50,7 @@ const T = {
   practicar: 'Practicá lo que quieras',
   diagnostico: '¿Querés saber por dónde empezar?',
   hola: `Hola, ${PRIMER_NOMBRE}`,
-  noSoy: `No soy ${PRIMER_NOMBRE}`,
+  noSoy: PORTAL.portada.noSoy,
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',

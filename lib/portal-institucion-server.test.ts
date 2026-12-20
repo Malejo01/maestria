@@ -121,12 +121,13 @@ describe('BV1 · portal del instituto (base)', () => {
 
 describe('BY5 · materiasDelViewerEnElPortal', () => {
   it('filtra por usuario y por instituto, con tope de 3, y devuelve id y nombre', async () => {
-    sqlMock.mockResolvedValueOnce([{ id: 9, subject_name: 'Álgebra' }])
-    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([{ id: 9, nombre: 'Álgebra' }])
+    sqlMock.mockResolvedValueOnce([{ id: 9, subject_name: 'Álgebra', unidades: 3, temas: 11 }])
+    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([{ id: 9, nombre: 'Álgebra', unidades: 3, temas: 11 }])
     const texto = textoDe(sqlMock.mock.calls[0])
     expect(texto).toContain('t.user_id = ')
     expect(texto).toContain('p.institucion_id = ')
     expect(texto).toContain('LIMIT')
+    expect(texto).toContain('t.units')
     expect(sqlMock.mock.calls[0].slice(1)).toEqual(['u1', 4, 3])
   })
   it('sin la migración devuelve []', async () => {

@@ -253,6 +253,8 @@ export default function MateriaAutodidactaPage() {
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
+  // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
+  const cajaDelPaseVisible = !portal && (acceso.pase || !examenYaPaso(dias))
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
@@ -267,10 +269,14 @@ export default function MateriaAutodidactaPage() {
           <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
         ) : (
           !puedeGenerar(acceso, 'practica') && (
-            <div className="space-y-2">
-              <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-              <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
-            </div>
+            cajaDelPaseVisible ? (
+              <p className="nota text-texto-suave" data-practicas-usadas="">{T.practicasYaUsadas}</p>
+            ) : (
+              <div className="space-y-2">
+                <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+                <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+              </div>
+            )
           )
         )
       }
@@ -426,7 +432,7 @@ export default function MateriaAutodidactaPage() {
               {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
             </p>
           )}
-          <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
+          <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
               <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
@@ -499,7 +505,7 @@ export default function MateriaAutodidactaPage() {
 
       {conResultados && (
         <>
-          {!portal && materia.plan.length > 0 && (
+          {!portal && filasDelResto.length > 0 && (
             <section className="space-y-2" aria-labelledby="plan">
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
