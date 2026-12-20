@@ -168,9 +168,15 @@ test('3 · con un resultado y compartiendo, su vista previa y la fila de la doce
   await alumna.goto(`/autodidacta/${materia}`)
   const casilla = alumna.getByRole('checkbox', { name: C.consentimiento.casilla })
   await expect(casilla).toBeVisible({ timeout: 60_000 })
+  // CH8a · Marcar no mueve la pantalla: la casilla queda donde estaba (< 40 px), la fila sigue a la vista y no hay nada que abrir.
+  await casilla.scrollIntoViewIfNeeded()
+  const yAntes = (await casilla.boundingBox())!.y
   await casilla.click()
   await expect(casilla).toBeChecked({ timeout: 30_000 })
-  await alumna.getByText(V.abrir, { exact: true }).click() // compartiendo vuelve a ser un desplegable cerrado
+  await expect(alumna.getByText(C.consentimiento.avisoSiConFila)).toBeVisible()
+  const yDespues = (await casilla.boundingBox())!.y
+  expect(Math.abs(yDespues - yAntes), 'la casilla no salta al marcar').toBeLessThan(40)
+  await expect(alumna.locator('details[data-como-te-ve]')).toHaveCount(0)
   await expect(alumna.getByText(V.siComparte)).toBeVisible()
   const suya = alumna.locator('[data-fila-como-te-ve]')
   await expect(suya).toContainText(S.practicasYTramo(1, S.tramos.esta_semana))

@@ -108,8 +108,15 @@ describe('CompartirConElDocente (BZ2)', () => {
     pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente' }, compartir: false, respondio: false } })
     const { container } = render(<div><div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} /><CompartirConElDocente materiaId={70} /></div>)
     expect(await screen.findByText('Te sumaste a «Análisis I».')).toBeTruthy()
-    expect(screen.getByText('Todavía no compartís nada. Si querés, elegí abajo si tu docente ve tu avance.')).toBeTruthy()
-    expect((screen.getByRole('link', { name: 'Ver la opción' }) as HTMLAnchorElement).getAttribute('href')).toBe('#compartir-con-docente')
+    expect(screen.getByText('Todavía no compartís nada.')).toBeTruthy()
+    // CH8a: el ancla baja hasta la casilla (con scroll-mt para la cabecera), no a la tarjeta
+    const ancla = (screen.getByRole('link', { name: 'Ver la casilla' }) as HTMLAnchorElement).getAttribute('href')!
+    expect(ancla).toBe('#compartir-con-docente-casilla')
+    const destinoAncla = document.querySelector(ancla) as HTMLElement
+    expect(destinoAncla.querySelector('input[type="checkbox"]')).toBeTruthy()
+    expect(destinoAncla.className).toContain('scroll-mt-')
+    // sin «Para empezar» en la página, no hay enlace al diagnóstico
+    expect(screen.queryByRole('link', { name: 'Ir al diagnóstico' })).toBeNull()
     const raiz = container.querySelector('[data-compartir-con-el-docente]') as HTMLElement
     expect(raiz.querySelector('#compartir-con-docente')).toBeTruthy()
     expect(container.querySelector(`#${LUGAR_DE_LA_TARJETA_DEL_CURSO}`)?.children).toHaveLength(0)
@@ -219,8 +226,44 @@ describe('CompartirConElDocente (BZ2)', () => {
       await screen.findByText('Así te ve tu docente')
       const antes = container.querySelector('[data-fila-como-te-ve]')!.textContent
       await userEvent.click(screen.getByRole('checkbox'))
-      await screen.findByText('Ver cómo te ve tu docente')
+      await screen.findByText('Listo: tu docente ve esto, con tu nombre.')
       expect(container.querySelector('[data-fila-como-te-ve]')!.textContent).toBe(antes)
+    })
+
+    it('CH8a: marcar la casilla no cambia lo abierto en el mismo montaje: la fila sigue a la vista, sin details, y «Listo» apunta a ella', async () => {
+      pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { data: { compartir: init.body && JSON.parse(init.body as string).compartir } } : conFila(false)))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByRole('group', { name: 'Así te ve tu docente' })
+      const casilla = screen.getByRole('checkbox') as HTMLInputElement
+      const fila = container.querySelector('[data-fila-como-te-ve]')!
+      await userEvent.click(casilla)
+      expect(await screen.findByText('Listo: tu docente ve esto, con tu nombre.')).toBeTruthy()
+      expect(casilla.checked).toBe(true)
+      expect(container.querySelector('[data-fila-como-te-ve]')).toBe(fila) // el mismo nodo: no se remontó
+      expect(container.querySelector('details[data-como-te-ve]')).toBeNull()
+      expect(screen.queryByText('Ver cómo te ve tu docente')).toBeNull()
+      // cambia solo el texto
+      expect(screen.getByText('Esto es lo que tu docente ve de vos ahora, con tu nombre.')).toBeTruthy()
+      expect(screen.queryByText(/Ahora no ve nada/)).toBeNull()
+      // dejar de compartir tampoco lo mueve
+      await userEvent.click(screen.getByRole('button', { name: 'Dejar de compartir' }))
+      await screen.findByText(/dejaste de compartir/)
+      expect(container.querySelector('details[data-como-te-ve]')).toBeNull()
+      expect(screen.getByText('Si marcás la casilla, tu docente va a ver esto. Ahora no ve nada.')).toBeTruthy()
+    })
+
+    it('CH8a: «Ir al diagnóstico» baja a «Para empezar» solo si la página lo dibuja', async () => {
+      pedirJson.mockResolvedValue({ data: { ...conFila(false).data, respondio: false } })
+      render(<div><h2 id="para-empezar">Para empezar</h2><CompartirConElDocente materiaId={70} /></div>)
+      const link = (await screen.findByRole('link', { name: 'Ir al diagnóstico' })) as HTMLAnchorElement
+      expect(link.getAttribute('href')).toBe('#para-empezar')
+    })
+
+    it('CH8a: quien ya compartía llega con la fila plegada', async () => {
+      pedirJson.mockResolvedValue(conFila(true))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Ver cómo te ve tu docente')
+      expect(container.querySelector('[data-como-te-ve-abierto]')).toBeNull()
     })
 
     it('sin fila (ruta sin comoTeVe) o con el curso sin docente: no hay desplegable', async () => {

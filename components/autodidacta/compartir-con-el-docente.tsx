@@ -19,6 +19,9 @@ const S = SEGUIMIENTO_CURSO
 /** El punto de la página donde la tarjeta queda cuando la alumna ya decidió (BZ5): la página lo dibuja con este id. */
 export const LUGAR_DE_LA_TARJETA_DEL_CURSO = 'lugar-de-la-tarjeta-del-curso'
 const ID_DE_LA_TARJETA = 'compartir-con-docente'
+const ID_DE_LA_CASILLA = 'compartir-con-docente-casilla'
+/** El `id` de «Para empezar» en la página de la materia. */
+const ID_PARA_EMPEZAR = 'para-empezar'
 
 type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean }
 
@@ -47,6 +50,13 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   const [reciente, setReciente] = useState(false)
   /** Ya decidió: el lugar de siempre en la página (null si la página no lo dibuja). */
   const [destino, setDestino] = useState<HTMLElement | null>(null)
+  /**
+   * CH8a · Si la fila va a la vista o plegada se decide UNA vez, al leer (`!comparte`), y no cambia al marcar la casilla: si no, la pantalla
+   * subiría bajo el dedo y «Listo» apuntaría a algo cerrado. Vive acá (el componente no se remonta: la página lo monta con `key` fija).
+   */
+  const [aLaVista, setALaVista] = useState(false)
+  /** CH8a · «Ir al diagnóstico» solo si la página dibujó «Para empezar». */
+  const [hayDiagnostico, setHayDiagnostico] = useState(false)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const salioRef = useRef<HTMLElement>(null)
 
@@ -59,6 +69,8 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
       setCurso({ ...res.data.curso, activo, compartir: res.data.compartir === true })
       setComoTeVe(activo && res.data.comoTeVe ? res.data.comoTeVe : null)
       setReciente(nuncaDecidio)
+      setALaVista(res.data.compartir !== true)
+      setHayDiagnostico(nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
       setDestino(nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
     })
     return () => {
@@ -79,7 +91,7 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
     setGuardando(false)
     if ('error' in res) return setError(true)
     setCurso({ ...curso, compartir: res.data.compartir })
-    setAviso(res.data.compartir ? T.avisoSi : T.avisoNo)
+    setAviso(res.data.compartir ? (aLaVista && comoTeVe ? T.avisoSiConFila : T.avisoSi) : T.avisoNo)
     avisoRef.current?.focus()
   }
 
@@ -100,13 +112,13 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   const [parteUno, parteDos] = curso ? partirElConsentimiento(T.texto(curso.docente, curso.nombre)) : ['', '']
 
   /** CH2 · La fila que vería la docente (la misma función que su seguimiento). Sin compartir va a la vista, antes de la casilla; compartiendo, plegada. */
-  function vista(fila: AlumnoDelCurso, compartiendo: boolean): ReactNode {
+  function vista(fila: AlumnoDelCurso, compartiendo: boolean, conTitulo: boolean): ReactNode {
     const idTitulo = `curso-${materiaId}-como-te-ve`
     return (
       <>
-        {!compartiendo && <p id={idTitulo} className="cuerpo font-semibold text-texto">{V.titulo}</p>}
+        {conTitulo && <p id={idTitulo} className="cuerpo font-semibold text-texto">{V.titulo}</p>}
         <p className="cuerpo-s text-texto">{compartiendo ? V.siComparte : V.noComparte}</p>
-        <div role="group" {...(compartiendo ? { 'aria-label': V.filaEtiqueta } : { 'aria-labelledby': idTitulo })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
+        <div role="group" {...(conTitulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': V.filaEtiqueta })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
           <p className="cuerpo font-semibold text-texto">{fila.nombre || S.sinNombre}</p>
           <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, S.tramos[fila.tramo])}</p>
           {fila.practicas === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
@@ -131,10 +143,10 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
               <p className="cuerpo-s text-texto">{parteUno}</p>
               {parteDos && <p className="nota text-texto-suave">{parteDos}</p>}
             </div>
-            {comoTeVe && !curso.compartir && (
-              <div data-como-te-ve-abierto className="space-y-2">{vista(comoTeVe, false)}</div>
+            {comoTeVe && aLaVista && (
+              <div data-como-te-ve-abierto className="space-y-2">{vista(comoTeVe, curso.compartir, true)}</div>
             )}
-            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <label id={ID_DE_LA_CASILLA} className="flex min-h-11 scroll-mt-24 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 className="size-5 shrink-0 accent-[var(--accion)]"
@@ -146,10 +158,10 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
               <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
             </label>
             <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
-            {comoTeVe && curso.compartir && (
+            {comoTeVe && !aLaVista && curso.compartir && (
               <details data-como-te-ve className="rounded-md border border-borde px-3">
                 <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{V.abrir}</summary>
-                <div className="space-y-2 pb-3">{vista(comoTeVe, true)}</div>
+                <div className="space-y-2 pb-3">{vista(comoTeVe, true, false)}</div>
               </details>
             )}
           </>
@@ -193,9 +205,16 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
           visible
           etiqueta={T.recienSumada.titulo(curso.nombre)}
           accion={
-            <Boton variante="secundario" asChild>
-              <a href={`#${ID_DE_LA_TARJETA}`}>{T.recienSumada.ancla}</a>
-            </Boton>
+            <div className="flex flex-wrap gap-2">
+              <Boton variante="secundario" asChild>
+                <a href={`#${ID_DE_LA_CASILLA}`}>{T.recienSumada.ancla}</a>
+              </Boton>
+              {hayDiagnostico && (
+                <Boton variante="secundario" asChild>
+                  <a href={`#${ID_PARA_EMPEZAR}`}>{T.recienSumada.irAlDiagnostico}</a>
+                </Boton>
+              )}
+            </div>
           }
         >
           <p className="cuerpo-s font-semibold text-texto">{T.recienSumada.titulo(curso.nombre)}</p>

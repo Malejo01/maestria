@@ -7590,12 +7590,14 @@ export const CURSOS_INSTITUTO = {
     cancelar: 'Cancelar',
     guardando: 'Guardando…',
     avisoSi: 'Listo: tu docente ve lo que dice arriba.',
+    /** CH8a: con la fila a la vista, lo que ve es eso que tenés encima. */
+    avisoSiConFila: 'Listo: tu docente ve esto, con tu nombre.',
     avisoNo: 'Listo: dejaste de compartir. Tu docente ya no ve tu avance.',
     salirTituloCorto: 'Saliste del curso',
     avisoSalio: 'Saliste del curso. Tus resultados siguen en tu materia, y podés volver a sumarte con el link.',
     volverAMisMaterias: 'Volver a mis materias',
     /** BZ5: la alumna recién sumada que todavía no decidió. */
-    recienSumada: { titulo: (curso: string) => `Te sumaste a «${curso}».`, detalle: 'Todavía no compartís nada. Si querés, elegí abajo si tu docente ve tu avance.', ancla: 'Ver la opción' },
+    recienSumada: { titulo: (curso: string) => `Te sumaste a «${curso}».`, detalle: 'Todavía no compartís nada.', ancla: 'Ver la casilla', irAlDiagnostico: 'Ir al diagnóstico' },
     sinDocente: 'Este curso ya no tiene docente: no se comparte nada con nadie. Podés salir cuando quieras.',
     /**
      * CG5 · «Así te ve tu docente»: la MISMA fila que ve la docente en su seguimiento (misma función), también antes de compartir (C38).
