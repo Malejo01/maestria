@@ -17,6 +17,7 @@ import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/plan
 import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
+import { AccionesDeFila } from './acciones-de-fila'
 import { EnVivo } from './en-vivo'
 import { descargarCsv, notaCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
@@ -71,7 +72,10 @@ export function PlanillaDeTarea({
   titulo,
   mensaje,
   cerrada = false,
+  materiaId = null,
 }: {
+  /** CI4 · La materia del grupo: «Armarle una tarea» desde el menú de la fila la lleva. */
+  materiaId?: number | null
   grupoId: number
   tareaId: number
   titulo: string
@@ -190,6 +194,7 @@ export function PlanillaDeTarea({
                           alumno.nombre
                         )}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
+                        <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0} />
                       </span>
                       {mensaje && (
                         <span className="mt-1 block font-normal">

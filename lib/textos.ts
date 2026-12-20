@@ -2064,6 +2064,13 @@ export const PAGINA_DEL_GRUPO = {
       alumno: 'Alumno',
       /** CE5 · El nombre de quien entregó lleva a sus respuestas en esta tarea. */
       verRespuestasDe: (nombre: string) => `Ver las respuestas de ${nombre}`,
+      /** CI4 · El menú «…» de cada fila: ir a lo del alumno sin salir a buscarlo. */
+      masAcciones: (nombre: string) => `Más acciones para ${nombre}`,
+      accionesDeFila: {
+        respuestas: 'Ver sus respuestas',
+        ficha: 'Ver su ficha',
+        armar: 'Armarle una tarea',
+      },
       intentos: 'Intentos',
       nota: 'Mejor nota (de 10)',
       ultima: 'Última vez',
