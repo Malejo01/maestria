@@ -29,7 +29,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
-import { atajosDeFecha } from '@/lib/fechas-de-tarea'
+import { atajosDeFecha, CLAVES_DE_ATAJO, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
   id: number
@@ -98,9 +98,8 @@ function ShareQuizDialogConEstado({
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
-  // CE4 · «Hoy», «En 3 días»…: se calculan sobre el día argentino de cuando se abrió el diálogo.
-  const [ahora] = useState(() => new Date())
-  const atajos = useMemo(() => atajosDeFecha(ahora), [ahora])
+  // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
+  const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
   // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
   const bloqueDeFechas = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -244,6 +243,8 @@ function ShareQuizDialogConEstado({
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
+      // CE2: la tarea ya salió: el alumno de la ficha no se arrastra a la próxima que arme la docente (el panel limpia además la URL).
+      useAppStore.getState().setTareaParaAlumno(null)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
       setError(textoDelError(causa, T.mandar.fallo))
@@ -422,7 +423,7 @@ function ShareQuizDialogConEstado({
                   </button>
 
                   {conOpciones && (
-                    <Aparecer className="mt-2 grid scroll-mb-32 gap-3 sm:grid-cols-2">
+                    <Aparecer className="mt-2 grid gap-3 sm:grid-cols-2">
                       <div ref={bloqueDeFechas} className="scroll-mb-32 sm:col-span-2">
                         {/* CE4 · «Hasta» antes que «Desde»: es el que casi siempre se pone. */}
                         <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
@@ -432,19 +433,27 @@ function ShareQuizDialogConEstado({
                           id={`${id}-hasta`}
                           type="datetime-local"
                           value={hasta}
-                          onChange={(evento) => setHasta(evento.target.value)}
+                          onChange={(evento) => {
+                            setHasta(evento.target.value)
+                            setAtajoElegido(null)
+                          }}
                           className={CAMPO}
                         />
                         <div role="group" aria-label={T.mandar.atajos.grupo} className="mt-2 flex flex-wrap gap-2" data-atajos-de-fecha>
-                          {atajos.map((atajo) => (
+                          {CLAVES_DE_ATAJO.map((clave) => (
                             <Boton
-                              key={atajo.clave}
+                              key={clave}
                               variante="secundario"
-                              aria-pressed={hasta === atajo.valor}
+                              aria-pressed={atajoElegido === clave}
                               className="aria-pressed:border-texto"
-                              onClick={() => setHasta(atajo.valor)}
+                              onClick={() => {
+                                const atajo = atajosDeFecha(new Date()).find((a) => a.clave === clave)
+                                if (!atajo) return
+                                setHasta(atajo.valor)
+                                setAtajoElegido(clave)
+                              }}
                             >
-                              {T.mandar.atajos[atajo.clave]}
+                              {T.mandar.atajos[clave]}
                             </Boton>
                           ))}
                         </div>

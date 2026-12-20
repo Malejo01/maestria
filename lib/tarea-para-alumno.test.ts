@@ -78,3 +78,26 @@ describe('CE4 · quién anda flojo en los temas de la tarea', () => {
     expect(andaFlojoEn(['Ecuaciones'], [])).toBe(false)
   })
 })
+
+import { armarTemas, resumir, temaMasFlojoDe } from '@/lib/alumnos-docente'
+
+describe('CE2 · «Empieza flojo» no cambia lo que no le toca', () => {
+  it('bordes: 1 de 2 y 2 de 4 no son flojos; 1 de 3 sí', () => {
+    expect(esEmpiezaFlojo(1, 2)).toBe(false)
+    expect(esEmpiezaFlojo(2, 4)).toBe(false)
+    expect(esEmpiezaFlojo(1, 3)).toBe(true)
+  })
+  it('temaMasFlojoDe y resumir ignoran un tema de 0 de 2 (siguen mirando solo «Flojo»)', () => {
+    const temas = armarTemas([{ tema: 'Ecuaciones', correctas: 0, calificadas: 2 }])
+    expect(temas[0].estado).toBe('sin_datos')
+    expect(temaMasFlojoDe(temas)).toBeNull()
+    const resumen = resumir(new Map([['a', temas]]), 0)
+    expect(resumen.temaMasFlojo).toBeNull()
+    const conFlojo = armarTemas([
+      { tema: 'Ecuaciones', correctas: 0, calificadas: 2 },
+      { tema: 'Fracciones', correctas: 1, calificadas: 6 },
+    ])
+    expect(temaMasFlojoDe(conFlojo)?.tema).toBe('Fracciones')
+    expect(resumir(new Map([['a', conFlojo]]), 0).temaMasFlojo).toMatchObject({ tema: 'Fracciones', alumnos: 1 })
+  })
+})

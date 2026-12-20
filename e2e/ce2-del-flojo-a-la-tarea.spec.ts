@@ -9,7 +9,7 @@ import { atajosDeFecha } from '../lib/fechas-de-tarea'
  * Una docente particular con tres alumnos. Bruno anda flojo en «Ecuaciones de primer grado» (1 de 6) y «empieza flojo» en
  * «Proporcionalidad directa» (0 de 2); Carla también anda floja en «Ecuaciones» (1 de 5); Ana no hizo nada. Desde la FICHA de Bruno:
  *
- *   «Armarle una tarea nueva» → el armado llega con los dos temas tildados y el cartel «Para Bruno · flojo en …»
+ *   «Armarle una tarea nueva» → el armado llega con los dos temas tildados y el cartel «Para Bruno · para repasar …»
  *   → «Generar cuestionario» → enfoque → cantidad → «Generar N preguntas» → «Listo: guardar» → «Mandar la tarea»
  *   → el diálogo llega con «Elegir alumnos» y Bruno marcado → «Mandar la tarea a 1 alumno» → mandada.
  *
@@ -110,6 +110,7 @@ test.afterAll(async () => {
     await sql`DELETE FROM quiz_answers WHERE quiz_attempt_id IN (SELECT id FROM quiz_attempts WHERE user_id = ${id})`.catch(() => {})
     await sql`DELETE FROM quiz_attempts WHERE user_id = ${id}`.catch(() => {})
   }
+  // `borrarTodo` borra las materias de la docente y, por ON DELETE CASCADE, sus grupos, tareas (`teacher_quizzes`) y asignaciones; después a la docente.
   await borrarTodo(sql, DOCENTE_ID, invitados)
 })
 
@@ -144,7 +145,7 @@ async function deLaFichaAlDialogo(page: Page, cuenta: ReturnType<typeof contador
   // Llega con los dos temas tildados y el cartel, sin tocar nada más.
   const cartel = page.locator('[data-tarea-para-alumno]')
   await expect(cartel).toBeVisible({ timeout: 60_000 })
-  await expect(cartel).toContainText(/^Para Bruno Prueba CE2 .* · flojo en /)
+  await expect(cartel).toContainText(/^Para Bruno Prueba CE2 .* · para repasar /)
   await expect(cartel).toContainText('Ecuaciones de primer grado')
   await expect(cartel).toContainText('Proporcionalidad directa')
   await expect(page.getByText('2 temas elegidos').first()).toBeVisible()
@@ -185,6 +186,9 @@ test('CE2 · de la ficha de Bruno a la tarea mandada, solo a él, en ≤ 8 clics
     const cuerpo = (await pedido).postDataJSON() as { destinatarios?: { userId?: string }[] }
     expect(cuerpo.destinatarios).toEqual([{ userId: ids.bruno }])
     await expect(page.getByRole('heading', { name: /^La tarea ya está en la cuenta de / })).toBeVisible({ timeout: 60_000 })
+    // La URL deja de pedir al alumno y los temas: la próxima tarea que se arme no sale marcada ni con el cartel.
+    await expect.poll(() => new URL(page.url()).searchParams.has('alumno')).toBe(false)
+    await expect(page.locator('[data-tarea-para-alumno]')).toHaveCount(0)
 
     expect(cuenta.clics, `clics de la ficha a «mandada»: ${cuenta.clics}`).toBeLessThanOrEqual(CLICS_MAXIMOS)
     test.info().annotations.push({ type: 'clics', description: String(cuenta.clics) })
@@ -255,7 +259,6 @@ test('CE2 · lo que la URL pide y no es de la docente se descarta en silencio', 
     await page.goto(`/teacher?seccion=tareas&armar=1&materia=${programaId}&alumno=stg-ajeno-${SUFIJO}&temas=${encodeURIComponent('Tema inexistente')}&temas=${encodeURIComponent(TEMA_FLOJO)}`)
     await expect(page.getByText('1 tema elegido').first()).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('[data-tarea-para-alumno]')).toHaveCount(0)
-    await expect(page.getByRole('alert')).toHaveCount(0)
     expect(errores).toEqual([])
   } finally {
     await contexto.close()

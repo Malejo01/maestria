@@ -37,8 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     if (!(await tieneLa052())) return NextResponse.json({ disponible: false, permitido: false, alumnos: [] })
 
-    // CE4 · Su tema flojo y su última actividad, leídos de una vez para todos (sin una consulta por alumno). Si falla, la lista sale sin eso.
-    const [miembros, pendientes, bloqueo, temas, ultimas] = await Promise.all([
+    const [miembros, pendientes, bloqueo] = await Promise.all([
       sql`
         SELECT user_id, display_name FROM classroom_members
         WHERE classroom_id = ${classroomId} AND status = 'active' AND user_id <> ${teacher.id}
@@ -46,15 +45,30 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       ` as Promise<Record<string, unknown>[]>,
       pendientesDelGrupo(classroomId),
       bloqueoIndividual(teacher.id, teacher.email),
-      leerTemas(teacher.id).catch(() => new Map()),
-      (sql`
-        SELECT att.user_id, MAX(att.completed_at) AS ultima_vez
-        FROM quiz_attempts att
-        JOIN classrooms c ON c.id = att.classroom_id
-        WHERE c.teacher_id = ${teacher.id} AND c.status = 'open'
-        GROUP BY att.user_id
-      ` as Promise<Record<string, unknown>[]>).catch(() => [] as Record<string, unknown>[]),
     ])
+
+    // CE4 · Su tema flojo y su última actividad, solo de los miembros de ESTE grupo y leídos de una vez (sin una consulta por alumno).
+    // Si algo falla se avisa y la lista sale sin eso.
+    const idsDelGrupo = miembros.map((m) => String(m.user_id))
+    const [temas, ultimas] =
+      idsDelGrupo.length === 0
+        ? [new Map(), [] as Record<string, unknown>[]]
+        : await Promise.all([
+            leerTemas(teacher.id, null, idsDelGrupo).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET temas' })
+              return new Map()
+            }),
+            (sql`
+              SELECT att.user_id, MAX(att.completed_at) AS ultima_vez
+              FROM quiz_attempts att
+              JOIN classrooms c ON c.id = att.classroom_id
+              WHERE c.teacher_id = ${teacher.id} AND c.status = 'open' AND att.user_id = ANY(${idsDelGrupo}::text[])
+              GROUP BY att.user_id
+            ` as Promise<Record<string, unknown>[]>).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET ultima actividad' })
+              return [] as Record<string, unknown>[]
+            }),
+          ])
     const ultimaVezPorAlumno = new Map<string, string>(
       ultimas.filter((fila) => fila.ultima_vez).map((fila) => [String(fila.user_id), new Date(fila.ultima_vez as string).toISOString()]),
     )

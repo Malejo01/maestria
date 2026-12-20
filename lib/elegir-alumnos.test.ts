@@ -123,3 +123,15 @@ describe('CE4 · contexto de actividad', () => {
     expect(clavesDeLosFlojosEn(r, ['Otra'])).toEqual([])
   })
 })
+
+describe('CE2 · quien solo «empieza flojo»', () => {
+  it('lleva temaEmpiezaFlojo y no temaFlojo', async () => {
+    const { conContextoDeActividad } = await import('@/lib/elegir-alumnos')
+    const base = [{ clave: 'u:a', userId: 'a', invitacionId: null, nombre: 'Ana', pendiente: false }]
+    const temas = new Map([['a', [{ tema: 'Fracciones', correctas: 0, calificadas: 2, estado: 'sin_datos' as const }]]])
+    const [ana] = conContextoDeActividad(base, temas, new Map())
+    expect(ana.temaFlojo).toBeNull()
+    expect(ana.temaEmpiezaFlojo).toBe('Fracciones')
+    expect(ana.flojos).toEqual(['Fracciones'])
+  })
+})

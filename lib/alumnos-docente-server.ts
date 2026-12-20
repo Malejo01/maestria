@@ -126,8 +126,8 @@ export function esColumnaInexistente(error: unknown): boolean {
   return (error as { code?: string })?.code === '42703'
 }
 
-/** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
-export async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+/** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno; `entre` (CE4), a una lista de alumnos. */
+export async function leerTemas(teacherId: string, soloDe: string | null = null, entre: readonly string[] | null = null): Promise<Map<string, TemaDeAlumno[]>> {
   // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
   // LS320: las respuestas viajan juntas por tema y acierto (`n` = cuántas), no una fila por pregunta: lo que se trae
   // crece con los temas de cada intento y no con sus preguntas. El resultado es el mismo (cuentan `n` veces).
@@ -144,6 +144,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null)
     WHERE c.teacher_id = ${teacherId}
       AND c.status = 'open'
       AND (${soloDe}::text IS NULL OR att.user_id = ${soloDe})
+      AND (${entre ? [...entre] : null}::text[] IS NULL OR att.user_id = ANY(${entre ? [...entre] : null}::text[]))
   `) as Fila[]
 
   const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila))

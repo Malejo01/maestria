@@ -36,8 +36,8 @@ interface AppState {
   teacherProgramFilters: TeacherProgramFilters
   teacherSection: 'materias' | 'crear' | 'cuestionarios' | 'aulas'
   /** CE2 · Se está armando la tarea para este alumno (llegó desde su ficha). Al mandarla, el diálogo lo deja elegido. Sin persistir. */
-  tareaParaAlumno: { userId: string; nombre: string; materiaId: number; temas: string[] } | null
-  setTareaParaAlumno: (para: { userId: string; nombre: string; materiaId: number; temas: string[] } | null) => void
+  tareaParaAlumno: { userId: string; nombre: string; materiaId: number } | null
+  setTareaParaAlumno: (para: { userId: string; nombre: string; materiaId: number } | null) => void
   
   // Current Quiz State
   currentQuiz: {

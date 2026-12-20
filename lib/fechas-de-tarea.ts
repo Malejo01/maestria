@@ -1,10 +1,13 @@
 import { diaDeLaSemanaEnAR, diaIsoAR } from '@/lib/fecha-ar'
 
 /**
- * CE4 · Atajos de fecha para el «Hasta» de «Mandar la tarea». Se calculan sobre el DÍA ARGENTINO (`lib/fecha-ar`), no sobre el
- * del navegador ni el del servidor. El valor es el de un `datetime-local` («AAAA-MM-DDTHH:mm»), con 23:59 por defecto.
+ * CE4 · Atajos de fecha para el «Hasta» de «Mandar la tarea». El DÍA se calcula sobre el reloj en hora de Argentina (`lib/fecha-ar`),
+ * no sobre el día del navegador ni el del servidor. El valor es el de un `datetime-local` («AAAA-MM-DDTHH:mm», con 23:59 por defecto):
+ * queda en la hora LOCAL del navegador, igual que cuando se escribe a mano, y se convierte igual (`aFecha` del diálogo). No hay conversión aparte.
  */
 export type ClaveDeAtajo = 'hoy' | 'en3dias' | 'viernes' | 'enUnaSemana'
+
+export const CLAVES_DE_ATAJO: readonly ClaveDeAtajo[] = ['hoy', 'en3dias', 'viernes', 'enUnaSemana']
 
 export const HORA_DE_CIERRE = '23:59'
 const VIERNES = 5

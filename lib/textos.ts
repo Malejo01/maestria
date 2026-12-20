@@ -736,7 +736,7 @@ export const FICHA_ALUMNO = {
     titulo: 'Cómo le va en cada tema',
     /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
     detalle: (paraFlojo: number, paraDominado: number) =>
-      `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} un tema todavía no tiene datos, y para darlo por dominado hacen falta ${paraDominado}.`,
+      `Sobre lo que respondió en tus tareas y prácticas. Con menos de ${contar(paraFlojo, 'respuesta', 'respuestas')} un tema todavía no tiene datos, salvo que ya «Empiece flojo» (menos de la mitad bien); para darlo por dominado hacen falta ${paraDominado}.`,
     vacio: 'Todavía no respondió nada. Cuando resuelva su primera tarea, acá vas a ver tema por tema.',
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     /** CE2 · Menos de 5 respuestas y menos de la mitad bien: no es «Sin datos». */
@@ -6237,6 +6237,8 @@ export const MANDAR_A_ALUMNOS = {
     alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,
     /** CE4 · Junto a cada nombre: su tema flojo y cuándo hizo algo por última vez. */
     flojoEn: (tema: string) => `Flojo en ${tema}`,
+    /** CE2 · Menos de 5 respuestas y menos de la mitad bien: se dice distinto, para que el enlace de «los que andan flojos» no marque gente sin explicación. */
+    empiezaFlojoEn: (tema: string) => `Empieza flojo en ${tema}`,
     ultimaActividad: (cuando: string) => `Última actividad: ${cuando}`,
     sinActividad: 'Todavía no hizo nada',
     /** CE4 · Marca a los que andan flojos en los temas de la tarea. */
@@ -6719,7 +6721,7 @@ export const ARMAR_TAREA = {
   pasoTemas: 'Armar el cuestionario',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
   /** CE2 · El cartel cuando se llega desde la ficha de un alumno. `temasEnFrase`: «Ecuaciones y Fracciones» o vacío. */
-  paraAlumno: (nombre: string, temasEnFrase: string) => (temasEnFrase ? `Para ${nombre} · flojo en ${temasEnFrase}` : `Para ${nombre}`),
+  paraAlumno: (nombre: string, temasEnFrase: string) => (temasEnFrase ? `Para ${nombre} · para repasar ${temasEnFrase}` : `Para ${nombre}`),
   paraAlumnoAyuda: 'Al mandarla, va a quedar elegido solo para esta persona.',
 } as const
 

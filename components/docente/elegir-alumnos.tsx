@@ -303,9 +303,9 @@ export function ElegirAlumnos({
                         <span className="min-w-0">
                           <span className="block break-words">{alumno.nombre}</span>
                           {alumno.pendiente && <span className="nota block text-texto-suave">{T.lista.invitado}</span>}
-                          {!alumno.pendiente && alumno.temaFlojo && (
+                          {!alumno.pendiente && (alumno.temaFlojo || alumno.temaEmpiezaFlojo) && (
                             <span className="nota block text-flojo" data-tema-flojo>
-                              {T.lista.flojoEn(temaCorto(alumno.temaFlojo))}
+                              {alumno.temaFlojo ? T.lista.flojoEn(temaCorto(alumno.temaFlojo)) : T.lista.empiezaFlojoEn(temaCorto(alumno.temaEmpiezaFlojo as string))}
                             </span>
                           )}
                           {!alumno.pendiente && alumno.ultimaVez !== undefined && (

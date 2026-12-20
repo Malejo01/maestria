@@ -1,5 +1,5 @@
 import { normalizar } from '@/lib/buscar-alumno'
-import { temaMasFlojoDe, temasParaArmarle, type TemaDeAlumno } from '@/lib/alumnos-docente'
+import { esEmpiezaFlojo, temaMasFlojoDe, temasParaArmarle, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { andaFlojoEn } from '@/lib/tarea-para-alumno'
 
 /**
@@ -18,6 +18,8 @@ export interface AlumnoElegible {
   pendiente: boolean
   /** CE4 · El tema en el que peor le va (con 5 respuestas o más), para mostrarlo junto al nombre. */
   temaFlojo?: string | null
+  /** CE2 · Sin tema «Flojo», el que «Empieza flojo» (menos de 5 respuestas y menos de la mitad bien). */
+  temaEmpiezaFlojo?: string | null
   /** CE4 · Todos los temas en los que anda flojo («Flojo» y «Empieza flojo»): para elegir a los que andan flojos en los de la tarea. */
   flojos?: string[]
   /** CE4 · Cuándo hizo algo por última vez (ISO), tareas y práctica. */
@@ -36,6 +38,10 @@ export function conContextoDeActividad(
     return {
       ...alumno,
       temaFlojo: temaMasFlojoDe(temas)?.tema ?? null,
+      temaEmpiezaFlojo:
+        [...temas]
+          .filter((t) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))
+          .sort((a, b) => a.correctas / a.calificadas - b.correctas / b.calificadas || a.tema.localeCompare(b.tema, 'es'))[0]?.tema ?? null,
       flojos: temasParaArmarle(temas),
       ultimaVez: ultimaVezPorAlumno.get(alumno.userId) ?? null,
     }

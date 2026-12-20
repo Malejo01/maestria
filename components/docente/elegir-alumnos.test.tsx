@@ -176,3 +176,13 @@ describe('ElegirAlumnos (CE2 · CE4)', () => {
     expect(screen.queryByRole('button', { name: T.lista.elegirFlojos })).toBeNull()
   })
 })
+
+describe('ElegirAlumnos (CE2) · «Empieza flojo en …»', () => {
+  it('quien solo empieza flojo lo dice distinto de «Flojo en …»', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: [{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Mónica Pérez', pendiente: false, temaFlojo: null, temaEmpiezaFlojo: 'Ecuaciones', flojos: ['Ecuaciones'], ultimaVez: null }] }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
+    await elegirAlumnos()
+    expect(await screen.findByText(T.lista.empiezaFlojoEn('Ecuaciones'))).toBeTruthy()
+    expect(screen.queryByText(T.lista.flojoEn('Ecuaciones'))).toBeNull()
+  })
+})

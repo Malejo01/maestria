@@ -631,12 +631,17 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       </Card>
 
       {/* CE2: llegó desde la ficha de un alumno: para quién es y en qué anda flojo. Sin alumno válido de esta materia, no se dibuja. */}
-      {esDocente && tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId && (
-        <div className="max-w-4xl mx-auto rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" data-tarea-para-alumno>
-          <p className="cuerpo-s font-semibold text-texto">
-            {ARMAR_TAREA.paraAlumno(tareaParaAlumno.nombre, listaEnFrase(tareaParaAlumno.temas.map(temaCorto)))}
-          </p>
-          <p className="nota mt-1 text-texto-suave">{ARMAR_TAREA.paraAlumnoAyuda}</p>
+      {/* El contenedor vive siempre (una región viva que nace con su texto no se anuncia); el cartel entra adentro. */}
+      {esDocente && (
+        <div role="status" className="empty:sr-only">
+          {tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId && (
+            <div className="max-w-4xl mx-auto rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" data-tarea-para-alumno>
+              <p className="cuerpo-s font-semibold text-texto">
+                {ARMAR_TAREA.paraAlumno(tareaParaAlumno.nombre, listaEnFrase(selectedTopics.map((t) => temaCorto(t.name))))}
+              </p>
+              <p className="nota mt-1 text-texto-suave">{ARMAR_TAREA.paraAlumnoAyuda}</p>
+            </div>
+          )}
         </div>
       )}
 

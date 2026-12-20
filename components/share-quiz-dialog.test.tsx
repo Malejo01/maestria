@@ -381,3 +381,31 @@ describe('ShareQuizDialog · CE4: fechas', () => {
     }
   })
 })
+
+/** CE2 · Al mandar, el alumno de la ficha deja de arrastrarse. */
+describe('ShareQuizDialog · CE2: el alumno pedido no queda pegado', () => {
+  it('después de mandar, tareaParaAlumno vuelve a null y se avisa para limpiar la URL', async () => {
+    const { useAppStore } = await import('@/lib/store')
+    const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    useAppStore.getState().setTareaParaAlumno({ userId: 'u1', nombre: 'Bruno', materiaId: 3 })
+    const avisos = vi.fn()
+    window.addEventListener('maestria:tarea-mandada', avisos)
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect((boton as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(boton)
+    await waitFor(() => expect(useAppStore.getState().tareaParaAlumno).toBeNull())
+    expect(avisos).toHaveBeenCalled()
+    window.removeEventListener('maestria:tarea-mandada', avisos)
+  })
+})
