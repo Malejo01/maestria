@@ -21,6 +21,8 @@ export interface DocenteConHitos {
   canal: string | null
   /** El anuncio (`AD-…`), si vino de uno. */
   campana: string | null
+  /** BU3: `utm_content` del registro (`a1-falta-feed45`). Sin la migración 067, no está. */
+  utmContent?: string | null
   /** Cuándo llegó a cada hito. `registro` cuenta siempre (es el docente mismo). */
   hitos: Partial<Record<Hito, string | Date | null>>
 }

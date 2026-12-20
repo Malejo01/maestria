@@ -83,6 +83,21 @@ describe('meta-capi-hitos (AW3b)', () => {
     expect(f).not.toHaveBeenCalled()
   })
 
+  it('BU1 · un alumno o un invitado que paga no dispara Purchase (ni el primer pago ni ninguno)', async () => {
+    prender()
+    const f = ok()
+    for (const u of [
+      { email: 'alumna.ficticia@example.com', role: 'ALUMNO', is_guest: false },
+      { email: 'alumna.ficticia@example.com', role: null, is_guest: false },
+      { email: null, role: 'ALUMNO', is_guest: true },
+      { email: 'invitada@example.com', role: 'DOCENTE', is_guest: true },
+    ]) {
+      filas.usuario = [u]
+      await enviarEventoDeHito({ userId: 'u1', evento: 'Purchase', hito: 'primer_pago', valor: 1500, moneda: 'ARS' })
+    }
+    expect(f).not.toHaveBeenCalled()
+  })
+
   it('si rechazó las cookies no se manda nada', async () => {
     prender()
     consiente.valor = false

@@ -23,7 +23,7 @@ export async function docentesConHitos(): Promise<DocenteConHitos[] | null> {
   const filas = (await sql`
     SELECT u.id, u.email, u.created_at AS registro,
       to_jsonb(u) ->> 'origen' AS origen, to_jsonb(u) ->> 'origen_ref' AS origen_ref,
-      r.canal AS hito_canal, r.ref AS hito_ref,
+      r.canal AS hito_canal, r.ref AS hito_ref, to_jsonb(r) ->> 'utm_content' AS hito_utm_content,
       (SELECT jsonb_object_agg(h.hito, h.ocurrio_el) FROM hitos_docente h WHERE h.user_id = u.id) AS hitos
     FROM users u
     LEFT JOIN hitos_docente r ON r.user_id = u.id AND r.hito = 'registro'
@@ -37,6 +37,7 @@ export async function docentesConHitos(): Promise<DocenteConHitos[] | null> {
     origen_ref: string | null
     hito_canal: string | null
     hito_ref: string | null
+    hito_utm_content: string | null
     hitos: Record<string, string> | null
   }[]
 
@@ -46,7 +47,7 @@ export async function docentesConHitos(): Promise<DocenteConHitos[] | null> {
       const ref = f.hito_ref ?? f.origen_ref
       const hitos: DocenteConHitos['hitos'] = {}
       for (const [hito, cuando] of Object.entries(f.hitos ?? {})) if (esHito(hito)) hitos[hito as Hito] = cuando
-      return { id: f.id, registro: f.registro, canal: f.hito_canal ?? f.origen, campana: ref && esCampana(ref) ? ref : null, hitos }
+      return { id: f.id, registro: f.registro, canal: f.hito_canal ?? f.origen, campana: ref && esCampana(ref) ? ref : null, utmContent: f.hito_utm_content, hitos }
     })
 }
 
