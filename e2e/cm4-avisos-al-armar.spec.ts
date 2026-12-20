@@ -73,6 +73,8 @@ for (const ancho of [1280, 390]) {
       // axe, en claro y en oscuro.
       for (const tema of ['claro', 'oscuro']) {
         await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), tema)
+        // Como cc3-axe-bs3: el cambio de tema tiene transición; axe mide después de que termina (si no, a veces mide colores a medio camino).
+        await page.waitForTimeout(300)
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
         expect.soft(violations.filter((v) => GRAVES.has(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), `axe en ${tema}`).toEqual([])
       }
