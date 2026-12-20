@@ -94,14 +94,15 @@ test('A · a 5 días con pase y un simulacro de hoy: «listo por hoy», «Mañan
   await page.screenshot({ path: `${DIR}/01-con-pase-listo-por-hoy-390.png`, fullPage: true })
 })
 
-test('B · a 5 días sin pase con práctica de hoy: «listo por hoy» una sola vez y la línea de lo gratis', async () => {
+test('B · a 5 días sin pase con práctica de hoy: «listo por hoy» una sola vez y sin «Para hoy» vacío', async () => {
   test.setTimeout(120_000)
   await page.goto(`/autodidacta/${ids.b}`)
   await expect(page.getByRole('heading', { name: NOMBRES.b, level: 1 })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(/listo por hoy/i)).toHaveCount(1)
-  const bloque = page.locator('[data-practica-de-hoy]')
-  await expect(bloque.getByRole('button', { name: AUTODIDACTA.paraHoyOtraVez })).toBeVisible()
-  await expect(bloque.getByText(AUTODIDACTA.cuentaComoGratis)).toBeVisible()
+  // En la semana del final el día del plan es un simulacro corto: no hay «Practicar otra vez». La acción es «Repasar lo flojo»
+  // del aviso, ya secundaria, y «Para hoy» no se dibuja (quedaría una caja vacía).
+  await expect(page.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.repasarLoFlojo })).toBeVisible()
+  await expect(page.locator('[data-para-hoy]')).toHaveCount(0)
   await page.screenshot({ path: `${DIR}/02-sin-pase-una-sola-vez-390.png`, fullPage: true })
 })
 

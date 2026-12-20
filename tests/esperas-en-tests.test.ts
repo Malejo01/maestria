@@ -29,10 +29,7 @@ const MIRA_ANTES =
   /^\s*expect\(\s*(?:screen\.queryBy|container\.(?:innerHTML|textContent)|screen\.getByRole\(\s*['"](?:status|alert)['"])/
 
 /** Excepciones: «archivo:línea» → motivo. Solo con motivo. */
-const EXCEPCIONES: Record<string, string> = {
-  'components/autodidacta/compartir-con-el-docente.test.tsx:29': 'CI8 lo toca; se arregla al integrarlo',
-  'components/autodidacta/compartir-con-el-docente.test.tsx:34': 'CI8 lo toca; se arregla al integrarlo',
-}
+const EXCEPCIONES: Record<string, string> = {}
 
 export function hallazgos(texto: string): number[] {
   const lineas = texto.split('\n')

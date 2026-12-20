@@ -308,6 +308,8 @@ export default function MateriaAutodidactaPage() {
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
   // CJ2: con una práctica o un simulacro de hoy en la semana del final, «listo por hoy» y lo de mañana los dice el aviso: «Para hoy» no los repite.
   const avisoDiceListo = Boolean(materia.practicoHoy && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan')
+  // Y si hoy toca simulacro (no hay «Practicar otra vez»), la caja de «Para hoy» quedaría vacía: no se dibuja.
+  const paraHoyVacio = avisoDiceListo && Boolean(hoy?.simulacro)
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
@@ -484,8 +486,8 @@ export default function MateriaAutodidactaPage() {
       {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
           repaso espaciado (X2) y la práctica de hoy (BJ4). */}
-      {!portal && conResultados && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
-      {!portal && conResultados && hoy && !juntoAlAviso && (
+      {!portal && conResultados && (!hoy || juntoAlAviso || paraHoyVacio) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
+      {!portal && conResultados && hoy && !juntoAlAviso && !paraHoyVacio && (
         <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
           <h2 id="para-hoy" className="titulo-m text-texto">
             {T.paraHoy}

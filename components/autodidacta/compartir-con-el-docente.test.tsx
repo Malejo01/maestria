@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
@@ -26,11 +27,13 @@ describe('CompartirConElDocente (BZ2)', () => {
     pedirJson.mockResolvedValue({ data: { curso: null } })
     const { container } = render(<CompartirConElDocente materiaId={70} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
     pedirJson.mockResolvedValue({ error: 'x', noEncontrado: true })
     cleanup()
     render(<CompartirConElDocente materiaId={70} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalledTimes(2))
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
     expect(container.querySelector('input')).toBeNull()
   })

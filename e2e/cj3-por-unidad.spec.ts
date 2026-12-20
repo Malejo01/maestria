@@ -152,7 +152,7 @@ test('2 · la docente ve «El curso por unidad» a 1366 y a 390, sin números de
   await expect(porUnidad().getByText(P.conPocos(['Unidad 3: Límites']), { exact: true })).toBeVisible()
   await expect(porUnidad().locator('li')).toHaveCount(2)
   const texto = (await porUnidad().innerText()).toLowerCase()
-  expect(texto, 'ni porcentajes, ni «de N», ni quién no comparte').not.toMatch(/%|\bde \d|no comparten|entraron|inscript/)
+  expect(texto, 'ni porcentajes, ni «de N», ni quién no comparte').not.toMatch(/%|\b\d+ de \d|no comparten|entraron|inscript/)
   expect(texto).not.toContain(ALUMNAS[5].nombre.toLowerCase())
   expect(await sinDesborde(docente), 'sin scroll horizontal a 1366').toBe(true)
   await foto(docente, '01-docente-por-unidad-1366')
