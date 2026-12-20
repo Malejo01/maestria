@@ -11,7 +11,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { Check, Copy, MessageCircle, TriangleAlert } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
@@ -96,7 +96,8 @@ function ShareQuizDialogConEstado({
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
-  const [conOpciones, setConOpciones] = useState(false)
+  // CG7c · null: no tocó el desplegable (se abre solo si hay aviso de «Ya está en…»); true/false: lo que eligió.
+  const [eleccionDeOpciones, setConOpciones] = useState<boolean | null>(null)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
@@ -108,9 +109,6 @@ function ShareQuizDialogConEstado({
   const atajosDelDia = useMemo(() => atajosDeFecha(ahoraDelDialogo), [ahoraDelDialogo])
   const atajoDeClave = (clave: ClaveDeAtajo) => atajosDelDia.find((a) => a.clave === clave)?.valor ?? ''
   const bloqueDeFechas = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [conOpciones])
   // CE2 · Se está armando la tarea para un alumno (llegó desde su ficha): «Elegir alumnos» abre con él marcado.
   const tareaParaAlumno = useAppStore((estado) => estado.tareaParaAlumno)
   // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
@@ -197,6 +195,11 @@ function ShareQuizDialogConEstado({
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
   const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
+  // CG7c · Con aviso, las fechas y los intentos se ven abiertos: es justo lo que cambia al volver a mandarla.
+  const conOpciones = eleccionDeOpciones ?? yaEnElGrupo !== null
+  useEffect(() => {
+    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [conOpciones])
 
   async function mandar() {
     if (!quiz || !grupo) return
@@ -251,7 +254,7 @@ function ShareQuizDialogConEstado({
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer (si la lista traía el dato).
       if (quiz.mandadas) {
-        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: aFecha(hasta)?.toISOString() ?? null, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: aFecha(hasta)?.toISOString() ?? null, desde: aFecha(desde)?.toISOString() ?? null, alumnos: quien.todoElGrupo ? null : quien.elegidos }
         const estado = useAppStore.getState()
         estado.setTeacherQuizzes(
           estado.teacherQuizzes.map((t) =>
@@ -421,11 +424,6 @@ function ShareQuizDialogConEstado({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-                {yaEnElGrupo && (
-                  <p data-ya-esta-en-el-grupo className="cuerpo-s rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto">
-                    {T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, yaEnElGrupo.hasta ? fechaYHoraNumAR(yaEnElGrupo.hasta) : null)}
-                  </p>
-                )}
 
                 <ElegirAlumnos
                   key={grupo.id}
@@ -437,11 +435,18 @@ function ShareQuizDialogConEstado({
                   tareaId={quiz?.id ?? null}
                 />
 
+                {yaEnElGrupo && (
+                  <p data-ya-esta-en-el-grupo className="cuerpo-s flex items-start gap-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 text-texto">
+                    <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                    <span>{T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, yaEnElGrupo.hasta ? fechaYHoraNumAR(yaEnElGrupo.hasta) : null)}</span>
+                  </p>
+                )}
+
                 <div>
                   <button
                     type="button"
                     aria-expanded={conOpciones}
-                    onClick={() => setConOpciones((abierto) => !abierto)}
+                    onClick={() => setConOpciones(!conOpciones)}
                     className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                   >
                     {conOpciones ? T.mandar.opciones.ocultar : T.mandar.opciones.mostrar}
@@ -545,7 +550,9 @@ function ShareQuizDialogConEstado({
                         {mandando
                           ? T.mandar.mandando
                           : quien.todoElGrupo
-                            ? T.mandar.boton
+                            ? yaEnElGrupo
+                              ? T.mandar.volverAMandar
+                              : T.mandar.boton
                             : MA.boton.mandarA(quien.elegidos)}
                       </Boton>
                       {ayuda && (

@@ -15,13 +15,13 @@ const curso = (id: number, alumnos: number | null): CursoVisible => ({
 describe('TablaDeCursos', () => {
   it('con 0 ocultos no hay conteo ni details', () => {
     const { container } = render(<TablaDeCursos vista={{ cursos: [curso(1, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
-    expect(container.querySelector('details')).toBeNull()
+    expect(container.querySelector('details:not([data-total-visible])')).toBeNull()
     expect(container.querySelector('[data-ocultos-conteo]')).toBeNull()
   })
 
   it('con ocultos: conteo, details, sr-only corto y total con colSpan', () => {
     const { container } = render(<TablaDeCursos vista={{ cursos: [curso(1, null), curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} conTemasPorCurso />)
-    expect(container.querySelector('details')).not.toBeNull()
+    expect(container.querySelector('details:not([data-total-visible])')).not.toBeNull()
     expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('3 de 6 datos ocultos')
     expect(container.querySelector('td .sr-only')?.textContent).toBe('Oculto por privacidad')
     expect(container.querySelector('[title]')).toBeNull()
@@ -58,7 +58,15 @@ describe('TablaDeCursos', () => {
     expect(container.textContent).not.toContain('Temas flojos')
     expect(container.querySelectorAll('[data-curso="2"] > *')).toHaveLength(5)
     expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('2 de 4 datos ocultos')
-    expect(container.querySelector('details')?.textContent).not.toContain('temas flojos')
+    expect(container.querySelector('details:not([data-total-visible])')?.textContent).not.toContain('temas flojos')
+  })
+
+  it('CG7c · el total dice «Total visible» y su ayuda va en un desplegable', () => {
+    const { container } = render(<TablaDeCursos vista={{ cursos: [curso(1, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
+    const d = container.querySelector('tfoot details[data-total-visible]')!
+    expect(d.querySelector('summary')?.textContent).toBe('Total visible')
+    expect(d.textContent).toContain('Suma de los números exactos')
+    expect(d.hasAttribute('open')).toBe(false)
   })
 
   it('CG3 · con la llave en true la columna vuelve', () => {

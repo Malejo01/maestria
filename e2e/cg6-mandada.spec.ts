@@ -93,8 +93,10 @@ test('CG6 · Guardadas dice a quién se mandó cada tarea, y mandar de nuevo avi
   await expect(dialogo).toBeVisible()
   await dialogo.getByRole('button', { name: new RegExp(GRUPO_B) }).click()
   await expect(dialogo.getByText(`Ya está en ${GRUPO_B} (hasta el 25/12/26, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`)).toBeVisible({ timeout: 30_000 })
+  await expect(dialogo.getByRole('button', { name: 'Volver a mandar la tarea' })).toBeVisible()
   await dialogo.getByRole('button', { name: new RegExp(GRUPO_A) }).click()
   await expect(dialogo.getByText(/^Ya está en/)).toHaveCount(0)
+  await expect(dialogo.getByRole('button', { name: 'Volver a mandar la tarea' })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   // T3, nunca mandada: ningún aviso en ningún grupo.

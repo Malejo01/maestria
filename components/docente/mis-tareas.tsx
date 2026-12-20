@@ -316,7 +316,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </p>
                         <TemasDeTarea temas={quiz.selectedTopics.map((topic) => topic?.name)} />
                         {lineaMandada(quiz.mandadas) && (
-                          <p className="nota mt-1 text-texto-suave" data-mandada-a>
+                          <p className="cuerpo-s mt-1 text-texto" data-mandada-a>
                             {lineaMandada(quiz.mandadas)}
                           </p>
                         )}

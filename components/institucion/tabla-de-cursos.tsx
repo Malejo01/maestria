@@ -24,6 +24,16 @@ function EnRango({ rango }: { rango: RangoDeConteo }) {
   )
 }
 
+/** CG7c · «Total visible» y, en un desplegable de ayuda, qué suma (y qué no). */
+function TotalVisible() {
+  return (
+    <details className="font-normal" data-total-visible>
+      <summary className="cursor-pointer font-semibold">{c.totalVisible}</summary>
+      <p className="nota mt-1 max-w-prose">{c.totalVisibleAyuda}</p>
+    </details>
+  )
+}
+
 /** BG4 · La tabla de cursos de la coordinación, sin base de datos: solo recibe la vista ya armada. */
 export function TablaDeCursos({
   vista,
@@ -97,8 +107,8 @@ export function TablaDeCursos({
           {(vista.totales.alumnos !== null || vista.totales.entregas !== null) && (
             <tfoot>
               <tr className="border-t border-borde text-texto-suave">
-                <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden">{c.totalVisible}</th>
-                <th scope="row" colSpan={3} className="hidden px-4 py-3 font-semibold text-texto-suave sm:table-cell">{c.totalVisible}</th>
+                <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden"><TotalVisible /></th>
+                <th scope="row" colSpan={3} className="hidden px-4 py-3 font-semibold text-texto-suave sm:table-cell"><TotalVisible /></th>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.alumnos ?? ''}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.entregas ?? ''}</td>
                 {conTemasPorCurso && <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>}

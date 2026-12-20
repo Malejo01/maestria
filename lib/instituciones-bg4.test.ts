@@ -17,10 +17,10 @@ describe('BG4 · resumen de ocultos', () => {
   it('textos', () => {
     const t = INSTITUCION.coordinacion
     expect(t.ocultosConteo(9, 12)).toBe('9 de 12 datos ocultos')
-    expect(t.totalVisible).toContain('ni es el total de la institución')
+    expect(t.totalVisibleAyuda).toContain('ni es el total de la institución')
     expect(t.enRangoConteo(4, 12)).toBe('4 de 12 datos en rango')
     expect(t.rango(0, 9)).toBe('de 0 a 9')
-    expect(t.temasDetalle).toContain('5 alumnos o más')
+    expect(t.temasDetalle).toContain('Se calcula con los cursos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.')
     expect(t.temasDetalle).not.toContain('solo de los cursos que se muestran')
     expect(t.casiTodoOculto).toContain('Casi todo está oculto')
     expect(t.cursosTitulo).toBe('Cursos de la institución')
