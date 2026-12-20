@@ -567,6 +567,8 @@ export const MIS_ALUMNOS = {
   /** J1: quitar alumnos sin borrar su historia. */
   quitarAlumno: {
     boton: 'Quitar de mis grupos',
+    /** CE6 · El texto visible del botón de cada fila (a 390 era solo un ícono). */
+    corto: 'Quitar',
     aria: (nombre: string) => `Quitar a ${nombre} de mis grupos`,
     titulo: (nombre: string) => `¿Quitar a ${nombre} de tus grupos?`,
     detalle: 'Deja de aparecer en tu listado y de ocupar un lugar en tu plan. No se borra nada de lo que respondió: si vuelve, vuelve con su historia.',
@@ -1187,6 +1189,8 @@ export const MENSAJES_WHATSAPP = {
     recordarle: 'Recordarle',
     recordarATodos: 'Recordarle a todos',
     contarComoLeFue: 'Contarle cómo le fue',
+    /** CE6 · El mismo botón en la ficha del alumno: dice qué hace (abre el mensaje, editable, para WhatsApp). */
+    escribirleUnMensaje: 'Escribirle un mensaje',
     whatsapp: 'WhatsApp',
     copiar: 'Copiar el mensaje',
     /** AO7 · El ícono solo (44 px) lleva este nombre accesible. */
@@ -2783,6 +2787,9 @@ export const EMBUDO = {
 
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
+  /** CE6 · Si la lectura de materias falla: es un error, no «todavía no cargaste ninguna». */
+  queCargamos: 'tus materias',
+  noCargaron: 'No pudimos leer tus materias. Tus datos están a salvo.',
   /** LS444 · Borrar una materia: dice cuál (antes: «Esta seguro que desea eliminar esta materia?»). */
   borrarDialogo: {
     titulo: (materia: string) => `¿Borrar la materia ${materia}?`,
@@ -6292,7 +6299,8 @@ export const MANDAR_A_ALUMNOS = {
   },
   /** El diálogo de la ficha de un alumno. */
   ficha: {
-    boton: 'Mandarle una tarea',
+    /** CE6 · Se distingue de «Armarle una tarea nueva» y de «Escribirle un mensaje». */
+    boton: 'Mandarle una tarea que ya tengo',
     titulo: (nombre: string) => `Mandarle una tarea a ${nombre}`,
     detalle: 'La recibe solo esta persona. Nadie más del grupo la ve.',
     grupo: 'En qué grupo',

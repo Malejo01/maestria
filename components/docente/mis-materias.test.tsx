@@ -359,3 +359,18 @@ describe('Mis materias — toques de 44 px (AU6c)', () => {
     }
   })
 })
+
+describe('CE6 · si falla la carga de materias, es un error y no un vacío', () => {
+  it('con error muestra «Reintentar» y no «Todavía no cargaste ninguna materia»', async () => {
+    const reintentar = vi.fn()
+    dibujar(armarPanel({ teacherPrograms: [], materiasLeidas: true, materiasConError: true, reintentarMaterias: reintentar }))
+    expect(screen.queryByText(MIS_MATERIAS.vacio.titulo)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(reintentar).toHaveBeenCalledTimes(1)
+  })
+  it('sin error y sin materias sigue el vacío de siempre', () => {
+    dibujar(armarPanel({ teacherPrograms: [], materiasLeidas: true, materiasConError: false }))
+    expect(screen.getByText(MIS_MATERIAS.vacio.titulo)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+})

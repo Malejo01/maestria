@@ -537,14 +537,16 @@ function Fila({
           </>
         )}
       </span>
+      {/* CE6: con texto visible («Quitar») y un nombre accesible que dice a quién (empieza igual: WCAG 2.5.3). */}
       <Boton
-        variante="icono"
-        className="relative z-10"
+        variante="secundario"
+        className="relative z-10 shrink-0"
         aria-label={T.quitarAlumno.aria(alumno.nombre)}
         title={T.quitarAlumno.boton}
         onClick={() => onQuitarAlumno({ userId, nombre: alumno.nombre, ultimaVez: alumno.ultimaVez })}
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        {T.quitarAlumno.corto}
       </Boton>
       {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
       {invitarACargar && <CargarPreparacion alumno={alumno} className="order-last w-full pl-[58px]" />}

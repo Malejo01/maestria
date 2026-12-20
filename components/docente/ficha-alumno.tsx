@@ -280,7 +280,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             )}
             {paraContar && (
               <ContarComoLeFue
-                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                etiqueta={MENSAJES_WHATSAPP.botones.escribirleUnMensaje}
                 mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />
             )}

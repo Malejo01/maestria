@@ -7,6 +7,7 @@ import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Boton } from '@/components/sistema/boton'
+import { CargaFallida } from '@/components/carga-fallida'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -70,6 +71,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowFilters,
     teacherPrograms,
     materiasLeidas,
+    materiasConError,
+    reintentarMaterias,
     teacherProgramFilters,
     teacherSection,
     addTeacherProgram,
@@ -383,7 +386,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <EsqueletoTarjetasDeMateria />
               ) : (
                 <>
-                  {teacherPrograms.length === 0 && (
+                  {teacherPrograms.length === 0 && materiasConError && (
+                    <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                  )}
+                  {teacherPrograms.length === 0 && !materiasConError && (
                     <EstadoVacio
                       titulo={MIS_MATERIAS.vacio.titulo}
                       detalle={MIS_MATERIAS.vacio.detalle}
@@ -411,7 +417,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
-                {materiasLeidas && teacherPrograms.length === 0 && (
+                {materiasLeidas && teacherPrograms.length === 0 && materiasConError && (
+                  <CargaFallida que={MIS_MATERIAS.queCargamos} detalle={MIS_MATERIAS.noCargaron} onReintentar={reintentarMaterias} />
+                )}
+                {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
                   <EstadoVacio
                     nivel="h3"
                     titulo={MIS_MATERIAS.vacio.titulo}

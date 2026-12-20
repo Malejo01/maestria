@@ -563,6 +563,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             mode: revision.mode,
             topics: selectedTopics,
             pedagogyContext,
+            paraAlumno: tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre : undefined,
           }}
           resolverMateria={resolveTeacherProgramId}
           cuerpoParaAgregar={revision.base}
