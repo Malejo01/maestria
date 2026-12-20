@@ -1,0 +1,37 @@
+{
+  "fecha": "2026-12-20T22:55:05.945Z",
+  "rectora": {
+    "hastaLaMateria_ms": 4349,
+    "desdeTocarLaMateria_ms": 4656,
+    "empezarAPrimeraPregunta_ms": 19115,
+    "toquesHastaLaPrimeraPregunta": 6,
+    "tiposDePregunta": [
+      "texto-largo",
+      "radio",
+      "numerica-o-corta",
+      "texto-largo",
+      "numerica-o-corta"
+    ],
+    "resultado": "Volver a Instituto Demo Análisis Matemático I Practicá lo que quieras Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan. Qué querés practicar Todo el programa Una unidad Un tema De qué tipo Cuestionario Trabajo práctico Cuántas preguntas 5"
+  },
+  "secretaria": {
+    "hastaLaMateria_ms": 3695,
+    "empezarAConsignas_ms": 9549,
+    "consignas": 2,
+    "entregarACorreccion_ms": 6595,
+    "niveles": [
+      "Inicial",
+      "Inicial"
+    ]
+  },
+  "proyector": {
+    "corrio": true
+  },
+  "palabrasVistas": [],
+  "erroresDeConsola": [],
+  "respuestasApiMalas": [],
+  "gastoIA": {
+    "llamadas": 15,
+    "usd": 0.031575
+  }
+}
