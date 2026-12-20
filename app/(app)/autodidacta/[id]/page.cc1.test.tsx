@@ -86,6 +86,19 @@ describe('/autodidacta/[id] · CC1 · la primera pregunta por stream', () => {
     expect(ajustarTotal.mock.calls[0][0]).toBe(config)
   })
 
+  it('pasa al store cómo abortar el pedido: al abandonar el cuestionario el fetch se corta', async () => {
+    const s = stream([{ tipo: 'inicio', total: 5 }, pregunta('a', 0)])
+    const fetchMock = vi.fn().mockResolvedValue(s.res)
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await diagnostico()
+    await waitFor(() => expect(startQuiz).toHaveBeenCalled())
+    const signal = fetchMock.mock.calls[0][1].signal as AbortSignal
+    expect(signal.aborted).toBe(false)
+    ;(startQuiz.mock.calls[0][2] as { alAbandonar: () => void }).alAbandonar()
+    expect(signal.aborted).toBe(true)
+  })
+
   it('si el stream se corta tras la primera, el total se ajusta igual (termina con las que llegaron)', async () => {
     const cod = new TextEncoder()
     const body = new ReadableStream<Uint8Array>({

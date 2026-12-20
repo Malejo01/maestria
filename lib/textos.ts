@@ -5100,6 +5100,12 @@ export const ESPERANDO = {
   generando: 'Generando…',
   /** CC1: el alumno llegó a la última pregunta que ya llegó y la IA todavía arma la que sigue. */
   siguientePregunta: 'Armando la siguiente…',
+  /** CC1: la que se esperaba ya llegó; la región viva lo anuncia. */
+  yaPodesSeguir: 'Ya podés seguir',
+  /** CC1: el stream terminó con menos de las pedidas (corte o error a mitad). */
+  llegaronDeTotal: (llegaron: number, total: number) => `Llegaron ${llegaron} de ${contar(total, 'pregunta', 'preguntas')}.`,
+  /** CC1: se retomó un borrador guardado con el stream vivo: el resto no se puede recuperar. */
+  seGuardaronDeTotal: (guardadas: number, total: number) => `Se guardaron ${guardadas} de ${contar(total, 'pregunta', 'preguntas')}; seguís con esas.`,
   generandoRevancha: 'Generando la revancha…',
   creandoRevancha: 'Creando tu desafío de revancha…',
   enviando: 'Enviando…',

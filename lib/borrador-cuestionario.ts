@@ -42,6 +42,11 @@ export interface Borrador {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  /**
+   * CC1: las preguntas esperadas cuando el borrador se guardó con el stream todavía vivo (hay menos guardadas que esperadas).
+   * Al retomar el stream ya no existe: se sigue con las guardadas y se avisa.
+   */
+  totalEsperado?: number
   /** Cuándo vence la tarea, si vence. Un borrador de una tarea vencida no sirve. */
   venceEl: string | null
   actualizadoEl: string
@@ -91,6 +96,7 @@ export interface EstadoDelCuestionario {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  totalEsperado?: number
 }
 
 /** Arma el borrador a partir del estado del motor. `null` si no corresponde. */
@@ -110,6 +116,7 @@ export function armarBorrador(
     answers: estado.answers,
     currentIndex: estado.currentIndex,
     startedAt: estado.startedAt,
+    ...(estado.totalEsperado && estado.totalEsperado > estado.questions.length ? { totalEsperado: estado.totalEsperado } : {}),
     venceEl: estado.config.dueAt ?? null,
     actualizadoEl: ahora.toISOString(),
   }
@@ -136,6 +143,7 @@ export function leerBorrador(crudo: string | null | undefined): Borrador | null 
   if (typeof b.currentIndex !== 'number' || typeof b.actualizadoEl !== 'string') return null
   if (!b.config || typeof b.config !== 'object') return null
   if (b.preguntas !== undefined && !Array.isArray(b.preguntas)) return null
+  if (b.totalEsperado !== undefined && typeof b.totalEsperado !== 'number') return null
   return b as Borrador
 }
 

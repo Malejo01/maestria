@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/lib/store'
 import { armarBorrador, evaluarBorrador, reconciliarBorrador } from '@/lib/borrador-cuestionario'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
@@ -94,5 +94,65 @@ describe('retomar el borrador con una lista parcial', () => {
     expect(quiz().totalEsperado).toBeUndefined()
     expect(quiz().questions).toHaveLength(2)
     expect(currentIndex).toBe(0)
+  })
+})
+
+describe('abortar la lectura del stream al abandonar el cuestionario', () => {
+  const abierto = () => {
+    const alAbandonar = vi.fn()
+    useAppStore.getState().startQuiz(config, [q('a')], { totalEsperado: 4, alAbandonar })
+    return alAbandonar
+  }
+
+  it('resetQuiz aborta de inmediato', () => {
+    const f = abierto()
+    useAppStore.getState().resetQuiz()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('un startQuiz nuevo aborta el anterior', () => {
+    const f = abierto()
+    useAppStore.getState().startQuiz({ ...config }, [q('z')])
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('salir del cuestionario o ver el resultado también aborta; seguir en el cuestionario no', () => {
+    const f = abierto()
+    useAppStore.getState().setActiveView('quiz')
+    expect(f).not.toHaveBeenCalled()
+    useAppStore.getState().setActiveView('results')
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('si el stream terminó solo (ajustarTotal), ya no hay nada que abortar', () => {
+    const f = abierto()
+    useAppStore.getState().ajustarTotal(config)
+    useAppStore.getState().resetQuiz()
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('una pregunta que llega con la pantalla ya cerrada no se suma', () => {
+    abierto()
+    useAppStore.getState().setActiveView('dashboard')
+    expect(useAppStore.getState().agregarPreguntas(config, [q('b')])).toBe(false)
+  })
+})
+
+describe('borrador guardado con el stream vivo', () => {
+  const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
+
+  it('guarda el total esperado y, al retomar, el cuestionario sigue con las guardadas y lo sabe', () => {
+    const b = armarBorrador({ config, questions: [q('a'), q('b')], answers: [resp], currentIndex: 1, startedAt: null, totalEsperado: 5 }, { ahora: new Date() })!
+    expect(b.totalEsperado).toBe(5)
+    const r = reconciliarBorrador(b)
+    useAppStore.getState().retomarQuiz({ config, questions: r.questions, answers: r.answers, currentIndex: r.currentIndex, startedAt: null, retomadoDe: b.totalEsperado })
+    expect(quiz().totalEsperado).toBeUndefined()
+    expect(quiz().retomadoDe).toBe(5)
+    expect(quiz().questions).toHaveLength(2)
+  })
+
+  it('sin stream pendiente (todas llegaron) no guarda total', () => {
+    const b = armarBorrador({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null, totalEsperado: 1 }, { ahora: new Date() })!
+    expect(b.totalEsperado).toBeUndefined()
   })
 })

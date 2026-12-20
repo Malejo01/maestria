@@ -48,6 +48,8 @@ interface AppState {
      * Sin valor, el cuestionario está completo: el total son las que hay.
      */
     totalEsperado?: number
+    /** CC1: se retomó desde un borrador guardado a mitad del stream: cuántas se esperaban entonces (el aviso «Se guardaron N de M»). */
+    retomadoDe?: number
   }
   
   // UI State
@@ -60,7 +62,7 @@ interface AppState {
   setSelectedSubject: (subject: string | null) => void
   toggleTopic: (topicId: string, topicName: string) => void
   clearSelectedTopics: () => void
-  startQuiz: (config: QuizConfig, questions: Question[], opciones?: { totalEsperado?: number }) => void
+  startQuiz: (config: QuizConfig, questions: Question[], opciones?: { totalEsperado?: number; alAbandonar?: () => void }) => void
   /**
    * CC1: suma las preguntas que llegan por stream. `config` es la del cuestionario que las pidió: si ya no es el
    * abierto (salió, empezó otro) o ya terminó, no suma y devuelve false (quien lee el stream puede cortarlo).
@@ -70,7 +72,7 @@ interface AppState {
   ajustarTotal: (config: QuizConfig, total?: number) => void
   startQuizPreview: (config: QuizConfig, questions: Question[]) => void
   /** M1: vuelve a abrir un cuestionario donde quedó (borrador local). */
-  retomarQuiz: (quiz: { config: QuizConfig; questions: Question[]; answers: Answer[]; currentIndex: number; startedAt: string | null }) => void
+  retomarQuiz: (quiz: { config: QuizConfig; questions: Question[]; answers: Answer[]; currentIndex: number; startedAt: string | null; retomadoDe?: number }) => void
   answerQuestion: (answer: Answer) => void
   nextQuestion: () => void
   previousQuestion: () => void
@@ -119,6 +121,17 @@ const initialTeacherProgramFilters: TeacherProgramFilters = {
   createdAfter: '',
 }
 
+/**
+ * CC1: cortar la lectura del stream del cuestionario abierto. Se llama al salir, al terminar, al empezar otro o al
+ * reiniciar: el fetch se aborta de inmediato, sin esperar a la próxima pregunta.
+ */
+let alAbandonarLaLectura: (() => void) | null = null
+function abandonarLaLectura() {
+  const f = alAbandonarLaLectura
+  alAbandonarLaLectura = null
+  f?.()
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -145,7 +158,10 @@ export const useAppStore = create<AppState>()(
       selectedSubject: null,
       selectedTopics: [],
       
-      setActiveView: (view) => set({ activeView: view }),
+      setActiveView: (view) => {
+        if (view !== 'quiz') abandonarLaLectura()
+        set({ activeView: view })
+      },
       
       setSelectedSubject: (subject) => {
         const state = get()
@@ -170,7 +186,10 @@ export const useAppStore = create<AppState>()(
       
       clearSelectedTopics: () => set({ selectedTopics: [] }),
       
-      startQuiz: (config, questions, opciones) => set({
+      startQuiz: (config, questions, opciones) => {
+        abandonarLaLectura()
+        alAbandonarLaLectura = opciones?.alAbandonar ?? null
+        set({
         currentQuiz: {
           config,
           questions: normalizeQuestions(questions),
@@ -180,11 +199,12 @@ export const useAppStore = create<AppState>()(
           ...(opciones?.totalEsperado && opciones.totalEsperado > questions.length ? { totalEsperado: opciones.totalEsperado } : {}),
         },
         activeView: 'quiz'
-      }),
+        })
+      },
 
       agregarPreguntas: (config, preguntas) => {
         const { currentQuiz, activeView } = get()
-        if (currentQuiz.config !== config || activeView === 'results') return false
+        if (currentQuiz.config !== config || activeView !== 'quiz') return false
         const yaEstan = new Set(currentQuiz.questions.map((q) => q.id))
         const nuevas = normalizeQuestions(preguntas).filter((q) => !yaEstan.has(q.id))
         if (nuevas.length === 0) return true
@@ -195,6 +215,8 @@ export const useAppStore = create<AppState>()(
       ajustarTotal: (config, total) => {
         const { currentQuiz } = get()
         if (currentQuiz.config !== config) return
+        // El stream terminó (fin o corte): ya no hay nada que abortar.
+        alAbandonarLaLectura = null
         const llegadas = currentQuiz.questions.length
         const nuevo = Math.max(llegadas, Math.floor(total ?? llegadas))
         // Con todas a la vista no hace falta recordar el total: queda como un cuestionario completo.
@@ -203,18 +225,24 @@ export const useAppStore = create<AppState>()(
         set({ currentQuiz: nuevo > llegadas ? { ...resto, totalEsperado: nuevo } : resto })
       },
 
-      retomarQuiz: ({ config, questions, answers, currentIndex, startedAt }) => set({
+      retomarQuiz: ({ config, questions, answers, currentIndex, startedAt, retomadoDe }) => {
+        abandonarLaLectura()
+        set({
         currentQuiz: {
           config,
           questions: normalizeQuestions(questions),
           currentIndex,
           answers,
-          startedAt: startedAt ?? new Date().toISOString()
+          startedAt: startedAt ?? new Date().toISOString(),
+          ...(retomadoDe && retomadoDe > questions.length ? { retomadoDe } : {}),
         },
         activeView: 'quiz'
-      }),
+        })
+      },
 
-      startQuizPreview: (config, questions) => set({
+      startQuizPreview: (config, questions) => {
+        abandonarLaLectura()
+        set({
         currentQuiz: {
           config: { ...config, previewOnly: true },
           questions: normalizeQuestions(questions),
@@ -223,7 +251,8 @@ export const useAppStore = create<AppState>()(
           startedAt: null
         },
         activeView: 'quiz'
-      }),
+        })
+      },
       
       // Reemplaza si la pregunta ya tenía respuesta, en vez de apilar otra.
       // Antes siempre agregaba, lo que alcanzaba mientras cada pregunta se
@@ -383,18 +412,21 @@ export const useAppStore = create<AppState>()(
       
       getUsedQuestionIds: () => get().userProgress.usedQuestionIds,
       
-      resetQuiz: () => set({
-        currentQuiz: {
-          config: null,
-          questions: [],
-          currentIndex: 0,
-          answers: [],
-          startedAt: null
-        },
-        activeView: 'dashboard',
-        selectedSubject: null,
-        selectedTopics: []
-      }),
+      resetQuiz: () => {
+        abandonarLaLectura()
+        set({
+          currentQuiz: {
+            config: null,
+            questions: [],
+            currentIndex: 0,
+            answers: [],
+            startedAt: null
+          },
+          activeView: 'dashboard',
+          selectedSubject: null,
+          selectedTopics: []
+        })
+      },
       
       updateQuestions: (questions) => set((state) => ({
         currentQuiz: {

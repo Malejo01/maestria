@@ -207,6 +207,8 @@ export default function MateriaAutodidactaPage() {
       autodidacta: { programId: materia.id, tipo, ...(materia.portal ? { portal: materia.portal } : {}) },
       ...(minutos ? { limiteMinutos: minutos } : {}),
     }
+    // CC1: un solo pedido por cuestionario; el store lo aborta al salir, terminar o empezar otro (`alAbandonar`).
+    const corte = new AbortController()
     const res = await pedirGeneracion(
       JSON.stringify({
         subject: materia.nombre,
@@ -221,6 +223,7 @@ export default function MateriaAutodidactaPage() {
       }),
       // BX1: «algo abajo» = diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca lo tiene. El portal queda como estaba.
       materia.portal ? true : tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0),
+      corte.signal,
     )
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
@@ -234,7 +237,7 @@ export default function MateriaAutodidactaPage() {
     if ('stream' in res) {
       // CC1: se abre con la primera pregunta verificada; las demás se suman a medida que llegan.
       const { total, primera, seguir } = res.stream
-      startQuiz(config, [primera], { totalEsperado: total })
+      startQuiz(config, [primera], { totalEsperado: total, alAbandonar: () => corte.abort() })
       setActiveView('quiz')
       // `agregarPreguntas` devuelve false si el cuestionario ya se cerró: ahí se corta la lectura.
       void seguir((pregunta) => agregarPreguntas(config, [pregunta]))
@@ -577,9 +580,10 @@ export default function MateriaAutodidactaPage() {
 async function pedirGeneracion(
   body: string,
   hayAlgoAbajo: boolean,
+  signal?: AbortSignal,
 ): Promise<{ data: { questions: Question[] } } | { stream: Extract<AperturaDeStream, { tipo: 'abierto' }> } | { error: string; sinSalida?: boolean; segundos?: number }> {
   try {
-    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body })
+    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: TIPO_NDJSON }, body, signal })
     if (esRespuestaDeStream(res)) {
       const pedidas = Number((JSON.parse(body) as { questionCount?: unknown }).questionCount)
       const apertura = await abrirStream(res.body as ReadableStream<Uint8Array>, Number.isInteger(pedidas) ? pedidas : 1)

@@ -38,9 +38,9 @@ export function useGuardarBorrador() {
 
   useEffect(() => {
     if (!viewerId || activeView !== 'quiz') return
-    const { config, questions, answers, currentIndex, startedAt } = currentQuiz
+    const { config, questions, answers, currentIndex, startedAt, totalEsperado } = currentQuiz
     if (!config) return
-    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt }, { ahora: new Date() })
+    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado }, { ahora: new Date() })
     if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
   }, [viewerId, activeView, currentQuiz])
 }
@@ -84,7 +84,7 @@ export function useRetomar() {
   const { retomarQuiz, finishQuiz, setActiveView } = useAppStore()
   return (borrador: Borrador, preguntasActuales?: Question[]) => {
     const { questions, answers, currentIndex, completo } = reconciliarBorrador(borrador, preguntasActuales)
-    retomarQuiz({ config: borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt })
+    retomarQuiz({ config: borrador.config, questions, answers, currentIndex, startedAt: borrador.startedAt, ...(borrador.totalEsperado ? { retomadoDe: borrador.totalEsperado } : {}) })
     if (completo) {
       finishQuiz()
       setActiveView('results')

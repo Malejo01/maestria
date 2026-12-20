@@ -302,6 +302,9 @@ function respuestaEnVivo(ctx: {
       enviar({ tipo: 'inicio', total: params.questionCount })
       // AS0: cada llamada del verificador queda anotada (uso `verificar_pregunta`); se espera antes de cerrar.
       const anotaciones: Promise<void>[] = []
+      // CC1: el uso de «Me preparo solo» se cuenta UNA vez, al salir la primera pregunta (ya se entregó algo). Si el stream
+      // se corta después, igual quedó contado; si no salió ninguna, no se cuenta. Al final no se vuelve a registrar.
+      let usoAnotado: Promise<void> | null = null
       const modeloDelVerificador = idModeloPara('verificar_pregunta')
       try {
         const result = await generateQuiz(params, ctx.collectUsage, ctx.observar, {
@@ -317,6 +320,11 @@ function respuestaEnVivo(ctx: {
           enVivo: {
             alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
+              if (autodidacta && !usoAnotado) {
+                usoAnotado = registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+                // Un fallo se levanta más abajo (al cerrar); acá solo se evita el rechazo sin atender.
+                usoAnotado.catch(() => {})
+              }
               enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question, ...(sinVerificar ? { sinVerificar: true } : {}) })
             },
             alAviso: (mensaje) => enviar({ tipo: 'aviso', mensaje }),
@@ -329,7 +337,7 @@ function respuestaEnVivo(ctx: {
         if (!result.ok) {
           enviar({ tipo: 'error', mensaje: result.message, status: 409 })
         } else {
-          if (autodidacta) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+          if (usoAnotado) await usoAnotado
           const frases = frasesDeAvisos(avisosVigentes(result.avisosDeTipos ?? [], result.questions), (t) => ETIQUETA_DE_TIPO[t], TIPOS_PEDIDOS)
           for (const mensaje of frases) enviar({ tipo: 'aviso', mensaje })
           enviar({ tipo: 'fin', recibidas, faltan: result.faltan ?? Math.max(0, params.questionCount - recibidas) })
@@ -353,7 +361,7 @@ function respuestaEnVivo(ctx: {
         else enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
       } finally {
         // AS0: las filas del verificador se anotan aunque `generateQuiz` haya lanzado.
-        await Promise.allSettled(anotaciones)
+        await Promise.allSettled([...anotaciones, ...(usoAnotado ? [usoAnotado] : [])])
         cerrado = true
         try {
           controller.close()
