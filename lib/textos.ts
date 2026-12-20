@@ -3351,13 +3351,16 @@ export const AUTODIDACTA = {
     unidadLabel: '¿En qué unidad van?',
     unidadNueva: 'Una unidad nueva',
     nombreLabel: 'Nombre de la unidad nueva',
-    nombreAyuda: 'Si lo dejás vacío, la llamamos «Unidad» con el número que sigue.',
+    nombreAyuda: 'Si lo dejás vacío, la llamamos «Unidad» con el número que sigue. Se usa para los renglones que van antes del primer encabezado.',
     sumar: 'Sumar estos temas',
     sumando: 'Sumando…',
     /** Con encabezados escritos, esa parte abre unidades nuevas al final. */
     ayudaEncabezados: 'Si escribís «Unidad 5» en su propio renglón, lo que sigue va a una unidad nueva al final.',
     sumados: (n: number) => (n === 0 ? 'No sumamos ningún tema.' : n === 1 ? 'Sumamos 1 tema.' : `Sumamos ${n} temas.`),
     yaEstaban: (n: number) => `${n === 1 ? '1 ya estaba' : `${n} ya estaban`}: si los quitaste, marcalos en «Editar los temas».`,
+    /** C105 · Un tema que ya estaba en otra unidad se suma igual y se avisa. */
+    enOtraUnidad: (tema: string, unidad: string) => `«${tema}» ya estaba en ${unidad}. Lo sumamos acá igual.`,
+    variasEnOtrasUnidades: (n: number, detalle: string) => `${n} ya estaban en otras unidades: ${detalle}. Los sumamos acá igual.`,
     tope: 'Una materia admite hasta 500 temas y 30 unidades, con 300 caracteres como máximo en cada nombre.',
     unidadInexistente: 'Esa unidad ya no está en tu materia. Volvé a abrir la materia y probá de nuevo.',
     ilegible: 'No pudimos leer los temas. Escribí al menos uno, uno por renglón.',

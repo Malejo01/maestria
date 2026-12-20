@@ -105,8 +105,14 @@ export interface GrupoParaSumar {
 }
 
 export type SumaDeTemas =
-  | { ok: true; unidades: ProgramUnit[]; sumados: number; yaEstaban: number }
+  | { ok: true; unidades: ProgramUnit[]; sumados: number; yaEstaban: number; enOtraUnidad: TemaEnOtraUnidad[] }
   | { ok: false; motivo: 'tope' | 'unidad_inexistente' | 'sin_temas' }
+
+/** C105 · Un tema que se sumó aunque ya estaba en otra unidad de la materia (activo o quitado): se suma igual y se avisa. */
+export interface TemaEnOtraUnidad {
+  tema: string
+  unidad: string
+}
 
 const comparable = (t: string) => sinTildesYEspacios(t)
 
@@ -135,6 +141,12 @@ export function sumarTemas(unidades: readonly ProgramUnit[], quitados: readonly 
   const creadas = new Set<string>()
   let sumados = 0
   let yaEstaban = 0
+  const enOtraUnidad: TemaEnOtraUnidad[] = []
+  // Dónde estaba cada tema antes del pedido, para avisar los que vuelven en otra unidad.
+  const deAntes: { unidadId: string; unidad: string; k: string }[] = [
+    ...unidades.flatMap((u) => u.topics.map((t) => ({ unidadId: u.id, unidad: u.name, k: comparable(t.name) }))),
+    ...quitados.map((q) => ({ unidadId: q.unidad.id, unidad: q.unidad.name, k: comparable(q.tema.name) })),
+  ]
 
   for (const g of grupos) {
     if (g.temas.some((t) => t.length > TOPES_PARA_SUMAR.nombre) || (g.nombre ?? '').trim().length > TOPES_PARA_SUMAR.nombre) return { ok: false, motivo: 'tope' }
@@ -163,12 +175,14 @@ export function sumarTemas(unidades: readonly ProgramUnit[], quitados: readonly 
       if (total + 1 > TOPES_PARA_SUMAR.temas) return { ok: false, motivo: 'tope' }
       total++
       sumados++
+      const otra = deAntes.find((d) => d.k === k && d.unidadId !== destino.id)
+      if (otra) enOtraUnidad.push({ tema: t, unidad: otra.unidad })
       destino.topics.push({ id: idLibre(idsDeTema, `${destino.id}-t-`, destino.topics.length + 1), name: t, origin: 'custom' })
     }
   }
   // Una unidad nueva cuyos temas ya estaban todos (repetidos dentro del mismo pedido) no queda vacía.
   const final = nuevas.filter((u) => !creadas.has(u.id) || u.topics.length > 0)
-  return { ok: true, unidades: final, sumados, yaEstaban }
+  return { ok: true, unidades: final, sumados, yaEstaban, enOtraUnidad }
 }
 
 const MARCA = 'Zz9Marca'

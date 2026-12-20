@@ -88,7 +88,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!pedido) return NextResponse.json({ error: AUTODIDACTA.sumarTemas.ilegible }, { status: 400 })
     try {
       const cambio = await agregarTemasAMateria(viewer.id, id, pedido)
-      if (cambio.ok) return NextResponse.json({ sumados: cambio.sumados, yaEstaban: cambio.yaEstaban, unidades: cambio.unidades })
+      if (cambio.ok) return NextResponse.json({ sumados: cambio.sumados, yaEstaban: cambio.yaEstaban, enOtraUnidad: cambio.enOtraUnidad, unidades: cambio.unidades })
       if (cambio.motivo === 'no_encontrada') return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
       if (cambio.motivo === 'compartida') return NextResponse.json({ error: ERRORES_API.temasNoSeEditan }, { status: 409 })
       if (cambio.motivo === 'cambio') return NextResponse.json({ error: ERRORES_API.temasCambiaron }, { status: 409 })

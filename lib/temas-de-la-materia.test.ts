@@ -80,6 +80,24 @@ describe('CH1 · repartirTemas', () => {
 })
 
 describe('CO1 · sumarTemas', () => {
+  it('C105 · un tema que está en otra unidad se suma igual y se informa (sin tildes ni mayúsculas, activo o quitado)', () => {
+    const u: ProgramUnit[] = [
+      { id: 'u1', name: 'Unidad 1', topics: [{ id: 'a', name: 'Límites' }] },
+      { id: 'u2', name: 'Unidad 2', topics: [{ id: 'c', name: 'Integrales' }] },
+    ]
+    const q: TemaQuitado = { tema: { id: 'q', name: 'Series' }, unidad: { id: 'u1', name: 'Unidad 1' }, posUnidad: 0, posTema: 1 }
+    const r = sumarTemas(u, [q], [{ unidad: 'u2', temas: ['LIMITES', 'series', 'Integrales', 'Nuevo'] }])
+    expect(r).toMatchObject({ ok: true, sumados: 3, yaEstaban: 1 })
+    if (!r.ok) return
+    expect(r.enOtraUnidad).toEqual([{ tema: 'LIMITES', unidad: 'Unidad 1' }, { tema: 'series', unidad: 'Unidad 1' }])
+    expect(r.unidades[1].topics.map((t) => t.name)).toEqual(['Integrales', 'LIMITES', 'series', 'Nuevo'])
+  })
+
+  it('C105 · sin coincidencias en otras unidades, enOtraUnidad queda vacío', () => {
+    const r = sumarTemas([{ id: 'u1', name: 'U', topics: [{ id: 'a', name: 'X' }] }], [], [{ unidad: 'u1', temas: ['Y'] }])
+    expect(r).toMatchObject({ ok: true, enOtraUnidad: [] })
+  })
+
   const tt = (id: string, name: string) => ({ id, name })
   const base = (): ProgramUnit[] => [
     { id: 'u1', name: 'Unidad 1', topics: [tt('a', 'Límites'), tt('b', 'Derivadas')] },

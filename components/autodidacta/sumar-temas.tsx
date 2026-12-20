@@ -88,7 +88,7 @@ export function SumarTemas({
     }
     setError('')
     setSumando(true)
-    const res = await pedirJson<{ sumados: number; yaEstaban: number }>(`/api/autodidacta/${id}`, {
+    const res = await pedirJson<{ sumados: number; yaEstaban: number; enOtraUnidad?: { tema: string; unidad: string }[] }>(`/api/autodidacta/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ agregar: grupos }),
@@ -99,8 +99,9 @@ export function SumarTemas({
       setPedirFoco((n) => n + 1)
       return
     }
-    const { sumados, yaEstaban } = res.data
-    setMensaje([T.sumarTemas.sumados(sumados), yaEstaban > 0 ? T.sumarTemas.yaEstaban(yaEstaban) : ''].filter(Boolean).join(' '))
+    const { sumados, yaEstaban, enOtraUnidad = [] } = res.data
+    const aviso = enOtraUnidad.length === 1 ? T.sumarTemas.enOtraUnidad(enOtraUnidad[0].tema, enOtraUnidad[0].unidad) : enOtraUnidad.length > 1 ? T.sumarTemas.variasEnOtrasUnidades(enOtraUnidad.length, enOtraUnidad.map((x) => `«${x.tema}» en ${x.unidad}`).join(', ')) : ''
+    setMensaje([T.sumarTemas.sumados(sumados), yaEstaban > 0 ? T.sumarTemas.yaEstaban(yaEstaban) : '', aviso].filter(Boolean).join(' '))
     setAbierto(false)
     if (sumados > 0) alGuardar()
   }
@@ -214,9 +215,18 @@ export function SumarTemas({
           </motion.form>
         )}
       </AnimatePresence>
-      <p role="status" aria-live="polite" className="cuerpo-s text-texto">
+      <motion.p
+        key={mensaje ? 'con-mensaje' : 'vacio'}
+        role="status"
+        aria-live="polite"
+        data-resultado-de-sumar
+        className={mensaje ? 'cuerpo-s rounded-lg border border-logrado bg-logrado-fondo px-3 py-2 text-texto' : 'cuerpo-s text-texto'}
+        initial={reducir || !mensaje ? false : { opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reducir ? 0 : 0.18 }}
+      >
         {mensaje}
-      </p>
+      </motion.p>
     </div>
   )
 }

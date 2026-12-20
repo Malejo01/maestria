@@ -158,4 +158,40 @@ describe('CO1 · SumarTemas', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`${T.sumados(0)} ${T.yaEstaban(2)}`))
     expect(alGuardar).not.toHaveBeenCalled()
   })
+
+  it('C105 · un tema de otra unidad se suma y se avisa en el mismo status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ sumados: 1, yaEstaban: 0, enOtraUnidad: [{ tema: 'Continuidad', unidad: 'Límites' }], unidades: 2 })))
+    abrir()
+    escribir('Continuidad')
+    fireEvent.click(screen.getByRole('button', { name: T.sumar }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`${T.sumados(1)} ${T.enOtraUnidad('Continuidad', 'Límites')}`))
+    expect(T.enOtraUnidad('Continuidad', 'Límites')).toBe('«Continuidad» ya estaba en Límites. Lo sumamos acá igual.')
+  })
+
+  it('C105 · con varios, un solo aviso con la cuenta', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ sumados: 2, yaEstaban: 0, enOtraUnidad: [{ tema: 'A', unidad: 'U1' }, { tema: 'B', unidad: 'U2' }], unidades: 2 })))
+    abrir()
+    escribir('A\nB')
+    fireEvent.click(screen.getByRole('button', { name: T.sumar }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sumamos 2 temas. 2 ya estaban en otras unidades: «A» en U1, «B» en U2. Los sumamos acá igual.'))
+  })
+
+  it('P2-2 · la región status está siempre montada y el resultado tiene aspecto de confirmación', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ sumados: 1, yaEstaban: 0, unidades: 2 })))
+    abrir()
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(screen.getByRole('status').className).not.toContain('bg-logrado-fondo')
+    escribir('Series')
+    fireEvent.click(screen.getByRole('button', { name: T.sumar }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.sumados(1)))
+    expect(screen.getByRole('status').className).toContain('bg-logrado-fondo')
+    expect(screen.getByRole('status').className).toContain('rounded-lg')
+  })
+
+  it('P2-3 · la ayuda del nombre aclara para qué se usa', () => {
+    abrir()
+    const select = screen.getByLabelText(T.unidadLabel) as HTMLSelectElement
+    fireEvent.change(select, { target: { value: select.options[2].value } })
+    expect(document.body.textContent).toContain('Se usa para los renglones que van antes del primer encabezado.')
+  })
 })

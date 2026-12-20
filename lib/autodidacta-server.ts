@@ -2,7 +2,7 @@ import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
-import { leerQuitados, repartirTemas, sumarTemas, type GrupoParaSumar, type TemaQuitado } from '@/lib/temas-de-la-materia'
+import { leerQuitados, repartirTemas, sumarTemas, type GrupoParaSumar, type TemaEnOtraUnidad, type TemaQuitado } from '@/lib/temas-de-la-materia'
 import {
   accesoALaMateria,
   nivelDeLaMateria,
@@ -426,7 +426,7 @@ export async function agregarTemasAMateria(
   userId: string,
   programId: number,
   pedido: readonly GrupoParaSumar[],
-): Promise<{ ok: true; sumados: number; yaEstaban: number; unidades: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'cambio' | 'tope' | 'unidad_inexistente' | 'sin_temas' }> {
+): Promise<{ ok: true; sumados: number; yaEstaban: number; enOtraUnidad: TemaEnOtraUnidad[]; unidades: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'cambio' | 'tope' | 'unidad_inexistente' | 'sin_temas' }> {
   const [f] = (await sql`
     SELECT units, pedagogy_profile,
            to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
@@ -440,7 +440,7 @@ export async function agregarTemasAMateria(
   const perfil = (f.pedagogy_profile ?? {}) as Record<string, unknown>
   const suma = sumarTemas(unidadesAntes, leerQuitados(perfil.temasQuitados), pedido)
   if (!suma.ok) return suma
-  if (suma.sumados === 0) return { ok: true, sumados: 0, yaEstaban: suma.yaEstaban, unidades: suma.unidades.length }
+  if (suma.sumados === 0) return { ok: true, sumados: 0, yaEstaban: suma.yaEstaban, enOtraUnidad: suma.enOtraUnidad, unidades: suma.unidades.length }
   const filas = (await sql`
     UPDATE teacher_programs SET units = ${JSON.stringify(suma.unidades)}::jsonb, updated_at = NOW()
     WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
@@ -450,7 +450,7 @@ export async function agregarTemasAMateria(
     RETURNING id
   `) as unknown[]
   if (filas.length === 0) return { ok: false, motivo: 'cambio' }
-  return { ok: true, sumados: suma.sumados, yaEstaban: suma.yaEstaban, unidades: suma.unidades.length }
+  return { ok: true, sumados: suma.sumados, yaEstaban: suma.yaEstaban, enOtraUnidad: suma.enOtraUnidad, unidades: suma.unidades.length }
 }
 
 /**
