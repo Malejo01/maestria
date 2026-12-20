@@ -147,7 +147,7 @@ export function PracticarAMedida({
                 value={temaId}
                 aria-invalid={temaId === ""}
                 aria-required="true"
-                aria-describedby={temaId === '' ? `${base}-pista` : undefined}
+                aria-describedby={temaId === '' ? `${base}-pista-tema` : undefined}
                 onChange={(e) => setTemaId(e.target.value)}
                 className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
               >
@@ -163,7 +163,7 @@ export function PracticarAMedida({
                 ))}
               </select>
               {temaId === '' && (
-                <p id={`${base}-pista`} className="nota text-texto-suave">
+                <p id={`${base}-pista-tema`} className="nota text-texto-suave">
                   {T.elegiUnTema}
                 </p>
               )}
@@ -250,7 +250,7 @@ export function PracticarAMedida({
       )}
       <Boton
         disabled={deshabilitado || !hayAlgo}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? (conTema && alcance === 'tema' ? `${base}-pista-tema` : `${base}-pista`) : null].filter(Boolean).join(' ') || undefined}
         onClick={empezar}
       >
         {esTP ? T.empezarTP : T.empezar}

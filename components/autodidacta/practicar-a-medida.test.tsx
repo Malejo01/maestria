@@ -252,6 +252,22 @@ describe('BV5b · el alcance a la vista (conTema): todo, una unidad o un tema', 
     expect(select.getAttribute('aria-describedby')).toBeNull()
   })
 
+  it('BV10b: el botón «Empezar» describe solo ids que existen, en cada caso', () => {
+    montar({ conTema: true })
+    const boton = () => screen.getByRole('button', { name: T.empezar })
+    const existentes = () => (boton().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).every((id) => document.getElementById(id))
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    expect(boton().getAttribute('aria-describedby')).toContain('pista-tema')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unaUnidad)
+    expect(boton().getAttribute('aria-describedby') ?? '').toContain('pista')
+    expect(existentes()).toBe(true)
+    elegirAlcance(T.unTema)
+    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't1' } })
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+  })
+
   it('sin conTema (la cuenta) todo sigue igual: sin selector de tema', () => {
     montar()
     expect(screen.queryByRole('button', { name: T.unTema })).toBeNull()

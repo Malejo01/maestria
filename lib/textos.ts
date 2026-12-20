@@ -3169,6 +3169,10 @@ export const TRABAJO_PRACTICO = {
   armando: 'Armando las consignas…',
   /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
   volverALaMateria: 'Volver a la materia',
+  salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),
+  salirDetalle: 'Lo que escribiste se pierde.',
+  salirConfirmar: 'Sí, salir',
+  salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,

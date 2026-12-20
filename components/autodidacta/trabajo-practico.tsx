@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useEffect, useRef, useState } from 'react'
@@ -52,21 +53,36 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
  * (para todos: cuenta e invitado del portal).
  */
 export function TrabajoPractico(props: TrabajoPracticoProps) {
+  const [estado, setEstado] = useState({ ocupado: true, hayTexto: false })
+  const [confirmando, setConfirmando] = useState(false)
+  // Salir descarta lo escrito: con texto en las respuestas se pide confirmación; sin él, se sale directo.
+  function salir() {
+    if (estado.hayTexto) setConfirmando(true)
+    else props.alTerminar()
+  }
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6" data-trabajo-practico>
-      <Link
-        href={`/autodidacta/${props.materia.id}`}
-        onClick={() => props.alTerminar()}
-        className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto"
-      >
+      <Boton variante="secundario" disabled={estado.ocupado} onClick={salir}>
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volverALaMateria}
-      </Link>
-      <TrabajoPracticoContenido {...props} />
+      </Boton>
+      <TrabajoPracticoContenido {...props} alCambiar={setEstado} />
+      <ConfirmarAccion
+        abierto={confirmando}
+        titulo={T.salirTitulo(props.materia.nombre)}
+        detalle={T.salirDetalle}
+        textoConfirmar={T.salirConfirmar}
+        textoCancelar={T.salirCancelar}
+        alConfirmar={() => {
+          setConfirmando(false)
+          props.alTerminar()
+        }}
+        alCancelar={() => setConfirmando(false)}
+      />
     </div>
   )
 }
 
-function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar }: TrabajoPracticoProps) {
+function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, alCambiar }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean; hayTexto: boolean }) => void }) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
@@ -115,6 +131,13 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   useEffect(() => {
     if (error) aviso.current?.focus()
   }, [error])
+
+  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir) y si hay texto escrito (se pide confirmar).
+  const hayTexto = etapa === 'respondiendo' && Object.values(textos).some((t) => t.trim() !== '')
+  const ocupado = etapa === 'armando' || etapa === 'corrigiendo'
+  useEffect(() => {
+    alCambiar({ ocupado, hayTexto })
+  }, [alCambiar, ocupado, hayTexto])
 
   const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
 
