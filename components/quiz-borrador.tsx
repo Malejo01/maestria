@@ -127,7 +127,7 @@ export function RetomarCuestionario({
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4" data-testid="retomar-cuestionario">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
-      {titulo && <p className="cuerpo-s text-texto-suave">{titulo}</p>}
+      {titulo && <p className="cuerpo font-semibold text-texto">{titulo}</p>}
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
       <p id={idDelDetalle} className="cuerpo text-texto-suave">{T.detalle}</p>
       <div className="flex flex-col gap-2">

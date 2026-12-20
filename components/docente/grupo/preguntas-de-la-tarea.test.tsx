@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { responderConError, simularSesionVencida, esperarQueSeAsiente } from '@/tests/ayudas/sesion-vencida'
@@ -42,6 +42,20 @@ describe('CL3 · PreguntasDeLaTarea', () => {
     responderConError(500, { error: 'Se cayó' })
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
     expect(await screen.findByText(T.error)).toBeTruthy()
+  })
+
+  it('error: dentro de la sección con su título, región status siempre montada y «Probar de nuevo» repite el pedido', async () => {
+    responderConError(500, { error: 'Se cayó' })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    expect(await screen.findByRole('heading', { level: 4, name: T.titulo })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe(T.error)
+    const boton = screen.getByRole('button', { name: T.probarDeNuevo })
+    expect(boton.className).toContain('min-h-11')
+    responder({ preguntas: [{ indice: 1, consigna: 'Otra', tema: null, erraron: 2, de: 3, correcta: null }] })
+    fireEvent.click(boton)
+    expect(await screen.findByText('Otra')).toBeTruthy()
+    expect(screen.queryByText(T.error)).toBeNull()
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('')
   })
 
   it('sesión vencida: no pinta el error (ya lo dice la franja global)', async () => {

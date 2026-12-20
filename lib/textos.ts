@@ -2072,8 +2072,9 @@ export const PAGINA_DEL_GRUPO = {
       cuantos: (erraron: number, de: number) => `La erraron ${erraron} de ${de} en el primer intento`,
       correcta: (texto: string) => `La correcta: ${texto}`,
       tema: (tema: string) => `Tema: ${tema}`,
-      vacio: 'Todavía no hay una pregunta que haya errado el grupo. Aparecen cuando 2 o más alumnos hicieron la tarea y alguna salió mal.',
+      vacio: 'Acá van a aparecer las preguntas que más erró el grupo cuando 2 o más alumnos hayan hecho la tarea.',
       error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
+      probarDeNuevo: 'Probar de nuevo',
       /** CM3 · Lleva a Armar con esas preguntas cargadas; no se genera ni se manda nada. */
       armarRepaso: (n: number) => `Armar un repaso con estas (${n})`,
     },
