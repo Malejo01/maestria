@@ -7845,6 +7845,10 @@ export const SEGUIMIENTO_CURSO = {
     sinTemas: 'El programa de este curso no tiene temas para sugerir.',
     error: 'No pudimos guardar la sugerencia. Probá de nuevo.',
     errorAlQuitar: 'No pudimos quitar la sugerencia. Probá de nuevo.',
+    /** CO2 · La última sugerencia ya venció: se ofrece repetirla o elegir otros temas. */
+    vencio: (temas: readonly string[], fecha: string) => `Tu última sugerencia (${temas.join(' · ')}) venció el ${fecha}.`,
+    sugerirDeNuevo: 'Sugerir de nuevo',
+    elegirOtros: 'Elegir otros temas',
   },
 } as const
 

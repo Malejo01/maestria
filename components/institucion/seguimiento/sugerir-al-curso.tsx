@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
-import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { SEGUIMIENTO_CURSO } from '@/lib/textos'
@@ -26,6 +26,7 @@ export function SugerirAlCurso({
   sugerencia,
   idsActuales,
   precargados,
+  vencida = null,
 }: {
   cursoId: number
   unidades: readonly UnidadParaSugerir[]
@@ -34,6 +35,8 @@ export function SugerirAlCurso({
   idsActuales: readonly string[]
   /** Los ids de «Temas para reforzar» (solo se usan sin sugerencia vigente). */
   precargados: readonly string[]
+  /** CO2 · La última sugerencia que venció (sin vigente): se ofrece «Sugerir de nuevo» con sus ids. Es lo que la docente guardó. */
+  vencida?: SugerenciaVencida | null
 }) {
   const base = useId()
   const [actual, setActual] = useState(sugerencia)
@@ -42,16 +45,19 @@ export function SugerirAlCurso({
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set(sugerencia ? idsActuales : precargados.slice(0, MAX_TEMAS_SUGERIDOS)))
   const [vinoPrecargado, setVinoPrecargado] = useState(sugerencia === null && precargados.length > 0)
   // CM6c: plegado salvo con una sugerencia vigente o algo precargado; lo elegido vive en el estado, así que plegar no pierde nada.
-  const [desplegado, setDesplegado] = useState(sugerencia !== null || precargados.length > 0)
+  // CO2: con una vencida (y sin vigente) también abre: la docente ve qué había sugerido.
+  const [desplegado, setDesplegado] = useState(sugerencia !== null || precargados.length > 0 || (vencida !== null && sugerencia === null))
+  const [verVencida, setVerVencida] = useState(vencida !== null && sugerencia === null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
   /** Los ids recién quitados: mientras existan se ofrece «Deshacer». Se van al tocar una casilla, al sugerir o al cambiar. */
   const [quitados, setQuitados] = useState<readonly string[] | null>(null)
-  const pedirFoco = useRef<'deshacer' | 'cambiar' | 'quitar' | null>(null)
+  const pedirFoco = useRef<'deshacer' | 'cambiar' | 'quitar' | 'denuevo' | null>(null)
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const botonCambiar = useRef<HTMLButtonElement>(null)
   const botonQuitar = useRef<HTMLButtonElement>(null)
+  const botonDeNuevo = useRef<HTMLButtonElement>(null)
 
   const reforzarVisible = useContext(ReforzarVisible)
   // Si la sección de la que vino la preselección se esconde, se desmarca lo que no tocó la docente (tocar una casilla apaga `vinoPrecargado`).
@@ -73,13 +79,13 @@ export function SugerirAlCurso({
     })
   }
 
-  async function sugerir() {
-    if (elegidos.size === 0 || ocupado) return
+  async function sugerir(deLaVencida?: readonly string[]) {
+    const ids = deLaVencida ? [...deLaVencida] : [...elegidos]
+    if (ids.length === 0 || ocupado) return
     setOcupado(true)
     setError(null)
     setAviso('')
     setQuitados(null)
-    const ids = [...elegidos]
     const res = await pedirJson<{ sugerencia: SugerenciaDelCurso }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -88,11 +94,14 @@ export function SugerirAlCurso({
     setOcupado(false)
     if ('error' in res) {
       // CM6c: si se plegó mientras guardaba, el error no queda escondido.
+      if (deLaVencida) pedirFoco.current = 'denuevo'
       setDesplegado(true)
       return setError(T.error)
     }
     setActual(res.data.sugerencia)
     setGuardados(ids)
+    setElegidos(new Set(ids))
+    setVerVencida(false)
     setEditando(false)
     setVinoPrecargado(false)
     setAviso(T.guardada)
@@ -112,6 +121,7 @@ export function SugerirAlCurso({
       return setError(T.errorAlQuitar)
     }
     setQuitados(guardados)
+    setVerVencida(false)
     setActual(null)
     setGuardados([])
     setElegidos(new Set())
@@ -155,6 +165,7 @@ export function SugerirAlCurso({
     if (que === 'deshacer') botonDeshacer.current?.focus()
     else if (que === 'cambiar') botonCambiar.current?.focus()
     else if (que === 'quitar') botonQuitar.current?.focus()
+    else if (que === 'denuevo') botonDeNuevo.current?.focus()
   })
 
   function cambiar() {
@@ -189,6 +200,14 @@ export function SugerirAlCurso({
           <div className="flex flex-wrap gap-2">
             <Boton ref={botonCambiar} variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
             <Boton ref={botonQuitar} variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
+          </div>
+        </div>
+      ) : verVencida && vencida ? (
+        <div className="space-y-2" data-sugerencia-vencida>
+          <p className="cuerpo-s font-semibold text-texto">{T.vencio(vencida.temas, fechaLargaAR(vencida.vencioEl))}</p>
+          <div className="flex flex-wrap gap-2">
+            <Boton ref={botonDeNuevo} variante="secundario" disabled={ocupado} onClick={() => void sugerir(vencida.ids)}>{ocupado ? T.guardando : T.sugerirDeNuevo}</Boton>
+            <Boton variante="terciario" disabled={ocupado} onClick={() => setVerVencida(false)}>{T.elegirOtros}</Boton>
           </div>
         </div>
       ) : !hayTemas ? (

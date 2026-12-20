@@ -97,6 +97,14 @@ describe('CI3 · leerParaSugerir', () => {
     expect(r?.sugerencia).toBeNull()
     expect(r?.idsActuales).toEqual([])
   })
+  it('CO2 · vencida: trae la última con los que siguen en el temario; con vigente, null', async () => {
+    m.sql.mockResolvedValueOnce([{ temario: TEMARIO, sugerencia: { temas: [{ id: 't1', nombre: 'Límites' }, { id: 'borrado', nombre: 'X' }] }, sugerida_el: '2026-12-01T15:00:00.000Z' }])
+    expect((await leerParaSugerir('doc-1', 4, AHORA))?.vencida).toEqual({ temas: ['Límites'], ids: ['t1'], vencioEl: '2026-12-08T15:00:00.000Z' })
+    m.sql.mockResolvedValueOnce([{ temario: TEMARIO, sugerencia: { temas: [{ id: 't1', nombre: 'Límites' }] }, sugerida_el: '2026-12-19T15:00:00.000Z' }])
+    expect((await leerParaSugerir('doc-1', 4, AHORA))?.vencida).toBeNull()
+    m.sql.mockResolvedValueOnce([{ temario: TEMARIO, sugerencia: null, sugerida_el: null }])
+    expect((await leerParaSugerir('doc-1', 4, AHORA))?.vencida).toBeNull()
+  })
   it('curso ajeno: null', async () => {
     m.sql.mockResolvedValueOnce([])
     expect(await leerParaSugerir('otra', 4, AHORA)).toBeNull()
@@ -109,6 +117,10 @@ describe('CI3 · sugerenciaParaLaMateria (la alumna)', () => {
     m.la077.mockResolvedValue(false)
     expect(await sugerenciaParaLaMateria('alu-1', 9, AHORA)).toBeNull()
     expect(m.sql).not.toHaveBeenCalled()
+  })
+  it('CO2 · con una sugerencia vencida, la alumna no ve nada', async () => {
+    m.sql.mockResolvedValueOnce([{ ...fila, sugerida_el: '2026-12-01T15:00:00.000Z' }])
+    expect(await sugerenciaParaLaMateria('alu-1', 9, AHORA)).toBeNull()
   })
   it('un tema que no está en su materia se descarta; el resto con el nombre de SU materia', async () => {
     m.sql.mockResolvedValueOnce([fila])

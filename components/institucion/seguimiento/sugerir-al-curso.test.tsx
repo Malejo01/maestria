@@ -195,4 +195,76 @@ describe('SugerirAlCurso (CI3)', () => {
     expect(h.className).toContain('font-bold')
     expect(h.className).not.toContain('titulo-s')
   })
+
+  describe('CO2 · la sugerencia que venció', () => {
+    const VENCIDA = { temas: ['Límites', 'Derivadas'], ids: ['t1', 't2'], vencioEl: '2026-12-13T15:00:00.000Z' }
+    const LINEA = 'Tu última sugerencia (Límites · Derivadas) venció el 13 de diciembre.'
+
+    it('abre desplegado, dice qué venció y ofrece los dos botones, sin casillas', () => {
+      const { container } = montar({ vencida: VENCIDA })
+      expect((container.querySelector('details') as HTMLDetailsElement).open).toBe(true)
+      expect(screen.getByText(LINEA)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Sugerir de nuevo' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Elegir otros temas' })).toBeTruthy()
+      expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    })
+
+    it('«Sugerir de nuevo» manda esos ids y pasa a la vista de la vigente', async () => {
+      pedirJson.mockResolvedValue({ data: { sugerencia: VIGENTE } })
+      montar({ vencida: VENCIDA })
+      await userEvent.click(screen.getByRole('button', { name: 'Sugerir de nuevo' }))
+      expect(pedirJson.mock.calls[0][0]).toBe('/api/teacher/institucion/cursos/4/sugerencia')
+      const init = pedirJson.mock.calls[0][1] as RequestInit
+      expect(init.method).toBe('PUT')
+      expect(JSON.parse(String(init.body))).toEqual({ temas: ['t1', 't2'] })
+      expect(await screen.findByText('Sugeriste: Límites · Derivadas (hasta el 27 de diciembre)')).toBeTruthy()
+      expect(screen.getByText('Listo: el curso ya ve tu sugerencia.')).toBeTruthy()
+      expect(screen.queryByText(LINEA)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+      expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(true)
+    })
+
+    it('«Elegir otros temas» abre las casillas, precargadas con «Temas para reforzar» si los hay', async () => {
+      montar({ vencida: VENCIDA, precargados: ['t4'] })
+      await userEvent.click(screen.getByRole('button', { name: 'Elegir otros temas' }))
+      expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+      expect((screen.getByRole('checkbox', { name: 'Series' }) as HTMLInputElement).checked).toBe(true)
+      expect(screen.queryByText(LINEA)).toBeNull()
+    })
+
+    it('si falla, el error queda fuera del plegado y el foco vuelve al botón', async () => {
+      pedirJson.mockResolvedValue({ error: 'x' })
+      const { container } = montar({ vencida: VENCIDA })
+      await userEvent.click(screen.getByRole('button', { name: 'Sugerir de nuevo' }))
+      const alerta = await screen.findByRole('alert')
+      expect(alerta.textContent).toBe('No pudimos guardar la sugerencia. Probá de nuevo.')
+      expect((container.querySelector('details') as HTMLDetailsElement).contains(alerta)).toBe(false)
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sugerir de nuevo' })))
+      expect(screen.getByText(LINEA)).toBeTruthy()
+    })
+
+    it('con vigente, la vencida no se muestra; sin ninguna, todo como antes (plegado)', () => {
+      const a = montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'], vencida: VENCIDA })
+      expect(screen.queryByText(LINEA)).toBeNull()
+      expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
+      a.unmount()
+      const { container } = montar()
+      expect((container.querySelector('details') as HTMLDetailsElement).open).toBe(false)
+      expect(screen.queryByText(/venció/)).toBeNull()
+    })
+
+    it('«Quitar» después de volver a sugerir no hace reaparecer la vencida', async () => {
+      pedirJson.mockResolvedValueOnce({ data: { sugerencia: VIGENTE } }).mockResolvedValueOnce({ data: { ok: true } })
+      montar({ vencida: VENCIDA })
+      await userEvent.click(screen.getByRole('button', { name: 'Sugerir de nuevo' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Quitar sugerencia' }))
+      expect(await screen.findByText('Quitaste la sugerencia.')).toBeTruthy()
+      expect(screen.queryByText(LINEA)).toBeNull()
+    })
+
+    it('no nombra a nadie ni cuenta alumnas', () => {
+      const { container } = montar({ vencida: VENCIDA })
+      expect(container.textContent).not.toMatch(/\d+ (alumn|comparten|practicaron|lo ven)/i)
+    })
+  })
 })

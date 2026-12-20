@@ -184,6 +184,41 @@ export function sugerenciaVigente(crudo: unknown, sugeridaEl: Date | string | nu
   return { temas, hasta: hasta.toISOString() }
 }
 
+export interface SugerenciaVencida {
+  temas: string[]
+  /** Los ids que siguen en el temario del programa (lo que se manda al sugerir de nuevo). */
+  ids: string[]
+  /** Cuándo venció (ISO). */
+  vencioEl: string
+}
+
+/**
+ * CO2 · Lo que la docente sugirió y ya venció (la base no lo borra: solo «Quitar» lo pone en NULL). Solo si NO está vigente, está bien
+ * formada y queda al menos un tema que siga en el temario; los que ya no están salen de `ids` y de `temas`. Es lo que la docente
+ * guardó: no lleva nada de alumnas. La alumna no la ve nunca (`sugerenciaParaLaMateria` lee solo la vigente).
+ */
+export function sugerenciaVencida(crudo: unknown, sugeridaEl: Date | string | null | undefined, ahora: Date, temario: unknown): SugerenciaVencida | null {
+  if (!sugeridaEl || !crudo || typeof crudo !== 'object') return null
+  const desde = new Date(sugeridaEl)
+  if (Number.isNaN(desde.getTime())) return null
+  const lista = (crudo as { temas?: unknown }).temas
+  if (!Array.isArray(lista)) return null
+  const vencio = venceLaSugerencia(desde)
+  if (ahora.getTime() < vencio.getTime()) return null
+  const enElTemario = new Set(unidadesParaSugerir(temario).flatMap((u) => u.temas.map((t) => t.id)))
+  const ids: string[] = []
+  const temas: string[] = []
+  for (const t of lista) {
+    const id = (t as { id?: unknown } | null)?.id
+    const nombre = (t as { nombre?: unknown } | null)?.nombre
+    if (typeof id !== 'string' || typeof nombre !== 'string' || !nombre.trim() || !enElTemario.has(id) || ids.includes(id)) continue
+    if (ids.length >= MAX_TEMAS_SUGERIDOS) break
+    ids.push(id)
+    temas.push(nombre.trim())
+  }
+  return ids.length === 0 ? null : { temas, ids, vencioEl: vencio.toISOString() }
+}
+
 /** Minúsculas, sin tildes ni signos, espacios simples: «Números Reales.» y «numeros  reales» son el mismo tema. */
 export function nombreNormalizadoDelTema(texto: string): string {
   return texto

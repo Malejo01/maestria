@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIAS_DE_LA_SUGERENCIA, idsDeLosNombres, MAX_TEMAS_SUGERIDOS, resolverTemasSugeridos, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, venceLaSugerencia } from '@/lib/cursos-institucion'
+import { DIAS_DE_LA_SUGERENCIA, idsDeLosNombres, MAX_TEMAS_SUGERIDOS, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, venceLaSugerencia } from '@/lib/cursos-institucion'
 
 const TEMARIO = [
   { id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Límites' }, { id: 't2', name: 'Derivadas' }] },
@@ -79,5 +79,43 @@ describe('CI3 · temasSugeridosEnLaMateria: el cruce con la alumna por nombre no
   it('ninguno: null', () => {
     expect(temasSugeridosEnLaMateria(['Integrales'], suyas)).toBeNull()
     expect(temasSugeridosEnLaMateria(['Integrales'], null)).toBeNull()
+  })
+})
+
+describe('CO2 · sugerenciaVencida', () => {
+  const guardada = { temas: [{ id: 't1', nombre: 'Límites' }, { id: 't2', nombre: 'Derivadas' }] }
+  const desde = '2026-12-20T15:00:00.000Z'
+  const MIN = 60_000
+  const siete = new Date(desde).getTime() + 7 * 24 * 60 * MIN
+
+  it('a los 7 días y 1 minuto trae temas, ids y la fecha en que venció', () => {
+    expect(sugerenciaVencida(guardada, desde, new Date(siete + MIN), TEMARIO)).toEqual({ temas: ['Límites', 'Derivadas'], ids: ['t1', 't2'], vencioEl: '2026-12-27T15:00:00.000Z' })
+  })
+  it('con 6 días sigue vigente: null', () => {
+    expect(sugerenciaVencida(guardada, desde, new Date(siete - 24 * 60 * MIN), TEMARIO)).toBeNull()
+    expect(sugerenciaVencida(guardada, desde, new Date(siete - MIN), TEMARIO)).toBeNull()
+  })
+  it('un tema que ya no está en el temario sale de ids y de temas', () => {
+    const r = sugerenciaVencida({ temas: [{ id: 't1', nombre: 'Límites' }, { id: 'borrado', nombre: 'X' }] }, desde, new Date(siete + MIN), TEMARIO)
+    expect(r).toEqual({ temas: ['Límites'], ids: ['t1'], vencioEl: '2026-12-27T15:00:00.000Z' })
+  })
+  it('si no queda ninguno: null', () => {
+    expect(sugerenciaVencida({ temas: [{ id: 'borrado', nombre: 'X' }] }, desde, new Date(siete + MIN), TEMARIO)).toBeNull()
+    expect(sugerenciaVencida(guardada, desde, new Date(siete + MIN), [])).toBeNull()
+  })
+  it('lo mal formado: null', () => {
+    const despues = new Date(siete + MIN)
+    for (const crudo of [null, undefined, 5, 'x', {}, { temas: 'a' }, { temas: [] }, { temas: [null, { id: 3, nombre: 'a' }, { nombre: 'Sin id' }] }]) expect(sugerenciaVencida(crudo, desde, despues, TEMARIO)).toBeNull()
+    expect(sugerenciaVencida(guardada, null, despues, TEMARIO)).toBeNull()
+    expect(sugerenciaVencida(guardada, 'no es fecha', despues, TEMARIO)).toBeNull()
+  })
+  it('hasta 3 temas, sin repetir', () => {
+    const cuatro = { temas: [{ id: 't1', nombre: 'a' }, { id: 't1', nombre: 'a' }, { id: 't2', nombre: 'b' }, { id: 't4', nombre: 'c' }, { id: 't5', nombre: 'd' }] }
+    expect(sugerenciaVencida(cuatro, desde, new Date(siete + MIN), TEMARIO)?.ids).toEqual(['t1', 't2', 't4'])
+  })
+  it('no muta la entrada', () => {
+    const copia = JSON.stringify([guardada, TEMARIO])
+    sugerenciaVencida(guardada, desde, new Date(siete + MIN), TEMARIO)
+    expect(JSON.stringify([guardada, TEMARIO])).toBe(copia)
   })
 })
