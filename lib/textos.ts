@@ -2749,6 +2749,8 @@ export const CUESTIONARIO_EMPEZADO = {
   },
   /** /practicar: la práctica libre a medio hacer. */
   practica: (materia: string) => `Práctica de ${materia}`,
+  /** CL1: el diagnóstico a medio hacer en «Me preparo solo». */
+  diagnostico: (materia: string) => `Diagnóstico de ${materia}`,
 } as const
 
 export const GUARDADO_DEL_RESULTADO = {

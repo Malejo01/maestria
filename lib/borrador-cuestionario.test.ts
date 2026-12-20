@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   armarBorrador,
+  DIAS_DE_VIGENCIA,
   cargarBorrador,
   claveDeBorrador,
   descartarBorrador,
+  esPractica,
   evaluarBorrador,
   guardarBorrador,
   idDeBorrador,
@@ -88,6 +90,32 @@ describe('idDeBorrador', () => {
     expect(idDeBorrador(tarea)).toBe('tarea-12')
     expect(idDeBorrador({ ...tarea, assignmentId: undefined })).toBe('cuestionario-41')
     expect(idDeBorrador({ ...tarea, assignmentId: undefined, teacherQuizId: undefined })).toBe('practica')
+  })
+
+  it('CL1 · «Me preparo solo»: un borrador por materia, para la práctica y para el diagnóstico', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined }
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'practica' } })).toBe('materia-12')
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'diagnostico' } })).toBe('materia-12')
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 13, tipo: 'practica' } })).toBe('materia-13')
+  })
+
+  it('CL1 · el simulacro no se guarda', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined }
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'simulacro' } })).toBeNull()
+  })
+
+  it('CL1 · el borrador de la materia lleva las preguntas y vence a los 7 días', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined, autodidacta: { programId: 12, tipo: 'practica' as const } }
+    expect(esPractica('materia-12')).toBe(true)
+    expect(esPractica('practica')).toBe(true)
+    expect(esPractica('tarea-12')).toBe(false)
+    const ahora = new Date('2026-12-20T12:00:00Z')
+    const b = armarBorrador({ config: base, questions: [pregunta('q1'), pregunta('q2')], answers: [respuesta('q1')], currentIndex: 1, startedAt: null }, { ahora })!
+    expect(b.id).toBe('materia-12')
+    expect(b.preguntas).toHaveLength(2)
+    expect(evaluarBorrador(b, { ahora }).valido).toBe(true)
+    expect(evaluarBorrador(b, { ahora: new Date(ahora.getTime() + (DIAS_DE_VIGENCIA + 1) * 86400000) })).toEqual({ valido: false, motivo: 'vieja' })
+    expect(armarBorrador({ config: { ...base, autodidacta: { programId: 12, tipo: 'simulacro' } }, questions: [pregunta('q1')], answers: [respuesta('q1')], currentIndex: 0, startedAt: null }, { ahora })).toBeNull()
   })
 
   it('la vista previa del docente no tiene borrador', () => {

@@ -42,6 +42,7 @@ import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
+import { BorradorDePractica } from '@/components/quiz-borrador'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -407,6 +408,8 @@ export default function MateriaAutodidactaPage() {
         botonApretado.current = (e.target as Element).closest('button')
       }}
     >
+      {/* CL1: lo empezado en esta materia (práctica o diagnóstico) se ofrece al entrar: no genera nada ni descuenta un uso. */}
+      <BorradorDePractica id={`materia-${materia.id}`} />
       {portal ? (
         <Link href={`/i/${portal.slug}`} aria-label={TP.volver(portal.nombre)} className="nota inline-flex min-h-11 max-w-full items-center gap-1 text-texto-suave hover:text-texto">
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(portal.nombre)}>{TP.volver(portal.nombre)}</span>

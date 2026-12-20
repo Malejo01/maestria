@@ -18,10 +18,12 @@ export const DIAS_DE_VIGENCIA = 7
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
 const PREFIJO = 'maestria:borrador:'
+/** CL1: el id del borrador de una materia de «Me preparo solo»: `materia-<programId>`. */
+export const PREFIJO_DE_MATERIA = 'materia-'
 
 export interface Borrador {
   version: 1
-  /** `tarea-12`, `cuestionario-34` o `practica`. Ver `idDeBorrador`. */
+  /** `tarea-12`, `cuestionario-34`, `materia-7` (CL1) o `practica`. Ver `idDeBorrador`. */
   id: string
   /** El orden en que le tocaron las preguntas (los ids). */
   ordenDePreguntas: string[]
@@ -67,12 +69,17 @@ export function idDeBorrador(config: QuizConfig | null | undefined): string | nu
   if (!config || config.previewOnly) return null
   if (config.assignmentId) return `tarea-${config.assignmentId}`
   if (config.teacherQuizId) return `cuestionario-${config.teacherQuizId}`
+  // CL1: «Me preparo solo» guarda un borrador por materia. El simulacro no se guarda: tiene reloj y mide cómo venís hoy.
+  if (config.autodidacta) {
+    if (config.autodidacta.tipo === 'simulacro') return null
+    return `${PREFIJO_DE_MATERIA}${config.autodidacta.programId}`
+  }
   return 'practica'
 }
 
 /** ¿Las preguntas viven en el servidor (tarea, cuestionario) o sólo en el borrador? */
 export function esPractica(id: string): boolean {
-  return id === 'practica'
+  return id === 'practica' || id.startsWith(PREFIJO_DE_MATERIA)
 }
 
 export function claveDeBorrador(viewerId: string, id: string): string {
