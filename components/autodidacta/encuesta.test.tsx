@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -21,6 +22,7 @@ describe('Encuesta (BR4)', () => {
     pedirJson.mockResolvedValue({ data: { pendiente: false } })
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
@@ -28,6 +30,7 @@ describe('Encuesta (BR4)', () => {
     pedirJson.mockResolvedValue({ error: 'x' })
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
 

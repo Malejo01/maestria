@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -21,6 +22,7 @@ describe('CompartirConProfe (BR3)', () => {
     pedirJson.mockResolvedValue({ data: { deProgramaCompartido: false, compartir: false } })
     render(<CompartirConProfe materiaId={7} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
   it('dice qué se comparte y qué no, y el estado actual', async () => {
@@ -72,6 +74,7 @@ describe('CompartirConProfe (BR3)', () => {
     pedirJson.mockResolvedValue({ data: { deProgramaCompartido: false, compartir: false } })
     render(<CompartirConProfe materiaId={7} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
   it('si falla después de un aviso, el «Listo» viejo no queda junto al error', async () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
@@ -205,6 +206,7 @@ describe('BK4 · ProgresoTrasPractica', () => {
     pedirJson.mockResolvedValueOnce(materia(2, [{ tema: 'Fracciones', estado: 'reforzar', correctas: 1, total: 4 }]))
     const { container } = render(<ProgresoTrasPractica materiaId={7} irA={vi.fn()} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(container.querySelector('[data-mensaje-de-progreso]')).toBeNull()
   })
 

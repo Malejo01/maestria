@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
@@ -69,6 +70,7 @@ describe('PaseConCodigo · BI4', () => {
     pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, false))
     render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByText(/te cubre el 100/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
   })

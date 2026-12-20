@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
@@ -190,6 +191,7 @@ describe('Portada · quien ya entró', () => {
     expect(screen.getByText('Hola, Ana')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/77'))
+    await vaciarPromesas()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/materias'])
   })
@@ -199,6 +201,7 @@ describe('Portada · quien ya entró', () => {
     await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/salir'])
+    await vaciarPromesas()
     expect(screen.queryByText('Hola, Ana')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     expect(await screen.findByRole('dialog')).toBeTruthy()

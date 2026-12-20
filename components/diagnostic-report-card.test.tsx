@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { DiagnosticReportCard } from './diagnostic-report-card'
 
 /**
@@ -28,8 +29,8 @@ describe('DiagnosticReportCard — mientras carga (AF4)', () => {
     vi.stubGlobal('fetch', f)
     const { container } = render(<DiagnosticReportCard />)
     await waitFor(() => expect(f).toHaveBeenCalled())
-    // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await new Promise((r) => setTimeout(r, 50))
+    // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
+    await vaciarPromesas()
     expect(container.innerHTML).toBe('')
   })
 
