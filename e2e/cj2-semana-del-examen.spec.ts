@@ -103,6 +103,10 @@ test('B · a 5 días sin pase con práctica de hoy: «listo por hoy» una sola v
   // del aviso, ya secundaria, y «Para hoy» no se dibuja (quedaría una caja vacía).
   await expect(page.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.repasarLoFlojo })).toBeVisible()
   await expect(page.locator('[data-para-hoy]')).toHaveCount(0)
+  // CJ7b: sin pase no se promete un simulacro para mañana, y «Repasar lo flojo» avisa que cuenta como una práctica gratis.
+  const avisoB = page.locator('[data-semana-del-final]')
+  await expect(avisoB.getByText(AUTODIDACTA.paraHoyMananaSimulacro)).toHaveCount(0)
+  await expect(avisoB.getByText(AUTODIDACTA.cuentaComoGratis)).toBeVisible()
   await page.screenshot({ path: `${DIR}/02-sin-pase-una-sola-vez-390.png`, fullPage: true })
 })
 

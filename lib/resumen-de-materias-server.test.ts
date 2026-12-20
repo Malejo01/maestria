@@ -46,6 +46,15 @@ describe('CD3 · lo que necesita la tarjeta de la lista', () => {
   })
 })
 
+describe('CJ7b · sinPase', () => {
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  it('sin pase_hasta o vencido: sinPase; con el pase vigente: no', () => {
+    expect(resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades }, [], ahora).sinPase).toBe(true)
+    expect(resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades, paseHasta: '2026-12-19' }, [], ahora).sinPase).toBe(true)
+    expect(resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades, paseHasta: '2027-01-30' }, [], ahora).sinPase).toBe(false)
+  })
+})
+
 describe('BX5 · los números coinciden con la pantalla de la materia', () => {
   it('resumirMateria y leerMateriaPersonal cuentan igual sobre los mismos datos', async () => {
     const resultados = [

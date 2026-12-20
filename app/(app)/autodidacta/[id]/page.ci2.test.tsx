@@ -53,6 +53,11 @@ describe('/autodidacta/[id] · CI2 · Listo por hoy', () => {
   it('mañana simulacro y mañana el examen', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...base, practicoHoy: true, manana: { tipo: 'simulacro' } } })
     render(<MateriaAutodidactaPage />)
+    // CJ7b: sin pase no se promete el simulacro; con pase, sí.
+    expect(await screen.findByText(T.paraHoyMananaRepasar)).toBeTruthy()
+    cleanup()
+    pedirJson.mockResolvedValueOnce({ data: { ...base, practicoHoy: true, manana: { tipo: 'simulacro' }, acceso: { pase: '2027-01-30', quedan: { diagnostico: null, practica: null, simulacro: null } } } })
+    render(<MateriaAutodidactaPage />)
     expect(await screen.findByText(T.paraHoyMananaSimulacro)).toBeTruthy()
     cleanup()
     pedirJson.mockResolvedValueOnce({ data: { ...base, practicoHoy: true, manana: { tipo: 'examen' } } })

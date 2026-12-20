@@ -79,6 +79,8 @@ describe('CI2 · la tarjeta con la práctica de hoy hecha', () => {
   })
   it('mañana simulacro, mañana el examen y sin dato de mañana', () => {
     expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'simulacro' } }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana: simulacro')
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'simulacro' }, sinPase: true }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana: repasá lo flojo')
+    expect(tarjetaDeMateria({ ...listo, sinPase: true }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana: Integrales')
     expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'examen' } }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana es el examen')
     expect(tarjetaDeMateria({ ...listo, manana: null }, AHORA).lineaDeHoy).toBe('Hoy: listo')
   })

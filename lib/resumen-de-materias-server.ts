@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { estadoPorTema, planHastaElExamen, practicoHoy, mananaDelPlan, type DiaDelPlan, type MananaDelPlan, type ResultadoDeTema } from '@/lib/autodidacta'
+import { estadoPorTema, planHastaElExamen, practicoHoy, mananaDelPlan, paseVigente, type DiaDelPlan, type MananaDelPlan, type ResultadoDeTema } from '@/lib/autodidacta'
 import { nivelDelTema, progresoPorUnidad, type EstadoConConteo } from '@/lib/autodidacta-progreso'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { normalizeUnits } from '@/lib/teacher-programs'
@@ -34,6 +34,8 @@ export interface ResumenDeMateria {
   practicoHoy: boolean
   /** CI2 · Qué toca mañana (`plan[1]`). */
   manana: MananaDelPlan | null
+  /** CJ7b · La materia no tiene pase vigente (la tarjeta no promete un simulacro para mañana). */
+  sinPase: boolean
   unidades: ProgramUnit[]
   estados: EstadoConConteo[]
 }
@@ -46,7 +48,7 @@ export interface ResumenDeMaterias {
 
 /** Puro: arma el resumen de una materia con sus unidades y resultados. */
 export function resumirMateria(
-  base: { id: number; nombre: string; fechaExamen: string | null; unidades: ProgramUnit[] },
+  base: { id: number; nombre: string; fechaExamen: string | null; unidades: ProgramUnit[]; paseHasta?: string | null },
   resultados: readonly { tipo?: string | null; por_tema: readonly ResultadoDeTema[]; creado_el?: Date | string | null }[],
   ahora: Date = new Date(),
 ): ResumenDeMateria {
@@ -72,6 +74,7 @@ export function resumirMateria(
     hoy: dia ? { temas: dia.temas, simulacro: dia.simulacro, ...(dia.corto ? { corto: true } : {}) } : null,
     practicoHoy: practicoHoy(resultados, ahora),
     manana: mananaDelPlan(plan),
+    sinPase: !paseVigente(base.paseHasta, ahora),
     ultimaPractica: ultimo && !Number.isNaN(new Date(ultimo).getTime()) ? new Date(ultimo).toISOString() : null,
     temasTotal: temas.length,
     bien,
@@ -97,7 +100,7 @@ export async function leerResumenDeMaterias(userId: string, opciones: { detalle?
   const conDetalle = opciones.detalle !== false
   try {
     const filas = (await sql`
-      SELECT id, subject_name, fecha_examen, units
+      SELECT id, subject_name, fecha_examen, units, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
       FROM teacher_programs
       WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
       ORDER BY fecha_examen ASC NULLS LAST, id DESC
@@ -122,7 +125,7 @@ export async function leerResumenDeMaterias(userId: string, opciones: { detalle?
       materias: elegidas.map((f) =>
         sinDetalle(
           resumirMateria(
-            { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units) },
+            { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units), paseHasta: (f.pase_hasta as string | null) ?? null },
             porMateria.get(Number(f.id)) ?? [],
             ahora,
           ),

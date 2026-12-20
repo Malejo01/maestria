@@ -31,6 +31,22 @@ describe('SemanaDelFinal (BK3)', () => {
     expect(onRepasar).toHaveBeenCalled()
   })
 
+  it('CJ7b · sin pase, con la práctica de hoy y simulacro mañana: «Mañana: repasá lo flojo» y lo gratis bajo «Repasar lo flojo»', () => {
+    render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase practicoHoy manana={{ tipo: 'simulacro' }} />)
+    expect(screen.getByText('Mañana: repasá lo flojo')).toBeTruthy()
+    expect(screen.queryByText('Mañana: simulacro')).toBeNull()
+    expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
+  })
+
+  it('CJ7b · con pase, «Mañana: simulacro» y sin la línea de lo gratis; sin pase y mañana práctica, los temas', () => {
+    const { unmount } = render(<SemanaDelFinal {...base} dias={5} practicoHoy manana={{ tipo: 'simulacro' }} />)
+    expect(screen.getByText('Mañana: simulacro')).toBeTruthy()
+    expect(screen.queryByText('Cuenta como una de tus prácticas gratis.')).toBeNull()
+    unmount()
+    render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase practicoHoy manana={{ tipo: 'temas', temas: ['B'] }} />)
+    expect(screen.getByText('Mañana: B')).toBeTruthy()
+  })
+
   it('sin pase, el botón lleva a practicar lo flojo y se explica', () => {
     render(<SemanaDelFinal {...base} dias={3} puedeSimulacro={false} />)
     expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo flojo.')).toBeTruthy()

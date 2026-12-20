@@ -3094,6 +3094,8 @@ export const AUTODIDACTA = {
   paraHoyListo: 'Listo por hoy.',
   paraHoyManana: (temas: string) => `Mañana: ${temas}`,
   paraHoyMananaSimulacro: 'Mañana: simulacro',
+  /** CJ7b · Sin pase el simulacro no se ofrece: no se promete para mañana. */
+  paraHoyMananaRepasar: 'Mañana: repasá lo flojo',
   paraHoyMananaExamen: 'Mañana es el examen',
   paraHoyOtraVez: 'Practicar otra vez',
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
