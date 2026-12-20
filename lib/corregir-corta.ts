@@ -1,6 +1,6 @@
 /**
  * La llamada a la IA que corrige una respuesta corta, separada de la ruta para poder correrla sin servidor
- * (scripts/qa/medir-respuesta-corta.ts, CB4). La ruta `app/api/quiz/grade-short-answer` la usa tal cual: mismo
+ * (scripts/qa/medir-respuesta-corta.ts, CB4; CF4a la renombró y le dio la forma `corregirCortaConIA({ modelo, ... })`). La ruta `app/api/quiz/grade-short-answer` la usa tal cual: mismo
  * prompt, mismo esquema, mismos parámetros.
  */
 import { generateObject } from 'ai'
@@ -62,9 +62,11 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
   return { system, prompt }
 }
 
-/** Una corrección con IA (sin reintento: eso es de la ruta). */
-export function corregirRespuestaCorta(modelo: LanguageModel, e: EntradaDeCorreccion, extra: { abortSignal?: AbortSignal } = {}) {
-  const { system, prompt } = armarCorreccion(e)
+/** Una corrección con IA (sin reintento: eso es de la ruta). Recibe el modelo ya resuelto; no sabe de guardia ni de base. */
+export type PedidoDeCorreccionConIA = EntradaDeCorreccion & { modelo: LanguageModel; abortSignal?: AbortSignal }
+
+export function corregirCortaConIA({ modelo, abortSignal, ...entrada }: PedidoDeCorreccionConIA) {
+  const { system, prompt } = armarCorreccion(entrada)
   return generateObject({
     model: modelo,
     schema: gradeSchema,
@@ -75,6 +77,6 @@ export function corregirRespuestaCorta(modelo: LanguageModel, e: EntradaDeCorrec
     temperature: 0.2,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     providerOptions: GRADING_PROVIDER_OPTIONS,
-    ...extra,
+    ...(abortSignal ? { abortSignal } : {}),
   })
 }
