@@ -35,6 +35,38 @@ describe('CD5 · la nota durante la práctica', () => {
   })
 })
 
+describe('CD5 · alcance del aviso y del scroll', () => {
+  it('sin aviso no se monta ningún contenedor en la barra', () => {
+    act(() => store().startQuiz(config, [q('a'), q('b')]))
+    render(<QuizEngine />)
+    expect(document.querySelector('[data-aviso-de-la-barra]')).toBeNull()
+  })
+
+  it('una tarea de /aula (sin «Me preparo solo») nunca dice «Llegaron N de M»', () => {
+    const aula = { ...config, autodidacta: undefined } as unknown as QuizConfig
+    act(() => store().startQuiz(aula, [q('a')], { totalEsperado: 5 }))
+    render(<QuizEngine />)
+    act(() => store().ajustarTotal(aula))
+    expect(document.querySelector('[data-preguntas-que-faltan]')).toBeNull()
+  })
+
+  it('fuera de «Me preparo solo» no hay scroll a la explicación', () => {
+    const aula = { ...config, autodidacta: undefined } as unknown as QuizConfig
+    act(() => store().startQuiz(aula, [q('a'), q('b')]))
+    render(<QuizEngine />)
+    act(() => void screen.getAllByRole('radio')[1].click())
+    const original = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.hasAttribute('data-retroalimentacion')) return { top: 300, bottom: 900, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) }
+      if (this.hasAttribute('data-quiz-action-bar')) return { top: 700, bottom: 800, left: 0, right: 0, width: 0, height: 100, x: 0, y: 0, toJSON: () => ({}) }
+      return original.call(this)
+    }
+    act(() => void screen.getByRole('button', { name: 'Verificar' }).click())
+    Element.prototype.getBoundingClientRect = original
+    expect(window.scrollBy).not.toHaveBeenCalled()
+  })
+})
+
 describe('CD5 · scroll a la explicación', () => {
   function responder(cajaBottom: number, barraTop: number) {
     act(() => store().startQuiz(config, [q('a'), q('b')]))

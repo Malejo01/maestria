@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { guardarRolElegido } from '@/lib/rol-elegido'
@@ -45,8 +46,9 @@ export function GuardarProgreso() {
  * entra con Google y el claim pasa las materias del invitado a la cuenta al llegar a `/aulas`.
  */
 export function AvisoDeAvanceEnElNavegador() {
+  const sinMovimiento = useReducedMotion()
   return (
-    <section aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
+    <motion.section initial={sinMovimiento ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: sinMovimiento ? 0 : 0.2 }} aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
       <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
       <Boton variante="secundario"
         onClick={() => {
@@ -56,6 +58,6 @@ export function AvisoDeAvanceEnElNavegador() {
       >
         {T.guardarBoton}
       </Boton>
-    </section>
+    </motion.section>
   )
 }

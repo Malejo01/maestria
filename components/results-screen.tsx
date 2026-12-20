@@ -318,7 +318,8 @@ export function ResultsScreen() {
   // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
   const esInvitadoAutodidacta = status === 'unauthenticated' && Boolean(config?.autodidacta?.portal)
   // CD5: el stream terminó con menos de las pedidas: el resultado es sobre las que llegaron.
-  const pedidasPorStream = currentQuiz.vinoPorStream ? (currentQuiz.pedidas ?? 0) : 0
+  // Mismo criterio que el cuestionario: lo que guardó el store y solo en «Me preparo solo».
+  const pedidasPorStream = config?.autodidacta ? (currentQuiz.pedidas ?? 0) : 0
   const avisoDeCorte = pedidasPorStream > questions.length && questions.length > 0 ? ESPERANDO.llegaronDeTotalResultado(questions.length, pedidasPorStream) : null
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
@@ -520,6 +521,8 @@ export function ResultsScreen() {
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
           </Aviso>
         )}
+        {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
+        {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
         {esInvitadoAutodidacta && <AvisoDeAvanceEnElNavegador />}
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
@@ -817,7 +820,7 @@ export function ResultsScreen() {
                   window.location.assign(destino)
                 }}
               >
-                {config.autodidacta.portal || esInvitadoAutodidacta ? PORTAL_MATERIA.volverALaMateria : esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
+                {config.autodidacta.portal ? PORTAL_MATERIA.volverALaMateria : esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
               </a>
             </Button>
           )}

@@ -755,7 +755,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [vioLaEspera, setVioLaEspera] = useState(false)
   if (mostrarLaEspera && !vioLaEspera) setVioLaEspera(true)
   const yaPodesSeguir = vioLaEspera && !esperandoLaSiguiente
-  const pedidas = config?.autodidacta ? config.questionCount : 0
+  // CD5: un solo criterio de «pedidas» con el resultado: lo que guardó el store, y solo en «Me preparo solo» (una tarea de /aula no lo muestra).
+  const pedidas = config?.autodidacta ? (currentQuiz.pedidas ?? 0) : 0
   const avisoDePreguntasQueFaltan =
     isPreviewMode || questions.length < totalDeLaTarea || !(currentQuiz.vinoPorStream || currentQuiz.retomadoDe)
       ? null
@@ -767,14 +768,32 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   // CD5: al responder, si la explicación queda tapada por la barra de acción, se baja lo justo para verla (sin animar con movimiento reducido).
   const sinMovimiento = useReducedMotion()
-  const explicacionVisible = answerState.submitted
+  // Solo en «Me preparo solo»: el docente, /aula y la vista previa quedan como estaban.
+  const explicacionVisible = answerState.submitted && Boolean(config?.autodidacta) && !isPreviewMode
   useEffect(() => {
     if (!explicacionVisible) return
-    const caja = document.querySelector('[data-retroalimentacion]')?.getBoundingClientRect()
-    const barra = document.querySelector('[data-quiz-action-bar]')?.getBoundingClientRect()
-    if (!caja || !barra) return
-    const bajar = pixelesParaVerLaExplicacion(caja, barra.top)
-    if (bajar > 0) window.scrollBy({ top: bajar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+    const medir = () => {
+      const caja = document.querySelector('[data-retroalimentacion]')
+      const barra = document.querySelector('[data-quiz-action-bar]')
+      if (!caja || !barra) return
+      const bajar = pixelesParaVerLaExplicacion(caja.getBoundingClientRect(), barra.getBoundingClientRect().top)
+      if (bajar > 0) window.scrollBy({ top: bajar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+    }
+    medir()
+    // Si después cambia el alto de la barra o de la explicación (llegó una pista, un aviso), se vuelve a medir.
+    const cuadro = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(medir) : 0
+    let observador: ResizeObserver | undefined
+    if (typeof ResizeObserver !== 'undefined') {
+      observador = new ResizeObserver(medir)
+      const caja = document.querySelector('[data-retroalimentacion]')
+      const barra = document.querySelector('[data-quiz-action-bar]')
+      if (caja) observador.observe(caja)
+      if (barra) observador.observe(barra)
+    }
+    return () => {
+      if (cuadro && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(cuadro)
+      observador?.disconnect()
+    }
   }, [explicacionVisible, currentIndex, sinMovimiento])
 
   const handleExplainError = useCallback(async () => {
@@ -1256,13 +1275,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 cuerpo-s text-texto-suave' : 'sr-only'}>
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
-        {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. No es una región viva: se ve al llegar al cuestionario. */}
+        {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. El Aviso es role=status: se anuncia al aparecer. Sin aviso no se monta nada (un contenedor vacío movería la barra). */}
         {/* CD5: con más peso que una nota gris: el aviso del sistema. */}
-        <div className="-mx-4 -mt-4 mb-2">
-          <Aviso visible={Boolean(avisoDePreguntasQueFaltan)} etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
-            <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
-          </Aviso>
-        </div>
+        {avisoDePreguntasQueFaltan && (
+          <div className="mb-2 overflow-hidden rounded-md border border-accion-tenue-borde" data-aviso-de-la-barra="">
+            <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
+              <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
+            </Aviso>
+          </div>
+        )}
         {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
         {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
           <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">

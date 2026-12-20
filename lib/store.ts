@@ -78,7 +78,7 @@ interface AppState {
   ajustarTotal: (config: QuizConfig, total?: number) => void
   startQuizPreview: (config: QuizConfig, questions: Question[]) => void
   /** M1: vuelve a abrir un cuestionario donde quedó (borrador local). */
-  retomarQuiz: (quiz: { config: QuizConfig; questions: Question[]; answers: Answer[]; currentIndex: number; startedAt: string | null; retomadoDe?: number }) => void
+  retomarQuiz: (quiz: { config: QuizConfig; questions: Question[]; answers: Answer[]; currentIndex: number; startedAt: string | null; retomadoDe?: number; pedidas?: number }) => void
   answerQuestion: (answer: Answer) => void
   nextQuestion: () => void
   previousQuestion: () => void
@@ -232,7 +232,7 @@ export const useAppStore = create<AppState>()(
         set({ currentQuiz: nuevo > llegadas ? { ...resto, totalEsperado: nuevo } : resto })
       },
 
-      retomarQuiz: ({ config, questions, answers, currentIndex, startedAt, retomadoDe }) => {
+      retomarQuiz: ({ config, questions, answers, currentIndex, startedAt, retomadoDe, pedidas }) => {
         abandonarLaLectura()
         set({
         currentQuiz: {
@@ -242,6 +242,8 @@ export const useAppStore = create<AppState>()(
           answers,
           startedAt: startedAt ?? new Date().toISOString(),
           ...(retomadoDe && retomadoDe > questions.length ? { retomadoDe } : {}),
+          // CD5: un borrador viejo sin `pedidas` usa lo que se esperaba al guardarlo.
+          ...((pedidas ?? retomadoDe) ? { pedidas: pedidas ?? retomadoDe } : {}),
         },
         activeView: 'quiz'
         })

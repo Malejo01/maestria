@@ -104,6 +104,32 @@ describe('CD5 · el stream cortado', () => {
   })
 })
 
+describe('CD5 · un solo criterio de «pedidas»', () => {
+  it('una tarea de /aula (sin «Me preparo solo») no dice «Llegaron N de M»', () => {
+    const c = { subject: 'mat', subjectName: 'M', topics: [{ id: 't1', name: 'F' }], mode: 'practico', questionCount: 10 } as unknown as QuizConfig
+    act(() => {
+      useAppStore.getState().startQuiz(c, [q('a')], { totalEsperado: 10 })
+      useAppStore.getState().ajustarTotal(c)
+      useAppStore.setState({ currentQuiz: { ...useAppStore.getState().currentQuiz, answers: [resp('a')] } })
+    })
+    sesion.valor = { data: { user: { role: 'ALUMNO', id: 'u1' } }, status: 'authenticated' }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    render(<ResultsScreen />)
+    expect(document.querySelector('[data-llegaron-de]')).toBeNull()
+  })
+
+  it('un borrador retomado a mitad del stream también dice «Llegaron N de M»', () => {
+    const c = config({ programId: 7, tipo: 'practica' })
+    act(() => {
+      useAppStore.getState().retomarQuiz({ config: c, questions: [q('a'), q('b')], answers: [resp('a'), resp('b')], currentIndex: 1, startedAt: null, retomadoDe: 10 })
+    })
+    sesion.valor = { data: { user: { role: 'ALUMNO', id: 'u1' } }, status: 'authenticated' }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    render(<ResultsScreen />)
+    expect(document.querySelector('[data-llegaron-de]')?.textContent).toBe('Llegaron 2 de 10 preguntas: el resultado es sobre esas 2.')
+  })
+})
+
 describe('CD6 · el invitado sabe que su avance vive en el navegador', () => {
   const portal = { programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }
 

@@ -157,6 +157,24 @@ describe('borrador guardado con el stream vivo', () => {
   })
 })
 
+describe('CD5 · el borrador guarda lo pedido', () => {
+  const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
+
+  it('lo guarda, lo restaura al retomar y tolera borradores viejos sin el campo', () => {
+    const b = armarBorrador({ config, questions: [q('a'), q('b')], answers: [resp], currentIndex: 1, startedAt: null, pedidas: 10 }, { ahora: new Date() })!
+    expect(b.pedidas).toBe(10)
+    expect(evaluarBorrador(b, { ahora: new Date() }).valido).toBe(true)
+    const r = reconciliarBorrador(b)
+    useAppStore.getState().retomarQuiz({ config, questions: r.questions, answers: r.answers, currentIndex: r.currentIndex, startedAt: null, pedidas: b.pedidas })
+    expect(quiz().pedidas).toBe(10)
+
+    const viejo = armarBorrador({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null }, { ahora: new Date() })!
+    expect(viejo.pedidas).toBeUndefined()
+    useAppStore.getState().retomarQuiz({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null })
+    expect(quiz().pedidas).toBeUndefined()
+  })
+})
+
 describe('borrador guardado durante la pausa del reloj', () => {
   const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
 
