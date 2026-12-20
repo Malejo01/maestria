@@ -7,10 +7,11 @@ const m = vi.hoisted(() => ({
   cambiar: vi.fn(),
   leer: vi.fn(),
   comoTeVe: vi.fn(),
+  sugerencia: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, salir: m.salir, cambiarConsentimientoDelCurso: m.cambiar, leerComoTeVeTuDocente: m.comoTeVe }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, salir: m.salir, cambiarConsentimientoDelCurso: m.cambiar, leerComoTeVeTuDocente: m.comoTeVe, sugerenciaParaLaMateria: m.sugerencia }))
 vi.mock('@/lib/progreso-compartido-server', () => ({ leerConsentimiento: m.leer }))
 
 import { DELETE, GET, PUT } from './route'
@@ -26,6 +27,7 @@ beforeEach(() => {
   m.disponibles.mockResolvedValue(true)
   m.salir.mockResolvedValue(true)
   m.comoTeVe.mockResolvedValue(null)
+  m.sugerencia.mockResolvedValue(null)
   m.cambiar.mockResolvedValue({ compartir: true, compartidoEn: 'x', retiradoEn: null })
   m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente' } })
 })
@@ -129,5 +131,38 @@ describe('/api/autodidacta/[id]/curso · CG5 «Así te ve tu docente»', () => {
     const cuerpo = await (await get()).json()
     expect(Object.keys(cuerpo).sort()).toEqual(['comoTeVe', 'compartir', 'curso', 'respondio'])
     expect(JSON.stringify(cuerpo)).not.toMatch(/comparten|fecha|alumnos/i)
+  })
+})
+
+describe('GET suma la sugerencia de la docente (CI3)', () => {
+  const SUGERENCIA = { temas: ['Límites', 'Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }
+  it('la manda con la persona de la sesión, también sin compartir', async () => {
+    m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: true } })
+    m.sugerencia.mockResolvedValue(SUGERENCIA)
+    const cuerpo = await (await get()).json()
+    expect(cuerpo.sugerencia).toEqual(SUGERENCIA)
+    expect(cuerpo.compartir).toBe(false)
+    expect(m.sugerencia).toHaveBeenCalledWith('alu-1', 70)
+  })
+  it('compartiendo, la misma', async () => {
+    m.leer.mockResolvedValue({ vigente: true, compartidoEn: 'x', retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: true } })
+    m.sugerencia.mockResolvedValue(SUGERENCIA)
+    expect((await (await get()).json()).sugerencia).toEqual(SUGERENCIA)
+  })
+  it('sin sugerencia, sin curso o con el curso inactivo: no hay clave', async () => {
+    m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: true } })
+    expect(Object.keys(await (await get()).json())).not.toContain('sugerencia')
+    m.leer.mockResolvedValue({ curso: null })
+    expect(Object.keys(await (await get()).json())).not.toContain('sugerencia')
+    m.sugerencia.mockResolvedValue(SUGERENCIA)
+    m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: false } })
+    expect(Object.keys(await (await get()).json())).not.toContain('sugerencia')
+  })
+  it('si leer la sugerencia falla, la tarjeta del curso sigue', async () => {
+    m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo: true } })
+    m.sugerencia.mockRejectedValue(new Error('x'))
+    const r = await get()
+    expect(r.status).toBe(200)
+    expect((await r.json()).curso.nombre).toBe('Análisis I')
   })
 })

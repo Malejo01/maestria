@@ -1,11 +1,12 @@
 import { sql } from '@/lib/db'
-import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos } from '@/lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, resolverTemasSugeridos, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
-import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076 } from '@/lib/valvulas-institucion'
+import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 
 export { estadoDeLa076, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from '@/lib/valvulas-institucion'
+export { olvidarLa077, tieneLa077 } from '@/lib/valvulas-institucion'
 export type { EstadoDeLa076 } from '@/lib/valvulas-institucion'
 import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, unidadesDelTemario, type AlumnoDelCurso, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
 
@@ -486,4 +487,111 @@ export async function leerComoTeVeTuDocente(userId: string, materiaId: number): 
   `) as Record<string, unknown>[]
   if (!f) return null
   return armarAlumnoDelCurso(unidadesDelTemario(curso.temario), crudoDeLaFila(f))
+}
+
+// ── CI3 · La docente sugiere temas al curso (migración 077) ─────────────────────────────────────────────────────────────────
+//
+// Va de la docente al curso: ninguna de estas funciones lee de un alumno. `sugerirAlCurso`, `quitarSugerencia` y `leerParaSugerir` solo
+// tocan `cursos_institucion`, `miembros_institucion` y `programas_compartidos` (la misma verificación que `leerVistaDelCurso`: el
+// curso es de ESTA docente, está abierto, ella sigue siendo docente del instituto y el programa cumple). `sugerenciaParaLaMateria`
+// lee solo la materia de quien pregunta. Sin la 077 (`tieneLa077`), nada de esto existe.
+
+/** Las llaves de los cursos y la 077: sin cualquiera, la ruta de la sugerencia da 404 y la alumna no ve el bloque. */
+export async function sugerenciaDisponible(env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (!(await cursosDisponibles(env))) return false
+  return tieneLa077()
+}
+
+export type ResultadoDeSugerir = { ok: true; sugerencia: SugerenciaDelCurso } | { ok: false; motivo: 'no_encontrado' | 'temas_invalidos' }
+
+/**
+ * La docente sugiere hasta 3 temas del programa de SU curso. Recibe ids del temario; los nombres los pone el servidor. Un curso ajeno,
+ * cerrado o inexistente: 'no_encontrado' (antes de mirar los temas, para no confirmar nada). Pisa la sugerencia anterior.
+ */
+export async function sugerirAlCurso(docenteId: string, cursoId: number, ids: readonly unknown[], ahora: Date = new Date()): Promise<ResultadoDeSugerir> {
+  if (typeof docenteId !== 'string' || !docenteId || esFuera(cursoId)) return { ok: false, motivo: 'no_encontrado' }
+  const [curso] = (await sql`
+    SELECT p.temario
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!curso) return { ok: false, motivo: 'no_encontrado' }
+  const temas = resolverTemasSugeridos(curso.temario, ids)
+  if (!temas) return { ok: false, motivo: 'temas_invalidos' }
+  const filas = (await sql`
+    UPDATE cursos_institucion c SET sugerencia = ${JSON.stringify({ temas })}::jsonb, sugerida_el = ${ahora.toISOString()}
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+      AND EXISTS (SELECT 1 FROM miembros_institucion m WHERE m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente')
+      AND EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
+    RETURNING c.id
+  `) as { id: number }[]
+  if (!filas[0]) return { ok: false, motivo: 'no_encontrado' }
+  const guardada = sugerenciaVigente({ temas }, ahora, ahora)
+  return guardada ? { ok: true, sugerencia: guardada } : { ok: false, motivo: 'temas_invalidos' }
+}
+
+/** «Quitar»: la saca en el momento. false si el curso no es de la docente o está cerrado. */
+export async function quitarSugerencia(docenteId: string, cursoId: number): Promise<boolean> {
+  if (typeof docenteId !== 'string' || !docenteId || esFuera(cursoId)) return false
+  const filas = (await sql`
+    UPDATE cursos_institucion c SET sugerencia = NULL, sugerida_el = NULL
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+    RETURNING c.id
+  `) as { id: number }[]
+  return filas.length > 0
+}
+
+export interface ParaSugerir {
+  unidades: UnidadParaSugerir[]
+  /** La sugerencia que vale hoy, o null. */
+  sugerencia: SugerenciaDelCurso | null
+  /** Los ids de la sugerencia que siguen estando en el temario (para «Cambiar»). */
+  idsActuales: string[]
+  /** El temario crudo: lo usa quien precarga con «Temas para reforzar». */
+  temario: unknown
+}
+
+/** Lo que la pantalla de la docente necesita para sugerir: las unidades del programa de su curso y lo que sugirió. null si el curso no es suyo. */
+export async function leerParaSugerir(docenteId: string, cursoId: number, ahora: Date = new Date()): Promise<ParaSugerir | null> {
+  if (typeof docenteId !== 'string' || !docenteId || esFuera(cursoId) || !(await tieneLa077())) return null
+  const [f] = (await sql`
+    SELECT p.temario, c.sugerencia, c.sugerida_el
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!f) return null
+  const unidades = unidadesParaSugerir(f.temario)
+  const sugerencia = sugerenciaVigente(f.sugerencia, f.sugerida_el as string | null, ahora)
+  const guardados = (f.sugerencia as { temas?: { id?: unknown }[] } | null)?.temas
+  const enElTemario = new Set(unidades.flatMap((u) => u.temas.map((t) => t.id)))
+  const idsActuales = sugerencia && Array.isArray(guardados) ? guardados.map((t) => t?.id).filter((id): id is string => typeof id === 'string' && enElTemario.has(id)) : []
+  return { unidades, sugerencia, idsActuales, temario: f.temario }
+}
+
+/**
+ * La sugerencia del curso, vista desde la materia de la ALUMNA (compartiendo o no: no mira el consentimiento). Solo la materia propia
+ * y activa, en un curso abierto y con docente. Los temas que no están en su materia se descartan; sin ninguno, o vencida, null.
+ * No lee a nadie más ni cuenta a nadie: de la base salen la sugerencia del curso y las unidades de SU materia.
+ */
+export async function sugerenciaParaLaMateria(userId: string, materiaId: number, ahora: Date = new Date()): Promise<SugerenciaDelCurso | null> {
+  if (typeof userId !== 'string' || !userId || esFuera(materiaId) || !(await tieneLa077())) return null
+  const [f] = (await sql`
+    SELECT c.sugerencia, c.sugerida_el, t.units
+    FROM teacher_programs t
+    JOIN cursos_institucion c ON c.id = t.curso_id
+    WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active'
+      AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL AND c.sugerencia IS NOT NULL
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!f) return null
+  const vigente = sugerenciaVigente(f.sugerencia, f.sugerida_el as string | null, ahora)
+  if (!vigente) return null
+  const suyos = temasSugeridosEnLaMateria(vigente.temas, f.units)
+  return suyos ? { temas: suyos, hasta: vigente.hasta } : null
 }

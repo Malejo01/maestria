@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+const pedirJson = vi.fn()
+vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+
+import { SugerirAlCurso } from './sugerir-al-curso'
+
+const UNIDADES = [
+  { nombre: 'Unidad 1', temas: [{ id: 't1', nombre: 'Límites' }, { id: 't2', nombre: 'Derivadas' }] },
+  { nombre: 'Unidad 2', temas: [{ id: 't3', nombre: 'Integrales' }, { id: 't4', nombre: 'Series' }] },
+]
+const VIGENTE = { temas: ['Límites', 'Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }
+
+beforeEach(() => pedirJson.mockReset())
+afterEach(cleanup)
+
+const montar = (p: Partial<React.ComponentProps<typeof SugerirAlCurso>> = {}) =>
+  render(<SugerirAlCurso cursoId={4} unidades={UNIDADES} sugerencia={null} idsActuales={[]} precargados={[]} {...p} />)
+
+describe('SugerirAlCurso (CI3)', () => {
+  it('casillas por unidad, contador role=status, y el texto de privacidad', () => {
+    montar()
+    expect(screen.getByRole('heading', { name: 'Sugerir temas para practicar' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Unidad 1' })).toBeTruthy()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+    expect(screen.getByText('Elegiste 0 de 3').getAttribute('role')).toBe('status')
+    expect(screen.getByText(/Lo ven todos los del curso en su materia, compartan o no\. No vas a saber quién lo practicó: solo ves lo que ya te comparten\./)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Sugerir al curso' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('hasta 3: con 3 marcadas, las demás se bloquean; al soltar una se vuelven a poder', async () => {
+    montar()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Límites' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Derivadas' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Integrales' }))
+    expect(screen.getByText('Elegiste 3 de 3')).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Series' }) as HTMLInputElement).disabled).toBe(true)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Integrales' }))
+    expect((screen.getByRole('checkbox', { name: 'Series' }) as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('precargado con «Temas para reforzar» y lo dice', () => {
+    montar({ precargados: ['t2', 't4'] })
+    expect((screen.getByRole('checkbox', { name: 'Derivadas' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: 'Series' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByText('Elegiste 2 de 3')).toBeTruthy()
+    expect(screen.getByText(/Marcamos los temas para reforzar del curso/)).toBeTruthy()
+  })
+
+  it('sugerir manda SOLO los ids y muestra «Sugeriste: X · Y (hasta el …)»', async () => {
+    pedirJson.mockResolvedValue({ data: { sugerencia: VIGENTE } })
+    montar()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Límites' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Derivadas' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sugerir al curso' }))
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    expect(pedirJson.mock.calls[0][0]).toBe('/api/teacher/institucion/cursos/4/sugerencia')
+    const init = pedirJson.mock.calls[0][1] as RequestInit
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(String(init.body))).toEqual({ temas: ['t1', 't2'] })
+    expect(await screen.findByText('Sugeriste: Límites · Derivadas (hasta el 27 de diciembre)')).toBeTruthy()
+    expect(screen.getByText('Listo: el curso ya ve tu sugerencia.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cambiar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Quitar' })).toBeTruthy()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('con una sugerencia vigente: «Cambiar» abre las casillas con lo que había y «Cancelar» vuelve', async () => {
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+    expect(screen.getByText('Sugeriste: Límites · Derivadas (hasta el 27 de diciembre)')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('Elegiste 2 de 3')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
+  })
+
+  it('«Quitar» la saca en el momento y vuelve a las casillas', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar' }))
+    expect((pedirJson.mock.calls[0][1] as RequestInit).method).toBe('DELETE')
+    expect(await screen.findByText('Quitaste la sugerencia.')).toBeTruthy()
+    expect(screen.queryByText(/Sugeriste:/)).toBeNull()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+  })
+
+  it('si falla al guardar o al quitar, lo dice y no cambia nada', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    montar()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Series' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sugerir al curso' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('No pudimos guardar la sugerencia. Probá de nuevo.')
+    expect(screen.queryByText(/Sugeriste:/)).toBeNull()
+    cleanup()
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('No pudimos quitar la sugerencia. Probá de nuevo.')
+    expect(screen.getByText(/Sugeriste:/)).toBeTruthy()
+  })
+
+  it('un programa sin temas lo dice', () => {
+    montar({ unidades: [{ nombre: 'U', temas: [] }] })
+    expect(screen.getByText('El programa de este curso no tiene temas para sugerir.')).toBeTruthy()
+    expect(within(document.body).queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('no nombra a nadie ni cuenta alumnas', () => {
+    const { container } = montar({ sugerencia: VIGENTE, idsActuales: ['t1'] })
+    expect(container.textContent).not.toMatch(/\d+ (alumn|comparten|practicaron|lo ven)/i)
+  })
+})

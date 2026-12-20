@@ -197,3 +197,60 @@ describe('CG5 · el SQL de leerComoTeVeTuDocente', () => {
     expect(consultas[1]).not.toMatch(/c\.id|t\.curso_id = |docente_id/)
   })
 })
+
+/**
+ * CI3 · La sugerencia de la docente va DE la docente AL curso: no sale ningún dato de alumnos. Lo escribe y lo lee quien la hace sin tocar
+ * a ninguna alumna; la alumna lee solo la suya.
+ */
+describe('CI3 · la sugerencia del curso no toca datos de alumnos', () => {
+  const tablasDe = (t: string) => [...new Set([...t.matchAll(/\b(?:FROM|JOIN|UPDATE)\s+([a-z_]+)/gi)].map((m) => m[1].toLowerCase()))].sort()
+
+  it.each(['sugerirAlCurso', 'quitarSugerencia', 'leerParaSugerir'])('%s no lee teacher_programs, autodidacta_resultados ni users', (nombre) => {
+    const f = funcion(nombre)
+    const consultas = plantillas(f)
+    expect(consultas.length).toBeGreaterThan(0)
+    for (const t of consultas) {
+      expect(t).not.toMatch(/teacher_programs|autodidacta_resultados|\busers\b/)
+      for (const patron of PROHIBIDO) expect(t, String(patron)).not.toMatch(patron)
+    }
+    expect(tablasDe(consultas.join('\n')).every((x) => ['cursos_institucion', 'miembros_institucion', 'programas_compartidos'].includes(x))).toBe(true)
+  })
+
+  it('sugerirAlCurso y quitarSugerencia exigen que el curso sea de la docente y esté abierto, adentro del WHERE', () => {
+    for (const nombre of ['sugerirAlCurso', 'quitarSugerencia', 'leerParaSugerir']) {
+      for (const t of plantillas(funcion(nombre))) {
+        expect(t, nombre).toContain('c.docente_id = ${docenteId}')
+        expect(t, nombre).toContain('c.cerrado_el IS NULL')
+      }
+    }
+  })
+
+  it('sugerenciaParaLaMateria lee solo la materia de quien pregunta: ni otros alumnos, ni resultados, ni users, ni el consentimiento', () => {
+    const f = funcion('sugerenciaParaLaMateria')
+    const [consulta, ...resto] = plantillas(f)
+    expect(resto).toEqual([])
+    expect(tablasDe(consulta)).toEqual(['cursos_institucion', 'teacher_programs'])
+    expect(consulta).toContain('t.id = ${materiaId}')
+    expect(consulta).toContain('t.user_id = ${userId}')
+    expect(consulta).toContain('t.personal = TRUE')
+    expect(consulta).not.toMatch(/autodidacta_resultados|\busers\b|compartir_con_profe|consentimiento|retirado_en|compartido_en/)
+    for (const patron of PROHIBIDO) expect(f, String(patron)).not.toMatch(patron)
+    const columnas = new Set([...consulta.matchAll(/\b([a-z])\.([a-z_]+)/g)].map((m) => `${m[1]}.${m[2]}`))
+    expect([...columnas].sort()).toEqual(['c.cerrado_el', 'c.docente_id', 'c.id', 'c.sugerencia', 'c.sugerida_el', 't.curso_id', 't.id', 't.personal', 't.status', 't.units', 't.user_id'])
+  })
+
+  it('el texto del consentimiento y su versión no cambian con CI3', async () => {
+    const { CONSENTIMIENTO_CURSO_VERSION } = await import('@/lib/cursos-institucion')
+    const { CURSOS_INSTITUTO } = await import('@/lib/textos')
+    expect(CONSENTIMIENTO_CURSO_VERSION).toBe('curso-2026-12-v1')
+    expect(CURSOS_INSTITUTO.consentimiento.texto('Ana', 'Análisis I')).toBe(
+      'Tu docente Ana (Análisis I) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.',
+    )
+  })
+
+  it('el texto de la sugerencia no dice cuántas la ven ni quién la practicó', async () => {
+    const { CURSOS_INSTITUTO } = await import('@/lib/textos')
+    const texto = JSON.stringify(CURSOS_INSTITUTO.sugerencia.titulo('Ana', ['A', 'B'])) + CURSOS_INSTITUTO.sugerencia.nota + CURSOS_INSTITUTO.sugerencia.practicar
+    expect(texto).not.toMatch(/\d+ (alumn|compa|personas)|ya (lo )?practic|practicaron/i)
+  })
+})

@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+const pedirJson = vi.fn()
+vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
+
+import { CompartirConElDocente } from './compartir-con-el-docente'
+
+const SUGERENCIA = { temas: ['Límites', 'Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }
+const lectura = (extra: Record<string, unknown> = {}, compartir = false) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir, respondio: true, ...extra } })
+
+beforeEach(() => {
+  pedirJson.mockReset()
+  pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => {
+    if (init?.method === 'PUT') return { data: { compartir: JSON.parse(init.body as string).compartir } }
+    if (init?.method === 'DELETE') return { data: { ok: true } }
+    return lectura({ sugerencia: SUGERENCIA })
+  })
+})
+afterEach(cleanup)
+
+describe('CompartirConElDocente · la sugerencia de la docente (CI3)', () => {
+  it('la alumna que NO comparte la ve', async () => {
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    expect(await screen.findByText('Ana Docente sugiere practicar: Límites · Derivadas.')).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('la alumna que SÍ comparte la ve igual', async () => {
+    pedirJson.mockImplementation(async () => lectura({ sugerencia: SUGERENCIA }, true))
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    expect(await screen.findByText('Ana Docente sugiere practicar: Límites · Derivadas.')).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('«Practicar estos temas» llama a alPracticar con los temas de su materia', async () => {
+    const alPracticar = vi.fn()
+    render(<CompartirConElDocente materiaId={70} alPracticar={alPracticar} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Practicar estos temas' }))
+    expect(alPracticar).toHaveBeenCalledWith(['Límites', 'Derivadas'])
+  })
+
+  it('sin sugerencia, con el curso sin docente o fuera de un curso: sin bloque', async () => {
+    pedirJson.mockImplementation(async () => lectura())
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    await screen.findByRole('heading', { name: 'Compartir con tu docente: Análisis I' })
+    expect(document.querySelector('[data-sugerencia-del-docente]')).toBeNull()
+    cleanup()
+    pedirJson.mockImplementation(async () => ({ data: { curso: { nombre: 'Análisis I', docente: 'tu docente', activo: false }, compartir: false, sugerencia: SUGERENCIA } }))
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    await screen.findByText(/ya no tiene docente/)
+    expect(document.querySelector('[data-sugerencia-del-docente]')).toBeNull()
+    cleanup()
+    pedirJson.mockImplementation(async () => ({ data: { curso: null } }))
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    expect(document.querySelector('[data-sugerencia-del-docente]')).toBeNull()
+  })
+
+  it('CH8a se mantiene: marcar la casilla no mueve la fila ni la sugerencia, que no depende de lo abierto', async () => {
+    pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return { data: { compartir: true } }
+      return lectura({ sugerencia: SUGERENCIA, comoTeVe: { materiaId: 70, nombre: 'Ana', practicas: 0, tramo: 'sin_actividad', bien: 0, regular: 0, flojos: 0, temas: [] } })
+    })
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    await screen.findByText(/sugiere practicar/)
+    // lo abierto se decidió al montar (no compartía): la fila está a la vista
+    expect(document.querySelector('[data-como-te-ve-abierto]')).not.toBeNull()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }) as HTMLInputElement).checked).toBe(true))
+    expect(document.querySelector('[data-como-te-ve-abierto]')).not.toBeNull()
+    expect(document.querySelector('[data-como-te-ve]')).toBeNull()
+    expect(screen.getByText(/sugiere practicar/)).toBeTruthy()
+  })
+
+  it('al salir del curso la sugerencia desaparece', async () => {
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    await screen.findByText(/sugiere practicar/)
+    await userEvent.click(screen.getByRole('button', { name: 'Salir del curso' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, salir del curso' }))
+    await screen.findByText(/Saliste del curso/)
+    expect(document.querySelector('[data-sugerencia-del-docente]')).toBeNull()
+  })
+})

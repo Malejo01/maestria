@@ -147,3 +147,43 @@ export function olvidarLa076(): void {
   fallo076 = 0
 }
 
+
+
+let confirmada077 = false
+let sinColumnaDesde077 = 0
+let fallo077 = 0
+const RECORDAR_EL_NO_MS077 = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS077 = 10 * 1000
+
+/**
+ * CI3 · Si la 077 corrió (la columna `cursos_institucion.sugerencia`). Sin ella la sugerencia del curso no existe: la ruta de la
+ * docente da 404 y la alumna no ve el bloque. Solo agrega un bloque, así que ante un error al preguntar es «no» (no escribe ni
+ * muestra nada). Recuerda el sí para siempre y el no unos 5 minutos.
+ */
+export async function tieneLa077(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada077) return true
+  if (sinColumnaDesde077 && ahora - sinColumnaDesde077 < RECORDAR_EL_NO_MS077) return false
+  if (fallo077 && ahora - fallo077 < RECORDAR_EL_FALLO_MS077) return false
+  try {
+    const filas = (await sql`
+      SELECT 1 AS hay FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'cursos_institucion' AND column_name = 'sugerencia'
+      LIMIT 1
+    `) as { hay: number }[]
+    confirmada077 = filas.length > 0
+    sinColumnaDesde077 = confirmada077 ? 0 : ahora
+    fallo077 = 0
+    return confirmada077
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa077', error)
+    fallo077 = ahora
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado. */
+export function olvidarLa077(): void {
+  confirmada077 = false
+  sinColumnaDesde077 = 0
+  fallo077 = 0
+}
