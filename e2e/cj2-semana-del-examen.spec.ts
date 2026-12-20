@@ -16,8 +16,7 @@ import { AUTODIDACTA } from '../lib/textos'
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cj2-semana-del-examen.spec.ts --workers=1
  */
-const BASE = process.env.E2E_BASE
-if (!BASE) throw new Error('Falta E2E_BASE')
+import { BASE } from './base'
 
 const VIEWPORT = { width: 390, height: 844 }
 const DIR = 'docs/capturas/cj2-e2e'

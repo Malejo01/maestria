@@ -16,10 +16,9 @@ import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
  *
  * Datos «stg-cj3-…» / @staging.invalid sobre el «Instituto Demo»; todo se borra en el `afterAll`. No se corre en CI.
  *
- *   E2E_BASE=http://localhost:3100 npx playwright test -c playwright.l6tmp.config.ts e2e/cj3-por-unidad.spec.ts --workers=1
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cj3-por-unidad.spec.ts --workers=1
  */
-const BASE = process.env.E2E_BASE
-if (!BASE) throw new Error('Falta E2E_BASE')
+import { BASE } from './base'
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
 const DIR = 'docs/capturas/cj3-e2e'
