@@ -2091,6 +2091,12 @@ export const PAGINA_DEL_GRUPO = {
       puedenSumarMas: 'Podés sumar más del Banco antes de generar.',
       /** CO6b · Repaso de un alumno: nombra al alumno, no al grupo. */
       cargadasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró.` : `Cargamos las ${n} preguntas que ${nombre} erró.`,
+      /** CQ5 · (D7) Al tocar la pregunta, la docente dueña ve quiénes la erraron. Arriba sigue el número, sin nombres. */
+      verQuienes: 'Ver quiénes la erraron',
+      ocultarQuienes: 'Ocultar',
+      buscandoQuienes: 'Buscando…',
+      errorQuienes: 'No pudimos ver quiénes la erraron. Probá de nuevo.',
+      quienesEtiqueta: (n: number) => (n === 1 ? 'La erró 1 persona:' : `La erraron ${n} personas:`),
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',

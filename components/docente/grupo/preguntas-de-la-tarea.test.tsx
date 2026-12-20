@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { responderConError, simularSesionVencida, esperarQueSeAsiente } from '@/tests/ayudas/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
@@ -145,5 +147,103 @@ describe('CL3 · PreguntasDeLaTarea', () => {
     expect(correcta.compareDocumentPosition(linea) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(container.querySelectorAll('[data-mas-elegida]')).toHaveLength(1)
     expect(container.querySelector('p.line-clamp-2')).toBeTruthy()
+  })
+})
+
+describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
+  const lista = { preguntas: [{ indice: 1, consigna: 'Capital', tema: null, erraron: 2, de: 4, correcta: 'A) Lima' }, { indice: 3, consigna: 'Otra', tema: null, erraron: 1, de: 4, correcta: 'B) x' }] }
+  const rutaDe = (i: number) => `/api/teacher/classrooms/1/assignments/5/preguntas/${i}`
+  /** fetch que responde la lista a `/preguntas` y los nombres a `/preguntas/<i>`; anota las rutas pedidas. */
+  const simular = (nombres: Record<number, unknown> = { 1: ['Bruno', 'Ana'], 3: ['Zoe'] }) => {
+    olvidarLecturas()
+    const f = vi.fn(async (url: string) => {
+      const m = /\/preguntas\/(\d+)$/.exec(String(url))
+      return new Response(JSON.stringify(m ? { nombres: nombres[Number(m[1])] } : lista), { status: 200 })
+    })
+    vi.stubGlobal('fetch', f)
+    return f
+  }
+  const pedidosDeNombres = (f: ReturnType<typeof simular>) => f.mock.calls.map((c) => String(c[0])).filter((u) => /\/preguntas\/\d+$/.test(u))
+
+  it('al montar no pide ningún nombre y el conteo de arriba no cambia', async () => {
+    const f = simular()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    expect(await screen.findByText(T.cuantos(2, 4))).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: T.verQuienes })).toHaveLength(2)
+    expect(pedidosDeNombres(f)).toEqual([])
+    expect(screen.queryByText('Ana')).toBeNull()
+  })
+
+  it('el botón mide 44 px, dice aria-expanded y controla la región; al tocar pide una sola vez y muestra los nombres', async () => {
+    const f = simular()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    expect(boton.className).toContain('min-h-11')
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(boton.getAttribute('aria-controls') as string)).not.toBeNull()
+    expect(await screen.findByText('Bruno')).toBeTruthy()
+    expect(screen.getByText('Ana')).toBeTruthy()
+    expect(screen.getByText(T.quienesEtiqueta(2))).toBeTruthy()
+    expect(pedidosDeNombres(f)).toEqual([rutaDe(1)])
+    expect(boton.textContent).toBe(T.ocultarQuienes)
+  })
+
+  it('mientras busca dice «Buscando…»', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn((url: string) => (/\/preguntas\/\d+$/.test(String(url)) ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify(lista), { status: 200 })))))
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    fireEvent.click((await screen.findAllByRole('button', { name: T.verQuienes }))[0])
+    expect(await screen.findByText(T.buscandoQuienes)).toBeTruthy()
+  })
+
+  it('cerrar oculta y volver a abrir no pide de nuevo', async () => {
+    const f = simular()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    fireEvent.click(boton)
+    await screen.findByText('Bruno')
+    fireEvent.click(boton)
+    await waitFor(() => expect(screen.queryByText('Bruno')).toBeNull())
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(boton)
+    expect(await screen.findByText('Bruno')).toBeTruthy()
+    expect(pedidosDeNombres(f)).toEqual([rutaDe(1)])
+  })
+
+  it('cada pregunta pide la suya', async () => {
+    const f = simular()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const botones = await screen.findAllByRole('button', { name: T.verQuienes })
+    fireEvent.click(botones[1])
+    expect(await screen.findByText('Zoe')).toBeTruthy()
+    expect(screen.queryByText('Bruno')).toBeNull()
+    expect(pedidosDeNombres(f)).toEqual([rutaDe(3)])
+  })
+
+  it('si falla, avisa en la región ya montada, deja «Probar de nuevo» y el foco vuelve al botón', async () => {
+    olvidarLecturas()
+    let falla = true
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!/\/preguntas\/\d+$/.test(String(url))) return new Response(JSON.stringify(lista), { status: 200 })
+      return falla ? new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 }) : new Response(JSON.stringify({ nombres: ['Ana'] }), { status: 200 })
+    }))
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    const region = document.getElementById(boton.getAttribute('aria-controls') as string)!
+    expect(region.getAttribute('role')).toBe('status')
+    fireEvent.click(boton)
+    expect(await screen.findByText(T.errorQuienes)).toBeTruthy()
+    expect(region.contains(screen.getByText(T.errorQuienes))).toBe(true)
+    expect(container.querySelector('[data-quienes-probar-de-nuevo]')).not.toBeNull()
+    falla = false
+    olvidarLecturas()
+    fireEvent.click(container.querySelector('[data-quienes-probar-de-nuevo]') as HTMLElement)
+    expect(await screen.findByText('Ana')).toBeTruthy()
+    expect(screen.queryByText(T.errorQuienes)).toBeNull()
+    expect(container.querySelector('[data-quienes-probar-de-nuevo]')).toBeNull()
+    await vaciarPromesas()
+    expect(document.activeElement).toBe(boton)
   })
 })
