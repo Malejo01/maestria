@@ -7741,6 +7741,11 @@ export const SEGUIMIENTO_CURSO = {
       `${titulo.replace(/^(Unidad \d+): /, '$1 · ')}: la practicaron ${practicaron}; ${conFlojo === 0 ? 'ninguno con tema flojo' : `${conFlojo} con algún tema flojo`}`,
     conPocos: (titulos: readonly string[]) => `Con menos de 5 que la practicaron: ${titulos.map((t) => t.replace(/^(Unidad \d+): /, '$1 · ')).join('; ')}`,
   },
+  /** CM2 · «Ordenar por»: reordena lo que la docente ya ve; sin orden por prácticas ni puestos. */
+  orden: {
+    etiqueta: 'Ordenar por',
+    opciones: { nombre: 'Nombre', flojos: 'Más temas flojos primero', actividad: 'Menos actividad primero' },
+  },
   quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
   /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */

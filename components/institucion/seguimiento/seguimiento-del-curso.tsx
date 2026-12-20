@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
+import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
-import { cursoPorUnidad, type AlumnoDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { cursoPorUnidad, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -84,6 +85,11 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const [copiado, setCopiado] = useState(false)
   const base = useId()
   // CG7a: qué alumnos tienen los temas abiertos vive acá y lo comparten la tabla y la tarjeta: cambiar de ancho no lo pierde.
+  // CM2: el criterio es solo estado (no va a la URL ni a la base) y arranca por nombre, como llega del servidor: el primer dibujo no salta.
+  const [criterio, setCriterio] = useState<CriterioDeOrdenDelCurso>('nombre')
+  const idOrden = useId()
+  const ordenados = useMemo(() => ordenarAlumnosDelCurso(alumnos, criterio), [alumnos, criterio])
+  const sortDe = (columna: CriterioDeOrdenDelCurso): 'ascending' | 'descending' | undefined => (criterio === columna ? (columna === 'flojos' ? 'descending' : 'ascending') : undefined)
   const [abiertos, setAbiertos] = useState<ReadonlySet<number>>(new Set())
   const alternar = (id: number) =>
     setAbiertos((previos) => {
@@ -186,9 +192,19 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <EstadoVacio titulo={T.sinNadie} detalle={T.sinNadieDetalle} nivel="h3" />
       ) : (
         <>
+          {alumnos.length > 1 && (
+            <div className="flex flex-col gap-1 sm:max-w-xs" data-orden-del-curso>
+              <Etiqueta htmlFor={idOrden}>{T.orden.etiqueta}</Etiqueta>
+              <select id={idOrden} aria-invalid={false} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => setCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
+                {(Object.keys(T.orden.opciones) as CriterioDeOrdenDelCurso[]).map((c) => (
+                  <option key={c} value={c}>{T.orden.opciones[c]}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {/* CG7a: las dos vistas están en el DOM y se alternan con CSS (sin matchMedia): sin cambio de árbol al hidratar. La oculta es display:none: fuera del árbol accesible. Ids con prefijo por vista. */}
           <ul role="list" aria-label={T.listaEtiqueta(vista.curso)} className="space-y-3 sm:hidden" data-vista="tarjetas">
-            {alumnos.map((a) => {
+            {ordenados.map((a) => {
               const nombre = a.nombre || T.sinNombre
               return <TarjetaDeAlumno key={a.materiaId} a={a} nombre={nombre} quitar={quitarDe(a, nombre)} abierto={abiertos.has(a.materiaId)} alAlternar={() => alternar(a.materiaId)} idPanel={`${base}-tarjeta-${a.materiaId}`} />
             })}
@@ -199,15 +215,15 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
                 <caption className="sr-only">{T.tablaEtiqueta(vista.curso)}</caption>
                 <thead>
                   <tr className="border-b border-borde">
-                    <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.alumno}</th>
+                    <th scope="col" aria-sort={sortDe('nombre') ?? undefined} className="cuerpo px-3 py-2 text-texto">{T.columnas.alumno}</th>
                     <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.practicas}</th>
-                    <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.actividad}</th>
-                    <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.temas}</th>
+                    <th scope="col" aria-sort={sortDe('actividad')} className="cuerpo px-3 py-2 text-texto">{T.columnas.actividad}</th>
+                    <th scope="col" aria-sort={sortDe('flojos')} className="cuerpo px-3 py-2 text-texto">{T.columnas.temas}</th>
                     <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.acciones}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {alumnos.map((a) => {
+                  {ordenados.map((a) => {
                     const nombre = a.nombre || T.sinNombre
                     const idPanel = `${base}-tabla-${a.materiaId}`
                     return (

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
-import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, temasParaReforzar, cursoPorUnidad, temasPorUnidad, unidadesDelTemario, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
+import { aplanarPorTema, armarAlumnoDelCurso, ordenarAlumnosDelCurso, armarVistaDelCurso, temasParaReforzar, cursoPorUnidad, temasPorUnidad, unidadesDelTemario, type AlumnoDelCurso, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
 
 const TEMARIO: UnidadDelCurso[] = [{ nombre: 'Unidad 1: Límites y derivadas', temas: ['Límites', 'Derivadas'] }]
 const curso = { id: 4, nombre: 'Análisis I', programa: 'Análisis Matemático' }
@@ -222,5 +222,28 @@ describe('CJ3 · el curso por unidad', () => {
     const fuente = (f: string) => readFileSync(path.resolve(__dirname, '..', f), 'utf8')
     expect(fuente('components/autodidacta/compartir-con-el-docente.tsx')).not.toMatch(/cursoPorUnidad/)
     expect(fuente('lib/cursos-institucion-server.ts')).not.toMatch(/cursoPorUnidad/)
+  })
+})
+
+describe('CM2 · ordenarAlumnosDelCurso', () => {
+  const fila = (materiaId: number, nombre: string, flojos: number, tramo: AlumnoDelCurso['tramo']): AlumnoDelCurso => ({ materiaId, nombre, practicas: 3, tramo, bien: 0, regular: 0, flojos, temas: [] })
+  const A = [fila(1, 'Dora', 2, 'esta_semana'), fila(2, 'Ana', 0, 'sin_actividad'), fila(3, 'Carla', 2, 'mas_de_2'), fila(4, 'Beto', 1, '1_2_semanas')]
+  const nombres = (l: readonly AlumnoDelCurso[]) => l.map((a) => a.nombre)
+
+  it('nombre: igual que el servidor', () => {
+    expect(nombres(ordenarAlumnosDelCurso(A, 'nombre'))).toEqual(['Ana', 'Beto', 'Carla', 'Dora'])
+  })
+  it('más temas flojos primero; a igual cantidad, menos actividad primero', () => {
+    expect(nombres(ordenarAlumnosDelCurso(A, 'flojos'))).toEqual(['Carla', 'Dora', 'Beto', 'Ana'])
+  })
+  it('menos actividad primero: de «Sin actividad» a «Esta semana»', () => {
+    expect(nombres(ordenarAlumnosDelCurso(A, 'actividad'))).toEqual(['Ana', 'Carla', 'Beto', 'Dora'])
+  })
+  it('a igualdad total gana el nombre y después la materia; no muta la entrada', () => {
+    const iguales = [fila(9, 'Zoe', 1, 'esta_semana'), fila(8, 'Ana', 1, 'esta_semana'), fila(7, 'Ana', 1, 'esta_semana')]
+    const copia = [...iguales]
+    expect(ordenarAlumnosDelCurso(iguales, 'flojos').map((a) => a.materiaId)).toEqual([7, 8, 9])
+    expect(ordenarAlumnosDelCurso(iguales, 'actividad').map((a) => a.materiaId)).toEqual([7, 8, 9])
+    expect(iguales).toEqual(copia)
   })
 })

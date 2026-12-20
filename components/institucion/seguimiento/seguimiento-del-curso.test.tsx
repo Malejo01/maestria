@@ -332,3 +332,51 @@ describe('CK3 · «Temas para reforzar» al quitar', () => {
     })
   })
 })
+
+describe('CM2 · «Ordenar por»', () => {
+  const cuatro = () => [
+    alumno(1, 'Ana', { flojos: 0, tramo: 'sin_actividad' as const }),
+    alumno(2, 'Beto', { flojos: 2, tramo: 'esta_semana' as const }),
+    alumno(3, 'Carla', { flojos: 3, tramo: 'mas_de_2' as const }),
+    alumno(4, 'Dora', { flojos: 1, tramo: '1_2_semanas' as const }),
+  ]
+  const ids = (el: HTMLElement) => [...el.querySelectorAll('[data-alumno]')].map((f) => f.getAttribute('data-alumno'))
+
+  it('tiene etiqueta visible, 44 px y arranca por nombre con aria-sort en «Alumno»', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: cuatro() })} />)
+    const sel = screen.getByLabelText('Ordenar por') as HTMLSelectElement
+    expect(sel.value).toBe('nombre')
+    expect(sel.className).toContain('min-h-11')
+    expect(ids(enTabla(container))).toEqual(['1', '2', '3', '4'])
+    const cab = within(enTabla(container)).getAllByRole('columnheader')
+    expect(cab.map((c) => c.getAttribute('aria-sort'))).toEqual(['ascending', null, null, null, null])
+  })
+
+  it('al cambiar, la tabla y las tarjetas cambian juntas y aria-sort pasa a la columna del criterio', async () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: cuatro() })} />)
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'flojos')
+    expect(ids(enTabla(container))).toEqual(['3', '2', '4', '1'])
+    expect(ids(enTarjetas(container))).toEqual(['3', '2', '4', '1'])
+    expect(within(enTabla(container)).getAllByRole('columnheader').map((c) => c.getAttribute('aria-sort'))).toEqual([null, null, null, 'descending', null])
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'actividad')
+    expect(ids(enTabla(container))).toEqual(['1', '3', '4', '2'])
+    expect(ids(enTarjetas(container))).toEqual(['1', '3', '4', '2'])
+    expect(within(enTabla(container)).getAllByRole('columnheader').map((c) => c.getAttribute('aria-sort'))).toEqual([null, null, 'ascending', null, null])
+  })
+
+  it('al «Quitar» a una el orden sigue y lo abierto con «Ver temas» sigue abierto', async () => {
+    pedirJson.mockResolvedValue({ ok: true, data: {} })
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: cuatro() })} />)
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'flojos')
+    const fila = enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement
+    await userEvent.click(within(fila).getByRole('button', { name: 'Ver temas' }))
+    expect(within(fila).getByRole('button', { name: 'Ocultar temas' })).toBeTruthy()
+    await userEvent.click(within(enTabla(container).querySelector('[data-alumno="4"]') as HTMLElement).getByRole('button', { name: /Quitar a Dora/ }))
+    const confirmar = await screen.findByRole('button', { name: 'Solo quitar' })
+    await userEvent.click(confirmar)
+    await screen.findByText('Quitaste a Dora del curso.')
+    expect(ids(enTabla(container))).toEqual(['3', '2', '1'])
+    expect(within(enTabla(container).querySelector('[data-alumno="2"]') as HTMLElement).getByRole('button', { name: 'Ocultar temas' })).toBeTruthy()
+    expect((screen.getByLabelText('Ordenar por') as HTMLSelectElement).value).toBe('flojos')
+  })
+})
