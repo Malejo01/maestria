@@ -246,9 +246,18 @@ describe('CH4 · varias respuestas pegadas (C44)', () => {
     const C = '¿En qué año se declaró la Independencia?'
     it('dos años pegados caen como «varias», sin IA', () => {
       expect(gradeShortAnswerLocally('1810 1816', ['1816'], C)).toEqual({ resolved: true, isCorrect: false, via: 'varias' })
-      expect(gradeShortAnswerLocally('12 15', ['15'])).toMatchObject({ resolved: true, isCorrect: false, via: 'varias' })
+      expect(gradeShortAnswerLocally('12 15', ['15'])).toEqual({ resolved: false }) // puede ser una hora: queda para la IA
+      expect(gradeShortAnswerLocally('13 75', ['75'])).toMatchObject({ resolved: true, isCorrect: false, via: 'varias' })
       expect(gradeShortAnswerLocally('1806 1810 1816', ['1816'], C)).toMatchObject({ via: 'varias' })
       expect(gradeShortAnswerLocally('0,5 0,25', ['0,25'])).toMatchObject({ via: 'varias' })
+    })
+    it('fechas, horas, coordenadas y rangos quedan para la IA', () => {
+      expect(gradeShortAnswerLocally('25 5 1810', ['1810'], C)).toEqual({ resolved: false })
+      expect(gradeShortAnswerLocally('25 05 1810', ['1810'], C)).toEqual({ resolved: false })
+      expect(gradeShortAnswerLocally('12 30', ['12'], '¿A qué hora sale el tren?')).toEqual({ resolved: false })
+      expect(gradeShortAnswerLocally('9 30', ['9'])).toEqual({ resolved: false })
+      expect(gradeShortAnswerLocally('40 74', ['40'], 'Indicá las coordenadas de Nueva York.')).toEqual({ resolved: false })
+      expect(gradeShortAnswerLocally('10 20', ['10'], 'Dá un número entre 5 y 30.')).toEqual({ resolved: false })
     })
     it('los miles con espacio no caen (mutación: sin la exclusión, «1 000» cae)', () => {
       for (const [r, a] of [['1 000', '1000'], ['10 500', '10500'], ['1 000 000', '1000000']])

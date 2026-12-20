@@ -199,10 +199,16 @@ const filas: T[] = [
   ['Secundario', 'matematica', 'decimal', '¿Cuánto es 3 − 8?', ['-5'], '-5', 'correcta', 'negativo'],
   ['Secundario', 'matematica', 'decimal', '¿Cuánto es 3 − 8?', ['-5'], '− 5', 'correcta', 'negativo con signo suelto'],
   ['Secundario', 'matematica', 'decimal', '¿Cuánto es 7 ÷ 2?', ['3,5'], '3,5', 'correcta', 'decimal con coma'],
-  ['Primario', 'matematica', 'varias_pegadas', '¿Cuánto es 3 × 5?', ['15'], '12 15', 'incorrecta', 'dos números pegados'],
+  ['Primario', 'matematica', 'varias_pegadas', '¿Cuánto es 3 × 5?', ['15'], '12 15', 'incorrecta', 'dos números pegados (puede ser una hora: la decide la IA)'],
   ['Primario', 'historia', 'varias_pegadas', '¿En qué año se declaró la Independencia?', ['1816'], '1806 1810 1816', 'incorrecta', 'tres años pegados'],
   ['Secundario', 'matematica', 'varias_pegadas', '¿Cuánto es 1/4 como decimal?', ['0,25'], '0,5 0,25', 'incorrecta', 'dos decimales pegados'],
   ['Primario', 'historia', 'orden', 'Nombrá dos años de la historia argentina del siglo XIX.', ['1810'], '1810 1816', 'parcial', 'la consigna pide varias'],
+  ['Primario', 'historia', 'varias_pegadas', '¿En qué año fue la Revolución de Mayo?', ['1810'], '25 5 1810', 'correcta', 'fecha completa'],
+  ['Primario', 'historia', 'varias_pegadas', '¿En qué año fue la Revolución de Mayo?', ['1810'], '25 05 1810', 'correcta', 'fecha completa con cero'],
+  ['Primario', 'matematica', 'varias_pegadas', '¿A qué hora empieza la clase si es a las 12 y media?', ['12'], '12 30', 'correcta', 'hora'],
+  ['Primario', 'matematica', 'varias_pegadas', '¿A qué hora salimos si es a las 9 y media?', ['9'], '9 30', 'correcta', 'hora'],
+  ['Secundario', 'geografia', 'varias_pegadas', 'Indicá las coordenadas de Nueva York.', ['40'], '40 74', 'correcta', 'coordenadas'],
+  ['Secundario', 'matematica', 'varias_pegadas', 'Dá un número entre 5 y 30.', ['10'], '10 20', 'parcial', 'rango: la decide la IA'],
 ]
 
 export const BANCO_CORTAS: CasoCorta[] = filas.map(([nivel, area, rasgo, pregunta, aceptadas, respuesta, esperado, motivo], i) => ({

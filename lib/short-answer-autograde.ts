@@ -171,8 +171,17 @@ function numerosPorEspacios(texto: string): string[] | null {
   if (partes.length < 2) return null
   if (!partes.every((p) => NUMERO_SUELTO.test(p))) return null
   if (partes.slice(1).every((p) => /^\d{3}$/.test(p))) return null
+  // Fecha «d m aaaa» («25 5 1810»): nunca es una lista de respuestas.
+  if (partes.length === 3 && /^\d{1,2}$/.test(partes[0]) && /^\d{1,2}$/.test(partes[1]) && /^\d{4}$/.test(partes[2])) return null
+  // Con una parte de 4 cifras (un año), solo son «varias» si todas las partes son de 4 cifras («1810 1816»).
+  if (partes.some((p) => /^\d{4}$/.test(p)) && !partes.every((p) => /^\d{4}$/.test(p))) return null
+  // Hora «12 30», «9 30»: segunda parte de 2 cifras entre 00 y 59 y primera entre 0 y 23.
+  if (partes.length === 2 && /^\d{2}$/.test(partes[1]) && Number(partes[1]) <= 59 && /^\d{1,2}$/.test(partes[0]) && Number(partes[0]) <= 23) return null
   return partes
 }
+
+/** CP4: consignas donde dos números separados por un espacio pueden ser una sola respuesta (fecha, hora, coordenadas, rango). */
+const CONSIGNA_DE_NUMEROS_JUNTOS = /fecha|d[ií]a|mes|hora|coordenad|rango|entre|desde|hasta|latitud|longitud/i
 
 /** Partes de una respuesta si es una lista (3 o más por separadores, o exactamente 2 unidas por « o »); `null` si no lo es. */
 export function partesDeLista(texto: string): string[] | null {
@@ -222,6 +231,7 @@ export function variasRespuestas(studentAnswer: string, acceptedAnswers: string[
   if (!Array.isArray(acceptedAnswers) || acceptedAnswers.length === 0) return false
   if (acceptedAnswers.some(aceptadaConSeparadores)) return false
   if (consignaPideVarias(consigna)) return false
+  if (typeof consigna === 'string' && CONSIGNA_DE_NUMEROS_JUNTOS.test(consigna) && numerosPorEspacios(studentAnswer) !== null) return false
   const partes = partesDeLista(studentAnswer)
   if (!partes) return false
   const algunaAcierta = partes.some((p) => parteEsAceptada(p, acceptedAnswers))

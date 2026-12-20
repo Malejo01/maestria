@@ -145,7 +145,7 @@ describe('banco de respuestas cortas (CF2)', () => {
 
     it('los pegados nuevos caen como «varias» y los legítimos no', () => {
       const caen = nuevos.filter((c) => via(c) === 'varias').map((c) => c.respuesta)
-      expect(caen).toEqual(['12 15', '1806 1810 1816', '0,5 0,25'])
+      expect(caen).toEqual(['1806 1810 1816', '0,5 0,25'])
       for (const c of nuevos.filter((x) => !caen.includes(x.respuesta))) expect(local(c).resolved && !(local(c) as { isCorrect: boolean }).isCorrect, `${c.id} «${c.respuesta}»`).toBe(false)
     })
 
