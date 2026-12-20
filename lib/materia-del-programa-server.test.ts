@@ -90,3 +90,27 @@ describe('BR2 · materiaDelProgramaDe', () => {
     expect(await materiaDelProgramaDe('alu-1', 7)).toBeNull()
   })
 })
+
+describe('CQ2 · crear con tope', () => {
+  const transaccion = vi.fn()
+  beforeEach(() => {
+    transaccion.mockReset()
+    ;(sqlMock as unknown as { transaction: unknown }).transaction = transaccion
+  })
+  // `tieneLa074` pregunta a la base una vez y recuerda el sí: la primera consulta de cada caso es esa.
+  it('el candado va antes del INSERT condicionado, en una sola transacción, con el tope', async () => {
+    sqlMock.mockResolvedValue([{ hay: 1 }])
+    transaccion.mockResolvedValue([[{}], [{ id: 91 }]])
+    const r = await crearMateriaDelPrograma('alu-1', PROGRAMA, { fechaExamen: null, compartir: false }, { conTope: 5 })
+    expect(r).toEqual({ id: 91, creada: true })
+    expect(transaccion).toHaveBeenCalledTimes(1)
+    const [candado, insertar] = transaccion.mock.calls[0][0] as unknown[]
+    expect(candado).toBeDefined()
+    expect(insertar).toBeDefined()
+  })
+  it('si no entró, no la tenía y ya hay 5 que cuentan: devuelve tope', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('COUNT(*)') ? [{ n: 5 }] : partes.join('?').includes('information_schema') ? [{ hay: 1 }] : []))
+    transaccion.mockResolvedValue([[{}], []])
+    expect(await crearMateriaDelPrograma('alu-1', PROGRAMA, { fechaExamen: null, compartir: false }, { conTope: 5 })).toBe('tope')
+  })
+})

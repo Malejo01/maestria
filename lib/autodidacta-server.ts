@@ -28,6 +28,8 @@ import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -104,11 +106,18 @@ export async function tieneMateriasPersonales(userId: string): Promise<boolean> 
   }
 }
 
-/** Crea la materia personal con el temario leído del programa y la fecha del examen. */
-export async function crearMateriaPersonal(
-  userId: string,
-  datos: { nombre: string; fechaExamen: string; unidades: unknown; area?: unknown; areaConfianza?: unknown },
-): Promise<number> {
+type DatosDeLaMateria = { nombre: string; fechaExamen: string; unidades: unknown; area?: unknown; areaConfianza?: unknown }
+
+/**
+ * Crea la materia personal con el temario leído del programa y la fecha del examen.
+ *
+ * CQ2 · Con `conTope` (las rutas de «Me preparo solo»), el `INSERT` va en una transacción con un candado por cuenta y solo entra si
+ * las materias que cuentan (mismo conteo que `materiasQueCuentan`) son menos que el tope; si no, devuelve `'tope'` y no escribe.
+ * Sin la opción, como siempre: el portal y el alta en un curso no la pasan.
+ */
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria): Promise<number>
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria, opciones: { conTope: number }): Promise<number | 'tope'>
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria, opciones?: { conTope?: number }): Promise<number | 'tope'> {
   const unidades = normalizeUnits(datos.unidades).map((u, i) => ({
     ...u,
     id: u.id || `ad-u-${i + 1}`,
@@ -127,6 +136,56 @@ export async function crearMateriaPersonal(
     },
     unidades,
   })
+  const tope = opciones?.conTope
+  if (typeof tope === 'number') {
+    const perfil = JSON.stringify(conArea.perfil)
+    const unidadesJson = JSON.stringify(conArea.unidades)
+    const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${CLAVE_DEL_CANDADO(userId)}::text, 0))`
+    // El conteo es el de `materiasQueCuentan` (CQ2): sin la 076 no se nombra `curso_id`; sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
+    const con076 = await tieneLa076()
+    const con074 = con076 || (await tieneLa074())
+    const insertar = con076
+      ? sql`
+          INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+              AND p.curso_id IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM programas_compartidos pc
+                WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+              )
+          ) < ${tope}::int
+          RETURNING id
+        `
+      : con074
+        ? sql`
+          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+              AND NOT EXISTS (
+                SELECT 1 FROM programas_compartidos pc
+                WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+              )
+          ) < ${tope}::int
+          RETURNING id
+        `
+        : sql`
+          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+          ) < ${tope}::int
+          RETURNING id
+        `
+    const resultados = (await sql.transaction([candado, insertar])) as { id: number }[][]
+    const creada = resultados[1]?.[0]
+    return creada ? Number(creada.id) : 'tope'
+  }
   const [fila] = (await sql`
     INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
     VALUES (${userId}, ${datos.nombre}, 'book-open', 'teal', ${JSON.stringify(conArea.perfil)}, ${JSON.stringify(conArea.unidades)},

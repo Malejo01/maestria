@@ -9,10 +9,14 @@
  *      nombre `compartir_con_profe` y `curso_id`, o que copie filas de `teacher_programs` con un SELECT, se marca.
  *  (b) Toda asignación a `curso_id` (`NULL`, `DEFAULT`, `${...}`, lo que sea) lleva `compartir_con_profe = FALSE` en el mismo SET.
  *
- * Las ÚNICAS excepciones son dos marcadores SQL explícitos dentro de la sentencia, con lista blanca exacta (abajo):
+ * Las ÚNICAS excepciones son tres marcadores SQL explícitos dentro de la sentencia, con lista blanca exacta (abajo):
  *  - `curso-destinatario`: el consentimiento hacia la docente del curso (BZ2, `cambiarConsentimientoDelCurso`). La sentencia tiene
  *    que contener `curso_id = <curso>`. Hoy hay una (BZ2).
  *  - `sin-076`: la variante de antes de la 076, que no puede nombrar una columna que todavía no existe. Hoy hay una.
+ *  - `solo-cuenta-curso`: CQ2 (D4), el tope de materias de «Me preparo solo» cuenta las materias sin curso (`p.curso_id IS NULL`) dentro
+ *    de un `(SELECT COUNT(*) ...)` de lectura, en el mismo INSERT que crea la materia. `curso_id` puede aparecer SOLO ahí: ni en la lista
+ *    de columnas, ni en un SET, ni en VALUES/SELECT. El guardián quita los conteos y exige que no quede ningún `curso_id`; con lo que queda
+ *    siguen valiendo (a) y (b) tal cual (si la sentencia asigna `compartir_con_profe`, rige la regla (a)). Hoy hay dos.
  * Agregar otra es una decisión explícita: cambiar la lista blanca en este archivo.
  *
  * Lee todo `lib/`, `app/` y `scripts/` (sin los tests): plantillas `sql\`...\``, `sql.query(...)` y cualquier string con un UPDATE o un INSERT.
@@ -27,11 +31,16 @@ const RAIZ = path.resolve(__dirname, '..')
 const LISTA_BLANCA = {
   'sin-076': [{ archivo: 'lib/progreso-compartido-server.ts', funcion: 'cambiarConsentimiento', cantidad: 1 }],
   'curso-destinatario': [{ archivo: 'lib/cursos-institucion-server.ts', funcion: 'cambiarConsentimientoDelCurso', cantidad: 1 }] as { archivo: string; funcion: string; cantidad: number }[],
+  'solo-cuenta-curso': [
+    { archivo: 'lib/autodidacta-server.ts', funcion: 'crearMateriaPersonal', cantidad: 1 },
+    { archivo: 'lib/materia-del-programa-server.ts', funcion: 'crearMateriaDelPrograma', cantidad: 1 },
+  ] as { archivo: string; funcion: string; cantidad: number }[],
 }
 
 const MARCADORES = {
   'sin-076': /\/\*\s*sin-076\b[\s\S]*?\*\//,
   'curso-destinatario': /\/\*\s*curso-destinatario\s*\*\//,
+  'solo-cuenta-curso': /\/\*\s*solo-cuenta-curso\s*\*\//,
 }
 
 function archivos(dir: string): string[] {
@@ -142,6 +151,32 @@ function copiaFilasDeMaterias(t: string): boolean {
   return sinListaDeColumnas || /\bFROM\s+teacher_programs\b/i.test(plano) || /\bSELECT\s+(\w+\.)?\*/i.test(t)
 }
 
+/** Quita cada `(SELECT COUNT(*) ...)` (con sus paréntesis balanceados) del texto, que ya viene sin comentarios. */
+export function quitarConteos(t: string): { resto: string; conteos: string[] } {
+  const conteos: string[] = []
+  let resto = ''
+  let i = 0
+  const inicio = /\(\s*SELECT\s+COUNT\(\*\)/gi
+  while (i < t.length) {
+    inicio.lastIndex = i
+    const m = inicio.exec(t)
+    if (!m) break
+    let nivel = 0
+    let fin = m.index
+    for (; fin < t.length; fin += 1) {
+      if (t[fin] === '(') nivel += 1
+      else if (t[fin] === ')') {
+        nivel -= 1
+        if (nivel === 0) break
+      }
+    }
+    resto += t.slice(i, m.index) + ' 0 '
+    conteos.push(t.slice(m.index, fin + 1))
+    i = fin + 1
+  }
+  return { resto: resto + t.slice(i), conteos }
+}
+
 export function tieneMarcador(texto: string, marcador: keyof typeof MARCADORES): boolean {
   return MARCADORES[marcador].test(texto)
 }
@@ -150,12 +185,20 @@ export function violaciones(sentencias: Sentencia[]): string[] {
   const salida: string[] = []
   const resumen = (s: Sentencia) => `${s.archivo} (${s.funcion || 'sin función'}): ${s.texto.replace(/\s+/g, ' ').trim().slice(0, 150)}`
   for (const s of sentencias) {
-    const t = sinComentarios(s.texto)
+    let t = sinComentarios(s.texto)
+    let textoDeSets = s.texto
+    if (tieneMarcador(s.texto, 'solo-cuenta-curso')) {
+      const { resto, conteos } = quitarConteos(t)
+      if (!conteos.some((c) => /\bcurso_id\b/i.test(c))) salida.push(`(marca) ${resumen(s)}: solo-cuenta-curso sin curso_id dentro de un (SELECT COUNT(*) ...)`)
+      if (/\bcurso_id\b/i.test(resto)) salida.push(`(marca) ${resumen(s)}: solo-cuenta-curso con curso_id fuera de un conteo de lectura (columnas, SET o VALUES)`)
+      t = resto
+      textoDeSets = resto
+    }
     const deLaDocente = tieneMarcador(s.texto, 'curso-destinatario')
     if (deLaDocente && !/\bcurso_id\s*=\s*/i.test(t)) salida.push(`(marca) ${resumen(s)}: curso-destinatario sin curso_id = <curso>`)
     const sinLa076 = tieneMarcador(s.texto, 'sin-076')
 
-    for (const { asignaciones, resto } of sets(s.texto)) {
+    for (const { asignaciones, resto } of sets(textoDeSets)) {
       // (a) toda asignación que no sea literalmente FALSE prende
       for (const a of asignaciones.filter((x) => x.columna === 'compartir_con_profe')) {
         if (/^FALSE$/i.test(a.valor)) continue
@@ -220,6 +263,12 @@ describe('BZ1 · el consentimiento hacia el admin y hacia la docente del curso n
     expect(sueltos).toEqual(LISTA_BLANCA['curso-destinatario'].map((x) => x.archivo))
   })
 
+  it('A3 · lista blanca exacta de /* solo-cuenta-curso */ (archivo + función + cantidad)', () => {
+    expect(marcadoresEnUso(todas, 'solo-cuenta-curso')).toEqual(LISTA_BLANCA['solo-cuenta-curso'])
+    const sueltos = codigos.filter((c) => MARCADORES['solo-cuenta-curso'].test(c.codigo)).map((c) => c.archivo)
+    expect(sueltos).toEqual(LISTA_BLANCA['solo-cuenta-curso'].map((x) => x.archivo))
+  })
+
   describe('el guardián detecta cada evasión', () => {
     const una = (texto: string) => violaciones([{ archivo: 'x.ts', funcion: 'f', texto }])
     const prendeSin = (valor: string) => `UPDATE teacher_programs SET compartir_con_profe = ${valor} WHERE id = 1`
@@ -282,6 +331,35 @@ describe('BZ1 · el consentimiento hacia el admin y hacia la docente del curso n
     })
     it('el marcador sin-076 exime (a) pero está en la lista blanca', () => {
       expect(una('UPDATE teacher_programs /* sin-076: sin la columna */ SET compartir_con_profe = ${x} WHERE id = 1')).toEqual([])
+    })
+    const CUENTA = '(SELECT COUNT(*)::int FROM teacher_programs p WHERE p.user_id = ${u} AND p.curso_id IS NULL AND NOT EXISTS (SELECT 1 FROM x WHERE x.id = p.id)) < ${t}::int'
+    const crea = (columnas: string, valores: string, cuenta = CUENTA) =>
+      `INSERT INTO teacher_programs /* solo-cuenta-curso */ (${columnas}) SELECT ${valores} WHERE ${cuenta}`
+    it('solo-cuenta-curso: curso_id solo dentro de un conteo de lectura no se marca', () => {
+      expect(una(crea('user_id, subject_name', '${u}, ${n}'))).toEqual([])
+    })
+    it('solo-cuenta-curso: con compartir_con_profe en las columnas sigue sin marcarse (curso_id solo se lee)', () => {
+      expect(una(crea('user_id, compartir_con_profe', '${u}, ${c}'))).toEqual([])
+    })
+    it('solo-cuenta-curso: una sentencia que asigna curso_id falla (lista de columnas, VALUES o SET)', () => {
+      expect(una(crea('user_id, curso_id', '${u}, 3')).length).toBeGreaterThan(0)
+      expect(una(`INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id) VALUES (\${u}) ON CONFLICT (id) DO UPDATE SET curso_id = 3 WHERE ${CUENTA}`).length).toBeGreaterThan(0)
+      expect(una(`UPDATE teacher_programs /* solo-cuenta-curso */ SET curso_id = NULL, compartir_con_profe = FALSE WHERE id = 1 AND ${CUENTA}`).length).toBeGreaterThan(0)
+      expect(una(crea('user_id', '${u}, curso_id')).length).toBeGreaterThan(0)
+    })
+    it('solo-cuenta-curso: sin curso_id dentro de un conteo, o con el conteo fuera de un SELECT COUNT(*), falla', () => {
+      expect(una('INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id) SELECT ${u}').length).toBeGreaterThan(0)
+      expect(una('INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id) SELECT ${u} WHERE EXISTS (SELECT 1 FROM teacher_programs WHERE curso_id IS NULL)').length).toBeGreaterThan(0)
+    })
+    it('solo-cuenta-curso: si además asigna compartir_con_profe sin curso_id IS NULL en el WHERE, rige la regla (a)', () => {
+      const u = 'UPDATE teacher_programs /* solo-cuenta-curso */ SET compartir_con_profe = ${x} WHERE id = 1 AND (SELECT COUNT(*) FROM teacher_programs p WHERE p.curso_id IS NULL) < 5'
+      expect(una(u)).toHaveLength(1)
+    })
+    it('solo-cuenta-curso: un marcador fuera de la lista blanca (otro archivo o función) no coincide', () => {
+      const sentencias = [{ archivo: 'lib/otro.ts', funcion: 'g', texto: crea('user_id', '${u}') }]
+      expect(marcadoresEnUso(sentencias, 'solo-cuenta-curso')).not.toEqual(LISTA_BLANCA['solo-cuenta-curso'])
+      const dentro = [{ archivo: 'lib/autodidacta-server.ts', funcion: 'otraFuncion', texto: crea('user_id', '${u}') }]
+      expect(marcadoresEnUso(dentro, 'solo-cuenta-curso')).not.toEqual(LISTA_BLANCA['solo-cuenta-curso'])
     })
     it('un comentario no esconde una asignación ni inventa un curso_id IS NULL', () => {
       expect(una('UPDATE teacher_programs SET compartir_con_profe = ${x} WHERE id = 1 /* curso_id IS NULL */')).toHaveLength(1)

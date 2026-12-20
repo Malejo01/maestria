@@ -37,6 +37,8 @@ export interface AutodidactaInicial {
   resumen?: ResumenDeMateria[]
   /** CI5: lo que toca repasar hoy, leído en el servidor: «Repasar hoy» nace dibujada y no empuja la lista. Sin esto la tarjeta lo pide sola. */
   repaso?: Question[]
+  /** CQ2 · Cuántas materias lleva contra el tope de 5, ya resuelto en el servidor. Sin esto se deja agregar (el servidor valida igual). */
+  puedeAgregar?: boolean
 }
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -172,7 +174,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
             </p>
             )}
           </section>
-          <NuevaMateria vacia={sinNinguna} />
+          <NuevaMateria vacia={sinNinguna} puedeAgregar={inicial?.puedeAgregar !== false} />
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
         </>
       )}
@@ -234,7 +236,7 @@ interface Leido {
 }
 
 /** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Todavía no subiste ninguna materia») y el para qué. */
-function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
+function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean; puedeAgregar?: boolean }) {
   // CD3: con al menos una materia, el formulario se pliega a un botón: la lista es lo primero que se ve.
   const [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState('')
@@ -384,6 +386,13 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   const sinTemas = !!leido && !!seleccion && cuenta(leido.units, seleccion).temas === 0
   // CG7b: una sola explicación, la primera que falta (programa, temas, fecha).
   const falta = primeraQueFalta({ leido: !!leido, sinTemas, conFecha: !!fecha })
+  // CQ2 · Con el tope lleno, el enlace se cambia por el texto, en un bloque de la misma altura (sin salto).
+  if (!vacia && !abierto && !puedeAgregar)
+    return (
+      <p role="note" className="cuerpo-s flex min-h-11 items-center text-texto-suave" data-tope-de-materias="">
+        {T.lista.topeDeMaterias}
+      </p>
+    )
   if (!vacia && !abierto)
     return (
       <Boton variante="secundario" ancho className="sm:w-auto" aria-expanded={false} onClick={() => setAbierto(true)} data-agregar-otra="">

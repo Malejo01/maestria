@@ -18,6 +18,7 @@ vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: serv
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { POST } from './route'
+import { PREPARAR } from '@/lib/textos'
 
 const SLUG = 'abcdefg'
 const pedido = (body: unknown) => new Request('http://localhost:3000/api/autodidacta/programa', { method: 'POST', body: JSON.stringify(body) })
@@ -53,15 +54,15 @@ describe('BR2 · POST /api/autodidacta/programa', () => {
   it('crea la materia con la fecha y SIN compartir por defecto', async () => {
     const r = await POST(pedido({ programa: SLUG, fechaExamen: manana() }))
     expect(await r.json()).toEqual({ id: 91, creada: true })
-    expect(servidor.crearMateriaDelPrograma).toHaveBeenCalledWith('sofia', expect.objectContaining({ id: 7 }), { fechaExamen: manana(), compartir: false })
+    expect(servidor.crearMateriaDelPrograma).toHaveBeenCalledWith('sofia', expect.objectContaining({ id: 7 }), { fechaExamen: manana(), compartir: false }, { conTope: 5 })
     expect(servidor.escribirContextoDelAlumno).toHaveBeenCalledWith('sofia')
   })
 
   it('«todavía no sé» crea sin fecha; solo un true explícito comparte', async () => {
     await POST(pedido({ programa: SLUG, fechaExamen: null, compartir: 'true' }))
-    expect(servidor.crearMateriaDelPrograma).toHaveBeenLastCalledWith('sofia', expect.anything(), { fechaExamen: null, compartir: false })
+    expect(servidor.crearMateriaDelPrograma).toHaveBeenLastCalledWith('sofia', expect.anything(), { fechaExamen: null, compartir: false }, { conTope: 5 })
     await POST(pedido({ programa: SLUG, compartir: true }))
-    expect(servidor.crearMateriaDelPrograma).toHaveBeenLastCalledWith('sofia', expect.anything(), { fechaExamen: null, compartir: true })
+    expect(servidor.crearMateriaDelPrograma).toHaveBeenLastCalledWith('sofia', expect.anything(), { fechaExamen: null, compartir: true }, { conTope: 5 })
   })
 
   it('una fecha pasada o imposible: 400', async () => {
@@ -82,6 +83,23 @@ describe('BR2 · POST /api/autodidacta/programa', () => {
     const r = await POST(pedido({ programa: SLUG }))
     expect(await r.json()).toEqual({ id: 33, creada: false })
     expect(servidor.escribirContextoDelAlumno).not.toHaveBeenCalled()
+  })
+
+  it('CQ2 · con el tope lleno: 409 con tope: true y el texto de /preparar; no toca el contexto', async () => {
+    servidor.crearMateriaDelPrograma.mockResolvedValue('tope')
+    const r = await POST(pedido({ programa: SLUG, fechaExamen: manana() }))
+    expect(r.status).toBe(409)
+    expect(await r.json()).toEqual({ error: PREPARAR.programa.topeDeMaterias, tope: true })
+    expect(servidor.escribirContextoDelAlumno).not.toHaveBeenCalled()
+  })
+
+  it('CQ2 · volver a una materia que ya tiene sigue andando con el tope lleno: el tope se mira después de yaTiene', async () => {
+    servidor.materiaDelProgramaDe.mockResolvedValue(33)
+    servidor.crearMateriaDelPrograma.mockResolvedValue('tope')
+    const r = await POST(pedido({ programa: SLUG, fechaExamen: manana() }))
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ id: 33, creada: false })
+    expect(servidor.crearMateriaDelPrograma).not.toHaveBeenCalled()
   })
 
   it('un error del servidor: 500 sin filtrar el detalle', async () => {
