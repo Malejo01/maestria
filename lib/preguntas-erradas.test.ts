@@ -49,4 +49,36 @@ describe('CE7a · armarPreguntasErradas', () => {
     expect(p.marco).toBe('')
     expect(p.correcta).toBe('B) b')
   })
+
+  it('CH3 · verdadero o falso sin payload: falta el dato, no se inventa «Falso»', () => {
+    const [p] = armarPreguntasErradas([{ id: 11, question_text: 'q', question_type: 'true_false', options: [], selected_answer: null, correct_answer: null, answer_payload: null }])
+    expect(p.sinDato).toBe(true)
+    expect(p.marco).toBe('')
+    expect(p.correcta).toBe('')
+  })
+
+  it('CH3 · numérica sin payload (o con {}): falta el dato', () => {
+    const filas = armarPreguntasErradas([
+      { id: 12, question_text: '2+2', question_type: 'numeric', answer_payload: null },
+      { id: 13, question_text: '3+3', question_type: 'numeric', answer_payload: {} },
+    ])
+    expect(filas.map((f) => f.sinDato)).toEqual([true, true])
+  })
+
+  it('CH3 · opción múltiple sin selección sigue siendo «no respondió», sin sinDato', () => {
+    const [p] = armarPreguntasErradas([{ id: 14, question_text: 'q', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: null, correct_answer: 1, answer_payload: null }])
+    expect(p.sinDato).toBeUndefined()
+    expect(p.marco).toBe('')
+    expect(p.correcta).toBe('B) b')
+  })
+
+  it('CH3 · con payload igual que hoy; formatAttemptAnswerText no cambia', async () => {
+    const [p] = armarPreguntasErradas([{ id: 15, question_text: 'q', question_type: 'true_false', answer_payload: { selectedAnswer: false, correctAnswer: true } }])
+    expect(p.sinDato).toBeUndefined()
+    expect(p.marco).toBe('Falso')
+    expect(p.correcta).toBe('Verdadero')
+    const { formatAttemptAnswerText } = await import('@/components/alumno/progreso/texto-de-respuesta')
+    const base = { id: 'x', question_id: '', question_text: 'q', options: [], is_correct: false, explanation: '', topic_name: '' }
+    expect(formatAttemptAnswerText({ ...base, question_type: 'true_false', answer_payload: null } as never, 'selected')).toBe('Falso')
+  })
 })

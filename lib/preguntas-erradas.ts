@@ -14,6 +14,8 @@ export interface PreguntaErrada {
   /** La respuesta correcta, ya en texto. */
   correcta: string
   tema: string | null
+  /** CH3 · Verdadero: el tipo guarda lo marcado en `answer_payload` y la fila llegó sin él. No es «no respondió»: falta el dato. */
+  sinDato?: true
 }
 
 type Fila = Record<string, unknown>
@@ -47,6 +49,19 @@ export function armarPreguntasErradas(filas: readonly Fila[]): PreguntaErrada[] 
       topic_name: typeof f.topic_name === 'string' ? f.topic_name : '',
     }
     const esDeIndice = tipo === 'multiple_choice' || tipo === 'missing_word'
+    // CH3 · Un tipo que guarda lo marcado en el payload y llega sin él: no sabemos qué marcó (ni, sin él, cuál era la correcta).
+    const sinPayload = !payload || Object.keys(payload).length === 0
+    if (!esDeIndice && sinPayload) {
+      salida.push({
+        id: Number(f.id),
+        consigna,
+        marco: '',
+        correcta: '',
+        tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
+        sinDato: true,
+      })
+      continue
+    }
     salida.push({
       id: Number(f.id),
       consigna,
