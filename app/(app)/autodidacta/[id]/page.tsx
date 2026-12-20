@@ -174,6 +174,14 @@ export default function MateriaAutodidactaPage() {
     document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
+  // CD3: «Practicar hoy» de la lista llega con #para-hoy; la sección existe recién cuando la materia cargó (mismo patrón que #simulacro).
+  const yaFueAParaHoy = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAParaHoy.current || window.location.hash !== '#para-hoy') return
+    yaFueAParaHoy.current = true
+    document.getElementById('para-hoy')?.scrollIntoView?.({ block: 'start' })
+  }, [materia])
+
   if (noEncontrada) return <PaginaNoEncontrada inicio="/autodidacta" />
   // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
   if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
@@ -395,11 +403,11 @@ export default function MateriaAutodidactaPage() {
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
-              {T.diagnosticoUsado}
+              {T.diagnosticoUsadoPracticar}
             </p>
           )}
           <Boton
-            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            disabled={generando || diag.preguntas === 0 || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
             aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
             onClick={pedirDiagnostico}
           >
@@ -484,6 +492,8 @@ export default function MateriaAutodidactaPage() {
       {!portal && !conResultados && (
         <details
           ref={abrirSiLoPidio}
+          // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
+          open={!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado || espera === 'medida' || (errorDeGen?.donde === 'medida') || undefined}
           className="rounded-lg border border-borde bg-superficie-tarjeta"
           data-practicar-plegado=""
         >
@@ -535,7 +545,7 @@ export default function MateriaAutodidactaPage() {
             </p>
           )}
           <Boton
-            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            disabled={generando || diag.preguntas === 0 || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
             aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
             onClick={pedirDiagnostico}
           >

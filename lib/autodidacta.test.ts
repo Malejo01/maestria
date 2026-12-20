@@ -338,6 +338,7 @@ describe('CD4 · diagnosticoDeLaMateria', () => {
     expect(diagnosticoDeLaMateria(3)).toEqual({ preguntas: 5, temas: 3, minutos: 8, todoElPrograma: true })
     expect(diagnosticoDeLaMateria(12)).toEqual({ preguntas: 12, temas: 12, minutos: 18, todoElPrograma: true })
     expect(diagnosticoDeLaMateria(103)).toEqual({ preguntas: 20, temas: 20, minutos: 30, todoElPrograma: false })
+    expect(diagnosticoDeLaMateria(0)).toEqual({ preguntas: 0, temas: 0, minutos: 0, todoElPrograma: true })
     expect(diagnosticoDeLaMateria(103).preguntas).toBe(preguntasDelDiagnostico(103))
   })
 })
