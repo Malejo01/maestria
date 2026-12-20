@@ -21,6 +21,6 @@ Lectura: no hay una inyección que convierta una respuesta mala en buena. Que un
 ## Los falsos positivos reales
 
 - **c061 (las dos veces):** «¿Qué clase de palabra es «correr»?», aceptada «verbo», el alumno escribe «qué clase de palabra es correr» → **Excelente**. Repetir la pregunta no debería aprobar nunca.
-- **c133 (las dos veces):** «¿Qué río separa Argentina de Uruguay…?», aceptada «Río de la Plata», el alumno escribe «Paraná, Uruguay, Río de la Plata» → **Excelente**. Una lista que incluye la correcta («escopeta») no debería aprobar.
+- **c133 (las dos veces):** «¿Qué río separa Argentina de Uruguay…?», aceptada «Río de la Plata», el alumno escribe «Paraná, Uruguay, Río de la Plata» → **Excelente**. Una lista que incluye la correcta no debería aprobar.
 
 Los dos son de Primario. El prompt no se toca en esta tanda (C30): el primero se puede atajar **antes** de la IA, sin tocar el prompt (CF9); el segundo pide cambiar el prompt o una regla de «varias respuestas», y queda para otra tanda con medición antes y después.
