@@ -2,7 +2,7 @@ import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
-import { leerQuitados, repartirTemas, type TemaQuitado } from '@/lib/temas-de-la-materia'
+import { leerQuitados, repartirTemas, sumarTemas, type GrupoParaSumar, type TemaQuitado } from '@/lib/temas-de-la-materia'
 import {
   accesoALaMateria,
   nivelDeLaMateria,
@@ -412,6 +412,45 @@ export async function cambiarTemasDeMateria(
   `) as unknown[]
   if (filas.length === 0) return { ok: false, motivo: 'cambio' }
   return { ok: true, unidades: reparto.unidades.length, temas, quitados: reparto.quitados.length }
+}
+
+/**
+ * CO1 · Suma temas escritos a la materia personal (`sumarTemas`). Mismos permisos y mismo `WHERE` que `cambiarTemasDeMateria`:
+ * un solo UPDATE con `units` como se leyó. No toca `temasQuitados` ni `autodidacta_resultados`. Si no hay nada que sumar
+ * (todo ya estaba) no escribe.
+ *
+ *   - 'no_encontrada' / 'compartida' / 'cambio': como en `cambiarTemasDeMateria`.
+ *   - 'tope', 'unidad_inexistente', 'sin_temas': los de `sumarTemas` (el llamador responde 400).
+ */
+export async function agregarTemasAMateria(
+  userId: string,
+  programId: number,
+  pedido: readonly GrupoParaSumar[],
+): Promise<{ ok: true; sumados: number; yaEstaban: number; unidades: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'cambio' | 'tope' | 'unidad_inexistente' | 'sin_temas' }> {
+  const [f] = (await sql`
+    SELECT units, pedagogy_profile,
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
+    FROM teacher_programs
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+  `) as Record<string, unknown>[]
+  if (!f) return { ok: false, motivo: 'no_encontrada' }
+  if (f.programa_compartido_id || f.curso_id) return { ok: false, motivo: 'compartida' }
+  const unidadesAntes = normalizeUnits(f.units)
+  const perfil = (f.pedagogy_profile ?? {}) as Record<string, unknown>
+  const suma = sumarTemas(unidadesAntes, leerQuitados(perfil.temasQuitados), pedido)
+  if (!suma.ok) return suma
+  if (suma.sumados === 0) return { ok: true, sumados: 0, yaEstaban: suma.yaEstaban, unidades: suma.unidades.length }
+  const filas = (await sql`
+    UPDATE teacher_programs SET units = ${JSON.stringify(suma.unidades)}::jsonb, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+      AND to_jsonb(teacher_programs) ->> 'programa_compartido_id' IS NULL
+      AND to_jsonb(teacher_programs) ->> 'curso_id' IS NULL
+      AND units = ${JSON.stringify(f.units)}::jsonb
+    RETURNING id
+  `) as unknown[]
+  if (filas.length === 0) return { ok: false, motivo: 'cambio' }
+  return { ok: true, sumados: suma.sumados, yaEstaban: suma.yaEstaban, unidades: suma.unidades.length }
 }
 
 /**

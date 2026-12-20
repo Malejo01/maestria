@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leerQuitados, repartirTemas, temarioCompleto } from './temas-de-la-materia'
+import { gruposDelTexto, leerQuitados, repartirTemas, sumarTemas, temarioCompleto, type TemaQuitado } from './temas-de-la-materia'
 import type { ProgramUnit } from './types'
 
 const t = (id: string, name = id) => ({ id, name, origin: 'custom' as const })
@@ -76,5 +76,106 @@ describe('CH1 · repartirTemas', () => {
     expect(leerQuitados([{ tema: { id: 1 } }, null, 'x'])).toEqual([])
     const q = repartirTemas(base(), [], sin('basura')).quitados
     expect(leerQuitados(JSON.parse(JSON.stringify(q)))).toEqual(q)
+  })
+})
+
+describe('CO1 · sumarTemas', () => {
+  const tt = (id: string, name: string) => ({ id, name })
+  const base = (): ProgramUnit[] => [
+    { id: 'u1', name: 'Unidad 1', topics: [tt('a', 'Límites'), tt('b', 'Derivadas')] },
+    { id: 'u2', name: 'Unidad 2', topics: [tt('c', 'Integrales')] },
+  ]
+  const quitado = (id: string, name: string, unidad = 'u1'): TemaQuitado => ({ tema: tt(id, name), unidad: { id: unidad, name: 'Unidad 1' }, posUnidad: 0, posTema: 0 })
+
+  it('3 temas a la unidad 2 quedan al final de esa unidad, en orden', () => {
+    const r = sumarTemas(base(), [], [{ unidad: 'u2', temas: ['Series', 'Sucesiones', 'Convergencia'] }])
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.unidades[1].topics.map((t) => t.name)).toEqual(['Integrales', 'Series', 'Sucesiones', 'Convergencia'])
+    expect(r.unidades[0].topics).toHaveLength(2)
+    expect(r.sumados).toBe(3)
+    expect(r.yaEstaban).toBe(0)
+  })
+
+  it('una unidad nueva se abre al final, con nombre o «Unidad N»', () => {
+    const r = sumarTemas(base(), [], [{ unidad: null, nombre: 'Unidad 4: Series', temas: ['a1', 'a2'] }, { unidad: null, temas: ['z'] }])
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.unidades.map((u) => u.name)).toEqual(['Unidad 1', 'Unidad 2', 'Unidad 4: Series', 'Unidad 4'])
+    expect(new Set(r.unidades.map((u) => u.id)).size).toBe(4)
+  })
+
+  it('«Límites» contra un «limites» activo y un «LÍMITES» quitado: 0 sumados y 2 que ya estaban', () => {
+    const r = sumarTemas(base(), [quitado('q', 'LÍMITES')], [{ unidad: 'u1', temas: ['Límites', 'limites'] }])
+    expect(r).toMatchObject({ ok: true, sumados: 0, yaEstaban: 2 })
+    const q = sumarTemas(base().map((u) => ({ ...u, topics: u.topics.filter((t) => t.id !== 'a') })), [quitado('q', 'LÍMITES')], [{ unidad: 'u1', temas: ['limites'] }])
+    expect(q).toMatchObject({ ok: true, sumados: 0, yaEstaban: 1 })
+  })
+
+  it('el mismo tema en otra unidad sí se suma', () => {
+    expect(sumarTemas(base(), [], [{ unidad: 'u2', temas: ['Límites'] }])).toMatchObject({ ok: true, sumados: 1, yaEstaban: 0 })
+  })
+
+  it('los ids nuevos no chocan con activos ni quitados, ni con un temario de ids salteados', () => {
+    const u: ProgramUnit[] = [{ id: 'ad-u-1', name: 'U', topics: [tt('ad-u-1-t-2', 'x'), tt('ad-u-1-t-4', 'y')] }]
+    const q = [quitado('ad-u-1-t-3', 'q', 'ad-u-1'), { ...quitado('t1', 'otro', 'ad-u-2'), unidad: { id: 'ad-u-2', name: 'U2' } }]
+    const r = sumarTemas(u, q, [{ unidad: 'ad-u-1', temas: ['n1', 'n2', 'n3'] }, { unidad: null, temas: ['m1'] }])
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const ids = [...r.unidades.flatMap((x) => [x.id, ...x.topics.map((t) => t.id)]), ...q.map((x) => x.tema.id)]
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(r.unidades.map((x) => x.id)).not.toContain('ad-u-2')
+  })
+
+  it('501 temas, 31 unidades o un nombre de 301 caracteres dan «tope» y no cambian nada', () => {
+    const entrada = base()
+    const copia = JSON.stringify(entrada)
+    const muchos = Array.from({ length: 497 }, (_, i) => `tema ${i}`)
+    expect(sumarTemas(entrada, [], [{ unidad: 'u1', temas: muchos }])).toMatchObject({ ok: true, sumados: 497 })
+    expect(sumarTemas(entrada, [], [{ unidad: 'u1', temas: [...muchos, 'uno más'] }])).toEqual({ ok: false, motivo: 'tope' })
+    expect(sumarTemas(entrada, [quitado('q', 'x')], [{ unidad: 'u1', temas: Array.from({ length: 497 }, (_, i) => `t${i}`) }])).toEqual({ ok: false, motivo: 'tope' })
+    const treinta = Array.from({ length: 30 }, (_, i) => ({ id: `x${i}`, name: `U${i}`, topics: [tt(`t${i}`, `T${i}`)] }))
+    expect(sumarTemas(treinta, [], [{ unidad: null, temas: ['n'] }])).toEqual({ ok: false, motivo: 'tope' })
+    expect(sumarTemas(entrada, [], [{ unidad: null, nombre: 'n'.repeat(301), temas: ['n'] }])).toEqual({ ok: false, motivo: 'tope' })
+    expect(sumarTemas(entrada, [], [{ unidad: 'u1', temas: ['n'.repeat(301)] }])).toEqual({ ok: false, motivo: 'tope' })
+    expect(JSON.stringify(entrada)).toBe(copia)
+  })
+
+  it('una unidad inexistente y un pedido sin temas', () => {
+    expect(sumarTemas(base(), [], [{ unidad: 'nada', temas: ['x'] }])).toEqual({ ok: false, motivo: 'unidad_inexistente' })
+    expect(sumarTemas(base(), [], [{ unidad: 'u1', temas: ['  ', ''] }])).toEqual({ ok: false, motivo: 'sin_temas' })
+    expect(sumarTemas(base(), [], [])).toEqual({ ok: false, motivo: 'sin_temas' })
+  })
+
+  it('no muta la entrada ni toca lo quitado', () => {
+    const e = base()
+    const q = [quitado('q', 'Z')]
+    const antes = JSON.stringify([e, q])
+    sumarTemas(e, q, [{ unidad: 'u1', temas: ['nuevo'] }, { unidad: null, temas: ['otro'] }])
+    expect(JSON.stringify([e, q])).toBe(antes)
+  })
+})
+
+describe('CO1 · gruposDelTexto', () => {
+  it('sin encabezados, todo cae en la unidad elegida', () => {
+    expect(gruposDelTexto('Series\nSucesiones', 'u2', '').grupos).toEqual([{ unidad: 'u2', temas: ['Series', 'Sucesiones'] }])
+  })
+  it('lo de antes del encabezado cae en la elegida y cada encabezado abre una unidad', () => {
+    const g = gruposDelTexto('Series\nUnidad 3: Integrales\nPartes\nSustitución', 'u2', '').grupos
+    expect(g).toEqual([
+      { unidad: 'u2', temas: ['Series'] },
+      { unidad: null, nombre: 'Unidad 3: Integrales', temas: ['Partes', 'Sustitución'] },
+    ])
+  })
+  it('si el texto empieza con un encabezado no hay grupo para la elegida, aunque se llame «Unidad 1»', () => {
+    expect(gruposDelTexto('Unidad 1\nA\nB', 'u2', '').grupos).toEqual([{ unidad: null, nombre: 'Unidad 1', temas: ['A', 'B'] }])
+  })
+  it('con «Una unidad nueva» el nombre escrito va al primer grupo', () => {
+    expect(gruposDelTexto('A', null, ' Extra ').grupos).toEqual([{ unidad: null, nombre: 'Extra', temas: ['A'] }])
+  })
+  it('sin temas legibles no hay grupos y la lectura trae el motivo', () => {
+    const r = gruposDelTexto('Unidad 1', 'u2', '')
+    expect(r.grupos).toEqual([])
+    expect(r.lectura.soloUnidades).toBe(true)
   })
 })
