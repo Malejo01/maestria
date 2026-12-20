@@ -56,7 +56,7 @@ export const SIN_TOPE_CONOCIDAS: Record<string, { cuantas: number; motivo: strin
     motivo: 'Pestaña Tips de Mi progreso: la pantalla muestra todos los tips de la persona.',
   },
   'lib/alumnos-docente-server.ts': {
-    cuantas: 3,
+    cuantas: 2,
     motivo: 'Temas por alumno, resumen de la ficha y tarea pendiente: los dos primeros se calculan sobre todos los intentos (la planilla de la ficha ya corta a 50); la tercera filtra a quién va cada tarea en JavaScript y un LIMIT podría dejar afuera la que corresponde.',
   },
   'lib/autodidacta-server.ts': {

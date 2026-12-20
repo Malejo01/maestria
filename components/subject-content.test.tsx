@@ -6,7 +6,7 @@ import type { Subject } from '@/lib/types'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', startQuiz: vi.fn(), setActiveView: vi.fn() },
+  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn() },
   revision: vi.fn(),
 }))
 
@@ -21,6 +21,7 @@ vi.mock('@/lib/store', () => ({
     updateTeacherQuiz: vi.fn(),
     userProfile: { role: tienda.rol },
     currentQuiz: null,
+    tareaParaAlumno: tienda.para,
   }),
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
@@ -67,6 +68,7 @@ const fetchMock = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
   tienda.rol = 'DOCENTE'
+  tienda.para = null
   fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [] }) })
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -348,5 +350,23 @@ describe('SubjectContent · BO5b, con 5 o más el aviso sigue invitando a mandar
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: seis }) })
     render(<SubjectContent subject={subject} />)
     await screen.findByText('Cargamos 6 preguntas de tu banco. Podés generar más o mandarlas así.')
+  })
+})
+
+describe('SubjectContent · CE2: el cartel «Para <alumno>»', () => {
+  it('muestra los temas que siguen tildados (no los de la URL), dentro de una región viva siempre montada', () => {
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 5 }
+    render(<SubjectContent subject={subject} />)
+    const cartel = document.querySelector('[data-tarea-para-alumno]') as HTMLElement
+    expect(cartel.textContent).toContain('Para Bruno · para repasar Tema 1')
+    expect(cartel.closest('[role="status"]')).toBeTruthy()
+  })
+  it('sin alumno, o de otra materia, no hay cartel; la región queda vacía', () => {
+    render(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-tarea-para-alumno]')).toBeNull()
+    cleanup()
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 99 }
+    render(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-tarea-para-alumno]')).toBeNull()
   })
 })

@@ -102,3 +102,36 @@ describe('AS7b · nombres de los elegidos', () => {
     expect(resumenDeElegidos([1, 2, 3, 4, 5, 6, 7], 5)).toEqual({ vistos: [1, 2, 3, 4, 5], restantes: 2 })
   })
 })
+
+describe('CE4 · contexto de actividad', () => {
+  it('suma tema flojo, flojos y última actividad sin tocar a los invitados', async () => {
+    const { conContextoDeActividad, clavesDeLosFlojosEn } = await import('@/lib/elegir-alumnos')
+    const base = [
+      { clave: 'u:a', userId: 'a', invitacionId: null, nombre: 'Ana', pendiente: false },
+      { clave: 'i:1', userId: null, invitacionId: 1, nombre: 'Inv', pendiente: true },
+    ]
+    const temas = new Map([
+      ['a', [
+        { tema: 'Ecuaciones', correctas: 1, calificadas: 6, estado: 'flojo' as const },
+        { tema: 'Fracciones', correctas: 0, calificadas: 2, estado: 'sin_datos' as const },
+      ]],
+    ])
+    const r = conContextoDeActividad(base, temas, new Map([['a', '2026-12-10T10:00:00.000Z']]))
+    expect(r[0]).toMatchObject({ temaFlojo: 'Ecuaciones', flojos: ['Ecuaciones', 'Fracciones'], ultimaVez: '2026-12-10T10:00:00.000Z' })
+    expect(r[1]).toEqual(base[1])
+    expect(clavesDeLosFlojosEn(r, ['fracciones'])).toEqual(['u:a'])
+    expect(clavesDeLosFlojosEn(r, ['Otra'])).toEqual([])
+  })
+})
+
+describe('CE2 · quien solo «empieza flojo»', () => {
+  it('lleva temaEmpiezaFlojo y no temaFlojo', async () => {
+    const { conContextoDeActividad } = await import('@/lib/elegir-alumnos')
+    const base = [{ clave: 'u:a', userId: 'a', invitacionId: null, nombre: 'Ana', pendiente: false }]
+    const temas = new Map([['a', [{ tema: 'Fracciones', correctas: 0, calificadas: 2, estado: 'sin_datos' as const }]]])
+    const [ana] = conContextoDeActividad(base, temas, new Map())
+    expect(ana.temaFlojo).toBeNull()
+    expect(ana.temaEmpiezaFlojo).toBe('Fracciones')
+    expect(ana.flojos).toEqual(['Fracciones'])
+  })
+})

@@ -22,6 +22,8 @@ import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
 import { temasParaTildar } from '@/lib/calendario-examenes'
 import { fetchCompartido } from '@/lib/pedir-json'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { pedidoDeArmado, validarAlumnoParaArmar, type AlumnoParaValidar } from '@/lib/tarea-para-alumno'
 
 type TeacherProgramApiShape = TeacherProgram & {
   user_id?: string
@@ -340,6 +342,46 @@ export function usePanelDocente() {
     const aTildar = temasParaTildar(claveDeTemas.split('|'), selectedSubject.units)
     if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
   }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
+
+  // CE2 · `&alumno=` llega de la ficha de un alumno. No se confía en la URL: el alumno tiene que estar en la lista de ESTA docente y
+  // en esa materia (si no, se descarta en silencio), y los temas ya se cruzan con el temario de la materia (`temasParaTildar`).
+  const alumnoDeLaUrl = armarDesdeLaUrl ? pedidoDeArmado(parametros).alumnoId : null
+  const claveDelAlumno = alumnoDeLaUrl && materiaDesdeLaUrl ? `${alumnoDeLaUrl}|${materiaDesdeLaUrl}` : null
+  const [alumnoLeido, setAlumnoLeido] = useState<{ clave: string; alumno: { userId: string; nombre: string } | null } | null>(null)
+  useEffect(() => {
+    if (!claveDelAlumno || !alumnoDeLaUrl || !materiaDesdeLaUrl) return
+    let vigente = true
+    fetch('/api/teacher/alumnos')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((datos: { alumnos?: AlumnoParaValidar[] } | null) => {
+        if (vigente) setAlumnoLeido({ clave: claveDelAlumno, alumno: validarAlumnoParaArmar(alumnoDeLaUrl, materiaDesdeLaUrl, datos?.alumnos ?? []) })
+      })
+      .catch(() => {
+        if (vigente) setAlumnoLeido({ clave: claveDelAlumno, alumno: null })
+      })
+    return () => {
+      vigente = false
+    }
+  }, [claveDelAlumno, alumnoDeLaUrl, materiaDesdeLaUrl])
+  const alumnoValidado = alumnoLeido && alumnoLeido.clave === claveDelAlumno ? alumnoLeido.alumno : null
+  const setTareaParaAlumno = useAppStore((estado) => estado.setTareaParaAlumno)
+  useEffect(() => {
+    setTareaParaAlumno(alumnoValidado && materiaDesdeLaUrl ? { userId: alumnoValidado.userId, nombre: alumnoValidado.nombre, materiaId: materiaDesdeLaUrl } : null)
+  }, [alumnoValidado, materiaDesdeLaUrl, setTareaParaAlumno])
+  // CE2: al mandarse la tarea, la URL deja de pedir ese alumno y esos temas: la próxima que se arme no sale marcada ni con el cartel.
+  const hayPedidoEnLaUrl = Boolean(alumnoDeLaUrl) || temasDesdeLaUrl.length > 0
+  useEffect(() => {
+    if (!hayPedidoEnLaUrl) return
+    const alMandar = () => {
+      const resto = new URLSearchParams(window.location.search)
+      resto.delete('alumno')
+      resto.delete('temas')
+      router.replace(`/teacher?${resto.toString()}`)
+    }
+    window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
+    return () => window.removeEventListener(EVENTO_TAREA_MANDADA, alMandar)
+  }, [hayPedidoEnLaUrl, router])
+  useEffect(() => () => setTareaParaAlumno(null), [setTareaParaAlumno])
 
   // LS44 · El nombre de la materia del filtro de «Cuestionarios» (sólo se usa para filtrar el historial). Se pasa el NOMBRE al
   // efecto y no la lista de materias entera: cuando la lista llega (o se relee) y el nombre es el mismo, la URL es la misma y

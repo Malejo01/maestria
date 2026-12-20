@@ -4,7 +4,8 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
-import { claveDeInvitacion, claveDeMiembro, type AlumnoElegible } from '@/lib/elegir-alumnos'
+import { claveDeInvitacion, claveDeMiembro, conContextoDeActividad, type AlumnoElegible } from '@/lib/elegir-alumnos'
+import { leerTemas } from '@/lib/alumnos-docente-server'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
@@ -46,7 +47,33 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       bloqueoIndividual(teacher.id, teacher.email),
     ])
 
-    const alumnos: AlumnoElegible[] = [
+    // CE4 · Su tema flojo y su última actividad, solo de los miembros de ESTE grupo y leídos de una vez (sin una consulta por alumno).
+    // Si algo falla se avisa y la lista sale sin eso.
+    const idsDelGrupo = miembros.map((m) => String(m.user_id))
+    const [temas, ultimas] =
+      idsDelGrupo.length === 0
+        ? [new Map(), [] as Record<string, unknown>[]]
+        : await Promise.all([
+            leerTemas(teacher.id, null, idsDelGrupo).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET temas' })
+              return new Map()
+            }),
+            (sql`
+              SELECT att.user_id, MAX(att.completed_at) AS ultima_vez
+              FROM quiz_attempts att
+              JOIN classrooms c ON c.id = att.classroom_id
+              WHERE c.teacher_id = ${teacher.id} AND c.status = 'open' AND att.user_id = ANY(${idsDelGrupo}::text[])
+              GROUP BY att.user_id
+            ` as Promise<Record<string, unknown>[]>).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET ultima actividad' })
+              return [] as Record<string, unknown>[]
+            }),
+          ])
+    const ultimaVezPorAlumno = new Map<string, string>(
+      ultimas.filter((fila) => fila.ultima_vez).map((fila) => [String(fila.user_id), new Date(fila.ultima_vez as string).toISOString()]),
+    )
+
+    const alumnos: AlumnoElegible[] = conContextoDeActividad([
       ...miembros.map((m) => ({
         clave: claveDeMiembro(String(m.user_id)),
         userId: String(m.user_id),
@@ -61,7 +88,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         nombre: i.nombre,
         pendiente: true,
       })),
-    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), temas, ultimaVezPorAlumno)
 
     return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos })
   } catch (error) {

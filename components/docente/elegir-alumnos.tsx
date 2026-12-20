@@ -6,8 +6,11 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { MANDAR_A_ALUMNOS as T, vocabularioDe } from '@/lib/textos'
+import { haceCuanto, temaCorto } from '@/lib/alumnos-docente'
 import {
   alternarVisibles,
+  claveDeMiembro,
+  clavesDeLosFlojosEn,
   contarElegidos,
   destinatariosDe,
   filtrarElegibles,
@@ -47,9 +50,15 @@ export function ElegirAlumnos({
   grupoId,
   onCambio,
   modalidad = null,
+  preElegido = null,
+  temasDeLaTarea = [],
 }: {
   grupoId: number
   onCambio: (quien: QuienRecibe) => void
+  /** CE2 · El alumno que llegó marcado desde su ficha: «Elegir alumnos» abre con él elegido (si es de este grupo). */
+  preElegido?: string | null
+  /** CE4 · Los temas de la tarea: con ellos se ofrece «Elegir a los que andan flojos en estos temas». */
+  temasDeLaTarea?: readonly string[]
   /** BM2b: la modalidad de la docente. `particular`: «Todos mis alumnos» (y con uno solo, no hay «A quién»); `curso`: «Todo el curso (N)». */
   modalidad?: 'particular' | 'curso' | null
 }) {
@@ -57,9 +66,12 @@ export function ElegirAlumnos({
   const [leida, setLeida] = useState<'cargando' | 'error' | 'no' | 'ok'>('cargando')
   const [permitido, setPermitido] = useState(true)
   const [alumnos, setAlumnos] = useState<AlumnoElegible[]>([])
-  const [modo, setModo] = useState<'grupo' | 'alumnos'>('grupo')
-  const [elegidos, setElegidos] = useState<Set<string>>(new Set())
+  // CE2 · Lo que la persona eligió; mientras no toque nada, vale la preselección (el alumno que llegó de su ficha).
+  const [modoPropio, setModo] = useState<'grupo' | 'alumnos' | null>(null)
+  const [elegidosPropios, setElegidos] = useState<Set<string> | null>(null)
   const [texto, setTexto] = useState('')
+  const [ahora] = useState(() => new Date())
+  const [avisoDeFlojos, setAvisoDeFlojos] = useState('')
 
   const aviso = useRef(onCambio)
   useEffect(() => {
@@ -79,6 +91,7 @@ export function ElegirAlumnos({
         setPermitido(datos.permitido)
         setAlumnos(datos.alumnos ?? [])
         setLeida(datos.disponible ? 'ok' : 'no')
+
       })
       .catch(() => {
         if (vigente) setLeida('error')
@@ -87,6 +100,20 @@ export function ElegirAlumnos({
       vigente = false
     }
   }, [grupoId])
+
+  // CE2: con un alumno pedido, que sea de este grupo y se pueda elegir (plan Particular); si no, «todo el grupo» como siempre.
+  // La docente particular con UN solo alumno no ve el selector: ahí sigue «todo» (que es ese alumno).
+  const preseleccion =
+    preElegido !== null &&
+    leida === 'ok' &&
+    permitido &&
+    !(modalidad === 'particular' && alumnos.length === 1) &&
+    alumnos.some((alumno) => alumno.userId === preElegido)
+  const modo = modoPropio ?? (preseleccion ? 'alumnos' : 'grupo')
+  const elegidos = useMemo(
+    () => elegidosPropios ?? (preseleccion && preElegido ? new Set([claveDeMiembro(preElegido)]) : new Set<string>()),
+    [elegidosPropios, preseleccion, preElegido],
+  )
 
   const cantidad = contarElegidos(alumnos, elegidos)
   const todo = modo === 'grupo'
@@ -103,6 +130,7 @@ export function ElegirAlumnos({
   }, [todo, alumnos, elegidos, cantidad, leida])
 
   const visibles = useMemo(() => filtrarElegibles(alumnos, texto), [alumnos, texto])
+  const flojosEnLaTarea = useMemo(() => clavesDeLosFlojosEn(alumnos, temasDeLaTarea), [alumnos, temasDeLaTarea])
 
   // LS17 · El diálogo arranca con «Preparando…» y el foco inicial cae en el primer botón que hay
   // («Exportar a Moodle»). Cuando aparecen los radios, el foco va al marcado, salvo que la persona ya
@@ -133,12 +161,10 @@ export function ElegirAlumnos({
   }
 
   function alternar(clave: string) {
-    setElegidos((actuales) => {
-      const siguiente = new Set(actuales)
-      if (siguiente.has(clave)) siguiente.delete(clave)
-      else siguiente.add(clave)
-      return siguiente
-    })
+    const siguiente = new Set(elegidos)
+    if (siguiente.has(clave)) siguiente.delete(clave)
+    else siguiente.add(clave)
+    setElegidos(siguiente)
   }
 
   const todosVisibles = todosLosVisiblesElegidos(visibles, elegidos)
@@ -216,6 +242,25 @@ export function ElegirAlumnos({
                 )}
               </div>
 
+              {flojosEnLaTarea.length > 0 && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setElegidos(new Set(flojosEnLaTarea))
+                      setAvisoDeFlojos(T.lista.flojosElegidos(flojosEnLaTarea.length))
+                    }}
+                    className="cuerpo-s inline-flex min-h-11 items-center rounded-sm text-left font-semibold text-accion hover:text-accion-hover"
+                    data-elegir-flojos
+                  >
+                    {T.lista.elegirFlojos}
+                  </button>
+                  <p className="nota text-texto-suave empty:sr-only" role="status">
+                    {avisoDeFlojos}
+                  </p>
+                </div>
+              )}
+
               {cantidad > 0 && (
                 <div className="flex flex-wrap items-center gap-2" data-elegidos-arriba>
                   <span className="nota font-semibold text-texto-suave">{T.lista.elegidosArriba}</span>
@@ -258,6 +303,16 @@ export function ElegirAlumnos({
                         <span className="min-w-0">
                           <span className="block break-words">{alumno.nombre}</span>
                           {alumno.pendiente && <span className="nota block text-texto-suave">{T.lista.invitado}</span>}
+                          {!alumno.pendiente && (alumno.temaFlojo || alumno.temaEmpiezaFlojo) && (
+                            <span className="nota block text-flojo" data-tema-flojo>
+                              {alumno.temaFlojo ? T.lista.flojoEn(temaCorto(alumno.temaFlojo)) : T.lista.empiezaFlojoEn(temaCorto(alumno.temaEmpiezaFlojo as string))}
+                            </span>
+                          )}
+                          {!alumno.pendiente && alumno.ultimaVez !== undefined && (
+                            <span className="nota block text-texto-suave" data-ultima-actividad>
+                              {alumno.ultimaVez ? T.lista.ultimaActividad(haceCuanto(new Date(alumno.ultimaVez), ahora)) : T.lista.sinActividad}
+                            </span>
+                          )}
                         </span>
                       </label>
                     </li>

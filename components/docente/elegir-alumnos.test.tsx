@@ -130,3 +130,59 @@ describe('ElegirAlumnos (AS2)', () => {
     expect(screen.queryByText(T.lista.elegidosArriba)).toBeNull()
   })
 })
+
+describe('ElegirAlumnos (CE2 · CE4)', () => {
+  const CON_CONTEXTO = [
+    { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Mónica Pérez', pendiente: false, temaFlojo: 'Ecuaciones', flojos: ['Ecuaciones'], ultimaVez: '2026-12-10T15:00:00.000Z' },
+    { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Álvaro Núñez', pendiente: false, temaFlojo: null, flojos: [], ultimaVez: null },
+    { clave: 'u:u3', userId: 'u3', invitacionId: null, nombre: 'Berta Sosa', pendiente: false, temaFlojo: null, flojos: ['Fracciones'], ultimaVez: '2026-12-11T15:00:00.000Z' },
+  ]
+
+  it('con un alumno pedido, abre en «Elegir alumnos» con ese alumno marcado', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: CON_CONTEXTO }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} preElegido="u2" />)
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: false, elegidos: 1, destinatarios: [{ userId: 'u2' }] }))
+    expect((screen.getByRole('radio', { name: T.quien.elegirAlumnos }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('un alumno que no es del grupo se ignora: todo el grupo, sin ruido', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: CON_CONTEXTO }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} preElegido="ajeno" />)
+    await screen.findByLabelText(T.quien.todoElGrupo)
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: true, elegidos: 0 }))
+  })
+
+  it('junto a cada nombre: su tema flojo y su última actividad', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: CON_CONTEXTO }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
+    await elegirAlumnos()
+    expect((await screen.findAllByText(T.lista.flojoEn('Ecuaciones'))).length).toBe(1)
+    expect(screen.getAllByText(/^Última actividad: /).length).toBe(2)
+    expect(screen.getByText(T.lista.sinActividad)).toBeTruthy()
+  })
+
+  it('«Elegir a los que andan flojos en estos temas» marca a los flojos en los temas de la tarea', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: CON_CONTEXTO }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} temasDeLaTarea={['ecuaciones', 'Fracciones']} />)
+    await elegirAlumnos()
+    fireEvent.click(await screen.findByRole('button', { name: T.lista.elegirFlojos }))
+    await waitFor(() => expect(ultimo).toMatchObject({ elegidos: 2, destinatarios: [{ userId: 'u1' }, { userId: 'u3' }] }))
+  })
+
+  it('sin nadie flojo en esos temas, el enlace no aparece', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: CON_CONTEXTO }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} temasDeLaTarea={['Geometría']} />)
+    await elegirAlumnos()
+    expect(screen.queryByRole('button', { name: T.lista.elegirFlojos })).toBeNull()
+  })
+})
+
+describe('ElegirAlumnos (CE2) · «Empieza flojo en …»', () => {
+  it('quien solo empieza flojo lo dice distinto de «Flojo en …»', async () => {
+    respuesta = { disponible: true, permitido: true, alumnos: [{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Mónica Pérez', pendiente: false, temaFlojo: null, temaEmpiezaFlojo: 'Ecuaciones', flojos: ['Ecuaciones'], ultimaVez: null }] }
+    render(<ElegirAlumnos grupoId={9} onCambio={(q) => (ultimo = q)} />)
+    await elegirAlumnos()
+    expect(await screen.findByText(T.lista.empiezaFlojoEn('Ecuaciones'))).toBeTruthy()
+    expect(screen.queryByText(T.lista.flojoEn('Ecuaciones'))).toBeNull()
+  })
+})

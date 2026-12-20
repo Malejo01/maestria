@@ -28,6 +28,8 @@ import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
+import { useAppStore } from '@/lib/store'
+import { atajosDeFecha, CLAVES_DE_ATAJO, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
   id: number
@@ -96,6 +98,15 @@ function ShareQuizDialogConEstado({
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [intentos, setIntentos] = useState('')
+  // CE4 · «Hoy», «En 3 días»…: se calculan al hacer clic (sobre el día argentino de ese momento), no al abrir el diálogo.
+  const [atajoElegido, setAtajoElegido] = useState<ClaveDeAtajo | null>(null)
+  // CE4 · Al desplegar las fechas, `Hasta` queda a la vista (el pie fijo no lo tapa).
+  const bloqueDeFechas = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (conOpciones) bloqueDeFechas.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [conOpciones])
+  // CE2 · Se está armando la tarea para un alumno (llegó desde su ficha): «Elegir alumnos» abre con él marcado.
+  const tareaParaAlumno = useAppStore((estado) => estado.tareaParaAlumno)
   // LS412 · El error de «intentos» es del campo: se dice junto a él, y el foco va a él (abriendo las opciones si estaban cerradas).
   const [errorDeIntentos, setErrorDeIntentos] = useState<string | null>(null)
   const [enfocarIntentos, setEnfocarIntentos] = useState(0)
@@ -130,6 +141,10 @@ function ShareQuizDialogConEstado({
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
+  const temasDeLaTarea = useMemo(
+    () => (quiz?.selectedTopics ?? []).map((tema) => tema?.name).filter((nombre): nombre is string => typeof nombre === 'string' && nombre.trim() !== ''),
+    [quiz],
+  )
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
   // BM2j: en curso se dice «curso», no «grupo», en todo el diálogo.
   const v = vocabularioDe(modalidadDelDialogo)
@@ -228,6 +243,8 @@ function ShareQuizDialogConEstado({
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
+      // CE2: la tarea ya salió: el alumno de la ficha no se arrastra a la próxima que arme la docente (el panel limpia además la URL).
+      useAppStore.getState().setTareaParaAlumno(null)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
       setError(textoDelError(causa, T.mandar.fallo))
@@ -386,7 +403,14 @@ function ShareQuizDialogConEstado({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-                <ElegirAlumnos key={grupo.id} grupoId={grupo.id} onCambio={setQuien} modalidad={modalidadDelDialogo} />
+                <ElegirAlumnos
+                  key={grupo.id}
+                  grupoId={grupo.id}
+                  onCambio={setQuien}
+                  modalidad={modalidadDelDialogo}
+                  preElegido={tareaParaAlumno && Number(tareaParaAlumno.materiaId) === Number(materiaId) ? tareaParaAlumno.userId : null}
+                  temasDeLaTarea={temasDeLaTarea}
+                />
 
                 <div>
                   <button
@@ -400,7 +424,42 @@ function ShareQuizDialogConEstado({
 
                   {conOpciones && (
                     <Aparecer className="mt-2 grid gap-3 sm:grid-cols-2">
-                      <div>
+                      <div ref={bloqueDeFechas} className="scroll-mb-32 sm:col-span-2">
+                        {/* CE4 · «Hasta» antes que «Desde»: es el que casi siempre se pone. */}
+                        <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
+                          {T.mandar.hasta}
+                        </label>
+                        <input
+                          id={`${id}-hasta`}
+                          type="datetime-local"
+                          value={hasta}
+                          onChange={(evento) => {
+                            setHasta(evento.target.value)
+                            setAtajoElegido(null)
+                          }}
+                          className={CAMPO}
+                        />
+                        <div role="group" aria-label={T.mandar.atajos.grupo} className="mt-2 flex flex-wrap gap-2" data-atajos-de-fecha>
+                          {CLAVES_DE_ATAJO.map((clave) => (
+                            <Boton
+                              key={clave}
+                              variante="secundario"
+                              aria-pressed={atajoElegido === clave}
+                              className="aria-pressed:border-texto"
+                              onClick={() => {
+                                const atajo = atajosDeFecha(new Date()).find((a) => a.clave === clave)
+                                if (!atajo) return
+                                setHasta(atajo.valor)
+                                setAtajoElegido(clave)
+                              }}
+                            >
+                              {T.mandar.atajos[clave]}
+                            </Boton>
+                          ))}
+                        </div>
+                        <p className="nota mt-1 text-texto-suave">{T.mandar.atajos.ayuda}</p>
+                      </div>
+                      <div className="sm:col-span-2">
                         <label htmlFor={`${id}-desde`} className={ETIQUETA}>
                           {T.mandar.desde}
                         </label>
@@ -409,18 +468,6 @@ function ShareQuizDialogConEstado({
                           type="datetime-local"
                           value={desde}
                           onChange={(evento) => setDesde(evento.target.value)}
-                          className={CAMPO}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor={`${id}-hasta`} className={ETIQUETA}>
-                          {T.mandar.hasta}
-                        </label>
-                        <input
-                          id={`${id}-hasta`}
-                          type="datetime-local"
-                          value={hasta}
-                          onChange={(evento) => setHasta(evento.target.value)}
                           className={CAMPO}
                         />
                       </div>
