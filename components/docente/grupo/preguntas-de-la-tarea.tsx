@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Check, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
@@ -87,6 +87,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
                   <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
                 </p>
               )}
+              <QuienesLaErraron grupoId={grupoId} tareaId={tareaId} indice={p.indice} />
             </li>
           ))}
         </ol>
@@ -104,5 +105,79 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
     </section>
       )}
     </>
+  )
+}
+
+/**
+ * CQ5 · (D7) «Ver quiénes la erraron»: los nombres se piden de a una pregunta, al tocar, a una ruta aparte (la lista general no
+ * los lleva). Lo pedido se guarda: cerrar y volver a abrir no pide de nuevo. Si falla, «Probar de nuevo» y el foco queda en el botón.
+ */
+function QuienesLaErraron({ grupoId, tareaId, indice }: { grupoId: number; tareaId: number; indice: number }) {
+  const id = useId()
+  const [abierto, setAbierto] = useState(false)
+  const [nombres, setNombres] = useState<string[] | null>(null)
+  const [buscando, setBuscando] = useState(false)
+  const [error, setError] = useState(false)
+  const boton = useRef<HTMLButtonElement>(null)
+  const pedido = useRef(0)
+
+  const pedir = () => {
+    const este = ++pedido.current
+    setBuscando(true)
+    setError(false)
+    void pedirJson<{ nombres?: unknown }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas/${indice}`).then((respuesta) => {
+      if (este !== pedido.current) return
+      setBuscando(false)
+      if ('error' in respuesta) {
+        // Una sesión vencida ya la avisa la franja global.
+        setError(errorParaMostrar(respuesta) !== null)
+        return
+      }
+      const lista = Array.isArray(respuesta.data.nombres) ? respuesta.data.nombres.filter((n): n is string => typeof n === 'string') : []
+      setNombres(lista)
+    })
+  }
+
+  const alternar = () => {
+    if (abierto) {
+      setAbierto(false)
+      return
+    }
+    setAbierto(true)
+    if (nombres === null && !buscando) pedir()
+  }
+
+  // El foco no se mueve: tras tocar «Probar de nuevo» (que desaparece) vuelve al botón principal.
+  const reintentar = () => {
+    pedir()
+    boton.current?.focus()
+  }
+
+  return (
+    <div className="mt-2 flex flex-col gap-1" data-quienes-erraron>
+      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={abierto} aria-controls={`${id}-quienes`} onClick={alternar}>
+        {abierto ? T.ocultarQuienes : T.verQuienes}
+      </Boton>
+      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. */}
+      <div id={`${id}-quienes`} role="status" className="empty:sr-only">
+        {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
+        {abierto && error && <p className="nota text-texto">{T.errorQuienes}</p>}
+        {abierto && !buscando && !error && nombres && nombres.length > 0 && (
+          <div>
+            <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>
+            <ul role="list" className="cuerpo-s text-texto">
+              {nombres.map((n, i) => (
+                <li key={`${i}-${n}`}>{n}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      {abierto && error && (
+        <Boton variante="secundario" className="min-h-11 self-start" onClick={reintentar} data-quienes-probar-de-nuevo>
+          {PAGINA_DEL_GRUPO.tareas.masErradas.probarDeNuevo}
+        </Boton>
+      )}
+    </div>
   )
 }
