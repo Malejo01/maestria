@@ -671,7 +671,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
             {tema.tema}
           </span>
-          <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
+          {/* El nombre del botón empieza por lo que dice el chip (WCAG 2.5.3): con «Empieza flojo», ese texto. */}
+          <OrigenDelTema origen={tema.origen} estado={empiezaFlojo ? T.temas.empiezaFlojo(tema.correctas, tema.calificadas) : CHIP_TEMA[tema.estado]} className="shrink-0">
             {empiezaFlojo ? (
               <ChipTema tema={T.temas.empiezaFlojo(tema.correctas, tema.calificadas)} estado="flojo" anuncio={null} />
             ) : (
