@@ -4,12 +4,13 @@ const m = vi.hoisted(() => ({
   disponibles: vi.fn(),
   cursoDelLink: vi.fn(),
   anterior: vi.fn(),
+  enElCurso: vi.fn(),
   getViewer: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursoDelLink: m.cursoDelLink, cursoAnteriorDe: m.anterior }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursoDelLink: m.cursoDelLink, cursoAnteriorDe: m.anterior, materiaEnElCurso: m.enElCurso }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
@@ -27,6 +28,7 @@ beforeEach(() => {
   m.cursoDelLink.mockResolvedValue(curso)
   m.getViewer.mockResolvedValue({ id: 'alu-1', isGuest: false })
   m.anterior.mockResolvedValue(null)
+  m.enElCurso.mockResolvedValue(null)
 })
 
 describe('/i/[slug]/c/[token] (BZ2)', () => {
@@ -58,6 +60,15 @@ describe('/i/[slug]/c/[token] (BZ2)', () => {
     expect((await Pagina(props)).props).toMatchObject({ estado: 'con_cuenta', curso: 'Análisis I', docente: 'Ana Docente', slug: 'demo', token: TOKEN })
     m.getViewer.mockResolvedValue({ id: 'doc-1', isGuest: false })
     expect((await Pagina(props)).props.estado).toBe('propio')
+  })
+  it('P1-3: si su materia ya está en ESTE curso, estado «ya_esta» con su materia, y no consulta el curso anterior', async () => {
+    m.enElCurso.mockResolvedValue(70)
+    const el = await Pagina(props)
+    expect(el.props).toMatchObject({ estado: 'ya_esta', materiaId: 70 })
+    expect(m.enElCurso).toHaveBeenCalledWith('alu-1', 4)
+    expect(m.anterior).not.toHaveBeenCalled()
+    m.enElCurso.mockRejectedValue(new Error('x'))
+    expect((await Pagina(props)).props.estado).toBe('con_cuenta')
   })
   it('si ya está en otro curso de ese programa, se lo pasa a la pantalla; si el aviso falla, la pantalla sigue', async () => {
     m.anterior.mockResolvedValue('Análisis I, comisión A')

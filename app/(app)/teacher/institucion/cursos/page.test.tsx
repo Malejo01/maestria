@@ -16,6 +16,7 @@ vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion })
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/cursos-docente', () => ({ CursosDocente: () => null }))
 
+import { renderToStaticMarkup } from 'react-dom/server'
 import Pagina from './page'
 
 beforeEach(() => {
@@ -42,6 +43,12 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
     m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
     await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.cursos).not.toHaveBeenCalled()
+  })
+  it('BZ5: el título es «Cursos del instituto» y el subtítulo dice «Docente en {instituto}», no «Coordinación de…»', async () => {
+    const html = renderToStaticMarkup((await Pagina()) as never)
+    expect(html).toContain('Cursos del instituto')
+    expect(html).toContain('Docente en Instituto Demo')
+    expect(html).not.toContain('Coordinación de')
   })
   it('lee los cursos y programas de ESTA docente', async () => {
     const el = await Pagina()

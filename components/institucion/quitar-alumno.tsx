@@ -72,11 +72,15 @@ export function QuitarAlumno({
           setAbierto(false)
           setError(null)
         }}
-      >
-        <Boton variante="secundario" disabled={ocupado} onClick={() => void quitar(true)}>
-          {T.docente.quitar.nuevoLink}
-        </Boton>
-      </ConfirmarAccion>
+        // BZ5 (P2-3): «Quitar y armar un link nuevo» es la principal, «Solo quitar» un secundario neutro y «Cancelar» el terciario.
+        confirmarComo="secundario"
+        cancelarComo="terciario"
+        accionPrincipal={
+          <Boton variante="principal" disabled={ocupado} onClick={() => void quitar(true)}>
+            {T.docente.quitar.nuevoLink}
+          </Boton>
+        }
+      />
     </>
   )
 }

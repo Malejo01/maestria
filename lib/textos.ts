@@ -7299,9 +7299,13 @@ export const ELEGIR_NIVEL_Y_MATERIA = {
 export const CURSOS_INSTITUTO = {
   /** La pantalla de la docente: /teacher/institucion/cursos. */
   docente: {
-    titulo: 'Tus cursos',
+    titulo: 'Cursos del instituto',
+    /** BZ5: «Docente en {instituto}» bajo el título (la coordinación dice otra cosa). */
+    instituto: (nombre: string) => `Docente en ${nombre}`,
     /** El renglón de «Mi cuenta» que lleva a la pantalla. */
-    enCuenta: { titulo: 'Tus cursos', detalle: 'Los cursos que armaste en tu instituto y sus links.' },
+    enCuenta: { titulo: 'Cursos del instituto', detalle: 'Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.' },
+    /** BZ5: el acceso discreto desde «Hoy» del docente. */
+    enHoy: { titulo: 'Cursos del instituto', detalle: 'Tus cursos, sus links y el avance de quienes lo comparten.' },
     detalle: 'Armá un curso sobre un programa de tu instituto, pasale el link a tus alumnos y ellos deciden si comparten su avance con vos.',
     nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
     sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',
@@ -7318,6 +7322,7 @@ export const CURSOS_INSTITUTO = {
       errorPrograma: 'Elegí un programa.',
       tope: (n: number) => `Llegaste al máximo de ${contar(n, 'curso abierto', 'cursos abiertos')}. Cerrá alguno para armar otro.`,
       error: 'No pudimos crear el curso. Probá de nuevo.',
+      listo: (nombre: string) => `Curso «${nombre}» creado. Copiá el link ahora.`,
     },
     link: {
       vigente: (vence: string) => `El link sirve hasta el ${vence}.`,
@@ -7346,7 +7351,7 @@ export const CURSOS_INSTITUTO = {
       boton: (nombre: string) => `Quitar a ${nombre}`,
       corto: 'Quitar',
       titulo: (nombre: string) => `¿Quitar a ${nombre} del curso?`,
-      detalle: 'Deja de aparecer en tu seguimiento. Sus resultados siguen siendo suyos. Ojo: puede volver a sumarse con el mismo link hasta que armes un link nuevo.',
+      detalle: 'Deja de aparecer en tu seguimiento. Sus resultados siguen siendo suyos. Con el mismo link puede volver a sumarse; un link nuevo lo evita.',
       nuevoLink: 'Quitar y armar un link nuevo',
       soloQuitar: 'Solo quitar',
       cancelar: 'Cancelar',
@@ -7364,6 +7369,10 @@ export const CURSOS_INSTITUTO = {
     boton: 'Sumarme',
     sumando: 'Sumándote…',
     dejarElAnterior: (anterior: string) => `Vas a dejar el curso ${anterior}.`,
+    yaEstas: 'Ya estás en este curso.',
+    /** BZ5 (P1-4): el link que no sirve (vencido, renovado, de un curso cerrado o mal copiado): no dice cuál. */
+    linkNoSirve: { titulo: 'Este link no sirve', detalle: 'Puede haber vencido, haberse renovado o estar mal copiado. Pedile a tu docente un link nuevo.', irAlInicio: 'Ir al inicio' },
+    irAMiMateria: 'Ir a mi materia',
     esTuCurso: 'Este es tu propio curso: no te podés sumar como alumno.',
     lleno: 'Este curso ya no tiene lugar. Avisale a tu docente.',
     error: 'No pudimos sumarte. Probá de nuevo.',
@@ -7385,7 +7394,11 @@ export const CURSOS_INSTITUTO = {
     guardando: 'Guardando…',
     avisoSi: 'Listo: tu docente ve lo que dice arriba.',
     avisoNo: 'Listo: dejaste de compartir. Tu docente ya no ve tu avance.',
-    avisoSalio: 'Saliste del curso.',
+    salirTituloCorto: 'Saliste del curso',
+    avisoSalio: 'Saliste del curso. Tus resultados siguen en tu materia, y podés volver a sumarte con el link.',
+    volverAMisMaterias: 'Volver a mis materias',
+    /** BZ5: la alumna recién sumada que todavía no decidió. */
+    recienSumada: { titulo: (curso: string) => `Te sumaste a «${curso}».`, detalle: 'Todavía no compartís nada. Si querés, elegí abajo si tu docente ve tu avance.', ancla: 'Ver la opción' },
     sinDocente: 'Este curso ya no tiene docente: no se comparte nada con nadie. Podés salir cuando quieras.',
     error: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
@@ -7404,12 +7417,15 @@ export const SEGUIMIENTO_CURSO = {
   comparten: (n: number) => (n === 1 ? '1 comparte' : `${n} comparten`),
   sinNadie: 'Todavía nadie comparte su avance con vos en este curso.',
   sinNadieDetalle: 'Cuando alguien elija compartir, aparece acá.',
+  sinCursosAbiertos: { titulo: 'Todavía no tenés cursos abiertos', detalle: 'Armá uno para ver quiénes comparten su avance con vos.', enlace: 'Ir a tus cursos' },
+  sinPracticas: 'Todavía no practicó',
   sinCursosVisibles: { titulo: 'Ninguno de tus cursos se puede ver ahora', detalle: 'Puede ser que el programa ya no esté asignado a tu instituto o que se haya despublicado. Revisá tus cursos o armá uno nuevo.', enlace: 'Ir a tus cursos' },
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
   tablaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
   columnas: { alumno: 'Alumno', practicas: 'Prácticas', actividad: 'Actividad', temas: 'Temas', acciones: 'Acciones' },
   sinNombre: 'Alumno sin nombre',
   practicas: (n: number) => `${n} ${n === 1 ? 'práctica' : 'prácticas'}`,
+  practicasYTramo: (n: number, tramo: string) => `${n} ${n === 1 ? 'práctica' : 'prácticas'} · ${tramo}`,
   tramos: { esta_semana: 'Esta semana', '1_2_semanas': 'Hace 1–2 semanas', mas_de_2: 'Más de 2 semanas', sin_actividad: 'Sin actividad' },
   bien: (n: number) => `${n} bien`,
   regular: (n: number) => `${n} regular`,
@@ -7420,5 +7436,7 @@ export const SEGUIMIENTO_CURSO = {
   reforzarTitulo: 'Temas para reforzar en el curso',
   reforzarDetalle: 'Temas donde menos de la mitad de quienes ya respondieron va bien.',
   quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
-  linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.` },
+  linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
+  /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */
+  listaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
 } as const

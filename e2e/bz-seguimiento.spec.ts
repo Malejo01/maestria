@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
+import { partirElConsentimiento } from '../lib/cursos-institucion'
 
 /**
  * BZ4 · Los cursos del instituto de punta a punta (docs/tandas/tanda-bz-2026-12-20.md, docs/decisiones/bz0-institucional-2.md). Sin IA.
@@ -185,7 +186,13 @@ test('2 · el alumno 1 abre el link, se suma y cae en la materia con la casilla 
   await expect(alumno1.getByRole('heading', { name: C.consentimiento.titulo(CURSO) })).toBeVisible({ timeout: 60_000 })
   const casilla = alumno1.getByRole('checkbox', { name: C.consentimiento.casilla })
   await expect(casilla, 'sumarse no comparte nada').not.toBeChecked()
-  await expect(alumno1.getByText(C.consentimiento.texto(DOCENTE_NOMBRE, CURSO), { exact: true }), 'el texto del consentimiento es el de lib/textos.ts').toBeVisible()
+  // BZ5 (P2-8): el texto va en dos párrafos; juntos son exactamente el de lib/textos.ts.
+  const [parteUno, parteDos] = partirElConsentimiento(C.consentimiento.texto(DOCENTE_NOMBRE, CURSO))
+  expect(`${parteUno} ${parteDos}`).toBe(C.consentimiento.texto(DOCENTE_NOMBRE, CURSO))
+  await expect(alumno1.getByText(parteUno, { exact: true }), 'el texto del consentimiento es el de lib/textos.ts').toBeVisible()
+  await expect(alumno1.getByText(parteDos, { exact: true })).toBeVisible()
+  // BZ5: recién sumada y sin decidir, ve el aviso con el ancla a la tarjeta.
+  await expect(alumno1.getByText(C.consentimiento.recienSumada.titulo(CURSO))).toBeVisible()
   await expect(alumno1.getByText(C.consentimiento.noEstaCompartiendo)).toBeVisible()
   await foto(alumno1, '04-alumno1-materia-casilla-sin-marcar-390')
 

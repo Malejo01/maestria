@@ -32,6 +32,16 @@ export const MAX_TEMAS_PARA_REFORZAR = 5
 export const CONSENTIMIENTO_CURSO_VERSION = 'curso-2026-12-v1'
 
 /** Las dos llaves juntas: sin cualquiera de las dos, los cursos no existen (404). Solo el valor exacto `1` prende. */
+/**
+ * BZ5 (P2-8) · El texto del consentimiento, partido en dos párrafos en «No ve tus respuestas…» para que se lea mejor. NO cambia una palabra:
+ * `a + ' ' + b` es EXACTAMENTE `texto` (por eso la versión del texto no sube). Sin esa frase, todo va en el primero.
+ */
+export function partirElConsentimiento(texto: string): readonly [string, string] {
+  const i = texto.indexOf('No ve tus respuestas')
+  if (i <= 0) return [texto, '']
+  return [texto.slice(0, i).trimEnd(), texto.slice(i)]
+}
+
 export function cursosActivos(env: Record<string, string | undefined> = process.env): boolean {
   return env.MAESTRIA_INSTITUCIONES_CURSOS === '1' && env.MAESTRIA_INSTITUCIONES === '1'
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
@@ -18,6 +19,7 @@ export function SumarseAlCurso({
   docente,
   instituto,
   estado,
+  materiaId,
   cursoAnterior,
 }: {
   slug: string
@@ -25,7 +27,9 @@ export function SumarseAlCurso({
   curso: string
   docente: string
   instituto: string
-  estado: 'sin_cuenta' | 'con_cuenta' | 'propio'
+  estado: 'sin_cuenta' | 'con_cuenta' | 'propio' | 'ya_esta'
+  /** Con `ya_esta`: su materia en este curso. */
+  materiaId?: number | null
   /** Si su materia ya está en OTRO curso, cuál: sumarse la mueve y sale del anterior. */
   cursoAnterior?: string | null
 }) {
@@ -58,6 +62,14 @@ export function SumarseAlCurso({
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
           <Boton variante="principal" onClick={() => void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })}>
             {T.sumarse.entrar}
+          </Boton>
+        </>
+      ) : estado === 'ya_esta' ? (
+        <>
+          <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
+          <p className="cuerpo-s text-texto">{T.sumarse.yaEstas}</p>
+          <Boton variante="principal" asChild>
+            <Link href={`/autodidacta/${materiaId}`}>{T.sumarse.irAMiMateria}</Link>
           </Boton>
         </>
       ) : estado === 'propio' ? (

@@ -21,7 +21,7 @@ import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-exa
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
 import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
-import { CompartirConElDocente } from '@/components/autodidacta/compartir-con-el-docente'
+import { CompartirConElDocente, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
@@ -299,8 +299,9 @@ export default function MateriaAutodidactaPage() {
           o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). Después,
           la encuesta de la 2.ª práctica o TP (BR4; no con el examen vencido: ahí va la del examen); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
       <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
-      {/* BZ2: si la materia está en un curso del instituto, la casilla del curso (hacia la docente, sin marcar al sumarse). La de arriba se oculta sola en ese caso. */}
-      <CompartirConElDocente key={`curso-${materia.id}`} materiaId={materia.id} />
+      {/* BZ2: si la materia está en un curso del instituto, la casilla del curso (hacia la docente, sin marcar al sumarse). La de arriba se oculta sola en ese caso.
+          BZ5: la tarjeta la dibuja `CompartirConElDocente` (montado bajo el título): arriba si la alumna recién se sumó, o acá si ya decidió. */}
+      <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} className="space-y-3 empty:hidden" />
       {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
       {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
     </>
@@ -326,6 +327,8 @@ export default function MateriaAutodidactaPage() {
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
+        {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
+        {!portal && <CompartirConElDocente key={`curso-${materia.id}`} materiaId={materia.id} />}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0

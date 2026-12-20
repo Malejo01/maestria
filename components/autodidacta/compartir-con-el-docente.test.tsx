@@ -6,7 +6,8 @@ import userEvent from '@testing-library/user-event'
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
-import { CompartirConElDocente } from './compartir-con-el-docente'
+import { CURSOS_INSTITUTO } from '@/lib/textos'
+import { CompartirConElDocente, LUGAR_DE_LA_TARJETA_DEL_CURSO } from './compartir-con-el-docente'
 
 const enCurso = (compartir = false) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente' }, compartir } })
 
@@ -37,11 +38,15 @@ describe('CompartirConElDocente (BZ2)', () => {
   it('el texto dice exactamente lo que ve la docente, nombrándola, y la casilla arranca SIN marcar', async () => {
     render(<CompartirConElDocente materiaId={70} />)
     expect(await screen.findByRole('heading', { name: 'Compartir con tu docente: Análisis I' })).toBeTruthy()
-    expect(
-      screen.getByText(
-        'Tu docente Ana Docente (Análisis I) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.',
-      ),
-    ).toBeTruthy()
+    // P2-8: el texto va en dos párrafos, pero junto dice exactamente lo mismo que el versionado.
+    const bloque = document.getElementById('curso-70-texto') as HTMLElement
+    const parrafos = [...bloque.querySelectorAll('p')]
+    expect(parrafos).toHaveLength(2)
+    expect(parrafos[0].textContent).toMatch(/^Tu docente Ana Docente \(Análisis I\) va a ver tu nombre/)
+    expect(parrafos[1].textContent).toMatch(/^No ve tus respuestas, tus preguntas ni tus notas\. La coordinación del instituto no ve nada\.$/)
+    expect(parrafos[1].className).toContain('nota')
+    expect(parrafos.map((p) => p.textContent).join(' ')).toBe(CURSOS_INSTITUTO.consentimiento.texto('Ana Docente', 'Análisis I'))
+    expect(bloque.textContent).toContain('Tu docente Ana Docente (Análisis I) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo.')
     const casilla = screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }) as HTMLInputElement
     expect(casilla.checked).toBe(false)
     expect(pedirJson.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'PUT')).toBe(false)
@@ -91,10 +96,39 @@ describe('CompartirConElDocente (BZ2)', () => {
     expect(screen.getByText(/Tus resultados siguen siendo tuyos/)).toBeTruthy()
     expect(pedirJson.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Sí, salir del curso' }))
-    expect(await screen.findByText('Saliste del curso.')).toBeTruthy()
+    expect(await screen.findByText('Saliste del curso. Tus resultados siguen en tu materia, y podés volver a sumarte con el link.')).toBeTruthy()
+    // P1-5: una tarjeta propia, con el camino de vuelta
+    expect((screen.getByRole('link', { name: 'Volver a mis materias' }) as HTMLAnchorElement).getAttribute('href')).toBe('/autodidacta')
     const del = pedirJson.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')!
     expect(del[0]).toBe('/api/autodidacta/70/curso')
     expect(screen.queryByRole('heading', { name: /Compartir con tu docente/ })).toBeNull()
+  })
+
+  it('BZ5: la alumna recién sumada (sin haber decidido nunca) ve el aviso con el ancla y la tarjeta justo debajo', async () => {
+    pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente' }, compartir: false, respondio: false } })
+    const { container } = render(<div><div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} /><CompartirConElDocente materiaId={70} /></div>)
+    expect(await screen.findByText('Te sumaste a «Análisis I».')).toBeTruthy()
+    expect(screen.getByText('Todavía no compartís nada. Si querés, elegí abajo si tu docente ve tu avance.')).toBeTruthy()
+    expect((screen.getByRole('link', { name: 'Ver la opción' }) as HTMLAnchorElement).getAttribute('href')).toBe('#compartir-con-docente')
+    const raiz = container.querySelector('[data-compartir-con-el-docente]') as HTMLElement
+    expect(raiz.querySelector('#compartir-con-docente')).toBeTruthy()
+    expect(container.querySelector(`#${LUGAR_DE_LA_TARJETA_DEL_CURSO}`)?.children).toHaveLength(0)
+  })
+
+  it('BZ5: quien ya decidió no ve el aviso, y la tarjeta queda en el lugar de siempre de la página', async () => {
+    pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente' }, compartir: true, respondio: true } })
+    const { container } = render(<div><CompartirConElDocente materiaId={70} /><div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} /></div>)
+    await screen.findByRole('heading', { name: /Compartir con tu docente/ })
+    expect(screen.queryByText(/Te sumaste a/)).toBeNull()
+    expect(container.querySelector(`#${LUGAR_DE_LA_TARJETA_DEL_CURSO} #compartir-con-docente`)).toBeTruthy()
+  })
+
+  it('BZ5: marcar la casilla de quien recién se sumó no mueve la tarjeta', async () => {
+    pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { data: { compartir: true } } : { data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente' }, compartir: false, respondio: false } }))
+    render(<CompartirConElDocente materiaId={70} />)
+    await userEvent.click(await screen.findByRole('checkbox'))
+    expect(await screen.findByText('Listo: tu docente ve lo que dice arriba.')).toBeTruthy()
+    expect(screen.getByText('Te sumaste a «Análisis I».')).toBeTruthy()
   })
 
   it('si falla al guardar, lo dice y no cambia lo marcado', async () => {

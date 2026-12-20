@@ -11,7 +11,7 @@ vi.mock('next-auth/react', () => ({ signIn: m.signIn }))
 import { SumarseAlCurso } from './sumarse-al-curso'
 
 const TOKEN = 'a'.repeat(43)
-const montar = (estado: 'sin_cuenta' | 'con_cuenta' | 'propio') => render(<SumarseAlCurso slug="demo" token={TOKEN} curso="Análisis I" docente="Ana Docente" instituto="Instituto Demo" estado={estado} />)
+const montar = (estado: 'sin_cuenta' | 'con_cuenta' | 'propio' | 'ya_esta') => render(<SumarseAlCurso slug="demo" token={TOKEN} curso="Análisis I" docente="Ana Docente" instituto="Instituto Demo" estado={estado} materiaId={70} />)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -20,6 +20,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('SumarseAlCurso (BZ2)', () => {
+  it('BZ5 (P1-3): si ya está en el curso, lo dice y ofrece «Ir a mi materia» (sin «Sumarme»)', () => {
+    montar('ya_esta')
+    expect(screen.getByText('Ya estás en este curso.')).toBeTruthy()
+    expect((screen.getByRole('link', { name: 'Ir a mi materia' }) as HTMLAnchorElement).getAttribute('href')).toBe('/autodidacta/70')
+    expect(screen.queryByRole('button', { name: 'Sumarme' })).toBeNull()
+  })
+
   it('sin cuenta: «Guardá tu progreso con Google para sumarte» y el botón de entrar que vuelve a este link; no se puede sumar', async () => {
     montar('sin_cuenta')
     expect(screen.getByRole('heading', { level: 1, name: 'Guardá tu progreso con Google para sumarte' })).toBeTruthy()
