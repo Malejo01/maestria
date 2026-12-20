@@ -275,7 +275,7 @@ function ShareQuizDialogConEstado({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+      <DialogContent className="max-h-[92dvh] scroll-pb-32 overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>

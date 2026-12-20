@@ -152,7 +152,7 @@ async function deLaFichaAlDialogo(page: Page, cuenta: ReturnType<typeof contador
 
   await cuenta.clic(page.getByRole('button', { name: /^Generar cuestionario/ }))
   await cuenta.clic(page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first())
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('3')
+  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
   await cuenta.clic(page.getByRole('button', { name: /^Generar \d+ preguntas?/ }))
   await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 60_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
@@ -178,8 +178,12 @@ test('CE2 · de la ficha de Bruno a la tarea mandada, solo a él, en ≤ 8 clics
     await expect(dialogo.getByRole('checkbox', { name: `Mandarle la tarea a ${NOMBRES.bruno}` })).toBeChecked()
     await expect(dialogo.getByRole('checkbox', { name: `Mandarle la tarea a ${NOMBRES.carla}` })).not.toBeChecked()
     // CE4 · junto a cada alumno: su tema flojo y su última actividad.
-    await expect(dialogo.locator('[data-tema-flojo]')).toContainText('Flojo en Ecuaciones')
-    await expect(dialogo.locator('[data-ultima-actividad]').first()).toContainText(/^Última actividad: /)
+    // Bruno y Carla andan flojos en Ecuaciones: los dos lo muestran.
+    await expect(dialogo.locator('[data-tema-flojo]')).toHaveCount(2)
+    await expect(dialogo.locator('[data-tema-flojo]').first()).toContainText('Flojo en Ecuaciones')
+    // Ana no hizo nada; Bruno y Carla tienen intentos.
+    await expect(dialogo.locator('[data-ultima-actividad]').filter({ hasText: /^Última actividad: / })).toHaveCount(2)
+    await expect(dialogo.locator('[data-ultima-actividad]').filter({ hasText: 'Todavía no hizo nada' })).toHaveCount(1)
 
     const pedido = page.waitForRequest((r) => /\/api\/teacher\/classrooms\/\d+\/assignments$/.test(r.url()) && r.method() === 'POST')
     await cuenta.clic(dialogo.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))

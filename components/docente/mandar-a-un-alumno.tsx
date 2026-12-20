@@ -139,7 +139,8 @@ export function MandarAUnAlumno({
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
 
-  const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
+  // CE2: con el grupo ya sabido cambia solo la materia; el alumno y los temas que trae `armarHref` (desde la ficha) se conservan.
+  const hrefDeArmar = grupo ? conMateriaDelGrupo(armarHref, grupo.materiaId) : armarHref
   const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)
   // Mientras se leen las tareas, y si no se pudieron leer, la principal es armar; con error mandar aparece como secundaria (el diálogo explica).
   const mandarEsLaPrincipal = estado === 'listo' ? hayTareas : false
@@ -337,4 +338,14 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
+}
+
+/** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */
+export function conMateriaDelGrupo(armarHref: string | undefined, materiaId: number): string {
+  const base = `/teacher?seccion=tareas&armar=1&materia=${materiaId}`
+  if (!armarHref) return base
+  const consulta = new URLSearchParams(armarHref.split('?')[1] ?? '')
+  if (!consulta.get('alumno')) return base
+  consulta.set('materia', String(materiaId))
+  return `/teacher?${consulta.toString()}`
 }
