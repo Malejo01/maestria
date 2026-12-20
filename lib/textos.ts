@@ -1644,6 +1644,9 @@ export const COSTO_DE_IA_TABLAS = {
   region: (titulo: string) => `Tabla: ${titulo}`,
 } as const
 
+/** CC3 · La región de una tabla que scrollea no puede llamarse igual que la sección que la contiene (axe `landmark-unique`). */
+export const etiquetaDeTabla = COSTO_DE_IA_TABLAS.region
+
 /** O8: pulgar arriba / abajo del docente en cada pregunta. */
 export const VALORACIONES = {
   arriba: 'Está bien',

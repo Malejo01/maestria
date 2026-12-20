@@ -6,7 +6,7 @@ import { conteoPorPaso, PASOS, type DocenteEnElEmbudo } from '@/lib/embudo'
 import { embudoDeDocentes } from '@/lib/embudo-server'
 import { personasConOrigen } from '@/lib/origen-server'
 import { NOMBRE_DEL_CANAL, porcentaje, resumenPorCanal } from '@/lib/origen'
-import { ORIGEN, CRITERIO_DE_VERIFICACION as CV } from '@/lib/textos'
+import { ORIGEN, CRITERIO_DE_VERIFICACION as CV, etiquetaDeTabla } from '@/lib/textos'
 import { contarCriterio, META_ACTIVADOS, META_PAGANDO, resumenDeMeta, type DocenteParaElCriterio } from '@/lib/criterio-de-verificacion'
 import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
 import { EMBUDO as T } from '@/lib/textos'
@@ -130,7 +130,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
             {porCanal.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{ORIGEN.vacio}</p>
             ) : (
-              <TablaConScroll etiqueta={ORIGEN.porCanal}>
+              <TablaConScroll etiqueta={etiquetaDeTabla(ORIGEN.porCanal)}>
                 <table className="w-full min-w-[32rem] text-left">
                   <caption className="sr-only">{ORIGEN.porCanal}</caption>
                   <thead>
@@ -236,7 +236,7 @@ function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
           {resumen.total === 0 ? (
             <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
           ) : (
-            <TablaConScroll etiqueta={M.titulo}>
+            <TablaConScroll etiqueta={etiquetaDeTabla(M.titulo)}>
               <table className="w-full min-w-[32rem] text-left">
                 <caption className="sr-only">{M.titulo}</caption>
                 <thead>
@@ -318,7 +318,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
     <section aria-labelledby="embudo-meta" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-meta>
       <h2 id="embudo-meta" className="cuerpo font-bold text-texto">{T.titulo}</h2>
       <p className="nota text-texto-suave">{T.detalle}</p>
-      <TablaConScroll etiqueta={T.titulo}>
+      <TablaConScroll etiqueta={etiquetaDeTabla(T.titulo)}>
         <table className="w-full min-w-[32rem] text-left">
           <caption className="sr-only">{T.titulo}</caption>
           <thead>
@@ -369,7 +369,7 @@ function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | n
           {filas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
           ) : (
-            <TablaConScroll etiqueta={H.titulo}>
+            <TablaConScroll etiqueta={etiquetaDeTabla(H.titulo)}>
               <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-left">
                 <caption className="sr-only">{H.titulo}</caption>
                 <thead>

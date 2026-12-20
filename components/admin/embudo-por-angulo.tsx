@@ -2,7 +2,7 @@ import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { tablaPorAngulo } from '@/lib/embudo-angulos'
 import type { DocenteConHitos, GastoCargado } from '@/lib/embudo-hitos'
 import { formatearPesosConCentavos } from '@/lib/numeros'
-import { EMBUDO_ANGULOS as T } from '@/lib/textos'
+import { EMBUDO_ANGULOS as T, etiquetaDeTabla } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -34,7 +34,7 @@ export function EmbudoPorAngulo({
           {!tabla.hayAngulos ? (
             <p className="cuerpo-s text-texto-suave" data-sin-angulos>{T.sinAngulos}</p>
           ) : (
-            <TablaConScroll etiqueta={T.titulo}>
+            <TablaConScroll etiqueta={etiquetaDeTabla(T.titulo)}>
               <table className="w-full min-w-[40rem] text-left">
                 <caption className="sr-only">{T.titulo}</caption>
                 <thead>
