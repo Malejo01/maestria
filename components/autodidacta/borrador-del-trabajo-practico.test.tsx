@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { BorradorDelTrabajoPractico } from './borrador-del-trabajo-practico'
+import { TRABAJO_PRACTICO } from '@/lib/textos'
+import { armarBorradorDelTP, claveDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
+import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
+import { MINIMO_RESPUESTA } from '@/lib/trabajo-practico'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
+
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumna-1' }))
+
+const T = TRABAJO_PRACTICO.empezado
+const consigna = (id: string) => ({ id, tema: 'Tema', tipo: 'explicar' as const, enunciado: `Explicá ${id}.`, guia: 'g', criterios: ['a', 'b'] })
+const largo = 'x'.repeat(MINIMO_RESPUESTA)
+
+function guardarTP(programId: number, textos: Record<string, string>, emitidoEn = Date.now() - 60_000) {
+  guardarBorradorDelTP(window.localStorage, 'alumna-1', armarBorradorDelTP({ programId, temas: ['Tema'], consignas: [consigna('c1'), consigna('c2'), consigna('c3')], firma: 'f', emitidoEn, textos }, { ahora: new Date() }))
+}
+
+/** Un cuestionario empezado de la materia 12 (CL1). */
+function guardarCuestionario(programId: number) {
+  const questions = [1, 2, 3].map((i) => ({ id: `q${i}`, type: 'multiple_choice', question: `P${i}`, options: ['a', 'b'], correctAnswer: 0, explanation: '', topic: 't', topicName: 'T' })) as unknown as Question[]
+  const config = { subject: `autodidacta-${programId}`, subjectName: 'M', topics: [], mode: 'practico', questionCount: 3, autodidacta: { programId, tipo: 'practica' } } as unknown as QuizConfig
+  const answers = [{ type: 'multiple_choice', questionId: 'q1', questionText: 'P1', isCorrect: true, topic: 't', topicName: 'T', explanation: '', options: ['a', 'b'], selectedAnswer: 0, correctAnswer: 0 }] as unknown as Answer[]
+  const b = armarBorrador({ config, questions, answers, currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!
+  guardarBorrador(window.localStorage, 'alumna-1', b)
+}
+
+beforeEach(() => window.localStorage.clear())
+afterEach(cleanup)
+
+function pagina(materiaId: number, alSeguir = vi.fn()) {
+  const r = render(
+    <div>
+      <button type="button">Antes</button>
+      <h1>Materia</h1>
+      <BorradorDelTrabajoPractico materiaId={materiaId} materiaNombre="Didáctica" alSeguir={alSeguir} />
+    </div>,
+  )
+  return { alSeguir, ...r }
+}
+
+describe('CM1 · la capa del trabajo práctico empezado', () => {
+  it('aparece en la materia 12 con «2 de 3» y no en la 13', async () => {
+    guardarTP(12, { c1: largo, c2: largo, c3: 'corta' })
+    const { unmount } = pagina(12)
+    const capa = await screen.findByRole('dialog', { name: T.titulo })
+    expect(capa.textContent).toContain(T.progreso(2, 3))
+    expect(capa.textContent).toContain('Didáctica')
+    unmount()
+    pagina(13)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('no aparece con un borrador vencido y lo borra', () => {
+    guardarTP(12, { c1: largo }, Date.now() - 25 * 60 * 60 * 1000)
+    pagina(12)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+  })
+
+  it('no aparece si hay un cuestionario empezado vigente de la 12, y el trabajo queda guardado', () => {
+    guardarTP(12, { c1: largo })
+    guardarCuestionario(12)
+    pagina(12)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+  })
+
+  it('«Seguir donde estaba» entrega el borrador y no borra nada', async () => {
+    guardarTP(12, { c1: largo })
+    const { alSeguir } = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.seguir }))
+    expect(alSeguir).toHaveBeenCalledTimes(1)
+    expect(alSeguir.mock.calls[0][0]).toMatchObject({ programId: 12, firma: 'f', textos: { c1: largo } })
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+  })
+
+  it('«Empezar de nuevo» pide confirmación y borra solo el trabajo de la 12', async () => {
+    guardarTP(12, { c1: largo })
+    guardarTP(13, { c1: largo })
+    const { alSeguir } = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.empezarDeNuevo }))
+    // La confirmación dice qué se pierde y no borra todavía.
+    expect(await screen.findByText(T.confirmar.titulo('Didáctica'))).toBeTruthy()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T.confirmar.no }))
+    await waitFor(() => expect(screen.queryByText(T.confirmar.titulo('Didáctica'))).toBeNull())
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T.empezarDeNuevo }))
+    fireEvent.click(await screen.findByRole('button', { name: T.confirmar.si }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 13))).not.toBeNull()
+    expect(alSeguir).not.toHaveBeenCalled()
+  })
+
+  it('el foco entra en la capa, el fondo queda inerte y al cerrarla vuelve a la página', async () => {
+    guardarTP(12, { c1: largo })
+    pagina(12)
+    const capa = await screen.findByRole('dialog', { name: T.titulo })
+    await waitFor(() => expect(document.activeElement).toBe(capa))
+    expect(capa.getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByText('Antes').hasAttribute('inert')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: T.empezarDeNuevo }))
+    fireEvent.click(await screen.findByRole('button', { name: T.confirmar.si }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: T.titulo })).toBeNull())
+    expect(screen.getByText('Antes').hasAttribute('inert')).toBe(false)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Materia' })))
+  })
+})

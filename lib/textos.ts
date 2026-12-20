@@ -3453,6 +3453,20 @@ export const TRABAJO_PRACTICO = {
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   armando: 'Armando las consignas…',
+  /** CM1 · Un trabajo práctico empezado y guardado en este dispositivo (vale 24 h desde que se armó). */
+  empezado: {
+    titulo: 'Tenés un trabajo práctico empezado',
+    progreso: (conRespuesta: number, total: number) => `${conRespuesta} de ${total} ${total === 1 ? 'consigna' : 'consignas'} con respuesta`,
+    detalle: 'Quedó guardado en este dispositivo. Seguís con las mismas consignas y lo que escribiste: no se arma otro ni se cuenta otra práctica.',
+    seguir: 'Seguir donde estaba',
+    empezarDeNuevo: 'Empezar de nuevo',
+    confirmar: {
+      titulo: (materia?: string) => (materia ? `¿Empezás de nuevo el trabajo práctico de «${materia}»?` : '¿Empezás de nuevo el trabajo práctico?'),
+      detalle: 'Se borran las consignas y lo que escribiste. Para hacer otro trabajo práctico tenés que armarlo de nuevo. No se puede deshacer.',
+      si: 'Sí, empezar de nuevo',
+      no: 'Volver',
+    },
+  },
   /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
   volverALaMateria: 'Volver a la materia',
   salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),

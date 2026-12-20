@@ -44,6 +44,8 @@ import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicia
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
+import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
+import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -109,6 +111,8 @@ export default function MateriaAutodidactaPage() {
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>('variado')
+  // CM1: el trabajo práctico que se retoma (si no es null, abre con sus consignas y no pide `generar`).
+  const [borradorDelTP, setBorradorDelTP] = useState<BorradorDelTP | null>(null)
   // LS28: el botón que pidió las preguntas; si el pedido falla, el foco vuelve ahí (el botón se deshabilita mientras pide).
   const botonApretado = useRef<HTMLElement | null>(null)
 
@@ -231,9 +235,11 @@ export default function MateriaAutodidactaPage() {
         materia={{ id: materia.id, nombre: materia.nombre }}
         temas={trabajo}
         tipoDeTrabajo={tipoDeTrabajo}
+        borrador={borradorDelTP ?? undefined}
         elegirOtra={materia.portal ? { href: `/i/${materia.portal.slug}`, texto: TP.elegirOtra } : undefined}
         alTerminar={() => {
           setTrabajo(null)
+          setBorradorDelTP(null)
           setVersion((v) => v + 1)
         }}
       />
@@ -415,6 +421,17 @@ export default function MateriaAutodidactaPage() {
     >
       {/* CL1: lo empezado en esta materia (práctica o diagnóstico) se ofrece al entrar: no genera nada ni descuenta un uso. */}
       <BorradorDePractica id={`materia-${materia.id}`} />
+      {/* CM1: lo mismo con el trabajo práctico empezado (después del cuestionario, si hay los dos): seguir no genera nada. */}
+      <BorradorDelTrabajoPractico
+        materiaId={materia.id}
+        materiaNombre={materia.nombre}
+        alSeguir={(b) => {
+          setTipoDeTrabajo(b.tipoDeTrabajo)
+          setBorradorDelTP(b)
+          setTrabajo(b.temas)
+          window.scrollTo({ top: 0 })
+        }}
+      />
       {portal ? (
         <Link href={`/i/${portal.slug}`} aria-label={TP.volver(portal.nombre)} className="nota inline-flex min-h-11 max-w-full items-center gap-1 text-texto-suave hover:text-texto">
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> <span className="truncate" title={TP.volver(portal.nombre)}>{TP.volver(portal.nombre)}</span>
