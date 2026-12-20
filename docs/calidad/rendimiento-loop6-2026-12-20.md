@@ -112,3 +112,35 @@ Mismo método que CH7 y CH7b: build de producción con `MAESTRIA_PORTAL_INSTITUC
 **No cumple: la materia en un curso (CLS 0,565, LCP 5,9 s).** `compartir-con-el-docente.tsx` arranca con `curso = null` y pide `/api/autodidacta/<id>/curso` en un `useEffect`; con CPU 4× y 4G lenta la respuesta llega a ~5,9 s, la tarjeta aparece arriba y empuja todo, y pasa a ser el LCP. En dev (sin limitar) eran 0,035: por eso CI5 no lo vio. Sin curso la ruta responde vacía y no mueve nada. Va como **CI8**.
 
 **Gasto:** `ai_usage_log` en staging 1277 antes y después.
+
+## CJ5 y CI8 · build de producción (base `bbc34947`, 20/12/2026)
+
+Mismo método que CI5 final: build de producción con `MAESTRIA_PORTAL_INSTITUCION=1 MAESTRIA_INSTITUCIONES=1 MAESTRIA_INSTITUCIONES_CURSOS=1`, servido con `prod-contra-staging.mjs --puerto=3200` contra STAGING (el script comprobó `deployment_env = staging`), 390 × 844, CPU 4×, 4G lenta, caché apagada, mediana de 3 cargas en frío, 3 s tras `load`. `turbopack.root` puesto y revertido. Cookies del dev de staging en :3100 (`/api/auth/callback/dev`); :3000 no se usó. Siembra ficticia `stg-cj5-…` (borrada al final). Medido en dos tandas de build: «antes» (`bbc34947`), «después 1» (pie) y «después 2» (pie + tarjeta del curso sin portal).
+
+| Pantalla | CLS antes → después | LCP antes → después | `responseEnd` antes → después | Nodos que saltan antes → después |
+|---|---|---|---|---|
+| `/history` (`stg-demo-sofia`) | 0,002 → 0,002 | 1056 → 1044 | 239 → 234 | pestaña «Por tema» (0,0016, no es el pie) → igual |
+| `/history` (alumna sembrada) | no medida → 0,000 | no medida → 1060 | — → 226 | — → ninguno |
+| `/autodidacta` (`stg-demo-sofia`, 54 materias) | 0,000 (mediana; **1.ª carga 0,072**) → 0,000 (3 de 3) | 1492 → 1232 | 965 → 939 | **el pie** (1.ª carga) → ninguno |
+| `/autodidacta` (alumna, 2 materias) | 0,000 → 0,000 | 1116 → 1088 | 831 → 810 | ninguno |
+| `/autodidacta/<id>` (con resultados) | 0,000 → 0,000 | 1544 → 1324 / 1264 | 1343 → 855 / 872 | ninguno |
+| `/autodidacta/<id>` (curso, nunca decidió; CI8) | 0,000 (1.ª carga **0,072: el pie**) → 0,000 | 1560 → 1436 (*) | 1264 → 1290 | **el pie** (1.ª carga) → ninguno |
+| `/autodidacta/<id>` (curso, **ya marcó**) | **0,291** → **0,000** | **5784 → 1452** (mediana 5784 → 1452) | 1289 → 1310 | la tarjeta entra a los ~5,7 s y empuja todo → ninguno |
+| `/autodidacta/<id>` (curso, **ya desmarcó**) | **0,428** → **0,000** | **5504 → 1572** | 1273 → 1263 | ídem → ninguno |
+
+(*) Medianas de las corridas de la 2.ª tanda; en la 1.ª con el servidor frío hubo una carga de 4372 ms (el `responseEnd` también: 4153), que no se repitió. Las 3 corridas de la 2.ª tanda: 1592 / 1772 / 1436 (antes 1976 / 1548 / 1560). Ruido del servidor en frío, no del cambio.
+
+Los dos casos «ya decidió» (marcó / desmarcó) **no tenían «antes» en CI5**: se sembraron para esta medición (con el cambio del pie ya aplicado; el pie no estaba entre sus nodos).
+
+### Causa
+
+1. **El pie «Términos y condiciones»** (`components/caparazon/caparazon.tsx`): confirmado. Aparece como nodo que salta (`footer … y 719→0`, 0,0723) en la **primera carga en frío** de `/autodidacta` y de la materia en un curso: con el contenido todavía corto, el pie entra en la pantalla (a y = 719 de 844) y se va hacia abajo cuando llega el resto. Las cargas siguientes (servidor caliente, el contenido llega antes del primer cuadro) dan 0, por eso la mediana de CI5 decía 0,000 y CH7 midió 0,045 en `/history`. Arreglo: `main` con `min-h-dvh` (además de `flex-1`): el pie empieza siempre bajo el borde. No se tocó el pie, sus textos ni su posición (sigue en el flujo, sobre la barra inferior a 390).
+2. **La tarjeta del curso de quien ya decidió** (aviso del lead): confirmado en build de producción. `CompartirConElDocente` la dibujaba con `createPortal` en `#lugar-de-la-tarjeta-del-curso`, y un portal no existe en el HTML del servidor: la tarjeta (~465 px) solo aparecía después de hidratar (~5,7 s con CPU 4× y 4G lenta), era el LCP y empujaba todo lo de abajo (0,29 y 0,43). CI8 resolvió el caso de quien **nunca decidió** (va arriba, con el HTML) pero no este. Arreglo: si el servidor ya leyó el curso y ella decidió, la página monta `<CompartirConElDocente enSuLugar>` dentro del lugar (sin portal): llega con el primer HTML. Quien nunca decidió y quien no tiene lectura del servidor (fetch) quedan como estaban.
+
+### Decisión para revisar
+
+Quien ya decidió ahora ve la **sugerencia de la docente** (si hay una) en el lugar de la tarjeta (más abajo en la página) y no bajo el título, porque es un solo componente. Si se quiere la sugerencia arriba, hay que partir el componente en dos (aviso/sugerencia y tarjeta) con un estado compartido: fuera del alcance de CJ5.
+
+### Gasto
+
+`ai_usage_log` en staging: antes 1277, después 1277 (0 filas nuevas). Ninguna pantalla medida pidió una ruta de generación.

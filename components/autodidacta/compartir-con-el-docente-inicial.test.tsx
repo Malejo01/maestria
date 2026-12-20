@@ -143,3 +143,31 @@ describe('CI8 · la tarjeta del curso con la lectura del servidor', () => {
     await waitFor(() => expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true))
   })
 })
+
+describe('CJ5 · quien ya decidió: la tarjeta nace en su lugar, sin portal', () => {
+  it('con `enSuLugar` la tarjeta está en el PRIMER render (también el HTML del servidor) dentro del lugar de la página, y no pide', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const arbol = con(
+      enCurso({ compartir: true, respondio: true }),
+      <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO}>
+        <CompartirConElDocente materiaId={70} enSuLugar />
+      </div>,
+    )
+    // Sin portal el servidor puede dibujarla: llega con el primer HTML, antes de hidratar (con portal no se veía hasta ~5 s en celular lento).
+    const html = renderToString(arbol)
+    expect(html).toContain('Compartir con tu docente: Análisis I')
+    expect(html.indexOf(LUGAR_DE_LA_TARJETA_DEL_CURSO)).toBeLessThan(html.indexOf('Compartir con tu docente'))
+    const { container } = render(arbol)
+    expect(container.querySelector(`#${LUGAR_DE_LA_TARJETA_DEL_CURSO} [data-compartir-con-el-docente] section`)).not.toBeNull()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('sin `enSuLugar` (como antes) el primer render no la dibuja: espera al portal', async () => {
+    const { renderToString } = await import('react-dom/server')
+    const html = renderToString(
+      con(enCurso({ compartir: true, respondio: true }), <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO}><CompartirConElDocente materiaId={70} /></div>),
+    )
+    expect(html).not.toContain('Compartir con tu docente')
+  })
+})

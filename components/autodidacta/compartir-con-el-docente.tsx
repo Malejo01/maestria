@@ -62,7 +62,7 @@ export function olvidarCambiosDelCurso() {
   cambiadasEnEstaPestana.clear()
 }
 
-export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true }: { materiaId: number; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
+export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true, enSuLugar = false }: { materiaId: number; /** CJ5 · La página ya lo montó en el lugar de la tarjeta (`LUGAR_DE_LA_TARJETA_DEL_CURSO`): dibuja ahí mismo, sin portal. */ enSuLugar?: boolean; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   /**
    * CI8 · Si el servidor ya leyó el curso (layout de la materia), la tarjeta nace dibujada y no pide al montar: sin esto llegaba por fetch
@@ -96,7 +96,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
    * CI8 · Con la lectura del servidor, dónde va la tarjeta de quien ya decidió (el lugar de la página) solo se sabe al montar: hasta
    * entonces no se dibuja (si no, se dibujaría en el encabezado y saltaría). Sin lectura del servidor se resuelve junto con el fetch.
    */
-  const [lugarResuelto, setLugarResuelto] = useState(leidoDeEntrada === null)
+  const [lugarResuelto, setLugarResuelto] = useState(leidoDeEntrada === null || enSuLugar)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const salioRef = useRef<HTMLElement>(null)
 
@@ -107,7 +107,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
       void Promise.resolve().then(() => {
         if (!vigente) return
         setHayDiagnostico(leidoDeEntrada.nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
-        setDestino(leidoDeEntrada.nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
+        setDestino(leidoDeEntrada.nuncaDecidio || enSuLugar ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
         setLugarResuelto(true)
       })
       return () => {
@@ -127,12 +127,12 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
       setReciente(l.nuncaDecidio)
       setALaVista(l.aLaVista)
       setHayDiagnostico(l.nuncaDecidio && document.getElementById(ID_PARA_EMPEZAR) !== null)
-      setDestino(l.nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
+      setDestino(l.nuncaDecidio || enSuLugar ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
     })
     return () => {
       vigente = false
     }
-  }, [url, inicial, leidoDeEntrada])
+  }, [url, inicial, leidoDeEntrada, enSuLugar])
 
   useEffect(() => {
     if (salio) salioRef.current?.focus()

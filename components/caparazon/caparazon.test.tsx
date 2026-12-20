@@ -200,3 +200,16 @@ describe('Caparazon — landmarks (LS5)', () => {
     expect(screen.getByText('cuenta 1')).toBe(boton)
   })
 })
+
+describe('Caparazon — el pie «Términos y condiciones» no salta (CJ5)', () => {
+  it('`main` tiene al menos el alto de la pantalla: el pie empieza siempre bajo el borde, con poco o mucho contenido', () => {
+    ruta.pathname = '/history'
+    render(<Caparazon quien={null}><p>x</p></Caparazon>)
+    const main = document.getElementById('contenido')!
+    expect(main.className).toContain('min-h-dvh')
+    // Sigue siendo hermano directo del pie (el pie no se esconde ni se fija: sigue en el flujo, después del contenido).
+    const pie = document.querySelector('footer')!
+    expect(main.nextElementSibling).toBe(pie)
+    expect(pie.className).not.toMatch(/fixed|sticky|hidden/)
+  })
+})
