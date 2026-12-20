@@ -16,6 +16,7 @@ import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
+import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -282,6 +283,10 @@ export function ListaDelBanco({
                   {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
                 </p>
               )}
+              {/* CN4 · Sin «Editar» propio: la tarjeta ya tiene el suyo (C45). */}
+              <div className="mt-2 empty:hidden">
+                <AvisoDeClave pregunta={p.pregunta} numero={1} />
+              </div>
             </>
           )
           return (
