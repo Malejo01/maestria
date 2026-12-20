@@ -5,19 +5,26 @@
  * una sola palabra en minúsculas, que los clientes comparan), ni `cron/` (lo llama el programador, no una persona), ni `admin/` y
  * `diagnostic-report` (para el equipo; el 404 «No encontrado» imita una ruta que no existe).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ERRORES_API } from '@/lib/textos'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 
+const recorridas = new Map<string, string[]>()
+/** CK4 · Cada carpeta se recorre una sola vez por archivo de test (los tests de abajo la piden varias veces). */
 function rutas(dir: string): string[] {
-  return readdirSync(join(RAIZ, dir)).flatMap((n) => {
+  const hecha = recorridas.get(dir)
+  if (hecha) return hecha
+  const lista = readdirSync(join(RAIZ, dir)).flatMap((n) => {
     const r = `${dir}/${n}`
     if (statSync(join(RAIZ, r)).isDirectory()) return rutas(r)
     return n === 'route.ts' ? [r] : []
   })
+  recorridas.set(dir, lista)
+  return lista
 }
 
 /** Palabras que una persona no tendría que leer. */
@@ -62,7 +69,7 @@ function fuentesFueraDeLasExentas(): string {
       const r = `${dir}/${n}`
       if (n === 'node_modules' || n.startsWith('.')) continue
       if (statSync(join(RAIZ, r)).isDirectory()) ir(r)
-      else if (/\.tsx?$/.test(n) && !/\.test\./.test(n) && r !== 'lib/textos.ts' && !(n === 'route.ts' && EXENTAS(r))) salida.push(readFileSync(join(RAIZ, r), 'utf8'))
+      else if (/\.tsx?$/.test(n) && !/\.test\./.test(n) && r !== 'lib/textos.ts' && !(n === 'route.ts' && EXENTAS(r))) salida.push(leerFuente(join(RAIZ, r)))
     }
   }
   for (const d of ['app', 'lib', 'components']) ir(d)
@@ -79,7 +86,7 @@ describe('LS408 · textos de error de la API', () => {
   it('ningún error: con texto técnico, en inglés o pasivo («No se pudo…»): voseo y qué hacer', () => {
     const malos: string[] = []
     for (const ruta of todas) {
-      const fuente = readFileSync(join(RAIZ, ruta), 'utf8')
+      const fuente = leerFuente(join(RAIZ, ruta))
       for (const { texto } of textosDe(fuente)) {
         if (/^[a-z_]+$/.test(texto)) continue // código de máquina
         if (texto in REDACCION_PENDIENTE) continue
@@ -90,7 +97,7 @@ describe('LS408 · textos de error de la API', () => {
   })
 
   it('los genéricos dicen qué hacer y las rutas los toman de ERRORES_API', () => {
-    const fuentes = todas.map((r) => readFileSync(join(RAIZ, r), 'utf8')).join('\n')
+    const fuentes = todas.map((r) => leerFuente(join(RAIZ, r))).join('\n')
     expect(ERRORES_API.pedidoIlegible).toContain('Recargá la pantalla y probá de nuevo.')
     expect(ERRORES_API.soloDocentes).toContain('Entrá con tu cuenta de docente.')
     expect(ERRORES_API.sinPermiso).toBe('No tenés permiso para hacer esto.')
@@ -101,7 +108,7 @@ describe('LS408 · textos de error de la API', () => {
     const textos = new Set<string>(Object.values(ERRORES_API))
     const repetidos: string[] = []
     for (const ruta of todas) {
-      const fuente = readFileSync(join(RAIZ, ruta), 'utf8')
+      const fuente = leerFuente(join(RAIZ, ruta))
       for (const m of fuente.matchAll(LITERAL)) if (textos.has(m[2])) repetidos.push(`${ruta}: «${m[2]}»`)
     }
     expect(repetidos).toEqual([])
@@ -113,7 +120,7 @@ describe('LS408 · textos de error de la API', () => {
     // LS494 · Las que sólo usan las rutas exentas (admin, cron, diagnostic-report: para el equipo) pueden nombrar migraciones o decir «No encontrado».
     const fuera = fuentesFueraDeLasExentas()
     for (const [clave, v] of Object.entries(ERRORES_API)) {
-      if (!fuera.includes(`ERRORES_API.${clave}`) && rutas('app/api').some((r) => EXENTAS(r) && readFileSync(join(RAIZ, r), 'utf8').includes(`ERRORES_API.${clave}`))) continue
+      if (!fuera.includes(`ERRORES_API.${clave}`) && rutas('app/api').some((r) => EXENTAS(r) && leerFuente(join(RAIZ, r)).includes(`ERRORES_API.${clave}`))) continue
       if ((v as string) in REDACCION_PENDIENTE) continue
       expect(TECNICISMOS.some((t) => t.test(v as string)), v as string).toBe(false)
     }
@@ -134,13 +141,13 @@ describe('LS408 · textos de error de la API', () => {
 
   it('LS430 · los textos de error dicen grupo, tarea y materia (no aula, cuestionario ni programa)', () => {
     const malos: string[] = []
-    const todasLasFuentes = rutas('app/api').map((r) => readFileSync(join(RAIZ, r), 'utf8')).join('\n')
+    const todasLasFuentes = rutas('app/api').map((r) => leerFuente(join(RAIZ, r))).join('\n')
     // Las constantes que ninguna ruta usa se juzgan solas; las que usa una ruta, con las excepciones de esa ruta (abajo).
     const textos = Object.entries(ERRORES_API)
       .filter(([clave]) => !todasLasFuentes.includes(`ERRORES_API.${clave}`))
       .map(([clave, t]) => ({ ruta: `ERRORES_API.${clave}`, texto: t as string }))
     for (const ruta of todas) {
-      const fuente = readFileSync(join(RAIZ, ruta), 'utf8')
+      const fuente = leerFuente(join(RAIZ, ruta))
       for (const { texto } of textosDe(fuente)) textos.push({ ruta, texto })
     }
     for (const { ruta, texto } of textos) {
@@ -155,6 +162,6 @@ describe('LS408 · textos de error de la API', () => {
   it('LS430 · un alumno con sesión en una ruta de docente recibe un texto que le sirve (lo decide el proxy, que sabe el rol)', () => {
     expect(ERRORES_API.soloDocentesConSesionDeAlumno).toBe('Esta parte es para docentes. Volvé a tu inicio.')
     expect(ERRORES_API.soloDocentesConSesionDeAlumno).not.toMatch(/Entrá/)
-    expect(readFileSync(join(RAIZ, 'lib/decidir-proxy.ts'), 'utf8')).toContain('ERRORES_API.soloDocentesConSesionDeAlumno')
+    expect(leerFuente(join(RAIZ, 'lib/decidir-proxy.ts'))).toContain('ERRORES_API.soloDocentesConSesionDeAlumno')
   })
 })

@@ -11,10 +11,14 @@ import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { leerFuente } from './lib/fuente'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const LOCALES = new Set(['getFullYear', 'getMonth', 'getDate', 'getDay', 'getHours', 'getMinutes', 'setFullYear', 'setMonth', 'setDate', 'setHours', 'setMinutes', 'toDateString', 'toTimeString', 'getTimezoneOffset'])
+
+/** CK4 · Filtro previo: sin el nombre de algún método local en el texto no hay nada que mirar y no se arma el AST. */
+const PISTAS = new RegExp([...LOCALES].join('|'))
+const yaBien = veredictos('fechas-locales', __filename)
 
 function archivos(dir: string, salida: string[] = []): string[] {
   for (const nombre of readdirSync(dir)) {
@@ -66,13 +70,25 @@ describe('LS476 · el día no sale de la zona del proceso', () => {
     expect(usosDeZonaLocal('d.getUTCDate(); d.getTime(); d.setUTCDate(1)')).toEqual([])
   })
 
+  it('el filtro previo no esconde nada: todo lo que detecta el AST tiene una pista en el texto', () => {
+    for (const metodo of LOCALES) {
+      const malo = `const a = d.${metodo}()`
+      expect(usosDeZonaLocal(malo), malo).not.toEqual([])
+      expect(PISTAS.test(malo), malo).toBe(true)
+    }
+  })
+
   it('fuera de las excepciones, ningún archivo usa getDate, getHours, setHours… de zona local', () => {
     const encontrados: Record<string, string[]> = {}
     for (const carpeta of ['app', 'components', 'lib', 'hooks']) {
       for (const ruta of archivos(join(RAIZ, carpeta))) {
         const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
-        const usos = usosDeZonaLocal(leerFuente(ruta))
+        const firma = yaBien.medir(rel) // antes de leer
+        if (yaBien.pasoYa(rel, firma)) continue
+        const texto = leerFuente(ruta)
+        const usos = PISTAS.test(texto) ? usosDeZonaLocal(texto) : []
         if (usos.length > 0) encontrados[rel] = usos
+        else yaBien.anotar(rel, firma)
       }
     }
     const sueltos = Object.keys(encontrados).filter((r) => !(r in EXCEPCIONES_LOCALES))
