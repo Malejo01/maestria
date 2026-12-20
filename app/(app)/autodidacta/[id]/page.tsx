@@ -39,7 +39,7 @@ import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforz
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
+import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
@@ -59,6 +59,9 @@ export default function MateriaAutodidactaPage() {
   // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
   const inicial = useMateriaInicial(id)
   const repasoInicial = useRepasoInicial(id)
+  // CJ5: si el servidor ya leyó que la alumna decidió, la tarjeta del curso se dibuja directo en su lugar (sin portal ni salto). Se decide una vez.
+  const cursoLeido = useCursoInicial(id)
+  const [decidioAlLeer] = useState(() => Boolean(cursoLeido?.curso) && !(cursoLeido?.curso && 'respondio' in cursoLeido && cursoLeido.curso.activo !== false && cursoLeido.respondio === false))
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
@@ -367,6 +370,10 @@ export default function MateriaAutodidactaPage() {
     />
   )
 
+  const enSuLugar = !portal && conResultados && decidioAlLeer
+  const tarjetaDelCurso = (
+    <CompartirConElDocente enSuLugar={enSuLugar} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined} />
+  )
   const pedidos = (
     <>
       {/* BR8: lo que pide algo al alumno va DESPUÉS de la práctica. «Compartir con tu profe» (BR3) queda en una línea si ya contestó,
@@ -375,7 +382,7 @@ export default function MateriaAutodidactaPage() {
       <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
       {/* BZ2: si la materia está en un curso del instituto, la casilla del curso (hacia la docente, sin marcar al sumarse). La de arriba se oculta sola en ese caso.
           BZ5: la tarjeta la dibuja `CompartirConElDocente` (montado bajo el título): arriba si la alumna recién se sumó, o acá si ya decidió. */}
-      <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} className="space-y-3 empty:hidden" />
+      <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} className="space-y-3 empty:hidden">{enSuLugar && tarjetaDelCurso}</div>
       {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
       {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" inicial={encuestaInicial} />}
     </>
@@ -402,7 +409,7 @@ export default function MateriaAutodidactaPage() {
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
-        {!portal && <CompartirConElDocente key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={Boolean(acceso.pase)} alPracticar={puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined} />}
+        {!portal && !enSuLugar && tarjetaDelCurso}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
