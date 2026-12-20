@@ -82,7 +82,7 @@ describe('armarCalendario (CG1)', () => {
   it('ni el nombre de la persona ni ningún tema: solo la materia y su link', () => {
     // La función ni recibe el temario ni el nombre; el archivo no puede nombrarlos.
     const ics = armarCalendario(base)
-    for (const ajeno of ['Lucía Fernández', 'Mitocondria', 'ADN y genes', 'temas', 'puntaje']) expect(ics).not.toContain(ajeno)
+    for (const ajeno of ['Persona De Prueba', 'Mitocondria', 'ADN y genes', 'temas', 'puntaje']) expect(ics).not.toContain(ajeno)
     expect(Object.keys(base).sort()).toEqual(['fechaExamen', 'hoy', 'materia', 'materiaId', 'origen'])
   })
 

@@ -403,7 +403,7 @@ export default function MateriaAutodidactaPage() {
             onCambio={() => setVersion((v) => v + 1)}
           />
           {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-          <AgendarExamen materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} />
+          <AgendarExamen materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
         </div>

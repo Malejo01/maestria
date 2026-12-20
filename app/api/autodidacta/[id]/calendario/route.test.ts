@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { viewer, leerMateriaPersonal } = vi.hoisted(() => ({
-  viewer: { actual: { id: 'u1', isGuest: false, name: 'Lucía Fernández' } as { id: string; isGuest: boolean; name?: string } | null },
+  viewer: { actual: { id: 'u1', isGuest: false, name: 'Persona De Prueba' } as { id: string; isGuest: boolean; name?: string } | null },
   leerMateriaPersonal: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
@@ -19,7 +19,7 @@ const materia = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
-  viewer.actual = { id: 'u1', isGuest: false, name: 'Lucía Fernández' }
+  viewer.actual = { id: 'u1', isGuest: false, name: 'Persona De Prueba' }
   leerMateriaPersonal.mockResolvedValue(materia())
 })
 

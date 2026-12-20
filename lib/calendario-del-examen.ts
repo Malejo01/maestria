@@ -77,7 +77,7 @@ export function armarCalendario({ materiaId, materia, fechaExamen, origen, hoy }
   const examen = fechaExamen.slice(0, 10)
   const sello = sellar(hoy)
   // Un salto de línea o un carácter de control en el nombre no puede partir el archivo.
-  const nombre = materia.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()
+  const nombre = materia.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ').trim()
 
   const lineas: string[] = [
     'BEGIN:VCALENDAR',

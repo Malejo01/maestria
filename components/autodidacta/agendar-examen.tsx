@@ -7,22 +7,25 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 /**
  * CG1 · «Agendar en mi calendario»: baja el `.ics` (el examen y «Practicar {materia}» a las 19:00) desde la ruta de la dueña.
  * Es un link con `download`, no un `Blob`: anda igual en Android e iOS. No se dibuja en el portal, sin fecha, con el examen
- * pasado ni en la vista previa de un docente.
+ * pasado, sin cuenta (invitado) ni en la vista previa de un docente.
  */
 export function AgendarExamen({
   materiaId,
   fechaExamen,
   portal = false,
   vistaPrevia = false,
+  conCuenta = true,
   className,
 }: {
   materiaId: number
   fechaExamen: string | null
   portal?: boolean
   vistaPrevia?: boolean
+  /** Un invitado no tiene sesión de NextAuth y la ruta le responde 401: sin cuenta, no se dibuja. */
+  conCuenta?: boolean
   className?: string
 }) {
-  if (portal || vistaPrevia || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
+  if (portal || vistaPrevia || !conCuenta || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
   return (
     <div className={className} data-agendar-examen="">
       <Boton asChild variante="secundario">

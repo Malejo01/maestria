@@ -231,7 +231,7 @@ Se ve en: app/(app)/autodidacta/[id]/page.tsx, app/(app)/autodidacta/page.tsx (+
 | `elegirPrograma` | Elegir el programa | (nuevo) | LS34 (70cc797e) |  |
 | `sinArchivo` | Todavía no elegiste ningún archivo | (nuevo) | LS34 (70cc797e) |  |
 | `verLoLeido` | Ver lo que leímos | (nuevo) | BI7e (064bc1b7) |  |
-| `verLoLeidoAyuda` | Revisá que estén todas tus unidades antes de seguir. | (nuevo) | BI7e (064bc1b7) |  |
+| ~~`verLoLeidoAyuda`~~ | Revisá que estén todas tus unidades antes de seguir. | (nuevo) | BI7e (064bc1b7) | Sacado en CG2: lo reemplaza `AUTODIDACTA.loLeido` |
 | `examenFue` | ƒ El examen fue el ${fecha} | (nuevo) | BK5c (463a97dc) |  |
 | `sinBienAun` | Con una pregunta por tema todavía no podemos decir «Bien». Con un par de prácticas lo vas a ver. | (nuevo) | BK5c (463a97dc) |  |
 | `paraHoy` | Para hoy | (nuevo) | LS5 (0ce6bcc2) |  |

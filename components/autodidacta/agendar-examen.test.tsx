@@ -25,12 +25,13 @@ describe('AgendarExamen (CG1)', () => {
     render(<AgendarExamen materiaId={7} fechaExamen={enDias(0)} />)
     expect(screen.queryByRole('link', { name: T.calendario.boton })).toBeTruthy()
   })
-  it('no se dibuja en el portal, sin fecha, con el examen pasado ni en vista previa de docente', () => {
+  it('no se dibuja en el portal, sin fecha, con el examen pasado ni en vista previa de docente, ni a un invitado', () => {
     const casos = [
       <AgendarExamen key="a" materiaId={7} fechaExamen={enDias(20)} portal />,
       <AgendarExamen key="b" materiaId={7} fechaExamen={null} />,
       <AgendarExamen key="c" materiaId={7} fechaExamen={enDias(-3)} />,
       <AgendarExamen key="d" materiaId={7} fechaExamen={enDias(20)} vistaPrevia />,
+      <AgendarExamen key="e" materiaId={7} fechaExamen={enDias(20)} conCuenta={false} />,
     ]
     for (const caso of casos) {
       const { container, unmount } = render(caso)
