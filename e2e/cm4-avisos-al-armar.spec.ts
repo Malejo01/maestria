@@ -52,18 +52,18 @@ for (const ancho of [1280, 390]) {
       const page = await ctx.newPage()
       await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), (boton) => boton.click())
       await page.route('**/api/generate-quiz', async (ruta) => {
-        const preguntas = preguntasSimuladas(3)
+        const preguntas = preguntasSimuladas(5)
         preguntas[1].options = ['9'.repeat(48), '1'.repeat(12), '2'.repeat(12), '3'.repeat(12)]
         await ruta.fulfill({ json: { questions: preguntas } })
       })
       await page.goto('/')
       await entrarConId(page, DOCENTE_ID)
       await page.goto('/teacher?seccion=tareas&armar=1')
-      await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
+      await page.getByRole('button', { name: /Unidad 1/ }).first().click()
       await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-      await elegirYGenerar(page, 3)
+      await elegirYGenerar(page, 5)
 
-      await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (3)' })).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
       const avisos = page.locator('[data-aviso-de-clave]')
       await expect(avisos).toHaveCount(1)
       await expect(avisos.first()).toContainText(AVISOS_DE_CLAVE.reglas.sesgo_de_longitud)

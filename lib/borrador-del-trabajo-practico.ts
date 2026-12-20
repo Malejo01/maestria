@@ -73,7 +73,8 @@ export function leerBorradorDelTP(crudo: string | null | undefined, programId: n
   if (b.version !== 1 || b.programId !== programId) return null
   if (!esTexto(b.firma) || b.firma === '') return null
   if (typeof b.emitidoEn !== 'number' || !Number.isFinite(b.emitidoEn)) return null
-  if (!Array.isArray(b.consignas) || b.consignas.length === 0 || !b.consignas.every(consignaBienFormada)) return null
+  // Como la ruta: de 2 a 4 consignas (un borrador tocado a mano no dibuja una pantalla rara).
+  if (!Array.isArray(b.consignas) || b.consignas.length < 2 || b.consignas.length > 4 || !b.consignas.every(consignaBienFormada)) return null
   if (new Set(b.consignas.map((c) => c.id)).size !== b.consignas.length) return null
   if (!Array.isArray(b.temas) || !b.temas.every(esTexto)) return null
   if (!b.textos || typeof b.textos !== 'object' || Array.isArray(b.textos)) return null

@@ -195,7 +195,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
           {alumnos.length > 1 && (
             <div className="flex flex-col gap-1 sm:max-w-xs" data-orden-del-curso>
               <Etiqueta htmlFor={idOrden}>{T.orden.etiqueta}</Etiqueta>
-              <select id={idOrden} aria-invalid={false} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => setCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
+              <select id={idOrden} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => setCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
                 {(Object.keys(T.orden.opciones) as CriterioDeOrdenDelCurso[]).map((c) => (
                   <option key={c} value={c}>{T.orden.opciones[c]}</option>
                 ))}
