@@ -29,6 +29,7 @@ vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
 
+import { captureRouteFailure } from '@/lib/observability'
 import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 import { crearLectorDeEventos, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
 import { POST } from './route'
@@ -225,16 +226,58 @@ describe('POST ndjson · cierre del uso', () => {
     expect(guardFinish).toHaveBeenCalledTimes(1)
     expect(guardFail).toHaveBeenCalledTimes(1)
   })
+})
 
-  it('con el uso ya cerrado, un error posterior no llama a fail', async () => {
-    guardAiCall.mockResolvedValue(guardCon({}))
-    registrarUso.mockRejectedValueOnce(new Error('no pudo anotar'))
+describe('CC1 · el uso de «Me preparo solo» se cuenta al salir la primera pregunta', () => {
+  const pedido = { teacherProgramId: 57, autodidactaTipo: 'practica' }
+  beforeEach(() => {
     getViewer.mockResolvedValue({ id: 'sofia', role: 'ALUMNO', isGuest: false, displayName: 'S', email: null })
     accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { pase: null, quedan: { diagnostico: 2, practica: 2, simulacro: 0 } } })
-    const eventos = await leer(await POST(request({ teacherProgramId: 57, autodidactaTipo: 'practica' })))
+    registrarUso.mockResolvedValue(undefined)
+  })
+
+  it('el stream completo cuenta una sola vez', async () => {
+    const eventos = await leer(await POST(request(pedido)))
+    expect(eventos.filter((e) => e.tipo === 'pregunta')).toHaveLength(8)
+    expect(registrarUso).toHaveBeenCalledTimes(1)
+    expect(registrarUso).toHaveBeenCalledWith('sofia', 57, 'practica')
+  })
+
+  it('un corte después de la primera pregunta cuenta 1', async () => {
+    guardFinish.mockRejectedValueOnce(new Error('se cortó'))
+    const eventos = await leer(await POST(request(pedido)))
+    expect(eventos.some((e) => e.tipo === 'pregunta')).toBe(true)
     expect(eventos.at(-1)).toMatchObject({ tipo: 'error' })
-    expect(guardFinish).toHaveBeenCalledTimes(1)
-    expect(guardFail).not.toHaveBeenCalled()
+    expect(registrarUso).toHaveBeenCalledTimes(1)
+  })
+
+  it('un corte antes de la primera pregunta cuenta 0', async () => {
+    generateObject.mockRejectedValue(new Error('la IA se cayó'))
+    const eventos = await leer(await POST(request(pedido)))
+    expect(eventos.some((e) => e.tipo === 'pregunta')).toBe(false)
+    expect(registrarUso).not.toHaveBeenCalled()
+  })
+
+  it('si el insert del uso falla (también el reintento), el stream igual cierra con fin y el fallo se captura', async () => {
+    registrarUso.mockRejectedValue(new Error('insert caído'))
+    const eventos = await leer(await POST(request(pedido)))
+    expect(eventos.filter((e) => e.tipo === 'pregunta')).toHaveLength(8)
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', recibidas: 8, faltan: 0 })
+    expect(registrarUso).toHaveBeenCalledTimes(2)
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), { endpoint: '/api/generate-quiz', operation: 'registrar_uso_stream' })
+  })
+
+  it('si el primer intento falla y el reintento anda, cuenta una vez sin ruido', async () => {
+    registrarUso.mockRejectedValueOnce(new Error('transitorio')).mockResolvedValue(undefined)
+    const eventos = await leer(await POST(request(pedido)))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'fin' })
+    expect(captureRouteFailure).not.toHaveBeenCalled()
+  })
+
+  it('la respuesta JSON cuenta como siempre: una vez, al entregar', async () => {
+    const r = await POST(request(pedido, null))
+    expect((await r.json()).questions).toHaveLength(8)
+    expect(registrarUso).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -22,8 +22,9 @@ export function segundosQueQuedan(minutos: number, inicio: string | null, ahora:
  * Ronda T · E1 — La cuenta regresiva del simulacro. null sin límite. Al llegar
  * a 0 llama `alTerminar` UNA sola vez. Se calcula desde el inicio guardado del
  * cuestionario: si el alumno recarga, no le devuelve el tiempo.
+ * CC1: con `pausado` el reloj se congela (la IA todavía arma la siguiente pregunta); quien llama corre `inicio` esa espera.
  */
-export function useCuentaRegresiva(minutos: number | undefined, inicio: string | null, alTerminar: () => void): number | null {
+export function useCuentaRegresiva(minutos: number | undefined, inicio: string | null, alTerminar: () => void, pausado = false): number | null {
   const [ahora, setAhora] = useState(() => Date.now())
   const termino = useRef(false)
   const alTerminarRef = useRef(alTerminar)
@@ -32,10 +33,15 @@ export function useCuentaRegresiva(minutos: number | undefined, inicio: string |
   })
 
   useEffect(() => {
-    if (!minutos) return
+    if (!minutos || pausado) return
+    // Al reanudar se vuelve a leer la hora de una: no se muestra el valor congelado hasta el próximo segundo.
+    const ya = setTimeout(() => setAhora(Date.now()), 0)
     const id = setInterval(() => setAhora(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [minutos])
+    return () => {
+      clearTimeout(ya)
+      clearInterval(id)
+    }
+  }, [minutos, pausado])
 
   const restantes = minutos ? segundosQueQuedan(minutos, inicio, ahora) : null
 

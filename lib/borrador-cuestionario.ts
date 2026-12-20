@@ -42,6 +42,11 @@ export interface Borrador {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  /**
+   * CC1: las preguntas esperadas cuando el borrador se guardó con el stream todavía vivo (hay menos guardadas que esperadas).
+   * Al retomar el stream ya no existe: se sigue con las guardadas y se avisa.
+   */
+  totalEsperado?: number
   /** Cuándo vence la tarea, si vence. Un borrador de una tarea vencida no sirve. */
   venceEl: string | null
   actualizadoEl: string
@@ -91,6 +96,18 @@ export interface EstadoDelCuestionario {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  totalEsperado?: number
+  /** CC1: el reloj del simulacro está pausado desde este instante (ms): esa espera no cuenta en contra. */
+  pausadoDesde?: number
+}
+
+/** CC1: el inicio con la pausa en curso ya descontada, para que al retomar esa espera no cuente en contra. */
+export function inicioSinLaPausa(startedAt: string | null, pausadoDesde: number | undefined, ahora: Date): string | null {
+  if (!startedAt || pausadoDesde === undefined) return startedAt
+  const inicio = Date.parse(startedAt)
+  const espera = ahora.getTime() - pausadoDesde
+  if (!Number.isFinite(inicio) || espera <= 0) return startedAt
+  return new Date(inicio + espera).toISOString()
 }
 
 /** Arma el borrador a partir del estado del motor. `null` si no corresponde. */
@@ -109,7 +126,8 @@ export function armarBorrador(
     config: estado.config,
     answers: estado.answers,
     currentIndex: estado.currentIndex,
-    startedAt: estado.startedAt,
+    startedAt: inicioSinLaPausa(estado.startedAt, estado.pausadoDesde, ahora),
+    ...(estado.totalEsperado && estado.totalEsperado > estado.questions.length ? { totalEsperado: estado.totalEsperado } : {}),
     venceEl: estado.config.dueAt ?? null,
     actualizadoEl: ahora.toISOString(),
   }
@@ -136,6 +154,7 @@ export function leerBorrador(crudo: string | null | undefined): Borrador | null 
   if (typeof b.currentIndex !== 'number' || typeof b.actualizadoEl !== 'string') return null
   if (!b.config || typeof b.config !== 'object') return null
   if (b.preguntas !== undefined && !Array.isArray(b.preguntas)) return null
+  if (b.totalEsperado !== undefined && typeof b.totalEsperado !== 'number') return null
   return b as Borrador
 }
 
