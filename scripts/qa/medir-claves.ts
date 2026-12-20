@@ -318,7 +318,7 @@ interface Tokens {
 // ─── IA simulada (para el dry-run: sin red, sin claves, sin base) ────────────
 
 /** Preguntas de suma con una clave mal una de cada siete: sirve para ver que el script junta todo. */
-async function iaSimulada() {
+export async function iaSimulada() {
   const { MockLanguageModelV3 } = await import('ai/test')
   let serie = 0
   const letras = (n: number) => [...String(n)].map((d) => 'abcdefghij'[Number(d)]).join('')
