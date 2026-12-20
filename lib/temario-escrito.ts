@@ -23,21 +23,43 @@ const clave = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 function abreUnidad(linea: string): boolean {
   if (linea.endsWith(':')) return true
-  // «Ejercicios» o «Bloques» no son «Eje» ni «Bloque»: la palabra tiene que ser entera.
-  return isLikelyUnitLine(linea) && /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)(?![\p{L}])/iu.test(linea)
+  // «Ejercicios» o «Bloques» no son «Eje» ni «Bloque», y «unidad2 Integrales» no es una unidad: la palabra tiene que ir entera y separada.
+  return isLikelyUnitLine(linea) && /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)(?=$|[\s:.\-–—])/iu.test(linea)
 }
 
-export function temarioEscrito(texto: string): { unidades: UnidadEscrita[]; recortado: boolean } {
+const SOLO_LA_PALABRA = /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)$/i
+const TIENE_LETRA = /\p{L}/u
+const TIENE_LETRA_O_DIGITO = /[\p{L}\p{N}]/u
+
+export type TopeSuperado = 'unidades' | 'temas' | 'caracteres'
+
+/** Un solo tema que viene de un renglón con comas, `;` o muy largo: es todo el temario pegado en una línea. */
+const LARGO_DE_UN_TEMA = 60
+
+export interface TemarioEscrito {
+  unidades: UnidadEscrita[]
+  recortado: boolean
+  /** Qué topes se pasaron (solo esos se avisan). */
+  recortadoPor: TopeSuperado[]
+  /** Renglones con algo escrito que no entraron (sin letras, solo viñetas o números). Los vacíos de verdad no cuentan. */
+  descartados: number
+  /** Quedó un único tema y su renglón es una lista (comas, `;`) o muy largo: no se usa, se pide separar. */
+  todoEnUnRenglon: boolean
+}
+
+export function temarioEscrito(texto: string): TemarioEscrito {
   const T = TOPES_DEL_TEMARIO_ESCRITO
-  let recortado = false
+  const pasados = new Set<TopeSuperado>()
+  let descartados = 0
   const unidades: UnidadEscrita[] = []
   const vistos: Set<string>[] = []
   let actual = -1
   let total = 0
+  let renglonDelPrimero = ''
 
   const cortar = (t: string) => {
     if (t.length <= T.caracteres) return t
-    recortado = true
+    pasados.add('caracteres')
     return t.slice(0, T.caracteres).trim()
   }
   const abrir = (nombre: string) => {
@@ -48,49 +70,71 @@ export function temarioEscrito(texto: string): { unidades: UnidadEscrita[]; reco
       actual = unidades.length - 1
     }
     if (unidades.length >= T.unidades) {
-      recortado = true
+      pasados.add('unidades')
       return false
     }
-    unidades.push({ name: cortar(nombre), topics: [] })
+    // «Unidad:» o «Módulo» solos no dicen cuál es: se numeran por posición.
+    const final = SOLO_LA_PALABRA.test(nombre) ? `Unidad ${unidades.length + 1}` : nombre
+    unidades.push({ name: cortar(final), topics: [] })
     vistos.push(new Set())
     actual = unidades.length - 1
     return true
   }
 
   // Las unidades declaradas se cuentan antes: si hay alguna, lo que va antes de la primera cae en «Unidad 1».
-  const renglones = String(texto ?? '')
-    .split(/\r\n|[\r\n\u2028\u2029]/)
-    .map((r) => normalizeLine(r).replace(VINETA, '').trim())
-    .filter(Boolean)
+  const renglones: string[] = []
+  for (const crudo of String(texto ?? '').split(/\r\n|[\r\n\u2028\u2029]/)) {
+    const visto = normalizeLine(crudo)
+    if (!visto) continue
+    const limpio = visto.replace(VINETA, '').trim()
+    if (!TIENE_LETRA_O_DIGITO.test(limpio)) {
+      descartados++
+      continue
+    }
+    renglones.push(limpio)
+  }
   const hayUnidades = renglones.some(abreUnidad)
   let saltando = false
 
   for (const renglon of renglones) {
     if (abreUnidad(renglon)) {
       const nombre = renglon.replace(/:\s*$/, '').trim()
-      saltando = !nombre ? saltando : !abrir(nombre)
+      if (!TIENE_LETRA.test(nombre)) {
+        descartados++
+        continue
+      }
+      saltando = !abrir(nombre)
       continue
     }
     if (saltando) {
-      recortado = true
+      pasados.add('unidades')
       continue
     }
     if (actual < 0) {
       if (!abrir(hayUnidades ? 'Unidad 1' : 'Temas')) continue
     }
     for (const parte of renglon.split(';')) {
+      if (!parte.trim()) continue
       const tema = cortar(normalizeLine(parte.replace(VINETA, '')))
-      if (!tema) continue
+      // Un tema tiene letras: «1.» o «2024» solos no lo son.
+      if (!TIENE_LETRA.test(tema)) {
+        descartados++
+        continue
+      }
       const k = clave(tema)
       if (vistos[actual].has(k)) continue
       if (total >= T.temas) {
-        recortado = true
+        pasados.add('temas')
         continue
       }
       vistos[actual].add(k)
       unidades[actual].topics.push({ name: tema })
+      if (total === 0) renglonDelPrimero = renglon
       total++
     }
   }
-  return { unidades: unidades.filter((u) => u.topics.length > 0), recortado }
+  const conTemas = unidades.filter((u) => u.topics.length > 0)
+  const todoEnUnRenglon = total === 1 && (/[,;]/.test(renglonDelPrimero) || renglonDelPrimero.length > LARGO_DE_UN_TEMA)
+  const recortadoPor = (['unidades', 'temas', 'caracteres'] as const).filter((t) => pasados.has(t))
+  return { unidades: todoEnUnRenglon ? [] : conTemas, recortado: recortadoPor.length > 0, recortadoPor: [...recortadoPor], descartados, todoEnUnRenglon }
 }

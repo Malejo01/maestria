@@ -11,7 +11,7 @@ import { type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { cuenta, elegido, esNombreGenericoDePrograma, primeraQueFalta, seleccionInicial, type Seleccion } from '@/lib/temario-elegido'
-import { LARGO_MAXIMO_DE_TEMAS_ESCRITOS, TOPES_DEL_TEMARIO_ESCRITO, temarioEscrito } from '@/lib/temario-escrito'
+import { LARGO_MAXIMO_DE_TEMAS_ESCRITOS, TOPES_DEL_TEMARIO_ESCRITO, temarioEscrito, type TopeSuperado } from '@/lib/temario-escrito'
 import { pedirJson } from '@/lib/pedir-json'
 import { fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { Question } from '@/lib/types'
@@ -235,7 +235,10 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   const [escribiendo, setEscribiendo] = useState(false)
   const [textoDeTemas, setTextoDeTemas] = useState('')
   const [errorDeTemas, setErrorDeTemas] = useState('')
-  const [recortado, setRecortado] = useState(false)
+  const [recortadoPor, setRecortadoPor] = useState<TopeSuperado[]>([])
+  const [descartados, setDescartados] = useState(0)
+  // Región viva siempre montada: dice que el texto cambió o que se usó el archivo.
+  const [avisoDeTemas, setAvisoDeTemas] = useState('')
   const [vueltaDelArchivo, setVueltaDelArchivo] = useState(0)
   const campoTemas = useRef<HTMLTextAreaElement>(null)
   const idTemas = useId()
@@ -263,11 +266,13 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
       setLeido(cuerpo)
       setSeleccion(seleccionInicial(cuerpo.units))
-      // CN1: elegir un archivo reemplaza lo escrito.
+      // CN1: elegir un archivo reemplaza lo escrito: el campo se esconde y se avisa.
+      setAvisoDeTemas(textoDeTemas.trim() ? T.escribirTemas.usamosElArchivo : '')
       setEscribiendo(false)
       setTextoDeTemas('')
       setErrorDeTemas('')
-      setRecortado(false)
+      setRecortadoPor([])
+      setDescartados(0)
       // CG7b: un archivo que se llama «programa…» no dice de qué materia es: el campo queda vacío, con un ejemplo.
       const titulo = (cuerpo.titulo ?? cuerpo.materia ?? '').trim()
       setNombre((previo) => previo || (!titulo && esNombreGenericoDePrograma(archivo.name) ? '' : nombrePropuestoDeMateria(archivo.name, titulo)))
@@ -279,15 +284,24 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   }
 
   function usarTemas() {
-    const { unidades, recortado: sobra } = temarioEscrito(textoDeTemas)
+    const { unidades, recortadoPor: pasados, descartados: sobran, todoEnUnRenglon } = temarioEscrito(textoDeTemas)
+    setAvisoDeTemas('')
     if (unidades.length === 0) {
-      setErrorDeTemas(T.escribirTemas.sinTemas)
+      // Sin temas válidos no queda una lectura vieja: lo escrito antes ya no vale.
+      if (leido?.extractionMethod === 'manual') {
+        setLeido(null)
+        setSeleccion(null)
+      }
+      setRecortadoPor([])
+      setDescartados(0)
+      setErrorDeTemas(todoEnUnRenglon ? T.escribirTemas.todoEnUnRenglon : textoDeTemas.trim() ? T.escribirTemas.sinTemasConLetras : T.escribirTemas.sinTemas)
       campoTemas.current?.focus()
       return
     }
     setErrorDeTemas('')
     setError(null)
-    setRecortado(sobra)
+    setRecortadoPor(pasados)
+    setDescartados(sobran)
     const escrito: Leido = { units: unidades, extractionMethod: 'manual' }
     // Escribir reemplaza lo leído: el selector de archivo vuelve a «Todavía no elegiste ningún archivo».
     setLeido(escrito)
@@ -358,9 +372,15 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
         <ArchivoDelPrograma key={vueltaDelArchivo} onElegido={leer} onAviso={setError} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
       </div>
       <div className="space-y-2">
-        <Boton type="button" variante="secundario" aria-expanded={escribiendo} aria-controls={`${idTemas}-zona`} disabled={leyendo || creando} onClick={() => setEscribiendo((v) => !v)}>
+        <Boton type="button" variante="secundario" aria-expanded={escribiendo} aria-controls={`${idTemas}-zona`} disabled={leyendo || creando} onClick={() => {
+            if (!escribiendo) setAvisoDeTemas('')
+            setEscribiendo((v) => !v)
+          }}>
           {T.escribirTemas.boton}
         </Boton>
+        <p role="status" className="nota text-texto-suave">
+          {avisoDeTemas}
+        </p>
         {escribiendo && (
           <div id={`${idTemas}-zona`} className="space-y-2">
             <label htmlFor={idTemas} className="cuerpo-s block font-semibold text-texto">
@@ -382,6 +402,14 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
               onChange={(e) => {
                 setTextoDeTemas(e.target.value)
                 setErrorDeTemas('')
+                // La revisión que venía de este texto ya no lo refleja: se invalida hasta volver a tocar «Usar estos temas».
+                if (leido?.extractionMethod === 'manual') {
+                  setLeido(null)
+                  setSeleccion(null)
+                  setRecortadoPor([])
+                  setDescartados(0)
+                  setAvisoDeTemas(T.escribirTemas.cambiaste)
+                }
               }}
               {...propsDeError(idTemas, errorDeTemas, `${idTemas}-ayuda`)}
             />
@@ -404,9 +432,14 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       {leido && (
         <p className="nota text-logrado">{leido.extractionMethod === 'manual' ? T.escribirTemas.anotamos(leido.units.length, temas) : T.temasLeidos(leido.units.length, temas)}</p>
       )}
-      {leido?.extractionMethod === 'manual' && recortado && (
+      {leido?.extractionMethod === 'manual' && recortadoPor.length > 0 && (
         <p role="note" className="nota text-texto-suave">
-          {T.escribirTemas.recortado(TOPES_DEL_TEMARIO_ESCRITO.unidades, TOPES_DEL_TEMARIO_ESCRITO.temas, TOPES_DEL_TEMARIO_ESCRITO.caracteres)}
+          {T.escribirTemas.recortado(Object.fromEntries(recortadoPor.map((t) => [t, TOPES_DEL_TEMARIO_ESCRITO[t]])))}
+        </p>
+      )}
+      {leido?.extractionMethod === 'manual' && descartados > 0 && (
+        <p role="note" className="nota text-texto-suave">
+          {T.escribirTemas.descartados(descartados)}
         </p>
       )}
       {leido && seleccion && <LoLeido key={`${vueltaDelArchivo}-${leido.units.length}-${leido.extractionMethod ?? ''}`} unidades={leido.units} seleccion={seleccion} alCambiar={setSeleccion} simple={leido.extractionMethod === 'heuristic'} />}
