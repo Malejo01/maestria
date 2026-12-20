@@ -53,7 +53,6 @@ const contexto = (browser: import('@playwright/test').Browser, viewport: { width
 const foto = (p: Page, nombre: string) => p.screenshot({ path: `${DIR}/${nombre}.png`, fullPage: true })
 
 /** Lo que dice una fila, sin espacios de más: nombre, «N prácticas · tramo» y los chips. */
-const resumen = async (fila: import('@playwright/test').Locator) => (await fila.innerText()).replace(/\s+/g, ' ').trim()
 
 test.beforeAll(async ({ browser }) => {
   mkdirSync(DIR, { recursive: true })
@@ -180,16 +179,31 @@ test('3 · con un resultado y compartiendo, su vista previa y la fila de la doce
   await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
   const deLaDocente = docente.locator(`[data-alumno="${materia}"]`)
   await expect(deLaDocente.getByRole('rowheader', { name: ALUMNA_NOMBRE })).toBeVisible()
-  await expect(deLaDocente).toContainText(S.practicasYTramo(1, S.tramos.esta_semana))
-  await deLaDocente.getByText(S.verTemas).click()
+  // En la tabla de 1366 las prácticas y el tramo van en celdas separadas (sin « · »): mismo dato, otra forma.
+  for (const parte of S.practicasYTramo(1, S.tramos.esta_semana).split(' · ')) await expect(deLaDocente).toContainText(parte)
+  // El clic puede llegar antes de hidratar y perderse: se repite hasta que se ve la primera unidad.
+  await expect(async () => {
+    if (!(await deLaDocente.locator('details[data-unidad] summary:visible').first().isVisible())) await deLaDocente.getByText(S.verTemas).click()
+    await expect(deLaDocente.locator('details[data-unidad] summary:visible').first()).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
   await foto(docente, '03-docente-su-fila-1366')
 
   // Mismo dato, dos pantallas: los mismos textos de nivel, de tema y de unidad.
-  const piezas = async (l: import('@playwright/test').Locator) => (await resumen(l)).match(/\d+ (?:bien|regular|flojos?)/g) ?? []
-  expect((await piezas(suya)).length, 'los tres chips').toBe(3)
-  expect(await piezas(suya)).toEqual(await piezas(deLaDocente))
-  const unidades = async (l: import('@playwright/test').Locator) => (await l.locator('details[data-unidad] summary').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim())
-  expect(await unidades(suya)).toEqual(await unidades(deLaDocente))
+  // Solo los chips de la fila (`[data-chips]`): los resúmenes de las unidades abiertas dependen de qué ya se desplegó.
+  const piezas = async (l: import('@playwright/test').Locator) => (await l.locator('[data-chips]:visible').first().innerText()).replace(/\s+/g, ' ').trim()
+  expect(await piezas(suya), 'los tres chips').toMatch(/^\d+ bien \d+ regular \d+ flojos?$/)
+  // La fila de la docente se termina de dibujar después de «Ver temas»: se espera a que se asiente.
+  const chipsSuyos = await piezas(suya)
+  await expect.poll(() => piezas(deLaDocente)).toEqual(chipsSuyos)
+  const unidades = async (l: import('@playwright/test').Locator) => (await l.locator('details[data-unidad] summary:visible').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim())
+  const unidadesSuyas = await unidades(suya)
+  // La tabla se vuelve a dibujar cuando llegan los datos y «Ver temas» puede quedar cerrado: cada intento lo abre si hace falta.
+  await expect
+    .poll(async () => {
+      if ((await deLaDocente.locator('details[data-unidad] summary:visible').count()) === 0) await deLaDocente.getByText(S.verTemas).first().click()
+      return unidades(deLaDocente)
+    })
+    .toEqual(unidadesSuyas)
   for (const tema of temas.slice(0, 3)) {
     await expect(suya).toContainText(tema)
   }

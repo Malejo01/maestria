@@ -32,7 +32,7 @@ function useDesdeSm() {
 
 export function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }) {
   return (
-    <span className="flex flex-wrap gap-1">
+    <span className="flex flex-wrap gap-1" data-chips="">
       <span className={cn(CHIP, CLASE_DE_NIVEL.bien)}>{T.bien(a.bien)}</span>
       <span className={cn(CHIP, CLASE_DE_NIVEL.regular)}>{T.regular(a.regular)}</span>
       <span className={cn(CHIP, CLASE_DE_NIVEL.flojo)}>{T.flojos(a.flojos)}</span>
