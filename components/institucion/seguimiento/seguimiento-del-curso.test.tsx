@@ -399,3 +399,90 @@ describe('CM2 · «Ordenar por»', () => {
     }
   })
 })
+
+describe('CN2 · «Buscar por nombre»', () => {
+  const NOMBRES = ['Ana', 'María José', 'Beto', 'Carla', 'Dora', 'Eva', 'Flor', 'Gema', 'Hilda', 'Inés', 'Jazmín', 'Lola']
+  const muchas = (n: number) => NOMBRES.slice(0, n).map((nombre, i) => alumno(i + 1, nombre, { flojos: i === 1 ? 5 : 0 }))
+  const ids = (el: HTMLElement) => [...el.querySelectorAll('[data-alumno]')].map((f) => f.getAttribute('data-alumno'))
+  const campo = () => screen.getByLabelText('Buscar por nombre') as HTMLInputElement
+
+  it('con 8 alumnas no hay campo y con 9 sí; etiqueta visible, ayuda, type=search y 44 px', () => {
+    const { unmount } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(8) })} />)
+    expect(screen.queryByLabelText('Buscar por nombre')).toBeNull()
+    unmount()
+    render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(9) })} />)
+    const c = campo()
+    expect(c.type).toBe('search')
+    expect(c.getAttribute('autocomplete')).toBe('off')
+    expect(c.maxLength).toBeGreaterThan(0)
+    expect(c.className).toContain('min-h-11')
+    expect(screen.getByText('Buscar por nombre').tagName).toBe('LABEL')
+    expect(c.getAttribute('aria-describedby')).toBeTruthy()
+    expect(screen.getByText(/No importan las mayúsculas ni las tildes/)).toBeTruthy()
+    expect(c.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('la tabla y las tarjetas filtran juntas, sin tildes ni mayúsculas, y la región dice «Mostrando N de M»', async () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(12) })} />)
+    const estado = container.querySelector('[data-buscar-mostrando]') as HTMLElement
+    expect(estado.getAttribute('role')).toBe('status')
+    expect(estado.textContent).toBe('')
+    await userEvent.type(campo(), 'MARIA')
+    expect(ids(enTabla(container))).toEqual(['2'])
+    expect(ids(enTarjetas(container))).toEqual(['2'])
+    expect(estado.textContent).toBe('Mostrando 1 de 12')
+    await userEvent.clear(campo())
+    expect(ids(enTabla(container))).toHaveLength(12)
+    expect(estado.textContent).toBe('')
+  })
+
+  it('«Más temas flojos primero» con un filtro deja el orden dentro de lo filtrado', async () => {
+    const lista = [alumno(1, 'Ana Uno', { flojos: 0 }), alumno(2, 'Ana Dos', { flojos: 3 }), alumno(3, 'Ana Tres', { flojos: 1 }), ...muchas(12).slice(2).map((a) => ({ ...a, materiaId: a.materiaId + 10 }))]
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: lista })} />)
+    await userEvent.type(campo(), 'ana')
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'flojos')
+    expect(ids(enTabla(container))).toEqual(['2', '3', '1'])
+    expect(ids(enTarjetas(container))).toEqual(['2', '3', '1'])
+  })
+
+  it('sin resultados: el texto y «Borrar la búsqueda» devuelven el foco al campo; los conteos del curso no cambian', async () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(12) })} />)
+    await userEvent.type(campo(), 'zzz')
+    expect(screen.getByText('Nadie del curso coincide con «zzz».')).toBeTruthy()
+    expect(container.querySelector('[data-comparten]')?.textContent).toBe('12 comparten')
+    expect(ids(enTabla(container) ?? container)).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar la búsqueda' }))
+    expect(campo().value).toBe('')
+    expect(document.activeElement).toBe(campo())
+    expect(ids(enTabla(container))).toHaveLength(12)
+  })
+
+  it('«N comparten» y «Temas para reforzar» no cambian con el filtro', async () => {
+    const reforzar = [{ tema: 'Derivadas', unidad: 'Unidad 2: Derivadas', unidadOrden: 2 }]
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(12), temasParaReforzar: reforzar } as Partial<VistaDelCurso>)} />)
+    await userEvent.type(campo(), 'ana')
+    expect(container.querySelector('[data-comparten]')?.textContent).toBe('12 comparten')
+    expect(container.querySelector('[data-temas-para-reforzar]')).not.toBeNull()
+  })
+
+  it('quitar a una con el filtro puesto deja el filtro, y lo abierto con «Ver temas» sigue abierto', async () => {
+    pedirJson.mockResolvedValue({ ok: true, data: {} })
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(12) })} />)
+    await userEvent.type(campo(), 'a')
+    const abrir = within(enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement).getByRole('button', { name: 'Ver temas' })
+    await userEvent.click(abrir)
+    await userEvent.click(within(enTabla(container).querySelector('[data-alumno="4"]') as HTMLElement).getByRole('button', { name: /Quitar a Carla/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    await screen.findByText('Quitaste a Carla del curso.')
+    expect(campo().value).toBe('a')
+    expect(ids(enTabla(container))).not.toContain('4')
+    expect(within(enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement).getByRole('button', { name: 'Ocultar temas' })).toBeTruthy()
+    expect(container.querySelector('[data-comparten]')?.textContent).toBe('11 comparten')
+  })
+
+  it('el primer dibujo no tiene filtro (sin texto, todas las filas)', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: muchas(12) })} />)
+    expect(campo().value).toBe('')
+    expect(ids(enTabla(container))).toHaveLength(12)
+  })
+})

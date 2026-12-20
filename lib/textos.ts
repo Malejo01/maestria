@@ -7777,6 +7777,14 @@ export const SEGUIMIENTO_CURSO = {
     etiqueta: 'Ordenar por',
     opciones: { nombre: 'Nombre', flojos: 'Más temas flojos primero', actividad: 'Menos actividad primero' },
   },
+  /** CN2 · «Buscar por nombre»: con más de 8 que comparten; solo achica la lista, los conteos del curso no cambian. */
+  buscar: {
+    etiqueta: 'Buscar por nombre',
+    ayuda: 'Escribí parte del nombre. No importan las mayúsculas ni las tildes.',
+    mostrando: (n: number, total: number) => `Mostrando ${n} de ${total}`,
+    ninguno: (texto: string) => `Nadie del curso coincide con «${texto}».`,
+    borrar: 'Borrar la búsqueda',
+  },
   quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
   /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */

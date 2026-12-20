@@ -11,6 +11,7 @@
 import { estadoPorTema, type ResultadoDeTema } from '@/lib/autodidacta'
 import { nivelDelTema } from '@/lib/autodidacta-progreso'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 import { consentimientoDelCursoVigente, entraEnElTema, MAX_TEMAS_PARA_REFORZAR, seMuestranTemasParaReforzar, temaConSuficientesAlumnos, type TramoDeActividad } from '@/lib/cursos-institucion'
 
 export type NivelVisible = 'bien' | 'regular' | 'flojo'
@@ -226,6 +227,16 @@ export function ordenarAlumnosDelCurso<T extends Pick<AlumnoDelCurso, 'nombre' |
     }
     return porNombre(x, y)
   })
+}
+
+/**
+ * CN2 · Deja a quienes tienen el texto en el nombre, sin tildes ni mayúsculas y por parte del nombre. Mantiene el orden que recibe;
+ * vacío o solo espacios devuelve todo. Filtra las filas que la docente YA ve: no lee ni calcula nada nuevo. No muta la entrada.
+ */
+export function filtrarAlumnosDelCurso<T extends Pick<AlumnoDelCurso, 'nombre'>>(alumnos: readonly T[], texto: string): T[] {
+  const buscado = sinTildesYEspacios(texto)
+  if (!buscado) return [...alumnos]
+  return alumnos.filter((a) => sinTildesYEspacios(a.nombre).includes(buscado))
 }
 
 /** Arma la vista. Descarta a quien no tenga el consentimiento vigente sobre la versión actual del texto (defensa además del SQL). */

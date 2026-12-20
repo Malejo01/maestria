@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
-import { aplanarPorTema, armarAlumnoDelCurso, ordenarAlumnosDelCurso, armarVistaDelCurso, temasParaReforzar, cursoPorUnidad, temasPorUnidad, unidadesDelTemario, type AlumnoDelCurso, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
+import { aplanarPorTema, armarAlumnoDelCurso, ordenarAlumnosDelCurso, filtrarAlumnosDelCurso, armarVistaDelCurso, temasParaReforzar, cursoPorUnidad, temasPorUnidad, unidadesDelTemario, type AlumnoDelCurso, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
 
 const TEMARIO: UnidadDelCurso[] = [{ nombre: 'Unidad 1: Límites y derivadas', temas: ['Límites', 'Derivadas'] }]
 const curso = { id: 4, nombre: 'Análisis I', programa: 'Análisis Matemático' }
@@ -245,5 +245,32 @@ describe('CM2 · ordenarAlumnosDelCurso', () => {
     expect(ordenarAlumnosDelCurso(iguales, 'flojos').map((a) => a.materiaId)).toEqual([7, 8, 9])
     expect(ordenarAlumnosDelCurso(iguales, 'actividad').map((a) => a.materiaId)).toEqual([7, 8, 9])
     expect(iguales).toEqual(copia)
+  })
+})
+
+describe('CN2 · filtrarAlumnosDelCurso', () => {
+  const fila = (materiaId: number, nombre: string): AlumnoDelCurso => ({ materiaId, nombre, practicas: 3, tramo: 'esta_semana', bien: 0, regular: 0, flojos: 0, temas: [] })
+  const A = [fila(1, 'Zoe Pérez'), fila(2, 'María José Gómez'), fila(3, 'Ana Josefina'), fila(4, '')]
+  const ids = (l: readonly AlumnoDelCurso[]) => l.map((a) => a.materiaId)
+
+  it('«maria» encuentra a «María José»', () => {
+    expect(ids(filtrarAlumnosDelCurso(A, 'maria'))).toEqual([2])
+  })
+  it('«JOSE» también, por parte del nombre y sin tildes ni mayúsculas', () => {
+    expect(ids(filtrarAlumnosDelCurso(A, 'JOSE'))).toEqual([2, 3])
+    expect(ids(filtrarAlumnosDelCurso(A, 'perez'))).toEqual([1])
+  })
+  it('vacío o solo espacios devuelve todo', () => {
+    expect(ids(filtrarAlumnosDelCurso(A, ''))).toEqual([1, 2, 3, 4])
+    expect(ids(filtrarAlumnosDelCurso(A, '   '))).toEqual([1, 2, 3, 4])
+  })
+  it('sin coincidencias devuelve vacío', () => {
+    expect(filtrarAlumnosDelCurso(A, 'xyz')).toEqual([])
+  })
+  it('mantiene el orden que recibe y no muta la entrada', () => {
+    const copia = [...A]
+    expect(ids(filtrarAlumnosDelCurso([A[2], A[1]], 'jos'))).toEqual([3, 2])
+    filtrarAlumnosDelCurso(A, 'jos')
+    expect(A).toEqual(copia)
   })
 })
