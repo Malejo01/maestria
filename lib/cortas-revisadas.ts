@@ -124,11 +124,11 @@ export interface GrupoDePregunta<T> {
   respuestas: T[]
 }
 
-/** CE3 · Agrupa por pregunta (misma consigna en la misma tarea): una vez la pregunta, debajo sus respuestas. Conserva el orden de aparición. */
-export function agruparPorPregunta<T extends { consigna: string; tarea: string }>(cortas: readonly T[]): GrupoDePregunta<T>[] {
+/** CE3 · Agrupa por pregunta (misma consigna en la misma tarea: por `assignmentId`, no por título): una vez la pregunta, debajo sus respuestas. Conserva el orden de aparición. */
+export function agruparPorPregunta<T extends { consigna: string; tarea: string; assignmentId: number }>(cortas: readonly T[]): GrupoDePregunta<T>[] {
   const grupos = new Map<string, GrupoDePregunta<T>>()
   for (const c of cortas) {
-    const clave = `${c.tarea}\u0000${c.consigna.replace(/\s+/g, ' ').trim()}`
+    const clave = `${c.assignmentId}\u0000${c.consigna.replace(/\s+/g, ' ').trim()}`
     const g = grupos.get(clave)
     if (g) g.respuestas.push(c)
     else grupos.set(clave, { clave, consigna: c.consigna, tarea: c.tarea, respuestas: [c] })

@@ -4615,6 +4615,8 @@ export const CORTAS_REVISADAS = {
   /** CE3 · Los botones de cada respuesta nombran al alumno (`aria-label`), porque hay varios iguales en la pantalla. */
   guardarDe: (alumno: string) => `Guardar revisión de ${alumno}`,
   deAcuerdo: 'Estoy de acuerdo con la IA',
+  /** CE3 · Ya marcó otro veredicto: «de acuerdo» no guarda lo marcado, y se dice por qué. */
+  deAcuerdoOtraOpcion: 'Marcaste otra opción: guardala con Guardar revisión.',
   deAcuerdoDe: (alumno: string) => `Estoy de acuerdo con la IA en la respuesta de ${alumno}`,
   /** CE3 · Cuántas respuestas tiene la pregunta (junto al encabezado del grupo). */
   respuestasDeLaPregunta: (n: number) => contar(n, 'respuesta', 'respuestas'),

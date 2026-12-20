@@ -15,6 +15,7 @@ afterEach(() => {
 const base: CortaParaRevisar = {
   respuestaId: 5,
   intentoId: 7,
+  assignmentId: 3,
   alumno: 'Ana Ejemplo',
   grupo: '3° A',
   tarea: 'Tarea 1',
@@ -184,7 +185,20 @@ describe('CE3 · agrupadas por pregunta', () => {
     expect(pedidos[1]).toEqual({ url: '/api/teacher/correcciones/cortas', cuerpo: { respuestaId: 11, valoracion: 'mal', nota: '' } })
   })
 
-  it('si la IA la dio por buena, «de acuerdo» guarda Bien; sin dato de la IA no se ofrece', () => {
+  it('si ya marcó otro veredicto que el de la IA, «de acuerdo» se desactiva y explica por qué; al volver a la opción de la IA se reactiva', () => {
+    render(<CortasParaRevisar inicial={[ana]} />)
+    const boton = screen.getByRole('button', { name: /Estoy de acuerdo con la IA/ }) as HTMLButtonElement
+    expect(boton.disabled).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Bien' }))
+    expect(boton.disabled).toBe(true)
+    expect(boton.getAttribute('aria-describedby')).toBeTruthy()
+    expect(document.getElementById(boton.getAttribute('aria-describedby')!)!.textContent).toBe('Marcaste otra opción: guardala con Guardar revisión.')
+    fireEvent.click(screen.getByRole('radio', { name: 'Mal' }))
+    expect(boton.disabled).toBe(false)
+    expect(boton.getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('sin dato de la IA no se ofrece «de acuerdo»; sin dato de la IA no se ofrece', () => {
     render(<CortasParaRevisar inicial={[{ ...ana, ia: null, estado: 'sin-calificar', correcta: null }]} />)
     expect(screen.queryByRole('button', { name: /Estoy de acuerdo/ })).toBeNull()
   })

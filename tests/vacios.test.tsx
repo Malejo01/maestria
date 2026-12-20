@@ -15,6 +15,8 @@ import { AVISOS_ALUMNO, AVISOS_DOCENTE } from '@/lib/textos'
  * experiencias, con la lectura simulada vacía, dice qué va ahí (título), para
  * qué sirve (una frase) y trae EXACTAMENTE un botón con destino. Datos
  * ficticios, sin servidor.
+ *
+ * Excepción (CE3): «Correcciones» sin respuestas largas es una sola línea de texto, sin tarjeta de estado vacío ni botón.
  */
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

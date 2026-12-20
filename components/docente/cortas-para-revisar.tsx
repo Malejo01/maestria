@@ -43,6 +43,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
   const [error, setError] = useState('')
   const opciones = useRef<HTMLFieldSetElement>(null)
   const idDelNombre = useId()
+  const idDelAvisoDeAcuerdo = useId()
   const pendiente = esperaRevision(corta)
   // CE3 · Lo que ya propuso la corrección: solo si hay dato guardado de la IA.
   const propuestaDeLaIa = pendiente ? valoracionDeLaIa(corta.ia) : null
@@ -76,6 +77,8 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
     alCambiar()
   }
 
+  // CE3 · Marcó un veredicto distinto del que propuso la IA: «de acuerdo» guardaría otra cosa que lo que ve en pantalla.
+  const otraOpcion = propuestaDeLaIa !== null && valoracion !== propuestaDeLaIa
   const revisada = corta.marca ? T.yaRevisada(T.valoraciones[corta.marca.valoracion]) : null
   const nombreDelGrupo = `corta-${corta.respuestaId}`
 
@@ -125,7 +128,13 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
 
       <div className="flex flex-wrap gap-2">
         {propuestaDeLaIa && (
-          <Boton onClick={() => void enviar(propuestaDeLaIa)} disabled={guardando} aria-label={T.deAcuerdoDe(corta.alumno)} data-de-acuerdo-con-la-ia="">
+          <Boton
+            onClick={() => void enviar(propuestaDeLaIa)}
+            disabled={guardando || otraOpcion}
+            aria-label={T.deAcuerdoDe(corta.alumno)}
+            aria-describedby={otraOpcion ? idDelAvisoDeAcuerdo : undefined}
+            data-de-acuerdo-con-la-ia=""
+          >
             {T.deAcuerdo}
           </Boton>
         )}
@@ -133,6 +142,11 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
           {guardando ? T.guardando : T.guardar}
         </Boton>
       </div>
+      {otraOpcion && (
+        <p id={idDelAvisoDeAcuerdo} className="nota text-texto-suave">
+          {T.deAcuerdoOtraOpcion}
+        </p>
+      )}
       {/* Siempre montada: una región que nace con su texto no se anuncia. Vacía no ocupa lugar (`empty:sr-only`). */}
       <p role="alert" className="nota text-texto empty:sr-only">
         {error}

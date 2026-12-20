@@ -301,10 +301,11 @@ test('BP · Mónica (390): corregir una respuesta corta de la IA (BO3)', async (
     await tarjeta.getByRole('radio', { name: 'Parcial' }).check()
     await tarjeta.getByRole('textbox', { name: /Nota para el alumno/ }).fill(NOTA_BO3)
     await tarjeta.getByRole('button', { name: 'Guardar revisión' }).click()
-    await expect(tarjeta.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
+    // CE3 · El aviso cuelga de la sección (la tarjeta pasa a «Ya revisadas», plegada).
+    await expect(page.locator('[data-aviso-de-revision]')).toHaveText(`Listo: el intento de ${NOMBRE_BO3} quedó en 10 sobre 10.`, { timeout: 30_000 })
     await foto('09-cortas-revisada')
     await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(tarjeta.locator('[data-aviso-de-revision]')).toBeVisible()
+    await expect(page.locator('[data-aviso-de-revision]')).toBeVisible()
     await page.screenshot({ path: 'docs/capturas/bp/monica/09-cortas-revisada-1280.png' })
     await page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height })
 
