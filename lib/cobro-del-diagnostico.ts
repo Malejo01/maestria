@@ -32,3 +32,14 @@ export function esCobroConForma(valor: unknown): valor is CobroDelDiagnostico {
   const v = valor as Record<string, unknown>
   return typeof v.emitidoEn === 'number' && Number.isInteger(v.emitidoEn) && typeof v.firma === 'string' && v.firma.length > 0 && v.firma.length <= 200
 }
+
+/**
+ * CQ1-M1: quitar después de esa fecha. Los diagnósticos generados antes de publicar CQ1 ya se cobraron al generar y su
+ * borrador (hasta 7 días) no trae `cobro`. Hasta acá se aceptan sin `cobro` si la materia tiene un cobro viejo sin
+ * consumir. Vence 10 días después del 22/12/2026 (00:00 de Argentina); pasada la fecha, sin `cobro` vuelve a ser 400.
+ */
+export const ACEPTA_DIAGNOSTICOS_SIN_COBRO_HASTA = Date.parse('2027-01-01T03:00:00Z')
+
+export function aceptaDiagnosticoSinCobro(ahora: number = Date.now()): boolean {
+  return ahora < ACEPTA_DIAGNOSTICOS_SIN_COBRO_HASTA
+}

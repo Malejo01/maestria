@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** CC2 · POST /api/autodidacta/[id]/resultados: solo temas del temario y totales con techo. Base simulada; datos ficticios. */
 const m = vi.hoisted(() => ({
@@ -10,6 +10,9 @@ const m = vi.hoisted(() => ({
   usos: [] as string[],
   transacciones: 0,
   ajena: false,
+  /** CQ1-M1: cobros de diagnóstico viejos (filas de `autodidacta_usos`) y diagnósticos ya guardados. */
+  cobrosViejos: 0,
+  diagnosticosGuardados: 0,
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer }))
 vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe: async (v: unknown) => ({ viewer: v, portal: null }) }))
@@ -33,6 +36,13 @@ vi.mock('@/lib/db', () => ({
       transaction: async (consultas: { texto: string; valores: unknown[] }[]) => {
         m.transacciones++
         return consultas.map((c) => {
+          if (c.texto.includes('INSERT INTO autodidacta_resultados')) {
+            // El INSERT del camino sin cobro: solo si hay más cobros que diagnósticos guardados (el candado lo vuelve atómico).
+            if (m.cobrosViejos <= m.diagnosticosGuardados) return []
+            m.diagnosticosGuardados++
+            m.guardado.push(JSON.parse(String(c.valores[2])))
+            return [{ id: 1 }]
+          }
           if (!c.texto.includes('INSERT INTO autodidacta_usos')) return []
           const clave = c.valores.join('|')
           if (m.usos.includes(clave)) return []
@@ -45,6 +55,7 @@ vi.mock('@/lib/db', () => ({
 }))
 
 import { POST } from './route'
+import { ACEPTA_DIAGNOSTICOS_SIN_COBRO_HASTA } from '@/lib/cobro-del-diagnostico'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { TOTAL_MAXIMO_POR_ENVIO, TOTAL_MAXIMO_POR_TEMA } from '@/lib/autodidacta'
 
@@ -56,6 +67,8 @@ beforeEach(() => {
   m.usos.length = 0
   m.transacciones = 0
   m.ajena = false
+  m.cobrosViejos = 0
+  m.diagnosticosGuardados = 0
   m.guardado.length = 0
   m.captura.mockClear()
   m.viewer = { id: 'cuenta-1', isGuest: false }
@@ -195,5 +208,59 @@ describe('CQ1 · resultados de un diagnóstico', () => {
     expect((await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }], 'simulacro')).status).toBe(200)
     expect(m.usos).toHaveLength(0)
     expect(m.transacciones).toBe(0)
+  })
+})
+
+/** CQ1-M1 · Diagnósticos empezados antes de publicar: sin `cobro`, se aceptan solo con un cobro viejo sin consumir. */
+describe('CQ1-M1 · diagnóstico sin cobro (generado con la versión anterior)', () => {
+  const sinCobro = () =>
+    POST(
+      new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ tipo: 'diagnostico', porTema: [{ tema: 'Fracciones', correctas: 1, total: 2 }] }) }),
+      { params: Promise.resolve({ id: '7' }) },
+    )
+  afterEach(() => vi.useRealTimers())
+
+  it('con un cobro viejo sin consumir, guarda y no cobra de nuevo', async () => {
+    m.cobrosViejos = 1
+    expect((await sinCobro()).status).toBe(200)
+    expect(m.guardado).toHaveLength(1)
+    expect(m.usos).toHaveLength(0)
+  })
+
+  it('sin cobro viejo: 400 y no guarda', async () => {
+    expect((await sinCobro()).status).toBe(400)
+    expect(m.guardado).toHaveLength(0)
+  })
+
+  it('con los cobros viejos ya consumidos: 400', async () => {
+    m.cobrosViejos = 2
+    m.diagnosticosGuardados = 2
+    expect((await sinCobro()).status).toBe(400)
+    expect(m.guardado).toHaveLength(0)
+  })
+
+  it('pasada la fecha de vencimiento: 400 aunque haya un cobro viejo', async () => {
+    m.cobrosViejos = 1
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(ACEPTA_DIAGNOSTICOS_SIN_COBRO_HASTA + 1)
+    expect((await sinCobro()).status).toBe(400)
+    expect(m.guardado).toHaveLength(0)
+  })
+
+  it('un cobro presente pero inválido sigue dando 400 aunque haya un cobro viejo', async () => {
+    m.cobrosViejos = 1
+    const res = await POST(
+      new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ tipo: 'diagnostico', porTema: [{ tema: 'Fracciones', correctas: 1, total: 2 }], cobro: { emitidoEn: 1, firma: 'x' } }) }),
+      { params: Promise.resolve({ id: '7' }) },
+    )
+    expect(res.status).toBe(400)
+    expect(m.guardado).toHaveLength(0)
+  })
+
+  it('dos guardados en paralelo con un solo cobro viejo dejan uno solo', async () => {
+    m.cobrosViejos = 1
+    const [a, b] = await Promise.all([sinCobro(), sinCobro()])
+    expect([a.status, b.status].sort()).toEqual([200, 400])
+    expect(m.guardado).toHaveLength(1)
   })
 })
