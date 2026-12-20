@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { cargarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
   almacenDelNavegador,
@@ -109,6 +111,7 @@ export function RetomarCuestionario({
   borrador,
   titulo,
   idDelDetalle,
+  ademasTP = false,
   onSeguir,
   onEmpezarDeNuevo,
 }: {
@@ -117,6 +120,8 @@ export function RetomarCuestionario({
   titulo?: string
   /** LS451: el id del texto que describe la capa que lo contiene (`aria-describedby`). */
   idDelDetalle?: string
+  /** CM6b: además hay un trabajo práctico guardado de la misma materia. */
+  ademasTP?: boolean
   onSeguir: () => void
   onEmpezarDeNuevo: () => void
 }) {
@@ -130,6 +135,7 @@ export function RetomarCuestionario({
       {titulo && <p className="cuerpo font-semibold text-texto">{titulo}</p>}
       <p className="titulo-m text-texto">{T.progreso(respondidas, total)}</p>
       <p id={idDelDetalle} className="cuerpo text-texto-suave">{T.detalle}</p>
+      {ademasTP && <p className="cuerpo text-texto-suave" data-testid="retomar-ademas-tp">{T.ademasTP}</p>}
       <div className="flex flex-col gap-2">
         <Boton onClick={onSeguir} className="min-h-14 h-auto whitespace-normal text-base">
           {T.seguir}
@@ -200,6 +206,12 @@ export function BorradorDePractica({
   }, [revision, viewerId, id])
 
   const borrador = revision?.borrador
+  // CM6b · «Me preparo solo»: si además quedó un trabajo práctico vigente de la materia, la capa lo avisa (se ofrece después; no cambia cuál va primero).
+  const ademasTP = useMemo(() => {
+    const materiaId = /^materia-(\d+)$/.exec(id)?.[1]
+    if (!borrador || !viewerId || !materiaId) return false
+    return cargarBorradorDelTP(almacenDelNavegador(), viewerId, Number(materiaId)) !== null
+  }, [borrador, viewerId, id])
   const visible = Boolean(borrador && viewerId && !cerrado)
 
   // LS400 · Es una capa a pantalla completa: modal de verdad. El foco entra en ella, el fondo queda inerte (Tab no llega
@@ -213,11 +225,13 @@ export function BorradorDePractica({
 
   if (!borrador || !viewerId || cerrado) return null
 
-  return (
+  // CM6b · En `document.body`: ningún ancestro de la página la ata a su bloque (sólo se dibuja con `viewerId`, o sea, en el cliente).
+  return createPortal(
     <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
         idDelDetalle={idDelDetalle}
+        ademasTP={ademasTP}
         titulo={titulo ?? tituloDelBorrador(borrador)}
         onSeguir={() => {
           setCerrado(true)
@@ -229,7 +243,8 @@ export function BorradorDePractica({
           onDescartado?.()
         }}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }
 

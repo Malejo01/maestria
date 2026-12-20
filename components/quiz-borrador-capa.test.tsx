@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { BorradorDePractica } from './quiz-borrador'
 import { armarBorrador, guardarBorrador } from '@/lib/borrador-cuestionario'
+import { armarBorradorDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
@@ -47,12 +48,13 @@ describe('BorradorDePractica · LS400 · capa modal', () => {
 
   it('deja inerte lo que está detrás (barra y resto de la página) y lo devuelve al seguir', () => {
     render(<Pagina />)
-    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(true)
+    // CM6b: la capa está en `document.body`; lo inerte es el contenedor de la página (su hermano).
+    expect(screen.getByTestId('barra').closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).closest('[inert]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByTestId('barra').hasAttribute('inert')).toBe(false)
-    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).hasAttribute('inert')).toBe(false)
+    expect(screen.getByTestId('barra').closest('[inert]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Generar otra práctica' }).closest('[inert]')).toBeNull()
   })
 })
 
@@ -134,5 +136,29 @@ describe('BorradorDePractica · CL1 · un borrador por materia', () => {
     guardarBorrador(window.localStorage, 'alumno-1', { ...b, id: 'practica' })
     render(<BorradorDePractica />)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('BorradorDePractica · CM6b · portal y aviso del trabajo práctico', () => {
+  it('la capa cuelga de document.body, no del bloque de la página', () => {
+    render(<Pagina />)
+    const capa = screen.getByRole('dialog', { name: CUESTIONARIO_EMPEZADO.titulo })
+    expect(capa.parentElement).toBe(document.body)
+    expect(screen.getByTestId('pagina').contains(capa)).toBe(false)
+    expect(screen.getByTestId('pagina').closest('[inert]')).not.toBeNull()
+  })
+
+  it('en «Me preparo solo», avisa del trabajo práctico guardado de la misma materia, y sólo de esa', () => {
+    window.localStorage.clear()
+    const cfg = { ...config, autodidacta: { programId: 12, tipo: 'practica' } } as unknown as QuizConfig
+    guardarBorrador(window.localStorage, 'alumno-1', armarBorrador({ config: cfg, questions: preguntas, answers: [respuesta], currentIndex: 1, startedAt: new Date().toISOString() }, { ahora: new Date() })!)
+    const consigna = { id: 'c1', tema: 'T', tipo: 'explicar' as const, enunciado: 'Explicá.', guia: 'g', criterios: ['a', 'b'] }
+    guardarBorradorDelTP(window.localStorage, 'alumno-1', armarBorradorDelTP({ programId: 12, temas: ['T'], consignas: [consigna, { ...consigna, id: 'c2' }], firma: 'f', emitidoEn: Date.now() - 60_000, textos: {} }, { ahora: new Date() }))
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.getByText(CUESTIONARIO_EMPEZADO.ademasTP)).toBeTruthy()
+    cleanup()
+    window.localStorage.removeItem(Object.keys(window.localStorage).find((k) => k.includes('trabajo'))!)
+    render(<BorradorDePractica id="materia-12" />)
+    expect(screen.queryByText(CUESTIONARIO_EMPEZADO.ademasTP)).toBeNull()
   })
 })

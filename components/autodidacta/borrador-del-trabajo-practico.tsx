@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { useViewerId } from '@/hooks/use-viewer-id'
@@ -61,7 +62,8 @@ export function BorradorDelTrabajoPractico({
   if (!borrador || !viewerId || cerrado) return null
   const { conRespuesta, total } = resumenDelTP(borrador)
 
-  return (
+  // CM6b · En `document.body` para tapar toda la pantalla (sólo se dibuja con `viewerId`, o sea, en el cliente).
+  return createPortal(
     <div ref={capa} role="dialog" aria-modal="true" aria-label={T.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-30 overflow-y-auto bg-superficie-base outline-none" data-testid="retomar-trabajo-practico">
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -96,6 +98,7 @@ export function BorradorDelTrabajoPractico({
         }}
         alCancelar={() => setConfirmando(false)}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }

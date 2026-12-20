@@ -256,6 +256,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
       <div>
         <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
+        {!corrigiendo && <p className="nota text-texto-suave" data-testid="tp-autoguardado">{T.autoguardado}</p>}
       </div>
       {consignas.map((c, i) => (
         <div key={c.id} className="space-y-2">
