@@ -250,3 +250,18 @@ describe('Portada · ajustes de la revisión', () => {
     expect(push).not.toHaveBeenCalled()
   })
 })
+
+describe('BY5 · «Seguí con…»', () => {
+  it('con materias empezadas se ve la sección con sus links', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} />)
+    expect(screen.getByRole('heading', { name: PORTAL.portada.seguiCon })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Álgebra I' }).getAttribute('href')).toBe('/autodidacta/12')
+  })
+  it('sin materias, no se ve', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[]} />)
+    expect(screen.queryByText(PORTAL.portada.seguiCon)).toBeNull()
+    cleanup()
+    render(<Portada portal={portal()} quien={null} />)
+    expect(screen.queryByText(PORTAL.portada.seguiCon)).toBeNull()
+  })
+})

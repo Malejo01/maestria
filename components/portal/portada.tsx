@@ -1,6 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras } from '@/components/portal/lista-de-carreras'
@@ -14,11 +15,21 @@ import { PORTAL } from '@/lib/textos'
  * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
  * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
  */
-export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInstituto; quien: { nombre: string; esInvitado: boolean } | null }) {
+export function Portada({
+  portal,
+  quien: quienInicial,
+  empezadas = [],
+}: {
+  portal: PortalDeInstituto
+  quien: { nombre: string; esInvitado: boolean } | null
+  /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
+  empezadas?: { id: number; nombre: string }[]
+}) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  const idSeguiCon = useId()
   const armando = useRef(false)
   const saliendo = useRef(false)
 
@@ -96,6 +107,23 @@ export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInsti
         <p role="alert" className="cuerpo-s text-flojo">
           {errorDirecto}
         </p>
+      )}
+
+      {quien && empezadas.length > 0 && (
+        <section aria-labelledby={idSeguiCon} className="flex flex-col gap-2">
+          <h2 id={idSeguiCon} className="titulo-m text-texto">
+            {PORTAL.portada.seguiCon}
+          </h2>
+          <ul role="list" className="flex flex-col gap-2">
+            {empezadas.slice(0, 3).map((m) => (
+              <li key={m.id}>
+                <Link href={`/autodidacta/${m.id}`} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
+                  {m.nombre}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ListaDeCarreras carreras={portal.carreras} total={portal.materias} alElegir={(m) => void elegir(m)} />

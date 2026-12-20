@@ -3114,6 +3114,7 @@ export const PORTAL = {
     hola: (nombre: string) => `Hola, ${nombre}`,
     noSoy: (nombre: string) => `No soy ${nombre}`,
     yaTengoCuenta: 'Ya tengo cuenta',
+    seguiCon: 'Seguí con…',
   },
   buscador: {
     etiqueta: 'Buscá tu materia',
