@@ -192,7 +192,7 @@ test.afterAll(async () => {
       const gasto = (await sql`SELECT COUNT(*)::int AS llamadas, COALESCE(SUM(l.estimated_cost_usd), 0)::float AS usd
         FROM ai_usage_log l JOIN users u ON u.id = l.user_id
         WHERE u.is_guest = TRUE AND u.name IN (${RECTORA}, ${SECRETARIA})`) as { llamadas: number; usd: number }[]
-      ;(medidas as Record<string, unknown>).gastoIA = gasto[0]
+      ;(medidas as unknown as Record<string, unknown>).gastoIA = gasto[0]
       console.log(`[bv7] gasto de IA de la corrida: ${JSON.stringify(gasto[0])}`)
     }
   } catch (e) {
