@@ -1428,6 +1428,25 @@ export const TIPO_INCOHERENTE = {
   convirtiendo: 'Armando las opciones…',
 } as const
 
+/** CL4 · Lo que se nota en una clave sin saber el tema. Una frase por regla de `REGLAS_DE_CLAVE` (lib/validar-claves.ts). Avisa, no bloquea. */
+export const AVISOS_DE_CLAVE = {
+  titulo: 'Conviene revisar las opciones',
+  editar: 'Editar',
+  reglas: {
+    clave_fuera_de_opciones: 'La respuesta correcta no coincide con ninguna de las opciones. Elegí cuál es la correcta.',
+    clave_no_unica: 'No hay una sola respuesta correcta marcada. Marcá la que corresponde.',
+    opciones_duplicadas: 'Hay dos opciones iguales. Cambiá una para que cada opción diga algo distinto.',
+    opciones_casi_duplicadas: 'Hay dos opciones casi iguales: un alumno no las va a poder distinguir. Cambiá una.',
+    distractor_igual_a_clave: 'Una de las opciones incorrectas es igual a la correcta. Cambiala por otra.',
+    ninguna_o_todas_con_otra_correcta: 'Hay una opción «ninguna» o «todas» junto a otra correcta, y las dos no pueden valer. Sacala o ajustala.',
+    verdadero_falso_clave_no_booleana: 'La respuesta de este verdadero o falso no es ni verdadero ni falso. Marcá una de las dos.',
+    numerica_sin_numero: 'La respuesta correcta no es un número que se pueda leer. Escribila como número.',
+    numerica_tolerancia_absurda: 'La tolerancia es tan grande que aceptaría respuestas muy lejanas. Achicala.',
+    explicacion_nombra_otra_opcion: 'La explicación nombra como correcta a otra opción distinta de la marcada. Revisá cuál es.',
+    sesgo_de_longitud: 'La correcta es mucho más larga que las otras: un alumno la puede elegir sin saber el tema. Acortala o alargá las otras.',
+  },
+} as const
+
 /** N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna. */
 export const CORREGIR_TIPOS = {
   boton: (n: number) => (n === 1 ? 'Corregir 1 pregunta' : `Corregir ${n} preguntas`),

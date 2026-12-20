@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, AVISOS_DE_CLAVE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -47,6 +47,7 @@ import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
+import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
@@ -520,6 +521,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           const enEdicion = editando === index
           // M2: la consigna no encaja con su tipo (lib/validar-tipo-de-pregunta.ts).
           const problema = problemaDeTipo(q)
+          // CL4: lo que se nota en la clave sin saber el tema. Avisa, no bloquea.
+          const avisosClave = avisosDeClave(q)
 
           const clave = claveDePregunta(q, index)
           const aprobada = aprobadas.has(clave)
@@ -645,6 +648,30 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       <Button size="sm" variant="outline" aria-label={ETIQUETAS_ACCESIBLES.conContexto(TIPO_INCOHERENTE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
                         <Pencil className="mr-1 h-4 w-4" />
                         {TIPO_INCOHERENTE.editar}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {avisosClave.length > 0 && !enEdicion && (
+                  <div
+                    role="note"
+                    data-aviso-de-clave
+                    className="flex flex-col gap-2 rounded-md border border-flojo/40 bg-flojo-fondo p-3 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-center gap-1.5 cuerpo-s font-semibold text-texto">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-flojo" aria-hidden="true" />
+                        {AVISOS_DE_CLAVE.titulo}
+                      </p>
+                      {avisosClave.map((a) => (
+                        <p key={a.regla} className="nota text-texto">{a.texto}</p>
+                      ))}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-1">
+                      <Button size="sm" variant="outline" className="min-h-11 h-auto" aria-label={ETIQUETAS_ACCESIBLES.conContexto(AVISOS_DE_CLAVE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(index + 1))} onClick={() => setEditando(index)}>
+                        <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
+                        {AVISOS_DE_CLAVE.editar}
                       </Button>
                     </div>
                   </div>
