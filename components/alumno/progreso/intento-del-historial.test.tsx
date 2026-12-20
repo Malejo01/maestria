@@ -24,6 +24,13 @@ describe('BJ7 · el historial y la nota de «Me preparo solo»', () => {
     expect(container.textContent).toMatch(/Aprobado/i)
   })
 
+  it('BX5 · una tarea con 5 dice «Para repasar» y «Se aprueba con 6», sin «Desaprobado»', () => {
+    const { container } = dibujar({ ...base, score: 5, correct_answers: 5 })
+    expect(container.textContent).toContain('Para repasar')
+    expect(container.textContent).toContain('Se aprueba con 6')
+    expect(container.textContent).not.toMatch(/Desaprobado/i)
+  })
+
   it('un intento de una materia autodidacta no muestra nota ni aprobado; sí cuántas salieron bien', () => {
     const { container } = dibujar({ ...base, score: undefined, autodidacta: true })
     expect(container.textContent).not.toMatch(/Aprobado|Desaprobado|\/10/i)

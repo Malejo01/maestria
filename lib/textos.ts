@@ -2325,6 +2325,27 @@ export const MI_PROGRESO = {
     reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
     tips: 'Mis tips',
     temas: 'Por tema',
+    /** BX5 · El temario de cada materia de «Me preparo solo». */
+    materias: 'Mis materias',
+  },
+  /** BX5 · La pestaña «Mis materias». No lleva nota y el docente no ve estos números. */
+  materias: {
+    titulo: 'Cómo vas en cada materia',
+    detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota y es solo para vos.',
+    temasBien: (b: number, t: number) => `${b} de ${t} ${t === 1 ? 'tema' : 'temas'} en Bien`,
+    aReforzar: (n: number) => (n === 1 ? '1 para reforzar' : `${n} para reforzar`),
+    sinDatos: (n: number) => (n === 1 ? '1 sin datos todavía' : `${n} sin datos todavía`),
+    abrir: 'Abrir la materia',
+    verTemas: 'Ver temas por unidad',
+    sinPracticas: 'Todavía no practicaste. Con un diagnóstico o una práctica vas a ver cómo vas.',
+    temasFlojos: 'Para reforzar primero',
+    hayMas: 'Mostramos solo las materias con el examen más cerca. Las demás están en «Me preparo solo».',
+    cargando: 'Buscando tus materias…',
+    vacio: {
+      titulo: 'Todavía no armaste ninguna materia',
+      detalle: '¿Tenés un examen? Armá tu materia y te mostramos cómo vas tema por tema.',
+      boton: 'Preparar un examen',
+    },
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
   cuestionarios: 'Intentos con nota',
@@ -2355,7 +2376,9 @@ export const MI_PROGRESO = {
   sinCoincidencias: 'Ningún cuestionario coincide con los filtros.',
   empezar: 'Empezar a practicar',
   aprobado: 'Aprobado',
-  desaprobado: 'Desaprobado',
+  /** BX5 · Una tarea con nota por debajo del mínimo: sin sentencia, con cuánto hace falta. */
+  desaprobado: 'Para repasar',
+  notaMinima: (n: number) => `Se aprueba con ${n}`,
   /** AK: un diagnóstico no lleva nota para el alumno. */
   diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',

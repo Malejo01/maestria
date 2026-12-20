@@ -225,3 +225,24 @@ describe('/autodidacta · LS454 · «Volver a la lista» de una materia aprobada
     expect(f.mock.calls.filter(([, i]) => (i as { method?: string } | undefined)?.method === 'PATCH')).toHaveLength(1)
   })
 })
+
+describe('/autodidacta · BX5 · una línea de estado por materia', () => {
+  it('con resultados dice «x de y temas en Bien»; sin resultados no dice nada', async () => {
+    estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 16 }, { id: 2, nombre: 'Física', fechaExamen: null, temas: 4 }], archivadas: [] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.startsWith('/api/student/materias-progreso')
+            ? { materias: [{ id: 1, bien: 3, temasTotal: 16, hayResultados: true }, { id: 2, bien: 0, temasTotal: 4, hayResultados: false }], hayMas: false }
+            : estadoDeLaLista,
+      })),
+    )
+    sesion.rol = 'ALUMNO'
+    const { container } = render(<Pagina />)
+    expect(await screen.findByText('3 de 16 temas en Bien')).toBeTruthy()
+    expect(container.querySelectorAll('[data-estado-materia]')).toHaveLength(1)
+  })
+})

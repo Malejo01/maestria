@@ -11,7 +11,8 @@ import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-program
 import { pedirJson } from '@/lib/pedir-json'
 import { diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
-import { AUTODIDACTA as T } from '@/lib/textos'
+import type { ResumenDeMaterias } from '@/lib/resumen-de-materias-server'
+import { AUTODIDACTA as T, MI_PROGRESO } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
@@ -32,6 +33,8 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
 export default function AutodidactaPage() {
   const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
+  // BX5: cómo va cada materia («3 de 16 temas en Bien»). Si no llega, la lista queda como antes.
+  const [resumen, setResumen] = useState<Map<number, { bien: number; temasTotal: number; hayResultados: boolean }>>(new Map())
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
   const [aprobada, setAprobada] = useState(false)
@@ -59,6 +62,17 @@ export default function AutodidactaPage() {
       if (!vigente) return
       if ('error' in res) setError(res.error)
       else setEstado(res.data)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [vuelta])
+
+  useEffect(() => {
+    let vigente = true
+    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso').then((res) => {
+      if (!vigente || 'error' in res || !Array.isArray(res.data?.materias)) return
+      setResumen(new Map(res.data.materias.map((m) => [m.id, m])))
     })
     return () => {
       vigente = false
@@ -136,6 +150,11 @@ export default function AutodidactaPage() {
                               : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
                             : ''}
                         </span>
+                        {resumen.get(m.id)?.hayResultados && (
+                          <span className="nota block text-texto" data-estado-materia="">
+                            {MI_PROGRESO.materias.temasBien(resumen.get(m.id)!.bien, resumen.get(m.id)!.temasTotal)}
+                          </span>
+                        )}
                       </span>
                       <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
                     </Link>

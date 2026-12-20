@@ -58,19 +58,24 @@ export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
 export function ProgresoPorUnidad({
   unidades,
   estados,
+  encabezado = true,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly { name: string }[] }[]
   estados: readonly EstadoConConteo[]
+  /** BX5 · `false` dentro de una tarjeta que ya tiene su propio título (así no se repite el h2 ni su id). */
+  encabezado?: boolean
 }) {
   const grupos = progresoPorUnidad(unidades, estados)
   return (
-    <section aria-labelledby="progreso-unidades" className="space-y-3" data-progreso-unidades="">
-      <div>
-        <h2 id="progreso-unidades" className="titulo-m text-texto">
-          {P.titulo}
-        </h2>
-        <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
-      </div>
+    <section aria-labelledby={encabezado ? 'progreso-unidades' : undefined} className="space-y-3" data-progreso-unidades="">
+      {encabezado && (
+        <div>
+          <h2 id="progreso-unidades" className="titulo-m text-texto">
+            {P.titulo}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
+        </div>
+      )}
       {grupos.length === 0 && <p className="cuerpo-s text-texto-suave">{P.sinUnidades}</p>}
       {grupos.map((u) => (
         <details key={u.id} className="group rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
