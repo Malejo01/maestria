@@ -2,6 +2,7 @@ import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
+import { leerQuitados, repartirTemas, type TemaQuitado } from '@/lib/temas-de-la-materia'
 import {
   accesoALaMateria,
   nivelDeLaMateria,
@@ -153,6 +154,10 @@ export interface MateriaConPlan {
    * null para cualquier cuenta: una cuenta ve la misma materia de siempre, con el pase.
    */
   portal: { slug: string; nombre: string } | null
+  /** CH1 · Se pueden editar los temas: materia propia, sin programa compartido ni curso, y no es un invitado del portal. */
+  temasEditables?: boolean
+  /** CH1 · Lo que se quitó antes (con su unidad y posición), para volver a ponerlo. Solo viaja si se pueden editar. */
+  temasQuitados?: TemaQuitado[]
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -165,7 +170,8 @@ export async function leerMateriaPersonal(
 ): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
     SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta,
-           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
@@ -181,6 +187,7 @@ export async function leerMateriaPersonal(
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
+  const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
@@ -196,6 +203,8 @@ export async function leerMateriaPersonal(
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
+    temasEditables,
+    ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }
 }
 
@@ -347,6 +356,50 @@ export async function cambiarNombreDeMateria(userId: string, programId: number, 
     RETURNING subject_name
   `) as Record<string, unknown>[]
   return filas.length > 0 ? { nombre: String(filas[0].subject_name) } : null
+}
+
+/**
+ * CH1 · Cambia los temas de la materia personal: lo desmarcado sale de `units` y va a `pedagogy_profile.temasQuitados`
+ * (con su unidad y posición), lo marcado de nuevo vuelve. Los nombres salen siempre de la base: del pedido solo vienen ids.
+ * Nunca toca `autodidacta_resultados`. Un solo UPDATE con `user_id` e `id` en el WHERE; excluye programas compartidos y cursos.
+ *
+ *   - 'no_encontrada': no es de esa persona, o está archivada.
+ *   - 'compartida': viene de un programa compartido o de un curso (el llamador responde 409).
+ *   - 'sin_temas': ningún id coincide con un tema (el llamador responde 400).
+ *   - 'cambio': los temas cambiaron entre la lectura y la escritura (409; no se pisa lo del otro lado).
+ */
+export async function cambiarTemasDeMateria(
+  userId: string,
+  programId: number,
+  conservar: readonly string[],
+): Promise<{ ok: true; unidades: number; temas: number; quitados: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'sin_temas' | 'cambio' }> {
+  const [f] = (await sql`
+    SELECT units, pedagogy_profile,
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
+    FROM teacher_programs
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+  `) as Record<string, unknown>[]
+  if (!f) return { ok: false, motivo: 'no_encontrada' }
+  if (f.programa_compartido_id || f.curso_id) return { ok: false, motivo: 'compartida' }
+  const unidadesAntes = normalizeUnits(f.units)
+  const perfil = (f.pedagogy_profile ?? {}) as Record<string, unknown>
+  const reparto = repartirTemas(unidadesAntes, leerQuitados(perfil.temasQuitados), conservar)
+  const temas = reparto.unidades.reduce((n, u) => n + u.topics.length, 0)
+  const hayMarcado = reparto.unidades.some((u) => u.topics.some((t) => conservar.includes(t.id)))
+  if (!hayMarcado || temas === 0) return { ok: false, motivo: 'sin_temas' }
+  const perfilNuevo = { ...perfil, temasQuitados: reparto.quitados }
+  // Una sola sentencia: dueña, materia personal activa, sin programa compartido ni curso, y los temas como se leyeron.
+  const filas = (await sql`
+    UPDATE teacher_programs SET units = ${JSON.stringify(reparto.unidades)}::jsonb, pedagogy_profile = ${JSON.stringify(perfilNuevo)}::jsonb, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+      AND to_jsonb(teacher_programs) ->> 'programa_compartido_id' IS NULL
+      AND to_jsonb(teacher_programs) ->> 'curso_id' IS NULL
+      AND units = ${JSON.stringify(f.units)}::jsonb
+    RETURNING id
+  `) as unknown[]
+  if (filas.length === 0) return { ok: false, motivo: 'cambio' }
+  return { ok: true, unidades: reparto.unidades.length, temas, quitados: reparto.quitados.length }
 }
 
 /**

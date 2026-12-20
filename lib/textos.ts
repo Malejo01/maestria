@@ -3209,6 +3209,20 @@ export const AUTODIDACTA = {
   guardarNombre: 'Guardar',
   guardandoNombre: 'Guardando…',
   nombreCambiado: 'Listo, cambiamos el nombre.',
+  /** CH1 · Editar los temas de una materia ya creada: solo se quita y se vuelve a poner. */
+  editarTemas: {
+    boton: 'Editar los temas',
+    titulo: 'Los temas de tu materia',
+    ayuda: 'Desmarcá lo que no entra en tu examen. Marcá de nuevo lo que quitaste antes para volver a ponerlo.',
+    aviso: 'Lo que quitás deja de aparecer en tu plan, el diagnóstico y las prácticas. Lo que ya practicaste no se borra: si lo volvés a poner, regresa con su historia.',
+    quitado: 'Quitado',
+    listaDeTemas: 'Temas de la materia',
+    quedan: (unidades: number, temas: number) => `La materia va a quedar con ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
+    sinTemas: 'Marcá al menos un tema para guardar.',
+    guardar: 'Guardar los temas',
+    guardando: 'Guardando…',
+    guardado: 'Listo, actualizamos los temas.',
+  },
   paseCorrido: (hasta: string) => `Tu pase se corrió con la fecha: ahora vale hasta el ${hasta}.`,
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,
   paseNoAcorta: (hasta: string) => `Tu pase sigue hasta el ${hasta}: nunca se acorta.`,
@@ -5389,6 +5403,13 @@ export const ERRORES_API = {
   noPudimosGuardarElCambio: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
   alumnoFueraDeTusGrupos: 'Ese alumno no está en tus grupos',
   materiaNoEncontrada: 'Materia no encontrada',
+  /** CH1 · Los temas de una materia que viene de un programa compartido o de un curso no se editan. */
+  temasNoSeEditan: 'Los temas de esta materia vienen de tu docente o de un curso: no se pueden cambiar desde acá.',
+  /** CH1 · El pedido de editar temas no trae temas válidos. */
+  temasIlegibles: 'Marcá al menos un tema para guardar.',
+  /** CH1 · La materia cambió mientras se editaba. */
+  temasCambiaron: 'Los temas cambiaron mientras los editabas. Volvé a abrir la materia y probá de nuevo.',
+  noPudimosCambiarLosTemasProba: 'No pudimos guardar los temas. Probá de nuevo en un momento.',
   tareaNoEncontrada: 'Tarea no encontrada',
   asignacionNoEncontrada: 'Asignación no encontrada',
   noReconocemosLaMateria: 'No reconocemos esa materia. Elegí otra y probá de nuevo.',
