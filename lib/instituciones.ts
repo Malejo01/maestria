@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { tokenConForma } from '@/lib/token-con-forma'
+import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION } from '@/lib/coordinacion-vista'
+
+export { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION }
 export { tokenConForma }
 
 /**
@@ -17,13 +20,7 @@ export { tokenConForma }
 /** Menos de cinco alumnos en una celda: no se muestra. */
 export const UMBRAL_DE_ALUMNOS = 5
 
-/**
- * CG3 · Pregunta 9 del corte 3: ¿la coordinación ve los temas flojos de CADA curso? Supuesto vigente: NO.
- * Con `false` ningún curso trae `temasFlojos`, la tabla no tiene la columna y la consulta de temas por curso
- * no se ejecuta; siguen los «temas que más cuestan» de toda la institución, con los cursos visibles.
- * Con `true` todo queda como en el corte 2 (BG2). Es la única llave de este supuesto.
- */
-export const TEMAS_POR_CURSO_EN_LA_COORDINACION = false
+// CG3 · La llave TEMAS_POR_CURSO_EN_LA_COORDINACION vive en lib/coordinacion-vista.ts (CP2: la tabla la usa del lado del navegador).
 
 /** Una invitación sirve una vez y vence a los 7 días. */
 export const DIAS_DE_UNA_INVITACION = 7
@@ -234,32 +231,6 @@ export function sumaDeVisibles(valores: (number | null)[]): number | null {
   return visibles.length === 0 ? null : visibles.reduce((a, b) => a + b, 0)
 }
 
-/**
- * BG4/BJ8 · De las celdas de datos (alumnos, entregas, temas flojos) de la tabla: cuántas están
- * ocultas de verdad (sin número ni rango) y cuántas se muestran en rango. Solo cuenta: no dice
- * cuáles ni por qué, para no delatar al curso chico.
- */
-export function resumenDeOcultos(
-  cursos: CursoVisible[],
-  conTemasPorCurso: boolean = TEMAS_POR_CURSO_EN_LA_COORDINACION,
-): { ocultos: number; enRango: number; total: number; masDeLaMitad: boolean } {
-  const total = cursos.length * (conTemasPorCurso ? 3 : 2)
-  let ocultos = 0
-  let enRango = 0
-  for (const c of cursos) {
-    const celdas: [unknown, RangoDeConteo | undefined][] = [
-      [c.alumnos, c.enRango?.alumnos],
-      [c.entregas, c.enRango?.entregas],
-      ...(conTemasPorCurso ? ([[c.temasFlojos, c.enRango?.temasFlojos]] as [unknown, RangoDeConteo | undefined][]) : []),
-    ]
-    for (const [exacto, rango] of celdas) {
-      if (exacto !== null) continue
-      if (rango) enRango++
-      else ocultos++
-    }
-  }
-  return { ocultos, enRango, total, masDeLaMitad: total > 0 && ocultos * 2 > total }
-}
 
 export function armarVistaDeCoordinacion(
   institucion: { id: number; nombre: string },

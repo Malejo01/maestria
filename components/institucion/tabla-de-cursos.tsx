@@ -1,6 +1,7 @@
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EyeOff } from 'lucide-react'
-import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION, type CursoVisible, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
+import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION } from '@/lib/coordinacion-vista'
+import type { CursoVisible, RangoDeConteo, VistaDeCoordinacion } from '@/lib/instituciones'
 import { INSTITUCION as T, REGIONES } from '@/lib/textos'
 
 const c = T.coordinacion

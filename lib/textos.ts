@@ -6624,7 +6624,7 @@ export const INSTITUCION = {
     buscar: {
       etiqueta: 'Buscar un curso',
       ayuda: 'Por curso, materia o docente.',
-      mostrando: (n: number, total: number) => `Mostrando ${n} de ${total} cursos`,
+      mostrando: (n: number, total: number) => `Mostrando ${n} de ${contar(total, 'curso', 'cursos')}`,
       ninguno: (texto: string) => `Ningún curso coincide con «${texto}».`,
       borrar: 'Borrar la búsqueda',
     },
