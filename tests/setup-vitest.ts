@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs'
 import { afterEach, beforeAll, expect, vi } from 'vitest'
 import { esAvisoDeReactProhibido, esExcepcion } from './lib/avisos-de-react'
+import { crearDetector } from './lib/colas-once'
 
 // Loop del 10/12: con agentes y el dev server corriendo, la suite completa tarda el triple
 // y los `findBy*`/`waitFor` de Testing Library (1 s por defecto) vencían sin que nada
@@ -39,3 +40,18 @@ afterEach(() => {
   }
   if (!esExcepcion(archivo)) throw new Error(`Aviso de React (LS486): arreglá la causa en el componente.\n${copia.join('\n')}`)
 })
+
+// CN5 · Detector a pedido de colas `*Once` sin usar (tests/lib/colas-once.ts). Sin la variable no envuelve ni anota nada.
+if (process.env.COLAS_ONCE_LOG) {
+  const detector = crearDetector(vi)
+  afterEach(() => {
+    const pendientes = detector.pendientes()
+    if (pendientes.length === 0) return
+    const archivo = (expect.getState().testPath ?? '').split(/[\\/]/).slice(-3).join('/')
+    const test = expect.getState().currentTestName ?? ''
+    appendFileSync(
+      process.env.COLAS_ONCE_LOG as string,
+      pendientes.map((p) => `${archivo}\t${test}\t${p.nombre}\t${p.cuantos}\t${p.origen}`).join('\n') + '\n',
+    )
+  })
+}
