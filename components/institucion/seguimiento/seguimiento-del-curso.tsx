@@ -30,7 +30,7 @@ function useDesdeSm() {
   )
 }
 
-function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }) {
+export function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }) {
   return (
     <span className="flex flex-wrap gap-1">
       <span className={cn(CHIP, CLASE_DE_NIVEL.bien)}>{T.bien(a.bien)}</span>
@@ -41,7 +41,7 @@ function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }
 }
 
 /** CG4: los temas del alumno por unidad, en el orden del programa; se abren solas las unidades con flojos. Solo reagrupa lo que ya se veía. */
-function ListaDeTemas({ a }: { a: AlumnoDelCurso }) {
+export function ListaDeTemas({ a }: { a: AlumnoDelCurso }) {
   if (a.temas.length === 0) return <p className="cuerpo-s text-texto-suave">{T.sinTemas}</p>
   return (
     <div className="space-y-2">

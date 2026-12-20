@@ -7,7 +7,7 @@ import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 
 export { estadoDeLa076, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from '@/lib/valvulas-institucion'
 export type { EstadoDeLa076 } from '@/lib/valvulas-institucion'
-import { aplanarPorTema, armarVistaDelCurso, unidadesDelTemario, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, unidadesDelTemario, type AlumnoDelCurso, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
 
 /**
  * BZ1 · Las válvulas de los cursos del instituto (migración 076). Decisión: docs/decisiones/bz0-institucional-2.md.
@@ -391,6 +391,21 @@ export { cerrarCursosDeLosProgramas, cerrarCursosDelPrograma } from '@/lib/cerra
 
 const TRAMOS = new Set(['esta_semana', '1_2_semanas', 'mas_de_2', 'sin_actividad'])
 
+/** La fila de la base (la misma forma para la docente y para la alumna) a lo que arma `armarAlumnoDelCurso`. */
+function crudoDeLaFila(f: Record<string, unknown>): AlumnoDelCursoCrudo {
+  return {
+    materiaId: Number(f.materia_id),
+    nombre: typeof f.name === 'string' ? f.name : null,
+    practicas: Number(f.practicas ?? 0),
+    tramo: TRAMOS.has(String(f.tramo)) ? (f.tramo as AlumnoDelCursoCrudo['tramo']) : 'sin_actividad',
+    porTema: aplanarPorTema(f.por_tema),
+    compartir: f.compartir_con_profe === true,
+    compartidoEn: iso(f.compartido_en),
+    retiradoEn: iso(f.retirado_en),
+    version: typeof f.consentimiento_version === 'string' ? f.consentimiento_version : null,
+  }
+}
+
 /**
  * Lo que ve la docente de su curso, o null (la ruta responde 404 igual que ante algo que no existe). null si el curso no es de esa
  * docente, está cerrado, ella ya no es docente del instituto o el programa dejó de cumplir (del instituto, Superior, publicado).
@@ -431,16 +446,44 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
     LIMIT ${MAX_MATERIAS_POR_CURSO}
   `) as Record<string, unknown>[]
   const unidades = unidadesDelTemario(curso.temario)
-  const crudos: AlumnoDelCursoCrudo[] = filas.map((f) => ({
-    materiaId: Number(f.materia_id),
-    nombre: typeof f.name === 'string' ? f.name : null,
-    practicas: Number(f.practicas ?? 0),
-    tramo: TRAMOS.has(String(f.tramo)) ? (f.tramo as AlumnoDelCursoCrudo['tramo']) : 'sin_actividad',
-    porTema: aplanarPorTema(f.por_tema),
-    compartir: f.compartir_con_profe === true,
-    compartidoEn: iso(f.compartido_en),
-    retiradoEn: iso(f.retirado_en),
-    version: typeof f.consentimiento_version === 'string' ? f.consentimiento_version : null,
-  }))
+  const crudos: AlumnoDelCursoCrudo[] = filas.map(crudoDeLaFila)
   return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos)
+}
+
+/**
+ * CG5 · «Así te ve tu docente»: la fila que la docente ve de la alumna, calculada con la MISMA función (`armarAlumnoDelCurso`) y el mismo
+ * `CASE` del tramo que `leerVistaDelCurso`. Solo la materia propia y activa, en un curso abierto con docente miembro y con un programa que
+ * cumple lo mismo que pide la vista (del instituto, Superior, publicado). Sin filtro de consentimiento: es la propia, y se ve también
+ * antes de compartir (C38). null si nada de eso se cumple (la ruta no manda el bloque). De la base sale lo mismo que a la docente:
+ * nombre, prácticas, tramo (nunca la fecha) y aciertos por tema. El guardián (tests/vista-del-curso-guardian.test.ts) la lee igual.
+ */
+export async function leerComoTeVeTuDocente(userId: string, materiaId: number): Promise<AlumnoDelCurso | null> {
+  if (typeof userId !== 'string' || !userId || esFuera(materiaId)) return null
+  const [curso] = (await sql`
+    SELECT c.id, p.temario
+    FROM teacher_programs t
+    JOIN cursos_institucion c ON c.id = t.curso_id
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!curso) return null
+  const [f] = (await sql`
+    SELECT t.id AS materia_id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas,
+           CASE WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') IS NULL THEN 'sin_actividad'
+                WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '7 days' THEN 'esta_semana'
+                WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
+                ELSE 'mas_de_2' END AS tramo,
+           COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
+    FROM teacher_programs t
+    JOIN users u ON u.id = t.user_id AND u.is_guest = FALSE
+    LEFT JOIN autodidacta_resultados r ON r.program_id = t.id
+    WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active' AND t.curso_id IS NOT NULL
+    GROUP BY t.id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!f) return null
+  return armarAlumnoDelCurso(unidadesDelTemario(curso.temario), crudoDeLaFila(f))
 }

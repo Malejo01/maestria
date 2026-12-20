@@ -71,9 +71,9 @@ describe('BZ3 · endurecido (A1)', () => {
     for (const t of quienes) for (const patron of PROHIBIDO) expect(t, String(patron)).not.toMatch(patron)
   })
 
-  it('autodidacta_resultados aparece en una sola consulta de todo el archivo (la vista)', () => {
+  it('autodidacta_resultados aparece en dos consultas de todo el archivo: la vista y «Así te ve tu docente» (CG5)', () => {
     const conResultados = plantillas(sinComentarios(FUENTE)).filter((t) => /autodidacta_resultados/.test(t))
-    expect(conResultados.filter((t) => !/DELETE FROM teacher_programs/.test(t))).toHaveLength(1)
+    expect(conResultados.filter((t) => !/DELETE FROM teacher_programs/.test(t))).toHaveLength(2)
   })
 
   it('ningún SELECT de la vista usa * (ni alias.*)', () => {
@@ -117,5 +117,83 @@ describe('BZ3 · endurecido (A1)', () => {
   it('el detector de columnas y de * funciona', () => {
     expect('SELECT t.*, u.name FROM x'.slice(0, 'SELECT t.*, u.name '.length)).toContain('*')
     expect('FROM a x, b y').toMatch(/\bFROM\s+\w+(\s+(AS\s+)?\w+)?\s*,/i)
+  })
+})
+
+/**
+ * CG5 · «Así te ve tu docente»: la misma fila que ve la docente, con las MISMAS prohibiciones que su vista. Una cosa menos que la
+ * vista (no filtra por consentimiento: es la propia) y una más que la acota: solo la materia y el usuario de la sesión.
+ */
+describe('CG5 · el SQL de leerComoTeVeTuDocente', () => {
+  const fuente = funcion('leerComoTeVeTuDocente')
+  const consultas = plantillas(fuente)
+
+  it('tiene sus dos consultas', () => {
+    expect(consultas).toHaveLength(2)
+  })
+
+  it.each(PROHIBIDO)('nunca nombra %s', (patron) => {
+    expect(fuente).not.toMatch(patron)
+  })
+
+  it('solo lee de las mismas tablas que la vista de la docente', () => {
+    const tablas = (t: string) => [...new Set([...t.matchAll(/\b(?:FROM|JOIN)\s+([a-z_]+)/gi)].map((m) => m[1].toLowerCase()))].sort()
+    expect(tablas(fuente)).toEqual(tablas(funcion('leerVistaDelCurso')))
+  })
+
+  it('de autodidacta_resultados solo toca tipo, por_tema y creado_el (más las llaves)', () => {
+    const columnas = new Set([...fuente.matchAll(/\br\.([a-z_]+)/g)].map((m) => m[1]))
+    expect([...columnas].sort()).toEqual(['creado_el', 'id', 'por_tema', 'program_id', 'tipo'])
+  })
+
+  it('el CASE del tramo es idéntico al de la vista de la docente y la fecha no sale', () => {
+    const caso = (t: string) => (t.match(/CASE WHEN[\s\S]*?END AS tramo/) ?? [''])[0]
+    expect(caso(fuente)).not.toBe('')
+    expect(caso(fuente)).toBe(caso(funcion('leerVistaDelCurso')))
+    expect(fuente).not.toMatch(/MAX\(r\.creado_el\)\s+AS\s/i)
+  })
+
+  it('ningún SELECT usa * ni hay FROM con coma', () => {
+    for (const t of consultas) {
+      expect(t.slice(t.indexOf('SELECT'), t.indexOf('FROM'))).not.toContain('*')
+      expect(t).not.toMatch(/\bFROM\s+\w+(\s+(AS\s+)?\w+)?\s*,/i)
+    }
+  })
+
+  it('cada alias solo usa columnas permitidas (las de la vista, sin las del consentimiento de otros)', () => {
+    const PERMITIDAS: Record<string, string[]> = {
+      u: ['id', 'is_guest', 'name'],
+      t: ['compartido_en', 'compartir_con_profe', 'consentimiento_version', 'curso_id', 'id', 'personal', 'retirado_en', 'status', 'user_id'],
+      c: ['cerrado_el', 'docente_id', 'id', 'institucion_id', 'programa_compartido_id'],
+      m: ['institucion_id', 'rol', 'user_id'],
+      p: ['estado', 'id', 'institucion_id', 'nivel', 'temario'],
+      r: ['creado_el', 'id', 'por_tema', 'program_id', 'tipo'],
+    }
+    for (const t of consultas) {
+      for (const m of t.matchAll(/\b([a-z])\.([a-z_]+)/g)) {
+        expect(Object.keys(PERMITIDAS), `alias no previsto: ${m[1]}`).toContain(m[1])
+        expect(PERMITIDAS[m[1]], `${m[1]}.${m[2]} no está permitida`).toContain(m[2])
+      }
+    }
+  })
+
+  it('solo la propia: la materia y la persona de la sesión, activa, personal, en un curso abierto con docente miembro y programa Superior publicado', () => {
+    for (const t of consultas) {
+      expect(t).toContain('t.id = ${materiaId}')
+      expect(t).toContain('t.user_id = ${userId}')
+      expect(t).toContain('t.personal = TRUE')
+      expect(t).toContain("t.status = 'active'")
+    }
+    const primera = consultas[0]
+    expect(primera).toContain('c.cerrado_el IS NULL')
+    expect(primera).toContain("m.rol = 'docente'")
+    expect(primera).toContain("p.nivel = 'Superior'")
+    expect(primera).toContain("p.estado = 'publicado'")
+    expect(primera).toContain('p.institucion_id = c.institucion_id')
+    expect(consultas[1]).toContain('u.is_guest = FALSE')
+  })
+
+  it('ni una palabra de otros alumnos: sin filtrar por curso ni por docente en la lectura de resultados', () => {
+    expect(consultas[1]).not.toMatch(/c\.id|t\.curso_id = |docente_id/)
   })
 })
