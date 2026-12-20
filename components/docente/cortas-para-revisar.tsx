@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { LARGO_NOTA, agruparPorPregunta, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -36,6 +37,8 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
 }
 
 type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, mensaje: string) => void
+/** CP3 · Una respuesta del lote que volvió bien (`nota` es la del intento recalculado). */
+type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; nota: number; ultima: boolean }) => void
 
 function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
@@ -159,8 +162,52 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
 }
 
 /** Una sección por pregunta: la pregunta una vez, y debajo la respuesta de cada alumno. */
-function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void }) {
+function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmarVarias, enBloque = false }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean }) {
   const idDelTitulo = useId()
+  const [tocadas, setTocadas] = useState<ReadonlySet<number>>(new Set())
+  const [dialogo, setDialogo] = useState(false)
+  const [progreso, setProgreso] = useState<{ x: number; n: number } | null>(null)
+  const [aviso, setAviso] = useState('')
+  const botonRef = useRef<HTMLButtonElement>(null)
+  const avisoRef = useRef<HTMLParagraphElement>(null)
+  // CP3 · Una que la docente ya tocó (otra opción o una nota sin guardar) no entra: «de acuerdo» guardaría otra cosa que lo que ve.
+  const { items, conteo } = confirmablesDelGrupo(grupo.respuestas.filter((c) => !tocadas.has(c.respuestaId)))
+  const n = items.length
+
+  const marcarTocada = (id: number) => {
+    alCambiar()
+    setTocadas((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
+  }
+
+  async function confirmar() {
+    setDialogo(false)
+    setAviso('')
+    const lote = items
+    let hechas = 0
+    for (const { respuesta, valoracion } of lote) {
+      setProgreso({ x: hechas + 1, n: lote.length })
+      // En serie y sin «parcial»: el mismo pedido de hoy, uno por uno.
+      const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ respuestaId: respuesta.respuestaId, valoracion, nota: '' }),
+      })
+      if ('error' in r) {
+        // Se corta en el primer error: las otras siguen para revisar.
+        setProgreso(null)
+        if (hechas > 0) avisarQueCambioLoPendiente()
+        setAviso(T.confirmadasEnParte(hechas, lote.length))
+        setTimeout(() => avisoRef.current?.focus(), 0)
+        return
+      }
+      hechas += 1
+      alConfirmarVarias?.({ corta: respuesta, valoracion, nota: r.data.nota, ultima: hechas === lote.length })
+    }
+    setProgreso(null)
+    // La pestaña «Corregir respuestas (N)» se vuelve a contar una sola vez.
+    avisarQueCambioLoPendiente()
+  }
+
   return (
     <section aria-labelledby={idDelTitulo} className="flex flex-col gap-3" data-pregunta="">
       <header className="flex flex-col gap-0.5">
@@ -176,8 +223,37 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar }: { grupo: 
           </p>
         )}
       </header>
+      {enBloque && (
+        <div className="flex flex-col items-start gap-2">
+          {/* Solo con 2 o más: con una, su propio «Estoy de acuerdo con la IA» ya es un toque. */}
+          {n >= 2 && (
+            <Boton ref={botonRef} variante="secundario" disabled={progreso !== null} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
+              {T.deAcuerdoEnLaPregunta(n)}
+            </Boton>
+          )}
+          {/* Siempre montada: una región que nace con su texto no se anuncia. */}
+          <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-bloque="">
+            {progreso ? T.confirmando(progreso.x, progreso.n) : aviso}
+          </p>
+        </div>
+      )}
+      {enBloque && <ConfirmarAccion
+        abierto={dialogo}
+        titulo={T.confirmarEnBloque.titulo(n)}
+        detalle={T.confirmarEnBloque.detalle(conteo.bien, conteo.mal)}
+        textoConfirmar={T.confirmarEnBloque.si(n)}
+        textoCancelar={T.confirmarEnBloque.no}
+        confirmarComo="secundario"
+        cancelarComo="terciario"
+        alConfirmar={() => void confirmar()}
+        alCancelar={() => setDialogo(false)}
+        alCerrarFoco={(e) => {
+          e.preventDefault()
+          botonRef.current?.focus()
+        }}
+      />}
       {grupo.respuestas.map((c) => (
-        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={alCambiar} tarjetaRef={referenciar(c.respuestaId)} />
+        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={() => (enBloque ? marcarTocada(c.respuestaId) : alCambiar())} tarjetaRef={referenciar(c.respuestaId)} />
       ))}
     </section>
   )
@@ -230,6 +306,25 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
   const alCambiar = () => setAviso('')
 
+  // CP3 · Las ya confirmadas del lote en curso: el foco final no puede caer en una que ya se fue a «Ya revisadas».
+  const delLote = useRef(new Set<number>())
+  const alConfirmarVarias: AlConfirmarVarias = ({ corta, valoracion, nota, ultima }) => {
+    delLote.current.add(corta.respuestaId)
+    if (ultima) {
+      const siguiente = gruposPendientes.flatMap((g) => g.respuestas).find((c) => !delLote.current.has(c.respuestaId))
+      foco.current = { id: siguiente ? siguiente.respuestaId : null }
+      delLote.current.clear()
+      setAviso(T.guardada(corta.alumno, notaEnPantalla(nota)))
+    }
+    setCortas((prev) =>
+      prev.map((c) =>
+        c.respuestaId === corta.respuestaId
+          ? { ...c, estado: 'revisada' as const, correcta: valoracion !== 'mal', marca: { valoracion, nota: null, el: new Date().toISOString() } }
+          : c,
+      ),
+    )
+  }
+
   return (
     <section id="cortas" aria-labelledby="cortas-titulo" className="flex scroll-mt-20 flex-col gap-4">
       <header className="flex flex-col gap-1">
@@ -251,7 +346,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <>
           {pendientes.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinPendientes}</p>}
           {gruposPendientes.map((g) => (
-            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} />
+            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque />
           ))}
           {revisadas.length > 0 && (
             <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3" data-ya-revisadas="">
