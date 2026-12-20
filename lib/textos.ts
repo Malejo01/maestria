@@ -2076,6 +2076,8 @@ export const PAGINA_DEL_GRUPO = {
       cuantos: (erraron: number, de: number) => `La erraron ${erraron} de ${de} en el primer intento`,
       correcta: (texto: string) => `La correcta: ${texto}`,
       tema: (tema: string) => `Tema: ${tema}`,
+      /** CN3 · Qué incorrecta eligieron más entre quienes la erraron (sin nombres). */
+      masElegida: (texto: string, veces: number, erraron: number) => `La incorrecta más elegida: «${texto}» (${veces} de ${erraron} que la erraron)`,
       vacio: 'Acá van a aparecer las preguntas que más erró el grupo cuando 2 o más alumnos hayan hecho la tarea.',
       error: 'No pudimos ver las preguntas que más erraron. Probá de nuevo en un rato.',
       probarDeNuevo: 'Probar de nuevo',

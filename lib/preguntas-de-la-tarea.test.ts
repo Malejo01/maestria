@@ -118,3 +118,57 @@ describe('CM3 · la clave del repaso', () => {
     expect(JSON.stringify(armarMasErradas(filas, cuestionario('consigna 1')))).not.toMatch(/"a"|"b"|user/)
   })
 })
+
+describe('CN3 · la incorrecta más elegida', () => {
+  const op = (u: string, ok: boolean, sel: number, opciones: string[], extra: Record<string, unknown> = {}) =>
+    fila(u, 1, ok, { options: opciones, selected_answer: sel, correct_answer: opciones.indexOf('Lima'), ...extra })
+  const A = ['Lima', 'París', 'Roma']
+  const B = ['Roma', 'Lima', 'París'] // mezcladas: «París» es la C
+
+  it('4 la erraron, 3 eligieron «París» con letras distintas y 1 «Roma»: «París», 3', () => {
+    const r = armarMasErradas([op('a', false, 1, A), op('b', false, 2, B), op('c', false, 1, A), op('d', false, 0, B)])
+    expect(r[0].masElegida).toEqual({ texto: 'París', veces: 3 })
+    expect(r[0].erraron).toBe(4)
+  })
+
+  it('empate 2 y 2: nada', () => {
+    const r = armarMasErradas([op('a', false, 1, A), op('b', false, 1, A), op('c', false, 2, A), op('d', false, 2, A)])
+    expect(r[0].masElegida).toBeUndefined()
+  })
+
+  it('una sola con esa respuesta: nada', () => {
+    const r = armarMasErradas([op('a', false, 1, A), op('b', false, 2, A)])
+    expect(r[0].masElegida).toBeUndefined()
+  })
+
+  it('numérica con dos «12»: «12», 2', () => {
+    const num = (u: string, v: number) => fila(u, 1, false, { question_type: 'numeric', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedValue: v, correctAnswer: 10 } })
+    const r = armarMasErradas([num('a', 12), num('b', 12), num('c', 7)])
+    expect(r[0].masElegida).toEqual({ texto: '12', veces: 2 })
+  })
+
+  it('V/F y corta: nada', () => {
+    const vf = (u: string) => fila(u, 1, false, { question_type: 'true_false', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedAnswer: true, correctAnswer: false } })
+    const corta = (u: string) => fila(u, 2, false, { question_type: 'short_answer', options: [], selected_answer: null, correct_answer: null, answer_payload: { selectedText: 'x', acceptedAnswers: ['y'] } })
+    const r = armarMasErradas([vf('a'), vf('b'), corta('a'), corta('b')])
+    expect(r.every((p) => p.masElegida === undefined)).toBe(true)
+  })
+
+  it('una sin marca no cuenta', () => {
+    const sin = (u: string) => op(u, false, 0, A, { selected_answer: null })
+    const r = armarMasErradas([sin('a'), sin('b'), op('c', false, 1, A)])
+    expect(r[0].masElegida).toBeUndefined()
+  })
+
+  it('palabra faltante: usa las opciones del payload', () => {
+    const mw = (u: string) => fila(u, 1, false, { question_type: 'missing_word', options: [], selected_answer: null, correct_answer: null, answer_payload: { options: ['uno', 'dos', 'tres'], selectedAnswer: 2, correctAnswer: 0 } })
+    expect(armarMasErradas([mw('a'), mw('b')])[0].masElegida).toEqual({ texto: 'tres', veces: 2 })
+  })
+
+  it('el texto largo queda recortado a 80 y no sale ningún id', () => {
+    const largo = 'x'.repeat(200)
+    const r = armarMasErradas([op('a', false, 0, [largo, 'b']), op('b', false, 0, [largo, 'b'])])
+    expect(r[0].masElegida!.texto.length).toBe(80)
+    expect(JSON.stringify(r)).not.toMatch(/user_id|"a"|"b"/)
+  })
+})

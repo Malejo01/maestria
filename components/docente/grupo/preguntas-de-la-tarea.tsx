@@ -75,6 +75,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
               <p className="cuerpo-s text-texto line-clamp-2" title={p.consigna}>{p.consigna}</p>
               {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
               {p.correcta && <p className="nota text-texto-suave">{T.correcta(p.correcta)}</p>}
+              {p.masElegida && <p className="nota text-texto-suave" data-mas-elegida>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</p>}
             </li>
           ))}
         </ol>

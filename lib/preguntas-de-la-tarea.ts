@@ -28,6 +28,8 @@ export interface PreguntaMasErrada {
   correcta: string
   /** CM3 · `quizId:índice` (la clave del Banco), solo si la consigna sigue siendo la que respondió el grupo. */
   clave?: string
+  /** CN3 · La incorrecta que más eligieron entre quienes la erraron (por texto), si hay al menos 2 iguales y sin empate. */
+  masElegida?: { texto: string; veces: number }
 }
 
 /** CM3 · El cuestionario de la tarea, solo si es de la docente y tiene materia (lo comprueba el SQL). */
@@ -84,6 +86,40 @@ function correctaEnTexto(f: Fila): string {
   }
 }
 
+/** CN3 · Largo máximo del texto de la incorrecta más elegida. */
+export const LARGO_DE_ELEGIDA = 80
+
+/**
+ * CN3 · Lo que eligió el alumno en una fila incorrecta, en texto (no letra: las opciones se mezclan por alumno).
+ * Solo opción única y numérica; `null` si no hay marca o es de otro tipo. Las filas viejas usan el `selected_answer` suelto.
+ */
+function elegidaEnTexto(f: Fila): string | null {
+  const tipo = typeof f.question_type === 'string' && f.question_type ? f.question_type : 'multiple_choice'
+  const payload = f.answer_payload && typeof f.answer_payload === 'object' ? (f.answer_payload as Record<string, unknown>) : null
+  if (tipo === 'numeric') {
+    const valor = numero(payload?.selectedValue)
+    if (valor === undefined) return null
+    const escrito = typeof payload?.selectedText === 'string' && payload.selectedText.trim() ? payload.selectedText.trim() : String(valor)
+    return escrito
+  }
+  if (tipo !== 'multiple_choice' && tipo !== 'missing_word') return null
+  const indice = numero(f.selected_answer) ?? numero(payload?.selectedAnswer)
+  if (indice === undefined || !Number.isInteger(indice) || indice < 0) return null
+  const opciones = Array.isArray(f.options) && f.options.length > 0 ? f.options : Array.isArray(payload?.options) ? (payload.options as unknown[]) : []
+  const texto = opciones[indice]
+  if (texto === undefined || texto === null) return null
+  const limpio = String(texto).replace(/\s+/g, ' ').trim()
+  return limpio || null
+}
+
+/** CN3 · La más elegida: al menos 2 y sin empate en el primer puesto. */
+function masElegidaDe(conteo: Map<string, { texto: string; veces: number }>): { texto: string; veces: number } | undefined {
+  const orden = [...conteo.values()].sort((a, b) => b.veces - a.veces)
+  if (!orden[0] || orden[0].veces < 2) return undefined
+  if (orden[1] && orden[1].veces === orden[0].veces) return undefined
+  return { texto: recortarConsigna(orden[0].texto, LARGO_DE_ELEGIDA), veces: orden[0].veces }
+}
+
 /** La clave de una pregunta: su `question_id`; las filas viejas sin él, su `question_index`. */
 function claveDe(f: Fila): string {
   const id = typeof f.question_id === 'string' ? f.question_id.trim() : ''
@@ -97,16 +133,24 @@ function claveDe(f: Fila): string {
  */
 export function armarMasErradas(filas: readonly Fila[], cuestionario?: CuestionarioDeLaTarea | null): PreguntaMasErrada[] {
   const alumnos = new Set<string>()
-  const porPregunta = new Map<string, { fila: Fila; indice: number; erraron: number; de: number }>()
+  const porPregunta = new Map<string, { fila: Fila; indice: number; erraron: number; de: number; elegidas: Map<string, { texto: string; veces: number }> }>()
   for (const f of filas) {
     if (typeof f.user_id === 'string') alumnos.add(f.user_id)
     // Sin corrección (una larga sin corregir) no cuenta: tiene su pantalla.
     if (typeof f.is_correct !== 'boolean') continue
     const clave = claveDe(f)
     const indice = Number(f.question_index)
-    const actual = porPregunta.get(clave) ?? { fila: f, indice: Number.isFinite(indice) ? indice : 0, erraron: 0, de: 0 }
+    const actual = porPregunta.get(clave) ?? { fila: f, indice: Number.isFinite(indice) ? indice : 0, erraron: 0, de: 0, elegidas: new Map() }
     actual.de += 1
-    if (f.is_correct === false) actual.erraron += 1
+    if (f.is_correct === false) {
+      actual.erraron += 1
+      const texto = elegidaEnTexto(f)
+      if (texto) {
+        const k = texto.toLowerCase()
+        const previa = actual.elegidas.get(k)
+        actual.elegidas.set(k, { texto: previa?.texto ?? texto, veces: (previa?.veces ?? 0) + 1 })
+      }
+    }
     porPregunta.set(clave, actual)
   }
   if (alumnos.size < MINIMO_DE_ALUMNOS) return []
@@ -117,6 +161,7 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
     .map((p) => {
       const completa = typeof p.fila.question_text === 'string' ? p.fila.question_text : ''
       const clave = claveDeRepaso(cuestionario, p.indice, completa)
+      const masElegida = masElegidaDe(p.elegidas)
       return {
         indice: p.indice,
         consigna: recortarConsigna(completa),
@@ -125,6 +170,7 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
         de: p.de,
         correcta: correctaEnTexto(p.fila),
         ...(clave ? { clave } : {}),
+        ...(masElegida ? { masElegida } : {}),
       }
     })
 }

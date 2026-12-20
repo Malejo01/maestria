@@ -127,4 +127,19 @@ describe('CL3 · PreguntasDeLaTarea', () => {
       expect(screen.queryByRole('link')).toBeNull()
     })
   })
+
+  it('CN3 · la incorrecta más elegida va después de «La correcta», en nota y sin nombres; sin masElegida no aparece', async () => {
+    responder({ preguntas: [
+      { indice: 1, consigna: 'Capital', tema: null, erraron: 4, de: 5, correcta: 'A) Lima', masElegida: { texto: 'París', veces: 3 } },
+      { indice: 2, consigna: 'Otra', tema: null, erraron: 2, de: 5, correcta: 'A) X' },
+    ] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const linea = await screen.findByText(T.masElegida('París', 3, 4))
+    expect(linea.textContent).toBe('La incorrecta más elegida: «París» (3 de 4 que la erraron)')
+    expect(linea.className).toContain('nota')
+    const correcta = screen.getByText(T.correcta('A) Lima'))
+    expect(correcta.compareDocumentPosition(linea) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelectorAll('[data-mas-elegida]')).toHaveLength(1)
+    expect(container.querySelector('p.line-clamp-2')).toBeTruthy()
+  })
 })
