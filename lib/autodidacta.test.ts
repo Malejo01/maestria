@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -330,5 +330,67 @@ describe('BI7e · nombrePropuestoDeMateria', () => {
     expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
     expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
     expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
+  })
+})
+
+describe('CD4 · diagnosticoDeLaMateria', () => {
+  it('cantidad, temas y minutos salen de una sola cuenta', () => {
+    expect(diagnosticoDeLaMateria(3)).toEqual({ preguntas: 5, temas: 3, minutos: 8, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(12)).toEqual({ preguntas: 12, temas: 12, minutos: 18, todoElPrograma: true })
+    // CD7: los 20 temas se reparten en todo el programa, así que siempre es «de todo el programa».
+    expect(diagnosticoDeLaMateria(103)).toEqual({ preguntas: 20, temas: 20, minutos: 30, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(0)).toEqual({ preguntas: 0, temas: 0, minutos: 0, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(103).preguntas).toBe(preguntasDelDiagnostico(103))
+  })
+})
+
+describe('CD7 · temasDelDiagnostico', () => {
+  const unidad = (n: number, largo: number, desde = 0) => ({ id: `u${n}`, topics: Array.from({ length: largo }, (_, i) => ({ id: `u${n}t${i + desde}`, name: `U${n} T${i}` })) })
+  const porUnidad = (r: { id: string }[]) => {
+    const c: Record<string, number> = {}
+    for (const t of r) c[t.id.split('t')[0]] = (c[t.id.split('t')[0]] ?? 0) + 1
+    return c
+  }
+
+  it('5 unidades de 20/20/20/20/23: 4 o 5 de cada una, 20 en total', () => {
+    const r = temasDelDiagnostico([unidad(1, 20), unidad(2, 20), unidad(3, 20), unidad(4, 20), unidad(5, 23)])
+    expect(r).toHaveLength(20)
+    for (const n of Object.values(porUnidad(r))) expect([4, 5]).toContain(n)
+    expect(Object.keys(porUnidad(r))).toHaveLength(5)
+  })
+
+  it('unidades desparejas (1, 50, 3): al menos uno de cada una, 20 en total', () => {
+    const r = temasDelDiagnostico([unidad(1, 1), unidad(2, 50), unidad(3, 3)])
+    expect(r).toHaveLength(20)
+    const c = porUnidad(r)
+    expect(c.u1).toBe(1)
+    expect(c.u3).toBeGreaterThanOrEqual(1)
+    expect(c.u3).toBeLessThanOrEqual(3)
+    expect(c.u2).toBeGreaterThan(c.u3)
+  })
+
+  it('más unidades que 20: 20 temas de 20 unidades distintas, repartidas por el programa', () => {
+    const us = Array.from({ length: 30 }, (_, i) => unidad(i, 4))
+    const r = temasDelDiagnostico(us)
+    expect(r).toHaveLength(20)
+    expect(Object.keys(porUnidad(r))).toHaveLength(20)
+    expect(r[0].id.startsWith('u0t')).toBe(true)
+    expect(Number(r[19].id.split('t')[0].slice(1))).toBeGreaterThanOrEqual(25)
+  })
+
+  it('20 temas o menos: todos, en orden; sin temas: vacío', () => {
+    const us = [unidad(1, 3), unidad(2, 0), unidad(3, 9)]
+    expect(temasDelDiagnostico(us).map((t) => t.id)).toEqual([...us[0].topics, ...us[2].topics].map((t) => t.id))
+    expect(temasDelDiagnostico([])).toEqual([])
+  })
+
+  it('mantiene el orden del programa, sin repetir y es determinista', () => {
+    const us = [unidad(1, 20), unidad(2, 20), unidad(3, 20), unidad(4, 20), unidad(5, 23)]
+    const todos = us.flatMap((u) => u.topics.map((t) => t.id))
+    const r = temasDelDiagnostico(us)
+    const pos = r.map((t) => todos.indexOf(t.id))
+    expect(pos).toEqual([...pos].sort((a, b) => a - b))
+    expect(new Set(pos).size).toBe(20)
+    expect(temasDelDiagnostico(us)).toEqual(r)
   })
 })

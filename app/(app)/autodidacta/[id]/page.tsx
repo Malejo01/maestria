@@ -1,7 +1,7 @@
 'use client'
 
 import { formatearPesos } from '@/lib/numeros'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -12,7 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
-import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP } from '@/lib/textos'
@@ -94,10 +94,19 @@ export default function MateriaAutodidactaPage() {
 
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
   const temaPedido = useRef<string | null>(null)
+  // CD4: sin resultados «Practicá lo que quieras» viene plegado; cualquier ?practicar lo abre (BY2: se practica sin diagnóstico).
+  const pidioPracticar = useRef(false)
+  // Identidad estable: corre solo al montarse el plegable (no pisa lo que el alumno abra o cierre después).
+  const abrirSiLoPidio = useCallback((el: HTMLDetailsElement | null) => {
+    if (el && pidioPracticar.current) el.open = true
+  }, [])
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get('practicar')
-    if (!t) return
-    temaPedido.current = t
+    const parametros = new URLSearchParams(window.location.search)
+    if (!parametros.has('practicar')) return
+    pidioPracticar.current = true
+    document.querySelector<HTMLDetailsElement>('[data-practicar-plegado]')?.setAttribute('open', '')
+    const t = parametros.get('practicar')
+    if (t) temaPedido.current = t
     const limpia = new URL(window.location.href)
     limpia.searchParams.delete('practicar')
     window.history.replaceState(null, '', limpia.pathname + limpia.search + limpia.hash)
@@ -165,6 +174,14 @@ export default function MateriaAutodidactaPage() {
     document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
+  // CD3: «Practicar hoy» de la lista llega con #para-hoy; la sección existe recién cuando la materia cargó (mismo patrón que #simulacro).
+  const yaFueAParaHoy = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAParaHoy.current || window.location.hash !== '#para-hoy') return
+    yaFueAParaHoy.current = true
+    document.getElementById('para-hoy')?.scrollIntoView?.({ block: 'start' })
+  }, [materia])
+
   if (noEncontrada) return <PaginaNoEncontrada inicio="/autodidacta" />
   // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
   if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
@@ -190,6 +207,11 @@ export default function MateriaAutodidactaPage() {
   const todos = materia.unidades.flatMap((u) => u.topics.map((t) => ({ id: t.id, name: t.name })))
   const hoy = materia.plan[0]
   const dias = materia.fechaExamen ? diasHastaElExamen(new Date(), materia.fechaExamen) : null
+  // CD4: una sola cuenta de cuántas preguntas y cuántos minutos; el pedido y los textos salen de acá.
+  const diag = diagnosticoDeLaMateria(todos.length)
+  // CD7: los temas del diagnóstico, repartidos en todas las unidades; el pedido y los dos conteos usan la misma lista.
+  const delDiagnostico = temasDelDiagnostico(materia.unidades)
+  const pedirDiagnostico = () => empezar('diagnostico', 'diagnostico', delDiagnostico.map((t) => ({ id: t.id, name: t.name })), diag.preguntas)
 
   async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
     if (!materia) return
@@ -260,11 +282,11 @@ export default function MateriaAutodidactaPage() {
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
-  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
+  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, delDiagnostico.map((t) => t.name))
   const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
   const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
   const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
-  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
+  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, delDiagnostico.map((t) => t.name))
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
@@ -372,6 +394,32 @@ export default function MateriaAutodidactaPage() {
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
 
+      {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
+      {!portal && !conResultados && (
+        <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" aria-labelledby="para-empezar" data-para-empezar="">
+          <h2 id="para-empezar" className="titulo-m text-texto">
+            {T.paraEmpezar}
+          </h2>
+          <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen && !examenYaPaso(dias) ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
+          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
+          {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
+          {diagnosticoUsado && !topeDe('diagnostico') && (
+            <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
+              {T.diagnosticoUsadoPracticar}
+            </p>
+          )}
+          <Boton
+            disabled={generando || diag.preguntas === 0 || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
+            onClick={pedirDiagnostico}
+          >
+            {T.hacerDiagnostico}
+          </Boton>
+          {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
+          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
+        </section>
+      )}
+
       {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final.
           BR8: después del examen, «¿Cómo te fue?» y la encuesta del examen van juntas, en un solo bloque (no tres tarjetas
           apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
@@ -443,7 +491,18 @@ export default function MateriaAutodidactaPage() {
       {portal && materia.practicas >= 1 && <GuardarProgreso />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
-      {!portal && !conResultados && practicar}
+      {!portal && !conResultados && (
+        <details
+          ref={abrirSiLoPidio}
+          // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
+          open={!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado || espera === 'medida' || (errorDeGen?.donde === 'medida') || undefined}
+          className="rounded-lg border border-borde bg-superficie-tarjeta"
+          data-practicar-plegado=""
+        >
+          <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</summary>
+          <div className="p-4 pt-0">{practicar}</div>
+        </details>
+      )}
 
       {portal && !materia.hizoDiagnostico ? null : (
         <>
@@ -477,10 +536,10 @@ export default function MateriaAutodidactaPage() {
           {!portal && practicar}
         </>
         )}
-        {!materia.hizoDiagnostico && (
+        {!materia.hizoDiagnostico && conResultados && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
-          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
+          <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
@@ -488,9 +547,9 @@ export default function MateriaAutodidactaPage() {
             </p>
           )}
           <Boton
-            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            disabled={generando || diag.preguntas === 0 || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
             aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
-            onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}
+            onClick={pedirDiagnostico}
           >
             {T.hacerDiagnostico}
           </Boton>
@@ -562,9 +621,9 @@ export default function MateriaAutodidactaPage() {
           <h2 id="diagnostico-opcional" className="titulo-m text-texto">
             {TP.diagnosticoTitulo}
           </h2>
-          <p className="cuerpo-s text-texto-suave">{TP.diagnosticoDetalle}</p>
-          <Boton variante="secundario" disabled={generando} onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}>
-            {TP.hacerDiagnostico}
+          <p className="cuerpo-s text-texto-suave">{TP.diagnosticoDetalle(diag.preguntas, diag.temas, diag.todoElPrograma)}</p>
+          <Boton variante="secundario" disabled={generando} onClick={pedirDiagnostico}>
+            {TP.hacerDiagnostico(diag.minutos)}
           </Boton>
           {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
           {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
