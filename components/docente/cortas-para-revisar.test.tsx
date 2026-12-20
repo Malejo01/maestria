@@ -214,7 +214,8 @@ describe('CE3 · agrupadas por pregunta', () => {
     // CE7a · El foco va a algo visible y operable de la siguiente: su «Estoy de acuerdo con la IA», no al contenedor.
     const siguiente = document.querySelector('[data-corta="12"] [data-de-acuerdo-con-la-ia]')
     expect(siguiente).toBeTruthy()
-    expect(document.activeElement).toBe(siguiente)
+    // El foco se mueve después de dibujar el aviso: con la máquina cargada llega un instante más tarde.
+    await waitFor(() => expect(document.activeElement).toBe(siguiente))
     expect(document.activeElement?.tagName).toBe('BUTTON')
   })
 
@@ -223,7 +224,7 @@ describe('CE3 · agrupadas por pregunta', () => {
     render(<CortasParaRevisar inicial={[ana, { ...bruno, ia: null, estado: 'sin-calificar', correcta: null }]} />)
     fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo con la IA en la respuesta de Ana/ }))
     await screen.findByText(/quedó en/)
-    expect(document.activeElement).toBe(document.querySelector('[data-corta="12"] [data-guardar-revision]'))
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-corta="12"] [data-guardar-revision]')))
   })
 
   it('CE7a · al guardar avisa a la pestaña «Corregir respuestas (N)» para que vuelva a contar', async () => {
