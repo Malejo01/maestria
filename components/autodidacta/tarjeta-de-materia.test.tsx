@@ -21,3 +21,20 @@ describe('CI2 · la tarjeta de la lista', () => {
     expect(screen.getByText('Practicar hoy')).toBeTruthy()
   })
 })
+
+describe('CJ2 · «Contar cómo me fue»', () => {
+  it('con el examen pasado: botón secundario a #como-te-fue con el nombre de la materia', () => {
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={datos} />)
+    const enlace = screen.getByRole('link', { name: 'Contar cómo me fue: Biología' })
+    expect(enlace.getAttribute('href')).toBe('/autodidacta/4#como-te-fue')
+    expect(enlace.className).toContain('min-h-11')
+    expect(enlace.className).toContain('border-borde-control')
+  })
+  it('no con examen futuro ni sin fecha', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={datos} />)
+    expect(screen.queryByRole('link', { name: /Contar cómo me fue/ })).toBeNull()
+    cleanup()
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: null }} ahora={AHORA} datos={datos} />)
+    expect(screen.queryByRole('link', { name: /Contar cómo me fue/ })).toBeNull()
+  })
+})

@@ -46,7 +46,7 @@ export function ComoTeFue({
   }
 
   return (
-    <section className="space-y-3 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-como-te-fue>
+    <section id="como-te-fue" className="scroll-mt-24 space-y-3 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-como-te-fue>
       <h2 className="titulo-m text-texto">{T.titulo}</h2>
       {paso === 'preguntando' ? (
         <>
