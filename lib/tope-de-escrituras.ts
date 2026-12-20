@@ -60,13 +60,24 @@ export function esInformeDeFamilia(metodo: string, pathname: string): boolean {
   return metodo.toUpperCase() === 'GET' && /^\/informe\/[^/]+/.test(pathname)
 }
 
+/**
+ * BS0b1 · El link personal de un alumno invitado (`/aula/p/<token>`): una lectura que FIRMA una cookie. 60 por hora por IP (un wifi
+ * de escuela comparte IP y cada alumno lo abre una o dos veces), con su propio contador. Con 256 bits de token no hay nada que
+ * adivinar; el tope es contra el martilleo de la base.
+ */
+export function esLinkPersonal(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && /^\/aula\/p\/[^/]+/.test(pathname)
+}
+
 const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
 /** Misma regla, otro contador (el `grupo` separa las cuentas). */
 const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
+const REGLA_LINK_PERSONAL: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'link-personal', max: 60, mensaje: TOPES.vasMuyRapido }
 const REGLA_INFORME: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'informe', mensaje: TOPES.vasMuyRapido }
 
 /** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
 export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
+  if (esLinkPersonal(metodo, pathname)) return REGLA_LINK_PERSONAL
   if (esVistaPreviaDeGrupo(metodo, pathname)) return REGLA_VISTA_PREVIA
   if (esInformeDeFamilia(metodo, pathname)) return REGLA_INFORME
   if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
@@ -82,6 +93,8 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   // Crear materias personales: 20 por hora, muy por encima de lo que se hace.
   if (pathname === '/api/autodidacta/materias' || pathname === '/api/autodidacta') return { grupo: 'materias', max: 20, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // BS0b1: cada «Copiar link para…» crea una fila: 60 por hora por docente alcanza de sobra.
+  if (pathname === '/api/teacher/links-personales') return { grupo: 'links-personales', max: 60, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 600, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
 
   return conCuenta

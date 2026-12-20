@@ -51,6 +51,11 @@ describe('redactDeep', () => {
 })
 
 describe('redactUrl', () => {
+  it('BS0b1 · borra el token del link personal de un alumno', () => {
+    expect(redactUrl('https://app.test/aula/p/' + 'aB3_-'.repeat(8) + '123?x=1')).toBe('https://app.test/aula/p/[token]?x=1')
+    expect(redactUrl('/aula/ABC234')).toBe('/aula/[codigo]')
+  })
+
   it('borra el código de aula, que funciona como credencial', () => {
     expect(redactUrl('https://app.test/aula/ABC234')).toBe('https://app.test/aula/[codigo]')
     expect(redactUrl('/aula/ABC234/resultados')).toBe('/aula/[codigo]/resultados')

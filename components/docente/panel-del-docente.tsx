@@ -8,6 +8,7 @@ import { PrimerosPasos } from '@/components/docente/primeros-pasos'
 import { AccionesDeLaDemo, DemoGuiada } from '@/components/docente/demo-guiada'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
+import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
@@ -214,6 +215,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           </div>
           {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
           {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
+          {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
+          <EntroDeNuevo />
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
         </div>

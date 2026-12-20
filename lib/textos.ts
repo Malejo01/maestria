@@ -5115,15 +5115,71 @@ export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
 } as const
 
+/** BS0b3 · «Guardá tu progreso con Google»: un solo texto para el portal (BV5), el cartel del invitado de aula y el mensaje de WhatsApp. */
+export const GUARDAR_PROGRESO = {
+  titulo: 'Guardá tu progreso con Google',
+  detalle: 'Con tu cuenta de Google, lo que practicaste queda guardado y lo retomás desde cualquier dispositivo.',
+  boton: 'Guardar con Google',
+  cerrar: 'Ahora no',
+  region: 'Guardar tu progreso',
+  /** Una línea para el final del mensaje de WhatsApp de una tarea a un alumno sin cuenta. */
+  lineaDeWhatsApp: 'Si querés guardar tu progreso, creá tu cuenta con Google.',
+} as const
+
+/** BS0b1 · El link personal de un alumno invitado: abrirlo en cualquier navegador lo reconoce. */
+export const LINK_PERSONAL = {
+  copiar: (nombre: string) => `Copiar link para ${nombre}`,
+  copiando: 'Armando el link…',
+  copiado: 'Link copiado. Mandáselo por WhatsApp.',
+  copiadoDetalle: (dias: number) => `Sirve ${contar(dias, 'día', 'días')} y solo abre la cuenta de esta persona.`,
+  error: 'No pudimos armar el link. Probá de nuevo en un momento.',
+  apagar: (nombre: string) => `Apagar los links de ${nombre}`,
+  apagados: 'Listo: los links anteriores ya no sirven.',
+  apagarTitulo: (nombre: string) => `¿Apagar los links de ${nombre}?`,
+  apagarDetalle: 'Los links que ya mandaste dejan de abrir su cuenta. Podés copiar uno nuevo cuando quieras.',
+  apagarConfirmar: 'Apagar los links',
+  apagarCancelar: 'Cancelar',
+  apagando: 'Apagando…',
+  /** Debajo del botón: por qué existe. */
+  ayuda: 'Para que entre desde cualquier celular o navegador sin perder sus tareas.',
+  /** La pantalla cuando el link no sirve (vencido, apagado o de otro grupo): es la misma para todos. */
+  noSirveTitulo: 'Este link ya no sirve',
+  noSirveDetalle: 'Pedile a tu profe un link nuevo, o entrá con el código de tu grupo.',
+} as const
+
+/** BS0b2 · Entrar con un nombre que ya está en el grupo (lo que ve el alumno) y el aviso a la docente. */
+export const NOMBRE_REPETIDO = {
+  alumno: {
+    titulo: '¿Ya entraste antes a este grupo?',
+    detalle: (nombre: string) => `Ya hay alguien que se llama ${nombre} en este grupo.`,
+    soyYo: 'Soy yo',
+    soyOtra: 'Soy otra persona',
+    pediElLink: 'Pedile a tu profe tu link personal. Con ese link entrás a tu cuenta de siempre, con tus tareas y tu progreso.',
+    volver: 'Volver',
+  },
+  docente: {
+    titulo: (nombre: string) => `${nombre} entró de nuevo: ¿es la misma persona?`,
+    detalle: (grupo: string) => `En ${grupo}. Si es la misma, Unir pasa las tareas, los intentos y el progreso de la entrada nueva a la de antes. No se pierde nada.`,
+    unir: 'Unir',
+    dosPersonas: 'Son dos personas',
+    unidos: 'Listo: quedaron unidos.',
+    separados: 'Listo: quedan como dos personas.',
+    error: 'No pudimos resolverlo. Probá de nuevo en un momento.',
+    unirAria: (nombre: string) => `Unir a ${nombre}`,
+    dosPersonasAria: (nombre: string) => `${nombre}: son dos personas`,
+    region: 'Alumnos que entraron de nuevo',
+  },
+} as const
+
 /** BV5 · «Me preparo solo» cuando la materia es del portal de un instituto (invitado, sin pase). */
 export const PORTAL_MATERIA = {
   volver: (instituto: string) => `Volver a ${instituto}`,
   /** El banner que aparece después de la primera práctica terminada (cerrable). */
-  guardarTitulo: 'Guardá tu progreso con Google',
-  guardarDetalle: 'Con tu cuenta de Google, lo que practicaste queda guardado y lo retomás desde cualquier dispositivo.',
-  guardarBoton: 'Guardar con Google',
-  guardarCerrar: 'Ahora no',
-  guardarRegion: 'Guardar tu progreso',
+  guardarTitulo: GUARDAR_PROGRESO.titulo,
+  guardarDetalle: GUARDAR_PROGRESO.detalle,
+  guardarBoton: GUARDAR_PROGRESO.boton,
+  guardarCerrar: GUARDAR_PROGRESO.cerrar,
+  guardarRegion: GUARDAR_PROGRESO.region,
   /** Lo que sigue al terminar un trabajo práctico. */
   elegirOtra: 'Elegir otra materia',
   /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */

@@ -68,15 +68,25 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   // A valid signature isn't enough: the row may have been deleted, or already
   // absorbed into a real account (claimed_by_user_id), in which case the guest
   // identity is retired and the student continues as their signed-in self.
+  // `claimed_by_user_id` tiene DOS usos, que se distinguen por `is_guest` del destino: (a) el invitado pasó a una CUENTA (el destino no
+  // es invitado: la identidad de invitado se retira y devuelve null) y (b) la docente UNIÓ dos invitados (el destino es invitado y
+  // sin reclamar: se sigue UN solo salto). Nunca se encadena más allá.
+  // BS0b2: un invitado que la docente UNIÓ con otro («es la misma persona») queda reclamado por el invitado viejo, no por una
+  // cuenta: la cookie del navegador nuevo sigue funcionando y entra como el invitado viejo (con todo lo que ya tenía).
   const rows = (await sql`
-    SELECT id, name, claimed_by_user_id
-    FROM users
-    WHERE id = ${guestId} AND is_guest = true
+    SELECT g.id, g.name, g.claimed_by_user_id, s.id AS sucesor_id, s.name AS sucesor_name
+    FROM users g
+    LEFT JOIN users s ON s.id = g.claimed_by_user_id AND s.is_guest = true AND s.claimed_by_user_id IS NULL
+    WHERE g.id = ${guestId} AND g.is_guest = true
     LIMIT 1
-  `) as { id: string; name: string | null; claimed_by_user_id: string | null }[]
+  `) as { id: string; name: string | null; claimed_by_user_id: string | null; sucesor_id?: string | null; sucesor_name?: string | null }[]
 
   const guest = rows[0]
-  if (!guest || guest.claimed_by_user_id) return null
+  if (!guest) return null
+  if (guest.claimed_by_user_id) {
+    if (!guest.sucesor_id) return null
+    return { id: guest.sucesor_id, role: 'ALUMNO', isGuest: true, displayName: guest.sucesor_name ?? 'Invitado', email: null }
+  }
 
   return { id: guest.id, role: 'ALUMNO', isGuest: true, displayName: guest.name ?? 'Invitado', email: null }
 })
