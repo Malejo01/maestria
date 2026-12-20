@@ -1,4 +1,5 @@
 import { esBorrador } from '@/lib/borrador-docente'
+import { MIS_TAREAS } from '@/lib/textos'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 
 /**
@@ -51,6 +52,8 @@ export function tareaDesdeFila(quiz: Record<string, unknown>): TeacherQuiz {
     tipo: quiz.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
     // AM5: sin la 058 la columna no existe y nada es borrador.
     ...(esBorrador(quiz.borrador) ? { borrador: true } : {}),
+    // CG6: a quién se mandó (solo viene sin `?resumen=1`).
+    ...(mandadasDeFila(quiz.mandadas) ? { mandadas: mandadasDeFila(quiz.mandadas) } : {}),
   }
 }
 
@@ -97,4 +100,74 @@ export function destinoDeVuelta(crudo: string | string[] | null | undefined): st
 /** La ruta que revisa y edita una tarea, volviendo a donde se estaba. */
 export function rutaDeRevision(quizId: number, volver: string): string {
   return `/teacher/tareas/${quizId}/revisar?volver=${encodeURIComponent(volver)}`
+}
+
+/**
+ * CG6 · A quién se mandó una tarea, tal como lo resume `GET /api/teacher/quizzes` (sin `?resumen=1`).
+ * Una entrada por grupo (una asignación por tarea y grupo): `alumnos` es null si fue a todo el grupo y
+ * un número si fue a algunos (individual o «para varios»). `hasta` es el cierre real, en ISO, o null.
+ */
+export interface MandadaA {
+  classroomId: number
+  grupo: string
+  hasta: string | null
+  alumnos: number | null
+}
+
+/** CG6: tope de asignaciones que se leen para el resumen «Mandada a…» (una por tarea y grupo). */
+export const TOPE_DE_MANDADAS = 2000
+
+/** Las filas agrupadas de la consulta del resumen, por id de tarea. Tolera valores raros: lo que no se entiende se descarta. */
+export function mandadasDesdeFilas(filas: Record<string, unknown>[]): Map<number, MandadaA[]> {
+  const porTarea = new Map<number, MandadaA[]>()
+  for (const f of filas) {
+    const tarea = Number(f.teacher_quiz_id)
+    const grupoId = Number(f.classroom_id)
+    if (!Number.isInteger(tarea) || !Number.isInteger(grupoId)) continue
+    const individual = f.individual === true
+    const paraVarios = f.para_varios === true
+    const destinatarios = Math.max(0, Number(f.destinatarios) || 0)
+    const hasta = f.due_at ? new Date(f.due_at as string | Date) : null
+    const lista = porTarea.get(tarea) ?? []
+    lista.push({
+      classroomId: grupoId,
+      grupo: String(f.name ?? ''),
+      hasta: hasta && !Number.isNaN(hasta.getTime()) ? hasta.toISOString() : null,
+      alumnos: individual ? 1 : paraVarios ? destinatarios : null,
+    })
+    porTarea.set(tarea, lista)
+  }
+  return porTarea
+}
+
+/** Lee `mandadas` de la fila de la ruta; sin ellas (lista resumida o ruta vieja) es undefined: no se afirma nada. */
+export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
+  if (!Array.isArray(crudo)) return undefined
+  const salida: MandadaA[] = []
+  for (const m of crudo) {
+    if (typeof m !== 'object' || m === null) continue
+    const { classroomId, grupo, hasta, alumnos } = m as Record<string, unknown>
+    if (!Number.isInteger(Number(classroomId))) continue
+    salida.push({
+      classroomId: Number(classroomId),
+      grupo: typeof grupo === 'string' ? grupo : '',
+      hasta: typeof hasta === 'string' ? hasta : null,
+      alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
+    })
+  }
+  return salida
+}
+
+/** CG6 · El grupo (de los dados) que ya tiene la tarea, o null. */
+export function yaMandadaAlGrupo(mandadas: MandadaA[] | undefined, grupoId: number | null): MandadaA | null {
+  if (!mandadas || grupoId === null) return null
+  return mandadas.find((m) => m.classroomId === grupoId) ?? null
+}
+
+/** CG6 · «Mandada a 3.º B», «Mandada a 2 grupos», «Mandada a 3 alumnos»; null si nunca se mandó (o no se sabe). */
+export function lineaMandada(mandadas: MandadaA[] | undefined): string | null {
+  if (!mandadas || mandadas.length === 0) return null
+  const grupos = mandadas.filter((m) => m.alumnos === null).map((m) => m.grupo)
+  const alumnos = mandadas.reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
+  return MIS_TAREAS.mandadaA(grupos, alumnos)
 }

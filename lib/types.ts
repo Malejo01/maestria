@@ -702,6 +702,8 @@ export interface TeacherQuiz {
   tipo?: 'tarea' | 'diagnostico'
   /** AM5: borrador sin «Listo: guardar» (058). No se asigna ni se comparte. Sin la 058, nunca. */
   borrador?: boolean
+  /** CG6: a qué grupos se mandó (lo suma `GET /api/teacher/quizzes`). Sin el dato, undefined: no se afirma nada. */
+  mandadas?: { classroomId: number; grupo: string; hasta: string | null; alumnos: number | null }[]
 }
 
 export interface TeacherProgramFilters {

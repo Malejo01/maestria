@@ -29,6 +29,8 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
+import { yaMandadaAlGrupo, type MandadaA } from '@/lib/tarea-docente'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { atajosDeFecha, CLAVES_DE_ATAJO, fechaDeAtajo, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 
 interface Grupo {
@@ -193,6 +195,8 @@ function ShareQuizDialogConEstado({
 
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
+  // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
+  const yaEnElGrupo = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
 
   async function mandar() {
     if (!quiz || !grupo) return
@@ -245,6 +249,16 @@ function ShareQuizDialogConEstado({
       setMensaje(texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
+      // CG6 · «Mandada a…» de Guardadas al día sin releer (si la lista traía el dato).
+      if (quiz.mandadas) {
+        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: aFecha(hasta)?.toISOString() ?? null, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const estado = useAppStore.getState()
+        estado.setTeacherQuizzes(
+          estado.teacherQuizzes.map((t) =>
+            t.id === quiz.id ? { ...t, mandadas: [...(t.mandadas ?? []).filter((m) => m.classroomId !== grupo.id), nueva] } : t,
+          ),
+        )
+      }
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
       // CE2: la tarea ya salió: el alumno de la ficha no se arrastra a la próxima que arme la docente (el panel limpia además la URL).
@@ -407,6 +421,12 @@ function ShareQuizDialogConEstado({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
+                {yaEnElGrupo && (
+                  <p data-ya-esta-en-el-grupo className="cuerpo-s rounded-md border border-borde bg-superficie-suave px-3 py-2 text-texto">
+                    {T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, yaEnElGrupo.hasta ? fechaYHoraNumAR(yaEnElGrupo.hasta) : null)}
+                  </p>
+                )}
+
                 <ElegirAlumnos
                   key={grupo.id}
                   grupoId={grupo.id}

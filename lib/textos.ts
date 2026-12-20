@@ -1237,6 +1237,9 @@ export const COMPARTIR_TAREA = {
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
+    /** CG6 · Mandarla de nuevo a un grupo que ya la tiene no la duplica: cambian sus fechas y su máximo de intentos. `hasta` es la fecha real (hora de Argentina, 24 h) o null si no tiene. */
+    yaEsta: (grupo: string, hasta: string | null) =>
+      `Ya está en ${grupo}${hasta ? ` (hasta el ${hasta})` : ' (sin fecha límite)'}. Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.`,
     grupo: 'A qué grupo',
     alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
     opciones: { mostrar: 'Poner fechas o límite de intentos', ocultar: 'Sin fechas ni límite' },
@@ -1291,6 +1294,14 @@ export const MIS_TAREAS = {
   hechas: (n: number) => `Las que probé yo (${n})`,
   /** Mientras se lee: sin número. "(0)" sería afirmar algo que todavía no se sabe. */
   guardadasSinContar: 'Guardadas',
+  /** CG6 · A quién se mandó la tarea, en una línea (sin contar entregas ni intentos). Nada si nunca se mandó. */
+  mandadaA: (grupos: string[], alumnos: number): string | null => {
+    const partes: string[] = []
+    if (grupos.length === 1) partes.push(grupos[0])
+    else if (grupos.length > 1) partes.push(contar(grupos.length, 'grupo', 'grupos'))
+    if (alumnos > 0) partes.push(contar(alumnos, 'alumno', 'alumnos'))
+    return partes.length === 0 ? null : `Mandada a ${partes.join(' y a ')}`
+  },
   hechasSinContar: 'Las que probé yo',
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
   sinHechas: {
