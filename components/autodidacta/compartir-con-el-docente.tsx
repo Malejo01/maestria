@@ -99,6 +99,28 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   // BZ5 (P2-8): el MISMO texto del consentimiento, en dos párrafos; el segundo («No ve tus respuestas…») en `nota`.
   const [parteUno, parteDos] = curso ? partirElConsentimiento(T.texto(curso.docente, curso.nombre)) : ['', '']
 
+  /** CH2 · La fila que vería la docente (la misma función que su seguimiento). Sin compartir va a la vista, antes de la casilla; compartiendo, plegada. */
+  function vista(fila: AlumnoDelCurso, compartiendo: boolean): ReactNode {
+    const idTitulo = `curso-${materiaId}-como-te-ve`
+    return (
+      <>
+        {!compartiendo && <p id={idTitulo} className="cuerpo font-semibold text-texto">{V.titulo}</p>}
+        <p className="cuerpo-s text-texto">{compartiendo ? V.siComparte : V.noComparte}</p>
+        <div role="group" {...(compartiendo ? { 'aria-label': V.filaEtiqueta } : { 'aria-labelledby': idTitulo })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
+          <p className="cuerpo font-semibold text-texto">{fila.nombre || S.sinNombre}</p>
+          <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, S.tramos[fila.tramo])}</p>
+          {fila.practicas === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
+            <>
+              <Chips a={fila} />
+              <ListaDeTemas a={fila} />
+            </>
+          )}
+        </div>
+        <p className="nota text-texto-suave">{V.nota}</p>
+      </>
+    )
+  }
+
   const tarjeta: ReactNode = curso ? (
     <>
       <section id={ID_DE_LA_TARJETA} aria-labelledby={`curso-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -109,6 +131,9 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
               <p className="cuerpo-s text-texto">{parteUno}</p>
               {parteDos && <p className="nota text-texto-suave">{parteDos}</p>}
             </div>
+            {comoTeVe && !curso.compartir && (
+              <div data-como-te-ve-abierto className="space-y-2">{vista(comoTeVe, false)}</div>
+            )}
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
@@ -121,23 +146,10 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
               <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
             </label>
             <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
-            {comoTeVe && (
+            {comoTeVe && curso.compartir && (
               <details data-como-te-ve className="rounded-md border border-borde px-3">
                 <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{V.abrir}</summary>
-                <div className="space-y-2 pb-3">
-                  <p className="cuerpo-s text-texto">{curso.compartir ? V.siComparte : V.noComparte}</p>
-                  <div role="group" aria-label={V.filaEtiqueta} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={comoTeVe.tramo}>
-                    <p className="cuerpo font-semibold text-texto">{comoTeVe.nombre || S.sinNombre}</p>
-                    <p className="cuerpo-s text-texto">{S.practicasYTramo(comoTeVe.practicas, S.tramos[comoTeVe.tramo])}</p>
-                    {comoTeVe.practicas === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
-                      <>
-                        <Chips a={comoTeVe} />
-                        <ListaDeTemas a={comoTeVe} />
-                      </>
-                    )}
-                  </div>
-                  <p className="nota text-texto-suave">{V.nota}</p>
-                </div>
+                <div className="space-y-2 pb-3">{vista(comoTeVe, true)}</div>
               </details>
             )}
           </>

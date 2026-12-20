@@ -7579,9 +7579,10 @@ export const CURSOS_INSTITUTO = {
      * No toca `texto` de arriba (subiría `CONSENTIMIENTO_CURSO_VERSION`). Nunca se vende como anónimo: la docente te ve con tu nombre.
      */
     comoTeVe: {
+      titulo: 'Así te ve tu docente',
       abrir: 'Ver cómo te ve tu docente',
       siComparte: 'Esto es lo que tu docente ve de vos ahora, con tu nombre.',
-      noComparte: 'Si compartís, tu docente va a ver esto. Ahora no ve nada.',
+      noComparte: 'Si marcás la casilla, tu docente va a ver esto. Ahora no ve nada.',
       nota: 'Es lo mismo que ve en su seguimiento: no ve tus respuestas, tus preguntas ni tus notas, ni la fecha exacta de tu última práctica.',
       filaEtiqueta: 'Tu fila en el seguimiento de tu docente',
     },

@@ -155,13 +155,18 @@ describe('CompartirConElDocente (BZ2)', () => {
     }
     const conFila = (compartir: boolean, fila: unknown = FILA) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir, respondio: true, comoTeVe: fila } })
 
-    it('sin compartir: «Ahora no ve nada» y, plegado, la fila exacta que vería', async () => {
+    it('sin compartir: la fila está a la vista (sin details), con nombre accesible, ANTES de la casilla, que sigue sin marcar', async () => {
       pedirJson.mockResolvedValue(conFila(false))
       const { container } = render(<CompartirConElDocente materiaId={70} />)
-      const resumen = await screen.findByText('Ver cómo te ve tu docente')
-      expect(resumen.tagName).toBe('SUMMARY')
-      expect(screen.getByText('Si compartís, tu docente va a ver esto. Ahora no ve nada.')).toBeTruthy()
+      expect(await screen.findByRole('group', { name: 'Así te ve tu docente' })).toBeTruthy()
+      expect(screen.getByText('Si marcás la casilla, tu docente va a ver esto. Ahora no ve nada.')).toBeTruthy()
+      expect(container.querySelector('details[data-como-te-ve]')).toBeNull()
+      expect(screen.queryByText('Ver cómo te ve tu docente')).toBeNull()
       const fila = container.querySelector('[data-fila-como-te-ve]') as HTMLElement
+      expect(screen.getByRole('group', { name: 'Así te ve tu docente' })).toBe(fila)
+      const casilla = screen.getByRole('checkbox', { name: 'Compartir mi avance con mi docente' }) as HTMLInputElement
+      expect(fila.compareDocumentPosition(casilla) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(casilla.checked).toBe(false)
       expect(fila.textContent).toContain('Ana Alumna')
       expect(fila.textContent).toContain('3 prácticas · Esta semana')
       expect(fila.textContent).toContain('1 bien')
@@ -170,6 +175,26 @@ describe('CompartirConElDocente (BZ2)', () => {
       expect(fila.textContent).toContain('Unidad 1: Cálculo')
       expect(fila.textContent).toContain('Unidad 2: Derivadas')
       expect(fila.textContent).toContain('Límites')
+    })
+
+    it('la recién sumada la ve sin abrir nada, debajo del aviso «Te sumaste…»', async () => {
+      pedirJson.mockResolvedValue({ data: { ...conFila(false).data, respondio: false } })
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      expect(await screen.findByText('Te sumaste a «Análisis I».')).toBeTruthy()
+      expect(container.querySelector('details[data-como-te-ve]')).toBeNull()
+      const fila = container.querySelector('#compartir-con-docente [data-fila-como-te-ve]') as HTMLElement
+      expect(fila.textContent).toContain('Ana Alumna')
+    })
+
+    it('compartiendo: un details cerrado con la misma fila', async () => {
+      pedirJson.mockResolvedValue(conFila(true))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      const resumen = await screen.findByText('Ver cómo te ve tu docente')
+      expect(resumen.tagName).toBe('SUMMARY')
+      const d = container.querySelector('details[data-como-te-ve]') as HTMLDetailsElement
+      expect(d.open).toBe(false)
+      expect(container.querySelectorAll('[data-fila-como-te-ve]')).toHaveLength(1)
+      expect(screen.queryByRole('group', { name: 'Así te ve tu docente' })).toBeNull()
     })
 
     it('compartiendo: dice que eso es lo que ve ahora, con su nombre', async () => {
@@ -183,7 +208,7 @@ describe('CompartirConElDocente (BZ2)', () => {
     it('sin prácticas: «0 prácticas · Sin actividad» y «Todavía no practicó»', async () => {
       pedirJson.mockResolvedValue(conFila(false, { ...FILA, practicas: 0, tramo: 'sin_actividad', bien: 0, flojos: 0, temas: [] }))
       render(<CompartirConElDocente materiaId={70} />)
-      await screen.findByText('Ver cómo te ve tu docente')
+      await screen.findByText('Así te ve tu docente')
       expect(screen.getByText('0 prácticas · Sin actividad')).toBeTruthy()
       expect(screen.getByText('Todavía no practicó')).toBeTruthy()
     })
@@ -191,10 +216,10 @@ describe('CompartirConElDocente (BZ2)', () => {
     it('la misma fila que el seguimiento: lo cambia solo el estado de compartir, no los datos', async () => {
       pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { data: { compartir: true } } : conFila(false)))
       const { container } = render(<CompartirConElDocente materiaId={70} />)
-      await screen.findByText('Ver cómo te ve tu docente')
+      await screen.findByText('Así te ve tu docente')
       const antes = container.querySelector('[data-fila-como-te-ve]')!.textContent
       await userEvent.click(screen.getByRole('checkbox'))
-      await screen.findByText('Esto es lo que tu docente ve de vos ahora, con tu nombre.')
+      await screen.findByText('Ver cómo te ve tu docente')
       expect(container.querySelector('[data-fila-como-te-ve]')!.textContent).toBe(antes)
     })
 
@@ -222,7 +247,7 @@ describe('CompartirConElDocente (BZ2)', () => {
     })
 
     it('el resumen mide 44 px (min-h-11) y es el nombre accesible visible', async () => {
-      pedirJson.mockResolvedValue(conFila(false))
+      pedirJson.mockResolvedValue(conFila(true))
       render(<CompartirConElDocente materiaId={70} />)
       const resumen = await screen.findByText('Ver cómo te ve tu docente')
       expect(resumen.className).toContain('min-h-11')
