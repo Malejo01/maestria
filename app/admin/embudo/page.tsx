@@ -22,6 +22,8 @@ import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, semanaCor
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
+import { EmbudoPorAngulo } from '@/components/admin/embudo-por-angulo'
+import { tieneLa067 } from '@/lib/hitos-server'
 import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -58,7 +60,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
     opcionesDelFiltro().catch(() => ({ campanas: null, anuncios: null }) as OpcionesDelFiltro),
   ])
 
-  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto] = await Promise.all([
+  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto, conLa067] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -74,6 +76,8 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
     gastosListados().catch(() => null as GastoListado[] | null),
     // BA1: si la consulta falla, el cuadro no aparece; el resto sí.
     gastoPorDia().catch(() => null),
+    // BU3: sin la 067 no hay utm_content y la tabla por ángulo solo avisa.
+    tieneLa067().catch(() => false),
   ])
   const docentes = filtrarPorIds(todosLosDocentes, (d) => d.id, idsFiltrados)
   const personas = filtrarPorIds(todasLasPersonas, (p) => (p as { id?: string }).id, idsFiltrados)
@@ -170,6 +174,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
         </>
       )}
       {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
+      {hitos && gastos !== undefined && <EmbudoPorAngulo docentes={hitos} gastos={gastos ?? []} tieneLa067={conLa067} conFiltro={idsFiltrados !== null} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
     </div>

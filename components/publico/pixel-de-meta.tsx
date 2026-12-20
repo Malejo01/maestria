@@ -1,7 +1,9 @@
 'use client'
 
 import Script from 'next/script'
+import { useSyncExternalStore } from 'react'
 import { useConsentimiento } from '@/lib/consentimiento-hook'
+import { hayMarcaSinPixel } from '@/lib/pixel-guardia'
 import { AvisoDeCookies } from './aviso-de-cookies'
 
 /** El id de un píxel son solo dígitos; cualquier otra cosa no se carga (se escribe dentro de un script). */
@@ -9,15 +11,22 @@ export function pixelIdValido(id: string | null | undefined): id is string {
   return typeof id === 'string' && /^\d{5,20}$/.test(id.trim())
 }
 
+const sinSuscripcion = () => () => {}
+/** BU1: la marca que deja el proxy cuando ve a un alumno o a un invitado. En el servidor y al hidratar cuenta como puesta: ante la duda, sin píxel. */
+function useMarcaSinPixel(): boolean {
+  return useSyncExternalStore(sinSuscripcion, () => hayMarcaSinPixel(document.cookie), () => true)
+}
+
 /**
  * AW3 · Píxel de Meta. Solo en /profes, /precios y /sign-in (lo exige
  * tests/aw3-pixel-solo-en-tres-paginas.test.ts). Carga solo si hay `pixelId`
- * y la cookie de consentimiento dice `si`; dispara PageView y, con
+ * y la cookie de consentimiento dice `si`, y el proxy no marcó al visitante como alumno o invitado (BU1, C16); dispara PageView y, con
  * `verContenido`, ViewContent. Incluye el aviso de cookies.
  */
 export function PixelDeMeta({ pixelId, verContenido = false }: { pixelId?: string | null; verContenido?: boolean }) {
   const consentimiento = useConsentimiento()
-  const activo = pixelIdValido(pixelId)
+  const marcado = useMarcaSinPixel()
+  const activo = pixelIdValido(pixelId) && !marcado
 
   if (!activo) return null
   const id = pixelId.trim()

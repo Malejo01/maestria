@@ -4002,6 +4002,12 @@ export const PROFES = {
     'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
     'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
   ],
+  /** BU2: título y bajada por ángulo del kit de anuncios; entran por `utm_content` (`a1-…`) o `?a=1|2|3`. Lo demás de la página es igual. */
+  angulos: {
+    a1: { titulo: 'Llegá a clase sabiendo qué le falta.', bajada: 'De cada alumno ves lo que domina y lo que tiene que reforzar.' },
+    a2: { titulo: 'Nada le llega a tu alumno sin tu OK.', bajada: 'Revisás cada pregunta antes de que la vea.' },
+    a3: { titulo: 'Cada lunes, quién practicó y quién no.', bajada: 'Y qué tema le falta a cada uno, sin planillas.' },
+  },
   empezar: (cupoGratis: number) => `Empezar gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
   verPrecios: 'Ver precios',
   /** El ancla, chica y abajo. Con el precio del bloque si está cargado; sin la variable, sin número. */
@@ -6219,6 +6225,29 @@ export const MAILS_SEGUIMIENTO = {
     boton: 'Ver a mis alumnos',
     linea: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` · le falta ${tema}` : ''}`,
   },
+} as const
+
+/** BU3 · /admin/embudo: la tabla por ángulo del anuncio (`utm_content` a1, a2, a3 del kit). */
+export const EMBUDO_ANGULOS = {
+  titulo: 'Costo por ángulo del anuncio',
+  detalle:
+    'Docentes agrupados por el ángulo de su primer link (el prefijo a1, a2 o a3 de utm_content). Cuentan registros, activados y primeros pagos de siempre; no cuentan admins, invitados ni datos de ejemplo.',
+  columnas: { angulo: 'Ángulo', registros: 'Registros', activados: 'Activados', pagos: 'Pagos', gasto: 'Gasto', costoPorRegistro: 'Por registro', costoPorActivado: 'Por activado', costoPorPago: 'Por pago' },
+  nombres: {
+    a1: 'A1 · Llegá a clase sabiendo qué le falta',
+    a2: 'A2 · Nada le llega a tu alumno sin tu OK',
+    a3: 'A3 · Cada lunes, quién practicó y quién no',
+    'sin-angulo': 'Sin ángulo (otros links)',
+  },
+  sinLa067: 'Falta la migración 067: sin ella no se guarda utm_content y no se puede separar por ángulo. Mientras tanto no hay tabla.',
+  sinAngulos: 'Todavía no se registró nadie desde un link con ángulo (utm_content que empiece con a1, a2 o a3).',
+  sinGasto:
+    'No hay gasto que se pueda atribuir a un ángulo, y no se reparte por la mitad: el gasto se carga por campaña, y esas campañas no dicen el ángulo. Para ver el costo por ángulo, cargá el gasto de cada uno como una campaña aparte cuyo nombre lleve a1, a2 o a3 (por ejemplo AD-A1-FALTA).',
+  gastoSinAtribuir: (monto: string) =>
+    `Gasto cargado que no se puede atribuir a un solo ángulo (campañas que juntan ángulos, o gasto de todo el canal): ${monto}. No está en ninguna fila de arriba.`,
+  conFiltro: 'Con el filtro puesto no se calcula el costo: el gasto cargado no se filtra por campaña ni anuncio. Quitá el filtro para verlo.',
+  costosNota:
+    'El gasto de un ángulo es todo lo cargado, de todas las semanas, en campañas cuyo nombre lleva ese ángulo. Sin gasto atribuible, o sin nadie en el hito, aparece «—».',
 } as const
 
 /** AW2 · Las cohortes del embudo por semana de registro y canal, y el gasto en anuncios. */

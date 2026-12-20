@@ -14,12 +14,20 @@ import { PixelDeMeta, pixelIdValido } from './pixel-de-meta'
 afterEach(() => {
   cleanup()
   document.cookie = 'maestria_cookies=; Max-Age=0; Path=/'
+  document.cookie = 'maestria_sin_pixel=; Max-Age=0; Path=/'
 })
 
 describe('PixelDeMeta (AW3)', () => {
   it('sin pixelId no muestra aviso ni carga nada', () => {
     const { container } = render(<PixelDeMeta pixelId="" />)
     expect(container.innerHTML).toBe('')
+  })
+  it('BU1 · con la marca del proxy (alumno o invitado) no hay aviso ni píxel, ni aceptando', () => {
+    document.cookie = 'maestria_sin_pixel=1; Path=/'
+    document.cookie = 'maestria_cookies=si; Path=/'
+    const { container } = render(<PixelDeMeta pixelId="1234567890" />)
+    expect(container.innerHTML).toBe('')
+    expect(screen.queryByTestId('pixel-de-meta')).toBeNull()
   })
   it('rechaza ids que no son dígitos', () => {
     expect(pixelIdValido("1');alert(1)//")).toBe(false)

@@ -1,6 +1,8 @@
 import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
 import { decidirProxy } from '@/lib/decidir-proxy'
+import { GUEST_COOKIE_NAME } from '@/lib/guest-session'
+import { accionDeLaMarca, COOKIE_SIN_PIXEL, DIAS_DE_LA_MARCA, sesionParaPixel } from '@/lib/pixel-guardia'
 import { COOKIE_DE_ORIGEN, cookieAGuardar, DIAS_DE_LA_COOKIE } from '@/lib/origen'
 
 // Routes that do NOT require a NextAuth session live in lib/rutas-publicas.ts.
@@ -26,7 +28,27 @@ function conOrigen(req: Parameters<Parameters<typeof auth>[0]>[0], res: NextResp
   if (valor) {
     res.cookies.set(COOKIE_DE_ORIGEN, valor, { maxAge: DIAS_DE_LA_COOKIE * 86_400, httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/' })
   }
+  conMarcaSinPixel(req, res)
   return res
+}
+
+/**
+ * BU1 (C16): /profes es estática y no ve la sesión. Cuando el proxy ve a un alumno o a un invitado deja una marca
+ * legible por el navegador y `PixelDeMeta` no carga nada; con un docente la borra. Ver lib/pixel-guardia.ts.
+ */
+function conMarcaSinPixel(req: Parameters<Parameters<typeof auth>[0]>[0], res: NextResponse): void {
+  const user = req.auth?.user
+  const sesion = user
+    ? sesionParaPixel({ isGuest: false, role: user.role ?? null })
+    : req.cookies.has(GUEST_COOKIE_NAME)
+      ? 'invitado'
+      : 'ninguna'
+  const accion = accionDeLaMarca(sesion, req.cookies.has(COOKIE_SIN_PIXEL))
+  if (accion === 'poner') {
+    res.cookies.set(COOKIE_SIN_PIXEL, '1', { maxAge: DIAS_DE_LA_MARCA * 86_400, httpOnly: false, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/' })
+  } else if (accion === 'borrar') {
+    res.cookies.set(COOKIE_SIN_PIXEL, '', { maxAge: 0, path: '/' })
+  }
 }
 
 export default auth((req) => conOrigen(req, decidirProxy(req)))
