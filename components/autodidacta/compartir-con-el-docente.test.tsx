@@ -138,4 +138,94 @@ describe('CompartirConElDocente (BZ2)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
     expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
   })
+
+  describe('CG5 · «Ver cómo te ve tu docente»', () => {
+    const FILA = {
+      materiaId: 70,
+      nombre: 'Ana Alumna',
+      practicas: 3,
+      tramo: 'esta_semana',
+      bien: 1,
+      regular: 0,
+      flojos: 1,
+      temas: [
+        { tema: 'Límites', nivel: 'flojo', unidad: 'Unidad 1: Cálculo', unidadOrden: 1 },
+        { tema: 'Reglas', nivel: 'bien', unidad: 'Unidad 2: Derivadas', unidadOrden: 2 },
+      ],
+    }
+    const conFila = (compartir: boolean, fila: unknown = FILA) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir, respondio: true, comoTeVe: fila } })
+
+    it('sin compartir: «Ahora no ve nada» y, plegado, la fila exacta que vería', async () => {
+      pedirJson.mockResolvedValue(conFila(false))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      const resumen = await screen.findByText('Ver cómo te ve tu docente')
+      expect(resumen.tagName).toBe('SUMMARY')
+      expect(screen.getByText('Si compartís, tu docente va a ver esto. Ahora no ve nada.')).toBeTruthy()
+      const fila = container.querySelector('[data-fila-como-te-ve]') as HTMLElement
+      expect(fila.textContent).toContain('Ana Alumna')
+      expect(fila.textContent).toContain('3 prácticas · Esta semana')
+      expect(fila.textContent).toContain('1 bien')
+      expect(fila.textContent).toContain('0 regular')
+      expect(fila.textContent).toContain('1 flojo')
+      expect(fila.textContent).toContain('Unidad 1: Cálculo')
+      expect(fila.textContent).toContain('Unidad 2: Derivadas')
+      expect(fila.textContent).toContain('Límites')
+    })
+
+    it('compartiendo: dice que eso es lo que ve ahora, con su nombre', async () => {
+      pedirJson.mockResolvedValue(conFila(true))
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Ver cómo te ve tu docente')
+      expect(screen.getByText('Esto es lo que tu docente ve de vos ahora, con tu nombre.')).toBeTruthy()
+      expect(screen.queryByText(/Ahora no ve nada/)).toBeNull()
+    })
+
+    it('sin prácticas: «0 prácticas · Sin actividad» y «Todavía no practicó»', async () => {
+      pedirJson.mockResolvedValue(conFila(false, { ...FILA, practicas: 0, tramo: 'sin_actividad', bien: 0, flojos: 0, temas: [] }))
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Ver cómo te ve tu docente')
+      expect(screen.getByText('0 prácticas · Sin actividad')).toBeTruthy()
+      expect(screen.getByText('Todavía no practicó')).toBeTruthy()
+    })
+
+    it('la misma fila que el seguimiento: lo cambia solo el estado de compartir, no los datos', async () => {
+      pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { data: { compartir: true } } : conFila(false)))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Ver cómo te ve tu docente')
+      const antes = container.querySelector('[data-fila-como-te-ve]')!.textContent
+      await userEvent.click(screen.getByRole('checkbox'))
+      await screen.findByText('Esto es lo que tu docente ve de vos ahora, con tu nombre.')
+      expect(container.querySelector('[data-fila-como-te-ve]')!.textContent).toBe(antes)
+    })
+
+    it('sin fila (ruta sin comoTeVe) o con el curso sin docente: no hay desplegable', async () => {
+      pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir: false, respondio: true } })
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByRole('heading', { name: /Compartir con tu docente/ })
+      expect(screen.queryByText('Ver cómo te ve tu docente')).toBeNull()
+      cleanup()
+      pedirJson.mockResolvedValue({ data: { curso: { nombre: 'Análisis I', docente: 'tu docente', activo: false }, compartir: false, comoTeVe: FILA } })
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText(/ya no tiene docente/)
+      expect(screen.queryByText('Ver cómo te ve tu docente')).toBeNull()
+    })
+
+    it('no cuenta a otros ni la fecha, y no se vende como anónimo; el texto del consentimiento no cambia', async () => {
+      pedirJson.mockResolvedValue(conFila(true))
+      render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Ver cómo te ve tu docente')
+      const texto = document.body.textContent ?? ''
+      expect(texto).not.toMatch(/anónim/i)
+      expect(texto).not.toMatch(/\d+ comparten|compart[ei]n con/i)
+      expect(texto).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{2,4}/)
+      expect(CURSOS_INSTITUTO.consentimiento.texto('D', 'C')).toBe('Tu docente D (C) va a ver tu nombre, cuántas prácticas hiciste, si practicaste esta semana, hace una o dos semanas o hace más, y en qué temas vas bien, regular o flojo. No ve tus respuestas, tus preguntas ni tus notas. La coordinación del instituto no ve nada.')
+    })
+
+    it('el resumen mide 44 px (min-h-11) y es el nombre accesible visible', async () => {
+      pedirJson.mockResolvedValue(conFila(false))
+      render(<CompartirConElDocente materiaId={70} />)
+      const resumen = await screen.findByText('Ver cómo te ve tu docente')
+      expect(resumen.className).toContain('min-h-11')
+    })
+  })
 })

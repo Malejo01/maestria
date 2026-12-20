@@ -6,10 +6,11 @@ const m = vi.hoisted(() => ({
   salir: vi.fn(),
   cambiar: vi.fn(),
   leer: vi.fn(),
+  comoTeVe: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, salir: m.salir, cambiarConsentimientoDelCurso: m.cambiar }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, salir: m.salir, cambiarConsentimientoDelCurso: m.cambiar, leerComoTeVeTuDocente: m.comoTeVe }))
 vi.mock('@/lib/progreso-compartido-server', () => ({ leerConsentimiento: m.leer }))
 
 import { DELETE, GET, PUT } from './route'
@@ -24,6 +25,7 @@ beforeEach(() => {
   m.viewer.actual = { id: 'alu-1', isGuest: false }
   m.disponibles.mockResolvedValue(true)
   m.salir.mockResolvedValue(true)
+  m.comoTeVe.mockResolvedValue(null)
   m.cambiar.mockResolvedValue({ compartir: true, compartidoEn: 'x', retiradoEn: null })
   m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente' } })
 })
@@ -84,5 +86,48 @@ describe('/api/autodidacta/[id]/curso (BZ2)', () => {
     expect((await put({ compartir: true }, id)).status).toBe(404)
     expect((await del(id)).status).toBe(404)
     expect(m.cambiar).not.toHaveBeenCalled()
+  })
+})
+
+describe('/api/autodidacta/[id]/curso · CG5 «Así te ve tu docente»', () => {
+  const FILA = { materiaId: 70, nombre: 'Ana Alumna', practicas: 0, tramo: 'sin_actividad', bien: 0, regular: 0, flojos: 0, temas: [] }
+  const conCurso = (activo: boolean) => ({ vigente: false, compartidoEn: null, retiradoEn: null, curso: { id: 4, nombre: 'Análisis I', docente: 'Ana Docente', activo } })
+
+  it('GET suma comoTeVe (la fila de leerComoTeVeTuDocente) con la persona de la sesión, también sin compartir', async () => {
+    m.leer.mockResolvedValue(conCurso(true))
+    m.comoTeVe.mockResolvedValue(FILA)
+    const cuerpo = await (await get()).json()
+    expect(cuerpo.comoTeVe).toEqual(FILA)
+    expect(cuerpo.compartir).toBe(false)
+    expect(m.comoTeVe).toHaveBeenCalledWith('alu-1', 70)
+  })
+  it('sin fila (programa que ya no cumple), no hay clave comoTeVe', async () => {
+    m.leer.mockResolvedValue(conCurso(true))
+    expect(Object.keys(await (await get()).json())).not.toContain('comoTeVe')
+  })
+  it('curso cerrado o sin docente, o sin curso: ni se calcula', async () => {
+    m.leer.mockResolvedValue(conCurso(false))
+    m.comoTeVe.mockResolvedValue(FILA)
+    expect(Object.keys(await (await get()).json())).not.toContain('comoTeVe')
+    m.leer.mockResolvedValue({ vigente: false, compartidoEn: null, retiradoEn: null, curso: null })
+    expect(await (await get()).json()).toEqual({ curso: null })
+    expect(m.comoTeVe).not.toHaveBeenCalled()
+  })
+  it('invitado 401, ajena 404 y variable apagada 404, sin calcular nada', async () => {
+    m.viewer.actual = { id: 'g', isGuest: true }
+    expect((await get()).status).toBe(401)
+    m.viewer.actual = { id: 'alu-1', isGuest: false }
+    m.leer.mockResolvedValue(null)
+    expect((await get()).status).toBe(404)
+    m.disponibles.mockResolvedValue(false)
+    expect((await get()).status).toBe(404)
+    expect(m.comoTeVe).not.toHaveBeenCalled()
+  })
+  it('lo que sale no trae nada de otros: solo las claves de la fila propia', async () => {
+    m.leer.mockResolvedValue(conCurso(true))
+    m.comoTeVe.mockResolvedValue(FILA)
+    const cuerpo = await (await get()).json()
+    expect(Object.keys(cuerpo).sort()).toEqual(['comoTeVe', 'compartir', 'curso', 'respondio'])
+    expect(JSON.stringify(cuerpo)).not.toMatch(/comparten|fecha|alumnos/i)
   })
 })

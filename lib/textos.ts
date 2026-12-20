@@ -7544,6 +7544,17 @@ export const CURSOS_INSTITUTO = {
     /** BZ5: la alumna recién sumada que todavía no decidió. */
     recienSumada: { titulo: (curso: string) => `Te sumaste a «${curso}».`, detalle: 'Todavía no compartís nada. Si querés, elegí abajo si tu docente ve tu avance.', ancla: 'Ver la opción' },
     sinDocente: 'Este curso ya no tiene docente: no se comparte nada con nadie. Podés salir cuando quieras.',
+    /**
+     * CG5 · «Así te ve tu docente»: la MISMA fila que ve la docente en su seguimiento (misma función), también antes de compartir (C38).
+     * No toca `texto` de arriba (subiría `CONSENTIMIENTO_CURSO_VERSION`). Nunca se vende como anónimo: la docente te ve con tu nombre.
+     */
+    comoTeVe: {
+      abrir: 'Ver cómo te ve tu docente',
+      siComparte: 'Esto es lo que tu docente ve de vos ahora, con tu nombre.',
+      noComparte: 'Si compartís, tu docente va a ver esto. Ahora no ve nada.',
+      nota: 'Es lo mismo que ve en su seguimiento: no ve tus respuestas, tus preguntas ni tus notas, ni la fecha exacta de tu última práctica.',
+      filaEtiqueta: 'Tu fila en el seguimiento de tu docente',
+    },
     error: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
 } as const

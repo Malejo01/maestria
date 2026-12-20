@@ -6,11 +6,15 @@ import { createPortal } from 'react-dom'
 import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
+import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/seguimiento-del-curso'
 import { partirElConsentimiento } from '@/lib/cursos-institucion'
 import { pedirJson } from '@/lib/pedir-json'
-import { CURSOS_INSTITUTO } from '@/lib/textos'
+import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '@/lib/textos'
+import type { AlumnoDelCurso } from '@/lib/vista-del-curso'
 
 const T = CURSOS_INSTITUTO.consentimiento
+const V = CURSOS_INSTITUTO.consentimiento.comoTeVe
+const S = SEGUIMIENTO_CURSO
 
 /** El punto de la página donde la tarjeta queda cuando la alumna ya decidió (BZ5): la página lo dibuja con este id. */
 export const LUGAR_DE_LA_TARJETA_DEL_CURSO = 'lugar-de-la-tarjeta-del-curso'
@@ -32,6 +36,8 @@ type Curso = { nombre: string; docente: string; compartir: boolean; activo: bool
 export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   const [curso, setCurso] = useState<Curso | null>(null)
+  /** CG5 · La fila que ve la docente (la ruta la calcula con la misma función); null si no hay. */
+  const [comoTeVe, setComoTeVe] = useState<AlumnoDelCurso | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -46,11 +52,12 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean }>(url).then((res) => {
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso }>(url).then((res) => {
       if (!vigente || 'error' in res || !res.data.curso) return
       const activo = res.data.curso.activo !== false
       const nuncaDecidio = activo && res.data.respondio === false
       setCurso({ ...res.data.curso, activo, compartir: res.data.compartir === true })
+      setComoTeVe(activo && res.data.comoTeVe ? res.data.comoTeVe : null)
       setReciente(nuncaDecidio)
       setDestino(nuncaDecidio ? null : document.getElementById(LUGAR_DE_LA_TARJETA_DEL_CURSO))
     })
@@ -84,6 +91,7 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
     setConfirmandoSalida(false)
     if ('error' in res) return setError(true)
     setCurso(null)
+    setComoTeVe(null)
     setReciente(false)
     setSalio(true)
   }
@@ -113,6 +121,25 @@ export function CompartirConElDocente({ materiaId }: { materiaId: number }) {
               <span className="cuerpo-s font-semibold text-texto">{T.casilla}</span>
             </label>
             <p className="nota text-texto-suave">{curso.compartir ? T.estaCompartiendo : T.noEstaCompartiendo}</p>
+            {comoTeVe && (
+              <details data-como-te-ve className="rounded-md border border-borde px-3">
+                <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{V.abrir}</summary>
+                <div className="space-y-2 pb-3">
+                  <p className="cuerpo-s text-texto">{curso.compartir ? V.siComparte : V.noComparte}</p>
+                  <div role="group" aria-label={V.filaEtiqueta} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={comoTeVe.tramo}>
+                    <p className="cuerpo font-semibold text-texto">{comoTeVe.nombre || S.sinNombre}</p>
+                    <p className="cuerpo-s text-texto">{S.practicasYTramo(comoTeVe.practicas, S.tramos[comoTeVe.tramo])}</p>
+                    {comoTeVe.practicas === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
+                      <>
+                        <Chips a={comoTeVe} />
+                        <ListaDeTemas a={comoTeVe} />
+                      </>
+                    )}
+                  </div>
+                  <p className="nota text-texto-suave">{V.nota}</p>
+                </div>
+              </details>
+            )}
           </>
         ) : (
           <p className="cuerpo-s text-texto">{T.sinDocente}</p>

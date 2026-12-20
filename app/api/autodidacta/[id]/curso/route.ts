@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
-import { cambiarConsentimientoDelCurso, cursosDisponibles, salir } from '@/lib/cursos-institucion-server'
+import { cambiarConsentimientoDelCurso, cursosDisponibles, leerComoTeVeTuDocente, salir } from '@/lib/cursos-institucion-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { idDeLaBaseDeRuta } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
@@ -24,7 +24,7 @@ async function quien(params: Promise<{ id: string }>) {
 
 /**
  * BZ2 · El curso de una materia y lo que se comparte con la docente. Solo la dueña, y solo cuentas (un invitado nunca tiene curso: 401).
- * GET → { curso: null } | { curso: { nombre, docente, activo }, compartir, respondio }   (compartir = lo que se comparte HOY, con la versión actual del texto;
+ * GET → { curso: null } | { curso: { nombre, docente, activo }, compartir, respondio }   (CG5: + comoTeVe = la fila que ve la docente, si el curso está abierto y con docente; compartir = lo que se comparte HOY, con la versión actual del texto;
  *   activo = el curso sigue abierto y con docente: si no, solo se puede salir)
  * PUT { compartir } → el consentimiento hacia la docente del curso (su texto lo nombra). DELETE → «Salir del curso».
  */
@@ -37,7 +37,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return noEncontrado()
     if (!c.curso) return NextResponse.json({ curso: null })
-    return NextResponse.json({ curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo }, compartir: c.vigente, respondio: yaRespondio(c) })
+    // CG5 · «Así te ve tu docente»: la fila que ve la docente (misma función), también antes de compartir. Sin curso abierto con docente, no hay bloque.
+    const comoTeVe = c.curso.activo ? await leerComoTeVeTuDocente(viewer.id, id) : null
+    return NextResponse.json({
+      curso: { nombre: c.curso.nombre, docente: c.curso.docente, activo: c.curso.activo },
+      compartir: c.vigente,
+      respondio: yaRespondio(c),
+      ...(comoTeVe ? { comoTeVe } : {}),
+    })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/curso', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })
