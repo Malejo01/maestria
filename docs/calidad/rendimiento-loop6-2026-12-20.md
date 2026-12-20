@@ -71,3 +71,24 @@ Sin causa leída todavía (el LCP está en 1,1 s). Probable: bloques que llegan 
 - Ningún archivo del repo cambió salvo este `.md`. No se tocó `images.unoptimized`, no se crearon índices ni migraciones, no se subieron dependencias, no se copiaron `.env*` (el script lee `.env.staging.local` y de `.env.local` solo las claves de IA, que no se usaron).
 - Servidor de `:3200` detenido. Los dev servers de `:3000` y `:3100` siguen como estaban.
 - No se midieron `/practicar`, `/aulas` ni la ficha del alumno: no estaban en el encargo.
+
+## CH7b · después (`/autodidacta` leída en el servidor, commit `a400ca88`)
+
+Mismo método que arriba (build de producción con las tres variables, :3200 contra staging, 390 px, CPU 4×, 4G lenta, mediana de 3). Alumna sembrada `stg-ch7-` con 2 materias y resultados (borrada al final) y `stg-demo-sofia` (54 materias). Control: `/history` de `stg-demo-sofia`, que no cambió.
+
+| Pantalla | LCP antes → después | CLS antes → después | FCP después | TBT antes → después | JS KB antes → después | Elemento LCP después |
+|---|---|---|---|---|---|---|
+| `/autodidacta` (alumna sembrada, 2 materias) | 5304 → **1060** | 0,159 → **0,000** | 1060 | 657 → 690 | 470 → 470 | `h1` «Me preparo solo para un examen» |
+| `/autodidacta` (`stg-demo-sofia`, 54 materias) | 5664 → **1108** | 0,213 → **0,141** | 1060 | 686 → 701 | 470 → 470 | el mismo `h1` |
+| `/autodidacta/<id>` (extra, no cambió) | 1088 → 1140 | 0,138 → 0,138 | 1140 | 732 → 835 | 503 → 503 | `h1` de la materia |
+| `/history` (`stg-demo-sofia`, control) | 1020 → 1044 | 0,002 → 0,002 | 1044 | 661 → 641 | 517 → 517 | `p` «Lo que hiciste…» |
+
+El control de `/history` da lo mismo que en la primera medición (1020 → 1044 ms, TBT 661 → 641): la máquina está igual. Corridas de LCP: alumna 1944 / 1016 / 1060 (la primera, en frío del servidor); `stg-demo-sofia` 1176 / 1060 / 1108.
+
+**TTFB** (inicio de la respuesta, `responseStart`): 31 ms (alumna) y 20 ms (`stg-demo-sofia`). Es bajo porque `loading.tsx` se envía de inmediato (streaming) y la lectura del servidor llega después, dentro del mismo documento; por eso se midió además cuándo termina el HTML (`responseEnd`, con la red limitada): **432 ms** (alumna) y **821 ms** (`stg-demo-sofia`, más datos). No se midió el TTFB «antes» (no estaba en la primera tanda de medidas).
+
+Las rutas `/api/` ya no incluyen `/api/autodidacta` ni `/api/student/materias-progreso`: solo quedan las de contexto, viewer, perfil, avisos y `repaso`.
+
+**CLS restante en `stg-demo-sofia` (0,141):** con 54 materias queda algo que se acomoda después (no se leyó la causa; la alumna de 2 materias dio 0). **`/autodidacta/<id>` sigue en 0,138** (ítem aparte, propuesta 3).
+
+**Gasto:** `ai_usage_log` en staging, antes 1277 y después 1277: diferencia 0. Servidor de :3200 detenido; `next.config.mjs` y `next-env.d.ts` revertidos.
