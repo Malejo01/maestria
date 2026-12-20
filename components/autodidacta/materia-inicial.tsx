@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
+import type { Question } from '@/lib/types'
 
 /**
  * BL4: la materia leída en el servidor (layout de /autodidacta/[id]) llega a la
@@ -11,12 +12,38 @@ import type { MateriaConPlan } from '@/lib/autodidacta-server'
  */
 const Contexto = createContext<MateriaConPlan | null>(null)
 
-export function MateriaInicialProvider({ materia, children }: { materia: MateriaConPlan | null; children: ReactNode }) {
-  return <Contexto.Provider value={materia}>{children}</Contexto.Provider>
+/** CI5: lo que el servidor también leyó de esa materia: el repaso de hoy y si le toca la encuesta de la 2.ª práctica (válida para esa cantidad de prácticas). */
+interface LeidoDeLaMateria {
+  materiaId: number
+  practicas: number
+  preguntas?: Question[]
+  encuesta?: boolean
+}
+const ContextoLeido = createContext<LeidoDeLaMateria | null>(null)
+
+export function MateriaInicialProvider({ materia, repaso, encuesta, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; children: ReactNode }) {
+  const leido = materia && (repaso || encuesta !== undefined) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta } : null
+  return (
+    <Contexto.Provider value={materia}>
+      <ContextoLeido.Provider value={leido}>{children}</ContextoLeido.Provider>
+    </Contexto.Provider>
+  )
 }
 
 /** La materia leída en el servidor, solo si es la que se pide (por id); si no, null y la pantalla la pide como siempre. */
 export function useMateriaInicial(id: string | number): MateriaConPlan | null {
   const materia = useContext(Contexto)
   return materia && String(materia.id) === String(id) ? materia : null
+}
+
+/** CI5: el repaso de hoy de esa materia leído en el servidor, solo si es la que se pide; si no, undefined y `RepasarHoy` lo pide como siempre. */
+export function useRepasoInicial(id: string | number): Question[] | undefined {
+  const r = useContext(ContextoLeido)
+  return r && String(r.materiaId) === String(id) ? r.preguntas : undefined
+}
+
+/** CI5: si le toca la encuesta de la 2.ª práctica, leído en el servidor; solo vale con las mismas prácticas con que se leyó (si no, undefined y la tarjeta lo pregunta). */
+export function useEncuestaInicial(id: string | number, practicas: number): boolean | undefined {
+  const r = useContext(ContextoLeido)
+  return r && String(r.materiaId) === String(id) && r.practicas === practicas ? r.encuesta : undefined
 }

@@ -13,6 +13,7 @@ import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-program
 import { cuenta, elegido, esNombreGenericoDePrograma, primeraQueFalta, seleccionInicial, type Seleccion } from '@/lib/temario-elegido'
 import { pedirJson } from '@/lib/pedir-json'
 import { fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
+import type { Question } from '@/lib/types'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import type { ResumenDeMateria, ResumenDeMaterias } from '@/lib/resumen-de-materias-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
@@ -28,6 +29,8 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 export interface AutodidactaInicial {
   estado?: EstadoAutodidacta
   resumen?: ResumenDeMateria[]
+  /** CI5: lo que toca repasar hoy, leído en el servidor: «Repasar hoy» nace dibujada y no empuja la lista. Sin esto la tarjeta lo pide sola. */
+  repaso?: Question[]
 }
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -116,7 +119,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
       ) : (
         <>
           {/* BY3: el aviso del repaso (campanita) lleva a /aulas, que para quien solo tiene materias redirige acá: el repaso tiene que estar acá. Solo cuentas: ni invitados ni docentes en vista previa. La tarjeta se oculta sola sin preguntas. */}
-          {session?.user && session.user.role !== 'DOCENTE' && <RepasarHoy />}
+          {session?.user && session.user.role !== 'DOCENTE' && <RepasarHoy inicial={inicial?.repaso} />}
 
           <section className="space-y-3" aria-labelledby={sinNinguna ? undefined : "mis-materias"}>
             {/* L6 · Sin ninguna materia no hay lista que titular: el vacío es el formulario de abajo (un solo camino, no dos pidiendo lo mismo). */}
