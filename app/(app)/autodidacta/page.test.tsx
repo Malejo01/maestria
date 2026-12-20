@@ -5,6 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
 const sesion = vi.hoisted(() => ({ rol: 'ALUMNO' as string | null }))
 const archivo = vi.hoisted(() => ({ nombre: 'Antropologia_social.pdf' }))
+const viewer = vi.hoisted(() => ({ id: null as string | null }))
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => viewer.id }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.rol ? { user: { role: sesion.rol } } : null, status: sesion.rol ? 'authenticated' : 'unauthenticated' }) }))
 // LS270b: el selector de archivo se reemplaza por un botón que «elige» un programa (lo que importa es el formulario de abajo).
 vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
@@ -18,6 +20,8 @@ vi.mock('@/components/autodidacta/archivo-del-programa', () => ({
 import { AutodidactaCliente as Pagina } from './autodidacta-cliente'
 import { limitesDeLaFechaDeExamen } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
+import { armarBorrador, claveDeBorrador, serializarBorrador } from '@/lib/borrador-cuestionario'
+import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 let estadoDeLaLista: Record<string, unknown>
 let preguntasDeRepaso: unknown[] = []
@@ -531,5 +535,66 @@ describe('/autodidacta · CH7b · primera lectura en el servidor', () => {
     const { container } = render(<Pagina inicial={{ estado: { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] } as never, resumen: [], repaso: [pregunta] }} />)
     expect(container.querySelector('[data-repasar-hoy="1"]')).toBeTruthy()
     expect(pedir.mock.calls.some(([u]) => String(u).includes('/api/student/repaso'))).toBe(false)
+  })
+})
+
+describe('/autodidacta · CP1 · «Seguir donde estaba» en la tarjeta', () => {
+  const pregunta = (id: string) => ({ id, type: 'multiple_choice', question: id, options: ['a', 'b', 'c', 'd'], correctAnswer: 0, explanation: '', topic: 't', topicName: 'Tema' }) as Question
+  const respuesta = (questionId: string) =>
+    ({ type: 'multiple_choice', questionId, questionText: '', isCorrect: true, topic: 't', topicName: 'Tema', explanation: '', options: ['a', 'b', 'c', 'd'], selectedAnswer: 0, correctAnswer: 0 }) as Answer
+  const cinco = Array.from({ length: 5 }, (_, i) => pregunta(`q${i + 1}`))
+  const resumenDe = (id: number) => ({ id, nombre: `M${id}`, temasTotal: 2, bien: 0, hayResultados: true, practicados: 1, hoy: { temas: ['A'], simulacro: false }, ultimaPractica: new Date(Date.now() - 2 * 86_400_000).toISOString() })
+
+  beforeEach(() => {
+    window.localStorage.clear()
+    estadoDeLaLista = { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }, { id: 2, nombre: 'Biología', fechaExamen: null, temas: 3 }], archivadas: [] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url).includes('/api/student/repaso') ? { preguntas: [] } : String(url).includes('materias-progreso') ? { materias: [resumenDe(1), resumenDe(2)] } : estadoDeLaLista,
+      })),
+    )
+  })
+  afterEach(() => {
+    viewer.id = null
+    window.localStorage.clear()
+  })
+
+  function sembrar(viewerId: string, materiaId: number) {
+    const config = { subject: `autodidacta-${materiaId}`, subjectName: 'Materia', topics: [], mode: 'practico', questionCount: 5, autodidacta: { programId: materiaId, tipo: 'practica' } } as unknown as QuizConfig
+    const b = armarBorrador({ config, questions: cinco, answers: cinco.slice(0, 2).map((q) => respuesta(q.id)), currentIndex: 2, startedAt: null }, { ahora: new Date() })!
+    window.localStorage.setItem(claveDeBorrador(viewerId, `materia-${materiaId}`), serializarBorrador(b))
+  }
+
+  it('antes de saber quién mira, «Practicar hoy» en las dos; con el viewerId y un borrador de la 1, «Seguir donde estaba» solo en la 1', async () => {
+    sesion.rol = 'ALUMNO'
+    sembrar('u-1', 1)
+    const { rerender } = render(<Pagina />)
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(2))
+    expect(screen.queryByRole('link', { name: /^Seguir donde estaba/ })).toBeNull()
+
+    viewer.id = 'u-1'
+    rerender(<Pagina />)
+    const seguir = await screen.findByRole('link', { name: 'Seguir donde estaba: Historia (2 de 5 respondidas)' })
+    expect(seguir.getAttribute('href')).toBe('/autodidacta/1')
+    expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Practicar hoy: Biología' })).toBeTruthy()
+  })
+
+  it('el borrador de otra persona no cuenta, ni para un docente en vista previa', async () => {
+    sesion.rol = 'ALUMNO'
+    sembrar('otra-persona', 1)
+    viewer.id = 'u-1'
+    render(<Pagina />)
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(2))
+    cleanup()
+    sembrar('u-1', 1)
+    sesion.rol = 'DOCENTE'
+    render(<Pagina />)
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(2))
+    expect(screen.queryByRole('link', { name: /^Seguir donde estaba/ })).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
@@ -25,6 +25,9 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { useEnvioUnico } from '@/hooks/use-envio-unico'
+import { useViewerId } from '@/hooks/use-viewer-id'
+import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
+import { empezadoDeLaMateria, type EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
 
 /** CH7b: lo que el servidor ya leyó. Sin `estado` la pantalla pide todo desde el navegador; sin `resumen`, pide solo el resumen. */
 export interface AutodidactaInicial {
@@ -50,6 +53,20 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
   const [aprobada, setAprobada] = useState(false)
+  // CP1: lo empezado en este dispositivo, leído una vez al saber quién mira. Un docente en vista previa no lo ve. Antes de saberlo, la lista queda como hoy.
+  const viewerId = useViewerId()
+  const esDocente = session?.user?.role === 'DOCENTE'
+  const empezados = useMemo(() => {
+    const mapa = new Map<number, EmpezadoDeLaMateria>()
+    if (!viewerId || esDocente || !estado) return mapa
+    const almacen = almacenDelNavegador()
+    const ahora = new Date()
+    for (const m of estado.materias) {
+      const e = empezadoDeLaMateria(almacen, viewerId, m.id, ahora)
+      if (e) mapa.set(m.id, e)
+    }
+    return mapa
+  }, [viewerId, esDocente, estado])
 
   // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
   useEffect(() => {
@@ -136,7 +153,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
               <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
-                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} />
+                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} />
                   </li>
                 ))}
               </ul>

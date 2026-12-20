@@ -63,3 +63,42 @@ describe('CJ2 · «Contar cómo me fue»', () => {
     expect(screen.queryByRole('link', { name: /Contar cómo me fue/ })).toBeNull()
   })
 })
+
+describe('CP1 · «Seguir donde estaba» en la tarjeta', () => {
+  const cuestionario = { tipo: 'cuestionario' as const, respondidas: 3, total: 5 }
+  const sinPractica = { ...datos, ultimaPractica: '2026-12-18T15:00:00Z' }
+
+  it('con «Practicar hoy» visible: un solo botón «Seguir donde estaba» a la materia, sin #para-hoy', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinPractica} empezado={cuestionario} />)
+    expect(screen.queryByText('Practicar hoy')).toBeNull()
+    const enlace = screen.getByRole('link', { name: 'Seguir donde estaba: Biología (3 de 5 respondidas)' })
+    expect(enlace.textContent).toBe('Seguir donde estaba')
+    expect(enlace.getAttribute('href')).toBe('/autodidacta/4')
+    expect(enlace.className).toContain('min-h-11')
+    expect(screen.getAllByText('Seguir donde estaba')).toHaveLength(1)
+  })
+  it('con un trabajo práctico empezado, el nombre dice las consignas', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinPractica} empezado={{ tipo: 'trabajo', conRespuesta: 2, total: 3 }} />)
+    expect(screen.getByRole('link', { name: 'Seguir donde estaba: Biología (2 de 3 consignas con respuesta)' })).toBeTruthy()
+  })
+  it('sobre «Empezar con el diagnóstico» pasa lo mismo', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...datos, hayResultados: false }} empezado={cuestionario} />)
+    expect(screen.queryByText('Empezar con el diagnóstico')).toBeNull()
+    const enlace = screen.getByRole('link', { name: 'Seguir donde estaba: Biología (3 de 5 respondidas)' })
+    expect(enlace.getAttribute('href')).toBe('/autodidacta/4')
+    expect(enlace.className).toContain('min-h-11')
+  })
+  it('sin botón (ya practicó hoy) no aparece nada nuevo: los mismos nodos que sin `empezado`', () => {
+    const listo = { ...datos, practicoHoy: true, manana: { tipo: 'temas' as const, temas: ['B'] } }
+    const { container } = render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={listo} />)
+    const antes = container.querySelectorAll('*').length
+    cleanup()
+    const { container: con } = render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={listo} empezado={cuestionario} />)
+    expect(con.querySelectorAll('*').length).toBe(antes)
+    expect(screen.queryByText('Seguir donde estaba')).toBeNull()
+  })
+  it('sin `empezado`, «Practicar hoy» va a #para-hoy como siempre', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinPractica} />)
+    expect(screen.getByRole('link', { name: 'Practicar hoy: Biología' }).getAttribute('href')).toBe('/autodidacta/4#para-hoy')
+  })
+})
