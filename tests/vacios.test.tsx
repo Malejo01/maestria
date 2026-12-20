@@ -97,10 +97,10 @@ describe('AN4 · docente', () => {
     expect(within(vacio).getByRole('link').getAttribute('href')).toContain('agregar=1')
   })
 
-  it('Correcciones sin nada para revisar: un solo link a las tareas', () => {
-    render(<Correcciones inicial={[]} />)
-    const vacio = verificarVacio()
-    expect(within(vacio).getByRole('link').getAttribute('href')).toBe('/teacher?seccion=tareas')
+  it('CE3 · Correcciones sin respuestas largas: una línea, no una tarjeta de estado vacío', () => {
+    const { container } = render(<Correcciones inicial={[]} />)
+    expect(container.querySelector('[data-estado-vacio]')).toBeNull()
+    expect(screen.getByText('No hay respuestas largas para corregir por ahora.')).toBeTruthy()
   })
 
   it('la ficha de un alumno sin actividad: una explicación y un solo paso, no tres secciones vacías', async () => {
