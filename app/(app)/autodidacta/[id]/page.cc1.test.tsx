@@ -17,7 +17,7 @@ vi.mock('@/components/alumno/repasar-hoy', () => ({ RepasarHoy: () => null }))
 vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDelExamen: () => null }))
 vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => null }))
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: () => null }))
-vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ CompartirConElDocente: () => null }))
+vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: () => null }))
 vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: () => null }))
 
 import MateriaAutodidactaPage from './page'
