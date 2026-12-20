@@ -40,3 +40,13 @@ describe('AgendarExamen (CG1)', () => {
     }
   })
 })
+
+describe('CG7b · agendar-examen: el botón y su ayuda', () => {
+  it('el botón y la ayuda van en columna, alineados a la izquierda', () => {
+    const { container } = render(<AgendarExamen materiaId={3} fechaExamen="2099-01-01" className="basis-full" />)
+    const raiz = container.querySelector('[data-agendar-examen]')
+    expect(raiz?.className).toContain('flex-col')
+    expect(raiz?.className).toContain('items-start')
+    expect(raiz?.className).toContain('basis-full')
+  })
+})

@@ -3,7 +3,7 @@
 import { useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AUTODIDACTA as T } from '@/lib/textos'
-import { alternarTema, alternarUnidad, cuenta, type Seleccion, type UnidadLeida } from '@/lib/temario-elegido'
+import { alternarTema, alternarUnidad, cuenta, estadoDeUnidad, listaAcotada, type Seleccion, type UnidadLeida } from '@/lib/temario-elegido'
 
 interface Props {
   unidades: UnidadLeida[]
@@ -20,8 +20,9 @@ const CASILLA = 'shrink-0 accent-[var(--accion)] focus-visible:outline-2 focus-v
 export function LoLeido({ unidades, seleccion, alCambiar, simple = false }: Props) {
   const id = useId()
   const total = cuenta(unidades, seleccion)
+  const acotada = listaAcotada(unidades)
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {simple && (
         <p role="note" data-lectura-simple className="cuerpo-s rounded-md border border-borde bg-superficie-tarjeta p-3 text-texto">
           {T.loLeido.avisoSimple}
@@ -33,33 +34,47 @@ export function LoLeido({ unidades, seleccion, alCambiar, simple = false }: Prop
           <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
         </summary>
         <p className="nota mt-2 text-texto-suave">{T.loLeido.ayuda}</p>
-        <ul role="list" className="mt-2 space-y-3">
+        <div data-lista-de-temas data-lista-acotada={acotada ? '' : undefined} className={acotada ? 'mt-2 max-h-80 overflow-y-auto pr-1' : 'mt-2'} tabIndex={acotada ? 0 : undefined} role={acotada ? 'region' : undefined} aria-label={acotada ? T.loLeido.listaDeTemas : undefined}>
+        <ul role="list" className="space-y-3">
           {unidades.map((u, i) => {
             const idUnidad = `${id}-u${i}`
             return (
               <li key={`${i}-${u.name}`} className="min-w-0">
                 <label className={FILA}>
-                  <input type="checkbox" className={`size-5 ${CASILLA}`} checked={seleccion.unidades[i] ?? false} onChange={() => alCambiar(alternarUnidad(seleccion, i))} />
+                  {/* CG7b: «indeterminate» solo se pone por ref; la casilla nativa se anuncia como «mixta», sin aria-checked. */}
+                  <input
+                    type="checkbox"
+                    className={`size-5 ${CASILLA}`}
+                    ref={(el) => {
+                      if (el) el.indeterminate = estadoDeUnidad(seleccion, i) === 'algo'
+                    }}
+                    checked={estadoDeUnidad(seleccion, i) !== 'nada'}
+                    onChange={() => alCambiar(alternarUnidad(seleccion, i))}
+                  />
                   <span id={idUnidad} className="cuerpo-s min-w-0 break-words font-semibold text-texto">
                     {u.name}
                   </span>
                 </label>
                 <ul role="list" aria-labelledby={idUnidad} className="cuerpo-s space-y-0.5 pl-6">
-                  {u.topics.map((t, j) => (
+                  {u.topics.map((t, j) => {
+                    const marcado = seleccion.temas[i]?.[j] ?? false
+                    return (
                     <li key={`${j}-${t.name}`}>
                       <label className={FILA}>
-                        <input type="checkbox" className={`size-5 ${CASILLA}`} checked={seleccion.temas[i]?.[j] ?? false} onChange={() => alCambiar(alternarTema(seleccion, i, j))} />
-                        <span className="min-w-0 break-words text-texto-suave">{t.name}</span>
+                        <input type="checkbox" className={`size-5 ${CASILLA}`} checked={marcado} onChange={() => alCambiar(alternarTema(seleccion, i, j))} />
+                        <span data-desmarcado={marcado ? undefined : ''} className={`min-w-0 break-words ${marcado ? 'text-texto' : 'text-texto-suave line-through'}`}>{t.name}</span>
                       </label>
                     </li>
-                  ))}
+                    )
+                  })}
                 </ul>
               </li>
             )
           })}
         </ul>
+        </div>
       </details>
-      <p role="status" data-vas-a-crear className="nota text-texto">
+      <p role="status" data-vas-a-crear className={`nota py-2 text-texto ${acotada ? 'sticky bottom-0 border-t border-borde bg-superficie-tarjeta' : ''}`}>
         {T.loLeido.vasACrear(total.unidades, total.temas)}
       </p>
     </div>

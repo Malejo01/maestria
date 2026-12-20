@@ -10,7 +10,7 @@ import { TarjetaDeMateria } from '@/components/autodidacta/tarjeta-de-materia'
 import { type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
-import { cuenta, elegido, seleccionInicial, type Seleccion } from '@/lib/temario-elegido'
+import { cuenta, elegido, esNombreGenericoDePrograma, primeraQueFalta, seleccionInicial, type Seleccion } from '@/lib/temario-elegido'
 import { pedirJson } from '@/lib/pedir-json'
 import { fechaDeExamenValida, limitesDeLaFechaDeExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
@@ -242,7 +242,9 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
       setLeido(cuerpo)
       setSeleccion(seleccionInicial(cuerpo.units))
-      setNombre((previo) => previo || nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
+      // CG7b: un archivo que se llama «programa…» no dice de qué materia es: el campo queda vacío, con un ejemplo.
+      const titulo = (cuerpo.titulo ?? cuerpo.materia ?? '').trim()
+      setNombre((previo) => previo || (!titulo && esNombreGenericoDePrograma(archivo.name) ? '' : nombrePropuestoDeMateria(archivo.name, titulo)))
     } catch (e) {
       setError(textoDelError(e, T.noSePudoLeer))
     } finally {
@@ -289,6 +291,8 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   }, [abierto])
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
   const sinTemas = !!leido && !!seleccion && cuenta(leido.units, seleccion).temas === 0
+  // CG7b: una sola explicación, la primera que falta (programa, temas, fecha).
+  const falta = primeraQueFalta({ leido: !!leido, sinTemas, conFecha: !!fecha })
   if (!vacia && !abierto)
     return (
       <Boton variante="secundario" ancho className="sm:w-auto" aria-expanded={false} onClick={() => setAbierto(true)} data-agregar-otra="">
@@ -321,6 +325,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
           id={idNombre}
           className={CAMPO}
           value={nombre}
+          placeholder={T.nombreEjemplo}
           maxLength={120}
           onChange={(e) => {
             setNombre(e.target.value)
@@ -364,12 +369,14 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
         )}
       </div>
       {/* BX4: con el botón deshabilitado, qué falta (también para quien lee con lector de pantalla). */}
-      {(!leido || !fecha) && !creando && (
-        <p id="crear-materia-falta" className="nota text-texto-suave">
-          {T.faltaParaCrear(!leido, !fecha)}
-        </p>
-      )}
-      {sinTemas && (
+      {falta === 'programa' || falta === 'fecha' ? (
+        !creando && (
+          <p id="crear-materia-falta" className="nota text-texto-suave">
+            {T.faltaParaCrear(falta === 'programa', !fecha)}
+          </p>
+        )
+      ) : null}
+      {falta === 'temas' && (
         <p id="crear-materia-sin-temas" className="nota text-flojo">
           {T.loLeido.sinTemas}
         </p>
@@ -377,7 +384,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       <Boton
         type="submit"
         disabled={!leido || !fecha || creando || sinTemas}
-        aria-describedby={sinTemas ? 'crear-materia-sin-temas' : (!leido || !fecha) && !creando ? 'crear-materia-falta' : undefined}
+        aria-describedby={falta === 'temas' ? 'crear-materia-sin-temas' : (falta === 'programa' || falta === 'fecha') && !creando ? 'crear-materia-falta' : undefined}
       >
         {creando ? T.creando : T.crear}
       </Boton>
