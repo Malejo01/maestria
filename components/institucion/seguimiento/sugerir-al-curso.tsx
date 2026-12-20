@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -8,6 +8,9 @@ import { pedirJson } from '@/lib/pedir-json'
 import { SEGUIMIENTO_CURSO } from '@/lib/textos'
 
 const T = SEGUIMIENTO_CURSO.sugerir
+
+/** CK7b (P2-2b): `false` cuando «Temas para reforzar» ya no se muestra (se quitó a una alumna): lo precargado desde ahí deja de valer. No lleva datos. */
+export const ReforzarVisible = createContext(true)
 
 /**
  * CI3 · «Sugerir temas para practicar»: la docente elige hasta 3 temas del programa de su curso y el curso los ve en su materia.
@@ -46,6 +49,13 @@ export function SugerirAlCurso({
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const botonCambiar = useRef<HTMLButtonElement>(null)
   const botonQuitar = useRef<HTMLButtonElement>(null)
+
+  const reforzarVisible = useContext(ReforzarVisible)
+  // Si la sección de la que vino la preselección se esconde, se desmarca lo que no tocó la docente (tocar una casilla apaga `vinoPrecargado`).
+  if (!reforzarVisible && vinoPrecargado) {
+    setVinoPrecargado(false)
+    setElegidos(new Set())
+  }
 
   const hayTemas = unidades.some((u) => u.temas.length > 0)
   const lleno = elegidos.size >= MAX_TEMAS_SUGERIDOS

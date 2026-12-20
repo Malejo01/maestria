@@ -1,12 +1,13 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { cursoPorUnidad, type AlumnoDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
@@ -69,7 +70,13 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   // CK3 (C71): «Temas para reforzar» se calcula en el servidor (el cliente no tiene los conteos por tema). Al quitar se esconde en el momento,
   // atada a la `vista` con la que se escondió: cuando `router.refresh()` trae una vista nueva, vuelve solo si la lectura nueva la trae.
   const [escondidaPara, setEscondidaPara] = useState<VistaDelCurso | null>(null)
-  const reforzar = escondidaPara === vista ? undefined : vista.temasParaReforzar
+  const escondida = escondidaPara === vista
+  const reforzar = escondida ? undefined : vista.temasParaReforzar
+  // CK7b (P2-2a): mientras corre el `refresh`, el lugar de la sección se conserva (alto medido antes de esconderla) sin mostrar nada de la quitada.
+  const [refrescando, empezarRefresh] = useTransition()
+  const seccionReforzar = useRef<HTMLElement>(null)
+  const [alto, setAlto] = useState(0)
+  const habiaReforzar = (vista.temasParaReforzar ?? []).length > 0
   const idReforzar = useId()
   const idPorUnidad = useId()
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
@@ -107,8 +114,9 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
       alQuitar={(id) => {
         setAlumnos((previos) => previos.filter((x) => x.materiaId !== id))
         setAviso(T.quitado(nombre))
+        setAlto(seccionReforzar.current?.offsetHeight ?? 0)
         setEscondidaPara(vista)
-        router.refresh()
+        empezarRefresh(() => router.refresh())
       }}
     />
   )
@@ -122,8 +130,12 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <p className="nota text-texto-suave">{T.noEsAnonimo}</p>
       </header>
 
+      {escondida && refrescando && habiaReforzar && (
+        <div aria-busy="true" style={alto > 0 ? { minHeight: alto } : undefined} data-temas-para-reforzar-pendiente />
+      )}
+
       {reforzar && reforzar.length > 0 && (
-        <section aria-labelledby={idReforzar} className="space-y-1 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4" data-temas-para-reforzar>
+        <section ref={seccionReforzar} aria-labelledby={idReforzar} className="space-y-1 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4" data-temas-para-reforzar>
           <h3 id={idReforzar} className="cuerpo-l text-texto">{T.reforzarTitulo}</h3>
           <p className="cuerpo-s text-texto-suave">{T.reforzarDetalle}</p>
           <ul role="list" className="list-disc space-y-0.5 pl-5">
@@ -154,7 +166,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         </section>
       )}
 
-      {sugerir}
+      <ReforzarVisible.Provider value={!escondida}>{sugerir}</ReforzarVisible.Provider>
 
       <div role="status" className={cn('cuerpo-s text-texto empty:sr-only', aviso && 'border-l-2 border-accion pl-3')}>{aviso}</div>
 

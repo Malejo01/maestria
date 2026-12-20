@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoDelCurso } from './seguimiento-del-curso'
+import { SugerirAlCurso } from './sugerir-al-curso'
 
 const alumno = (id: number, nombre: string, sobre = {}) => ({
   materiaId: id,
@@ -294,5 +295,40 @@ describe('CK3 · «Temas para reforzar» al quitar', () => {
     expect(screen.getByText('Quitaste a Ana del curso.')).toBeTruthy()
     expect(container.querySelector('[data-link-nuevo]')).toBeTruthy()
     expect(container.querySelector('[data-temas-para-reforzar]')).toBeTruthy()
+  })
+
+  describe('CK7b · «Sugerir» y la sección quitada', () => {
+    const UNIDADES_S = [{ nombre: 'Unidad 1', temas: [{ id: 't1', nombre: 'Límites' }, { id: 't2', nombre: 'Derivadas' }] }]
+    const conSugerir = () => <SugerirAlCurso cursoId={4} unidades={UNIDADES_S} sugerencia={null} idsActuales={[]} precargados={['t1']} />
+
+    it('al quitar a una alumna, «Sugerir» ya no dice que marcó los temas y desmarca la preselección', async () => {
+      pedirJson.mockResolvedValue({ data: { ok: true } })
+      const { container } = render(<SeguimientoDelCurso vista={conReforzar()} sugerir={conSugerir()} />)
+      expect(screen.getByText(/Marcamos los temas para reforzar del curso/)).toBeTruthy()
+      expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(true)
+      await quitar(container, 'Ana')
+      expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
+      expect(screen.queryByText(/Marcamos los temas para reforzar del curso/)).toBeNull()
+      expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(false)
+    })
+
+    it('lo que la docente marcó a mano se respeta', async () => {
+      pedirJson.mockResolvedValue({ data: { ok: true } })
+      const { container } = render(<SeguimientoDelCurso vista={conReforzar()} sugerir={conSugerir()} />)
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Derivadas' }))
+      await quitar(container, 'Ana')
+      expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
+      expect((screen.getByRole('checkbox', { name: 'Límites' }) as HTMLInputElement).checked).toBe(true)
+      expect((screen.getByRole('checkbox', { name: 'Derivadas' }) as HTMLInputElement).checked).toBe(true)
+    })
+
+    it('si el refresh no trae nada nuevo (falla), la sección queda escondida y sin marcador de espera', async () => {
+      pedirJson.mockResolvedValue({ data: { ok: true } })
+      const { container } = render(<SeguimientoDelCurso vista={conReforzar()} />)
+      await quitar(container, 'Ana')
+      expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
+      expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+      expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+    })
   })
 })
