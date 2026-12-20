@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -40,6 +41,8 @@ export function SugerirAlCurso({
   const [editando, setEditando] = useState(sugerencia === null)
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set(sugerencia ? idsActuales : precargados.slice(0, MAX_TEMAS_SUGERIDOS)))
   const [vinoPrecargado, setVinoPrecargado] = useState(sugerencia === null && precargados.length > 0)
+  // CM6c: plegado salvo con una sugerencia vigente o algo precargado; lo elegido vive en el estado, así que plegar no pierde nada.
+  const [desplegado, setDesplegado] = useState(sugerencia !== null || precargados.length > 0)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
@@ -89,6 +92,7 @@ export function SugerirAlCurso({
     setEditando(false)
     setVinoPrecargado(false)
     setAviso(T.guardada)
+    setDesplegado(true)
   }
 
   async function quitar() {
@@ -100,6 +104,7 @@ export function SugerirAlCurso({
     setOcupado(false)
     if ('error' in res) {
       pedirFoco.current = 'quitar'
+      setDesplegado(true)
       return setError(T.errorAlQuitar)
     }
     setQuitados(guardados)
@@ -109,6 +114,7 @@ export function SugerirAlCurso({
     setEditando(true)
     setAviso(T.quitada)
     pedirFoco.current = 'deshacer'
+    setDesplegado(true)
   }
 
   /** CJ4 · Vuelve a poner lo recién quitado: el mismo PUT, así que cuenta 7 días desde ahora. */
@@ -125,6 +131,7 @@ export function SugerirAlCurso({
     setOcupado(false)
     if ('error' in res) {
       pedirFoco.current = 'deshacer'
+      setDesplegado(true)
       return setError(T.errorAlDeshacer)
     }
     setActual(res.data.sugerencia)
@@ -135,6 +142,7 @@ export function SugerirAlCurso({
     setVinoPrecargado(false)
     setAviso(T.deshecha)
     pedirFoco.current = 'cambiar'
+    setDesplegado(true)
   }
 
   useEffect(() => {
@@ -153,8 +161,12 @@ export function SugerirAlCurso({
   }
 
   return (
-    <section aria-labelledby={`${base}-titulo`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
-      <h3 id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>
+    <section aria-labelledby={`${base}-titulo`} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
+      <details open={desplegado} onToggle={(e) => setDesplegado(e.currentTarget.open)} className="group space-y-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&::-webkit-details-marker]:hidden">
+        <h3 id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
+      </summary>
 
       {/* CJ7a · El estado, «Deshacer» y su nota van justo bajo el título, no debajo del formulario que se reabre; `scroll-mb-24` deja el foco sobre la barra inferior. */}
       <div className="scroll-mb-24 space-y-1 [&:not([data-deshacer])]:contents" data-deshacer={quitados && quitados.length > 0 ? '' : undefined}>
@@ -219,6 +231,7 @@ export function SugerirAlCurso({
 
       {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
       <p className="nota text-texto-suave">{T.privacidad}</p>
+      </details>
     </section>
   )
 }

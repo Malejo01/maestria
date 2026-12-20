@@ -166,6 +166,9 @@ test('2 · la docente sugiere 2 temas a 1366 y los cambia a 390', async () => {
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
   await expect(bloqueDeLaDocente()).toBeVisible({ timeout: 60_000 })
   await expect(docente.getByRole('heading', { name: Q.titulo })).toBeVisible()
+  // CM6c: sin sugerencia ni precarga el bloque arranca plegado; se abre con un clic en el título.
+  await expect(bloqueDeLaDocente().locator('details')).not.toHaveAttribute('open', '')
+  await bloqueDeLaDocente().locator('summary').click()
   await expect(docente.getByText(Q.privacidad)).toBeVisible()
   await expect(docente.locator('[data-contador]')).toHaveText(Q.contador(0, 3))
   expect(await docente.locator('[data-contador]').getAttribute('role')).toBe('status')

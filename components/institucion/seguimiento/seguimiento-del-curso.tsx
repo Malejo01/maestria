@@ -1,8 +1,9 @@
 'use client'
 
-import { useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
@@ -90,6 +91,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const idOrden = useId()
   const ordenados = useMemo(() => ordenarAlumnosDelCurso(alumnos, criterio), [alumnos, criterio])
   const sortDe = (columna: CriterioDeOrdenDelCurso): 'ascending' | 'descending' | undefined => (criterio === columna ? (columna === 'flojos' ? 'descending' : 'ascending') : undefined)
+  const sinMovimiento = useReducedMotion()
   const [abiertos, setAbiertos] = useState<ReadonlySet<number>>(new Set())
   const alternar = (id: number) =>
     setAbiertos((previos) => {
@@ -97,6 +99,24 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
       if (!sig.delete(id)) sig.add(id)
       return sig
     })
+
+  // CM6c: al reordenar, la primera fila con «Ver temas» abierto que se ve (tabla o tarjetas) se acerca a la vista.
+  const reordenado = useRef(false)
+  const cambiarCriterio = (c: CriterioDeOrdenDelCurso) => {
+    reordenado.current = true
+    setCriterio(c)
+  }
+  useEffect(() => {
+    if (!reordenado.current) return
+    reordenado.current = false
+    for (const id of abiertos) {
+      const fila = [...document.querySelectorAll<HTMLElement>(`[data-seguimiento-del-curso="${vista.cursoId}"] [data-alumno="${id}"]`)].find((el) => el.getClientRects().length > 0)
+      if (fila) {
+        fila.scrollIntoView({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+        break
+      }
+    }
+  }, [criterio, abiertos, vista.cursoId, sinMovimiento])
 
   async function copiar(url: string) {
     try {
@@ -195,7 +215,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
           {alumnos.length > 1 && (
             <div className="flex flex-col gap-1 sm:max-w-xs" data-orden-del-curso>
               <Etiqueta htmlFor={idOrden}>{T.orden.etiqueta}</Etiqueta>
-              <select id={idOrden} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => setCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
+              <select id={idOrden} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => cambiarCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
                 {(Object.keys(T.orden.opciones) as CriterioDeOrdenDelCurso[]).map((c) => (
                   <option key={c} value={c}>{T.orden.opciones[c]}</option>
                 ))}
