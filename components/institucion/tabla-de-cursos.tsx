@@ -1,6 +1,6 @@
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { EyeOff } from 'lucide-react'
-import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
+import { resumenDeOcultos, TEMAS_POR_CURSO_EN_LA_COORDINACION, type CursoVisible, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
 import { INSTITUCION as T, REGIONES } from '@/lib/textos'
 
 const c = T.coordinacion
@@ -38,10 +38,16 @@ function TotalVisible() {
 export function TablaDeCursos({
   vista,
   conTemasPorCurso = TEMAS_POR_CURSO_EN_LA_COORDINACION,
+  filas,
 }: {
   vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'>
   /** CG3 · Sin la columna «Temas flojos» (pregunta 9 del corte 3). */
   conTemasPorCurso?: boolean
+  /**
+   * CP2 · Las filas que se dibujan, si hay una búsqueda puesta. Todo lo que resume sale de `vista`
+   * entera, y con `filas` la fila «Total visible» no se dibuja (es la suma de toda la institución).
+   */
+  filas?: CursoVisible[]
 }) {
   const resumen = resumenDeOcultos(vista.cursos, conTemasPorCurso)
   const porQue = conTemasPorCurso ? c.porQueOcultos : c.porQueOcultosSinTemas
@@ -74,7 +80,7 @@ export function TablaDeCursos({
             </tr>
           </thead>
           <tbody className="divide-y divide-borde">
-            {vista.cursos.map((curso) => (
+            {(filas ?? vista.cursos).map((curso) => (
               <tr key={curso.id} data-curso={curso.id}>
                 <th scope="row" className="px-4 py-3 font-semibold text-texto">
                   {curso.curso}
@@ -104,7 +110,7 @@ export function TablaDeCursos({
               </tr>
             ))}
           </tbody>
-          {(vista.totales.alumnos !== null || vista.totales.entregas !== null) && (
+          {!filas && (vista.totales.alumnos !== null ||vista.totales.entregas !== null) && (
             <tfoot>
               <tr className="border-t border-borde text-texto-suave">
                 <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden"><TotalVisible /></th>

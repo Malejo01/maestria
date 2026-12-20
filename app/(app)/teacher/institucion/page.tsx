@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-institucion'
-import { TablaDeCursos } from '@/components/institucion/tabla-de-cursos'
+import { CursosDeLaCoordinacion } from '@/components/institucion/cursos-de-la-coordinacion'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -56,7 +56,7 @@ export default async function InstitucionPage() {
         {vista.cursos.length === 0 ? (
           <EstadoVacio titulo={c.cursosVacio.titulo} detalle={c.cursosVacio.detalle} nivel="h3" />
         ) : (
-          <TablaDeCursos vista={vista} />
+          <CursosDeLaCoordinacion vista={vista} />
         )}
       </section>
 

@@ -6609,6 +6609,14 @@ export const INSTITUCION = {
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
     soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     cursosTitulo: 'Cursos de la institución',
+    // CP2 · Buscar un curso cuando son muchos.
+    buscar: {
+      etiqueta: 'Buscar un curso',
+      ayuda: 'Por curso, materia o docente.',
+      mostrando: (n: number, total: number) => `Mostrando ${n} de ${total} cursos`,
+      ninguno: (texto: string) => `Ningún curso coincide con «${texto}».`,
+      borrar: 'Borrar la búsqueda',
+    },
     cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
