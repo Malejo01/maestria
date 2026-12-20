@@ -324,11 +324,14 @@ export function ResultsScreen() {
   const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
   // LS336: si el resultado no llega al plan, se dice (antes se tragaba el error) y se puede reintentar.
   const [falloAutodidacta, setFalloAutodidacta] = useState(false)
+  // CC2: un 400 es definitivo (el pedido no se va a aceptar nunca): se avisa, pero no se ofrece reintentar.
+  const [falloSinReintento, setFalloSinReintento] = useState(false)
   const guardarAutodidacta = useCallback(() => {
     const ad = config?.autodidacta
     if (!ad) return
     const porTema = resultadoPorTema(answers.filter(isGraded).map((a) => ({ topicName: a.topicName, isCorrect: a.isCorrect })))
     setFalloAutodidacta(false)
+    setFalloSinReintento(false)
     autodidactaGuardadoRef.current = fetch(`/api/autodidacta/${ad.programId}/resultados`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -336,7 +339,10 @@ export function ResultsScreen() {
       keepalive: true,
     })
       .then((res) => {
-        if (!res.ok) setFalloAutodidacta(true)
+        if (!res.ok) {
+          setFalloAutodidacta(true)
+          if (res.status === 400) setFalloSinReintento(true)
+        }
       })
       .catch(() => setFalloAutodidacta(true))
     setAutodidactaGuardado(autodidactaGuardadoRef.current)
@@ -505,9 +511,11 @@ export function ResultsScreen() {
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
             <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
-            <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
-              {GUARDADO_DEL_RESULTADO.reintentar}
-            </button>
+            {!falloSinReintento && (
+              <button type="button" onClick={guardarAutodidacta} className="min-h-11 font-semibold text-accion underline underline-offset-2">
+                {GUARDADO_DEL_RESULTADO.reintentar}
+              </button>
+            )}
           </div>
         )}
 

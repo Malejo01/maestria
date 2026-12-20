@@ -273,7 +273,7 @@ export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
 
 /**
  * CC2 · Techos de lo que un envío puede traer. El máximo real de un cuestionario es el simulacro más largo (SIMULACROS),
- * y el diagnóstico y la práctica no lo pasan. El trabajo práctico vale 2 por consigna, así que se duplica.
+ * y el diagnóstico y la práctica no lo pasan. El doble es solo margen (el TP, con 2 por consigna, llega a 8).
  * Por tema: en el peor caso, todo el cuestionario es de un solo tema.
  */
 const PREGUNTAS_MAXIMAS_DE_UN_CUESTIONARIO = Math.max(

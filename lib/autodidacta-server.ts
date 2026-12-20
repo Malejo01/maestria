@@ -19,6 +19,7 @@ import {
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
@@ -385,7 +386,7 @@ export async function archivarMateria(userId: string, programId: number, archiva
  * Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya.
  *
  * CC2 · Solo guarda los temas del temario de la materia y con totales dentro del techo (`depurarResultados`).
- * Devuelve 'ilegible' si no queda ningún tema válido o un total pasa el techo: no se guarda nada. Cada tema
+ * Devuelve 'ilegible' solo si un total pasa el techo (no se guarda nada). Sin temas válidos guarda la fila con `por_tema: []`. Cada tema
  * descartado se anota solo con el conteo (sin nombres ni datos del alumno).
  */
 export async function guardarResultado(
@@ -400,18 +401,27 @@ export async function guardarResultado(
   `) as Record<string, unknown>[]
   if (!materia) return false
   const temario = normalizeUnits(materia.units).flatMap((u) => u.topics.map((t) => t.name))
-  const depurado = depurarResultados(porTema, temario)
+  // El mismo criterio que `anclarTema`: un nombre parecido se lleva al tema del temario; con un solo tema, todo es de ese tema.
+  const unico = new Set(temario).size === 1 ? temario[0] : null
+  const mapeado = porTema.map((t) => {
+    const del = temaDelPrograma(t.tema, temario) ?? unico
+    return del ? { ...t, tema: del } : t
+  })
+  const depurado = depurarResultados(mapeado, temario)
   if (depurado.descartados > 0) {
     captureRouteFailure(new Error('autodidacta: resultado con temas fuera del temario'), {
       endpoint: '/api/autodidacta/[id]/resultados',
       status: 400,
-      operation: `descartados:${depurado.descartados}`,
+      operation: 'descartados',
+      detalle: { descartados: depurado.descartados },
     })
   }
-  if (!depurado.ok) return 'ilegible'
+  // Sin temas válidos igual se guarda la fila (por_tema vacío): los contadores y «hizo el diagnóstico» tienen que avanzar. Solo el techo es 400.
+  if (!depurado.ok && depurado.motivo === 'techo') return 'ilegible'
+  const guardar = depurado.ok ? depurado.validos : []
   const filas = (await sql`
     INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
-    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(depurado.validos)}, ${nota}
+    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(guardar)}, ${nota}
     FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
     RETURNING id
   `) as unknown[]

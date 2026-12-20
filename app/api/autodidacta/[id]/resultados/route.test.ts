@@ -61,9 +61,33 @@ describe('CC2 · resultados de «Me preparo solo»', () => {
     expect(TOTAL_MAXIMO_POR_ENVIO).toBeGreaterThanOrEqual(TOTAL_MAXIMO_POR_TEMA)
   })
 
-  it('todo ajeno da 400', async () => {
-    expect((await pedir([{ tema: 'Otra cosa', correctas: 1, total: 2 }])).status).toBe(400)
-    expect(m.guardado).toHaveLength(0)
+  it('todo ajeno NO da 400: se guarda la fila con por_tema vacío (los contadores avanzan)', async () => {
+    expect((await pedir([{ tema: 'Otra cosa', correctas: 1, total: 2 }])).status).toBe(200)
+    expect(m.guardado).toEqual([[]])
+  })
+
+  it('un tema de la IA con puntuación distinta se lleva al del temario', async () => {
+    const res = await pedir([{ tema: 'Ecuaciones de primer grado (lineales).', correctas: 1, total: 2 }])
+    expect(res.status).toBe(200)
+    expect(m.guardado).toEqual([[{ tema: 'Ecuaciones de primer grado', correctas: 1, total: 2 }]])
+  })
+
+  it('un nombre que no se puede anclar en un pedido de varios temas nunca da 400', async () => {
+    const res = await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }, { tema: 'Geometría del espacio', correctas: 1, total: 1 }])
+    expect(res.status).toBe(200)
+    expect(m.guardado).toEqual([[{ tema: 'Fracciones', correctas: 1, total: 2 }]])
+  })
+
+  it('con un solo tema en el temario, todo va a ese tema', async () => {
+    m.units = temario('Fracciones')
+    const res = await pedir([{ tema: 'Algo que dijo la IA', correctas: 1, total: 2 }])
+    expect(res.status).toBe(200)
+    expect(m.guardado).toEqual([[{ tema: 'Fracciones', correctas: 1, total: 2 }]])
+  })
+
+  it('el aviso a Sentry lleva el conteo en el contexto y la operación fija', async () => {
+    await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }, { tema: 'Ajeno', correctas: 1, total: 1 }])
+    expect(m.captura.mock.calls[0][1]).toMatchObject({ operation: 'descartados', detalle: { descartados: 1 } })
   })
 
   it('un TP con 2 por consigna pasa (4 consignas en un tema = 8)', async () => {
@@ -76,13 +100,13 @@ describe('CC2 · resultados de «Me preparo solo»', () => {
 
   it('las mismas reglas valen para un invitado', async () => {
     m.viewer = { id: 'inv-1', isGuest: true }
-    expect((await pedir([{ tema: 'Otra cosa', correctas: 1, total: 2 }])).status).toBe(400)
+    expect((await pedir([{ tema: 'Fracciones', correctas: 1, total: 1_000_000 }])).status).toBe(400)
     expect((await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }])).status).toBe(200)
   })
 
-  it('una materia sin temario no tiene temas válidos: 400, sin romper', async () => {
+  it('una materia sin temario no rompe: guarda la fila con por_tema vacío', async () => {
     m.units = []
-    expect((await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }])).status).toBe(400)
-    expect(m.guardado).toHaveLength(0)
+    expect((await pedir([{ tema: 'Fracciones', correctas: 1, total: 2 }])).status).toBe(200)
+    expect(m.guardado).toEqual([[]])
   })
 })

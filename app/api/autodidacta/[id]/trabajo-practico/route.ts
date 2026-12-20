@@ -89,7 +89,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       cerrado = true
       if (!correcciones) return NextResponse.json({ error: T.noSePudoCorregir }, { status: 502 })
       const porTema = porTemaDelTP(correcciones)
-      await guardarResultado(viewer.id, id, 'practica', porTema, null)
+      if ((await guardarResultado(viewer.id, id, 'practica', porTema, null)) === 'ilegible') {
+        captureRouteFailure(new Error('autodidacta: resultado del TP rechazado'), { endpoint: '/api/autodidacta/[id]/trabajo-practico', status: 400, operation: 'ilegible', detalle: { temas: porTema.length } })
+      }
       return NextResponse.json({ correcciones, porTema })
     } catch (error) {
       if (!cerrado) await guard.fail(sumUsage(...usos))
