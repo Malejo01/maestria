@@ -339,6 +339,7 @@ describe('CD4 · diagnosticoDeLaMateria', () => {
     expect(diagnosticoDeLaMateria(12)).toEqual({ preguntas: 12, temas: 12, minutos: 18, todoElPrograma: true })
     // CD7: los 20 temas se reparten en todo el programa, así que siempre es «de todo el programa».
     expect(diagnosticoDeLaMateria(103)).toEqual({ preguntas: 20, temas: 20, minutos: 30, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(0)).toEqual({ preguntas: 0, temas: 0, minutos: 0, todoElPrograma: true })
     expect(diagnosticoDeLaMateria(103).preguntas).toBe(preguntasDelDiagnostico(103))
   })
 })

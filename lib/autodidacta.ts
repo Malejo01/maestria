@@ -185,6 +185,8 @@ export function preguntasDelDiagnostico(temas: number): number {
  * que se le dice al alumno salen de acá.
  */
 export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; temas: number; minutos: number; todoElPrograma: boolean } {
+  // Sin temas no hay nada que evaluar: no se promete ninguna pregunta.
+  if (totalDeTemas <= 0) return { preguntas: 0, temas: 0, minutos: 0, todoElPrograma: true }
   const preguntas = preguntasDelDiagnostico(totalDeTemas)
   const temas = Math.min(totalDeTemas, TEMAS_DEL_DIAGNOSTICO)
   // CD7: los temas se reparten entre todas las unidades (`temasDelDiagnostico`), así que siempre abarca todo el programa.

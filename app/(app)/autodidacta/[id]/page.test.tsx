@@ -435,6 +435,17 @@ describe('/autodidacta/[id] · BK4: avisos cuando el pedido no se puede cumplir'
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('#para-hoy lleva a «Para hoy» una vez cargada la materia (CD3)', async () => {
+    const ir = vi.fn()
+    Element.prototype.scrollIntoView = ir
+    window.history.replaceState(null, '', '/autodidacta/57#para-hoy')
+    pedirJson.mockResolvedValue({ data: { ...materia('Superior'), hizoDiagnostico: true, plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }] } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Para hoy' })
+    await waitFor(() => expect(ir).toHaveBeenCalledTimes(1))
+    window.history.replaceState(null, '', '/autodidacta/57')
+  })
+
   it('#simulacro lleva a la sección del simulacro una vez cargada la materia', async () => {
     const ir = vi.fn()
     Element.prototype.scrollIntoView = ir
@@ -685,6 +696,32 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
   })
 
+  it('CD4: con el diagnóstico gratis ya usado, «Practicá lo que quieras» arranca abierto y el aviso manda a practicar', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 0, practica: 2, simulacro: 0 } } } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/Ya usaste el diagnóstico gratis de esta materia\. Podés practicar lo que quieras/)).toBeTruthy()
+    expect((container.querySelector('[data-practicar-plegado]') as HTMLDetailsElement).open).toBe(true)
+  })
+
+  it('CD4: un programa sin temas no promete preguntas y no deja pedir el diagnóstico', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), unidades: [{ id: 'u1', name: 'Unidad 1', topics: [] }] } })
+    render(<MateriaAutodidactaPage />)
+    expect((await screen.findAllByText(/no tiene temas/)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/preguntas de todo el programa/)).toBeNull()
+    expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('CD4: con una práctica en espera el plegable queda abierto', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
+    const { container } = render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByText('Prefiero practicar sin diagnóstico'))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    await screen.findByRole('alert')
+    expect((container.querySelector('[data-practicar-plegado]') as HTMLDetailsElement).open).toBe(true)
+  })
+
   it('CD4: ?practicar abre «Practicá lo que quieras» sin diagnóstico', async () => {
     window.history.replaceState(null, '', '/autodidacta/57?practicar')
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
@@ -749,7 +786,7 @@ describe('/autodidacta/[id] · BX3: motivo visible cuando el diagnóstico ya no 
     render(<MateriaAutodidactaPage />)
     const boton = (await screen.findByRole('button', { name: 'Hacer el diagnóstico' })) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
-    const motivo = screen.getByText('Ya usaste el diagnóstico gratis de esta materia.')
+    const motivo = screen.getByText('Ya usaste el diagnóstico gratis de esta materia. Podés practicar lo que quieras, acá abajo.')
     expect(boton.getAttribute('aria-describedby')).toBe(motivo.id)
   })
 

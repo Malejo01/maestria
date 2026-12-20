@@ -2963,14 +2963,18 @@ export const AUTODIDACTA = {
   volver: 'Mis materias',
   diagnostico: 'Diagnóstico inicial',
   /** CD4 · La cantidad real: una por tema hasta el tope; si el programa es más largo, se dice cuáles temas entran. */
-  /** CD7 · Los temas se reparten en todo el programa. */
+  /** CD7 · Los temas se reparten en todo el programa. CD4 · Sin temas, no promete preguntas. */
   diagnosticoDetalle: (preguntas: number, _temas: number, _todoElPrograma: boolean) =>
-    `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertás hasta el final. Con esto armamos tu plan.`,
+    preguntas === 0
+      ? 'Tu programa todavía no tiene temas, así que no hay nada para evaluar.'
+      : `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertás hasta el final. Con esto armamos tu plan.`,
   hacerDiagnostico: 'Hacer el diagnóstico',
   /** CD4 · Sin resultados: el bloque de arriba con el diagnóstico como único botón primario. */
   paraEmpezar: 'Para empezar',
   paraEmpezarDetalle: (minutos: number, fecha: string | null) =>
-    `Empezá con el diagnóstico (unos ${contar(minutos, 'minuto', 'minutos')}). Con eso armamos tu plan${fecha ? ` hasta el ${fecha}` : ''}.`,
+    minutos === 0
+      ? 'Tu programa todavía no tiene temas: revisalo para poder hacer el diagnóstico.'
+      : `Empezá con el diagnóstico (unos ${contar(minutos, 'minuto', 'minutos')}). Con eso armamos tu plan${fecha ? ` hasta el ${fecha}` : ''}.`,
   /** CD4 · «Practicá lo que quieras» queda plegado hasta que haya resultados (BY2: se puede practicar sin diagnóstico). */
   practicarSinDiagnostico: 'Prefiero practicar sin diagnóstico',
   loQueSabes: 'Lo que ya sabés',
@@ -3010,6 +3014,8 @@ export const AUTODIDACTA = {
   },
   /** BX3 · El diagnóstico gratis de la materia ya se usó: el motivo va junto al botón. */
   diagnosticoUsado: 'Ya usaste el diagnóstico gratis de esta materia.',
+  /** CD4 · En «Para empezar»: sin diagnóstico disponible, se manda a la práctica (abierta justo abajo). */
+  diagnosticoUsadoPracticar: 'Ya usaste el diagnóstico gratis de esta materia. Podés practicar lo que quieras, acá abajo.',
   /** BK5c · Con todas las materias aprobadas (archivadas) y ninguna activa. */
   aprobadasMasAbajo: 'Tus materias aprobadas están más abajo.',
   armandoTuEspacio: 'Armando tu espacio…',
@@ -5231,7 +5237,9 @@ export const PORTAL_MATERIA = {
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
   /** CD4 · La cantidad y los minutos reales, de `diagnosticoDeLaMateria`. */
   diagnosticoDetalle: (preguntas: number, _temas: number, _todoElPrograma: boolean) =>
-    `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.`,
+    preguntas === 0
+      ? 'Tu programa todavía no tiene temas, así que no hay nada para evaluar.'
+      : `${contar(preguntas, 'pregunta', 'preguntas')} repartidas en todo el programa, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.`,
   hacerDiagnostico: (minutos: number) => `Hacer el diagnóstico (${minutos} min)`,
   /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
   llevando: 'Te llevamos a tu instituto…',
