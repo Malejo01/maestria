@@ -3096,6 +3096,8 @@ export const AUTODIDACTA = {
   paraHoyMananaSimulacro: 'Mañana: simulacro',
   paraHoyMananaExamen: 'Mañana es el examen',
   paraHoyOtraVez: 'Practicar otra vez',
+  /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
+  cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   diaDeSimulacro: 'Simulacro',
   simulacro: 'Simulacro de examen',
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado solo desde tu programa.',
@@ -3172,6 +3174,11 @@ export const AUTODIDACTA = {
     faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
     hoySimulacro: (minutos: number) => `hoy, simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
+    /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
+    hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías flojo: mucha suerte.',
+    /** CJ2 · Con una práctica o un simulacro de hoy: «Te faltan 5 días: listo por hoy.» */
+    listoPorHoy: 'listo por hoy.',
+    hacerOtroSimulacro: (minutos: number) => `Hacer otro simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     repasarLoFlojo: 'Repasar lo flojo',
     sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
@@ -3190,6 +3197,9 @@ export const AUTODIDACTA = {
     archivando: 'Archivando…',
     felicitacion: 'Muy bien. Tu materia quedó en «Archivadas».',
     noSePudoArchivar: 'No se pudo archivar la materia. Probá de nuevo.',
+    /** CJ2 · En la tarjeta de la lista, con el examen pasado. */
+    contar: 'Contar cómo me fue',
+    contarDe: (materia: string) => `Contar cómo me fue: ${materia}`,
   },
   /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
   archivadas: {
@@ -7639,8 +7649,6 @@ export const CURSOS_INSTITUTO = {
     practicar: 'Practicar estos temas',
     nota: 'Tu docente solo ve lo que compartís con la casilla de abajo.',
     sinPracticas: 'Ahora no podés pedir otra práctica.',
-    /** CI6b · Sin pase, esa práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). */
-    cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   },
 } as const
 

@@ -45,4 +45,47 @@ describe('SemanaDelFinal (BK3)', () => {
       unmount()
     }
   })
+
+  describe('CJ2 · lo que ya hiciste hoy', () => {
+    it('con pase y un simulacro de hoy: «listo por hoy», «Mañana: simulacro» y el botón secundario «Hacer otro simulacro»', () => {
+      render(<SemanaDelFinal {...base} dias={5} practicoHoy manana={{ tipo: 'simulacro' }} />)
+      expect(screen.getByText('Te faltan 5 días: listo por hoy.')).toBeTruthy()
+      expect(screen.queryByText(/hoy, simulacro/)).toBeNull()
+      expect(screen.getByText('Mañana: simulacro')).toBeTruthy()
+      const boton = screen.getByRole('button', { name: 'Hacer otro simulacro de 20 minutos' })
+      expect(boton.className).toContain('border-borde-control')
+      expect(screen.queryByRole('button', { name: 'Hacer el simulacro de 20 minutos' })).toBeNull()
+    })
+
+    it('sin práctica de hoy, como hoy: «hoy, simulacro» y el botón principal', () => {
+      render(<SemanaDelFinal {...base} dias={5} manana={{ tipo: 'simulacro' }} />)
+      expect(screen.getByText('Te faltan 5 días: hoy, simulacro de 20 minutos')).toBeTruthy()
+      expect(screen.queryByText('Mañana: simulacro')).toBeNull()
+    })
+
+    it('a 1 día con simulacro de hoy: «Mañana es el examen»', () => {
+      render(<SemanaDelFinal {...base} dias={1} practicoHoy manana={{ tipo: 'examen' }} />)
+      expect(screen.getByText('Falta 1 día: listo por hoy.')).toBeTruthy()
+      expect(screen.getByText('Mañana es el examen')).toBeTruthy()
+    })
+
+    it('sin pase: «Listo por hoy» una sola vez (el aviso), «Repasar lo flojo» secundario y apagado sin usos', () => {
+      const { container } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} puedePracticar={false} practicoHoy manana={{ tipo: 'temas', temas: ['B'] }} />)
+      expect(screen.getAllByText(/listo por hoy/i)).toHaveLength(1)
+      expect(screen.getByText('Mañana: B')).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Repasar lo flojo' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(container.querySelector('[role="status"], [role="alert"], [aria-live]')).toBeNull()
+    })
+
+    it('el día del examen sin flojos: no dice «repasá lo flojo» ni dibuja botón; con flojos, como hoy', () => {
+      const { unmount } = render(<SemanaDelFinal {...base} dias={0} hayFlojos={false} />)
+      expect(screen.queryByText(/repasá lo flojo/)).toBeNull()
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(screen.getByText(/Hoy es el examen/)).toBeTruthy()
+      unmount()
+      render(<SemanaDelFinal {...base} dias={0} hayFlojos />)
+      expect(screen.getByText('Hoy es el examen: repasá lo flojo')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Repasar lo flojo' })).toBeTruthy()
+    })
+  })
 })

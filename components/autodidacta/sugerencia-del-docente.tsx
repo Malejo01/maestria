@@ -1,7 +1,7 @@
 'use client'
 
 import { Boton } from '@/components/sistema/boton'
-import { CURSOS_INSTITUTO } from '@/lib/textos'
+import { AUTODIDACTA, CURSOS_INSTITUTO } from '@/lib/textos'
 
 const T = CURSOS_INSTITUTO.sugerencia
 
@@ -35,7 +35,7 @@ export function SugerenciaDelDocente({
         </Boton>
         {!alPracticar && <p className="nota text-texto-suave">{T.sinPracticas}</p>}
       </div>
-      {alPracticar && !tienePase && <p className="nota text-texto-suave" data-cuenta-como-gratis>{T.cuentaComoGratis}</p>}
+      {alPracticar && !tienePase && <p className="nota text-texto-suave" data-cuenta-como-gratis>{AUTODIDACTA.cuentaComoGratis}</p>}
       <p className="nota text-texto-suave">{T.nota}</p>
     </section>
   )

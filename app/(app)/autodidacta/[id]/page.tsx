@@ -190,6 +190,14 @@ export default function MateriaAutodidactaPage() {
     document.getElementById('para-hoy')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
+  // CJ2: «Contar cómo me fue» de la tarjeta llega con #como-te-fue; el bloque existe recién cuando la materia cargó.
+  const yaFueAComoTeFue = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAComoTeFue.current || window.location.hash !== '#como-te-fue') return
+    yaFueAComoTeFue.current = true
+    document.getElementById('como-te-fue')?.scrollIntoView?.({ block: 'start' })
+  }, [materia])
+
   if (noEncontrada) return <PaginaNoEncontrada inicio="/autodidacta" />
   // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
   if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
@@ -298,6 +306,8 @@ export default function MateriaAutodidactaPage() {
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
+  // CJ2: con una práctica o un simulacro de hoy en la semana del final, «listo por hoy» y lo de mañana los dice el aviso: «Para hoy» no los repite.
+  const avisoDiceListo = Boolean(materia.practicoHoy && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan')
   const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   // BI1: practicar a medida, debajo de la práctica de hoy (BJ4). En modo portal va primero (BV5).
@@ -463,6 +473,8 @@ export default function MateriaAutodidactaPage() {
         puedePracticar={puedeGenerar(acceso, 'practica')}
         ocupado={generando}
         hayFlojos={flojos.length > 0}
+        practicoHoy={Boolean(materia.practicoHoy)}
+        manana={materia.manana}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
         temasDeHoy={juntoAlAviso ? hoy?.temas : undefined}
@@ -482,7 +494,7 @@ export default function MateriaAutodidactaPage() {
           <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
             <p className="etiqueta text-accion">{T.hoy}</p>
             {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}
-            {materia.practicoHoy ? (
+            {avisoDiceListo ? null : materia.practicoHoy ? (
               <>
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
@@ -504,6 +516,12 @@ export default function MateriaAutodidactaPage() {
               >
                 {materia.practicoHoy ? T.paraHoyOtraVez : T.practicaDeHoy}
               </Boton>
+            )}
+            {/* CJ2: sin pase, esta práctica es una de las gratis (un hecho de hoy; no cambia qué descuenta). */}
+            {!hoy.simulacro && materia.practicoHoy && !acceso.pase && (
+              <p className="nota text-texto-suave" data-cuenta-como-gratis="">
+                {T.cuentaComoGratis}
+              </p>
             )}
             {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
             {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}

@@ -49,6 +49,7 @@ const UNICOS: Record<string, string> = {
   'components/alumno/progreso/progreso-por-tema.tsx': UNICO_EN_LA_PAGINA,
   'components/alumno/repasar-hoy.tsx': 'un repaso por pantalla (las ramas de autodidacta/[id] son excluyentes)',
   'components/alumno/temas-de-tu-profe.tsx': UNICO_EN_LA_PAGINA,
+  'components/autodidacta/como-te-fue.tsx': '«¿Cómo te fue?» se monta una vez por materia; `#como-te-fue` es el ancla de «Contar cómo me fue» de la lista (CJ2)',
   'components/alumno/ya-lo-dominas.tsx': UNICO_EN_LA_PAGINA,
   'components/autodidacta/mensaje-de-progreso.tsx': UNICO_EN_LA_PAGINA,
   'components/autodidacta/progreso-por-unidad.tsx': UNICO_EN_LA_PAGINA,
