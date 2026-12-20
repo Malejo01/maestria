@@ -61,7 +61,7 @@ describe('PATCH /api/autodidacta/[id] { agregar } (CO1)', () => {
     db.fila!.pedagogy_profile = { temasQuitados: [quitadoLimites] }
     const res = await PATCH(pedir({ agregar: [{ unidad: 'u1', temas: ['Series', 'limites', 'Sucesiones'] }] }), conId('7'))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sumados: 2, yaEstaban: 1, unidades: 2 })
+    expect(await res.json()).toEqual({ sumados: 2, yaEstaban: 1, enOtraUnidad: [], unidades: 2 })
     expect(nombres(db.fila!.units as never)).toEqual(['Límites', 'Derivadas', 'Series', 'Sucesiones', 'Integrales'])
     expect(db.fila!.pedagogy_profile).toEqual({ temasQuitados: [quitadoLimites] })
     expect(escrituras()).toHaveLength(1)
@@ -81,7 +81,7 @@ describe('PATCH /api/autodidacta/[id] { agregar } (CO1)', () => {
 
   it('si todo ya estaba, 200 con 0 sumados y sin escribir', async () => {
     const res = await PATCH(pedir({ agregar: [{ unidad: 'u1', temas: ['LIMITES'] }] }), conId('7'))
-    expect(await res.json()).toEqual({ sumados: 0, yaEstaban: 1, unidades: 2 })
+    expect(await res.json()).toEqual({ sumados: 0, yaEstaban: 1, enOtraUnidad: [], unidades: 2 })
     expect(escrituras()).toHaveLength(0)
   })
 
