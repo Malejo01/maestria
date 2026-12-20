@@ -4878,13 +4878,15 @@ export const CORTAS_REVISADAS = {
   /** CP3 · Confirmar de una vez las correcciones de la IA de una pregunta (después de leerlas). */
   deAcuerdoEnLaPregunta: (n: number) => `Estoy de acuerdo con la IA en las ${n} de esta pregunta`,
   confirmarEnBloque: {
-    titulo: (n: number) => `¿Confirmás las ${n} correcciones de la IA?`,
+    titulo: (n: number) => (n === 1 ? '¿Confirmás la corrección de la IA?' : `¿Confirmás las ${n} correcciones de la IA?`),
     detalle: (bien: number, mal: number) =>
       `${bien === 1 ? '1 queda Bien' : `${bien} quedan Bien`} y ${mal === 1 ? '1 queda Mal' : `${mal} quedan Mal`}. Cada una se puede cambiar después en «Ya revisadas».`,
     si: (n: number) => `Sí, confirmar las ${n}`,
     no: 'Volver',
   },
   confirmando: (x: number, n: number) => `Confirmando ${x} de ${n}…`,
+  confirmadasTodas: (n: number) => (n === 1 ? 'Confirmamos 1 respuesta.' : `Confirmamos ${n} respuestas.`),
+  noSePudoConfirmar: 'No se pudo confirmar. Probá de nuevo.',
   confirmadasEnParte: (x: number, n: number) => `Confirmamos ${x} de ${n}. Las otras siguen para revisar.`,
   /** CE3 · Cuántas respuestas tiene la pregunta (junto al encabezado del grupo). */
   respuestasDeLaPregunta: (n: number) => contar(n, 'respuesta', 'respuestas'),

@@ -90,7 +90,7 @@ describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () =
     expect(haySolapados()).toBe(false)
     expect(JSON.stringify(pedidos)).not.toContain('parcial')
     expect(eventos).toHaveBeenCalledTimes(1)
-    expect(screen.getByText(/^Listo: /)).toBeTruthy()
+    expect(screen.getByText('Confirmamos 3 respuestas.')).toBeTruthy()
     window.removeEventListener(EVENTO_PARA_CORREGIR, eventos)
   })
 
@@ -113,13 +113,59 @@ describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () =
     render(<CortasParaRevisar inicial={tres} />)
     fireEvent.click(screen.getByRole('button', { name: BOTON }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 3' }))
-    const aviso = await screen.findByText('Confirmamos 1 de 3. Las otras siguen para revisar.')
+    const aviso = await screen.findByText('Confirmamos 1 de 3. Las otras siguen para revisar. x')
     await waitFor(() => expect(document.activeElement).toBe(aviso))
     expect(pedidos).toHaveLength(2)
     const boton = screen.getByRole('button', { name: 'Estoy de acuerdo con la IA en las 2 de esta pregunta' }) as HTMLButtonElement
     expect(boton.disabled).toBe(false)
     expect(eventos).toHaveBeenCalledTimes(1)
     window.removeEventListener(EVENTO_PARA_CORREGIR, eventos)
+  })
+
+  it('C1 · durante el lote las tarjetas están deshabilitadas y la sección está ocupada', async () => {
+    servidorEnSerie()
+    const { container } = render(<CortasParaRevisar inicial={tres} />)
+    fireEvent.click(screen.getByRole('button', { name: BOTON }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 3' }))
+    await waitFor(() => expect(screen.getAllByRole('radio').every((r) => (r as HTMLInputElement).disabled)).toBe(true))
+    expect(screen.getAllByRole('textbox').every((t) => (t as HTMLTextAreaElement).disabled)).toBe(true)
+    expect(container.querySelector('#cortas')?.getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(screen.getByText(/Ya revisadas \(3\)/)).toBeTruthy())
+    expect(container.querySelector('#cortas')?.getAttribute('aria-busy')).toBe('false')
+  })
+
+  it('C2 · con un lote corriendo, el botón de otro grupo está deshabilitado', async () => {
+    servidorEnSerie()
+    const otra = (id: number) => corta(id, { isCorrect: false }, { consigna: 'Otra pregunta distinta', tarea: 'Tarea 2' })
+    render(<CortasParaRevisar inicial={[...tres, otra(10), otra(11)]} />)
+    const botones = screen.getAllByRole('button', { name: BOTON })
+    expect(botones).toHaveLength(2)
+    fireEvent.click(botones[0])
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 3' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Estoy de acuerdo con la IA en las 2 de esta pregunta' }) as HTMLButtonElement).disabled).toBe(true))
+    // Que el lote termine antes de seguir: no puede pisar el `fetch` del test siguiente.
+    await waitFor(() => expect(screen.getByText('Confirmamos 3 respuestas.')).toBeTruthy())
+  })
+
+  it('C3 · un error en la primera muestra el motivo y no «0 de 3»', async () => {
+    servidorEnSerie((n) => n === 1)
+    render(<CortasParaRevisar inicial={tres} />)
+    fireEvent.click(screen.getByRole('button', { name: BOTON }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 3' }))
+    // Sin nada confirmado: el motivo que trae el servidor, no «Confirmamos 0 de 3».
+    await screen.findByText('x')
+    expect(screen.queryByText(/0 de 3/)).toBeNull()
+  })
+
+  it('M1 · al confirmar el foco no queda en body', async () => {
+    servidorEnSerie()
+    render(<CortasParaRevisar inicial={tres} />)
+    fireEvent.click(screen.getByRole('button', { name: BOTON }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 3' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    await waitFor(() => expect(screen.getByText(/Ya revisadas \(3\)/)).toBeTruthy())
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
   })
 
   it('nunca llama a una ruta de IA', async () => {

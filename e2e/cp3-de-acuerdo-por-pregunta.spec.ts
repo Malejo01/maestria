@@ -135,7 +135,7 @@ test('confirmar de una vez las 4 de la pregunta, a 1280 px', async ({ browser },
     await dialogo.getByRole('button', { name: T.confirmarEnBloque.si(4) }).click()
     await expect(page.locator('#contenido').getByText(T.yaRevisadas(4))).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('#contenido').getByText(T.sinPendientes)).toBeVisible()
-    await expect(page.locator('#contenido').locator('[data-aviso-de-revision]')).toContainText('Listo:')
+    await expect(page.locator('#contenido').locator('[data-aviso-de-revision]')).toContainText(T.confirmadasTodas(4))
     for (const a of ALUMNOS) expect(await notaDe(a.id)).toBe(a.ia ? 10 : 0)
 
     // Una de «Ya revisadas» se cambia a Mal como hoy.

@@ -38,9 +38,9 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
 
 type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, mensaje: string) => void
 /** CP3 · Una respuesta del lote que volvió bien (`nota` es la del intento recalculado). */
-type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; nota: number; ultima: boolean }) => void
+type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; nota: number; ultima: boolean; total: number }) => void
 
-function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void }) {
+function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef, bloqueada = false }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void; bloqueada?: boolean }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
   const [nota, setNota] = useState(corta.marca?.nota ?? '')
   const [guardando, setGuardando] = useState(false)
@@ -112,7 +112,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
         <div className="flex flex-wrap gap-2">
           {OPCIONES.map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
-              <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} onChange={() => cambiarValoracion(v)} />
+              <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} disabled={bloqueada} onChange={() => cambiarValoracion(v)} />
               {T.valoraciones[v]}
             </label>
           ))}
@@ -122,7 +122,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
 
       <label className="flex flex-col gap-1">
         <span className="nota font-semibold text-texto">{T.nota}</span>
-        <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
+        <textarea autoComplete="off" className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} disabled={bloqueada} onChange={(e) => {
           setNota(e.target.value)
           alCambiar()
         }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
@@ -136,7 +136,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
         {propuestaDeLaIa && (
           <Boton
             onClick={() => void enviar(propuestaDeLaIa)}
-            disabled={guardando || otraOpcion}
+            disabled={guardando || otraOpcion || bloqueada}
             aria-label={T.deAcuerdoDe(corta.alumno)}
             aria-describedby={otraOpcion ? idDelAvisoDeAcuerdo : undefined}
             data-de-acuerdo-con-la-ia=""
@@ -144,7 +144,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
             {T.deAcuerdo}
           </Boton>
         )}
-        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando} aria-label={T.guardarDe(corta.alumno)} data-guardar-revision="">
+        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando || bloqueada} aria-label={T.guardarDe(corta.alumno)} data-guardar-revision="">
           {guardando ? T.guardando : T.guardar}
         </Boton>
       </div>
@@ -162,7 +162,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
 }
 
 /** Una sección por pregunta: la pregunta una vez, y debajo la respuesta de cada alumno. */
-function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmarVarias, enBloque = false }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean }) {
+function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmarVarias, enBloque = false, enLote = false, alEmpezarLote, alTerminarLote }: { grupo: ReturnType<typeof agruparPorPregunta<CortaParaRevisar>>[number]; alGuardar: AlGuardar; alCambiar: () => void; referenciar: (id: number) => (el: HTMLElement | null) => void; alConfirmarVarias?: AlConfirmarVarias; enBloque?: boolean; enLote?: boolean; alEmpezarLote?: () => void; alTerminarLote?: () => void }) {
   const idDelTitulo = useId()
   const [tocadas, setTocadas] = useState<ReadonlySet<number>>(new Set())
   const [dialogo, setDialogo] = useState(false)
@@ -170,6 +170,17 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
   const [aviso, setAviso] = useState('')
   const botonRef = useRef<HTMLButtonElement>(null)
   const avisoRef = useRef<HTMLParagraphElement>(null)
+  const loteEnCurso = useRef(false)
+  // Foco al aviso tras un error: un efecto, porque se pide después de un `await`.
+  const [pedirFocoAviso, setPedirFocoAviso] = useState(0)
+  useEffect(() => {
+    if (pedirFocoAviso > 0) avisoRef.current?.focus()
+  }, [pedirFocoAviso])
+  // Las tocadas, leídas por el `for` del lote (el cierre de `confirmar` tiene la foto del clic).
+  const tocadasRef = useRef<ReadonlySet<number>>(tocadas)
+  useEffect(() => {
+    tocadasRef.current = tocadas
+  }, [tocadas])
   // CP3 · Una que la docente ya tocó (otra opción o una nota sin guardar) no entra: «de acuerdo» guardaría otra cosa que lo que ve.
   const { items, conteo } = confirmablesDelGrupo(grupo.respuestas.filter((c) => !tocadas.has(c.respuestaId)))
   const n = items.length
@@ -184,7 +195,13 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
     setAviso('')
     const lote = items
     let hechas = 0
-    for (const { respuesta, valoracion } of lote) {
+    loteEnCurso.current = true
+    alEmpezarLote?.()
+    // El botón se deshabilita: el foco va al aviso de estado, que sigue visible.
+    avisoRef.current?.focus()
+    for (const [k, { respuesta, valoracion }] of lote.entries()) {
+      // Si la docente tocó una durante el lote, no se pisa.
+      if (tocadasRef.current.has(respuesta.respuestaId)) continue
       setProgreso({ x: hechas + 1, n: lote.length })
       // En serie y sin «parcial»: el mismo pedido de hoy, uno por uno.
       const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
@@ -195,17 +212,22 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
       if ('error' in r) {
         // Se corta en el primer error: las otras siguen para revisar.
         setProgreso(null)
+        loteEnCurso.current = false
         if (hechas > 0) avisarQueCambioLoPendiente()
-        setAviso(T.confirmadasEnParte(hechas, lote.length))
-        setTimeout(() => avisoRef.current?.focus(), 0)
+        const motivo = r.error || T.noSePudoConfirmar
+        setAviso(hechas === 0 ? motivo : `${T.confirmadasEnParte(hechas, lote.length)}${r.error ? ` ${r.error}` : ''}`)
+        alTerminarLote?.()
+        setPedirFocoAviso((k) => k + 1)
         return
       }
       hechas += 1
-      alConfirmarVarias?.({ corta: respuesta, valoracion, nota: r.data.nota, ultima: hechas === lote.length })
+      alConfirmarVarias?.({ corta: respuesta, valoracion, nota: r.data.nota, ultima: lote.slice(k + 1).every((l) => tocadasRef.current.has(l.respuesta.respuestaId)), total: hechas })
     }
     setProgreso(null)
+    loteEnCurso.current = false
+    alTerminarLote?.()
     // La pestaña «Corregir respuestas (N)» se vuelve a contar una sola vez.
-    avisarQueCambioLoPendiente()
+    if (hechas > 0) avisarQueCambioLoPendiente()
   }
 
   return (
@@ -227,7 +249,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         <div className="flex flex-col items-start gap-2">
           {/* Solo con 2 o más: con una, su propio «Estoy de acuerdo con la IA» ya es un toque. */}
           {n >= 2 && (
-            <Boton ref={botonRef} variante="secundario" disabled={progreso !== null} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
+            <Boton ref={botonRef} variante="secundario" disabled={progreso !== null || enLote} onClick={() => setDialogo(true)} data-de-acuerdo-en-la-pregunta="">
               {T.deAcuerdoEnLaPregunta(n)}
             </Boton>
           )}
@@ -249,11 +271,12 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
         alCancelar={() => setDialogo(false)}
         alCerrarFoco={(e) => {
           e.preventDefault()
-          botonRef.current?.focus()
+          // Con un lote en curso el botón está deshabilitado: el foco queda en el aviso de estado.
+          ;(loteEnCurso.current ? avisoRef : botonRef).current?.focus()
         }}
       />}
       {grupo.respuestas.map((c) => (
-        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={() => (enBloque ? marcarTocada(c.respuestaId) : alCambiar())} tarjetaRef={referenciar(c.respuestaId)} />
+        <TarjetaDeCorta key={c.respuestaId} corta={c} alGuardar={alGuardar} alCambiar={() => (enBloque ? marcarTocada(c.respuestaId) : alCambiar())} tarjetaRef={referenciar(c.respuestaId)} bloqueada={enLote} />
       ))}
     </section>
   )
@@ -263,6 +286,7 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar, alConfirmar
 export function CortasParaRevisar({ inicial, disponible = true }: { inicial: CortaParaRevisar[]; disponible?: boolean }) {
   const [cortas, setCortas] = useState(inicial)
   const [aviso, setAviso] = useState('')
+  const [enLote, setEnLote] = useState(false)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const tarjetas = useRef(new Map<number, HTMLElement>())
   // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
@@ -271,6 +295,11 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   const revisadas = cortas.filter((c) => !esperaRevision(c))
   const gruposPendientes = agruparPorPregunta(pendientes)
   const gruposRevisadas = agruparPorPregunta(revisadas)
+  // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
+  const cortasRef = useRef(cortas)
+  useEffect(() => {
+    cortasRef.current = cortas
+  }, [cortas])
 
   useEffect(() => {
     if (!foco.current) return
@@ -308,13 +337,14 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
 
   // CP3 · Las ya confirmadas del lote en curso: el foco final no puede caer en una que ya se fue a «Ya revisadas».
   const delLote = useRef(new Set<number>())
-  const alConfirmarVarias: AlConfirmarVarias = ({ corta, valoracion, nota, ultima }) => {
+  const alConfirmarVarias: AlConfirmarVarias = ({ corta, valoracion, ultima, total }) => {
     delLote.current.add(corta.respuestaId)
     if (ultima) {
-      const siguiente = gruposPendientes.flatMap((g) => g.respuestas).find((c) => !delLote.current.has(c.respuestaId))
+      const actuales = agruparPorPregunta(cortasRef.current.filter(esperaRevision))
+      const siguiente = actuales.flatMap((g) => g.respuestas).find((c) => !delLote.current.has(c.respuestaId))
       foco.current = { id: siguiente ? siguiente.respuestaId : null }
       delLote.current.clear()
-      setAviso(T.guardada(corta.alumno, notaEnPantalla(nota)))
+      setAviso(T.confirmadasTodas(total))
     }
     setCortas((prev) =>
       prev.map((c) =>
@@ -326,7 +356,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
 
   return (
-    <section id="cortas" aria-labelledby="cortas-titulo" className="flex scroll-mt-20 flex-col gap-4">
+    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className="flex scroll-mt-20 flex-col gap-4">
       <header className="flex flex-col gap-1">
         <h2 id="cortas-titulo" className="titulo-l text-texto">
           {T.titulo}
@@ -346,7 +376,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
         <>
           {pendientes.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinPendientes}</p>}
           {gruposPendientes.map((g) => (
-            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque />
+            <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} alConfirmarVarias={alConfirmarVarias} enBloque enLote={enLote} alEmpezarLote={() => setEnLote(true)} alTerminarLote={() => setEnLote(false)} />
           ))}
           {revisadas.length > 0 && (
             <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3" data-ya-revisadas="">
@@ -356,7 +386,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
               </summary>
               <div className="mt-3 flex flex-col gap-6">
                 {gruposRevisadas.map((g) => (
-                  <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} />
+                  <GrupoDePregunta key={g.clave} grupo={g} alGuardar={alGuardar} alCambiar={alCambiar} referenciar={referenciar} enLote={enLote} />
                 ))}
               </div>
             </details>
