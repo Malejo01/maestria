@@ -4,8 +4,8 @@ import { nombreDeLaMateriaDelPrograma } from '@/lib/preparar-programa'
 import type { ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
-import { tieneLa074 } from '@/lib/valvulas-institucion'
-import { COLUMNA_DEL_CURSO, CLAVE_DEL_CANDADO, materiasQueCuentan } from '@/lib/tope-de-materias-server'
+import { tieneLa074, tieneLa076 } from '@/lib/valvulas-institucion'
+import { CLAVE_DEL_CANDADO, materiasQueCuentan } from '@/lib/tope-de-materias-server'
 
 /**
  * BR2 · La materia de «Me preparo solo» que sale de un programa compartido (migración 071).
@@ -91,10 +91,12 @@ export async function crearMateriaDelPrograma(
       const perfil = JSON.stringify(conArea.perfil)
       const unidadesJson = JSON.stringify(conArea.unidades)
       const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${CLAVE_DEL_CANDADO(userId)}::text, 0))`
-      // El conteo es el de `materiasQueCuentan`: sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
-      const insertar = (await tieneLa074())
+      // El conteo es el de `materiasQueCuentan`: sin la 076 no se nombra `curso_id`; sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
+      const con076 = await tieneLa076()
+      const con074 = con076 || (await tieneLa074())
+      const insertar = con076
         ? sql`
-            INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal,
+            INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal,
                                           fecha_examen, programa_compartido_id, compartir_con_profe, compartido_en, created_at, updated_at)
             SELECT ${userId}, ${nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, ${programa.nivel}, 'upload', 'active', TRUE,
                    ${fechaExamen}::date, ${programa.id}, ${compartir}, CASE WHEN ${compartir} THEN NOW() ELSE NULL END, NOW(), NOW()
@@ -105,7 +107,7 @@ export async function crearMateriaDelPrograma(
             AND (
               SELECT COUNT(*)::int FROM teacher_programs p
               WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
-                AND to_jsonb(p) ->> ${COLUMNA_DEL_CURSO}::text IS NULL
+                AND p.curso_id IS NULL
                 AND NOT EXISTS (
                   SELECT 1 FROM programas_compartidos pc
                   WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
@@ -114,7 +116,8 @@ export async function crearMateriaDelPrograma(
             ON CONFLICT DO NOTHING
             RETURNING id
           `
-        : sql`
+        : con074
+          ? sql`
             INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal,
                                           fecha_examen, programa_compartido_id, compartir_con_profe, compartido_en, created_at, updated_at)
             SELECT ${userId}, ${nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, ${programa.nivel}, 'upload', 'active', TRUE,
@@ -126,7 +129,26 @@ export async function crearMateriaDelPrograma(
             AND (
               SELECT COUNT(*)::int FROM teacher_programs p
               WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
-                AND to_jsonb(p) ->> ${COLUMNA_DEL_CURSO}::text IS NULL
+                AND NOT EXISTS (
+                  SELECT 1 FROM programas_compartidos pc
+                  WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+                )
+            ) < ${tope}::int
+            ON CONFLICT DO NOTHING
+            RETURNING id
+          `
+          : sql`
+            INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal,
+                                          fecha_examen, programa_compartido_id, compartir_con_profe, compartido_en, created_at, updated_at)
+            SELECT ${userId}, ${nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, ${programa.nivel}, 'upload', 'active', TRUE,
+                   ${fechaExamen}::date, ${programa.id}, ${compartir}, CASE WHEN ${compartir} THEN NOW() ELSE NULL END, NOW(), NOW()
+            WHERE NOT EXISTS (
+              SELECT 1 FROM teacher_programs
+              WHERE user_id = ${userId} AND personal = TRUE AND status = 'active' AND programa_compartido_id = ${programa.id}
+            )
+            AND (
+              SELECT COUNT(*)::int FROM teacher_programs p
+              WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
             ) < ${tope}::int
             ON CONFLICT DO NOTHING
             RETURNING id

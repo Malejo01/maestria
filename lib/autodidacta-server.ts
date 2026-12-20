@@ -29,7 +29,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa074 } from '@/lib/valvulas-institucion'
-import { COLUMNA_DEL_CURSO, CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
+import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -141,15 +141,17 @@ export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMater
     const perfil = JSON.stringify(conArea.perfil)
     const unidadesJson = JSON.stringify(conArea.unidades)
     const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${CLAVE_DEL_CANDADO(userId)}::text, 0))`
-    // El conteo es el de `materiasQueCuentan` (CQ2): sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
-    const insertar = (await tieneLa074())
+    // El conteo es el de `materiasQueCuentan` (CQ2): sin la 076 no se nombra `curso_id`; sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
+    const con076 = await tieneLa076()
+    const con074 = con076 || (await tieneLa074())
+    const insertar = con076
       ? sql`
-          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
           SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
           WHERE (
             SELECT COUNT(*)::int FROM teacher_programs p
             WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
-              AND to_jsonb(p) ->> ${COLUMNA_DEL_CURSO}::text IS NULL
+              AND p.curso_id IS NULL
               AND NOT EXISTS (
                 SELECT 1 FROM programas_compartidos pc
                 WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
@@ -157,13 +159,26 @@ export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMater
           ) < ${tope}::int
           RETURNING id
         `
-      : sql`
+      : con074
+        ? sql`
           INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
           SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
           WHERE (
             SELECT COUNT(*)::int FROM teacher_programs p
             WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
-              AND to_jsonb(p) ->> ${COLUMNA_DEL_CURSO}::text IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM programas_compartidos pc
+                WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+              )
+          ) < ${tope}::int
+          RETURNING id
+        `
+        : sql`
+          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
           ) < ${tope}::int
           RETURNING id
         `

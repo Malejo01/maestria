@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** CQ2 · el conteo del tope y la transacción de crearMateriaPersonal. Base simulada. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), transaction: vi.fn(), tiene074: vi.fn() }))
+const m = vi.hoisted(() => ({ sql: vi.fn(), transaction: vi.fn(), tiene074: vi.fn(), tiene076: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: Object.assign(m.sql, { transaction: m.transaction }) }))
-vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa074: m.tiene074 }))
+vi.mock('@/lib/valvulas-institucion', () => ({ tieneLa074: m.tiene074, tieneLa076: m.tiene076 }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: vi.fn() }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: vi.fn() }))
 
@@ -16,6 +16,7 @@ const DATOS = { nombre: 'Física', fechaExamen: '2027-03-01', unidades: [{ name:
 beforeEach(() => {
   vi.clearAllMocks()
   m.tiene074.mockResolvedValue(true)
+  m.tiene076.mockResolvedValue(true)
   m.sql.mockImplementation((partes: TemplateStringsArray) => ({ texto: partes.join('?') }))
 })
 
@@ -26,17 +27,29 @@ describe('CQ2 · materiasQueCuentan', () => {
     const t = texto(0)
     expect(t).toMatch(/status IN \('active', 'archived'\)/)
     expect(t).toMatch(/personal = TRUE/)
-    expect(t).toMatch(/->> \?::text IS NULL/)
-    expect(m.sql.mock.calls[0]).toContain('curso_id')
+    expect(t).toMatch(/p\.curso_id IS NULL/)
     expect(t).toMatch(/institucion_id IS NOT NULL/)
     expect(m.sql.mock.calls[0]).toContain('alu')
   })
-  it('sin la 074 cuenta sin la condición de la institución (lo más estricto) y sin fallar', async () => {
+  it('sin la 074 (pero con la 076) cuenta sin la condición de la institución, y sin fallar', async () => {
     m.tiene074.mockResolvedValue(false)
     m.sql.mockResolvedValue([{ n: 6 }])
     expect(await materiasQueCuentan('alu')).toBe(6)
-    expect(texto(0)).not.toMatch(/institucion_id/)
-    expect(texto(0)).toMatch(/->> \?::text IS NULL/)
+    expect(texto(0)).toMatch(/p\.curso_id IS NULL/)
+  })
+  it('sin la 076 el texto no nombra curso_id (la columna no existe) y cuenta la institución si hay 074', async () => {
+    m.tiene076.mockResolvedValue(false)
+    m.sql.mockResolvedValue([{ n: 3 }])
+    expect(await materiasQueCuentan('alu')).toBe(3)
+    expect(texto(0)).not.toMatch(/curso_id/)
+    expect(texto(0)).toMatch(/institucion_id IS NOT NULL/)
+  })
+  it('sin la 076 ni la 074 cuenta sin ninguna condición (lo más estricto)', async () => {
+    m.tiene076.mockResolvedValue(false)
+    m.tiene074.mockResolvedValue(false)
+    m.sql.mockResolvedValue([{ n: 6 }])
+    expect(await materiasQueCuentan('alu')).toBe(6)
+    expect(texto(0)).not.toMatch(/curso_id|institucion_id/)
   })
 })
 
