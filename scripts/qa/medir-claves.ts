@@ -194,8 +194,20 @@ export const PEDIDOS_BN2: Pedido[] = [
 
 // ─── Tuteo (BF5) ─────────────────────────────────────────────────────────────
 
-/** Imperativos tuteados frecuentes de las consignas, sin tilde final (el voseo lleva tilde: «observá»). */
-export const REGEX_TUTEO = /(?<![\p{L}])(observa|elige|indica|calcula|lee|completa|responde|selecciona)(?![\p{L}])/iu
+/**
+ * Tuteo (BF5, afinado en CB0). Cuenta dos cosas, y nada más:
+ * 1. el imperativo de tú al PRINCIPIO de la oración o del enunciado (observa, elige, indica, calcula, lee, completa,
+ *    responde, selecciona…), sin tilde final (el voseo lleva tilde: «observá»);
+ * 2. los pronombres/verbos de segunda persona «tú», «tienes», «puedes» y similares.
+ * No cuenta «Lucía observa…» (tercera persona) ni «una vuelta completa» (adjetivo): una forma verbal en medio de la
+ * oración no es una consigna.
+ */
+const IMPERATIVOS_TU = 'observa|elige|indica|calcula|lee|completa|responde|selecciona|escribe|determina|resuelve|identifica|relaciona|analiza|piensa|recuerda'
+const SEGUNDA_PERSONA = 'tú|tienes|puedes|quieres|sabes|debes|necesitas|crees|piensas|recuerdas|prefieres'
+export const REGEX_TUTEO = new RegExp(
+  `(?:(?:^|[.!?:;]\\s+)[\\s¿¡"«“(\\-—]*(?:${IMPERATIVOS_TU})(?![\\p{L}]))|(?<![\\p{L}])(?:${SEGUNDA_PERSONA})(?![\\p{L}])`,
+  'iu',
+)
 
 /** ¿La consigna está en tuteo? Heurística determinista, sólo para castellano (en Inglés la consigna y el contenido se mezclan). */
 export const consignaEnTuteo = (enunciado: string): boolean => REGEX_TUTEO.test(enunciado)
