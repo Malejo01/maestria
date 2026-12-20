@@ -9,7 +9,7 @@ import {
   type EstadoDePrograma,
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
-import { cerrarCursosDelPrograma } from '@/lib/cursos-institucion-server'
+import { cerrarCursosDelPrograma } from '@/lib/cerrar-cursos-server'
 import { captureRouteFailure } from '@/lib/observability'
 import type { Nivel } from '@/lib/types'
 import { faltaLaTabla } from '@/lib/valvula-de-migracion'

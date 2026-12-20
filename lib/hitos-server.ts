@@ -8,7 +8,7 @@ import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
 import { captureRouteFailure } from '@/lib/observability'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { consintioMeta, olvidarElSiDeLa067, olvidarLasValvulasDeHitos, tieneLa064, tieneLa067 } from '@/lib/hitos-valvulas'
 
 /**
  * AW1 · Los hitos de activación del docente, parte que toca la base (064).
@@ -18,66 +18,13 @@ import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
  * puede tumbar un registro, una tarea ni un pago.
  */
 
-let confirmada = false
-let sinTablaDesde = 0
-let falloDesde = 0
 let avisoDeAdmins = false
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-const RECORDAR_EL_FALLO_MS = 10 * 1000
 
-/** Si la 064 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
-export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
-  if (falloDesde && ahora - falloDesde < RECORDAR_EL_FALLO_MS) return false
-  try {
-    // La tabla y la columna del consentimiento: con la 064 vieja (sin columna) tampoco se marca nada.
-    const filas = (await sql`
-      SELECT to_regclass('hitos_docente') AS tabla,
-        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
-    `) as { tabla: string | null; columna: boolean }[]
-    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined && filas[0]?.columna === true
-    sinTablaDesde = confirmada ? 0 : ahora
-    falloDesde = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa064', error)
-    falloDesde = ahora // si la base falla, no se la insiste en cada pedido
-    return false
-  }
-}
-
-/**
- * BF3 · La válvula de la 067: si `hitos_docente` ya tiene `utm_content`. Sin ella
- * el hito se guarda igual, sin el anuncio. Recuerda el sí para siempre y el no
- * unos 5 minutos; si la consulta falla, es «no».
- */
-let confirmada067 = false
-let sinColumnaDesde = 0
-export async function tieneLa067(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada067) return true
-  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
-  try {
-    const filas = (await sql`
-      SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'utm_content') AS columna
-    `) as { columna: boolean }[]
-    confirmada067 = filas[0]?.columna === true
-    sinColumnaDesde = confirmada067 ? 0 : ahora
-    return confirmada067
-  } catch (error) {
-    // LS318b: un error de la base no es «falta la columna»: no se recuerda (antes se tomaba por un «no» de 5 minutos).
-    avisarFalloDeValvula('tieneLa067', error)
-    return false
-  }
-}
+export { tieneLa064, tieneLa067, consintioMeta }
 
 /** Para los tests: olvidar lo confirmado. */
 export function olvidarLa064(): void {
-  confirmada067 = false
-  sinColumnaDesde = 0
-  confirmada = false
-  sinTablaDesde = 0
-  falloDesde = 0
+  olvidarLasValvulasDeHitos()
   avisoDeAdmins = false
 }
 
@@ -162,8 +109,7 @@ export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito
       } catch (error) {
         // Columna inexistente (42703): la 067 no está de verdad. Se olvida el sí y se reintenta sin ella.
         if ((error as { code?: string })?.code !== '42703') throw error
-        confirmada067 = false
-        sinColumnaDesde = Date.now()
+        olvidarElSiDeLa067()
         filas = await insertarSinLa067()
       }
     }
@@ -214,17 +160,6 @@ export function marcarRegistroDespues(userId: string, origen: Origen | null, con
     after(() => marcarRegistro(userId, origen, consentimientoMeta))
   } catch {
     void marcarRegistro(userId, origen, consentimientoMeta)
-  }
-}
-
-/** Si la persona aceptó las cookies de Meta al registrarse. `false` sin la 064, sin fila `registro` o si algo falla. */
-export async function consintioMeta(userId: string): Promise<boolean> {
-  try {
-    if (!userId || !(await tieneLa064())) return false
-    const filas = (await sql`SELECT consentimiento_meta FROM hitos_docente WHERE user_id = ${userId} AND hito = 'registro'`) as { consentimiento_meta: boolean }[]
-    return filas[0]?.consentimiento_meta === true
-  } catch {
-    return false
   }
 }
 

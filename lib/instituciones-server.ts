@@ -17,8 +17,9 @@ import {
   type TemaPorCursoCrudo,
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
-import { tieneLa076 } from '@/lib/cursos-institucion-server'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { tieneLa066, tieneLa076 } from '@/lib/valvulas-institucion'
+
+export { olvidarLa066, tieneLa066 } from '@/lib/valvulas-institucion'
 
 /**
  * BC2 · Escuelas e institutos, la parte que toca la base (migración 066).
@@ -32,39 +33,8 @@ import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
  * Lo comprueba lib/instituciones-server.test.ts leyendo este archivo.
  */
 
-let confirmada = false
-let sinTablaDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-/** Si la consulta de la válvula falla (la base caída), no se insiste en cada pedido. */
-const RECORDAR_EL_FALLO_MS = 10 * 1000
 /** Invitaciones vigentes (sin usar y sin vencer) que puede tener una institución a la vez. */
 export const MAXIMO_DE_INVITACIONES_VIGENTES = 20
-
-/** Si la 066 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
-export async function tieneLa066(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
-  try {
-    const filas = (await sql`SELECT to_regclass('instituciones') AS tabla`) as { tabla: string | null }[]
-    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
-    sinTablaDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa066', error)
-    fallo = ahora
-    return false
-  }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa066(): void {
-  confirmada = false
-  sinTablaDesde = 0
-  fallo = 0
-}
 
 /** Las dos válvulas juntas: la variable y la migración. Sin la variable, ni siquiera consulta. */
 export async function institucionesDisponibles(): Promise<boolean> {
