@@ -2,13 +2,18 @@
  * LS450 · Los enlaces que abren otra pestaña pasan por `EnlaceExterno` (rel, aviso para el lector de pantalla e ícono del sistema):
  * `target="_blank"` solo aparece en ese componente. Y ningún enlace se llama «acá», «aquí» o «click»: el texto dice a dónde va.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const CENTRAL = 'components/sistema/enlace-externo.tsx'
+/** Filtro previo: sin `target=` ni texto de enlace dudoso no hay nada que mirar. */
+const PISTAS = /_blank|ac[aá]|aqu[ií]|clic|ver\s+m[aá]s/i
+const yaBienBlank = veredictos('enlaces-blank', __filename)
+const yaBienTextos = veredictos('enlaces-textos', __filename)
 const ENLACES = new Set(['a', 'Link', 'EnlaceExterno'])
 const MAL_TEXTO = /^\s*(ac[aá]|aqu[ií]|click|clic|hac[eé] (click|clic)( ac[aá]| aqu[ií])?|click aqu[ií]|ver m[aá]s)\s*\.?\s*$/i
 
@@ -55,12 +60,16 @@ describe('enlaces externos · LS450', () => {
       for (const ruta of archivos(join(RAIZ, carpeta))) {
         const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
         if (rel === CENTRAL) continue
-        const { blank } = problemasDeEnlaces(readFileSync(ruta, 'utf8'), rel)
+        const firma = yaBienBlank.medir(rel)
+        if (yaBienBlank.pasoYa(rel, firma)) continue
+        const texto = leerFuente(ruta)
+        const blank = PISTAS.test(texto) ? problemasDeEnlaces(texto, rel).blank : []
         if (blank.length > 0) suelto[rel] = blank
+        else yaBienBlank.anotar(rel, firma)
       }
     }
     expect(suelto).toEqual({})
-    const central = readFileSync(join(RAIZ, CENTRAL), 'utf8')
+    const central = leerFuente(join(RAIZ, CENTRAL))
     expect(central).toContain('target="_blank"')
     expect(central).toContain('rel="noopener noreferrer"')
     expect(central).toContain('ENLACE_EXTERNO')
@@ -71,8 +80,12 @@ describe('enlaces externos · LS450', () => {
     for (const carpeta of ['app', 'components']) {
       for (const ruta of archivos(join(RAIZ, carpeta))) {
         const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
-        const { textos } = problemasDeEnlaces(readFileSync(ruta, 'utf8'), rel)
+        const firma = yaBienTextos.medir(rel)
+        if (yaBienTextos.pasoYa(rel, firma)) continue
+        const texto = leerFuente(ruta)
+        const textos = PISTAS.test(texto) ? problemasDeEnlaces(texto, rel).textos : []
         if (textos.length > 0) mal[rel] = textos
+        else yaBienTextos.anotar(rel, firma)
       }
     }
     expect(mal).toEqual({})

@@ -4,13 +4,17 @@
  * Con el compilador de TypeScript: fuera de ese módulo no hay `toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat`,
  * `Intl.RelativeTimeFormat` ni `toLocaleString` con opciones de fecha u hora.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const CENTRAL = 'lib/fecha-ar.ts'
+/** Filtro previo: sin esto en el texto no hay nada que mirar y no se arma el AST. */
+const PISTAS = /toLocale|Intl\./
+const yaBien = veredictos('fechas', __filename)
 const OPCIONES_DE_FECHA = new Set(['dateStyle', 'timeStyle', 'day', 'month', 'year', 'hour', 'minute', 'second', 'weekday', 'hour12', 'hourCycle'])
 
 function archivos(dir: string, salida: string[] = []): string[] {
@@ -59,14 +63,25 @@ describe('fechas y horas en un solo lugar · LS441', () => {
     expect(formatosDeFechaSueltos("const a = n.toLocaleString('es-AR')")).toEqual([])
   })
 
+  it('el filtro previo no esconde nada: todo lo que detecta el AST tiene una pista en el texto', () => {
+    for (const malo of ["d.toLocaleDateString('es-AR')", "d.toLocaleTimeString()", "n.toLocaleString('es-AR', { month: 'long' })", 'new Intl.DateTimeFormat()', 'new Intl.RelativeTimeFormat()']) {
+      expect(formatosDeFechaSueltos(malo)).not.toEqual([])
+      expect(PISTAS.test(malo), malo).toBe(true)
+    }
+  })
+
   it('fuera de lib/fecha-ar.ts no hay formatos de fecha u hora sueltos', () => {
     const sueltos: Record<string, string[]> = {}
     for (const carpeta of ['app', 'components', 'lib', 'hooks']) {
       for (const ruta of archivos(join(RAIZ, carpeta))) {
         const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
         if (rel === CENTRAL) continue
-        const encontrados = formatosDeFechaSueltos(readFileSync(ruta, 'utf8'), rel)
+        const firma = yaBien.medir(rel) // antes de leer
+        if (yaBien.pasoYa(rel, firma)) continue
+        const texto = leerFuente(ruta)
+        const encontrados = PISTAS.test(texto) ? formatosDeFechaSueltos(texto, rel) : []
         if (encontrados.length > 0) sueltos[rel] = encontrados
+        else yaBien.anotar(rel, firma)
       }
     }
     expect(sueltos).toEqual({})
