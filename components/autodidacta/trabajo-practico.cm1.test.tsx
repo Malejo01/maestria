@@ -145,6 +145,17 @@ describe('CM1 · TrabajoPractico retomado', () => {
     expect(screen.queryByRole('button', { name: T.entregar })).toBeNull()
   })
 
+  it('CQ3: con la entrega corrigiéndose (409 corrigiendo) se avisa y el borrador se conserva para reintentar', async () => {
+    simular(() => Response.json({ error: T.entregaEnCurso, codigo: 'corrigiendo' }, { status: 409 }))
+    conBorrador(borradorGuardado({ c1: largo, c2: largo }))
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: `${largo} más` } })
+    await waitFor(() => expect(guardado()).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    expect((await screen.findByRole('alert')).textContent).toContain(T.entregaEnCurso)
+    expect(guardado()).not.toBeNull()
+    expect(screen.getByRole('button', { name: T.entregar })).toBeTruthy()
+  })
+
   it('un localStorage lleno no rompe lo que se escribe', async () => {
     simular()
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

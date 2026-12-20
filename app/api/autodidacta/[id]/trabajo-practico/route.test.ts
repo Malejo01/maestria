@@ -18,6 +18,9 @@ const m = vi.hoisted(() => ({
   sinTabla: { actual: false },
   reservar: vi.fn(),
   liberar: vi.fn(),
+  marcar: vi.fn(),
+  // CQ3: una fila reservada que otra función todavía está corrigiendo.
+  corrigiendo: { actual: false },
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 // BV5: una cuenta pasa siempre; un invitado solo con una materia del portal (`m.delPortal`).
@@ -32,11 +35,13 @@ vi.mock('@/lib/autodidacta-server', () => ({
 vi.mock('@/lib/trabajos-entregados-server', () => ({
   reservarEntrega: m.reservar.mockImplementation(async (u: string, p: number, e: number) => {
     if (m.sinTabla.actual) return 'sin_tabla'
+    if (m.corrigiendo.actual) return 'corrigiendo'
     const k = `${u}|${p}|${e}`
     if (m.entregadas.has(k)) return 'ya_entregado'
     m.entregadas.add(k)
     return 'reservada'
   }),
+  marcarCorregida: m.marcar,
   liberarEntrega: m.liberar.mockImplementation(async (u: string, p: number, e: number) => {
     m.entregadas.delete(`${u}|${p}|${e}`)
   }),
@@ -62,6 +67,7 @@ beforeEach(() => {
   m.delPortal.actual = null
   m.entregadas.clear()
   m.sinTabla.actual = false
+  m.corrigiendo.actual = false
   m.materia.actual = { id: 7, nombre: 'Didáctica de la Matemática', area: 'educacion', unidades: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Proporcionalidad' }] }] }
   m.guardAiCall.mockResolvedValue({ ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined })
   m.generarConsignas.mockResolvedValue([consigna('c1'), consigna('c2', 'Proporcionalidad')])
@@ -260,11 +266,28 @@ describe('corregir', () => {
       expect(m.entregadas.size).toBe(0)
       expect((await POST(pedir(c), conId('7'))).status).toBe(200)
     })
-    it('si la IA ya devolvió y después falla el guardado, la fila queda (la IA ya se gastó)', async () => {
+    it('IA ok y guardarResultado lanza: 200 con las correcciones, la fila queda y se marca corregida', async () => {
       m.guardarResultado.mockRejectedValueOnce(new Error('db'))
-      expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(500)
+      const res = await POST(pedir(await cuerpo()), conId('7'))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toHaveProperty('correcciones')
       expect(m.liberar).not.toHaveBeenCalled()
       expect(m.entregadas.size).toBe(1)
+      expect(m.marcar).toHaveBeenCalledTimes(1)
+    })
+    it('una fila reservada hace poco da 409 corrigiendo, sin IA', async () => {
+      m.corrigiendo.actual = true
+      const res = await POST(pedir(await cuerpo()), conId('7'))
+      expect(res.status).toBe(409)
+      expect(await res.json()).toMatchObject({ error: T.entregaEnCurso, codigo: 'corrigiendo' })
+      expect(m.guardAiCall).not.toHaveBeenCalled()
+      expect(m.corregirRespuestas).not.toHaveBeenCalled()
+      expect(m.liberar).not.toHaveBeenCalled()
+    })
+    it('una corrección que no sirve no marca corregida', async () => {
+      m.corregirRespuestas.mockResolvedValueOnce(null)
+      await POST(pedir(await cuerpo()), conId('7'))
+      expect(m.marcar).not.toHaveBeenCalled()
     })
     it('una respuesta corta o una firma mala no reservan nada', async () => {
       await POST(pedir(await cuerpo({ respuestas: [{ consignaId: 'c1', texto: 'no sé' }, { consignaId: 'c2', texto }] })), conId('7'))
@@ -297,10 +320,12 @@ describe('corregir', () => {
       beforeEach(() => {
         m.sinTabla.actual = true
       })
-      it('una firma de 25 h da 400 consignasVencidas y no llama a la IA', async () => {
+      it('una firma de 25 h da 400 con un texto que no nombra los 7 días y no llama a la IA', async () => {
         const res = await POST(pedir(await cuerpo(await firmado(dos, Date.now() - 25 * 3600_000))), conId('7'))
         expect(res.status).toBe(400)
-        expect((await res.json()).error).toBe(T.consignasVencidas)
+        const { error } = await res.json()
+        expect(error).toBe(T.consignasVencidasSinRegistro)
+        expect(error).not.toMatch(/7/)
         expect(m.guardAiCall).not.toHaveBeenCalled()
         expect(m.corregirRespuestas).not.toHaveBeenCalled()
       })
@@ -314,7 +339,7 @@ describe('corregir', () => {
   })
   it('si cierra bien y después falla, no marca error un gasto ya cerrado', async () => {
     m.guardarResultado.mockRejectedValueOnce(new Error('db'))
-    expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(500)
+    expect((await POST(pedir(await cuerpo()), conId('7'))).status).toBe(200)
     expect(m.finish).toHaveBeenCalled()
     expect(m.fail).not.toHaveBeenCalled()
   })

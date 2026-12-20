@@ -390,7 +390,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
   if (!vacia && !abierto && !puedeAgregar)
     return (
       <p role="note" className="cuerpo-s flex min-h-11 items-center text-texto-suave" data-tope-de-materias="">
-        {T.lista.topeDeMaterias}
+        {T.topeDeMaterias}
       </p>
     )
   if (!vacia && !abierto)

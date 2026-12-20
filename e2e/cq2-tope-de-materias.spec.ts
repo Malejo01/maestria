@@ -84,7 +84,7 @@ test('CQ2 · con 4 crea la 5.ª escribiendo los temas; con 5 la lista dice el to
   // Con 4: el enlace de siempre y ninguna nota del tope.
   const agregar = page.getByRole('button', { name: AUTODIDACTA.lista.agregarOtra })
   await expect(agregar).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByText(AUTODIDACTA.lista.topeDeMaterias)).toHaveCount(0)
+  await expect(page.getByText(AUTODIDACTA.topeDeMaterias)).toHaveCount(0)
   await agregar.click()
   await page.getByRole('button', { name: E.boton }).click()
   await page.getByLabel(E.etiqueta).fill('Unidad 1\nTema A\nTema B')
@@ -101,7 +101,7 @@ test('CQ2 · con 4 crea la 5.ª escribiendo los temas; con 5 la lista dice el to
   for (const ancho of [390, 1280]) {
     await page.setViewportSize({ width: ancho, height: 900 })
     await page.goto('/autodidacta')
-    const nota = page.getByRole('note').filter({ hasText: AUTODIDACTA.lista.topeDeMaterias })
+    const nota = page.getByRole('note').filter({ hasText: AUTODIDACTA.topeDeMaterias })
     await expect(nota).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('button', { name: AUTODIDACTA.lista.agregarOtra })).toHaveCount(0)
     await sinGravesNiCriticos(page, `el tope, en claro a ${ancho}`)

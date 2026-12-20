@@ -12,7 +12,7 @@ import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
 import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente, VIGENCIA_SIN_REVOCAR_MS } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
-import { liberarEntrega, reservarEntrega } from '@/lib/trabajos-entregados-server'
+import { liberarEntrega, marcarCorregida, reservarEntrega } from '@/lib/trabajos-entregados-server'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const dynamic = 'force-dynamic'
@@ -83,8 +83,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // CQ3 (D5) · Se reserva la entrega ANTES de la IA: la firma vale 7 días y corrige una sola vez (clave primaria: atómico, sin leer y escribir).
     const reserva = await reservarEntrega(viewer.id, id, pedido.emitidoEn)
     if (reserva === 'ya_entregado') return NextResponse.json({ error: T.yaEntregado, entregado: true, codigo: 'ya_entregado' }, { status: 409 })
+    // Reservada hace poco (otra pestaña, doble envío o una función que sigue corrigiendo): 409 distinto, el cliente conserva el borrador.
+    if (reserva === 'corrigiendo') return NextResponse.json({ error: T.entregaEnCurso, codigo: 'corrigiendo' }, { status: 409 })
     // Sin la 078 no se recuerda qué se entregó: la firma no se puede alargar y vale 24 h, como antes.
-    if (reserva === 'sin_tabla' && !vigente(pedido.emitidoEn, Date.now(), VIGENCIA_SIN_REVOCAR_MS)) return NextResponse.json({ error: T.consignasVencidas }, { status: 400 })
+    if (reserva === 'sin_tabla' && !vigente(pedido.emitidoEn, Date.now(), VIGENCIA_SIN_REVOCAR_MS)) return NextResponse.json({ error: T.consignasVencidasSinRegistro }, { status: 400 })
     // La fila se libera solo si la IA no devolvió nada (tope, falla o error): la alumna reintenta con lo que escribió.
     let liberar = reserva === 'reservada'
     try {
@@ -99,8 +101,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         cerrado = true
         if (!correcciones) return NextResponse.json({ error: T.noSePudoCorregir }, { status: 502 })
         const porTema = porTemaDelTP(correcciones)
-        if ((await guardarResultado(viewer.id, id, 'practica', porTema, null)) === 'ilegible') {
-          captureRouteFailure(new Error('autodidacta: resultado del TP rechazado'), { endpoint: '/api/autodidacta/[id]/trabajo-practico', status: 400, operation: 'ilegible', detalle: { temas: porTema.length } })
+        // La corrección ya salió: la fila pasa a «corregida» (ya no se retoma) y el progreso es secundario.
+        if (reserva === 'reservada') await marcarCorregida(viewer.id, id, pedido.emitidoEn)
+        try {
+          if ((await guardarResultado(viewer.id, id, 'practica', porTema, null)) === 'ilegible') {
+            captureRouteFailure(new Error('autodidacta: resultado del TP rechazado'), { endpoint: '/api/autodidacta/[id]/trabajo-practico', status: 400, operation: 'ilegible', detalle: { temas: porTema.length } })
+          }
+        } catch (errorDelProgreso) {
+          // La alumna recibe su corrección igual: un 500 acá le haría perder lo que la IA ya devolvió (y la fila ya está tomada).
+          captureRouteFailure(errorDelProgreso, { endpoint: '/api/autodidacta/[id]/trabajo-practico', operation: 'guardarResultado' })
         }
         return NextResponse.json({ correcciones, porTema })
       } catch (error) {

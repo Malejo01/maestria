@@ -626,14 +626,14 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
   it('con 5 que cuentan, la lista dice el texto en una nota y no ofrece «Agregar otra materia»', async () => {
     render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: false }} />)
     const nota = await screen.findByRole('note')
-    expect(nota.textContent).toBe(AUTODIDACTA.lista.topeDeMaterias)
+    expect(nota.textContent).toBe(AUTODIDACTA.topeDeMaterias)
     expect(nota.className).toContain('min-h-11')
     expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
   })
   it('con menos de 5 (o sin saberlo), el botón de siempre y ninguna nota', async () => {
     render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: true }} />)
     expect(await screen.findByRole('button', { name: 'Agregar otra materia' })).toBeTruthy()
-    expect(screen.queryByText(AUTODIDACTA.lista.topeDeMaterias)).toBeNull()
+    expect(screen.queryByText(AUTODIDACTA.topeDeMaterias)).toBeNull()
   })
   it('el 409 del servidor se lee en el anuncio de errores del formulario', async () => {
     render(<Pagina inicial={{ estado: estadoDeLaLista as never }} />)
