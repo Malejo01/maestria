@@ -13,6 +13,9 @@ import {
   paseVigente,
   type CorrimientoDelPase,
   planHastaElExamen,
+  practicoHoy,
+  mananaDelPlan,
+  type MananaDelPlan,
   type Acceso,
   type ResultadoDeTema,
   type TipoDeResultado,
@@ -145,6 +148,10 @@ export interface MateriaConPlan {
   resultados: number
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
+  /** CI2 · Hizo una práctica o un simulacro hoy (día argentino); el diagnóstico no cuenta. Sin esto, «Para hoy» como siempre. */
+  practicoHoy?: boolean
+  /** CI2 · Qué toca mañana (`plan[1]`); null sin plan. */
+  manana?: MananaDelPlan | null
   /** E2: lo gratis que queda, o el pase vigente. */
   acceso: Acceso
   /** E2: el precio del pase (MAESTRIA_PRECIO_PASE_ALUMNO); null sin la variable. */
@@ -181,13 +188,14 @@ export async function leerMateriaPersonal(
   if (opciones.invitado && !portal) return null
   const acceso = portal ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
   const resultados = (await sql`
-    SELECT tipo, por_tema FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
-  `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[] }[]
+    SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
+  `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
   const unidades = normalizeUnits(f.units)
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
   const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
+  const plan = fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : []
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
@@ -199,7 +207,10 @@ export async function leerMateriaPersonal(
     resultados: resultados.length,
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
-    plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],
+    plan,
+    // CI2: el portal no tiene plan ni «Listo por hoy».
+    practicoHoy: !portal && practicoHoy(resultados, ahora),
+    manana: portal ? null : mananaDelPlan(plan),
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,

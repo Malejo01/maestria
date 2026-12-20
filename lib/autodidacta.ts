@@ -180,6 +180,32 @@ export function planHastaElExamen(params: {
   })
 }
 
+/**
+ * CI2 · ¿Practicó hoy? Una práctica o un simulacro con `creado_el` del día argentino de `ahora`; el diagnóstico no cuenta.
+ * No se guarda nada: se lee de los resultados que la materia ya trae.
+ */
+export function practicoHoy(resultados: readonly { tipo?: string | null; creado_el?: Date | string | null }[], ahora: Date): boolean {
+  const hoy = diaArgentino(ahora)
+  return resultados.some((r) => {
+    if (r.tipo !== 'practica' && r.tipo !== 'simulacro') return false
+    if (!r.creado_el) return false
+    const fecha = new Date(r.creado_el)
+    return !Number.isNaN(fecha.getTime()) && diaArgentino(fecha) === hoy
+  })
+}
+
+/** CI2 · Qué toca mañana: los temas de `plan[1]`, un simulacro, o el examen (el plan de un solo día). Sin plan, null. */
+export type MananaDelPlan = { tipo: 'temas'; temas: string[] } | { tipo: 'simulacro' } | { tipo: 'examen' }
+
+export function mananaDelPlan(plan: readonly DiaDelPlan[]): MananaDelPlan | null {
+  if (plan.length === 0) return null
+  const manana = plan[1]
+  if (!manana) return { tipo: 'examen' }
+  if (manana.simulacro) return { tipo: 'simulacro' }
+  const temas = manana.temas.filter(Boolean)
+  return temas.length > 0 ? { tipo: 'temas', temas } : null
+}
+
 /** Cuántas preguntas tiene el diagnóstico: una por tema, entre 5 y 20. */
 export function preguntasDelDiagnostico(temas: number): number {
   return Math.min(PREGUNTAS_DIAGNOSTICO.max, Math.max(PREGUNTAS_DIAGNOSTICO.min, temas))

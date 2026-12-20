@@ -107,3 +107,23 @@ describe('BX5 · leerResumenDeMaterias en lote', () => {
     expect(await leerResumenDeMaterias('u')).toEqual({ materias: [], hayMas: false })
   })
 })
+
+describe('CI2 · practicoHoy y mañana en el resumen', () => {
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  it('una práctica de hoy: practicoHoy y mañana; el diagnóstico de hoy no cuenta', () => {
+    const r = resumirMateria({ id: 1, nombre: 'A', fechaExamen: '2027-02-01', unidades }, [{ tipo: 'practica', por_tema: [], creado_el: '2026-12-20T13:00:00Z' }], ahora)
+    expect(r.practicoHoy).toBe(true)
+    expect(r.manana?.tipo).toBe('temas')
+    const d = resumirMateria({ id: 1, nombre: 'A', fechaExamen: '2027-02-01', unidades }, [{ tipo: 'diagnostico', por_tema: [], creado_el: '2026-12-20T13:00:00Z' }], ahora)
+    expect(d.practicoHoy).toBe(false)
+  })
+  it('leerResumenDeMaterias trae el tipo en la misma consulta de resultados (siguen siendo dos)', async () => {
+    sql.mockReset()
+    sql.mockResolvedValueOnce([{ id: 1, subject_name: 'A', fecha_examen: '2027-02-01', units: unidades }])
+    sql.mockResolvedValueOnce([{ program_id: 1, tipo: 'simulacro', por_tema: [], creado_el: '2026-12-20T13:00:00Z' }])
+    const r = await leerResumenDeMaterias('u', { detalle: false }, ahora)
+    expect(sql).toHaveBeenCalledTimes(2)
+    expect(r.materias[0].practicoHoy).toBe(true)
+    expect(String(sql.mock.calls[1][0].join('?'))).toContain('tipo')
+  })
+})

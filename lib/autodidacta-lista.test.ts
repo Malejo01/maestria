@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasDesde, lineaDeHoy, tarjetaDeMateria } from './autodidacta-lista'
+import { diasDesde, lineaDeHoy, tarjetaDeMateria, textoDeManana } from './autodidacta-lista'
 
 const AHORA = new Date('2026-12-20T15:00:00Z')
 const haceDias = (n: number) => new Date(AHORA.getTime() - n * 86_400_000).toISOString()
@@ -69,5 +69,26 @@ describe('CD3 · lineaDeHoy y diasDesde', () => {
   it('una fecha inválida o futura no da días negativos', () => {
     expect(diasDesde('basura', AHORA)).toBe(0)
     expect(diasDesde(new Date(AHORA.getTime() + 5 * 86_400_000).toISOString(), AHORA)).toBe(0)
+  })
+})
+
+describe('CI2 · la tarjeta con la práctica de hoy hecha', () => {
+  const listo = { ...base, practicoHoy: true, manana: { tipo: 'temas' as const, temas: ['Integrales'] } }
+  it('«Hoy: listo · Mañana: X» y sin «Practicar hoy»', () => {
+    expect(tarjetaDeMateria(listo, AHORA)).toMatchObject({ lineaDeHoy: 'Hoy: listo · Mañana: Integrales', puedePracticarHoy: false })
+  })
+  it('mañana simulacro, mañana el examen y sin dato de mañana', () => {
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'simulacro' } }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana: simulacro')
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'examen' } }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana es el examen')
+    expect(tarjetaDeMateria({ ...listo, manana: null }, AHORA).lineaDeHoy).toBe('Hoy: listo')
+  })
+  it('sin practicoHoy (o en falso), todo como antes', () => {
+    expect(tarjetaDeMateria({ ...base, manana: { tipo: 'temas', temas: ['X'] } }, AHORA)).toEqual(tarjetaDeMateria(base, AHORA))
+    expect(tarjetaDeMateria({ ...base, practicoHoy: false }, AHORA).puedePracticarHoy).toBe(true)
+  })
+  it('los temas de mañana se recortan con «y N más» en la tarjeta, no en la materia', () => {
+    const m = { tipo: 'temas' as const, temas: ['A', 'B', 'C'] }
+    expect(textoDeManana(m, 2)).toBe('Mañana: A · B y 1 más')
+    expect(textoDeManana(m)).toBe('Mañana: A · B · C')
   })
 })

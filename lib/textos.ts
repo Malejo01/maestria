@@ -3012,6 +3012,8 @@ export const AUTODIDACTA = {
     hoySimulacro: 'Hoy: simulacro',
     masTemas: (n: number) => `y ${contar(n, 'más', 'más')}`,
     practicarHoy: 'Practicar hoy',
+    /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
+    hoyListo: 'Hoy: listo',
     ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
     todaviaNoPracticaste: 'Todavía no practicaste',
     hace: (dias: number) =>
@@ -3088,6 +3090,12 @@ export const AUTODIDACTA = {
   hoy: 'Hoy',
   paraHoy: 'Para hoy',
   practicaDeHoy: 'Práctica de hoy (10 preguntas)',
+  /** CI2 · Con una práctica o un simulacro hecho hoy (día argentino). */
+  paraHoyListo: 'Listo por hoy.',
+  paraHoyManana: (temas: string) => `Mañana: ${temas}`,
+  paraHoyMananaSimulacro: 'Mañana: simulacro',
+  paraHoyMananaExamen: 'Mañana es el examen',
+  paraHoyOtraVez: 'Practicar otra vez',
   diaDeSimulacro: 'Simulacro',
   simulacro: 'Simulacro de examen',
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado solo desde tu programa.',

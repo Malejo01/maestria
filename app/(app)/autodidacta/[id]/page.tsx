@@ -36,6 +36,7 @@ import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useMateriaInicial } from '@/components/autodidacta/materia-inicial'
@@ -477,10 +478,28 @@ export default function MateriaAutodidactaPage() {
           {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} />}
           <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
             <p className="etiqueta text-accion">{T.hoy}</p>
-            <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+            {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}
+            {materia.practicoHoy ? (
+              <>
+                <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
+                  {T.paraHoyListo}
+                </p>
+                {textoDeManana(materia.manana) && (
+                  <p className="cuerpo-s text-texto" data-manana="">
+                    {textoDeManana(materia.manana)}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+            )}
             {!hoy.simulacro && (
-              <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
-                {T.practicaDeHoy}
+              <Boton
+                variante={materia.practicoHoy ? 'secundario' : undefined}
+                disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')}
+                onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}
+              >
+                {materia.practicoHoy ? T.paraHoyOtraVez : T.practicaDeHoy}
               </Boton>
             )}
             {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
