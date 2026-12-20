@@ -179,6 +179,17 @@ export function preguntasDelDiagnostico(temas: number): number {
   return Math.min(PREGUNTAS_DIAGNOSTICO.max, Math.max(PREGUNTAS_DIAGNOSTICO.min, temas))
 }
 
+/**
+ * CD4 · Lo que de verdad pide el diagnóstico de una materia: cuántas preguntas, cuántos temas evalúa y cuántos minutos
+ * lleva (1,5 min por pregunta, la misma cuenta de los simulacros: 10 → 15, 20 → 30). Es la única fuente: el pedido y lo
+ * que se le dice al alumno salen de acá.
+ */
+export function diagnosticoDeLaMateria(totalDeTemas: number): { preguntas: number; temas: number; minutos: number; todoElPrograma: boolean } {
+  const preguntas = preguntasDelDiagnostico(totalDeTemas)
+  const temas = Math.min(totalDeTemas, TEMAS_DEL_DIAGNOSTICO)
+  return { preguntas, temas, minutos: Math.ceil(preguntas * 1.5), todoElPrograma: totalDeTemas <= TEMAS_DEL_DIAGNOSTICO }
+}
+
 /** Los simulacros que se ofrecen: cantidad de preguntas y minutos. */
 export const SIMULACROS = [
   { preguntas: 10, minutos: 15 },

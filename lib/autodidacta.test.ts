@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -330,5 +330,14 @@ describe('BI7e · nombrePropuestoDeMateria', () => {
     expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
     expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
     expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
+  })
+})
+
+describe('CD4 · diagnosticoDeLaMateria', () => {
+  it('cantidad, temas y minutos salen de una sola cuenta', () => {
+    expect(diagnosticoDeLaMateria(3)).toEqual({ preguntas: 5, temas: 3, minutos: 8, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(12)).toEqual({ preguntas: 12, temas: 12, minutos: 18, todoElPrograma: true })
+    expect(diagnosticoDeLaMateria(103)).toEqual({ preguntas: 20, temas: 20, minutos: 30, todoElPrograma: false })
+    expect(diagnosticoDeLaMateria(103).preguntas).toBe(preguntasDelDiagnostico(103))
   })
 })
