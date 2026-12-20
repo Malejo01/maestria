@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { capturaCompleta, entrarConId } from './ayudas'
+import { capturaCompleta, entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
  * CC3 · axe en las pantallas de BS3 (claro/oscuro × 390/1280). Sin IA, solo lectura (GET), sin crear datos.
@@ -77,3 +77,85 @@ for (const p of PANTALLAS) {
     await ctx.close()
   })
 }
+
+/**
+ * CH6 · «Mis tareas» de una docente con tareas guardadas, en oscuro elegido con el botón del tema (como lo haría una persona),
+ * en las dos pestañas (la activa y la inactiva) a 390 y 1280. La docente se siembra (`stg-ch6-`) y se limpia en `afterAll`.
+ * Falla con `serious`/`critical` (incluye `color-contrast`).
+ */
+const DOCENTE_CH6 = `stg-ch6-${Date.now().toString(36)}`
+
+test.describe('axe · Mis tareas (CH6)', () => {
+  test.afterAll(async () => {
+    const sql = await sqlDeStaging()
+    await sql`DELETE FROM teacher_quizzes WHERE user_id = ${DOCENTE_CH6}`.catch(() => {})
+    await sql`DELETE FROM teacher_programs WHERE user_id = ${DOCENTE_CH6}`.catch(() => {})
+    await sql`DELETE FROM users WHERE id = ${DOCENTE_CH6}`.catch(() => {})
+  })
+
+  test('axe · mis-tareas oscuro', async ({ browser }, info) => {
+    test.setTimeout(240_000)
+    const sql = await sqlDeStaging()
+    await sql`
+      INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+      VALUES (${DOCENTE_CH6}, ${`${DOCENTE_CH6}@staging.invalid`}, 'Docente Prueba CH6', 'DOCENTE', true, 'curso', NOW(), NOW())
+    `
+    const ctx = await browser.newContext({ locale: 'es-AR', reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    await entrarConId(page, DOCENTE_CH6)
+    const materia = await page.request.post('/api/teacher/programs', {
+      data: {
+        subjectName: 'stg-ch6 Historia',
+        units: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Revolución de Mayo' }] }],
+        pedagogyProfile: { level: 'Secundario', degree: 'Secundaria', academicYear: '3er Año', complexity: 'media', assessmentStyle: 'Ejercicios y problemas.', methodology: 'Clases con ejemplos.' },
+        nivel: 'Secundario',
+        grado: '3er Año',
+        createdFrom: 'manual',
+      },
+    })
+    expect(materia.ok(), await materia.text()).toBe(true)
+    const programaId = ((await materia.json()) as { program: { id: number } }).program.id
+    const preguntas = preguntasSimuladas(2)
+    for (const titulo of ['Tarea uno de CH6', 'Tarea dos de CH6']) {
+      const q = await page.request.post('/api/teacher/quizzes', {
+        data: {
+          teacherProgramId: programaId, title: titulo, subjectName: 'stg-ch6 Historia', mode: 'practico', status: 'saved',
+          selectedTopics: [{ id: 't1', name: 'Revolución de Mayo' }], questionCount: preguntas.length, questions: preguntas,
+        },
+      })
+      expect(q.ok(), await q.text()).toBe(true)
+    }
+
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: ancho > 1000 ? 800 : 844 })
+      await page.goto('/teacher?seccion=tareas', { waitUntil: 'load' })
+      await expect(page.getByRole('heading', { name: 'Mis tareas' })).toBeVisible({ timeout: 30_000 })
+      await page.evaluate(() => { try { localStorage.removeItem('maestria-tema') } catch {} ; document.documentElement.removeAttribute('data-theme') })
+      await page.reload({ waitUntil: 'load' })
+      await expect(page.getByRole('heading', { name: 'Mis tareas' })).toBeVisible({ timeout: 30_000 })
+      // El tema se elige con el botón, no con el atributo.
+      await page.getByRole('button', { name: 'Cambiar a modo oscuro' }).first().click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro')
+      // Las tareas llegan después del esqueleto: se mide con la lista dibujada.
+      await expect(page.getByRole('heading', { name: 'Tarea uno de CH6' })).toBeVisible({ timeout: 30_000 })
+      await page.waitForTimeout(400)
+      for (const pestana of [/^Guardadas/, /^Las que probé yo/]) {
+        await page.getByRole('tab', { name: pestana }).click()
+        await page.waitForTimeout(300)
+        const etiqueta = `mis-tareas · oscuro · ${ancho} · ${String(pestana)}`
+        await capturaCompleta(page, `${DIR}/mis-tareas-oscuro-${ancho}-${pestana.source.includes('Guardadas') ? 'guardadas' : 'probadas'}.png`).catch(() => {})
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+          .exclude('nextjs-portal')
+          .analyze()
+        const resumen = (v: (typeof violations)[number]) =>
+          `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(' ')} :: ${(n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 140).replace(/\s+/g, ' ')}`).join(' | ')}`
+        for (const v of violations) console.log(`[axe ${v.impact}] ${etiqueta}: ${resumen(v)}`)
+        const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        expect.soft(graves.map(resumen), `${etiqueta}: violaciones serious/critical`).toEqual([])
+        info.annotations.push({ type: 'axe', description: `${etiqueta}: ${violations.length} violaciones` })
+      }
+    }
+    await ctx.close()
+  })
+})
