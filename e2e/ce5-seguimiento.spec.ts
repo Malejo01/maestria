@@ -155,6 +155,22 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   const tarjetaA = page.locator(`xpath=//*[@data-quien-falta-de="${asignacionA}"]/ancestor::*[.//button[contains(., 'Ver cómo van')]][1]`)
   await tarjetaA.getByRole('button', { name: /Ver cómo van/ }).click()
 
+  // CI4 · El menú «…» de la fila, con teclado: Enter abre, las flechas recorren, Esc cierra y el foco vuelve al botón.
+  const masAcciones = page.getByRole('button', { name: `Más acciones para ${CARLA.nombre}` });
+  await masAcciones.focus();
+  await page.keyboard.press('Enter');
+  const items = page.getByRole('menuitem');
+  await expect(items).toHaveText(['Ver sus respuestas', 'Ver su ficha', 'Armarle una tarea']);
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Ver su ficha' })).toBeFocused();
+  await expect(page.getByRole('menuitem', { name: 'Ver su ficha' })).toHaveAttribute('href', `/teacher/alumnos/${CARLA.id}`);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Armarle una tarea' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(items).toHaveCount(0);
+  await expect(masAcciones).toBeFocused();
+
   // Clic 3: el nombre de quien entregó abre sus respuestas, filtradas por ese alumno y esa tarea.
   const enlace = page.getByRole('link', { name: `Ver las respuestas de ${CARLA.nombre}` })
   await expect(enlace).toHaveAttribute('href', `/teacher/correcciones?alumno=${CARLA.id}&tarea=${asignacionA}`)

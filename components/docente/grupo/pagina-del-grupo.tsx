@@ -409,6 +409,7 @@ export function PaginaDelGrupo({
         <TareasDelGrupo
           grupoId={grupo.id}
           codigo={grupo.codigo}
+          materiaId={grupo.materiaId}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}

@@ -56,11 +56,14 @@ export function TareasDelGrupo({
   tareas,
   alCambiar,
   alMandarTarea,
+  materiaId,
   cerrado = false,
 }: {
   grupoId: number
   /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
   codigo?: string
+  /** CI4 · La materia del grupo, para «Armarle una tarea» del menú de cada fila. */
+  materiaId?: number
   tareas: TareaDelInforme[]
   alCambiar: () => void
   /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
@@ -331,6 +334,7 @@ export function TareasDelGrupo({
                   tareaId={tareaAbierta.id}
                   titulo={tareaAbierta.title}
                   mensaje={recordatorioDe(tareaAbierta)}
+                  materiaId={materiaId ?? null}
                   cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
                 />
               </div>
