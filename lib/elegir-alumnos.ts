@@ -22,6 +22,10 @@ export interface AlumnoElegible {
   temaEmpiezaFlojo?: string | null
   /** CE4 · Todos los temas en los que anda flojo («Flojo» y «Empieza flojo»): para elegir a los que andan flojos en los de la tarea. */
   flojos?: string[]
+  /** CE7b · Los temas en «Flojo» (el peor primero), para la línea de cada alumno. */
+  temasFlojo?: string[]
+  /** CE7b · Los temas que «Empiezan flojo» (menos de 5 respuestas y menos de la mitad bien). */
+  temasEmpiezanFlojo?: string[]
   /** CE4 · Cuándo hizo algo por última vez (ISO), tareas y práctica. */
   ultimaVez?: string | null
 }
@@ -43,6 +47,8 @@ export function conContextoDeActividad(
           .filter((t) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas))
           .sort((a, b) => a.correctas / a.calificadas - b.correctas / b.calificadas || a.tema.localeCompare(b.tema, 'es'))[0]?.tema ?? null,
       flojos: temasParaArmarle(temas),
+      temasFlojo: temasParaArmarle(temas.filter((t) => t.estado === 'flojo')),
+      temasEmpiezanFlojo: temasParaArmarle(temas.filter((t) => t.estado !== 'flojo')),
       ultimaVez: ultimaVezPorAlumno.get(alumno.userId) ?? null,
     }
   })
@@ -153,4 +159,38 @@ export function resumenDeElegidos<T>(elegidos: readonly T[], maximo = 5): { vist
 export function listaEnFrase(nombres: readonly string[]): string {
   if (nombres.length <= 1) return nombres.join('')
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+}
+
+/** CE7b · Cuántos temas se nombran en la línea de cada alumno antes de «y N más». */
+export const TEMAS_EN_LA_LINEA = 2
+
+/**
+ * CE7b · La línea de temas de un alumno: sus temas «Flojo» y los que «Empiezan flojo» (mismo criterio que la ficha),
+ * con tope de `TEMAS_EN_LA_LINEA` entre los dos grupos; el resto se cuenta en `resto`. Los «Flojo» van primero.
+ * Sin `temasFlojo`/`temasEmpiezanFlojo` (una respuesta vieja) se usan los campos de un solo tema.
+ */
+export function lineaDeTemas(
+  alumno: Pick<AlumnoElegible, 'temaFlojo' | 'temaEmpiezaFlojo' | 'temasFlojo' | 'temasEmpiezanFlojo'>,
+  tope: number = TEMAS_EN_LA_LINEA,
+): { flojo: string[]; empieza: string[]; resto: number } {
+  const flojos = alumno.temasFlojo ?? (alumno.temaFlojo ? [alumno.temaFlojo] : [])
+  const empiezan = alumno.temasEmpiezanFlojo ?? (alumno.temaEmpiezaFlojo ? [alumno.temaEmpiezaFlojo] : [])
+  const flojo = flojos.slice(0, tope)
+  const empieza = empiezan.slice(0, Math.max(0, tope - flojo.length))
+  return { flojo, empieza, resto: flojos.length + empiezan.length - flojo.length - empieza.length }
+}
+
+/** CE7b · Las claves de los destinatarios de una asignación (filas `{ user_id, invitation_id }`), en el orden dado y sin repetir. */
+export function clavesDeDestinatarios(filas: readonly { user_id?: unknown; invitation_id?: unknown }[]): string[] {
+  const claves: string[] = []
+  for (const fila of filas) {
+    const clave =
+      fila.user_id != null && fila.user_id !== ''
+        ? claveDeMiembro(String(fila.user_id))
+        : fila.invitation_id != null && Number.isFinite(Number(fila.invitation_id))
+          ? claveDeInvitacion(Number(fila.invitation_id))
+          : null
+    if (clave && !claves.includes(clave)) claves.push(clave)
+  }
+  return claves
 }

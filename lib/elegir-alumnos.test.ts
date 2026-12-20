@@ -135,3 +135,42 @@ describe('CE2 · quien solo «empieza flojo»', () => {
     expect(ana.flojos).toEqual(['Fracciones'])
   })
 })
+
+describe('CE7b · la línea de temas de cada alumno', () => {
+  it('conContextoDeActividad separa los «Flojo» de los que «Empiezan flojo»', async () => {
+    const { conContextoDeActividad } = await import('@/lib/elegir-alumnos')
+    const base = [{ clave: 'u:a', userId: 'a', invitacionId: null, nombre: 'Ana', pendiente: false }]
+    const temas = new Map([
+      ['a', [
+        { tema: 'Ecuaciones', correctas: 1, calificadas: 6, estado: 'flojo' as const },
+        { tema: 'Proporcionalidad', correctas: 0, calificadas: 2, estado: 'sin_datos' as const },
+        { tema: 'Fracciones', correctas: 5, calificadas: 6, estado: 'bien' as const },
+      ]],
+    ])
+    const [ana] = conContextoDeActividad(base, temas as never, new Map())
+    expect(ana.temasFlojo).toEqual(['Ecuaciones'])
+    expect(ana.temasEmpiezanFlojo).toEqual(['Proporcionalidad'])
+  })
+
+  it('lineaDeTemas: flojo y empieza flojo, con tope de 2 y el resto contado', async () => {
+    const { lineaDeTemas } = await import('@/lib/elegir-alumnos')
+    expect(lineaDeTemas({ temasFlojo: ['Ecuaciones'], temasEmpiezanFlojo: ['Proporcionalidad'] })).toEqual({ flojo: ['Ecuaciones'], empieza: ['Proporcionalidad'], resto: 0 })
+    expect(lineaDeTemas({ temasFlojo: ['A', 'B', 'C'], temasEmpiezanFlojo: ['D'] })).toEqual({ flojo: ['A', 'B'], empieza: [], resto: 2 })
+    expect(lineaDeTemas({ temasFlojo: ['A'], temasEmpiezanFlojo: ['D', 'E'] })).toEqual({ flojo: ['A'], empieza: ['D'], resto: 1 })
+    expect(lineaDeTemas({ temasFlojo: [], temasEmpiezanFlojo: [] })).toEqual({ flojo: [], empieza: [], resto: 0 })
+  })
+
+  it('lineaDeTemas: sin las listas nuevas usa los campos de un solo tema', async () => {
+    const { lineaDeTemas } = await import('@/lib/elegir-alumnos')
+    expect(lineaDeTemas({ temaFlojo: 'Ecuaciones', temaEmpiezaFlojo: null })).toEqual({ flojo: ['Ecuaciones'], empieza: [], resto: 0 })
+    expect(lineaDeTemas({ temaFlojo: null, temaEmpiezaFlojo: 'Fracciones' })).toEqual({ flojo: [], empieza: ['Fracciones'], resto: 0 })
+  })
+})
+
+describe('CE7b · destinatarios de la última entrega', () => {
+  it('clavesDeDestinatarios arma las claves de miembros e invitaciones, sin repetir', async () => {
+    const { clavesDeDestinatarios } = await import('@/lib/elegir-alumnos')
+    expect(clavesDeDestinatarios([{ user_id: 'u1', invitation_id: null }, { user_id: null, invitation_id: 7 }, { user_id: 'u1', invitation_id: null }, { user_id: null, invitation_id: null }])).toEqual(['u:u1', 'i:7'])
+    expect(clavesDeDestinatarios([])).toEqual([])
+  })
+})

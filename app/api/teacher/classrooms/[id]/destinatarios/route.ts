@@ -4,7 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
-import { claveDeInvitacion, claveDeMiembro, conContextoDeActividad, type AlumnoElegible } from '@/lib/elegir-alumnos'
+import { claveDeInvitacion, claveDeMiembro, clavesDeDestinatarios, conContextoDeActividad, type AlumnoElegible } from '@/lib/elegir-alumnos'
 import { leerTemas } from '@/lib/alumnos-docente-server'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
  * `disponible` es falso sin la migración 052 (la opción «Elegir alumnos» no
  * aparece); `permitido` es falso en el plan Aula (se muestra con su aviso).
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
 
@@ -90,7 +90,28 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       })),
     ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), temas, ultimaVezPorAlumno)
 
-    return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos })
+    // CE7b · Con `?tarea=ID`: a quiénes se les mandó esa tarea en este grupo (una sola asignación por tarea y grupo; solo si fue «para varios»).
+    // Una lectura barata, de este grupo (que es de la docente). Si falla, el selector abre como siempre.
+    const tareaId = Number(new URL(req.url).searchParams.get('tarea'))
+    const anteriores = esIdDeLaBase(tareaId)
+      ? await (
+          sql`
+            SELECT d.user_id, d.invitation_id
+            FROM classroom_assignments a
+            JOIN classroom_assignment_alumnos d ON d.assignment_id = a.id
+            WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${tareaId} AND a.para_varios = TRUE
+            ORDER BY d.id ASC
+            LIMIT 500
+          ` as Promise<Record<string, unknown>[]>
+        )
+          .then(clavesDeDestinatarios)
+          .catch((error) => {
+            captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET anteriores' })
+            return [] as string[]
+          })
+      : []
+
+    return NextResponse.json({ disponible: true, permitido: bloqueo === null, alumnos, anteriores })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/destinatarios', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaListaDe }, { status: 500 })

@@ -35,7 +35,6 @@ import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
-  RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
   esEmpiezaFlojo,
   haceCuanto,
@@ -74,6 +73,7 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * o armarle una nueva, con su materia ya elegida.
  */
 export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: string; inicial?: FichaInicial; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
+  const [sinDiagnosticoAlAbrir] = useState(() => Boolean(inicial?.diagnostico?.disponible) && (inicial?.diagnostico?.diagnosticos ?? []).length === 0)
   // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
   const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -218,6 +218,12 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       ? [T.prepara(ficha.contexto.trim())]
       : []
 
+  // CE7b · Sin diagnóstico hecho (según lo que la página ya leyó), «Cómo le va en cada tema» va antes que «Armar diagnóstico».
+  // Se decide al abrir la ficha y no cambia: si la sección se mudara al armar uno, el diálogo se cerraría solo.
+  const diagnostico = <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+  const hayTemasParaMostrar = !(ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0)
+  const diagnosticoDespuesDeLosTemas = hayTemasParaMostrar && sinDiagnosticoAlAbrir
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -356,7 +362,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         alSubir={() => setVersionFicha((v) => v + 1)}
       />
 
-      <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+      {!diagnosticoDespuesDeLosTemas && diagnostico}
 
       {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
       {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
@@ -376,13 +382,15 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO, RESPUESTAS_PARA_DOMINADO)}</p>
+        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO)}</p>
         {ficha.temas.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.vacio}</p>
         ) : (
           <GraficoDeTemas temas={ficha.temas} />
         )}
       </section>
+
+      {diagnosticoDespuesDeLosTemas && diagnostico}
 
       <section className={TARJETA} aria-labelledby="ficha-errores">
         <h2 id="ficha-errores" className="titulo-m text-texto">

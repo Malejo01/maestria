@@ -215,7 +215,8 @@ export function TareasDelGrupo({
         />
       )}
 
-      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+      {/* CE7b · Todas las tarjetas del mismo ancho (la abierta no se ensancha a toda la fila): `auto-fit` reparte la fila entre las que hay. */}
+      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {
           const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
@@ -226,7 +227,7 @@ export function TareasDelGrupo({
           return (
           <li
             key={tarea.id}
-            className={`flex flex-col gap-2 self-start rounded-md border border-borde p-3${tareaAbierta?.id === tarea.id ? ' [grid-column:1/-1]' : ''}`}
+            className="flex min-w-0 flex-col gap-2 self-start rounded-md border border-borde p-3"
           >
             <div>
               <p className="cuerpo-s break-words font-semibold text-texto">{tarea.title}</p>

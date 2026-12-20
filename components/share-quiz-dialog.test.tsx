@@ -368,13 +368,16 @@ describe('ShareQuizDialog · CE4: fechas', () => {
     const hasta = (await screen.findByLabelText('Hasta')) as HTMLInputElement
     const desde = screen.getByLabelText('Desde')
     expect(hasta.compareDocumentPosition(desde) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    const esperado: Record<string, string> = {
-      Hoy: '2026-12-14T23:59',
-      'En 3 días': '2026-12-17T23:59',
-      'El viernes': '2026-12-18T23:59',
-      'En una semana': '2026-12-21T23:59',
+    // CE7b · Cada atajo dice su fecha, y los atajos van antes del campo en el DOM.
+    const esperado: Record<string, [string, string]> = {
+      'Hoy 14/12': ['Hoy', '2026-12-14T23:59'],
+      'En 3 días 17/12': ['En 3 días', '2026-12-17T23:59'],
+      'El viernes 18/12': ['El viernes', '2026-12-18T23:59'],
+      'En una semana 21/12': ['En una semana', '2026-12-21T23:59'],
     }
-    for (const [nombre, valor] of Object.entries(esperado)) {
+    const primerAtajo = screen.getByRole('button', { name: 'Hoy 14/12' })
+    expect(primerAtajo.compareDocumentPosition(hasta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const [nombre, [, valor]] of Object.entries(esperado)) {
       fireEvent.click(screen.getByRole('button', { name: nombre }))
       expect(hasta.value).toBe(valor)
       expect(screen.getByRole('button', { name: nombre }).getAttribute('aria-pressed')).toBe('true')
