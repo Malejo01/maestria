@@ -507,6 +507,13 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     if (col.ok) expect(porHito.get('registro')).toMatchObject({ utm_content: UTM_CONTENT })
   } finally {
     await contextoAlumno?.close().catch(() => {})
+    // BU4: si el recorrido falló antes de leer el gasto, se lee igual acá: `borrarTodo` lo borra en cascada.
+    if (gasto.length === 0) {
+      gasto = (await sql`
+        SELECT endpoint, model, status, COUNT(*)::int AS llamadas, COALESCE(SUM(estimated_cost_usd), 0)::float8 AS usd
+        FROM ai_usage_log WHERE user_id = ${DOCENTE_ID} OR user_id = ANY(${invitados})
+        GROUP BY endpoint, model, status ORDER BY endpoint`.catch(() => [])) as Record<string, unknown>[]
+    }
     const minutos = Math.round((Date.now() - t0) / 600) / 100
     writeFileSync(
       `${DIR}/pasos.json`,
