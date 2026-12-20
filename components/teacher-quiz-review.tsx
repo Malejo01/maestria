@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -47,7 +47,7 @@ import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
-import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
+import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
@@ -142,6 +142,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(quiz.questions))
   const [questions, setQuestions] = useState<Question[]>(() => structuredClone(quiz.questions))
   const [editando, setEditando] = useState<number | null>(null)
+  // CL6a: «Editar» desde el aviso de clave lleva el foco al editor (el aviso se desmonta y el foco caería en el h1).
+  const focoAlEditor = useRef(false)
+  useEffect(() => {
+    if (editando === null || !focoAlEditor.current) return
+    focoAlEditor.current = false
+    enfocarEditor(document.querySelector<HTMLElement>(`[data-editor-de="${editando}"]`))
+  }, [editando])
   const [guardando, setGuardando] = useState(false)
   /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
   const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
@@ -650,10 +657,20 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   </div>
                 )}
 
-                {!enEdicion && <AvisoDeClave pregunta={q} numero={index + 1} onEditar={() => setEditando(index)} />}
+                {/* CL6a: mientras se edita el aviso sigue a la vista (sin «Editar») y se recalcula con lo que se escribe. */}
+                <AvisoDeClave
+                  pregunta={q}
+                  numero={index + 1}
+                  onEditar={enEdicion ? undefined : () => {
+                    focoAlEditor.current = true
+                    setEditando(index)
+                  }}
+                />
 
                 {enEdicion ? (
-                  <EditorDePregunta question={q} onChange={(cambios) => actualizar(index, cambios)} />
+                  <div data-editor-de={index} tabIndex={-1} className="outline-none">
+                    <EditorDePregunta question={q} onChange={(cambios) => actualizar(index, cambios)} />
+                  </div>
                 ) : (
                   <VistaDePregunta question={q} />
                 )}

@@ -14,7 +14,7 @@ import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
 import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
-import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
+import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
@@ -191,7 +191,16 @@ export function RevisarCuestionario({
   // Un botón apagado dice por qué.
   const motivoDeEspera = guardando || reintentable ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
 
-  function empezarAEditar(item: PreguntaEnRevision) {
+  // CL6a: «Editar» desde el aviso lleva el foco al editor (el aviso se desmonta y el foco caería en el título).
+  const focoAlEditor = useRef(false)
+  useEffect(() => {
+    if (!editandoId || !focoAlEditor.current) return
+    focoAlEditor.current = false
+    enfocarEditor(porAtributo('data-editor-de', editandoId))
+  }, [editandoId, porAtributo])
+
+  function empezarAEditar(item: PreguntaEnRevision, desdeElAviso = false) {
+    focoAlEditor.current = desdeElAviso
     setEditandoId(item.id)
     setBorrador(structuredClone(item.pregunta))
   }
@@ -292,10 +301,14 @@ export function RevisarCuestionario({
               </h3>
               {enEdicion ? (
                 <>
-                  <EditorDePregunta
-                    question={borrador}
-                    onChange={(cambios) => setBorrador({ ...borrador, ...cambios } as Question)}
-                  />
+                  {/* CL6a: el aviso sigue a la vista mientras se edita y se recalcula con el borrador. */}
+                  <AvisoDeClave pregunta={borrador} numero={item.indice} />
+                  <div data-editor-de={item.id} tabIndex={-1} className="outline-none">
+                    <EditorDePregunta
+                      question={borrador}
+                      onChange={(cambios) => setBorrador({ ...borrador, ...cambios } as Question)}
+                    />
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <Boton
                       onClick={() => {
@@ -321,7 +334,7 @@ export function RevisarCuestionario({
                       <p className="nota text-texto-suave">{T.sinVerificarDetalle}</p>
                     </div>
                   )}
-                  {!guardado && <AvisoDeClave pregunta={item.pregunta} numero={item.indice} onEditar={() => empezarAEditar(item)} />}
+                  {!guardado && <AvisoDeClave pregunta={item.pregunta} numero={item.indice} onEditar={() => empezarAEditar(item, true)} />}
                   <div className="max-w-prose">
                     <VistaDePregunta question={item.pregunta} />
                   </div>

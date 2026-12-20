@@ -79,10 +79,14 @@ for (const ancho of [1280, 390]) {
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'claro'))
 
       // «Editar» del aviso, acortar la correcta y «Aplicar cambios».
-      await avisos.first().getByRole('button', { name: /Editar/ }).click()
-      await expect(page.locator('[data-aviso-de-clave]')).toHaveCount(0)
+      await avisos.first().getByRole('button', { name: /Editar las opciones/ }).click()
+      // CL6a: el aviso sigue a la vista, sin su «Editar», y el foco está dentro del editor.
+      await expect(page.locator('[data-aviso-de-clave]')).toHaveCount(1)
+      await expect(page.locator('[data-aviso-de-clave]').getByRole('button')).toHaveCount(0)
+      await expect(page.locator('[data-editor-de]:focus-within')).toHaveCount(1)
       const campo = page.locator('input[value^="99999"]').first()
       await campo.fill('9'.repeat(13))
+      await expect(page.locator('[data-aviso-de-clave]')).toHaveCount(0)
       await page.getByRole('button', { name: 'Aplicar cambios' }).click()
       await expect(page.locator('[data-aviso-de-clave]')).toHaveCount(0)
       // Sin guardar: sigue la revisión y el cuestionario no se guardó.

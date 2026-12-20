@@ -1432,6 +1432,8 @@ export const TIPO_INCOHERENTE = {
 export const AVISOS_DE_CLAVE = {
   titulo: 'Conviene revisar las opciones',
   editar: 'Editar',
+  /** Nombre accesible del «Editar» del aviso: no se confunde con el «Editar» de la tarjeta. */
+  editarEnAviso: 'Editar las opciones',
   reglas: {
     clave_fuera_de_opciones: 'La respuesta correcta no coincide con ninguna de las opciones. Elegí cuál es la correcta.',
     clave_no_unica: 'No hay una sola respuesta correcta marcada. Marcá la que corresponde.',

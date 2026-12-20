@@ -5,12 +5,19 @@ import { Button } from '@/components/ui/button'
 import { avisosDeClave } from '@/lib/avisos-de-clave'
 import { AVISOS_DE_CLAVE, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 
+/** CL6a · Lleva el foco al primer campo del editor (o al contenedor, que tiene tabIndex -1). */
+export function enfocarEditor(contenedor: HTMLElement | null) {
+  if (!contenedor) return
+  const campo = contenedor.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled)')
+  ;(campo ?? contenedor).focus()
+}
+
 /**
  * CL4 + CM4 · El aviso de lo que se nota en la clave de una pregunta (reglas de CF1).
  * Lo comparten «Revisá y aprobá» y la revisión en vivo de Armar. Avisa, no bloquea y no
  * cambia lo que se guarda. Sin hallazgos no dibuja nada. «Editar» abre el editor de esa pregunta.
  */
-export function AvisoDeClave({ pregunta, numero, onEditar }: { pregunta: unknown; numero: number; onEditar: () => void }) {
+export function AvisoDeClave({ pregunta, numero, onEditar }: { pregunta: unknown; numero: number; onEditar?: () => void }) {
   const avisos = avisosDeClave(pregunta)
   if (avisos.length === 0) return null
   return (
@@ -28,18 +35,20 @@ export function AvisoDeClave({ pregunta, numero, onEditar }: { pregunta: unknown
           <p key={a.regla} className="nota text-texto">{a.texto}</p>
         ))}
       </div>
-      <div className="flex shrink-0 flex-wrap gap-1">
-        <Button
-          size="sm"
-          variant="outline"
-          className="min-h-11 h-auto"
-          aria-label={ETIQUETAS_ACCESIBLES.conContexto(AVISOS_DE_CLAVE.editar, ETIQUETAS_ACCESIBLES.deLaPregunta(numero))}
-          onClick={onEditar}
-        >
-          <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-          {AVISOS_DE_CLAVE.editar}
-        </Button>
-      </div>
+      {onEditar && (
+        <div className="flex shrink-0 flex-wrap gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-11 h-auto"
+            aria-label={ETIQUETAS_ACCESIBLES.conContexto(AVISOS_DE_CLAVE.editarEnAviso, ETIQUETAS_ACCESIBLES.deLaPregunta(numero))}
+            onClick={onEditar}
+          >
+            <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
+            {AVISOS_DE_CLAVE.editar}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
