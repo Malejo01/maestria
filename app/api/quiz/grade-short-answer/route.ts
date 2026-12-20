@@ -1,10 +1,10 @@
-import { ERRORES_DE_RUTA, ERRORES_API, CORRECCION_CORTA } from '@/lib/textos'
+import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NoObjectGeneratedError } from 'ai'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure } from '@/lib/observability'
 import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
-import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
+import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { corregirCortaConIA } from '@/lib/corregir-corta'
 import { LARGO_MAXIMO_RESPUESTA_CORTA, gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
@@ -107,16 +107,13 @@ export async function POST(req: Request) {
   const local = gradeShortAnswerLocally(studentAnswer, acceptedAnswers, question)
   if (local.resolved) {
     if (!local.isCorrect) {
-      return Response.json({ isCorrect: false, category: 'A mejorar', scorePercent: 0, feedback: CORRECCION_CORTA.repiteLaPregunta })
+      return Response.json({ isCorrect: false, category: 'A mejorar', scorePercent: 0, feedback: devolucionLocal(local.via) })
     }
     return Response.json({
       isCorrect: true,
       category: 'Excelente',
       scorePercent: 100,
-      feedback:
-        local.via === 'numeric'
-          ? 'Correcto: tu respuesta equivale a la esperada.'
-          : 'Correcto.',
+      feedback: devolucionLocal(local.via),
     })
   }
 

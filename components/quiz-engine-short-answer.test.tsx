@@ -263,3 +263,41 @@ describe('BX4 · los símbolos matemáticos solo en materias de matemática', ()
     expect(screen.getByRole('button', { name: 'Insertar símbolos matemáticos' })).toBeTruthy()
   })
 })
+
+// CH4 (C44): la devolución de lo que se resuelve sin IA depende de la vía: «repite» y «varias» no se confunden.
+describe('corrección local incorrecta: cada vía dice lo suyo (CH4)', () => {
+  const rio: ShortAnswerQuestion = {
+    id: 'q3', type: 'short_answer', topic: 't1', topicName: 'Geografía', question: '¿Qué río separa Argentina de Uruguay y desemboca en el mar?',
+    explanation: 'El Río de la Plata.', acceptedAnswers: ['Río de la Plata'],
+  }
+  const palabra: ShortAnswerQuestion = {
+    id: 'q4', type: 'short_answer', topic: 't1', topicName: 'Lengua', question: '¿Qué clase de palabra es «correr»?',
+    explanation: 'Es un verbo.', acceptedAnswers: ['verbo'],
+  }
+
+  it('varias respuestas pegadas: incorrecta, sin red, con «Escribiste varias respuestas»', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    startQuizWith([rio])
+    render(<QuizEngine />)
+    escribirYVerificar('Paraná, Uruguay, Río de la Plata')
+    await waitFor(() => expect(respuestaGuardada()).toBeTruthy())
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(respuestaGuardada()).toMatchObject({ isCorrect: false })
+    expect(screen.getByText(/Escribiste varias respuestas: elegí una\./)).toBeTruthy()
+    expect(screen.queryByText(/Repetiste la pregunta/)).toBeNull()
+  })
+
+  it('repetir la pregunta: incorrecta, sin red, con «Repetiste la pregunta»', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    startQuizWith([palabra])
+    render(<QuizEngine />)
+    escribirYVerificar('qué clase de palabra es correr')
+    await waitFor(() => expect(respuestaGuardada()).toBeTruthy())
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(respuestaGuardada()).toMatchObject({ isCorrect: false })
+    expect(screen.getByText(/Repetiste la pregunta: escribí la respuesta\./)).toBeTruthy()
+    expect(screen.queryByText(/Escribiste varias respuestas/)).toBeNull()
+  })
+})

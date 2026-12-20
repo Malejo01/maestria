@@ -5280,6 +5280,8 @@ export const CORRECCION_CORTA = {
   equivale: 'Correcto. Tu respuesta equivale a la esperada.',
   /** C32: la respuesta sólo copia palabras de la pregunta. */
   repiteLaPregunta: 'Repetiste la pregunta: escribí la respuesta.',
+  /** C44: una lista con la correcta adentro no aprueba. */
+  variasRespuestas: 'Escribiste varias respuestas: elegí una.',
 } as const
 
 export const CORRECCION_FIJADA = {

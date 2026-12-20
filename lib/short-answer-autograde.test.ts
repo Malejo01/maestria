@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gradeShortAnswerLocally } from './short-answer-autograde'
+import { gradeShortAnswerLocally, variasRespuestas, partesDeLista } from './short-answer-autograde'
 
 /**
  * Los casos de este archivo NO son inventados: salen de `quiz_answers` de
@@ -187,5 +187,66 @@ describe('CF9 · repite la pregunta (C32)', () => {
   })
   it('la respuesta igual a una aceptada sigue siendo correcta', () => {
     expect(gradeShortAnswerLocally('Córdoba', ['Córdoba'], consigna)).toMatchObject({ resolved: true, isCorrect: true, via: 'text' })
+  })
+})
+
+describe('CH4 · varias respuestas pegadas (C44)', () => {
+  const rio = '¿Qué río separa Argentina de Uruguay y desemboca en el mar?'
+  const varias = { resolved: true, isCorrect: false, via: 'varias' }
+
+  it('3 o más partes con la correcta adentro: incorrecta, sin IA', () => {
+    expect(gradeShortAnswerLocally('Paraná, Uruguay, Río de la Plata', ['Río de la Plata'], rio)).toEqual(varias)
+    expect(gradeShortAnswerLocally('20; 24; 25', ['20'], '¿Cuánto es 4 x 5?')).toEqual(varias)
+    expect(gradeShortAnswerLocally('fusión / evaporación / solidificación', ['evaporación'], 'Cambio de líquido a gas')).toEqual(varias)
+  })
+
+  it('exactamente 2 unidas por « o »: incorrecta', () => {
+    expect(gradeShortAnswerLocally('4 o 5', ['5'], '¿Cuánto es 9 - 4?')).toEqual(varias)
+    expect(gradeShortAnswerLocally('4 ó 5', ['5'], '¿Cuánto es 9 - 4?')).toEqual(varias)
+  })
+
+  it('2 partes por coma no es una lista: «Buenos Aires, Argentina»', () => {
+    expect(gradeShortAnswerLocally('Buenos Aires, Argentina', ['Buenos Aires'], 'Capital de la Argentina')).toEqual({ resolved: false })
+  })
+
+  it('la coma decimal no separa', () => {
+    expect(partesDeLista('3,5')).toBeNull()
+    expect(partesDeLista('1,5 y 2,5, 3,5')).toBeNull()
+    expect(partesDeLista('1,5, 2,5, 3')).toEqual(['1,5', '2,5', '3'])
+    expect(gradeShortAnswerLocally('3,5', ['3,5'], '¿Cuánto es 7 ÷ 2?')).toMatchObject({ via: 'text' })
+  })
+
+  it('si ninguna parte es la correcta no aplica (decide la IA)', () => {
+    expect(gradeShortAnswerLocally('Paraná, Uruguay, Bermejo', ['Río de la Plata'], rio)).toEqual({ resolved: false })
+  })
+
+  it('si todas las partes son la correcta no aplica', () => {
+    expect(variasRespuestas('verbo, verbo, verbo', ['verbo'])).toBe(false)
+    expect(variasRespuestas('3/4 o 0,75', ['3/4'])).toBe(false)
+  })
+
+  it('con una aceptada que es una lista no aplica, y la lista exacta es correcta', () => {
+    expect(gradeShortAnswerLocally('rojo, azul, amarillo', ['rojo, azul, amarillo'], 'Nombrá tres colores primarios')).toMatchObject({ via: 'text' })
+    expect(variasRespuestas('amarillo, rojo, azul, verde', ['rojo, azul, amarillo'])).toBe(false)
+    expect(variasRespuestas('3, 5, 7', ['3 o 5'])).toBe(false)
+  })
+
+  it('si la consigna pide varias cosas no aplica', () => {
+    for (const c of ['Nombrá tres colores primarios', 'Mencioná un río', 'Enumerá las capas', '¿Cuáles son los océanos?', 'Dos ejemplos de mamíferos', 'Dame ejemplos'])
+      expect(variasRespuestas('rojo, azul, verde', ['rojo'], c), c).toBe(false)
+  })
+
+  it('«3 y -3» no es una lista, y sin consigna la regla igual corre', () => {
+    expect(gradeShortAnswerLocally('3 y -3', ['3 y -3'], 'Resolvé x² = 9.')).toMatchObject({ via: 'text' })
+    expect(variasRespuestas('3 y -3', ['3'])).toBe(false)
+    expect(variasRespuestas('20, 24, 25', ['20'])).toBe(true)
+  })
+
+  it('no se parte por espacios', () => {
+    expect(gradeShortAnswerLocally('1810 1816', ['1816'], '¿En qué año se declaró la Independencia?')).toEqual({ resolved: false })
+  })
+
+  it('va después de CF9: repetir la pregunta sigue siendo «repite»', () => {
+    expect(gradeShortAnswerLocally('qué clase de palabra es correr', ['verbo'], '¿Qué clase de palabra es «correr»?')).toMatchObject({ via: 'repite' })
   })
 })

@@ -293,3 +293,18 @@ describe('POST /api/quiz/grade-short-answer — mismo prompt y esquema que antes
     expect(prompt).not.toContain('<RESPUESTA_DEL_ESTUDIANTE>')
   })
 })
+
+describe('POST /api/quiz/grade-short-answer — corrección local incorrecta (CH4)', () => {
+  it('varias respuestas pegadas: incorrecta sin IA, con su devolución', async () => {
+    const response = await POST(request({ question: '¿Qué río separa Argentina de Uruguay y desemboca en el mar?', acceptedAnswers: ['Río de la Plata'], studentAnswer: 'Paraná, Uruguay, Río de la Plata' }))
+    await expect(response.json()).resolves.toMatchObject({ isCorrect: false, category: 'A mejorar', scorePercent: 0, feedback: 'Escribiste varias respuestas: elegí una.' })
+    expect(generateObjectMock).not.toHaveBeenCalled()
+    expect(guardAiCallMock).not.toHaveBeenCalled()
+  })
+
+  it('repetir la pregunta: incorrecta sin IA, con la devolución de «repite»', async () => {
+    const response = await POST(request({ question: '¿Qué clase de palabra es «correr»?', acceptedAnswers: ['verbo'], studentAnswer: 'qué clase de palabra es correr' }))
+    await expect(response.json()).resolves.toMatchObject({ isCorrect: false, feedback: 'Repetiste la pregunta: escribí la respuesta.' })
+    expect(generateObjectMock).not.toHaveBeenCalled()
+  })
+})
