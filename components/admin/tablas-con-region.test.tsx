@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { TopesPorPlan } from './topes-por-plan'
 import { GastoDeIA } from './gasto-ia'
 import { DocentesSobreElTope } from './docentes-sobre-el-tope'
-import { GASTO_IA, TOPES_POR_PLAN } from '@/lib/textos'
+import { GASTO_IA, TOPES_POR_PLAN, etiquetaDeTabla } from '@/lib/textos'
 
 const regiones = (html: string) => [...html.matchAll(/<div[^>]*role="region"[^>]*>/g)].map((m) => m[0])
 
@@ -12,7 +12,8 @@ describe('LS199 · tablas del panel de admin con región con nombre', () => {
     const html = renderToStaticMarkup(<GastoDeIA filas={[]} hoy="2026-12-10" />)
     const r = regiones(html)
     expect(r).toHaveLength(1)
-    expect(r[0]).toContain(`aria-label="${GASTO_IA.panel.titulo}"`)
+    // CC3: la región de la tabla no se llama igual que su sección (axe landmark-unique).
+    expect(r[0]).toContain(`aria-label="${etiquetaDeTabla(GASTO_IA.panel.titulo)}"`)
     expect(r[0]).toContain('tabindex="0"')
   })
   it('docentes sobre el tope', () => {
