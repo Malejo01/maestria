@@ -50,7 +50,7 @@ let temas: { id: string; nombre: string }[] = []
 const contexto = (browser: import('@playwright/test').Browser, viewport: { width: number; height: number }) =>
   browser.newContext({ baseURL: BASE, viewport, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
 const foto = (p: Page, nombre: string) => p.screenshot({ path: test.info().outputPath(`${nombre}.png`), fullPage: true })
-const bloque = () => docente.locator('[data-sugerir-al-curso]')
+const bloque = () => docente.locator('#contenido [data-sugerir-al-curso]') // la copia oculta del streaming queda fuera de #contenido
 
 async function sinGraves(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
