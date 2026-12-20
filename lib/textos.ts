@@ -3083,6 +3083,10 @@ export const AUTODIDACTA = {
     agregarOtra: 'Agregar otra materia',
     /** El nombre accesible del botón: dice de qué materia es. */
     practicarHoyDe: (nombre: string) => `Practicar hoy: ${nombre}`,
+    /** CP1: lo empezado en este dispositivo reemplaza la etiqueta del botón que la tarjeta ya dibuja (no suma ninguna línea). */
+    seguir: CUESTIONARIO_EMPEZADO.seguir,
+    /** El nombre accesible: la materia y cuánto va («3 de 5 respondidas» o «2 de 3 consignas con respuesta»). */
+    seguirDe: (nombre: string, progreso: string) => `Seguir donde estaba: ${nombre} (${progreso})`,
   },
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
