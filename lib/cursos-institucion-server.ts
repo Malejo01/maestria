@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
 import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
@@ -554,6 +554,8 @@ export interface ParaSugerir {
   idsActuales: string[]
   /** CO2 · La última que venció (solo si no hay vigente) y sus temas que siguen en el temario; null si no hay. Es lo que la docente guardó. */
   vencida: SugerenciaVencida | null
+  /** CO6b · Venció y ya no queda ningún tema en el programa. */
+  vencidaSinTemas: boolean
   /** El temario crudo: lo usa quien precarga con «Temas para reforzar». */
   temario: unknown
 }
@@ -576,7 +578,8 @@ export async function leerParaSugerir(docenteId: string, cursoId: number, ahora:
   const enElTemario = new Set(unidades.flatMap((u) => u.temas.map((t) => t.id)))
   const idsActuales = sugerencia && Array.isArray(guardados) ? guardados.map((t) => t?.id).filter((id): id is string => typeof id === 'string' && enElTemario.has(id)) : []
   const vencida = sugerencia ? null : sugerenciaVencida(f.sugerencia, f.sugerida_el as string | null, ahora, f.temario)
-  return { unidades, sugerencia, idsActuales, vencida, temario: f.temario }
+  const vencidaSinTemas = !sugerencia && !vencida && sugerenciaVencidaSinTemas(f.sugerencia, f.sugerida_el as string | null, ahora, f.temario)
+  return { unidades, sugerencia, idsActuales, vencida, vencidaSinTemas, temario: f.temario }
 }
 
 /**

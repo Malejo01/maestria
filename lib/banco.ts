@@ -180,6 +180,8 @@ export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { ma
     temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
     /** CO4: cuántas del banco sin filtrar tienen aviso de clave. */
+    /** CO6b · Cuántas guardadas hay en el banco sin filtrar. */
+    guardadas: banco.filter((b) => b.guardadaId !== undefined).length,
     conAviso: banco.reduce((n, b) => ((b.conAviso ?? avisosDeClave(b.pregunta).length > 0) ? n + 1 : n), 0),
   }
 }

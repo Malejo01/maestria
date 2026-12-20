@@ -180,14 +180,16 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
       // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
       const delRepaso = vieneDelRepaso && llegaron.length === pedidas
-      const partes = delRepaso ? [PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
+      // CO6b · Con un alumno elegido (CE2), el aviso nombra a ese alumno y no al grupo.
+      const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
+      const partes = delRepaso ? [alumnoDelRepaso ? PAGINA_DEL_GRUPO.tareas.masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : PAGINA_DEL_GRUPO.tareas.masErradas.cargadas(llegaron.length), llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
       setAvisoDelBanco({ texto: partes.join(' '), falla: false })
     })
-  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso])
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, tareaParaAlumno])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0

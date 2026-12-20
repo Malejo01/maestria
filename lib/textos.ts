@@ -2089,6 +2089,8 @@ export const PAGINA_DEL_GRUPO = {
       cargadas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo.' : `Cargamos las ${n} preguntas que más erró el grupo.`,
       /** CM6a · Con 5 o más preguntas cargadas no falta ninguna: se puede sumar más. */
       puedenSumarMas: 'Podés sumar más del Banco antes de generar.',
+      /** CO6b · Repaso de un alumno: nombra al alumno, no al grupo. */
+      cargadasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró.` : `Cargamos las ${n} preguntas que ${nombre} erró.`,
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
@@ -4554,6 +4556,8 @@ export const BANCO_GUARDADAS = {
   etiqueta: 'Guardada',
   soloGuardadas: 'Solo las que guardé',
   soloConAviso: (n: number) => `Solo con aviso de clave (${n})`,
+  /** CO6b · Hay guardadas pero ninguna tiene aviso de clave. */
+  sinAvisos: 'Ninguna de tus guardadas tiene aviso de clave.',
   editar: 'Editar',
   editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
   borrar: 'Sacar del banco',
@@ -7873,6 +7877,8 @@ export const SEGUIMIENTO_CURSO = {
     vencio: (temas: readonly string[], fecha: string) => `Tu última sugerencia (${temas.join(' · ')}) venció el ${fecha}.`,
     sugerirDeNuevo: 'Sugerir de nuevo',
     elegirOtros: 'Elegir otros temas',
+    /** CO6b · La anterior venció y ya no quedan esos temas en el programa. */
+    vencioSinTemas: 'Tu sugerencia anterior venció y ya no quedan esos temas en el programa.',
   },
 } as const
 
@@ -7901,5 +7907,7 @@ export const REVISION_DEL_ALUMNO = {
     /** CO3 · Abre Armar con estas preguntas y el alumno elegido; no se genera ni se manda nada. */
     armarRepaso: (n: number) => (n === 1 ? 'Armarle un repaso con esta (1)' : `Armarle un repaso con estas (${n})`),
     armarRepasoAyuda: (nombre: string | null) => `Se abre Armar con estas preguntas y con ${nombre?.trim() || 'el alumno'} elegido. Podés sumar o sacar antes de mandar.`,
+    /** CO6b · El botón cuenta distintas: la que erró más de una vez va una sola vez. */
+    seAbreCon: (n: number) => (n === 1 ? 'Se abre con 1 pregunta distinta: la que erró más de una vez va una sola vez.' : `Se abre con ${n} preguntas distintas: la que erró más de una vez va una sola vez.`),
   },
 } as const
