@@ -62,7 +62,7 @@ const PANTALLAS: { pantalla: string; componente: string; textos: string[]; test:
   { pantalla: 'Alumno · Mis tareas', componente: 'components/alumno/mis-aulas.tsx', textos: ['MIS_TAREAS_ALUMNO.sinGrupo.titulo', 'MIS_TAREAS_ALUMNO.sinGrupo.accion'], test: 'components/alumno/mis-aulas-codigo.test.tsx' },
   { pantalla: 'Alumno · Historial', componente: 'app/(app)/history/historial-cliente.tsx', textos: ['MI_PROGRESO.sinIntentos', 'MI_PROGRESO.empezar'], test: 'app/(app)/history/historial-cliente.test.tsx' },
   { pantalla: 'Alumno · Errores que se repiten', componente: 'app/(app)/history/historial-cliente.tsx', textos: ['MI_PROGRESO.sinPendientes.titulo', 'MI_PROGRESO.sinPendientes.detalle'], test: 'app/(app)/history/historial-cliente.test.tsx' },
-  { pantalla: 'Alumno · Mis materias (autodidacta)', componente: 'app/(app)/autodidacta/page.tsx', textos: ['AUTODIDACTA.vacio.ir'], test: 'app/(app)/autodidacta/page.test.tsx' },
+  { pantalla: 'Alumno · Mis materias (autodidacta)', componente: 'app/(app)/autodidacta/page.tsx', textos: ['AUTODIDACTA.vacio.detalle', 'AUTODIDACTA.ninguna'], test: 'app/(app)/autodidacta/page.test.tsx' },
   { pantalla: 'Alumno · Avisos', componente: 'components/sistema/campanita.tsx', textos: [], test: 'components/sistema/campanita.test.tsx' },
 ]
 

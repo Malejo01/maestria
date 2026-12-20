@@ -55,7 +55,8 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
   return (
     <div className="mx-auto w-full max-w-md space-y-6" data-preparar={conCuenta ? 'programa-con-cuenta' : 'programa-sin-cuenta'}>
       <header className="space-y-3 text-center">
-        <Logo className="mx-auto" />
+        {/* L6 · Con sesión la barra ya trae el logo: no se repite. */}
+        {!conCuenta && <Logo className="mx-auto" />}
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
         {programa.carrera && <p className="cuerpo text-texto-suave">{T.programa.carreraDe(programa.carrera, programa.anio)}</p>}
       </header>

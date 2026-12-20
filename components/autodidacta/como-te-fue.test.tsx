@@ -23,6 +23,14 @@ describe('ComoTeFue (BK3)', () => {
     for (const n of ['Aprobé', 'No aprobé', 'Todavía no rendí']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
   })
 
+  it('L6 · los tres botones son iguales (secundarios): ninguno parece elegido de antemano', () => {
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    const clases = ['Aprobé', 'No aprobé', 'Todavía no rendí'].map((n) => screen.getByRole('button', { name: n }).className)
+    expect(new Set(clases).size).toBe(1)
+    expect(clases[0]).toContain('border-borde-control')
+    expect(clases[0]).not.toContain('bg-accion ')
+  })
+
   it('«Aprobé» archiva la materia y vuelve a la lista', async () => {
     pedirJson.mockResolvedValue({ data: { archivada: true } })
     render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)

@@ -78,3 +78,27 @@ describe('/profes por ángulo (BU2)', () => {
     expect([...titulos][1]).toBe('Nada le llega a tu alumno sin tu OK')
   })
 })
+
+describe('/profes por ángulo (L6) · los 3 pasos', () => {
+  it.each(['a1', 'a2', 'a3'] as const)('%s: trae sus 3 pasos y se ven en el orden', async (angulo) => {
+    const { container } = await montar(angulo)
+    const items = [...container.querySelectorAll('ol > li')].map((li) => li.textContent?.replace(/^\d/, ''))
+    expect(items).toEqual(T.angulos[angulo].pasos)
+    expect(T.angulos[angulo].pasos).toHaveLength(3)
+  })
+  it('a3: el último paso ya no repite la bajada («qué tema le falta a cada uno») y habla de lo que se ve en vivo', async () => {
+    expect(T.angulos.a3.pasos[2]).not.toMatch(/qué tema le falta/)
+    expect(T.angulos.a3.pasos[2]).toMatch(/en vivo/)
+  })
+  it('los pasos de cada ángulo son distintos entre sí', () => {
+    const textos = (['a1', 'a2', 'a3'] as const).map((a) => T.angulos[a].pasos.join('|'))
+    expect(new Set(textos).size).toBe(3)
+  })
+  it('sin ángulo, /profes sigue con sus puntos de siempre', () => {
+    const { container } = render(<ProfesPage />)
+    expect([...container.querySelectorAll('ol > li')].map((li) => li.textContent?.replace(/^\d/, ''))).toEqual(T.puntos)
+  })
+  it('sigue estática', () => {
+    expect(dynamic).toBe('force-static')
+  })
+})

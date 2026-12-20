@@ -474,7 +474,8 @@ export default function MateriaAutodidactaPage() {
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.simulacroDetalle}</p>
         <p className="cuerpo-s font-semibold text-texto">{T.nuncaReales}</p>
-        {!puedeGenerar(acceso, 'simulacro') && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
+        {/* L6 · Con la misma condición que esconde el cartel del pase (BS2: vencido y sin pase), tampoco se dice «vienen con el pase». */}
+        {!portal && !puedeGenerar(acceso, 'simulacro') && (acceso.pase || !examenYaPaso(dias)) && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
         <div className="flex flex-wrap gap-2">
           {SIMULACROS.map((s) => (
             <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', 'simulacro', todos, s.preguntas, s.minutos)}>

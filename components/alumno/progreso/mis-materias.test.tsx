@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisMaterias } from './mis-materias'
 import { resumirMateria } from '@/lib/resumen-de-materias-server'
 
@@ -36,5 +36,41 @@ describe('BX5 · MisMaterias', () => {
   it('avisa si hay más materias que las mostradas', () => {
     render(<MisMaterias datos={{ materias: [], hayMas: true }} />)
     expect(screen.getByText(/Mostramos solo las materias/)).toBeTruthy()
+  })
+})
+
+describe('L6 · MisMaterias: muchas materias, fecha y tarjeta sin datos', () => {
+  const crear = (n: number) =>
+    Array.from({ length: n }, (_, i) => resumirMateria({ id: i + 1, nombre: `Materia ${i + 1}`, fechaExamen: null, unidades }, []))
+  it('con 7 muestra 6 y «Ver la otra»; al tocar, las 7', () => {
+    render(<MisMaterias datos={{ materias: crear(7), hayMas: false }} />)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(6)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver la otra' }))
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: /Ver la/ })).toBeNull()
+  })
+  it('con 9 dice «Ver las otras 3»; con 6 no hay botón', () => {
+    const { unmount } = render(<MisMaterias datos={{ materias: crear(9), hayMas: false }} />)
+    expect(screen.getByRole('button', { name: 'Ver las otras 3' })).toBeTruthy()
+    unmount()
+    render(<MisMaterias datos={{ materias: crear(6), hayMas: false }} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+  it('la fecha completa con la cuenta', () => {
+    const f = new Date(Date.now() + 86_400_000 * 3).toISOString().slice(0, 10)
+    const m = resumirMateria({ id: 1, nombre: 'A', fechaExamen: f, unidades }, [])
+    render(<MisMaterias datos={{ materias: [m], hayMas: false }} />)
+    expect(screen.getByText(/^Examen el .*\/.* · faltan \d+ días$/)).toBeTruthy()
+  })
+  it('sin ningún dato, el único botón es «Empezar a practicar» y es un link a la materia', () => {
+    render(<MisMaterias datos={{ materias: crear(1), hayMas: false }} />)
+    const l = screen.getByRole('link', { name: /Empezar a practicar/ })
+    expect(l.getAttribute('href')).toBe('/autodidacta/1')
+    expect(screen.queryByText('Abrir la materia')).toBeNull()
+  })
+  it('con algún dato queda «Abrir la materia»', () => {
+    const m = resumirMateria({ id: 2, nombre: 'B', fechaExamen: null, unidades }, [{ por_tema: [{ tema: 'Límites', correctas: 3, total: 3 }] }])
+    render(<MisMaterias datos={{ materias: [m], hayMas: false }} />)
+    expect(screen.getByRole('link', { name: /Abrir la materia/ })).toBeTruthy()
   })
 })

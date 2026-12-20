@@ -260,6 +260,15 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(container.querySelector('[data-post-examen]')).toBeTruthy()
     expect(container.querySelector('[data-pase]')).toBeNull()
     expect(screen.queryByTestId('pase')).toBeNull()
+    // L6 · Tampoco se dice «Los simulacros vienen con el pase» (misma condición que el cartel).
+    expect(screen.queryByText('Los simulacros vienen con el pase.')).toBeNull()
+  })
+
+  it('L6 · antes del examen y sin pase, «Los simulacros vienen con el pase» sigue', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2099-03-04' } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(screen.getByText('Los simulacros vienen con el pase.')).toBeTruthy()
   })
 
   it('BS2 · si va a rendir de nuevo o a recursar (fecha nueva, a futuro), el cartel vuelve', async () => {

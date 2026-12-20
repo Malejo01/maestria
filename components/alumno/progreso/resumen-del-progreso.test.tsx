@@ -5,20 +5,20 @@ import { ResumenDelProgreso } from './resumen-del-progreso'
 import { MI_PROGRESO } from '@/lib/textos'
 
 afterEach(cleanup)
-const base = { promedio: null, materia: 'all', aReforzar: 0 }
+const base = { materia: 'all', aReforzar: 0 }
 
 describe('BK7 · el resumen de «Mi progreso» con prácticas de «Me preparo solo»', () => {
-  it('solo con prácticas: «Prácticas hechas» con el total y sin «Intentos con nota: 0»', () => {
+  it('solo con prácticas: «Prácticas hechas» con el total y sin «Tareas con nota: 0»', () => {
     render(<ResumenDelProgreso {...base} total={0} practicasHechas={3} />)
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
     expect(dl.textContent).toContain(MI_PROGRESO.practicasHechas)
     expect(dl.textContent).toContain('3')
     expect(dl.textContent).not.toContain(MI_PROGRESO.cuestionarios)
   })
-  it('con cuestionarios y prácticas: las dos, y «Intentos con nota» lleva el total de siempre', () => {
+  it('con cuestionarios y prácticas: las dos, y «Tareas con nota» lleva el total de tareas', () => {
     render(<ResumenDelProgreso {...base} total={7} practicasHechas={2} />)
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
-    expect(dl.textContent).toContain('Intentos con nota')
+    expect(dl.textContent).toContain('Tareas con nota')
     expect(dl.textContent).toContain(MI_PROGRESO.practicasHechas)
   })
   it('sin prácticas: como siempre', () => {

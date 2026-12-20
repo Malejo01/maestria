@@ -319,3 +319,17 @@ describe('/preparar sin programa · sigue como antes', () => {
     expect(screen.getByRole('link', { name: 'Entrá con Google' }).getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=%2Fpreparar')
   })
 })
+
+describe('/preparar?programa= · L6 · el logo con sesión', () => {
+  it('sin sesión, el logo está en la página; con sesión, solo el de la barra', async () => {
+    getViewer.mockResolvedValue(null)
+    const sin = await abrir({ programa: SLUG })
+    const logos = sin.container.querySelectorAll('header svg')
+    expect(logos.length).toBeGreaterThan(0)
+    cleanup()
+    getViewer.mockResolvedValue({ id: 'sofi', isGuest: false })
+    const con = await abrir({ programa: SLUG })
+    expect(con.container.querySelector('[data-preparar="programa-con-cuenta"]')).not.toBeNull()
+    expect(con.container.querySelectorAll('header svg').length).toBe(0)
+  })
+})
