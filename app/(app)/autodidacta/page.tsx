@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
-import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
@@ -87,6 +86,7 @@ export default function AutodidactaPage() {
       </p>
     )
 
+  const sinNinguna = estado.disponible && estado.materias.length === 0 && !(estado.archivadas?.length > 0)
   return (
     // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
     <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
@@ -103,36 +103,17 @@ export default function AutodidactaPage() {
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
       ) : (
         <>
-          <section className="space-y-3" aria-labelledby="mis-materias">
-            <h2 id="mis-materias" className="titulo-m text-texto">
-              {T.misMaterias}
-            </h2>
+          <section className="space-y-3" aria-labelledby={sinNinguna ? undefined : "mis-materias"}>
+            {/* L6 · Sin ninguna materia no hay lista que titular: el vacío es el formulario de abajo (un solo camino, no dos pidiendo lo mismo). */}
+            {!sinNinguna && (
+              <h2 id="mis-materias" className="titulo-m text-texto">
+                {T.misMaterias}
+              </h2>
+            )}
             {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
               // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
               <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
-            ) : estado.materias.length === 0 ? (
-              <EstadoVacio
-                nivel="h3"
-                titulo={T.ninguna}
-                detalle={T.vacio.detalle}
-                accion={
-                  <Boton asChild>
-                    <a
-                      href="#nueva-materia"
-                      // BK5c: un solo camino: el botón lleva al formulario de abajo y le da el foco.
-                      onClick={(e) => {
-                        e.preventDefault()
-                        const titulo = document.getElementById('nueva-materia')
-                        titulo?.scrollIntoView({ block: 'start' })
-                        titulo?.closest('form')?.querySelector('input')?.focus()
-                      }}
-                    >
-                      {T.vacio.ir}
-                    </a>
-                  </Boton>
-                }
-              />
-            ) : (
+            ) : estado.materias.length === 0 ? null : (
               <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
@@ -171,7 +152,7 @@ export default function AutodidactaPage() {
             </p>
             )}
           </section>
-          <NuevaMateria />
+          <NuevaMateria vacia={sinNinguna} />
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
         </>
       )}
@@ -230,7 +211,8 @@ interface Leido {
   materia?: string
 }
 
-function NuevaMateria() {
+/** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Todavía no subiste ninguna materia») y el para qué. */
+function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState('')
   const [leido, setLeido] = useState<Leido | null>(null)
@@ -312,8 +294,9 @@ function NuevaMateria() {
   return (
     <form onSubmit={crear} noValidate className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="nueva-materia">
       <h2 id="nueva-materia" className="titulo-m text-texto">
-        {T.nueva}
+        {vacia ? T.ninguna : T.nueva}
       </h2>
+      {vacia && <p className="cuerpo-s text-texto-suave">{T.vacio.detalle}</p>}
       <div className="space-y-1">
         <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
           {T.programa}

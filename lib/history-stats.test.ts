@@ -11,79 +11,38 @@ const fila = (over: Partial<SubjectModeTotals> = {}): SubjectModeTotals => ({
   ...over,
 })
 
-describe('computeHistoryStats — el promedio', () => {
-  /**
-   * El caso que justifica todo el módulo. Dos intentos:
-   *   - 2 de 2 correctas → nota 10
-   *   - 5 de 20 correctas → nota 2,5
-   *
-   * Promediar las NOTAS da 6,25 y le da el mismo peso a un intento de 2
-   * preguntas que a uno de 20. SUM/SUM da 7/22 → 3,18, que es la proporción
-   * real de respuestas acertadas.
-   */
-  it('pesa cada respuesta una vez, no cada intento', () => {
-    const stats = computeHistoryStats(
-      [
-        fila({ attempts: 1, correct: 2, graded: 2 }),
-        fila({ attempts: 1, correct: 5, graded: 20 }),
-      ],
-      [],
-      'Álgebra I',
-      'all',
-    )
+const tarea = (over: Partial<SubjectModeTotals> = {}) => fila({ deTarea: true, ...over })
 
-    expect(stats.promedio).toBeCloseTo(3.18, 2)
-    // El promedio de promedios, que es lo que hacía antes:
-    expect(stats.promedio).not.toBeCloseTo(6.25, 2)
-  })
-
-  it('devuelve null —y no 0— cuando no hay nada calificado', () => {
-    // Un 0 se dibuja como "0.0" y se lee como "te fue pésimo"; null apaga la
-    // tarjeta. Pasa con un intento entero sin calificar (migración 021).
-    const stats = computeHistoryStats([fila({ correct: 0, graded: 0 })], [], 'Álgebra I', 'all')
-    expect(stats.promedio).toBeNull()
-  })
-
-  it('devuelve null cuando los filtros no dejan ninguna fila', () => {
-    const stats = computeHistoryStats([fila()], [], 'Historia', 'all')
-    expect(stats.promedio).toBeNull()
-    expect(stats.total).toBe(0)
-  })
-
-  it('está en escala 0-10, la misma que la nota de cada intento', () => {
-    const stats = computeHistoryStats([fila({ correct: 10, graded: 10 })], [], 'Álgebra I', 'all')
-    expect(stats.promedio).toBe(10)
-  })
-})
-
-describe('computeHistoryStats — los filtros', () => {
+describe('L6 · «Tareas con nota» cuenta solo tareas; las prácticas van aparte', () => {
   const totales = [
-    fila({ subject: 'Álgebra I', mode: 'practico', attempts: 2, correct: 8, graded: 10 }),
-    fila({ subject: 'Álgebra I', mode: 'teorico', attempts: 1, correct: 2, graded: 10 }),
-    fila({ subject: 'Historia', mode: 'practico', attempts: 3, correct: 30, graded: 30 }),
+    tarea({ subject: 'Álgebra I', mode: 'practico', attempts: 2 }),
+    fila({ subject: 'Álgebra I', mode: 'practico', attempts: 4, deTarea: false }),
+    fila({ subject: 'Álgebra I', mode: 'teorico', attempts: 1 }), // sin `deTarea`: práctica
+    tarea({ subject: 'Historia', mode: 'teorico', attempts: 3 }),
   ]
 
-  it('"todas" agrega todo el historial', () => {
-    const stats = computeHistoryStats(totales, [], 'all', 'all')
-    expect(stats.total).toBe(6)
-    expect(stats.promedio).toBeCloseTo(8, 2) // 40/50
+  it('«total» son los intentos con tarea y «practicas» los demás', () => {
+    const s = computeHistoryStats(totales, [], 'all', 'all')
+    expect(s.total).toBe(5)
+    expect(s.practicas).toBe(5)
   })
-
-  /**
-   * La regresión que motivó el cambio: las tarjetas se calculaban sobre la
-   * lista completa mientras el listado usaba la filtrada, así que filtrar por
-   * una materia dejaba el promedio de todas.
-   */
-  it('el filtro de materia cambia el promedio', () => {
-    const stats = computeHistoryStats(totales, [], 'Álgebra I', 'all')
-    expect(stats.total).toBe(3)
-    expect(stats.promedio).toBeCloseTo(5, 2) // 10/20, y NO 40/50
+  it('sigue los filtros de materia y de modo', () => {
+    expect(computeHistoryStats(totales, [], 'Álgebra I', 'all')).toMatchObject({ total: 2, practicas: 5 })
+    expect(computeHistoryStats(totales, [], 'Álgebra I', 'teorico')).toMatchObject({ total: 0, practicas: 1 })
   })
-
-  it('el filtro de modo también acota', () => {
-    const stats = computeHistoryStats(totales, [], 'Álgebra I', 'teorico')
-    expect(stats.total).toBe(1)
-    expect(stats.promedio).toBeCloseTo(2, 2) // 2/10
+  it('sin tareas, el total es 0 aunque haya prácticas, y no hay nota', () => {
+    const s = computeHistoryStats([fila({ attempts: 6 })], [], 'all', 'all')
+    expect(s.total).toBe(0)
+    expect(s.practicas).toBe(6)
+    expect(s.notaDeTareas).toBeNull()
+  })
+  it('no hay más un «promedio» de práctica', () => {
+    expect('promedio' in computeHistoryStats(totales, [], 'all', 'all')).toBe(false)
+  })
+  it('la nota sale solo de las tareas, aunque la práctica tenga respuestas calificadas', () => {
+    const mejores = [{ subject: 'Física', mode: 'practico' as const, correct: 9, graded: 10 }]
+    const s = computeHistoryStats([tarea({ subject: 'Física', correct: 18, graded: 20 }), fila({ subject: 'Física', correct: 5, graded: 20 })], [], 'Física', 'all', mejores)
+    expect(s.notaDeTareas).toBe(9)
   })
 })
 
@@ -109,28 +68,6 @@ describe('computeHistoryStats — temas a reforzar', () => {
     const conModo = computeHistoryStats([], temas, 'Álgebra I', 'teorico').temasAReforzar
     const sinModo = computeHistoryStats([], temas, 'Álgebra I', 'all').temasAReforzar
     expect(conModo).toBe(sinModo)
-  })
-})
-
-describe('AK3 · tareas y práctica no se promedian juntas', () => {
-  const totals = [
-    { subject: 'Física', mode: 'practico' as const, attempts: 2, correct: 18, graded: 20, deTarea: true },
-    { subject: 'Física', mode: 'practico' as const, attempts: 3, correct: 5, graded: 20, deTarea: false },
-  ]
-
-  const mejores = [{ subject: 'Física', mode: 'practico' as const, correct: 9, graded: 10 }]
-
-  it('el promedio es sólo de la práctica y la nota sólo de las tareas', () => {
-    const s = computeHistoryStats(totals, [], 'Física', 'all', mejores)
-    expect(s.promedio).toBe(2.5)
-    expect(s.notaDeTareas).toBe(9)
-    expect(s.total).toBe(5)
-  })
-
-  it('con sólo tareas, no hay promedio de práctica', () => {
-    const s = computeHistoryStats([totals[0]], [], 'all', 'all', mejores)
-    expect(s.promedio).toBeNull()
-    expect(s.notaDeTareas).toBe(9)
   })
 })
 

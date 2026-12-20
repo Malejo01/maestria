@@ -52,7 +52,7 @@ export function ComoTeFue({
         <>
           <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
           <div className="flex flex-wrap gap-2">
-            <Boton disabled={archivando} onClick={() => void aprobe()}>
+            <Boton variante="secundario" disabled={archivando} onClick={() => void aprobe()}>
               {archivando ? T.archivando : T.aprobe}
             </Boton>
             <Boton variante="secundario" disabled={archivando} onClick={() => setPaso('fecha')}>

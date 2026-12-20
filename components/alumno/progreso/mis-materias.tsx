@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
@@ -15,15 +15,20 @@ import { AUTODIDACTA, MI_PROGRESO } from '@/lib/textos'
 
 const T = MI_PROGRESO.materias
 
+/** L6 · Cuántas tarjetas se ven de entrada; el resto, detrás de «Ver las otras N». */
+export const MATERIAS_VISIBLES = 6
+
 function lineaDelExamen(m: ResumenDeMateria): string | null {
   if (!m.fechaExamen) return null
   const dias = diasHastaElExamen(new Date(), m.fechaExamen)
-  return dias < 0 ? AUTODIDACTA.examenFue(fechaCompletaDeDiaAR(m.fechaExamen)) : AUTODIDACTA.faltan(dias)
+  const fecha = fechaCompletaDeDiaAR(m.fechaExamen)
+  return dias < 0 ? AUTODIDACTA.examenFue(fecha) : T.examenConCuenta(fecha, dias)
 }
 
 function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
   const sinMovimiento = useReducedMotion()
   const examen = lineaDelExamen(m)
+  const sinNingunDato = m.temasTotal > 0 && m.sinDatos === m.temasTotal
   const proporcion = m.temasTotal > 0 ? m.bien / m.temasTotal : 0
   return (
     <motion.li
@@ -73,9 +78,9 @@ function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
         <p className="cuerpo-s text-texto-suave">{T.sinPracticas}</p>
       )}
       <div>
-        <Boton asChild variante="secundario">
-          <Link href={`/autodidacta/${m.id}`} aria-label={`${T.abrir}: ${m.nombre}`}>
-            {T.abrir}
+        <Boton asChild variante={sinNingunDato ? 'principal' : 'secundario'}>
+          <Link href={`/autodidacta/${m.id}`} aria-label={`${sinNingunDato ? T.empezar : T.abrir}: ${m.nombre}`}>
+            {sinNingunDato ? T.empezar : T.abrir}
           </Link>
         </Boton>
       </div>
@@ -89,6 +94,9 @@ function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
  */
 export function MisMaterias({ datos }: { datos: ResumenDeMaterias }) {
   const idTitulo = useId()
+  const [verTodas, setVerTodas] = useState(false)
+  const visibles = verTodas ? datos.materias : datos.materias.slice(0, MATERIAS_VISIBLES)
+  const ocultas = datos.materias.length - visibles.length
   return (
     <section aria-labelledby={idTitulo} className="flex flex-col gap-4" data-mis-materias="">
       <div>
@@ -108,10 +116,17 @@ export function MisMaterias({ datos }: { datos: ResumenDeMaterias }) {
         />
       ) : (
         <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]">
-          {datos.materias.map((m, i) => (
+          {visibles.map((m, i) => (
             <Tarjeta key={m.id} m={m} indice={i} />
           ))}
         </ul>
+      )}
+      {ocultas > 0 && (
+        <div>
+          <Boton variante="secundario" onClick={() => setVerTodas(true)}>
+            {T.verMas(ocultas)}
+          </Boton>
+        </div>
       )}
       {datos.hayMas && <p className="nota text-texto-suave">{T.hayMas}</p>}
     </section>

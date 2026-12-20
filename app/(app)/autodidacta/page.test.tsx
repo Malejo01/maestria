@@ -69,13 +69,19 @@ describe('/autodidacta · BK5c', () => {
     expect(await screen.findByText('Tus materias aprobadas están más abajo.')).toBeTruthy()
     expect(screen.queryByText(/Todavía no subiste/)).toBeNull()
   })
-  it('la pantalla vacía: el botón lleva al formulario y le da el foco', async () => {
+  it('L6 · la pantalla vacía: un solo camino, el formulario con el título del vacío (sin botón «Subir mi primera materia»)', async () => {
     estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [] }
-    Element.prototype.scrollIntoView = vi.fn()
     render(<Pagina />)
-    const boton = await screen.findByRole('link', { name: /Subir mi primera materia/ })
-    fireEvent.click(boton)
-    expect(document.activeElement?.closest('form')?.querySelector('#nueva-materia')).not.toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Todavía no subiste ninguna materia.' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Subir mi primera materia/ })).toBeNull()
+    expect(screen.getByText(AUTODIDACTA.vacio.detalle)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: AUTODIDACTA.ninguna })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Nueva materia' })).toBeNull()
+    expect(document.querySelectorAll('form')).toHaveLength(1)
+  })
+  it('L6 · con materias, el formulario sigue llamándose «Nueva materia»', async () => {
+    render(<Pagina />)
+    expect(await screen.findByRole('heading', { name: 'Nueva materia' })).toBeTruthy()
   })
   it('con la fecha pasada, la lista dice cuándo fue', async () => {
     estadoDeLaLista = { ...estadoDeLaLista, materias: [{ id: 1, nombre: 'Historia', fechaExamen: '2020-03-04', temas: 3 }] }

@@ -5,36 +5,31 @@ import { cn } from '@/lib/utils'
 
 /**
  * AF4: los números de arriba de «Lo que hice», como la fila de resumen del
- * grupo del docente: el valor grande y su etiqueta. El promedio sólo aparece
+ * grupo del docente: el valor grande y su etiqueta. La nota de tareas sólo aparece
  * con una materia elegida (ver la nota en la página).
  */
 export function ResumenDelProgreso({
   total,
   practicasHechas = 0,
-  promedio,
   notaDeTareas = null,
   materia,
   aReforzar,
 }: {
+  /** L6 · Solo intentos de tareas (con `assignment_id`). */
   total: number
-  /** BK7 · Los intentos de «Me preparo solo»: no llevan nota y no entran en `total`. */
+  /** BK7 · Los intentos sin tarea (práctica libre y «Me preparo solo»): no llevan nota y no entran en `total`. */
   practicasHechas?: number
-  /** Promedio de la práctica (sin tareas). */
-  promedio: number | null
-  /** AK3 · La nota de las tareas, aparte del promedio de práctica. */
+  /** L6 · La nota sale solo de las tareas (C18: la práctica no lleva nota). */
   notaDeTareas?: number | null
   materia: string
   aReforzar: number
 }) {
   const filas: { valor: ReactNode; etiqueta: string; detalle?: string }[] = [
-    // Sin nada con nota y con prácticas hechas, «Intentos con nota: 0» es ruido: solo se muestra «Prácticas hechas».
+    // Sin nada con nota y con prácticas hechas, «Tareas con nota: 0» es ruido: solo se muestra «Prácticas hechas».
     ...(total > 0 || practicasHechas === 0 ? [{ valor: String(total), etiqueta: MI_PROGRESO.cuestionarios }] : []),
     ...(practicasHechas > 0 ? [{ valor: String(practicasHechas), etiqueta: MI_PROGRESO.practicasHechas }] : []),
     ...(notaDeTareas !== null
       ? [{ valor: <NotaConEscala nota={notaDeTareas} />, etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
-      : []),
-    ...(promedio !== null
-      ? [{ valor: <NotaConEscala nota={promedio} />, etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
       : []),
     { valor: String(aReforzar), etiqueta: MI_PROGRESO.resumen.aReforzar },
   ]

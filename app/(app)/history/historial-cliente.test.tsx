@@ -40,9 +40,11 @@ const HISTORIAL = {
   attempts: [intento('a1', 'Álgebra de Prueba', 'practico', 9, 4), intento('a2', 'Historia de Prueba', 'teorico', 3, 1)],
   mastery: [],
   totals: [
-    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 5, correct: 18, graded: 20 },
-    { subject: 'Historia de Prueba', mode: 'teorico', attempts: 2, correct: 2, graded: 8 },
+    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 5, correct: 18, graded: 20, deTarea: true },
+    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 4, correct: 1, graded: 8, deTarea: false },
+    { subject: 'Historia de Prueba', mode: 'teorico', attempts: 2, correct: 2, graded: 8, deTarea: true },
   ],
+  mejoresDeTareas: [{ subject: 'Álgebra de Prueba', mode: 'practico', correct: 9, graded: 10 }],
   reinforce: [{ subject: 'Historia de Prueba', topicId: 'fechas', topicName: 'Fechas' }],
   dominados: [],
   aReforzar: [],
@@ -117,25 +119,24 @@ const esperarBotonDe = async (materia: string) => {
 }
 
 describe('/history — el resumen (AF4)', () => {
-  it('con todas las materias: «Cuestionarios» suma los totales del servidor y NO muestra el promedio', async () => {
+  it('con todas las materias: «Tareas con nota» cuenta solo tareas, las prácticas van aparte y no hay nota', async () => {
     await dibujar()
-    const resumen = await screen.findByRole('group', { name: MI_PROGRESO.resumen.etiqueta }).catch(() => null)
-    const dl = resumen ?? (await screen.findByLabelText(MI_PROGRESO.resumen.etiqueta))
-    // 5 + 2 cuestionarios, no los 2 intentos de la lista.
-    expect(within(dl as HTMLElement).getByText('7')).toBeTruthy()
-    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.cuestionarios)).toBeTruthy()
-    expect(within(dl as HTMLElement).queryByText(MI_PROGRESO.resumen.promedio)).toBeNull()
-    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.resumen.aReforzar)).toBeTruthy()
+    const dl = (await screen.findByLabelText(MI_PROGRESO.resumen.etiqueta)) as HTMLElement
+    // 5 + 2 intentos de tareas; las 4 prácticas sin tarea no suman ahí.
+    expect(within(dl).getByText(MI_PROGRESO.cuestionarios).previousElementSibling?.textContent).toBe('7')
+    expect(within(dl).getByText(MI_PROGRESO.practicasHechas).previousElementSibling?.textContent).toBe('4')
+    expect(within(dl).queryByText(MI_PROGRESO.resumen.notaDeTareas)).toBeNull()
+    expect(within(dl).getByText(MI_PROGRESO.resumen.aReforzar)).toBeTruthy()
   })
 
-  it('al elegir una materia el resumen la sigue y aparece el promedio de esa materia (18/20 → 9,0)', async () => {
+  it('al elegir una materia el resumen la sigue y la nota sale solo de sus tareas (9,0)', async () => {
     await dibujar()
     const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     await userEvent.click(within(filtros).getByRole('button', { name: 'Álgebra de Prueba' }))
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
-    expect(within(dl).getByText('5')).toBeTruthy()
-    expect(within(dl).getByText(MI_PROGRESO.resumen.promedio)).toBeTruthy()
-    expect(dl.textContent).toContain(" de 10")
+    expect(within(dl).getByText(MI_PROGRESO.cuestionarios).previousElementSibling?.textContent).toBe('5')
+    expect(within(dl).getByText(MI_PROGRESO.practicasHechas).previousElementSibling?.textContent).toBe('4')
+    expect(within(dl).getByText(MI_PROGRESO.resumen.notaDeTareas)).toBeTruthy()
     expect(dl.textContent).toMatch(/9[.,]0 de 10/)
   })
 })

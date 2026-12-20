@@ -2336,6 +2336,13 @@ export const MI_PROGRESO = {
     aReforzar: (n: number) => (n === 1 ? '1 para reforzar' : `${n} para reforzar`),
     sinDatos: (n: number) => (n === 1 ? '1 sin datos todavía' : `${n} sin datos todavía`),
     abrir: 'Abrir la materia',
+    /** L6 · Tarjeta sin datos: el resumen no trae si el diagnóstico sigue disponible, así que el salto es a practicar (un link, no genera nada). */
+    empezar: 'Empezar a practicar',
+    /** L6 · La fecha completa con la cuenta: «Examen el 19/1/2027 · falta 1 día». */
+    examenConCuenta: (fecha: string, dias: number) =>
+      `Examen el ${fecha} · ${dias === 0 ? 'es hoy' : dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}`,
+    /** L6 · Con muchas materias se muestran las primeras y el resto queda detrás de un botón. */
+    verMas: (n: number) => (n === 1 ? 'Ver la otra' : `Ver las otras ${n}`),
     verTemas: 'Ver temas por unidad',
     sinPracticas: 'Todavía no practicaste. Con un diagnóstico o una práctica vas a ver cómo vas.',
     temasFlojos: 'Para reforzar primero',
@@ -2348,7 +2355,8 @@ export const MI_PROGRESO = {
     },
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Intentos con nota',
+  /** L6 · Solo las tareas de un grupo llevan nota (C18): las prácticas se cuentan en «Prácticas hechas». */
+  cuestionarios: 'Tareas con nota',
   /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Intentos con nota»: se cuentan aparte. */
   practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
@@ -2361,7 +2369,7 @@ export const MI_PROGRESO = {
     titulo: 'Sin temas pendientes',
     detalle: 'A medida que practiques, los errores que se te repitan van a aparecer acá para que los puedas reforzar.',
   },
-  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
+  resumen: { etiqueta: 'Resumen', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
   /** BE6 · En «Por tema»: el filtro de materia que quedó elegido en «Lo que hice». */
   filtroActivo: (materia: string) => `Materia: ${materia}`,
@@ -2910,7 +2918,6 @@ export const AUTODIDACTA = {
   /** AG4 · Para qué sirve y el primer paso, que está en el formulario de más abajo. */
   vacio: {
     detalle: 'Subí el programa de lo que estudiás y armamos tus preguntas solo con esos temas, para que practiques antes del examen.',
-    ir: 'Subir mi primera materia',
   },
   nueva: 'Nueva materia',
   nombre: 'Nombre de la materia',
@@ -4049,10 +4056,39 @@ export const PROFES = {
     'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
   ],
   /** BU2: título y bajada por ángulo del kit de anuncios; entran por `utm_content` (`a1-…`) o `?a=1|2|3`. Lo demás de la página es igual. */
+  /**
+   * L6 · Cada ángulo trae también sus 3 pasos, con el énfasis de su título. Todo sale de lo que ya dice /profes (los puntos y las
+   * pantallas): no hay funciones nuevas. En el ángulo 3 el paso final ya no repite la bajada («qué tema le falta a cada uno»): dice
+   * lo que se ve en vivo.
+   */
   angulos: {
-    a1: { titulo: 'Llegá a clase sabiendo qué le falta.', bajada: 'De cada alumno ves lo que domina y lo que tiene que reforzar.' },
-    a2: { titulo: 'Nada le llega a tu alumno sin tu OK.', bajada: 'Revisás cada pregunta antes de que la vea.' },
-    a3: { titulo: 'Cada lunes, quién practicó y quién no.', bajada: 'Y qué tema le falta a cada uno, sin planillas.' },
+    a1: {
+      titulo: 'Llegá a clase sabiendo qué le falta.',
+      bajada: 'De cada alumno ves lo que domina y lo que tiene que reforzar.',
+      pasos: [
+        'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
+        'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
+        'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno, y llegás a clase sabiendo qué reforzar.',
+      ],
+    },
+    a2: {
+      titulo: 'Nada le llega a tu alumno sin tu OK.',
+      bajada: 'Revisás cada pregunta antes de que la vea.',
+      pasos: [
+        'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
+        'Aprobás, editás o descartás cada pregunta. Si el alumno se traba, recibe una pista, nunca la respuesta.',
+        'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
+      ],
+    },
+    a3: {
+      titulo: 'Cada lunes, quién practicó y quién no.',
+      bajada: 'Y qué tema le falta a cada uno, sin planillas.',
+      pasos: [
+        'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
+        'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
+        'Mientras practican ves cómo van, en vivo: quién empezó, quién terminó y en qué tema se traba.',
+      ],
+    },
   },
   empezar: (cupoGratis: number) => `Empezar gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
   verPrecios: 'Ver precios',

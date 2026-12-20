@@ -301,7 +301,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
    *     mostrando el de todas las materias.
    *  2. **Cubre todo el historial**, no las últimas 20. `totals` viene agregado
    *     del servidor sin `LIMIT`; `attempts` son sólo las 20 más recientes.
-   *  3. **El promedio es `SUM(correctas)/SUM(calificadas)`**, no el promedio de
+   *  3. **(L6) La nota es solo de tareas**: antes el promedio era `SUM(correctas)/SUM(calificadas)` y no el promedio de
    *     los promedios de cada intento. Desde la migración 021 cada intento se
    *     puntúa sobre las respuestas que se pudieron corregir, así que promediar
    *     notas es promediar fracciones de denominador distinto. `×10` lo deja en
@@ -324,7 +324,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
    * lo es. Con el filtro en "todas" la tarjeta directamente no existe y la fila
    * queda en dos columnas.
    */
-  // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
+  // L6 (C18): la nota es solo de las tareas; las prácticas (libres y de «Me preparo solo») se cuentan aparte, sin nota.
   const mostrarPromedio = selectedSubjectFilter !== 'all'
 
   // AU6c · `?intento=<id>` (el link «Ver cómo me fue» de la tarea) abre ese intento. Sólo si está entre los del
@@ -596,8 +596,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
               <ResumenDelProgreso
                 total={stats.total}
-                practicasHechas={practicasPersonales.filter((p) => selectedSubjectFilter === 'all' || p.subject === selectedSubjectFilter).reduce((n, p) => n + p.attempts, 0)}
-                promedio={mostrarPromedio ? stats.promedio : null}
+                practicasHechas={stats.practicas + practicasPersonales.filter((p) => selectedSubjectFilter === 'all' || p.subject === selectedSubjectFilter).reduce((n, p) => n + p.attempts, 0)}
                 notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
                 materia={selectedSubjectFilter}
                 aReforzar={stats.temasAReforzar}

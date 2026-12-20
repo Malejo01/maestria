@@ -14,7 +14,7 @@ import { PROFES as T } from '@/lib/textos'
 /**
  * Tandas AA3 + AB2 + BU2 · El cuerpo de /profes, compartido por la página de siempre y por sus tres variantes por ángulo
  * (`/profes/a1`, `/a2`, `/a3`, que el proxy sirve cuando la URL trae `utm_content=a1-…` o `?a=1`). Server Component sin nada
- * dinámico: cada variante se arma en el build. Solo cambian el título, la bajada y la captura que va primero.
+ * dinámico: cada variante se arma en el build. Cambian el título, la bajada, los 3 pasos (L6) y la captura que va primero.
  */
 const POSTER = '/profes/reel-poster.webp'
 const PANTALLAS = [
@@ -31,6 +31,7 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
   const video = hayVideo()
   const titulo = angulo ? T.angulos[angulo].titulo : T.titulo(gratis)
   const bajada = angulo ? T.angulos[angulo].bajada : T.bajada
+  const pasos: readonly string[] = angulo ? T.angulos[angulo].pasos : T.puntos
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-6" data-profes>
@@ -42,7 +43,7 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
       </header>
 
       <ol role="list" className="flex flex-col gap-3" aria-label={titulo}>
-        {T.puntos.map((punto, i) => (
+        {pasos.map((punto, i) => (
           <li key={punto} className="flex gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             <span
               aria-hidden="true"
