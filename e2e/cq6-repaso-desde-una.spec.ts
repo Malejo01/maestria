@@ -128,6 +128,7 @@ for (const ancho of [1280, 390]) {
       await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), (boton) => boton.click())
       await page.goto('/')
       await entrarConId(page, DOCENTE_ID)
+      const previas = ((await (await sqlPromesa)`SELECT id FROM classroom_assignments WHERE classroom_id = ${grupoId}`) as { id: number }[]).map((f) => f.id)
       await abrirElRepaso(page)
 
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
@@ -144,7 +145,7 @@ for (const ancho of [1280, 390]) {
       const tareas = (await sql`
         SELECT jsonb_array_length(q.questions) AS n
         FROM classroom_assignments a JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
-        WHERE a.classroom_id = ${grupoId} AND a.id <> ${asignacionId}
+        WHERE a.classroom_id = ${grupoId} AND a.id <> ${asignacionId} AND NOT (a.id = ANY(${previas}::int[]))
       `) as { n: number }[]
       expect(tareas.map((t) => Number(t.n))).toEqual([2])
     } finally {

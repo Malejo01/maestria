@@ -117,7 +117,9 @@ for (const ancho of [1280, 390]) {
         for (const a of ALUMNOS) await expect(seccion).not.toContainText(a.nombre)
         expect(pedidosDeNombres).toEqual([])
 
-        const boton = item.getByRole('button', { name: T.verQuienes })
+        // El nombre cambia al abrir («Ocultar quiénes la erraron»): se lo sigue por `aria-controls`, que no cambia.
+        const boton = item.locator('button[aria-controls]')
+        await expect(boton).toHaveText(T.verQuienes)
         await expect(boton).toHaveAttribute('aria-expanded', 'false')
         await boton.click()
         await expect(boton).toHaveAttribute('aria-expanded', 'true')

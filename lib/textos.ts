@@ -2095,7 +2095,7 @@ export const PAGINA_DEL_GRUPO = {
       cargadasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró.` : `Cargamos las ${n} preguntas que ${nombre} erró.`,
       /** CQ5 · (D7) Al tocar la pregunta, la docente dueña ve quiénes la erraron. Arriba sigue el número, sin nombres. */
       verQuienes: 'Ver quiénes la erraron',
-      ocultarQuienes: 'Ocultar',
+      ocultarQuienes: 'Ocultar quiénes la erraron',
       buscandoQuienes: 'Buscando…',
       errorQuienes: 'No pudimos ver quiénes la erraron. Probá de nuevo.',
       quienesEtiqueta: (n: number) => (n === 1 ? 'La erró 1 persona:' : `La erraron ${n} personas:`),
