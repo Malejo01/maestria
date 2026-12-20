@@ -362,6 +362,16 @@ describe('/autodidacta/[id] · BK4: «Practicar <tema>» del mensaje de progreso
     expect(window.location.search).toBe('')
   })
 
+  it('BY2: con prácticas y sin diagnóstico, ?practicar=<tema> también arma la práctica', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: { ...conDiagnostico(), hizoDiagnostico: false, practicas: 2, resultados: 2 } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).topics).toEqual([{ id: 't1', name: 'Fracciones' }])
+  })
+
   it('un tema que no existe no arma nada', async () => {
     window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
     pedirJson.mockResolvedValue({ data: conDiagnostico() })

@@ -138,7 +138,8 @@ export default function MateriaAutodidactaPage() {
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
     temaPedido.current = null
-    if (!tema || !materia.hizoDiagnostico) return
+    // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico, o prácticas fuera del portal).
+    if (!tema || !(materia.hizoDiagnostico || (!materia.portal && materia.resultados > 0))) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
     if (temas.length === 0) {
       setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
