@@ -326,8 +326,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     for (const [i, alumno] of ALUMNOS.entries()) {
       if (i === 0) await clic(page.locator('[data-accesos-grandes]').getByRole('link', { name: 'Agregar alumno' }), 'Agregar alumno (acceso grande)')
       else {
-        // Con el link del primero a la vista, «Volver al listado» deja a Carla en Alumnos: el camino para el segundo.
-        const otro = page.getByRole('button', { name: /^(\+ ?Alumno|Agregar alumno|\+ Agregar)/ }).or(page.getByRole('link', { name: /^(\+ ?Alumno|Agregar alumno)/ })).first()
+        // CA2 · «Volver al listado» deja a Carla en Alumnos, con «Agregar otro alumno» a la vista.
+        const otro = page.getByRole('button', { name: 'Agregar otro alumno', exact: true })
         if (await otro.isVisible({ timeout: 3_000 }).catch(() => false)) await clic(otro, 'Agregar otro alumno')
         else {
           duda('Después de agregar al primer alumno, el segundo no tiene un botón a la vista en el listado: hubo que volver a «Hoy» y usar el acceso grande.')
@@ -443,6 +443,10 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas`)
     const rindiendo = page.getByRole('button', { name: /^1 rindiendo ahora/ })
     await expect(rindiendo).toBeVisible({ timeout: 60_000 })
+    // CA3 · La línea sube al primer bloque: a la vista, sin desplazarse.
+    const cajaRindiendo = await rindiendo.boundingBox()
+    if (!cajaRindiendo) duda('«1 rindiendo ahora» no estaba dibujado al medirlo.')
+    else if (cajaRindiendo.y >= VIEWPORT.height) duda(`«1 rindiendo ahora» no se ve sin scroll (está a ${Math.round(cajaRindiendo.y)} px del tope; la pantalla mide ${VIEWPORT.height}).`)
     await clic(rindiendo, '1 rindiendo ahora')
     const enVivo = page.locator('[data-en-vivo]')
     await expect(enVivo).toBeVisible({ timeout: 30_000 })

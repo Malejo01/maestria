@@ -399,6 +399,15 @@ describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
     expect(urls).toEqual(['/api/teacher/classrooms/4/assignments/10/en-vivo'])
   })
 
+  it('CA3 · con alguien rindiendo, «1 rindiendo ahora» va antes del título y de las tarjetas', async () => {
+    simularRed(enVivoConAlguien)
+    dibujar([tarea(10)])
+    const pastilla = await screen.findByRole('button', { name: T.rindiendoAhora(1) })
+    const titulo = screen.getByRole('heading', { name: T.titulo })
+    expect(pastilla.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(pastilla.closest('[data-rindiendo-arriba]')).toBeTruthy()
+  })
+
   it('sin nadie rindiendo no dibuja la pastilla', async () => {
     simularRed()
     dibujar([tarea(10)])

@@ -205,18 +205,25 @@ export function MisAlumnos({
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
         {alumnos.length > 0 && (
-          <div role="group" aria-label={T.vista.etiqueta} className="flex gap-2">
-            {(['lista', 'planilla'] as const).map((opcion) => (
-              <Boton
-                key={opcion}
-                variante="secundario"
-                aria-pressed={vista === opcion}
-                className="aria-pressed:border-texto"
-                onClick={() => setVista(opcion)}
-              >
-                {T.vista[opcion]}
+          <div className="flex flex-wrap items-center gap-2">
+            {puedeAgregar && (
+              <Boton variante="secundario" data-agregar-otro="" onClick={() => onAgregarCambia(true)}>
+                {T.agregarOtro}
               </Boton>
-            ))}
+            )}
+            <div role="group" aria-label={T.vista.etiqueta} className="flex gap-2">
+              {(['lista', 'planilla'] as const).map((opcion) => (
+                <Boton
+                  key={opcion}
+                  variante="secundario"
+                  aria-pressed={vista === opcion}
+                  className="aria-pressed:border-texto"
+                  onClick={() => setVista(opcion)}
+                >
+                  {T.vista[opcion]}
+                </Boton>
+              ))}
+            </div>
           </div>
         )}
       </div>

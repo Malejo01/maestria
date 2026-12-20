@@ -487,6 +487,8 @@ export const MIS_ALUMNOS = {
   crearMateriaCorto: '+ Materia',
   titulo: 'Mis alumnos',
   agregar: 'Agregar alumno',
+  /** CA2 · Con alumnos en el listado, el botón para sumar a otro queda a la vista. */
+  agregarOtro: 'Agregar otro alumno',
   agregarCorto: '+ Alumno',
   queCargamos: 'tus alumnos',
   vacio: {
@@ -1111,6 +1113,9 @@ export const LECTURA_DE_ARCHIVO = {
   boton: 'Leer el archivo',
   subiendo: 'Subiendo el archivo…',
   leyendo: 'Leyendo el archivo…',
+  /** CA1 · El aviso fijo mientras dura la lectura, y el que lo reemplaza pasados unos segundos. */
+  leyendoPrograma: 'Leyendo tu programa…',
+  yaCasi: 'Ya casi: estamos armando las unidades',
   leido: 'Ya lo leí. Busco dónde están los contenidos.',
   /** I1: una imagen o un escaneo van enteros al modelo, y tardan más. */
   leyendoConIA: 'Es una imagen: la estoy leyendo. Puede tardar un poco.',
