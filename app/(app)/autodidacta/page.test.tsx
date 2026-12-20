@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** BK7 · El enlace «Tengo un código de mi profe» al pie de la lista: para el alumno, no para el docente en vista previa. */
@@ -582,6 +583,28 @@ describe('/autodidacta · CP1 · «Seguir donde estaba» en la tarjeta', () => {
     expect(seguir.getAttribute('href')).toBe('/autodidacta/1')
     expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Practicar hoy: Biología' })).toBeTruthy()
+  })
+
+  it('sin sesión o con sesión de docente, y con un borrador, la tarjeta dice «Practicar hoy», no «Seguir»', async () => {
+    viewer.id = 'u-1'
+    sembrar('u-1', 1)
+    for (const rol of [null, 'DOCENTE']) {
+      sesion.rol = rol
+      render(<Pagina />)
+      await waitFor(() => expect(screen.getAllByRole('link', { name: /^Practicar hoy/ })).toHaveLength(2))
+      expect(screen.queryByRole('link', { name: /^Seguir donde estaba/ })).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('el primer render, antes de montar, no muestra «Seguir» aunque ya se sepa quién mira', () => {
+    sesion.rol = 'ALUMNO'
+    viewer.id = 'u-1'
+    sembrar('u-1', 1)
+    const resumen = [resumenDe(1), resumenDe(2)] as never
+    const html = renderToString(<Pagina inicial={{ estado: estadoDeLaLista as never, resumen }} />)
+    expect(html).toContain('Historia')
+    expect(html).not.toContain('Seguir donde estaba')
   })
 
   it('el borrador de otra persona no cuenta, ni para un docente en vista previa', async () => {

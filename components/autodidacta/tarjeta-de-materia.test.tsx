@@ -88,6 +88,13 @@ describe('CP1 · «Seguir donde estaba» en la tarjeta', () => {
     expect(enlace.getAttribute('href')).toBe('/autodidacta/4')
     expect(enlace.className).toContain('min-h-11')
   })
+  it('«Seguir donde estaba» se dibuja una sola vez, sin resultados (aun con un plan de hoy) y con resultados', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...datos, hayResultados: false }} empezado={cuestionario} />)
+    expect(screen.getAllByRole('link', { name: /^Seguir donde estaba/ })).toHaveLength(1)
+    cleanup()
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinPractica} empezado={cuestionario} />)
+    expect(screen.getAllByRole('link', { name: /^Seguir donde estaba/ })).toHaveLength(1)
+  })
   it('sin botón (ya practicó hoy) no aparece nada nuevo: los mismos nodos que sin `empezado`', () => {
     const listo = { ...datos, practicoHoy: true, manana: { tipo: 'temas' as const, temas: ['B'] } }
     const { container } = render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={listo} />)

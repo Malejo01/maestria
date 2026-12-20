@@ -110,7 +110,7 @@ export function TablaDeCursos({
               </tr>
             ))}
           </tbody>
-          {!filas && (vista.totales.alumnos !== null ||vista.totales.entregas !== null) && (
+          {!filas && (vista.totales.alumnos !== null || vista.totales.entregas !== null) && (
             <tfoot>
               <tr className="border-t border-borde text-texto-suave">
                 <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden"><TotalVisible /></th>

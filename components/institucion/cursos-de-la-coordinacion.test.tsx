@@ -79,6 +79,18 @@ describe('CursosDeLaCoordinacion', () => {
     expect(container.querySelectorAll('tbody tr')).toHaveLength(9)
   })
 
+  it('la región de estado está siempre montada con la altura reservada, y con 0 resultados el aviso se dice una sola vez', () => {
+    const { container } = montar(9)
+    const estado = screen.getByRole('status')
+    expect(estado.className).toContain('min-h-6')
+    expect(estado.className).not.toContain('empty:sr-only')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
+    expect(screen.getByRole('status')).toBe(estado)
+    expect(estado.textContent).toBe('Ningún curso coincide con «zzz».')
+    expect(container.textContent?.split('Ningún curso coincide con «zzz».').length).toBe(2)
+    expect(container.textContent).not.toContain('Mostrando 0 de')
+  })
+
   it('el botón y el campo miden al menos 44 px', () => {
     montar(9)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })

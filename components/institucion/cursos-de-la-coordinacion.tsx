@@ -48,14 +48,14 @@ export function CursosDeLaCoordinacion({
             />
             <p id={`${id}-ayuda`} className="nota text-texto-suave">{b.ayuda}</p>
           </div>
-          <p role="status" className="cuerpo-s text-texto empty:sr-only" data-buscar-mostrando>
-            {textoBuscado ? b.mostrando(visibles.length, vista.cursos.length) : ''}
+          {/* Región siempre montada y con la altura reservada: la tabla no baja al escribir la primera letra. Con 0 resultados avisa «ninguno», una sola vez, acá. */}
+          <p role="status" className="cuerpo-s min-h-6 text-texto" data-buscar-mostrando>
+            {textoBuscado ? (visibles.length === 0 ? b.ninguno(textoBuscado) : b.mostrando(visibles.length, vista.cursos.length)) : ''}
           </p>
         </>
       )}
       {textoBuscado && visibles.length === 0 ? (
         <div className="space-y-2" data-buscar-ninguno>
-          <p className="cuerpo text-texto">{b.ninguno(textoBuscado)}</p>
           <Boton
             variante="secundario"
             onClick={() => {

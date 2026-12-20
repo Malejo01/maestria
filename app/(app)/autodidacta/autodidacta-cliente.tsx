@@ -55,10 +55,16 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
   const [aprobada, setAprobada] = useState(false)
   // CP1: lo empezado en este dispositivo, leído una vez al saber quién mira. Un docente en vista previa no lo ve. Antes de saberlo, la lista queda como hoy.
   const viewerId = useViewerId()
-  const esDocente = session?.user?.role === 'DOCENTE'
+  // Solo el alumno con sesión (la misma guarda de «Repasar hoy») y recién montado: el HTML del servidor y el primer render del cliente coinciden.
+  const esAlumno = !!session?.user && session.user.role !== 'DOCENTE'
+  const [montado, setMontado] = useState(false)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca que ya se hidrató: lo guardado en el navegador se lee recién después
+    setMontado(true)
+  }, [])
   const empezados = useMemo(() => {
     const mapa = new Map<number, EmpezadoDeLaMateria>()
-    if (!viewerId || esDocente || !estado) return mapa
+    if (!montado || !viewerId || !esAlumno || !estado) return mapa
     const almacen = almacenDelNavegador()
     const ahora = new Date()
     for (const m of estado.materias) {
@@ -66,7 +72,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
       if (e) mapa.set(m.id, e)
     }
     return mapa
-  }, [viewerId, esDocente, estado])
+  }, [montado, viewerId, esAlumno, estado])
 
   // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
   useEffect(() => {
