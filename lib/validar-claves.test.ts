@@ -1,0 +1,266 @@
+import { describe, expect, it } from 'vitest'
+import {
+  REGLAS_DE_CLAVE,
+  auditarClave,
+  esNingunaOTodas,
+  letraNombradaComoCorrecta,
+  longitudDeLaClaveEnConjunto,
+  normalizarOpcion,
+  sesgoDePosicion,
+  sonCasiIguales,
+  tipoAuditable,
+  type ReglaDeClave,
+} from './validar-claves'
+
+// Todo es ficticio.
+const mc = (extra: Record<string, unknown> = {}) => ({
+  id: 'q1',
+  type: 'multiple_choice',
+  topic: 't',
+  topicName: 'Tema',
+  question: '¿Cuánto es 2 + 2?',
+  options: ['3', '4', '5', '6'],
+  correctAnswer: 1,
+  explanation: 'Dos más dos es cuatro.',
+  ...extra,
+})
+
+const reglas = (p: unknown): ReglaDeClave[] => auditarClave(p).map((h) => h.regla)
+
+describe('auditarClave: una pregunta correcta no tiene hallazgos', () => {
+  it('opción múltiple, V/F, numérica y corta sanas', () => {
+    expect(auditarClave(mc())).toEqual([])
+    expect(auditarClave({ type: 'true_false', question: 'La Tierra gira.', correctAnswer: true, explanation: 'Sí.' })).toEqual([])
+    expect(auditarClave({ type: 'numeric', question: '¿Cuánto es 10/4?', correctAnswer: 2.5, tolerance: 0.01, explanation: 'x' })).toEqual([])
+    expect(auditarClave({ type: 'short_answer', question: '¿Capital?', acceptedAnswers: ['Lima'], explanation: 'x' })).toEqual([])
+  })
+})
+
+describe('clave_fuera_de_opciones', () => {
+  it('verde: la clave es un índice válido', () => {
+    expect(reglas(mc({ correctAnswer: 3 }))).not.toContain('clave_fuera_de_opciones')
+  })
+  it('rojo: índice fuera de rango, negativo, fraccionario, texto o sin opciones', () => {
+    expect(reglas(mc({ correctAnswer: 4 }))).toContain('clave_fuera_de_opciones')
+    expect(reglas(mc({ correctAnswer: -1 }))).toContain('clave_fuera_de_opciones')
+    expect(reglas(mc({ correctAnswer: 1.5 }))).toContain('clave_fuera_de_opciones')
+    expect(reglas(mc({ correctAnswer: 'B' }))).toContain('clave_fuera_de_opciones')
+    expect(reglas(mc({ options: [], correctAnswer: 0 }))).toContain('clave_fuera_de_opciones')
+  })
+})
+
+describe('clave_no_unica', () => {
+  it('verde: una sola correcta; multiple_response con dos', () => {
+    expect(reglas(mc())).not.toContain('clave_no_unica')
+    const mr = { type: 'multiple_response', question: 'Elegí las pares.', options: ['1', '2', '3', '4'], correctAnswers: [1, 3], explanation: 'x' }
+    expect(reglas(mr)).not.toContain('clave_no_unica')
+  })
+  it('rojo: clave en lista, sin clave, o multiple_response con una sola', () => {
+    expect(reglas(mc({ correctAnswer: [0, 1] }))).toContain('clave_no_unica')
+    expect(reglas(mc({ correctAnswer: undefined }))).toContain('clave_no_unica')
+    expect(reglas(mc({ correctAnswers: [0, 1] }))).toContain('clave_no_unica')
+    expect(reglas({ type: 'multiple_response', question: 'q', options: ['a', 'b', 'c'], correctAnswers: [0], explanation: '' })).toContain('clave_no_unica')
+  })
+})
+
+describe('opciones duplicadas y casi duplicadas', () => {
+  it('verde: opciones distintas, también las de números cercanos', () => {
+    expect(reglas(mc({ options: ['12 cm', '13 cm', '14 cm', '15 cm'], correctAnswer: 0 }))).toEqual([])
+  })
+  it('rojo: dos distractores iguales tras normalizar tildes, mayúsculas y punto final', () => {
+    const r = reglas(mc({ options: ['3', 'Árbol.', 'arbol', '6'], correctAnswer: 0 }))
+    expect(r).toContain('opciones_duplicadas')
+    expect(r).not.toContain('distractor_igual_a_clave')
+  })
+  it('rojo: casi duplicadas (una palabra de diferencia en un texto largo)', () => {
+    const largo = 'La fotosíntesis ocurre en los cloroplastos de la célula vegetal adulta'
+    const r = reglas(mc({ options: [largo, largo.replace('cloroplastos', 'cloroplastoss'), 'Ocurre en la mitocondria', 'Ocurre en el núcleo'], correctAnswer: 2 }))
+    expect(r).toContain('opciones_casi_duplicadas')
+  })
+  it('verde: el signo y el LaTeX cuentan («5» y «−5» no son iguales); una palabra distinta en una oración larga es un distractor', () => {
+    expect(reglas(mc({ options: ['5', '15', '3', '−5'], correctAnswer: 0 }))).toEqual([])
+    expect(reglas(mc({ options: ['$\\frac{1}{3} + \\sqrt{2}$', '$\\frac{1}{3}\\sqrt{2}$', '$2$', '$3$'], correctAnswer: 2 }))).toEqual([])
+    const a = 'Todos los puntos que están a la misma distancia de los vértices del ángulo.'
+    expect(reglas(mc({ options: [a, a.replace('vértices', 'lados'), 'b', 'c'], correctAnswer: 2 }))).not.toContain('opciones_casi_duplicadas')
+  })
+  it('sonCasiIguales: textos cortos o con otros números no cuentan', () => {
+    expect(sonCasiIguales('si', 'no')).toBe(false)
+    expect(sonCasiIguales('el area es 120 cm', 'el area es 130 cm')).toBe(false)
+    expect(sonCasiIguales('el area del terreno es de 120 cm2', 'el area del terreno es de 120 cm 2')).toBe(true)
+  })
+})
+
+describe('distractor_igual_a_clave', () => {
+  it('verde: ningún distractor repite la clave', () => {
+    expect(reglas(mc())).not.toContain('distractor_igual_a_clave')
+  })
+  it('rojo: un distractor es la clave con otra tilde', () => {
+    const r = reglas(mc({ options: ['Árbol', 'Roca', 'arbol', 'Agua'], correctAnswer: 0 }))
+    expect(r).toContain('distractor_igual_a_clave')
+    expect(r).not.toContain('opciones_duplicadas')
+  })
+})
+
+describe('ninguna_o_todas_con_otra_correcta', () => {
+  it('verde: «ninguna de las anteriores» como clave y la explicación coherente', () => {
+    const p = mc({ options: ['3', '5', '6', 'Ninguna de las anteriores'], correctAnswer: 3, explanation: 'Da 4, que no está entre las opciones.' })
+    expect(reglas(p)).not.toContain('ninguna_o_todas_con_otra_correcta')
+  })
+  it('rojo: «ninguna» y «todas» juntas', () => {
+    const p = mc({ options: ['3', 'Todas las anteriores', 'Ninguna de las anteriores', '4'], correctAnswer: 3 })
+    expect(reglas(p)).toContain('ninguna_o_todas_con_otra_correcta')
+  })
+  it('rojo: la clave es «todas» y la explicación nombra a la B', () => {
+    const p = mc({ options: ['3', '4', '5', 'Todas las anteriores'], correctAnswer: 3, explanation: 'La opción correcta es la B.' })
+    expect(reglas(p)).toContain('ninguna_o_todas_con_otra_correcta')
+  })
+  it('rojo: un comodín entre varias correctas de multiple_response', () => {
+    const p = { type: 'multiple_response', question: 'q', options: ['2', '4', '5', 'Todas las anteriores'], correctAnswers: [0, 3], explanation: '' }
+    expect(reglas(p)).toContain('ninguna_o_todas_con_otra_correcta')
+  })
+  it('esNingunaOTodas reconoce las formas comunes y no una oración que lo contiene', () => {
+    expect(esNingunaOTodas('Todas las anteriores')).toBe(true)
+    expect(esNingunaOTodas('Ninguna de las anteriores es correcta.')).toBe(true)
+    expect(esNingunaOTodas('Ambas')).toBe(true)
+    expect(esNingunaOTodas('Ninguna célula tiene núcleo')).toBe(false)
+  })
+})
+
+describe('verdadero_falso_clave_no_booleana', () => {
+  it('verde: booleana, también false', () => {
+    expect(reglas({ type: 'true_false', question: 'q', correctAnswer: false, explanation: '' })).toEqual([])
+  })
+  it('rojo: texto, número o ausente', () => {
+    for (const correctAnswer of ['true', 1, null, undefined]) {
+      expect(reglas({ type: 'true_false', question: 'q', correctAnswer, explanation: '' })).toContain('verdadero_falso_clave_no_booleana')
+    }
+  })
+})
+
+describe('numéricas', () => {
+  const num = (extra: Record<string, unknown>) => ({ type: 'numeric', question: '¿Cuánto es 6 por 7?', correctAnswer: 42, explanation: '', ...extra })
+  it('verde: número, fracción como texto legible, tolerancia razonable o ausente', () => {
+    expect(reglas(num({}))).toEqual([])
+    expect(reglas(num({ correctAnswer: '3/4' }))).toEqual([])
+    expect(reglas(num({ tolerance: 0.5 }))).toEqual([])
+    expect(reglas(num({ tolerance: 0 }))).toEqual([])
+  })
+  it('rojo: sin número legible', () => {
+    for (const correctAnswer of ['muchos', NaN, null, undefined, Infinity]) {
+      expect(reglas(num({ correctAnswer }))).toContain('numerica_sin_numero')
+    }
+  })
+  it('rojo: tolerancia negativa, NaN o que acepta cualquier cosa', () => {
+    expect(reglas(num({ tolerance: -1 }))).toContain('numerica_tolerancia_absurda')
+    expect(reglas(num({ tolerance: 'mucho' }))).toContain('numerica_tolerancia_absurda')
+    expect(reglas(num({ tolerance: 100 }))).toContain('numerica_tolerancia_absurda')
+    expect(reglas(num({ correctAnswer: 0, tolerance: 5 }))).toContain('numerica_tolerancia_absurda')
+  })
+})
+
+describe('explicacion_nombra_otra_opcion', () => {
+  it('verde: nombra la misma letra, o ninguna', () => {
+    expect(reglas(mc({ explanation: 'La respuesta correcta es la B porque 2+2=4.' }))).not.toContain('explicacion_nombra_otra_opcion')
+    expect(reglas(mc())).not.toContain('explicacion_nombra_otra_opcion')
+  })
+  it('rojo: nombra otra letra', () => {
+    expect(reglas(mc({ explanation: 'La respuesta correcta es la C.' }))).toContain('explicacion_nombra_otra_opcion')
+    expect(reglas(mc({ explanation: 'La opción D es la correcta.' }))).toContain('explicacion_nombra_otra_opcion')
+  })
+  it('rojo: dice el texto de otra opción como correcta', () => {
+    expect(reglas(mc({ explanation: 'La respuesta correcta es 5.' }))).toContain('explicacion_nombra_otra_opcion')
+  })
+  it('letraNombradaComoCorrecta ignora letras fuera de rango', () => {
+    expect(letraNombradaComoCorrecta('La opción correcta es la H.', 4)).toBeNull()
+    expect(letraNombradaComoCorrecta('', 4)).toBeNull()
+  })
+})
+
+describe('sesgo_de_longitud (por pregunta)', () => {
+  it('verde: opciones parecidas, o la correcta más larga pero por poco', () => {
+    expect(reglas(mc({ options: ['Un animal', 'Una planta', 'Un mineral', 'Un hongo'], correctAnswer: 1 }))).not.toContain('sesgo_de_longitud')
+    expect(reglas(mc({ options: ['Un animal', 'Una planta grande', 'Un mineral', 'Un hongo'], correctAnswer: 1 }))).not.toContain('sesgo_de_longitud')
+  })
+  it('rojo: la correcta es mucho más larga que todas las demás', () => {
+    const p = mc({ options: ['Un animal', 'Una roca', 'Un hongo', 'Un ser vivo que produce su propio alimento usando la luz del sol'], correctAnswer: 3 })
+    expect(reglas(p)).toContain('sesgo_de_longitud')
+  })
+})
+
+describe('sesgoDePosicion (sobre el conjunto)', () => {
+  const con = (k: number) => mc({ correctAnswer: k })
+  it('vacío: sin resultados', () => {
+    expect(sesgoDePosicion([])).toEqual([])
+  })
+  it('una pregunta: se cuenta pero no decide', () => {
+    const [r] = sesgoDePosicion([con(2)])
+    expect(r.n).toBe(1)
+    expect(r.conteo).toEqual([0, 0, 1, 0])
+    expect(r.sesgado).toBeNull()
+  })
+  it('muchas parejas: no sesgado', () => {
+    const preguntas = Array.from({ length: 40 }, (_, i) => con(i % 4))
+    const [r] = sesgoDePosicion(preguntas)
+    expect(r.n).toBe(40)
+    expect(r.sesgado).toBe(false)
+  })
+  it('muchas, casi todas en B: sesgado, y dice cuál se repite', () => {
+    const preguntas = Array.from({ length: 40 }, (_, i) => con(i % 10 === 0 ? 0 : 1))
+    const [r] = sesgoDePosicion(preguntas)
+    expect(r.sesgado).toBe(true)
+    expect(r.masRepetida).toBe(1)
+  })
+  it('separa por cantidad de opciones y descarta lo que no es opción múltiple', () => {
+    const tres = mc({ options: ['a', 'b', 'c'], correctAnswer: 0 })
+    const r = sesgoDePosicion([con(0), tres, { type: 'true_false', correctAnswer: true }, null, 'x'])
+    expect(r.map((x) => x.opciones)).toEqual([3, 4])
+  })
+})
+
+describe('longitudDeLaClaveEnConjunto', () => {
+  it('vacío y muchas', () => {
+    expect(longitudDeLaClaveEnConjunto([])).toEqual({ n: 0, masLarga: 0, esperadoPorAzar: 0 })
+    const larga = mc({ options: ['a', 'b', 'c', 'la más larga'], correctAnswer: 3 })
+    const r = longitudDeLaClaveEnConjunto([larga, larga, mc()])
+    expect(r.n).toBe(3)
+    expect(r.masLarga).toBe(2)
+    expect(r.esperadoPorAzar).toBeCloseTo(0.75)
+  })
+})
+
+describe('preguntas legadas (anteriores a la migración 013, sin type)', () => {
+  const legada = { question: '¿2+2?', options: ['3', '4', '5'], correctAnswer: 1, explanation: 'Cuatro.' }
+  it('se leen como opción múltiple', () => {
+    expect(tipoAuditable(legada)).toBe('multiple_choice')
+    expect(auditarClave(legada)).toEqual([])
+  })
+  it('una legada con clave rota se marca igual', () => {
+    expect(reglas({ ...legada, correctAnswer: 9 })).toContain('clave_fuera_de_opciones')
+  })
+  it('una legada numérica o V/F se infiere por la clave', () => {
+    expect(tipoAuditable({ question: 'q', correctAnswer: 7 })).toBe('numeric')
+    expect(tipoAuditable({ question: 'q', correctAnswer: true })).toBe('true_false')
+  })
+  it('sin nada que mirar es una de opción múltiple vacía, no rompe', () => {
+    expect(() => auditarClave({})).not.toThrow()
+    expect(reglas({})).toContain('clave_fuera_de_opciones')
+  })
+})
+
+describe('robustez', () => {
+  it('basura de entrada no tira', () => {
+    for (const x of [null, undefined, 3, 'texto', [], { options: 'no' }, { type: 'multiple_choice', options: [null, 3] }]) {
+      expect(() => auditarClave(x)).not.toThrow()
+    }
+    expect(auditarClave(null)).toEqual([])
+    expect(tipoAuditable(null)).toBeNull()
+  })
+  it('las demás formas de pregunta no se auditan', () => {
+    expect(tipoAuditable({ type: 'matching', pairs: [] })).toBeNull()
+    expect(reglas({ type: 'matching', pairs: [] })).toEqual([])
+  })
+  it('normalizarOpcion y la lista de reglas', () => {
+    expect(normalizarOpcion('  ÁRBOL. ')).toBe('arbol')
+    expect(new Set(REGLAS_DE_CLAVE).size).toBe(REGLAS_DE_CLAVE.length)
+  })
+})
