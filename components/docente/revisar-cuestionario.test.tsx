@@ -320,12 +320,15 @@ describe('RevisarCuestionario · LS118 · los avisos se anuncian en una región 
       expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(false)
     })
 
-    it('«Editar» del aviso abre el editor de esa pregunta y el aviso se oculta mientras se edita', () => {
+    it('«Editar» del aviso abre el editor de esa pregunta y el aviso sigue a la vista sin su botón, con el foco en el editor', () => {
       render(<RevisarCuestionario {...conLarga()} />)
       const aviso = document.querySelector('[data-aviso-de-clave]') as HTMLElement
-      fireEvent.click(within(aviso).getByRole('button', { name: /Editar: pregunta 2/ }))
+      fireEvent.click(within(aviso).getByRole('button', { name: /Editar las opciones: pregunta 2/ }))
       expect(screen.getByRole('button', { name: 'Aplicar cambios' })).toBeTruthy()
-      expect(document.querySelector('[data-aviso-de-clave]')).toBeNull()
+      const enEdicion = document.querySelector('[data-aviso-de-clave]') as HTMLElement
+      expect(enEdicion).not.toBeNull()
+      expect(within(enEdicion).queryByRole('button')).toBeNull()
+      expect(document.querySelector('[data-editor-de="q2"]')!.contains(document.activeElement)).toBe(true)
     })
 
     it('al llegar la edición con largos parecidos, desaparece sin recargar', () => {

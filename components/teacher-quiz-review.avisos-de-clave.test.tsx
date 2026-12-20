@@ -55,7 +55,7 @@ describe('CL4 · avisos de clave en «Revisá y aprobá»', () => {
     const aviso = document.querySelector('[data-aviso-de-clave]') as HTMLElement
     expect(aviso.getAttribute('role')).toBe('note')
     for (const svg of aviso.querySelectorAll('svg')) expect(svg.getAttribute('aria-hidden')).toBe('true')
-    const editar = within(aviso).getByRole('button', { name: /Editar: pregunta 2/ })
+    const editar = within(aviso).getByRole('button', { name: /Editar las opciones: pregunta 2/ })
     expect(editar.className).toContain('min-h-11')
   })
 
@@ -63,8 +63,12 @@ describe('CL4 · avisos de clave en «Revisá y aprobá»', () => {
     const user = userEvent.setup()
     render(<TeacherQuizReview quiz={quiz()} onClose={() => {}} onSaved={() => {}} />)
     const aviso = document.querySelector('[data-aviso-de-clave]') as HTMLElement
-    await user.click(within(aviso).getByRole('button', { name: /Editar: pregunta 2/ }))
+    await user.click(within(aviso).getByRole('button', { name: /Editar las opciones: pregunta 2/ }))
     const item = screen.getByDisplayValue(LARGA).closest('li')!
+    // CL6a: el aviso sigue a la vista sin «Editar», con el foco dentro del editor.
+    expect(within(item).getByRole('note')).toBeTruthy()
+    expect(within(within(item).getByRole('note')).queryByRole('button')).toBeNull()
+    expect(item.querySelector('[data-editor-de]')!.contains(document.activeElement)).toBe(true)
     fireEvent.change(screen.getByDisplayValue(LARGA), { target: { value: 'a'.repeat(14) } })
     await user.click(within(item).getByRole('button', { name: /Terminar|Listo/ }))
     expect(document.querySelector('[data-aviso-de-clave]')).toBeNull()

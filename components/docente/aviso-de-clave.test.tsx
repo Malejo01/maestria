@@ -17,7 +17,7 @@ describe('AvisoDeClave', () => {
     const aviso = screen.getByRole('note')
     expect(within(aviso).getByText(AVISOS_DE_CLAVE.reglas.sesgo_de_longitud)).toBeTruthy()
     for (const svg of aviso.querySelectorAll('svg')) expect(svg.getAttribute('aria-hidden')).toBe('true')
-    const editar = within(aviso).getByRole('button', { name: /Editar: pregunta 2/ })
+    const editar = within(aviso).getByRole('button', { name: /Editar las opciones: pregunta 2/ })
     expect(editar.className).toContain('min-h-11')
     fireEvent.click(editar)
     expect(onEditar).toHaveBeenCalledTimes(1)
