@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
-import { archivarMateria, cambiarFechaDeExamen, cambiarNombreDeMateria, leerMateriaPersonal, nombreDeMateriaValido } from '@/lib/autodidacta-server'
+import { archivarMateria, cambiarFechaDeExamen, cambiarTemasDeMateria, cambiarNombreDeMateria, leerMateriaPersonal, nombreDeMateriaValido } from '@/lib/autodidacta-server'
 import { fechaDeExamenValida } from '@/lib/autodidacta'
 import { AUTODIDACTA, ERRORES_API } from '@/lib/textos'
 import { captureRouteFailure } from '@/lib/observability'
@@ -33,6 +33,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
  * acorta. Ajena: 404.
  * LS24 — PATCH { nombre }: cambia sólo el nombre (2 a 120 caracteres). Sin
  * `fechaExamen` no toca la fecha ni el pase.
+ * CH1 — PATCH { temas: string[] }: los ids de los temas que quedan. Lo desmarcado se quita (y se puede volver a poner); los
+ * nombres salen del servidor, nunca del cuerpo. Programa compartido o curso: 409. Sin temas: 400.
  * BK3 — PATCH { archivar: boolean }: «Aprobé» archiva la materia (true) o la
  * vuelve a la lista (false). Solo la dueña; ajena: 404.
  */
@@ -41,7 +43,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
   const id = Number((await params).id)
   if (!esIdDeLaBase(id)) return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
-  const cuerpo = (await req.json().catch(() => null)) as { fechaExamen?: unknown; nombre?: unknown; archivar?: unknown } | null
+  const cuerpo = (await req.json().catch(() => null)) as { fechaExamen?: unknown; nombre?: unknown; archivar?: unknown; temas?: unknown } | null
+  if (cuerpo?.temas !== undefined) {
+    const temas = cuerpo.temas
+    if (!Array.isArray(temas) || temas.length === 0 || temas.length > 500 || !temas.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 200)) {
+      return NextResponse.json({ error: ERRORES_API.temasIlegibles }, { status: 400 })
+    }
+    try {
+      const cambio = await cambiarTemasDeMateria(viewer.id, id, temas as string[])
+      if (cambio.ok) return NextResponse.json({ unidades: cambio.unidades, temas: cambio.temas, quitados: cambio.quitados })
+      if (cambio.motivo === 'no_encontrada') return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+      if (cambio.motivo === 'sin_temas') return NextResponse.json({ error: ERRORES_API.temasIlegibles }, { status: 400 })
+      return NextResponse.json({ error: cambio.motivo === 'compartida' ? ERRORES_API.temasNoSeEditan : ERRORES_API.temasCambiaron }, { status: 409 })
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })
+      return NextResponse.json({ error: ERRORES_API.noPudimosCambiarLosTemasProba }, { status: 500 })
+    }
+  }
   if (cuerpo?.archivar !== undefined) {
     if (typeof cuerpo.archivar !== 'boolean') return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
     try {
