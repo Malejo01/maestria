@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -327,8 +327,11 @@ describe('CK3 · «Temas para reforzar» al quitar', () => {
       const { container } = render(<SeguimientoDelCurso vista={conReforzar()} />)
       await quitar(container, 'Ana')
       expect(await screen.findByText(/Quitaste a Ana/)).toBeTruthy()
-      expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
-      expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+      // Con la suite completa en paralelo, el refresh fallido puede terminar después del aviso: esperar el estado final.
+      await waitFor(() => {
+        expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
+        expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+      })
     })
   })
 })
