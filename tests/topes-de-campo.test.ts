@@ -34,6 +34,8 @@ const TABLA: Record<string, Fila> = {
     cliente: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'),
     servidores: [{ campo: 'nombre del curso', valor: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'), aplicadoEn: { archivo: 'app/api/teacher/institucion/cursos/route.ts', contiene: '.max(LARGO_MAXIMO_NOMBRE_DE_CURSO)' } }],
   },
+  // CN2 · «Buscar por nombre» del seguimiento del curso: filtra en el cliente las filas que ya se ven.
+  'components/institucion/seguimiento/seguimiento-del-curso.tsx|80': { fuera: 'Filtro de búsqueda del seguimiento del curso: se aplica en el navegador sobre filas ya cargadas; no se manda ni se guarda.' },
   // ─── Docente ───────────────────────────────────────────────────────────────
   'components/docente/agregar-alumno.tsx|80': {
     cuenta: 2,

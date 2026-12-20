@@ -11,7 +11,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
-import { cursoPorUnidad, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -64,6 +64,9 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
  * BZ3 · El seguimiento REAL de un curso: solo quienes comparten. Nombre, cuántas prácticas, tramo de actividad (nunca la fecha) y nivel
  * por tema. «N comparten» es lo único que se cuenta. Cada fila trae «Quitar» (BZ2); al quitar, la fila sale de la pantalla al instante.
  */
+/** CN2: con más de 8 que comparten aparece «Buscar por nombre» (el umbral del buscador de la portada). */
+const MIN_PARA_BUSCAR = 8
+
 export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
@@ -91,6 +94,14 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const idOrden = useId()
   const ordenados = useMemo(() => ordenarAlumnosDelCurso(alumnos, criterio), [alumnos, criterio])
   const sortDe = (columna: CriterioDeOrdenDelCurso): 'ascending' | 'descending' | undefined => (criterio === columna ? (columna === 'flojos' ? 'descending' : 'ascending') : undefined)
+  // CN2: la búsqueda es solo estado y arranca vacía (el primer dibujo no salta). Filtra después de ordenar: conserva el orden elegido.
+  // Solo se aplica mientras el campo está a la vista (al quitar hasta 8 el campo se va y el filtro con él). Los conteos del curso salen de `alumnos`.
+  const [busqueda, setBusqueda] = useState('')
+  const idBusqueda = useId()
+  const campoBusqueda = useRef<HTMLInputElement>(null)
+  const conBusqueda = alumnos.length > MIN_PARA_BUSCAR
+  const textoBuscado = conBusqueda ? busqueda.trim() : ''
+  const visibles = useMemo(() => (textoBuscado ? filtrarAlumnosDelCurso(ordenados, textoBuscado) : ordenados), [ordenados, textoBuscado])
   const sinMovimiento = useReducedMotion()
   const [abiertos, setAbiertos] = useState<ReadonlySet<number>>(new Set())
   const alternar = (id: number) =>
@@ -214,67 +225,110 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
       ) : (
         <>
           {alumnos.length > 1 && (
-            <div className="flex flex-col gap-1 sm:max-w-xs" data-orden-del-curso>
-              <Etiqueta htmlFor={idOrden}>{T.orden.etiqueta}</Etiqueta>
-              <select id={idOrden} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => cambiarCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
-                {(Object.keys(T.orden.opciones) as CriterioDeOrdenDelCurso[]).map((c) => (
-                  <option key={c} value={c}>{T.orden.opciones[c]}</option>
-                ))}
-              </select>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="flex flex-col gap-1 sm:w-64" data-orden-del-curso>
+                <Etiqueta htmlFor={idOrden}>{T.orden.etiqueta}</Etiqueta>
+                <select id={idOrden} className={CLASES_DE_CAMPO} value={criterio} onChange={(e) => cambiarCriterio(e.target.value as CriterioDeOrdenDelCurso)}>
+                  {(Object.keys(T.orden.opciones) as CriterioDeOrdenDelCurso[]).map((c) => (
+                    <option key={c} value={c}>{T.orden.opciones[c]}</option>
+                  ))}
+                </select>
+              </div>
+              {conBusqueda && (
+                <div className="flex flex-col gap-1 sm:w-64" data-buscar-en-el-curso>
+                  <Etiqueta htmlFor={idBusqueda}>{T.buscar.etiqueta}</Etiqueta>
+                  <input
+                    ref={campoBusqueda}
+                    id={idBusqueda}
+                    type="search"
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    maxLength={80}
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    aria-describedby={`${idBusqueda}-ayuda`}
+                    className={CLASES_DE_CAMPO}
+                  />
+                  <p id={`${idBusqueda}-ayuda`} className="nota text-texto-suave">{T.buscar.ayuda}</p>
+                </div>
+              )}
             </div>
           )}
-          {/* CG7a: las dos vistas están en el DOM y se alternan con CSS (sin matchMedia): sin cambio de árbol al hidratar. La oculta es display:none: fuera del árbol accesible. Ids con prefijo por vista. */}
-          <ul role="list" aria-label={T.listaEtiqueta(vista.curso)} className="space-y-3 sm:hidden" data-vista="tarjetas">
-            {ordenados.map((a) => {
-              const nombre = a.nombre || T.sinNombre
-              return <TarjetaDeAlumno key={a.materiaId} a={a} nombre={nombre} quitar={quitarDe(a, nombre)} abierto={abiertos.has(a.materiaId)} alAlternar={() => alternar(a.materiaId)} idPanel={`${base}-tarjeta-${a.materiaId}`} />
-            })}
-          </ul>
-          <div className="hidden sm:block" data-vista="tabla">
-            <TablaConScroll etiqueta={T.tablaEtiqueta(vista.curso)}>
-              <table className="w-full border-collapse text-left">
-                <caption className="sr-only">{T.tablaEtiqueta(vista.curso)}</caption>
-                <thead>
-                  <tr className="border-b border-borde">
-                    <th scope="col" aria-sort={sortDe('nombre') ?? undefined} className="cuerpo px-3 py-2 text-texto">{T.columnas.alumno}</th>
-                    <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.practicas}</th>
-                    <th scope="col" aria-sort={sortDe('actividad')} className="cuerpo px-3 py-2 text-texto">{T.columnas.actividad}</th>
-                    <th scope="col" aria-sort={sortDe('flojos')} className="cuerpo px-3 py-2 text-texto">{T.columnas.temas}</th>
-                    <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.acciones}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ordenados.map((a) => {
-                    const nombre = a.nombre || T.sinNombre
-                    const idPanel = `${base}-tabla-${a.materiaId}`
-                    return (
-                      <tr key={a.materiaId} className="border-b border-borde align-top last:border-b-0" data-alumno={a.materiaId}>
-                        <th scope="row" className="cuerpo px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
-                        <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
-                        <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
-                        <td className="space-y-1 px-3 py-2">
-                          {a.practicas === 0 ? (
-                            <p className="nota text-texto-suave">{T.sinPracticas}</p>
-                          ) : (
-                            <>
-                              <Chips a={a} />
-                              <div>
-                                <VerTemas abierto={abiertos.has(a.materiaId)} idPanel={idPanel} alAlternar={() => alternar(a.materiaId)} />
-                              </div>
-                              <div id={idPanel} hidden={!abiertos.has(a.materiaId)}>
-                                <ListaDeTemas a={a} />
-                              </div>
-                            </>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">{quitarDe(a, nombre)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </TablaConScroll>
-          </div>
+          {conBusqueda && (
+            <p role="status" className="cuerpo-s text-texto empty:sr-only" data-buscar-mostrando>
+              {textoBuscado ? T.buscar.mostrando(visibles.length, alumnos.length) : ''}
+            </p>
+          )}
+          {textoBuscado && visibles.length === 0 && (
+            <div className="space-y-2" data-buscar-ninguno>
+              <p className="cuerpo text-texto">{T.buscar.ninguno(textoBuscado)}</p>
+              <Boton
+                variante="secundario"
+                onClick={() => {
+                  setBusqueda('')
+                  campoBusqueda.current?.focus()
+                }}
+              >
+                {T.buscar.borrar}
+              </Boton>
+            </div>
+          )}
+          {!(textoBuscado && visibles.length === 0) && (
+            <>
+            {/* CG7a: las dos vistas están en el DOM y se alternan con CSS (sin matchMedia): sin cambio de árbol al hidratar. La oculta es display:none: fuera del árbol accesible. Ids con prefijo por vista. */}
+            <ul role="list" aria-label={T.listaEtiqueta(vista.curso)} className="space-y-3 sm:hidden" data-vista="tarjetas">
+              {visibles.map((a) => {
+                const nombre = a.nombre || T.sinNombre
+                return <TarjetaDeAlumno key={a.materiaId} a={a} nombre={nombre} quitar={quitarDe(a, nombre)} abierto={abiertos.has(a.materiaId)} alAlternar={() => alternar(a.materiaId)} idPanel={`${base}-tarjeta-${a.materiaId}`} />
+              })}
+            </ul>
+            <div className="hidden sm:block" data-vista="tabla">
+              <TablaConScroll etiqueta={T.tablaEtiqueta(vista.curso)}>
+                <table className="w-full border-collapse text-left">
+                  <caption className="sr-only">{T.tablaEtiqueta(vista.curso)}</caption>
+                  <thead>
+                    <tr className="border-b border-borde">
+                      <th scope="col" aria-sort={sortDe('nombre') ?? undefined} className="cuerpo px-3 py-2 text-texto">{T.columnas.alumno}</th>
+                      <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.practicas}</th>
+                      <th scope="col" aria-sort={sortDe('actividad')} className="cuerpo px-3 py-2 text-texto">{T.columnas.actividad}</th>
+                      <th scope="col" aria-sort={sortDe('flojos')} className="cuerpo px-3 py-2 text-texto">{T.columnas.temas}</th>
+                      <th scope="col" className="cuerpo px-3 py-2 text-texto">{T.columnas.acciones}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibles.map((a) => {
+                      const nombre = a.nombre || T.sinNombre
+                      const idPanel = `${base}-tabla-${a.materiaId}`
+                      return (
+                        <tr key={a.materiaId} className="border-b border-borde align-top last:border-b-0" data-alumno={a.materiaId}>
+                          <th scope="row" className="cuerpo px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
+                          <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
+                          <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
+                          <td className="space-y-1 px-3 py-2">
+                            {a.practicas === 0 ? (
+                              <p className="nota text-texto-suave">{T.sinPracticas}</p>
+                            ) : (
+                              <>
+                                <Chips a={a} />
+                                <div>
+                                  <VerTemas abierto={abiertos.has(a.materiaId)} idPanel={idPanel} alAlternar={() => alternar(a.materiaId)} />
+                                </div>
+                                <div id={idPanel} hidden={!abiertos.has(a.materiaId)}>
+                                  <ListaDeTemas a={a} />
+                                </div>
+                              </>
+                            )}
+                          </td>
+                          <td className="px-3 py-2">{quitarDe(a, nombre)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </TablaConScroll>
+            </div>
+            </>
+          )}
         </>
       )}
     </div>
