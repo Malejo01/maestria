@@ -133,7 +133,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   })
 }
 
-test('B · un segundo envío con la misma firma da 409 antes de la IA (sin interceptar, :3100 sin claves)', async ({ browser }) => {
+// B arma y corrige un TP de verdad: necesita un servidor con clave de IA (≈ USD 0,01). Sin `CQ3_IA_REAL=1` se saltea; el orden
+// «409 antes de la IA» lo cubren también los tests de la ruta (app/api/autodidacta/[id]/trabajo-practico/route.test.ts).
+test('B · un segundo envío con la misma firma da 409 antes de la IA (sin interceptar, con IA real)', async ({ browser }) => {
+  test.skip(!process.env.CQ3_IA_REAL, 'B necesita IA real: CQ3_IA_REAL=1 contra un servidor con clave')
   test.setTimeout(180_000)
   const sql = await sqlPromesa
   const ctx = await browser.newContext({ baseURL: BASE })
