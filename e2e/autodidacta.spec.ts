@@ -34,6 +34,9 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 
   const nombre = `E2E · Antropología ${marca()}`
+  // Con materias de corridas anteriores, el formulario está detrás de «Agregar otra materia».
+  const agregarOtra = page.getByRole('button', { name: AUTODIDACTA.lista.agregarOtra })
+  if (await agregarOtra.isVisible()) await agregarOtra.click()
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
   await page.getByLabel('Nombre de la materia').fill(nombre)
