@@ -7353,8 +7353,6 @@ export const MOTOR_DEL_CUESTIONARIO = {
   siguiente: 'Siguiente',
   volverAlEditor: 'Volver al editor',
   anterior: 'Anterior',
-  explicarMiError: 'Explicar mi error con la IA',
-  revanchaAhora: 'Tomarme la revancha ahora',
   respuestaIncorrecta: 'Respuesta incorrecta',
   reintentarCorreccion: 'Reintentar la corrección',
   noCuentaComoError: 'No cuenta como error en tu nota.',

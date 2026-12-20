@@ -1218,37 +1218,6 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
-
-                  {/* Acciones directas post-error — Revancha y "Explicar con IA" están
-                      disponibles para multiple_choice/true_false/numeric; short_answer
-                      ya recibió feedback de IA en la corrección misma. */}
-                  {currentQuestion.type !== 'short_answer' && currentQuestion.type !== 'essay' && (
-                    <div className="pt-2 flex flex-col sm:flex-row gap-2.5 w-full min-w-0 max-w-full">
-                      {currentQuestion.type === 'multiple_choice' && conRevancha && (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            setModalInitialMode('revancha')
-                            setShowExplanationModal(true)
-                          }}
-                          className="w-full sm:flex-1 min-h-12 h-auto rounded-lg bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
-                        >
-                          <Zap className="w-4 h-4 fill-texto-sobre-accion shrink-0" />
-                          <span>{ME.revanchaAhora}</span>
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleExplainError}
-                        disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 min-h-12 h-auto rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold text-xs gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
-                      >
-                        <Sparkles className="w-4 h-4 text-accion shrink-0" />
-                        <span>{ME.explicarMiError}</span>
-                      </Button>
-                    </div>
-                  )}
                 </div>
               </div>
             </Card>
