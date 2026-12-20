@@ -19,6 +19,7 @@ export function SemanaDelFinal({
   ocupado,
   hayFlojos,
   practicoHoy = false,
+  sinPase = false,
   manana,
   onSimulacro,
   onRepasarLoFlojo,
@@ -31,6 +32,8 @@ export function SemanaDelFinal({
   hayFlojos: boolean
   /** CJ2 · Hizo una práctica o un simulacro hoy (el diagnóstico no cuenta): el aviso dice «listo por hoy» y qué toca mañana. */
   practicoHoy?: boolean
+  /** CJ7b · Sin pase: mañana no se promete un simulacro y «Repasar lo flojo» avisa que cuenta como una práctica gratis. */
+  sinPase?: boolean
   manana?: MananaDelPlan | null
   onSimulacro: () => void
   onRepasarLoFlojo: () => void
@@ -49,7 +52,7 @@ export function SemanaDelFinal({
     )
   }
   const listo = !elExamen && practicoHoy
-  const textoMañana = listo ? textoDeManana(manana) : null
+  const textoMañana = listo ? textoDeManana(manana, undefined, sinPase) : null
   const simulacro = !elExamen && puedeSimulacro
   // Con lo de hoy hecho, los botones pasan a secundarios (los mismos apagados).
   const variante = listo ? 'secundario' : undefined
@@ -74,6 +77,11 @@ export function SemanaDelFinal({
         <Boton variante={variante} disabled={ocupado || !puedePracticar} onClick={onRepasarLoFlojo}>
           {T.repasarLoFlojo}
         </Boton>
+      )}
+      {!simulacro && hayFlojos && sinPase && (
+        <p className="nota text-texto-suave" data-cuenta-como-gratis="">
+          {AUTODIDACTA.cuentaComoGratis}
+        </p>
       )}
     </section>
   )

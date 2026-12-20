@@ -21,6 +21,8 @@ export interface DatosDeLaTarjeta {
   practicoHoy?: boolean
   /** CI2 · Qué toca mañana (`plan[1]`); null sin plan. */
   manana?: MananaDelPlan | null
+  /** CJ7b · La materia no tiene pase vigente. Sin este dato, la tarjeta queda como antes. */
+  sinPase?: boolean
 }
 
 export interface TarjetaDeMateria {
@@ -44,9 +46,10 @@ export function diasDesde(desde: string, ahora: Date): number {
 }
 
 /** CI2 · «Mañana: B · C», «Mañana: simulacro» o «Mañana es el examen». `max` recorta los temas con «y N más» (la tarjeta). */
-export function textoDeManana(manana: MananaDelPlan | null | undefined, max?: number): string | null {
+export function textoDeManana(manana: MananaDelPlan | null | undefined, max?: number, sinPase = false): string | null {
   if (!manana) return null
-  if (manana.tipo === 'simulacro') return T.paraHoyMananaSimulacro
+  // CJ7b · Sin pase el simulacro no se ofrece: no se promete para mañana.
+  if (manana.tipo === 'simulacro') return sinPase ? T.paraHoyMananaRepasar : T.paraHoyMananaSimulacro
   if (manana.tipo === 'examen') return T.paraHoyMananaExamen
   const resto = max ? manana.temas.length - max : 0
   const temas = max && resto > 0 ? `${manana.temas.slice(0, max).join(' · ')} ${T.lista.masTemas(resto)}` : manana.temas.join(' · ')
@@ -78,7 +81,7 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
   const conPlan = datos.hayResultados && datos.hoy
   // CI2: con una práctica o un simulacro de hoy, la tarjeta dice «Hoy: listo · Mañana: X» y no ofrece «Practicar hoy».
   const listo = Boolean(conPlan && datos.practicoHoy)
-  const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY)].filter(Boolean).join(' · ')
+  const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY, datos.sinPase)].filter(Boolean).join(' · ')
   return {
     lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy) : null,
     puedePracticarHoy: Boolean(conPlan && !listo && !datos.hoy!.simulacro && datos.hoy!.temas.length > 0),

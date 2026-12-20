@@ -476,6 +476,7 @@ export default function MateriaAutodidactaPage() {
         ocupado={generando}
         hayFlojos={flojos.length > 0}
         practicoHoy={Boolean(materia.practicoHoy)}
+        sinPase={!acceso.pase}
         manana={materia.manana}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
@@ -501,9 +502,9 @@ export default function MateriaAutodidactaPage() {
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {textoDeManana(materia.manana) && (
+                {textoDeManana(materia.manana, undefined, !acceso.pase) && (
                   <p className="cuerpo-s text-texto" data-manana="">
-                    {textoDeManana(materia.manana)}
+                    {textoDeManana(materia.manana, undefined, !acceso.pase)}
                   </p>
                 )}
               </>
@@ -520,7 +521,7 @@ export default function MateriaAutodidactaPage() {
               </Boton>
             )}
             {/* CJ2: sin pase, esta práctica es una de las gratis (un hecho de hoy; no cambia qué descuenta). */}
-            {!hoy.simulacro && materia.practicoHoy && !acceso.pase && (
+            {!hoy.simulacro && materia.practicoHoy && !acceso.pase && !(avisoDiceListo && flojos.length > 0) && (
               <p className="nota text-texto-suave" data-cuenta-como-gratis="">
                 {T.cuentaComoGratis}
               </p>

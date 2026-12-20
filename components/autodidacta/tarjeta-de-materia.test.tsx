@@ -22,6 +22,17 @@ describe('CI2 · la tarjeta de la lista', () => {
   })
 })
 
+describe('CJ7b · la tarjeta sin pase', () => {
+  const listo = { ...datos, practicoHoy: true, manana: { tipo: 'simulacro' as const } }
+  it('sin pase: «Hoy: listo · Mañana: repasá lo flojo»; con pase, «Mañana: simulacro»', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...listo, sinPase: true }} />)
+    expect(screen.getByText('Hoy: listo · Mañana: repasá lo flojo')).toBeTruthy()
+    cleanup()
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...listo, sinPase: false }} />)
+    expect(screen.getByText('Hoy: listo · Mañana: simulacro')).toBeTruthy()
+  })
+})
+
 describe('CJ2 · «Contar cómo me fue»', () => {
   it('con el examen pasado: botón secundario a #como-te-fue con el nombre de la materia', () => {
     render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={datos} />)
