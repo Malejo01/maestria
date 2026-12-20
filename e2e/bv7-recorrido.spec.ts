@@ -40,7 +40,7 @@ const RECTORA = 'Rectora (prueba)'
 const SECRETARIA = 'Secretaria (prueba)'
 const CARRERA_MATE = 'Profesorado de Matemática (ficticio)'
 const CARRERA_PRIMARIA = 'Profesorado de Educación Primaria (ficticio)'
-const CARTEL = 'Ejemplo: así vas a ver a tus alumnos. Los nombres y los números son inventados.'
+const CARTEL = 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.'
 
 /** Lo que no se tiene que ver en `main` antes de terminar la primera práctica. */
 const PALABRAS: [string, RegExp][] = [
@@ -186,6 +186,18 @@ test.beforeAll(async () => {
 
 /** Mejor esfuerzo, como `bv-portal.spec.ts`: borra a los invitados de la corrida y sus materias. */
 test.afterAll(async () => {
+  // El gasto se lee ANTES de borrar: ai_usage_log se va en cascada con el invitado.
+  try {
+    if (sql) {
+      const gasto = (await sql`SELECT COUNT(*)::int AS llamadas, COALESCE(SUM(l.estimated_cost_usd), 0)::float AS usd
+        FROM ai_usage_log l JOIN users u ON u.id = l.user_id
+        WHERE u.is_guest = TRUE AND u.name IN (${RECTORA}, ${SECRETARIA})`) as { llamadas: number; usd: number }[]
+      ;(medidas as Record<string, unknown>).gastoIA = gasto[0]
+      console.log(`[bv7] gasto de IA de la corrida: ${JSON.stringify(gasto[0])}`)
+    }
+  } catch (e) {
+    console.log('[bv7] no pude leer el gasto:', String(e).slice(0, 120))
+  }
   guardarMedidas()
   try {
     if (sql) {
