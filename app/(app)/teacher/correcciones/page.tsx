@@ -7,7 +7,9 @@ import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { FiltroDeRevision } from '@/components/docente/filtro-de-revision'
 import { filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
-import { intentosDelAlumnoEnLaTarea } from '@/lib/revision-del-alumno-server'
+import { intentosDelAlumnoEnLaTarea, preguntasErradasDelAlumno } from '@/lib/revision-del-alumno-server'
+import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
+import type { PreguntaErrada } from '@/lib/preguntas-erradas'
 import { ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.correcciones }
@@ -33,11 +35,14 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const filtro = filtroDeRevision((await searchParams) ?? {})
   const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
+  let erradas: PreguntaErrada[] = []
   if (filtro) {
     try {
       delAlumno = await intentosDelAlumnoEnLaTarea(teacher.id, filtro)
       cortas = filtrarPorIntentos(cortas, delAlumno.intentos)
       ensayos = filtrarPorIntentos(ensayos, delAlumno.intentos)
+      // CE7a · Solo lectura; si esta lectura falla, lo demás sigue andando.
+      erradas = await preguntasErradasDelAlumno(teacher.id, filtro).catch(() => [])
     } catch {
       delAlumno = { intentos: new Set(), alumno: null, tarea: null }
       cortas = []
@@ -46,6 +51,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   }
   // Con el filtro y sin nada para mirar, el aviso de arriba lo dice: no se repiten los vacíos de abajo.
   const sinNada = filtro !== null && cortas.length + ensayos.length === 0
+  // CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo.
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
@@ -53,10 +59,10 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length > 0} />}
-      {/* CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo. */}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length + erradas.length > 0} />}
       {sinNada ? null : disponible ? <Correcciones key={claveDelFiltro} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
       {!sinNada && <CortasParaRevisar key={claveDelFiltro} inicial={cortas} disponible={cortasDisponibles} />}
+      {filtro && <PreguntasErradas preguntas={erradas} />}
     </div>
   )
 }

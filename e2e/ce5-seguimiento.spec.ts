@@ -89,6 +89,16 @@ test.beforeAll(async () => {
   // Bruno entregó B hace 3 h; Carla entregó A hace 1 h (la entrega más reciente de la semana).
   await entrega(sql, BRUNO.id, Number(b.id), '¿En qué año fue la Revolución de Mayo? (B)', 'En 1816 (Bruno)', 3)
   await entrega(sql, CARLA.id, asignacionA, '¿En qué año fue la Revolución de Mayo? (A)', 'En 1816 (Carla)', 1)
+  // CE7a · Carla también erró 2 de opción múltiple en la A: una con las columnas de siempre (legado) y otra con el payload.
+  const [intentoCarla] = (await sql`SELECT id FROM quiz_attempts WHERE user_id = ${CARLA.id} AND assignment_id = ${asignacionA} LIMIT 1`) as { id: number }[]
+  await sql`
+    INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, answer_payload, is_correct, explanation, topic_name)
+    VALUES (${intentoCarla.id}, 1, 'ce7a-q2', ${'¿Quién fue el primer presidente? (opción)'}, 'multiple_choice', ${['Moreno', 'Rivadavia', 'Belgrano']}, 0, 1, NULL, false, 'Fue Rivadavia.', 'Revolución de Mayo')
+  `
+  await sql`
+    INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, answer_payload, is_correct, explanation, topic_name)
+    VALUES (${intentoCarla.id}, 2, 'ce7a-q3', ${'La Revolución fue en 1816 (verdadero o falso)'}, 'true_false', ${[]}, NULL, NULL, ${JSON.stringify({ selectedAnswer: true, correctAnswer: false })}::jsonb, false, 'Fue en 1810.', 'Revolución de Mayo')
+  `
 })
 
 test.afterAll(async () => {
@@ -151,9 +161,21 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta»
   await expect(page.locator('body')).not.toContainText('En 1816 (Bruno)')
   await expect(page.locator('[data-filtro-de-revision]')).toContainText(CARLA.nombre)
 
+  // CE7a · Debajo, «Lo que erró en esta tarea»: las 2 cerradas, con lo que marcó y la correcta (y ninguna del otro alumno).
+  const erradas = page.locator('[data-preguntas-erradas]')
+  await expect(erradas).toContainText('Lo que erró en esta tarea')
+  await expect(erradas.locator('[data-pregunta-errada]')).toHaveCount(2)
+  const opcion = erradas.locator('[data-pregunta-errada]', { hasText: '(opción)' })
+  await expect(opcion.locator('[data-marco]')).toHaveText('A) Moreno')
+  await expect(opcion.locator('[data-correcta]')).toHaveText('B) Rivadavia')
+  const vf = erradas.locator('[data-pregunta-errada]', { hasText: 'verdadero o falso' })
+  await expect(vf.locator('[data-marco]')).toHaveText('Verdadero')
+  await expect(vf.locator('[data-correcta]')).toHaveText('Falso')
+
   // «Ver las de todos» quita el filtro.
   await page.getByRole('link', { name: 'Ver las de todos' }).click()
   await expect(page.locator('[data-corta]')).toHaveCount(2, { timeout: 60_000 })
+  await expect(page.locator('[data-preguntas-erradas]')).toHaveCount(0)
 })
 
 test('CE5 · en la ficha, la fila de «Lo que hizo» es un enlace con destino correcto', async ({ page }) => {

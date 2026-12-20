@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PestanasDeTareas } from './pestanas-de-tareas'
+import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { PANEL_DOCENTE } from '@/lib/textos'
 
 afterEach(() => {
@@ -27,6 +28,18 @@ describe('PestanasDeTareas (AG2)', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(cuerpo(url)), { status: 200 })))
     render(<PestanasDeTareas activa="corregir" />)
     expect(await screen.findByRole('link', { name: 'Corregir respuestas (3)' })).toBeTruthy()
+  })
+
+  it('CE7a · el número vuelve a leerse cuando la pantalla avisa que se guardó una revisión', async () => {
+    let pendientes = 2
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/cortas') ? { cortas: [] } : { ensayos: Array(pendientes).fill({}) }), { status: 200 })))
+    render(<PestanasDeTareas activa="corregir" />)
+    expect(await screen.findByRole('link', { name: 'Corregir respuestas (2)' })).toBeTruthy()
+    pendientes = 1
+    await act(async () => {
+      avisarQueCambioLoPendiente()
+    })
+    expect(await screen.findByRole('link', { name: 'Corregir respuestas (1)' })).toBeTruthy()
   })
 
   it('muestra las cinco pestañas siempre, también «Corregir» sin pendientes', async () => {

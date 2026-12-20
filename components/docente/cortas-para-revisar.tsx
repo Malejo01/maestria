@@ -8,6 +8,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { LARGO_NOTA, agruparPorPregunta, esperaRevision, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { pedirJson } from '@/lib/pedir-json'
+import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { CORTAS_REVISADAS as T } from '@/lib/textos'
 
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -59,6 +60,8 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
     })
     setGuardando(false)
     if ('error' in r) return setError(T.noSePudo)
+    // CE7a · La pestaña «Corregir respuestas (N)» vuelve a contar.
+    avisarQueCambioLoPendiente()
     alGuardar(corta, v, nota.trim() || null, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
   }
 
@@ -83,7 +86,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
   const nombreDelGrupo = `corta-${corta.respuestaId}`
 
   return (
-    <article ref={tarjetaRef} tabIndex={-1} aria-labelledby={idDelNombre} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
+    <article ref={tarjetaRef} aria-labelledby={idDelNombre} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
       <header className="flex flex-col gap-0.5">
         <h4 id={idDelNombre} className="titulo-s text-texto">
           {corta.alumno}
@@ -138,7 +141,7 @@ function TarjetaDeCorta({ corta, alGuardar, alCambiar, tarjetaRef }: { corta: Co
             {T.deAcuerdo}
           </Boton>
         )}
-        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando} aria-label={T.guardarDe(corta.alumno)}>
+        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando} aria-label={T.guardarDe(corta.alumno)} data-guardar-revision="">
           {guardando ? T.guardando : T.guardar}
         </Boton>
       </div>
@@ -184,9 +187,9 @@ function GrupoDePregunta({ grupo, alGuardar, alCambiar, referenciar }: { grupo: 
 export function CortasParaRevisar({ inicial, disponible = true }: { inicial: CortaParaRevisar[]; disponible?: boolean }) {
   const [cortas, setCortas] = useState(inicial)
   const [aviso, setAviso] = useState('')
-  const titulo = useRef<HTMLHeadingElement>(null)
+  const avisoRef = useRef<HTMLParagraphElement>(null)
   const tarjetas = useRef(new Map<number, HTMLElement>())
-  // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): la siguiente pendiente, o el título.
+  // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
   const foco = useRef<{ id: number | null } | null>(null)
   const pendientes = cortas.filter(esperaRevision)
   const revisadas = cortas.filter((c) => !esperaRevision(c))
@@ -197,7 +200,11 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
     if (!foco.current) return
     const { id } = foco.current
     foco.current = null
-    ;(id === null ? titulo.current : tarjetas.current.get(id))?.focus()
+    // CE7a · Siempre algo visible y operable: «Estoy de acuerdo con la IA» o «Guardar revisión» de la siguiente, o el aviso «Listo».
+    if (id === null) return avisoRef.current?.focus()
+    const tarjeta = tarjetas.current.get(id)
+    const destino = tarjeta?.querySelector<HTMLElement>('[data-de-acuerdo-con-la-ia]:not([disabled])') ?? tarjeta?.querySelector<HTMLElement>('[data-guardar-revision]')
+    ;(destino ?? avisoRef.current)?.focus()
   }, [cortas])
 
   const referenciar = (id: number) => (el: HTMLElement | null) => {
@@ -226,14 +233,14 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   return (
     <section id="cortas" aria-labelledby="cortas-titulo" className="flex scroll-mt-20 flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h2 id="cortas-titulo" ref={titulo} tabIndex={-1} className="titulo-l text-texto">
+        <h2 id="cortas-titulo" className="titulo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
         {disponible && pendientes.length > 0 && <p className="nota font-semibold text-texto">{T.cuenta(pendientes.length)}</p>}
       </header>
       {/* Siempre montada: el aviso de «Listo» sobrevive a la tarjeta que se va a «Ya revisadas». */}
-      <p role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
+      <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
         {disponible ? aviso : ''}
       </p>
       {!disponible ? (

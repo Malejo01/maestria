@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { olvidarLecturas } from '@/lib/pedir-json'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { CortasParaRevisar } from './cortas-para-revisar'
+import { EVENTO_PARA_CORREGIR } from '@/lib/para-corregir'
 
 afterEach(() => {
   cleanup()
@@ -210,16 +211,40 @@ describe('CE3 · agrupadas por pregunta', () => {
     expect(await screen.findByText('Listo: el intento de Ana Gómez quedó en 5 sobre 10.')).toBeTruthy()
     expect(screen.getByText('1 espera tu revisión')).toBeTruthy()
     expect(screen.getByText('Ya revisadas (1)')).toBeTruthy()
-    const siguiente = document.querySelector('[data-corta="12"]')
+    // CE7a · El foco va a algo visible y operable de la siguiente: su «Estoy de acuerdo con la IA», no al contenedor.
+    const siguiente = document.querySelector('[data-corta="12"] [data-de-acuerdo-con-la-ia]')
+    expect(siguiente).toBeTruthy()
     expect(document.activeElement).toBe(siguiente)
+    expect(document.activeElement?.tagName).toBe('BUTTON')
   })
 
-  it('al guardar la última pendiente el foco va al título de la sección', async () => {
+  it('CE7a · si la siguiente no tiene propuesta de la IA, el foco va a su «Guardar revisión»', async () => {
+    servidor(() => json({ ok: true, nota: 5 }))
+    render(<CortasParaRevisar inicial={[ana, { ...bruno, ia: null, estado: 'sin-calificar', correcta: null }]} />)
+    fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo con la IA en la respuesta de Ana/ }))
+    await screen.findByText(/quedó en/)
+    expect(document.activeElement).toBe(document.querySelector('[data-corta="12"] [data-guardar-revision]'))
+  })
+
+  it('CE7a · al guardar avisa a la pestaña «Corregir respuestas (N)» para que vuelva a contar', async () => {
+    servidor(() => json({ ok: true, nota: 5 }))
+    const avisos = vi.fn()
+    window.addEventListener(EVENTO_PARA_CORREGIR, avisos)
+    render(<CortasParaRevisar inicial={[ana]} />)
+    fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo/ }))
+    await screen.findByText(/quedó en/)
+    window.removeEventListener(EVENTO_PARA_CORREGIR, avisos)
+    expect(avisos).toHaveBeenCalledTimes(1)
+  })
+
+  it('al guardar la última pendiente el foco va al aviso «Listo»', async () => {
     servidor(() => json({ ok: true, nota: 5 }))
     render(<CortasParaRevisar inicial={[ana]} />)
     fireEvent.click(screen.getByRole('button', { name: /Estoy de acuerdo/ }))
     await screen.findByText(/quedó en/)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
+    // CE7a · Al aviso «Listo: …», que es visible y dice lo que pasó.
+    expect(document.activeElement).toBe(document.querySelector('[data-aviso-de-revision]'))
+    expect(document.activeElement?.textContent).toMatch(/^Listo: /)
     expect(screen.getByText('No hay respuestas cortas esperando tu revisión.')).toBeTruthy()
     expect(screen.queryByText(/esperan? tu revisión$/)).toBeNull()
   })
