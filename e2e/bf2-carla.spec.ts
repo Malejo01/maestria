@@ -38,15 +38,18 @@ import { datosDeRegistroDeLaCookie } from '../lib/hitos'
  */
 const VIEWPORT = { width: 390, height: 844 }
 const IA_REAL = process.env.BF2_IA_REAL === '1' || process.env.BP_IA_REAL === '1'
-const DIR = 'docs/capturas/bf2'
+// BU4: `BU4_ANGULO=a1|a2|a3` repite el recorrido entrando por la variante de ese ángulo (capturas en docs/capturas/bu4/<ángulo>).
+const ANGULO = process.env.BU4_ANGULO && /^a[1-3]$/.test(process.env.BU4_ANGULO) ? process.env.BU4_ANGULO : null
+const UTM_CONTENT = ANGULO ? `${ANGULO}-bu4` : 'a1-falta-story916'
+const DIR = ANGULO ? `docs/capturas/bu4/${ANGULO}` : 'docs/capturas/bf2'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bf2-carla-${SUFIJO}`
 const MATERIA = `E2E BF2 Lengua 2.º año ${SUFIJO}`
 const ALUMNOS = [`Alumno Uno Prueba BF2 ${SUFIJO}`, `Alumna Dos Prueba BF2 ${SUFIJO}`]
 const CANTIDAD = 5
 const PDF = 'qa-fixtures/bf2/programa-lengua.pdf'
-const URL_DEL_ANUNCIO = '/profes?utm_source=instagram&utm_medium=paid&utm_campaign=prueba1&utm_content=a1-falta-story916'
-const COOKIE_ESPERADA = /^meta\|\|\d{4}-\d{2}-\d{2}\|instagram\|paid\|prueba1\|a1-falta-story916$/
+const URL_DEL_ANUNCIO = `/profes?utm_source=instagram&utm_medium=paid&utm_campaign=prueba1&utm_content=${UTM_CONTENT}`
+const COOKIE_ESPERADA = new RegExp(`^meta\\|\\|\\d{4}-\\d{2}-\\d{2}\\|instagram\\|paid\\|prueba1\\|${UTM_CONTENT}$`)
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
 test.describe.configure({ mode: 'serial' })
@@ -196,7 +199,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     expect(valorDeLaCookie, 'la cookie de origen con los 4 campos de UTM').toMatch(COOKIE_ESPERADA)
     expect(cookie?.httpOnly).toBe(true)
     const origen = leerCookieDeOrigen(cookie!.value)!
-    expect(origen).toMatchObject({ origen: 'meta', utmSource: 'instagram', utmMedium: 'paid', utmCampaign: 'prueba1', utmContent: 'a1-falta-story916' })
+    expect(origen).toMatchObject({ origen: 'meta', utmSource: 'instagram', utmMedium: 'paid', utmCampaign: 'prueba1', utmContent: UTM_CONTENT })
     nota(`cookie maestria_origen = ${valorDeLaCookie}`)
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toBeVisible()
@@ -501,7 +504,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     }
     // `registro` es el hito que lleva el origen (lib/hitos-server.ts: los demás se unen a él por `user_id`).
     expect(porHito.get('registro')).toMatchObject({ canal: 'meta', utm_source: 'instagram', utm_medium: 'paid', utm_campaign: 'prueba1' })
-    if (col.ok) expect(porHito.get('registro')).toMatchObject({ utm_content: 'a1-falta-story916' })
+    if (col.ok) expect(porHito.get('registro')).toMatchObject({ utm_content: UTM_CONTENT })
   } finally {
     await contextoAlumno?.close().catch(() => {})
     const minutos = Math.round((Date.now() - t0) / 600) / 100
