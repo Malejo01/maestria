@@ -8,7 +8,7 @@ import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
  * CG5 · «Así te ve tu docente» de punta a punta (docs/tandas/tanda-cg-2026-12-20.md). Sin IA. Patrón de BZ4 (e2e/bz-seguimiento.spec.ts).
  *
  *   1. La docente crea un curso y lee el link del DOM.
- *   2. La alumna se suma y, SIN compartir, abre «Ver cómo te ve tu docente»: «Ahora no ve nada» y «0 prácticas · Sin actividad».
+ *   2. La alumna se suma y, SIN compartir, ve «Así te ve tu docente» a la vista (CH2), antes de la casilla: «Ahora no ve nada» y «0 prácticas · Sin actividad».
  *   3. Se siembra un resultado por SQL (una práctica con temas) y la alumna comparte: su vista previa dice «Esto es lo que tu docente ve de vos».
  *   4. La fila de la vista previa y la fila de la docente en el seguimiento dicen lo mismo (nombre, «N prácticas · tramo», chips y temas).
  *
@@ -132,12 +132,15 @@ test('1 · la docente crea el curso y la alumna se suma', async () => {
 test('2 · sin compartir, la alumna ve «Ahora no ve nada» y «0 prácticas · Sin actividad»', async () => {
   test.setTimeout(120_000)
   await alumna.goto(`/autodidacta/${materia}`)
-  const resumenDesplegable = alumna.getByText(V.abrir, { exact: true })
-  await expect(resumenDesplegable).toBeVisible({ timeout: 60_000 })
-  expect((await resumenDesplegable.boundingBox())!.height, 'a 390, ≥ 44 px').toBeGreaterThanOrEqual(44)
-  await resumenDesplegable.click()
-  await expect(alumna.getByText(V.noComparte)).toBeVisible()
+  // CH2 · Recién sumada: la fila está a la vista, sin abrir nada y sin reintentos de clic, antes de la casilla.
   const fila = alumna.locator('[data-fila-como-te-ve]')
+  await expect(fila).toBeVisible({ timeout: 60_000 })
+  await expect(alumna.locator('details[data-como-te-ve]')).toHaveCount(0)
+  await expect(alumna.getByRole('group', { name: V.titulo })).toBeVisible()
+  const yFila = (await fila.boundingBox())!.y
+  const yCasilla = (await alumna.getByRole('checkbox', { name: C.consentimiento.casilla }).boundingBox())!.y
+  expect(yFila, 'la fila va antes de la casilla').toBeLessThan(yCasilla)
+  await expect(alumna.getByText(V.noComparte)).toBeVisible()
   await expect(fila).toContainText(ALUMNA_NOMBRE)
   await expect(fila).toContainText(S.practicasYTramo(0, S.tramos.sin_actividad))
   await foto(alumna, '01-alumna-vista-previa-sin-compartir-390')
@@ -167,7 +170,7 @@ test('3 · con un resultado y compartiendo, su vista previa y la fila de la doce
   await expect(casilla).toBeVisible({ timeout: 60_000 })
   await casilla.click()
   await expect(casilla).toBeChecked({ timeout: 30_000 })
-  await alumna.getByText(V.abrir, { exact: true }).click()
+  await alumna.getByText(V.abrir, { exact: true }).click() // compartiendo vuelve a ser un desplegable cerrado
   await expect(alumna.getByText(V.siComparte)).toBeVisible()
   const suya = alumna.locator('[data-fila-como-te-ve]')
   await expect(suya).toContainText(S.practicasYTramo(1, S.tramos.esta_semana))
