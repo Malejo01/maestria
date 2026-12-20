@@ -101,7 +101,7 @@ describe('crear la materia personal', () => {
   it('con todo: la crea a nombre de quien pide', async () => {
     const res = await crear(json(MATERIA))
     expect(await res.json()).toEqual({ id: 51 })
-    expect(servidor.crearMateriaPersonal).toHaveBeenCalledWith('sofia', expect.objectContaining({ nombre: 'Antropología', fechaExamen: MATERIA.fechaExamen }))
+    expect(servidor.crearMateriaPersonal).toHaveBeenCalledWith('sofia', expect.objectContaining({ nombre: 'Antropología', fechaExamen: MATERIA.fechaExamen }), { conTope: 5 })
   })
 })
 

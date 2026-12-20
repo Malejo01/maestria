@@ -15,6 +15,7 @@ vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 
 import { POST } from './route'
+import { AUTODIDACTA } from '@/lib/textos'
 
 const futuro = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
 const valido = { nombre: 'Historia', fechaExamen: futuro, unidades: [{ name: 'U1', topics: [{ name: 'T1' }] }] }
@@ -72,6 +73,17 @@ describe('LS499 · POST /api/autodidacta/materias', () => {
     expect(await res.json()).toEqual({ id: 12 })
     expect(crearMateriaPersonal.mock.calls[0][0]).toBe('alumna-1')
     expect(escribirContextoDelAlumno).toHaveBeenCalledWith('alumna-1')
+  })
+
+  it('CQ2 · pide el tope de 5 al crear; con el tope lleno: 409 con tope: true, sin tocar el contexto', async () => {
+    await POST(pedido(valido))
+    expect(crearMateriaPersonal).toHaveBeenCalledWith('alumna-1', expect.anything(), { conTope: 5 })
+    escribirContextoDelAlumno.mockClear()
+    crearMateriaPersonal.mockResolvedValue('tope')
+    const res = await POST(pedido(valido))
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: AUTODIDACTA.topeDeMaterias, tope: true })
+    expect(escribirContextoDelAlumno).not.toHaveBeenCalled()
   })
 
   it('la escritura falla: 500 y se informa', async () => {

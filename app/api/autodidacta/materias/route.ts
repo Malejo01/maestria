@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { crearMateriaPersonal, leerAutodidacta } from '@/lib/autodidacta-server'
 import { fechaDeExamenValida } from '@/lib/autodidacta'
+import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
 import { AUTODIDACTA, ERRORES_API } from '@/lib/textos'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -44,7 +45,9 @@ export async function POST(req: Request) {
   try {
     const estado = await leerAutodidacta(viewer.id)
     if (!estado.disponible) return NextResponse.json({ error: ERRORES_API.todaviaNoDisponible }, { status: 409 })
-    const id = await crearMateriaPersonal(viewer.id, datos.data)
+    // CQ2: el tope se valida acá, en el servidor, dentro de la misma transacción del INSERT (con candado por cuenta).
+    const id = await crearMateriaPersonal(viewer.id, datos.data, { conTope: TOPE_DE_MATERIAS })
+    if (id === 'tope') return NextResponse.json({ error: AUTODIDACTA.topeDeMaterias, tope: true }, { status: 409 })
     // BJ3: sin grupos, la barra pasa a «Mis materias».
     await escribirContextoDelAlumno(viewer.id)
     return NextResponse.json({ id })

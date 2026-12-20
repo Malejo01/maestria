@@ -4,6 +4,8 @@ import { leerAutodidacta } from '@/lib/autodidacta-server'
 import { paraRepasarHoy } from '@/lib/repaso-server'
 import { leerResumenDeMaterias } from '@/lib/resumen-de-materias-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { materiasQueCuentan } from '@/lib/tope-de-materias-server'
+import { puedeCrearOtraMateria } from '@/lib/tope-de-materias'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +21,7 @@ export default async function AutodidactaPage() {
   try {
     const viewer = await getViewer()
     if (viewer && !viewer.isGuest) {
-      const [estado, resumen, repaso] = await Promise.all([
+      const [estado, resumen, repaso, cuentan] = await Promise.all([
         leerAutodidacta(viewer.id),
         // El resumen es opcional: si falla, solo él se pide desde el navegador.
         leerResumenDeMaterias(viewer.id, { detalle: false }).catch((error) => {
@@ -33,8 +35,18 @@ export default async function AutodidactaPage() {
               captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-repaso' })
               return null
             }),
+        // CQ2: cuántas cuentan para el tope de 5. Si falla, se deja agregar: el servidor lo vuelve a validar al crear.
+        materiasQueCuentan(viewer.id).catch((error) => {
+          captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-tope' })
+          return null
+        }),
       ])
-      inicial = { estado, resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined, ...(repaso ? { repaso } : {}) }
+      inicial = {
+        estado,
+        resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined,
+        ...(repaso ? { repaso } : {}),
+        ...(cuentan !== null ? { puedeAgregar: puedeCrearOtraMateria(cuentan) } : {}),
+      }
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial' })

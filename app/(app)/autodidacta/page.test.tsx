@@ -621,3 +621,34 @@ describe('/autodidacta · CP1 · «Seguir donde estaba» en la tarjeta', () => {
     expect(screen.queryByRole('link', { name: /^Seguir donde estaba/ })).toBeNull()
   })
 })
+
+describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
+  it('con 5 que cuentan, la lista dice el texto en una nota y no ofrece «Agregar otra materia»', async () => {
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: false }} />)
+    const nota = await screen.findByRole('note')
+    expect(nota.textContent).toBe(AUTODIDACTA.lista.topeDeMaterias)
+    expect(nota.className).toContain('min-h-11')
+    expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
+  })
+  it('con menos de 5 (o sin saberlo), el botón de siempre y ninguna nota', async () => {
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: true }} />)
+    expect(await screen.findByRole('button', { name: 'Agregar otra materia' })).toBeTruthy()
+    expect(screen.queryByText(AUTODIDACTA.lista.topeDeMaterias)).toBeNull()
+  })
+  it('el 409 del servidor se lee en el anuncio de errores del formulario', async () => {
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never }} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar otra materia' }))
+    fireEvent.click(await screen.findByRole('button', { name: AUTODIDACTA.escribirTemas.boton }))
+    fireEvent.change(await screen.findByLabelText(AUTODIDACTA.escribirTemas.etiqueta), { target: { value: 'Tema uno\nTema dos' } })
+    fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.escribirTemas.usar }))
+    await screen.findByText(AUTODIDACTA.escribirTemas.anotamos(1, 2))
+    fireEvent.change(screen.getByLabelText(AUTODIDACTA.nombre), { target: { value: 'Física' } })
+    fireEvent.change(screen.getByLabelText(AUTODIDACTA.fechaExamen), { target: { value: limitesDeLaFechaDeExamen().min } })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ error: AUTODIDACTA.topeDeMaterias, tope: true }) })))
+    const crear = screen.getByRole('button', { name: AUTODIDACTA.crear }) as HTMLButtonElement
+    await waitFor(() => expect(crear.disabled).toBe(false))
+    fireEvent.click(crear)
+    const alerta = await waitFor(() => screen.getByRole('alert'))
+    expect(alerta.textContent).toContain(AUTODIDACTA.topeDeMaterias)
+  })
+})
