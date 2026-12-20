@@ -67,3 +67,17 @@ export function computeHistoryStats(
     notaDeTareas: mejores.length === 0 ? null : (mejores.reduce((n, t) => n + t.correct / t.graded, 0) / mejores.length) * 10,
   }
 }
+
+/**
+ * Las prácticas de «Me preparo solo» que suman a «Prácticas hechas» con los filtros de /history. No tienen modo
+ * (teórico, práctico, mixto): solo cuentan con el filtro de modo en «todos»; con otro modo no se pueden clasificar
+ * y sumarlas inflaría el número.
+ */
+export function practicasPersonalesFiltradas(
+  practicas: { subject: string; attempts: number }[],
+  materia: string,
+  modo: string,
+): number {
+  if (modo !== 'all') return 0
+  return practicas.filter((p) => materia === 'all' || p.subject === materia).reduce((n, p) => n + p.attempts, 0)
+}

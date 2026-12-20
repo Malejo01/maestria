@@ -27,7 +27,7 @@ import type { ResumenDeMaterias } from '@/lib/resumen-de-materias-server'
 import type { TemaDominado } from '@/lib/a-reforzar'
 import { CARGANDO, MI_PROGRESO } from '@/lib/textos'
 import { pedirJson } from '@/lib/pedir-json'
-import { computeHistoryStats } from '@/lib/history-stats'
+import { computeHistoryStats, practicasPersonalesFiltradas } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
 import { useAppStore } from '@/lib/store'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -596,7 +596,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
               <ResumenDelProgreso
                 total={stats.total}
-                practicasHechas={stats.practicas + practicasPersonales.filter((p) => selectedSubjectFilter === 'all' || p.subject === selectedSubjectFilter).reduce((n, p) => n + p.attempts, 0)}
+                practicasHechas={stats.practicas + practicasPersonalesFiltradas(practicasPersonales, selectedSubjectFilter, modeFilter)}
                 notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
                 materia={selectedSubjectFilter}
                 aReforzar={stats.temasAReforzar}

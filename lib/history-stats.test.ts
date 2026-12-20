@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeHistoryStats } from './history-stats'
+import { computeHistoryStats, practicasPersonalesFiltradas } from './history-stats'
 import type { ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 
 const fila = (over: Partial<SubjectModeTotals> = {}): SubjectModeTotals => ({
@@ -78,5 +78,17 @@ describe('AK3 · la nota de tareas es el mejor intento de cada una', () => {
       { subject: 'Física', mode: 'practico' as const, correct: 5, graded: 10 },
     ]
     expect(computeHistoryStats([], [], 'Física', 'all', mejores).notaDeTareas).toBe(7)
+  })
+})
+
+describe('practicasPersonalesFiltradas · las prácticas de «Me preparo solo» en «Prácticas hechas»', () => {
+  const personales = [{ subject: 'Álgebra I', attempts: 3 }, { subject: 'Física', attempts: 2 }]
+  it('con todo, suma todas; con una materia, solo esa', () => {
+    expect(practicasPersonalesFiltradas(personales, 'all', 'all')).toBe(5)
+    expect(practicasPersonalesFiltradas(personales, 'Física', 'all')).toBe(2)
+  })
+  it('con un modo elegido no suman: no tienen modo', () => {
+    expect(practicasPersonalesFiltradas(personales, 'all', 'teorico')).toBe(0)
+    expect(practicasPersonalesFiltradas(personales, 'Física', 'practico')).toBe(0)
   })
 })
