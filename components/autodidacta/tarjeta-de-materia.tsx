@@ -45,6 +45,13 @@ export function TarjetaDeMateria({ materia, datos, ahora = new Date() }: { mater
           )}
         </div>
       )}
+      {datos && !datos.hayResultados && (
+        <Boton asChild variante="secundario" className="w-full sm:w-auto">
+          <Link href={`/autodidacta/${materia.id}`} aria-label={`${T.lista.empezarConElDiagnostico}: ${materia.nombre}`}>
+            {T.lista.empezarConElDiagnostico}
+          </Link>
+        </Boton>
+      )}
       {tarjeta?.puedePracticarHoy && (
         <Boton asChild className="w-full sm:w-auto">
           <Link href={`/autodidacta/${materia.id}#para-hoy`} aria-label={T.lista.practicarHoyDe(materia.nombre)}>

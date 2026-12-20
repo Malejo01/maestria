@@ -57,6 +57,11 @@ describe('CD3 · lineaDeHoy y diasDesde', () => {
     expect(dice(0)).toBe('Última práctica: hoy')
     expect(dice(1)).toBe('Última práctica: ayer')
     expect(dice(10)).toBe('Última práctica: hace 10 días')
+    expect(dice(14)).toBe('Última práctica: hace 2 semanas')
+    expect(dice(21)).toBe('Última práctica: hace 3 semanas')
+    expect(dice(59)).toBe('Última práctica: hace 8 semanas')
+    expect(dice(60)).toBe('Última práctica: hace 2 meses')
+    expect(dice(95)).toBe('Última práctica: hace 3 meses')
   })
   it('una fecha inválida o futura no da días negativos', () => {
     expect(diasDesde('basura', AHORA)).toBe(0)

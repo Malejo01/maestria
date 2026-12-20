@@ -276,6 +276,10 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
     window.location.assign(`/autodidacta/${res.data.id}`)
   }
 
+  // CD3: al abrir, el botón se desmonta: el foco pasa al campo del nombre (si no, quedaría en el body).
+  useEffect(() => {
+    if (abierto) campoNombre.current?.focus()
+  }, [abierto])
   const temas = leido?.units.reduce((s, u) => s + u.topics.length, 0) ?? 0
   if (!vacia && !abierto)
     return (

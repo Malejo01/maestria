@@ -2946,7 +2946,17 @@ export const AUTODIDACTA = {
     practicarHoy: 'Practicar hoy',
     ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
     todaviaNoPracticaste: 'Todavía no practicaste',
-    hace: (dias: number) => (dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`),
+    hace: (dias: number) =>
+      dias <= 0
+        ? 'hoy'
+        : dias === 1
+          ? 'ayer'
+          : dias >= 60
+            ? `hace ${contar(Math.floor(dias / 30), 'mes', 'meses')}`
+            : dias >= 14
+              ? `hace ${contar(Math.floor(dias / 7), 'semana', 'semanas')}`
+              : `hace ${dias} días`,
+    empezarConElDiagnostico: 'Empezar con el diagnóstico',
     practicaste: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}`,
     agregarOtra: 'Agregar otra materia',
     /** El nombre accesible del botón: dice de qué materia es. */

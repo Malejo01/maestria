@@ -354,6 +354,14 @@ describe('/autodidacta · CD3 · la tarjeta de cada materia dice qué hacer hoy'
     expect(await screen.findByText('Todavía no practicaste')).toBeTruthy()
     expect(screen.queryByText(/^Hoy:/)).toBeNull()
     expect(screen.queryByRole('link', { name: /Practicar hoy/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Empezar con el diagnóstico/ }).getAttribute('href')).toBe('/autodidacta/1')
+  })
+
+  it('con resultados no se ofrece «Empezar con el diagnóstico»', async () => {
+    conResumen({})
+    render(<Pagina />)
+    await screen.findByText('Hoy: Límites · Derivadas')
+    expect(screen.queryByRole('link', { name: /Empezar con el diagnóstico/ })).toBeNull()
   })
 
   it('con una materia el formulario está plegado y «Agregar otra materia» lo abre', async () => {
@@ -364,6 +372,7 @@ describe('/autodidacta · CD3 · la tarjeta de cada materia dice qué hacer hoy'
     fireEvent.click(agregar)
     expect(document.querySelectorAll('form')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Agregar otra materia' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText(AUTODIDACTA.nombre))
   })
 
   it('sin ninguna materia el formulario sigue a la vista, sin botón de plegado', async () => {

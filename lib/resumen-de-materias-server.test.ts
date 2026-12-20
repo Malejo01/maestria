@@ -36,6 +36,10 @@ describe('CD3 · lo que necesita la tarjeta de la lista', () => {
     expect(r.ultimaPractica).toBe('2026-12-17T12:00:00.000Z')
     expect(r.hoy).toEqual({ temas: ['Límites'], simulacro: false })
   })
+  it('una fecha de resultado inválida no rompe: sin última práctica', () => {
+    const r = resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades }, [{ por_tema: [], creado_el: 'basura' }], ahora)
+    expect(r.ultimaPractica).toBeNull()
+  })
   it('sin fecha de examen no hay día de hoy; sin resultados no hay última práctica', () => {
     const r = resumirMateria({ id: 1, nombre: 'A', fechaExamen: null, unidades }, [], ahora)
     expect(r).toMatchObject({ hoy: null, ultimaPractica: null, practicados: 0 })

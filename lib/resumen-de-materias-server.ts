@@ -65,7 +65,7 @@ export function resumirMateria(
     fechaExamen: base.fechaExamen,
     practicados: estados.filter((e) => e.total > 0).length,
     hoy: dia ? { temas: dia.temas, simulacro: dia.simulacro, ...(dia.corto ? { corto: true } : {}) } : null,
-    ultimaPractica: ultimo ? new Date(ultimo).toISOString() : null,
+    ultimaPractica: ultimo && !Number.isNaN(new Date(ultimo).getTime()) ? new Date(ultimo).toISOString() : null,
     temasTotal: temas.length,
     bien,
     reforzar,
