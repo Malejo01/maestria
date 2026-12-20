@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema, practicoHoy, mananaDelPlan } from './autodidacta'
+import { diaArgentino, nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, ordenarMateriasPersonales, preguntasDelDiagnostico, diagnosticoDeLaMateria, temasDelDiagnostico, puedeGenerar, resultadoPorTema, practicoHoy, mananaDelPlan } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -498,5 +498,27 @@ describe('CI2 · practicoHoy y mañana del plan', () => {
     const plan = planHastaElExamen({ temas: [{ tema: 'A', estado: 'sin_datos' }, { tema: 'B', estado: 'sin_datos' }], hoy: ahora, fechaExamen: '2027-01-09' })
     expect(plan[0].temas).toEqual(['A'])
     expect(mananaDelPlan(plan)).toEqual({ tipo: 'temas', temas: ['B'] })
+  })
+})
+
+describe('CK1 · ordenarMateriasPersonales', () => {
+  const HOY = new Date('2026-12-20T15:00:00Z')
+  const m = (id: number, fechaExamen: string | null) => ({ id, fechaExamen })
+  const matriz = [m(1, '2026-11-20'), m(2, '2026-12-19'), m(3, '2026-12-20'), m(4, '2026-12-21'), m(5, '2027-01-09'), m(6, null)]
+  it('hoy, mañana, en 20 días, sin fecha, ayer, hace 30', () => {
+    expect(ordenarMateriasPersonales(matriz, HOY).map((x) => x.id)).toEqual([3, 4, 5, 6, 2, 1])
+  })
+  it('a igual fecha gana el id más alto, también entre las pasadas y sin fecha', () => {
+    const l = [m(1, '2026-12-25'), m(9, '2026-12-25'), m(2, null), m(8, null), m(3, '2026-12-01'), m(7, '2026-12-01')]
+    expect(ordenarMateriasPersonales(l, HOY).map((x) => x.id)).toEqual([9, 1, 8, 2, 7, 3])
+  })
+  it('a las 23:30 de Argentina (02:30Z del día siguiente) el examen de hoy sigue en el primer grupo', () => {
+    const tarde = new Date('2026-12-21T02:30:00Z')
+    expect(ordenarMateriasPersonales([m(1, '2026-12-19'), m(2, '2026-12-20'), m(3, null)], tarde).map((x) => x.id)).toEqual([2, 3, 1])
+  })
+  it('no muta la lista de entrada', () => {
+    const l = [m(1, null), m(2, '2026-12-21')]
+    ordenarMateriasPersonales(l, HOY)
+    expect(l.map((x) => x.id)).toEqual([1, 2])
   })
 })
