@@ -92,3 +92,23 @@ Las rutas `/api/` ya no incluyen `/api/autodidacta` ni `/api/student/materias-pr
 **CLS restante en `stg-demo-sofia` (0,141):** con 54 materias queda algo que se acomoda después (no se leyó la causa; la alumna de 2 materias dio 0). **`/autodidacta/<id>` sigue en 0,138** (ítem aparte, propuesta 3).
 
 **Gasto:** `ai_usage_log` en staging, antes 1277 y después 1277: diferencia 0. Servidor de :3200 detenido; `next.config.mjs` y `next-env.d.ts` revertidos.
+
+## CI5 · Medición final en build de producción (commit `5a9a5fcc`)
+
+Mismo método que CH7 y CH7b: build de producción con `MAESTRIA_PORTAL_INSTITUCION=1 MAESTRIA_INSTITUCIONES=1 MAESTRIA_INSTITUCIONES_CURSOS=1`, servido con `prod-contra-staging.mjs --puerto=3200` contra STAGING (el script comprobó `deployment_env = staging`), 390 × 844, CPU 4×, 4G lenta, caché apagada, mediana de 3 cargas en frío, 3 s tras `load`. Cookies del dev de staging en :3100; :3000 no se usó. Siembra ficticia `stg-ci5f-…`, borrada al final (0 filas con `ci5f`).
+
+| Pantalla | CLS CH7b → CI5 | LCP CH7b → CI5 | Elemento LCP | `responseEnd` CH7b → CI5 | Nodos que saltan |
+|---|---|---|---|---|---|
+| `/autodidacta` (`stg-demo-sofia`, 54 materias) | 0,141 → **0,000** | 1108 → 1208 | `h1` | 821 → 970 | ninguno (en la 1.ª corrida, con el servidor en frío, el pie: 0,072) |
+| `/autodidacta` (alumna `stg-ci5f-`, 2 materias) | 0,000 → 0,000 | 1060 → 1032 | `h1` | 432 → 786 (*) | ninguno |
+| `/autodidacta/<id>` (con resultados) | 0,138 → **0,000** | 1140 → 1224 | `p` de «Repasar hoy» | — → 867 | ninguno |
+| `/autodidacta/<id>` (en un curso) | no medida → **0,565** | no medida → **5892** | `p` de «Compartir con tu docente» | — → 823 | todo lo de abajo de la tarjeta, en un salto a ~5,9 s |
+| `/history` (control) | 0,002 → 0,002 | 1044 → 1040 | `p` «Lo que hiciste…» | — → 235 | pestaña «Por tema» (0,0016) |
+
+(*) No comparable: la alumna de CH7b no tenía respuestas para repasar; la de CI5 tiene 4 erradas y «Repasar hoy» muestra 4. La comparable es `stg-demo-sofia`: +149 ms.
+
+**Cumple** en `/autodidacta` y en la materia con resultados: el LCP de sofía sube 100 ms (el tope) y el `responseEnd` 149 ms (tope 200). `/api/student/repaso` ya no se pide al cargar.
+
+**No cumple: la materia en un curso (CLS 0,565, LCP 5,9 s).** `compartir-con-el-docente.tsx` arranca con `curso = null` y pide `/api/autodidacta/<id>/curso` en un `useEffect`; con CPU 4× y 4G lenta la respuesta llega a ~5,9 s, la tarjeta aparece arriba y empuja todo, y pasa a ser el LCP. En dev (sin limitar) eran 0,035: por eso CI5 no lo vio. Sin curso la ruta responde vacía y no mueve nada. Va como **CI8**.
+
+**Gasto:** `ai_usage_log` en staging 1277 antes y después.
