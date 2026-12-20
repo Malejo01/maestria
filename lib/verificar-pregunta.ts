@@ -26,9 +26,19 @@ import { opcionesDeEsfuerzo, type EsfuerzoIA } from '@/lib/modelos-ia'
 
 export type EstadoDeVerificacion = 'ok' | 'mal' | 'sin_verificar' | 'no_aplica'
 
+/**
+ * CB0 · Qué llamada marcó «mal», o si venció. `ciego`: la respuesta a ciegas no coincidió con la clave;
+ * `coherencia`: la explicación no sostiene la clave; `vencido`: «sin verificar» porque una llamada llegó al plazo.
+ * `null`: bien, no aplica, o «sin verificar» por otra razón (falló, se cortó, no se pudo leer).
+ * Es sólo para medir: no cambia qué se descarta ni qué se repone.
+ */
+export type CausaDeVerificacion = 'ciego' | 'coherencia' | 'vencido' | null
+
 export interface ResultadoDeVerificacion {
   estado: EstadoDeVerificacion
   motivo?: string
+  /** CB0: la causa corta del veredicto (ver `CausaDeVerificacion`). Ausente en los resultados anteriores a CB0. */
+  causa?: CausaDeVerificacion
   /** Lo que respondió el verificador a ciegas (para el informe y para depurar). */
   respuestaDelVerificador?: string
   /** Lo que gastaron las dos llamadas (para medir). */
@@ -241,15 +251,15 @@ export interface OpcionesDeVerificacion {
  * OJO con el costo: si el plazo vence, `alUso` se llama con `ok: false` y SIN tokens (la llamada sigue o se
  * cancela sin que sepamos cuánto gastó). El uso del verificador queda subregistrado en `ai_usage_log`.
  */
-type Intento<T> = { ok: true; objeto: T; usage?: AiSdkUsage } | { ok: false }
+type Intento<T> = { ok: true; objeto: T; usage?: AiSdkUsage } | { ok: false; vencido?: boolean }
 
 /**
  * Verifica una pregunta. Nunca lanza: lo que sea que falle es `sin_verificar`.
  */
 export async function verificarPregunta(pregunta: Verificable, opciones: OpcionesDeVerificacion = {}): Promise<ResultadoDeVerificacion> {
-  if (!esVerificable(pregunta)) return { estado: 'no_aplica' }
+  if (!esVerificable(pregunta)) return { estado: 'no_aplica', causa: null }
   const llamar = opciones.llamar ?? (opciones.modelo ? llamadaConModelo(opciones.modelo, opciones.esfuerzo) : null)
-  if (!llamar) return { estado: 'sin_verificar', motivo: 'sin modelo' }
+  if (!llamar) return { estado: 'sin_verificar', motivo: 'sin modelo', causa: null }
 
   // AX3: cada llamada con su plazo y su corte. Si la coherencia revisa contenido, tarda más y tiene un plazo ampliado
   // (`FACTOR_PLAZO_COHERENCIA_CON_CONTENIDO`). Las dos salen a la vez: la pregunta espera como máximo el de la coherencia.
@@ -263,7 +273,7 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
     cortes.resolver.abort()
     cortes.coherencia.abort()
   }
-  if (opciones.signal?.aborted) return { estado: 'sin_verificar', motivo: 'cortado' }
+  if (opciones.signal?.aborted) return { estado: 'sin_verificar', motivo: 'cortado', causa: null }
   opciones.signal?.addEventListener('abort', alAbortar, { once: true })
   const relojes: ReturnType<typeof setTimeout>[] = []
   const vencidos = {} as Record<TareaDeVerificacion, Promise<'vencido'>>
@@ -284,7 +294,7 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
       const carrera = await Promise.race([llamar({ tarea, sistema, prompt, signal: cortes[tarea].signal }), vencidos[tarea]])
       if (carrera === 'vencido') {
         opciones.alUso?.({ ok: false })
-        return { ok: false }
+        return { ok: false, vencido: true }
       }
       const leido = esquema.safeParse(carrera.objeto)
       opciones.alUso?.({ ok: leido.success, usage: carrera.usage })
@@ -308,13 +318,13 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
 
     const lectura = ciego.ok ? coincide(pregunta, ciego.objeto.respuesta) : null
     if (ciego.ok && lectura && !lectura.coincide) {
-      return { estado: 'mal', motivo: `a ciegas dio otra respuesta: ${ciego.objeto.justificacion}`, respuestaDelVerificador: lectura.leida, usage }
+      return { estado: 'mal', motivo: `a ciegas dio otra respuesta: ${ciego.objeto.justificacion}`, respuestaDelVerificador: lectura.leida, usage, causa: 'ciego' }
     }
     if (coherente.ok && !coherente.objeto.sostiene) {
-      return { estado: 'mal', motivo: conContenido ? `la explicación no sostiene la clave o tiene un error de contenido: ${coherente.objeto.motivo}` : `la explicación no sostiene la clave: ${coherente.objeto.motivo}`, respuestaDelVerificador: lectura?.leida, usage }
+      return { estado: 'mal', motivo: conContenido ? `la explicación no sostiene la clave o tiene un error de contenido: ${coherente.objeto.motivo}` : `la explicación no sostiene la clave: ${coherente.objeto.motivo}`, respuestaDelVerificador: lectura?.leida, usage, causa: 'coherencia' }
     }
-    if (ciego.ok && lectura && coherente.ok) return { estado: 'ok', respuestaDelVerificador: lectura.leida, usage }
-    return { estado: 'sin_verificar', motivo: !ciego.ok || !coherente.ok ? 'una llamada falló o venció' : 'no se pudo leer la respuesta', respuestaDelVerificador: lectura?.leida, usage }
+    if (ciego.ok && lectura && coherente.ok) return { estado: 'ok', respuestaDelVerificador: lectura.leida, usage, causa: null }
+    return { estado: 'sin_verificar', motivo: !ciego.ok || !coherente.ok ? 'una llamada falló o venció' : 'no se pudo leer la respuesta', respuestaDelVerificador: lectura?.leida, usage, causa: (!ciego.ok && ciego.vencido) || (!coherente.ok && coherente.vencido) ? 'vencido' : null }
   } finally {
     for (const r of relojes) clearTimeout(r)
     opciones.signal?.removeEventListener('abort', alAbortar)

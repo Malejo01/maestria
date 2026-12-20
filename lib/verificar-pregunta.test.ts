@@ -99,6 +99,44 @@ describe('verificarPregunta', () => {
     }
   })
 
+  describe('CB0: causa del veredicto (sólo para medir)', () => {
+    it('ok y no_aplica: null', async () => {
+      expect((await verificarPregunta(mc, { llamar: simulado('B') })).causa).toBeNull()
+      expect((await verificarPregunta({ type: 'essay', question: 'x' }, { llamar: simulado('B') })).causa).toBeNull()
+    })
+    it('a ciegas dio otra respuesta: ciego', async () => {
+      expect((await verificarPregunta(mc, { llamar: simulado('D') })).causa).toBe('ciego')
+    })
+    it('a ciegas coincide pero la explicación no sostiene: coherencia', async () => {
+      expect((await verificarPregunta(mc, { llamar: simulado('B', false) })).causa).toBe('coherencia')
+    })
+    it('si las dos marcan mal, gana la de ciegas (como el estado de siempre)', async () => {
+      expect((await verificarPregunta(mc, { llamar: simulado('D', false) })).causa).toBe('ciego')
+    })
+    it('una llamada vence: vencido, y sigue siendo sin_verificar', async () => {
+      vi.useFakeTimers()
+      try {
+        const llamar: Llamar = () => new Promise(() => {})
+        const promesa = verificarPregunta(mc, { llamar, timeoutMs: 4000 })
+        await vi.advanceTimersByTimeAsync(4001)
+        const r = await promesa
+        expect(r.estado).toBe('sin_verificar')
+        expect(r.causa).toBe('vencido')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+    it('una llamada que falla sin vencer: sin_verificar con causa null', async () => {
+      const llamar: Llamar = async ({ tarea }) => {
+        if (tarea === 'resolver') throw new Error('boom')
+        return { objeto: { sostiene: true, motivo: 'ok' } }
+      }
+      const r = await verificarPregunta(mc, { llamar })
+      expect(r.estado).toBe('sin_verificar')
+      expect(r.causa).toBeNull()
+    })
+  })
+
   it('tipo que no se verifica: no_aplica y no llama', async () => {
     const llamar = simulado('x')
     for (const type of ['short_answer', 'matching', 'ordering', 'essay', 'multiple_response', 'calculated']) {

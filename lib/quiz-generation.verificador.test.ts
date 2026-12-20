@@ -104,7 +104,7 @@ describe('generateQuiz en vivo con verificador de claves', () => {
 
   it('discrepa una vez: se rehace esa pregunta y la nueva sale', async () => {
     const r = recolector()
-    const veredictos: { estado: string; rehecha: boolean }[] = []
+    const veredictos: { estado: string; rehecha: boolean; causa?: string | null }[] = []
     const { llamar } = verificadorQue((c) => c === 'alfaalfa') // sólo la primera generada
     const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, alVeredicto: (v) => veredictos.push(v) } })
     expect(res.ok && res.faltan).toBe(0)
@@ -112,6 +112,9 @@ describe('generateQuiz en vivo con verificador de claves', () => {
     expect(r.preguntas.map((p) => p.pregunta.question)).not.toContain('Describí el concepto alfaalfa')
     expect(veredictos.filter((v) => v.rehecha)).toHaveLength(1)
     expect(veredictos.filter((v) => v.rehecha)[0].estado).toBe('ok')
+    // CB0: el veredicto lleva la causa (la dudosa marcó «mal» por una de las dos llamadas; las buenas, null).
+    expect(veredictos.filter((v) => v.estado === 'mal').every((v) => v.causa === 'ciego' || v.causa === 'coherencia')).toBe(true)
+    expect(veredictos.filter((v) => v.estado === 'ok').every((v) => v.causa === null)).toBe(true)
     // Un pedido más, de una sola pregunta del mismo tipo.
     const pedidos = generateObject.mock.calls.map(([a]) => String(a.schemaDescription))
     expect(pedidos.some((d) => /exactamente 1 preguntas.*\(multiple_choice\)/.test(d))).toBe(true)
