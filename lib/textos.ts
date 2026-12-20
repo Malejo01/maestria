@@ -3012,7 +3012,7 @@ export const AUTODIDACTA = {
         ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
-  practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase arriba.',
+  practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',

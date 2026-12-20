@@ -193,7 +193,7 @@ describe('Portada · quien ya entró', () => {
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/materias'])
   })
 
-  it('«No soy Ana» borra la cookie, vuelve a pedir el nombre y refresca', async () => {
+  it('«¿No sos vos? Empezar de nuevo» borra la cookie, vuelve a pedir el nombre y refresca', async () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: true }} />)
     await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
@@ -203,10 +203,10 @@ describe('Portada · quien ya entró', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
-  it('una cuenta ve «Hola» pero no «No soy»', () => {
+  it('una cuenta ve «Hola» pero no «Empezar de nuevo»', () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Beto', esInvitado: false }} />)
     expect(screen.getByText('Hola, Beto')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /No soy/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: PORTAL.portada.noSoy })).toBeNull()
   })
 
   it('si no se pudo armar la materia, lo dice en la portada', async () => {

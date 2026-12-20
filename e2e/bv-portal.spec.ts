@@ -13,7 +13,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *      simulacro ni pedido de pago o de cuenta.
  *   3. Practicar (IA interceptada): todo el programa y una unidad, cuestionarios de 5 preguntas, hasta el resultado.
  *      Mide (y logea) el tiempo desde tocar la materia hasta la primera pregunta.
- *   4. Volver a la portada: «Hola, {nombre}» y «No soy {nombre}»; otra materia no pide el nombre otra vez.
+ *   4. Volver a la portada: «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo»; otra materia no pide el nombre otra vez.
  *   5. Invitado en `/autodidacta` exacto -> `/i/instituto-demo`.
  *   6. IDOR: `POST /api/i/instituto-demo/materias` con el borrador y con un slug inexistente: dos 404 iguales.
  *   7. Escritorio 1280 × 800: la portada sin desborde horizontal.
@@ -266,7 +266,7 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await expect(page.getByText('Guardá tu progreso con Google').first()).toBeVisible()
 })
 
-test('4 · volver a la portada: «Hola», «No soy» y otra materia sin pedir el nombre', async () => {
+test('4 · volver a la portada: «Hola», «Empezar de nuevo» y otra materia sin pedir el nombre', async () => {
   await page.goto(`/autodidacta/${materiaId}`)
   await page.getByRole('link', { name: T.volver }).click()
   await page.waitForURL(new RegExp(`/i/${SLUG}$`))
