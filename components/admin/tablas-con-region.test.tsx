@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TopesPorPlan } from './topes-por-plan'
 import { GastoDeIA } from './gasto-ia'
 import { DocentesSobreElTope } from './docentes-sobre-el-tope'
-import { GASTO_IA, TOPES_POR_PLAN, etiquetaDeTabla } from '@/lib/textos'
+import { CargarGasto } from './gasto-anuncios'
+import { EMBUDO_HITOS, GASTO_IA, TOPES_POR_PLAN, etiquetaDeTabla } from '@/lib/textos'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const regiones = (html: string) => [...html.matchAll(/<div[^>]*role="region"[^>]*>/g)].map((m) => m[0])
 
@@ -31,5 +34,14 @@ describe('LS199 · tablas del panel de admin con región con nombre', () => {
     const r = regiones(html)
     expect(r.length).toBeGreaterThanOrEqual(2)
     expect(r[0]).toContain(`aria-label="${TOPES_POR_PLAN.ventanas.dias7}"`)
+  })
+  it('lo cargado del embudo: la región no se llama como su sección (landmark-unique de /admin/embudo)', () => {
+    const cargado = { semana: '2026-12-14', canal: 'meta', campana: '', montoArs: 1000, cargadoPor: null, cargadoEl: '2026-12-15T10:00:00Z' } as never
+    const html = renderToStaticMarkup(<CargarGasto hoy="2026-12-20" cargados={[cargado]} />)
+    const r = regiones(html)
+    expect(r).toHaveLength(1)
+    const titulo = EMBUDO_HITOS.gasto.cargados.titulo
+    expect(r[0]).toContain(`aria-label="${etiquetaDeTabla(titulo)}"`)
+    expect(r[0]).not.toContain(`aria-label="${titulo}"`)
   })
 })
