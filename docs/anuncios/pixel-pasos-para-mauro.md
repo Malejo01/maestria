@@ -9,8 +9,10 @@ El píxel del navegador es solo para quien viene del **embudo de docentes**. Nun
 | Pantalla | Carga el píxel si… |
 |---|---|
 | `/profes` | no hay sesión, o la sesión es de docente. Nunca con sesión de alumno ni de invitado |
-| `/sign-in` | no hay sesión y la URL trae `?origen=profes`, o el visitante tiene la cookie de origen de un anuncio (`origen=meta`, una campaña `AD-…` o un `utm_source` de Meta) |
-| `/precios` | la URL trae `?para=profes` o hay cookie de origen de un anuncio, y no hay sesión de alumno ni de invitado |
+| `/sign-in` | no hay sesión y la URL trae `?origen=profes` o el origen de un anuncio (`origen=meta`, una campaña `AD-…` o un `utm_source` de Meta). El botón «Empezar» de `/profes` lo agrega solo |
+| `/precios` | la URL trae `?para=profes` (el link «Ver precios» de `/profes` lo agrega solo), y no hay sesión de alumno ni de invitado |
+
+En `/sign-in` y `/precios` la decisión mira **solo la URL**, nunca la cookie de origen: un alumno en un dispositivo compartido que alguna vez vio el anuncio no carga el píxel.
 
 Además, **siempre** hace falta que la persona haya aceptado las cookies (aviso propio). Sin aceptar, no sale ninguna request a Meta. La regla vive en `lib/pixel-guardia.ts` y la fijan los tests.
 

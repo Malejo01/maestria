@@ -98,7 +98,7 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
       </section>
 
       <div className="flex flex-col items-center gap-3">
-        <Link href="/precios" className="cuerpo-s font-semibold text-accion underline-offset-4 hover:underline">
+        <Link href="/precios?para=profes" className="cuerpo-s font-semibold text-accion underline-offset-4 hover:underline">
           {T.verPrecios}
         </Link>
         <p className="nota text-center text-texto-suave" data-ancla>

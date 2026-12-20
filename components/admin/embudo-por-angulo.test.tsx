@@ -21,6 +21,11 @@ describe('EmbudoPorAngulo (BU3)', () => {
     expect(container.querySelector('table')).toBeNull()
   })
 
+  it('dice el período', () => {
+    const { container } = montar()
+    expect(container.querySelector('[data-periodo]')?.textContent).toBe('Período: registros de siempre, gasto de todas las semanas cargadas.')
+  })
+
   it('sin nadie con ángulo lo dice', () => {
     const { container } = montar({ docentes: [d('1', null)] })
     expect(container.querySelector('[data-sin-angulos]')).toBeTruthy()

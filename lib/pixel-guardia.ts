@@ -1,13 +1,17 @@
-import { esUtmDeMeta, leerCookieDeOrigen, origenDeLaUrl } from '@/lib/origen'
+import { esUtmDeMeta, origenDeLaUrl } from '@/lib/origen'
 
 /**
  * BU1 (decisión C16) · Quién puede ver el píxel de Meta en el navegador.
  *
  * Solo quien viene del embudo de docentes, nunca un alumno (que puede ser menor):
  *  - `/profes`: sin sesión o con sesión DOCENTE.
- *  - `/sign-in`: sin sesión y con `?origen=profes` o con el origen de un anuncio.
- *  - `/precios`: sin sesión o con sesión DOCENTE, y con `?para=profes` o con el origen de un anuncio.
+ *  - `/sign-in`: sin sesión y con `?origen=profes` o el origen de un anuncio en la URL (`origen=meta`, `AD-…`, `utm_source` de Meta).
+ *  - `/precios`: sin sesión o con sesión DOCENTE, y solo con `?para=profes`.
  * Nunca con sesión de ALUMNO ni de invitado.
+ *
+ * En `/sign-in` y `/precios` la decisión depende SOLO de la URL, nunca de la cookie de origen: un alumno en un dispositivo
+ * compartido que alguna vez vio el anuncio no tiene que cargar el píxel. Por eso `/profes` pone `origen=profes` en el link
+ * a `/sign-in` y `para=profes` en el de `/precios`.
  *
  * Todo esto es puro. Lo usan `lib/pixel-visitante.ts` (servidor), `proxy.ts` (la marca) y `PixelDeMeta` (navegador).
  */
@@ -40,26 +44,21 @@ const comoUrl = (params: Params): URLSearchParams => {
   return u
 }
 
-/** El origen es el de un anuncio de Meta: `origen=meta`, una campaña `AD-…` o un `utm_source` de Meta, en la URL o en la cookie. */
-export function esOrigenDeAnuncio(cookieDeOrigen: string | null | undefined, params?: Params): boolean {
-  for (const o of [leerCookieDeOrigen(cookieDeOrigen), origenDeLaUrl(comoUrl(params))]) {
-    if (!o) continue
-    if (o.origen === 'meta' || o.campana || esUtmDeMeta(o.utmSource)) return true
-  }
-  return false
+/** La URL trae el origen de un anuncio de Meta: `origen=meta`, una campaña `AD-…` o un `utm_source` de Meta. */
+export function esOrigenDeAnuncio(params?: Params): boolean {
+  const o = origenDeLaUrl(comoUrl(params))
+  return o !== null && (o.origen === 'meta' || Boolean(o.campana) || esUtmDeMeta(o.utmSource))
 }
 
 export interface EntradaDelPixel {
   pagina: PaginaConPixel
   sesion: SesionParaPixel
   params?: Params
-  /** El valor crudo de la cookie `maestria_origen`. */
-  cookieDeOrigen?: string | null
 }
 
-export function pixelPermitido({ pagina, sesion, params, cookieDeOrigen }: EntradaDelPixel): boolean {
+export function pixelPermitido({ pagina, sesion, params }: EntradaDelPixel): boolean {
   if (sesion === 'alumno' || sesion === 'invitado') return false
-  const deAnuncio = esOrigenDeAnuncio(cookieDeOrigen, params)
+  const deAnuncio = esOrigenDeAnuncio(params)
   switch (pagina) {
     case 'profes':
       return true
@@ -67,7 +66,7 @@ export function pixelPermitido({ pagina, sesion, params, cookieDeOrigen }: Entra
       // Con sesión no hay ingreso que mostrar: nunca.
       return sesion === 'ninguna' && (primero(params, 'origen')?.trim().toLowerCase() === 'profes' || deAnuncio)
     case 'precios':
-      return primero(params, 'para')?.trim().toLowerCase() === 'profes' || deAnuncio
+      return primero(params, 'para')?.trim().toLowerCase() === 'profes'
     default:
       return false
   }
@@ -93,4 +92,27 @@ export function accionDeLaMarca(sesion: SesionParaPixel, hayMarca: boolean): 'po
 export function hayMarcaSinPixel(cookies: string | null | undefined): boolean {
   if (!cookies) return false
   return cookies.split(';').some((p) => p.trim() === `${COOKIE_SIN_PIXEL}=1`)
+}
+
+/** Lo que el proxy sabe del pedido para decidir la marca. `user` es el de la sesión de NextAuth (no el invitado). */
+export interface PedidoParaLaMarca {
+  user?: { role?: string | null } | null
+  hayCookieDeInvitado: boolean
+  hayMarca: boolean
+  https: boolean
+}
+
+type Galleta = { httpOnly: boolean; sameSite: 'lax'; secure: boolean; path: '/'; maxAge: number }
+
+/**
+ * Pone o borra la marca en la respuesta del proxy. Al borrarla usa los MISMOS atributos con que se puso (path, sameSite,
+ * secure, httpOnly), si no el navegador podría no reconocerla como la misma cookie. Devuelve lo que hizo.
+ */
+export function aplicarMarcaSinPixel(res: { cookies: { set(nombre: string, valor: string, opciones: Galleta): unknown } }, p: PedidoParaLaMarca): 'poner' | 'borrar' | null {
+  const sesion = sesionParaPixel(p.user ? { isGuest: false, role: p.user.role ?? null } : p.hayCookieDeInvitado ? { isGuest: true } : null)
+  const accion = accionDeLaMarca(sesion, p.hayMarca)
+  const base = { httpOnly: false, sameSite: 'lax', secure: p.https, path: '/' } as const
+  if (accion === 'poner') res.cookies.set(COOKIE_SIN_PIXEL, '1', { ...base, maxAge: DIAS_DE_LA_MARCA * 86_400 })
+  else if (accion === 'borrar') res.cookies.set(COOKIE_SIN_PIXEL, '', { ...base, maxAge: 0 })
+  return accion
 }

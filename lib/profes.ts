@@ -17,7 +17,8 @@ export function linkParaEmpezar(params: URLSearchParams | null | undefined): str
   // El canal se pasa tal cual si tiene forma de canal (`meta`, `ig`…): quien lo
   // valida contra la lista es el middleware al guardar la cookie (lib/origen.ts).
   const origen = params?.get('origen')?.trim().toLowerCase() ?? ''
-  if (/^[a-z]{2,12}$/.test(origen)) destino.set('origen', origen)
+  // BU1 (C16): sin canal, `origen=profes`: es lo que deja cargar el píxel en /sign-in (solo depende de la URL). No es un canal.
+  destino.set('origen', /^[a-z]{2,12}$/.test(origen) ? origen : 'profes')
   const ref = params ? normalizarRef(params.get('ref')) : null
   if (ref) destino.set('ref', ref)
   return `/sign-in?${destino.toString()}`

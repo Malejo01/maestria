@@ -6245,6 +6245,7 @@ export const EMBUDO_ANGULOS = {
     'No hay gasto que se pueda atribuir a un ángulo, y no se reparte por la mitad: el gasto se carga por campaña, y esas campañas no dicen el ángulo. Para ver el costo por ángulo, cargá el gasto de cada uno como una campaña aparte cuyo nombre lleve a1, a2 o a3 (por ejemplo AD-A1-FALTA).',
   gastoSinAtribuir: (monto: string) =>
     `Gasto cargado que no se puede atribuir a un solo ángulo (campañas que juntan ángulos, o gasto de todo el canal): ${monto}. No está en ninguna fila de arriba.`,
+  periodo: 'Período: registros de siempre, gasto de todas las semanas cargadas.',
   conFiltro: 'Con el filtro puesto no se calcula el costo: el gasto cargado no se filtra por campaña ni anuncio. Quitá el filtro para verlo.',
   costosNota:
     'El gasto de un ángulo es todo lo cargado, de todas las semanas, en campañas cuyo nombre lleva ese ángulo. Sin gasto atribuible, o sin nadie en el hito, aparece «—».',

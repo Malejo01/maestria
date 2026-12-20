@@ -66,7 +66,7 @@ test.describe('BU1 · píxel de Meta', () => {
     expect(await eventos(page)).not.toContain('ViewContent')
   })
 
-  test('/sign-in: PageView solo con origen=profes o con el origen del anuncio', async ({ page, context }) => {
+  test('/sign-in: PageView solo con origen=profes (o el origen del anuncio) en la URL', async ({ page, context }) => {
     await consentir(context, 'si', BASE)
     const intentos = await bloquearMeta(context)
     await page.goto('/sign-in')
@@ -78,18 +78,27 @@ test.describe('BU1 · píxel de Meta', () => {
     expect(intentos.length).toBeGreaterThan(0)
   })
 
-  test('/sign-in con la cookie del anuncio (llegó de /profes?origen=meta&ref=AD-…)', async ({ page, context }) => {
+  test('el botón «Empezar» de /profes lleva origen=profes y /sign-in carga el píxel; la cookie de origen sola no alcanza', async ({ page, context }) => {
     await consentir(context, 'si', BASE)
-    await bloquearMeta(context)
-    await page.goto('/profes?origen=meta&ref=AD-prueba')
-    await page.goto('/sign-in?rol=docente')
+    const intentos = await bloquearMeta(context)
+    await page.goto('/profes?utm_source=instagram&utm_medium=paid&utm_content=a1-falta-feed45')
     await expect.poll(() => eventos(page)).toContain('PageView')
+    await page.locator('[data-empezar-profes]').click()
+    await expect(page).toHaveURL(/\/sign-in\?.*origen=profes/)
+    await expect.poll(() => eventos(page)).toContain('PageView')
+    // La cookie de origen ya quedó puesta; /sign-in sin el parámetro no carga nada.
+    intentos.length = 0
+    await page.goto('/sign-in?rol=docente')
+    await page.waitForLoadState('networkidle')
+    expect(intentos).toEqual([])
   })
 
-  test('/precios: sin ?para=profes ni anuncio, nada; con ?para=profes, PageView y ViewContent', async ({ page, context }) => {
+  test('/precios: sin ?para=profes, nada (ni con el origen del anuncio); con ?para=profes, PageView y ViewContent', async ({ page, context }) => {
     await consentir(context, 'si', BASE)
     const intentos = await bloquearMeta(context)
     await page.goto('/precios')
+    await page.waitForLoadState('networkidle')
+    await page.goto('/precios?origen=meta&ref=AD-prueba')
     await page.waitForLoadState('networkidle')
     expect(intentos).toEqual([])
 

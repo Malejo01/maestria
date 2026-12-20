@@ -30,6 +30,7 @@ export function EmbudoPorAngulo({
       ) : (
         <>
           <p className="nota text-texto-suave">{T.detalle}</p>
+          <p className="nota text-texto-suave" data-periodo>{T.periodo}</p>
           {!tabla.hayAngulos ? (
             <p className="cuerpo-s text-texto-suave" data-sin-angulos>{T.sinAngulos}</p>
           ) : (

@@ -1,20 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const { viewer, galletas } = vi.hoisted(() => ({ viewer: { valor: null as unknown, lanza: false }, galletas: { origen: undefined as string | undefined } }))
+const { viewer } = vi.hoisted(() => ({ viewer: { valor: null as unknown, lanza: false } }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => {
     if (viewer.lanza) throw new Error('sin sesión legible')
     return viewer.valor
   },
-}))
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (n: string) => (n === 'maestria_origen' && galletas.origen ? { value: galletas.origen } : undefined) }),
 }))
 
 import { pixelParaPagina } from './pixel-visitante'
 
 afterEach(() => {
   vi.unstubAllEnvs()
-  galletas.origen = undefined
   viewer.lanza = false
 })
 
@@ -39,17 +35,17 @@ describe('pixelParaPagina (AW3 + BU1)', () => {
     expect(await pixelParaPagina('precios', undefined)).toBeUndefined()
   })
 
-  it('la cookie de origen del anuncio alcanza', async () => {
+  it('la cookie de origen no cuenta: sin el origen en la URL, nada', async () => {
     vi.stubEnv('META_PIXEL_ID', '1234567890')
     viewer.valor = null
-    galletas.origen = 'meta|AD-PRUEBA|2026-12-20'
-    expect(await pixelParaPagina('sign-in', {})).toBe('1234567890')
-    expect(await pixelParaPagina('precios', {})).toBe('1234567890')
+    vi.doMock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'meta|AD-PRUEBA|2026-12-20' }) }) }))
+    expect(await pixelParaPagina('sign-in', {})).toBeUndefined()
+    expect(await pixelParaPagina('precios', {})).toBeUndefined()
+    expect(await pixelParaPagina('precios', { origen: 'meta', ref: 'AD-PRUEBA' })).toBeUndefined()
   })
 
   it('un alumno o un invitado nunca, ni con el origen del anuncio', async () => {
     vi.stubEnv('META_PIXEL_ID', '1234567890')
-    galletas.origen = 'meta|AD-PRUEBA|2026-12-20'
     for (const v of [
       { id: 'u', isGuest: true, role: 'ALUMNO' },
       { id: 'u', role: 'ALUMNO' },

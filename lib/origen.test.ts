@@ -5,6 +5,11 @@ const hoy = new Date('2026-11-23T15:00:00Z')
 const q = (s: string) => new URLSearchParams(s)
 
 describe('origenDeLaUrl', () => {
+  it('BU1 · origen=profes no es un canal: no deja cookie ni cuenta como «otro»', () => {
+    expect(origenDeLaUrl(q('origen=profes'))).toBeNull()
+    expect(origenDeLaUrl(q('origen=profes&ref=sil-2026'))).toEqual({ origen: null, ref: 'SIL-2026' })
+  })
+
   it('lee el canal y el referido', () => {
     expect(origenDeLaUrl(q('origen=IG&ref=sil-2026'))).toEqual({ origen: 'ig', ref: 'SIL-2026' })
   })

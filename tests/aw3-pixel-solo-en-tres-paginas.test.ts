@@ -59,7 +59,8 @@ describe('píxel de Meta (AW3)', () => {
     const h = readFileSync(join(RAIZ, 'lib/pixel-visitante.ts'), 'utf8')
     expect(h).toContain('getViewer()')
     expect(h).toContain('pixelPermitido(')
-    expect(h).toContain('COOKIE_DE_ORIGEN')
+    // C16: solo la URL, nunca la cookie de origen.
+    expect(h).not.toMatch(/COOKIE_DE_ORIGEN|cookies\(/)
     // Ante un error, sin píxel.
     expect(h).toMatch(/catch \{\s*return undefined/)
   })
@@ -70,7 +71,7 @@ describe('píxel de Meta (AW3)', () => {
     // En el servidor y al hidratar cuenta como puesta: ante la duda, sin píxel.
     expect(c).toMatch(/hayMarcaSinPixel\(document\.cookie\), \(\) => true/)
     const p = readFileSync(join(RAIZ, 'proxy.ts'), 'utf8')
-    expect(p).toContain('accionDeLaMarca(')
+    expect(p).toContain('aplicarMarcaSinPixel(')
     expect(p).toContain('COOKIE_SIN_PIXEL')
   })
 

@@ -6,7 +6,7 @@ const leer = (href: string) => new URL(href, 'https://x.test').searchParams
 
 describe('linkParaEmpezar (AA3)', () => {
   it('va al ingreso del docente y vuelve al panel, sin fijar la modalidad (BJ1: la bienvenida la pregunta)', () => {
-    expect(linkParaEmpezar(null)).toBe('/sign-in?rol=docente&callbackUrl=%2Fteacher')
+    expect(linkParaEmpezar(null)).toBe('/sign-in?rol=docente&callbackUrl=%2Fteacher&origen=profes')
     expect(leer(linkParaEmpezar(q('origen=meta&modalidad=particular'))).get('modalidad')).toBeNull()
   })
 
@@ -24,7 +24,7 @@ describe('linkParaEmpezar (AA3)', () => {
 
   it('no pasa basura: un ref o un canal raros se caen, y el destino no se puede cambiar', () => {
     const p = leer(linkParaEmpezar(q('origen=<b>x</b>&ref=<script>&callbackUrl=https://malo.test')))
-    expect(p.get('origen')).toBeNull()
+    expect(p.get('origen')).toBe('profes') // el canal raro se cae; queda el del embudo (BU1)
     expect(p.get('ref')).toBeNull()
     expect(p.get('callbackUrl')).toBe('/teacher')
   })
@@ -88,5 +88,16 @@ describe('pantallasDelAngulo (BU2)', () => {
     expect(pantallasDelAngulo('a2')[0]).toBe('revision')
     expect(pantallasDelAngulo(null)[0]).toBe('paraHoy')
     expect(pantallasDelAngulo('a3')[0]).toBe('paraHoy')
+  })
+})
+
+describe('linkParaEmpezar y el píxel (BU1, C16)', () => {
+  it('sin canal lleva origen=profes; con canal, el canal; el ref siempre se conserva', () => {
+    expect(leer(linkParaEmpezar(q(''))).get('origen')).toBe('profes')
+    expect(leer(linkParaEmpezar(q('utm_content=a1-x'))).get('origen')).toBe('profes')
+    expect(leer(linkParaEmpezar(q('origen=meta&ref=AD-prueba'))).get('origen')).toBe('meta')
+    const p = leer(linkParaEmpezar(q('ref=silvina-ab12')))
+    expect(p.get('origen')).toBe('profes')
+    expect(p.get('ref')).toBe('SILVINA-AB12')
   })
 })
