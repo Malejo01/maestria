@@ -4,7 +4,7 @@ import { AUTODIDACTA, GRUPO, MOTOR_DEL_CUESTIONARIO, PREPARAR } from '@/lib/text
 
 describe('BX4 · «Insertar símbolos matemáticos» solo en materias de matemática', () => {
   it('se ofrece en matemática, física, química, estadística…', () => {
-    for (const m of ['Matemática', 'Análisis Matemático I', 'Álgebra', 'Física II', 'Química general', 'Estadística']) expect(ofreceBotonDeSimbolos(m)).toBe(true)
+    for (const m of ['Matemática', 'Análisis Matemático I', 'Álgebra', 'Física II', 'Química general', 'Estadística', 'Mate I', 'Análisis II', 'Mecánica', 'Termodinámica', 'Electricidad', 'Álg. Lineal', 'Probabilidad', 'Ingeniería de Software']) expect(ofreceBotonDeSimbolos(m)).toBe(true)
   })
   it('no se ofrece en Psicología, historia, didáctica', () => {
     for (const m of ['Psicología Evolutiva', 'Historia argentina', 'Didáctica General', 'Lengua']) expect(ofreceBotonDeSimbolos(m)).toBe(false)

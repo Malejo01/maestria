@@ -64,7 +64,11 @@ export default function MateriaAutodidactaPage() {
   const [tope, setTope] = useState<{ donde: string; texto: string; hasta: number } | null>(null)
   useEffect(() => {
     if (!tope) return
-    const t = setTimeout(() => setTope(null), Math.max(0, tope.hasta - Date.now()))
+    const t = setTimeout(() => {
+      // Pasó el tiempo: el botón se habilita y el aviso de ese botón se va con él.
+      setErrorDeGen((e) => (e?.donde === tope.donde ? null : e))
+      setTope(null)
+    }, Math.max(0, tope.hasta - Date.now()))
     return () => clearTimeout(t)
   }, [tope])
   const [planCompleto, setPlanCompleto] = useState(false)

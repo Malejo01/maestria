@@ -608,6 +608,8 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
     await screen.findByRole('alert')
     expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect((screen.getByRole('button', { name: 'Hacer el diagnóstico' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 })
+    // BX1: con el botón habilitado, el aviso viejo también se fue.
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('donde sí hay algo abajo (diagnóstico hecho) el texto viejo sigue y el botón no se bloquea', async () => {
