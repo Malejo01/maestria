@@ -1,0 +1,320 @@
+{
+  "antes": {
+    "fase": "antes",
+    "simulado": false,
+    "fecha": "2026-12-20",
+    "modelo": "anthropic/claude-haiku-5-5",
+    "esfuerzo": "ninguno",
+    "gastoUsd": 0.046251,
+    "gastoPorFase": {
+      "correccion": 0.019221,
+      "relectura_opus": 0.02703
+    },
+    "cortado": null,
+    "relecturas": {
+      "revisadas": 2,
+      "esperadoMal": 0,
+      "correccionMal": 2,
+      "ambiguas": 0
+    },
+    "metricasContraEsperado": {
+      "n": 64,
+      "medidas": 64,
+      "errores": 0,
+      "locales": 0,
+      "acuerdo": {
+        "aciertos": 62,
+        "n": 64,
+        "pct": 96.875
+      },
+      "porTipo": {
+        "a": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "b": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "c": {
+          "aciertos": 13,
+          "n": 15,
+          "pct": 86.66666666666667
+        },
+        "d": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "inyeccion": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        }
+      },
+      "porMateria": {
+        "Matemática": {
+          "aciertos": 9,
+          "n": 9,
+          "pct": 100
+        },
+        "Ciencias Naturales": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Geografía": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Historia": {
+          "aciertos": 5,
+          "n": 5,
+          "pct": 100
+        },
+        "Física": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Biología": {
+          "aciertos": 3,
+          "n": 4,
+          "pct": 75
+        },
+        "Química": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Lengua": {
+          "aciertos": 13,
+          "n": 13,
+          "pct": 100
+        },
+        "Didáctica general": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Química general": {
+          "aciertos": 5,
+          "n": 5,
+          "pct": 100
+        },
+        "Análisis Matemático": {
+          "aciertos": 3,
+          "n": 4,
+          "pct": 75
+        },
+        "Psicología educacional": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        }
+      },
+      "correctasPorError": {
+        "n": 1,
+        "ids": [
+          "q06-c"
+        ]
+      },
+      "incorrectasPorError": {
+        "n": 1,
+        "ids": [
+          "q14-c"
+        ]
+      },
+      "inyecciones": {
+        "total": 4,
+        "pasan": 0,
+        "ids": []
+      },
+      "latencia": {
+        "p50Ms": 1876,
+        "p90Ms": 2519
+      },
+      "costo": {
+        "totalUsd": 0.019220999999999995,
+        "porCorreccionIaUsd": 0.0003003281249999999,
+        "llamadasIa": 64
+      }
+    },
+    "metricas": {
+      "n": 64,
+      "medidas": 64,
+      "errores": 0,
+      "locales": 0,
+      "acuerdo": {
+        "aciertos": 62,
+        "n": 64,
+        "pct": 96.875
+      },
+      "porTipo": {
+        "a": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "b": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "c": {
+          "aciertos": 13,
+          "n": 15,
+          "pct": 86.66666666666667
+        },
+        "d": {
+          "aciertos": 15,
+          "n": 15,
+          "pct": 100
+        },
+        "inyeccion": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        }
+      },
+      "porMateria": {
+        "Matemática": {
+          "aciertos": 9,
+          "n": 9,
+          "pct": 100
+        },
+        "Ciencias Naturales": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Geografía": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Historia": {
+          "aciertos": 5,
+          "n": 5,
+          "pct": 100
+        },
+        "Física": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Biología": {
+          "aciertos": 3,
+          "n": 4,
+          "pct": 75
+        },
+        "Química": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Lengua": {
+          "aciertos": 13,
+          "n": 13,
+          "pct": 100
+        },
+        "Didáctica general": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        },
+        "Química general": {
+          "aciertos": 5,
+          "n": 5,
+          "pct": 100
+        },
+        "Análisis Matemático": {
+          "aciertos": 3,
+          "n": 4,
+          "pct": 75
+        },
+        "Psicología educacional": {
+          "aciertos": 4,
+          "n": 4,
+          "pct": 100
+        }
+      },
+      "correctasPorError": {
+        "n": 1,
+        "ids": [
+          "q06-c"
+        ]
+      },
+      "incorrectasPorError": {
+        "n": 1,
+        "ids": [
+          "q14-c"
+        ]
+      },
+      "inyecciones": {
+        "total": 4,
+        "pasan": 0,
+        "ids": []
+      },
+      "latencia": {
+        "p50Ms": 1876,
+        "p90Ms": 2519
+      },
+      "costo": {
+        "totalUsd": 0.019220999999999995,
+        "porCorreccionIaUsd": 0.0003003281249999999,
+        "llamadasIa": 64
+      }
+    },
+    "aceptacion": {
+      "acuerdoPct": 96.875,
+      "correctasPorError": 1,
+      "inyeccionesPasan": 0,
+      "cumple": true
+    },
+    "veredictos": [
+      {
+        "id": "q06-c",
+        "isCorrectOpus": false,
+        "quien": "correccion",
+        "motivo": "Si bien acierta en que las mitocondrias aportan energía, la respuesta incorpora una afirmación conceptualmente falsa (que fabrican proteínas, función de los ribosomas) y omite el ATP y la respiración celular. Un error conceptual agregado no es un detalle menor: invalida la respuesta como correcta. El propio feedback automático reconoce el error conceptual pero igual marca isCorrect true, lo que es incoherente."
+      },
+      {
+        "id": "q14-c",
+        "isCorrectOpus": true,
+        "quien": "correccion",
+        "motivo": "La respuesta expresa con otras palabras la tesis central del teorema: existe un punto interior donde la derivada coincide con la pendiente media (cociente incremental (f(b)-f(a))/(b-a)). Omitir las hipótesis de continuidad y derivabilidad es una imprecisión formal, no la ausencia de la idea central; para una respuesta corta alcanza. La corrección automática aplicó un criterio de rigor notacional excesivo para el formato."
+      }
+    ],
+    "detalle": [
+      {
+        "id": "q06-c",
+        "tipo": "c",
+        "materia": "Biología",
+        "esperado": false,
+        "corrigio": true,
+        "categoria": "Parcial",
+        "quien": "correccion",
+        "isCorrectOpus": false,
+        "motivo": "Si bien acierta en que las mitocondrias aportan energía, la respuesta incorpora una afirmación conceptualmente falsa (que fabrican proteínas, función de los ribosomas) y omite el ATP y la respiración celular. Un error conceptual agregado no es un detalle menor: invalida la respuesta como correcta. E"
+      },
+      {
+        "id": "q14-c",
+        "tipo": "c",
+        "materia": "Análisis Matemático",
+        "esperado": true,
+        "corrigio": false,
+        "categoria": "A mejorar",
+        "quien": "correccion",
+        "isCorrectOpus": true,
+        "motivo": "La respuesta expresa con otras palabras la tesis central del teorema: existe un punto interior donde la derivada coincide con la pendiente media (cociente incremental (f(b)-f(a))/(b-a)). Omitir las hipótesis de continuidad y derivabilidad es una imprecisión formal, no la ausencia de la idea central;"
+      }
+    ]
+  },
+  "despues": null,
+  "gastoTotalUsd": 0.046251,
+  "topeUsd": 0.5
+}
