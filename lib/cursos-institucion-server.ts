@@ -1,11 +1,12 @@
 import { sql } from '@/lib/db'
 import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
-import { tieneLa066 } from '@/lib/instituciones-server'
+import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
-import { tieneLa074 } from '@/lib/portal-institucion-server'
-import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+
+export { estadoDeLa076, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from '@/lib/valvulas-institucion'
+export type { EstadoDeLa076 } from '@/lib/valvulas-institucion'
 import { aplanarPorTema, armarVistaDelCurso, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
 
 /**
@@ -16,75 +17,6 @@ import { aplanarPorTema, armarVistaDelCurso, type AlumnoDelCursoCrudo, type Vist
  *    lo ve el admin (aunque la variable esté apagada: apagarla no le devuelve nada al admin). Sin la 076, todo como hoy.
  *  - `cursosDisponibles()` es la función: las dos variables y las tres migraciones. Sin cualquiera, las rutas de cursos dan 404.
  */
-
-let confirmada = false
-let sinMigracionDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-const RECORDAR_EL_FALLO_MS = 10 * 1000
-
-/**
- * Lo que la válvula sabe de la 076. TRES resultados, no dos:
- *  - 'si': la tabla y la columna existen;
- *  - 'no': se comprobó y no existen (la app funciona como antes de la 076);
- *  - 'error': no se pudo preguntar (red, timeout). NO es un «no»: con la 076 aplicada, caer a la rama sin guarda dejaría al admin
- *    ver nombres de alumnos de curso y dejaría escribir el consentimiento sin `curso_id IS NULL`. Falla cerrado.
- */
-export type EstadoDeLa076 = 'si' | 'no' | 'error'
-
-export async function estadoDeLa076(ahora: number = Date.now()): Promise<EstadoDeLa076> {
-  if (confirmada) return 'si'
-  if (sinMigracionDesde && ahora - sinMigracionDesde < RECORDAR_EL_NO_MS) return 'no'
-  // Recién falló: no se insiste en cada pedido contra una base caída.
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return 'error'
-  try {
-    const filas = (await sql`
-      SELECT to_regclass('cursos_institucion') AS tabla,
-             (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'teacher_programs' AND column_name = 'curso_id' LIMIT 1) AS columna
-    `) as { tabla: string | null; columna: number | null }[]
-    confirmada = Boolean(filas[0]?.tabla && filas[0]?.columna)
-    sinMigracionDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada ? 'si' : 'no'
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa076', error)
-    fallo = ahora
-    return 'error'
-  }
-}
-
-/** El error de una válvula que no pudo preguntar: las escrituras lo propagan (el pedido falla y se puede reintentar). */
-export class NoSePudoComprobarLa076 extends Error {
-  constructor() {
-    super('No se pudo comprobar la migración 076')
-    this.name = 'NoSePudoComprobarLa076'
-  }
-}
-
-/**
- * Para ESCRIBIR (y para leer lo que decide quién ve qué en una escritura): true si la 076 está, false si se comprobó que no.
- * Si no se pudo preguntar, LANZA: nunca cae a la rama sin guarda.
- */
-export async function tieneLa076(ahora: number = Date.now()): Promise<boolean> {
-  const estado = await estadoDeLa076(ahora)
-  if (estado === 'error') throw new NoSePudoComprobarLa076()
-  return estado === 'si'
-}
-
-/**
- * Para las LECTURAS del admin: ante un error, filtra como si la 076 existiera (no muestra el nombre de nadie en un curso).
- * Si la columna `curso_id` en verdad no existe, esa consulta falla con 42703 y la lectura responde «sin migración».
- */
-export async function tieneLa076ParaLeer(ahora: number = Date.now()): Promise<boolean> {
-  return (await estadoDeLa076(ahora)) !== 'no'
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa076(): void {
-  confirmada = false
-  sinMigracionDesde = 0
-  fallo = 0
-}
 
 /**
  * Las llaves y las migraciones, en orden: la variable (sin ella ni siquiera consulta), la 066 (instituciones), la 074
@@ -453,38 +385,7 @@ export async function cerrarCursosDeInstitucion(institucionId: number): Promise<
   return cerrados?.length ?? 0
 }
 
-/**
- * Cierra los cursos de estos programas que YA NO cumplen (ADR §4 y revisión 5): el programa dejó de estar asignado al instituto del
- * curso, cambió de nivel o se despublicó. Los que siguen cumpliendo no se tocan, así que se puede llamar con todos los programas
- * que se tocaron. Un curso nunca se reabre: si el programa vuelve a cumplir, no hay consentimientos viejos esperando.
- *
- * VÁLVULA: sin la 076 no hay cursos y no hace nada (0). Si no se pudo preguntar (red), LANZA `NoSePudoComprobarLa076`: quien llama lo reporta (no es un «no hay cursos»). Con la 076 corre aunque la variable esté apagada: cerrar protege al alumno.
- */
-export async function cerrarCursosDeLosProgramas(programaIds: readonly number[]): Promise<number> {
-  const ids = [...new Set(programaIds.filter((n) => !esFuera(n)))].slice(0, 500)
-  if (ids.length === 0) return 0
-  if (!(await tieneLa076())) return 0
-  const [, cerrados] = (await sql.transaction([
-    sql`
-      UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
-        retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END
-      WHERE curso_id IN (
-        SELECT c.id FROM cursos_institucion c
-        WHERE c.programa_compartido_id = ANY(${ids}::int[])
-          AND NOT EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
-      )
-    `,
-    sql`
-      UPDATE cursos_institucion c SET cerrado_el = NOW(), revocado_el = NOW()
-      WHERE c.programa_compartido_id = ANY(${ids}::int[]) AND c.cerrado_el IS NULL
-        AND NOT EXISTS (SELECT 1 FROM programas_compartidos p WHERE p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado')
-      RETURNING c.id
-    `,
-  ])) as unknown[][]
-  return cerrados?.length ?? 0
-}
-
-export const cerrarCursosDelPrograma = (programaId: number) => cerrarCursosDeLosProgramas([programaId])
+export { cerrarCursosDeLosProgramas, cerrarCursosDelPrograma } from '@/lib/cerrar-cursos-server'
 
 // ── BZ3 · La vista de la docente sobre su curso ─────────────────────────────────────────────────────────────────────────────
 

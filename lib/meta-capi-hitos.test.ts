@@ -11,7 +11,7 @@ vi.mock('@/lib/db', () => ({
 }))
 
 const { consiente } = vi.hoisted(() => ({ consiente: { valor: true, llamadas: 0 } }))
-vi.mock('@/lib/hitos-server', () => ({
+vi.mock('@/lib/hitos-valvulas', () => ({
   consintioMeta: async () => {
     consiente.llamadas++
     return consiente.valor

@@ -12,7 +12,10 @@ import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
-import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+
+export { olvidarLa074, tieneLa074 } from '@/lib/valvulas-institucion'
 
 /**
  * BV1 · El portal del instituto, la parte que toca la base (migración 074). Decisión: docs/decisiones/bv0-portal-institucion.md.
@@ -24,41 +27,6 @@ import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migra
  *
  * LA PRIVACIDAD: nada de acá lee alumnos. La portada solo ve nombres de programas publicados y asignados.
  */
-
-let confirmada = false
-let sinColumnaDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-const RECORDAR_EL_FALLO_MS = 10 * 1000
-
-/** Si la 074 corrió (la columna `instituciones.portal_activo`). Recuerda el sí para siempre y el no unos 5 minutos. */
-export async function tieneLa074(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
-  try {
-    const filas = (await sql`
-      SELECT 1 AS hay FROM information_schema.columns
-      WHERE table_name = 'programas_compartidos' AND column_name = 'institucion_id'
-      LIMIT 1
-    `) as { hay: number }[]
-    confirmada = filas.length > 0
-    sinColumnaDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa074', error)
-    fallo = ahora
-    return false
-  }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa074(): void {
-  confirmada = false
-  sinColumnaDesde = 0
-  fallo = 0
-}
 
 /** La llave global y la migración. Sin la variable, ni siquiera consulta. */
 export async function portalDisponible(env: Record<string, string | undefined> = process.env): Promise<boolean> {
