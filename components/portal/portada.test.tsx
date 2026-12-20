@@ -71,10 +71,10 @@ afterEach(() => {
 })
 
 describe('Portada · lo que se ve', () => {
-  it('CD6 · un h1 con el nombre y una sola bajada (sin la descripción del instituto)', () => {
+  it('un h1 con el nombre, la descripción del instituto (la escribe el admin) y «No hace falta cuenta»', () => {
     render(<Portada portal={portal()} quien={null} />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Instituto Demo')
-    expect(screen.queryByText('Un instituto de ejemplo.')).toBeNull()
+    expect(screen.getByText('Un instituto de ejemplo.')).toBeTruthy()
     expect(screen.getByText(PORTAL.portada.sinCuenta)).toBeTruthy()
   })
 
