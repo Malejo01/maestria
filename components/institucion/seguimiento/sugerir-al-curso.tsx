@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { MAX_TEMAS_SUGERIDOS, type SugerenciaDelCurso, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -40,12 +40,18 @@ export function SugerirAlCurso({
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
+  /** Los ids recién quitados: mientras existan se ofrece «Deshacer». Se van al tocar una casilla, al sugerir o al cambiar. */
+  const [quitados, setQuitados] = useState<readonly string[] | null>(null)
+  const pedirFoco = useRef<'deshacer' | 'cambiar' | null>(null)
+  const botonDeshacer = useRef<HTMLButtonElement>(null)
+  const botonCambiar = useRef<HTMLButtonElement>(null)
 
   const hayTemas = unidades.some((u) => u.temas.length > 0)
   const lleno = elegidos.size >= MAX_TEMAS_SUGERIDOS
 
   function alternar(id: string) {
     setVinoPrecargado(false)
+    setQuitados(null)
     setElegidos((previos) => {
       const sig = new Set(previos)
       if (!sig.delete(id) && sig.size < MAX_TEMAS_SUGERIDOS) sig.add(id)
@@ -58,6 +64,7 @@ export function SugerirAlCurso({
     setOcupado(true)
     setError(null)
     setAviso('')
+    setQuitados(null)
     const ids = [...elegidos]
     const res = await pedirJson<{ sugerencia: SugerenciaDelCurso }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, {
       method: 'PUT',
@@ -81,12 +88,44 @@ export function SugerirAlCurso({
     const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, { method: 'DELETE' })
     setOcupado(false)
     if ('error' in res) return setError(T.errorAlQuitar)
+    setQuitados(guardados)
     setActual(null)
     setGuardados([])
     setElegidos(new Set())
     setEditando(true)
     setAviso(T.quitada)
+    pedirFoco.current = 'deshacer'
   }
+
+  /** CJ4 · Vuelve a poner lo recién quitado: el mismo PUT, así que cuenta 7 días desde ahora. */
+  async function deshacer() {
+    if (!quitados || ocupado) return
+    setOcupado(true)
+    setError(null)
+    const ids = [...quitados]
+    const res = await pedirJson<{ sugerencia: SugerenciaDelCurso }>(`/api/teacher/institucion/cursos/${cursoId}/sugerencia`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ temas: ids }),
+    })
+    setOcupado(false)
+    if ('error' in res) return setError(T.errorAlDeshacer)
+    setActual(res.data.sugerencia)
+    setGuardados(ids)
+    setElegidos(new Set(ids))
+    setQuitados(null)
+    setEditando(false)
+    setVinoPrecargado(false)
+    setAviso(T.deshecha)
+    pedirFoco.current = 'cambiar'
+  }
+
+  useEffect(() => {
+    const que = pedirFoco.current
+    pedirFoco.current = null
+    if (que === 'deshacer') botonDeshacer.current?.focus()
+    else if (que === 'cambiar') botonCambiar.current?.focus()
+  })
 
   function cambiar() {
     setElegidos(new Set(guardados))
@@ -103,7 +142,7 @@ export function SugerirAlCurso({
         <div className="space-y-2" data-sugerencia-vigente>
           <p className="cuerpo-s font-semibold text-texto">{T.sugeriste(actual.temas, fechaLargaAR(actual.hasta))}</p>
           <div className="flex flex-wrap gap-2">
-            <Boton variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
+            <Boton ref={botonCambiar} variante="secundario" disabled={ocupado} onClick={cambiar}>{T.cambiar}</Boton>
             <Boton variante="terciario" disabled={ocupado} onClick={() => void quitar()}>{T.quitar}</Boton>
           </div>
         </div>
@@ -150,6 +189,12 @@ export function SugerirAlCurso({
       )}
 
       <p role="status" className="cuerpo-s text-texto empty:sr-only" data-aviso>{aviso}</p>
+      {quitados && quitados.length > 0 && (
+        <div className="space-y-1" data-deshacer>
+          <Boton ref={botonDeshacer} variante="secundario" disabled={ocupado} onClick={() => void deshacer()}>{T.deshacer}</Boton>
+          <p className="nota text-texto-suave">{T.deshacerNota}</p>
+        </div>
+      )}
       {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
       <p className="nota text-texto-suave">{T.privacidad}</p>
     </section>
