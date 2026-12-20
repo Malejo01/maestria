@@ -15,6 +15,7 @@ export function AgendarExamen({
   portal = false,
   vistaPrevia = false,
   conCuenta = true,
+  fechaCambiada = false,
   className,
 }: {
   materiaId: number
@@ -23,6 +24,8 @@ export function AgendarExamen({
   vistaPrevia?: boolean
   /** Un invitado no tiene sesión de NextAuth y la ruta le responde 401: sin cuenta, no se dibuja. */
   conCuenta?: boolean
+  /** CK2: la fecha cambió en esta visita; la ayuda pide volver a agendar. Es texto, no una región viva. */
+  fechaCambiada?: boolean
   className?: string
 }) {
   if (portal || vistaPrevia || !conCuenta || !fechaExamen || examenYaPaso(diasHastaElExamen(new Date(), fechaExamen))) return null
@@ -34,7 +37,7 @@ export function AgendarExamen({
           {T.calendario.boton}
         </a>
       </Boton>
-      <p className="nota text-texto-suave">{T.calendario.ayuda}</p>
+      <p className="nota text-texto-suave">{fechaCambiada ? T.calendario.agendarDeNuevo : T.calendario.ayuda}</p>
     </div>
   )
 }

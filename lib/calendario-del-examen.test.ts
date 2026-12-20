@@ -91,6 +91,30 @@ describe('armarCalendario (CG1)', () => {
   })
 })
 
+describe('armarCalendario (CK2): SEQUENCE', () => {
+  const secuencias = (ics: string) => lineas(ics).filter((x) => x.startsWith('SEQUENCE:')).map((x) => Number(x.slice(9)))
+
+  it('los dos VEVENT llevan el mismo SEQUENCE, entero >= 0', () => {
+    const s = secuencias(armarCalendario(base))
+    expect(s).toHaveLength(2)
+    expect(s[0]).toBe(s[1])
+    expect(Number.isInteger(s[0])).toBe(true)
+    expect(s[0]).toBeGreaterThanOrEqual(0)
+  })
+
+  it('con un hoy posterior es mayor, y con el mismo hoy es igual', () => {
+    const luego = new Date(HOY.getTime() + 5 * 60_000)
+    expect(secuencias(armarCalendario({ ...base, hoy: luego }))[0]).toBeGreaterThan(secuencias(armarCalendario(base))[0])
+    expect(secuencias(armarCalendario(base))[0]).toBe(secuencias(armarCalendario(base))[0])
+  })
+
+  it('antes de 2026 no baja de 0 y los UID no cambian', () => {
+    const ics = armarCalendario({ ...base, hoy: new Date('2025-06-01T00:00:00Z'), fechaExamen: '2025-06-20' })
+    expect(secuencias(ics).every((n) => n === 0)).toBe(true)
+    expect(lineas(ics)).toContain('UID:autodidacta-7-examen@maestria-edu.vercel.app')
+  })
+})
+
 describe('escaparTexto / plegarLinea', () => {
   it('escapa barra, punto y coma, coma y saltos', () => {
     expect(escaparTexto('a\\b;c,d\ne')).toBe('a\\\\b\\;c\\,d\\ne')

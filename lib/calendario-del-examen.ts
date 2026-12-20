@@ -54,6 +54,16 @@ function sellar(ahora: Date): string {
   return ahora.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 }
 
+const INICIO_DE_SECUENCIA_UTC = Date.UTC(2026, 0, 1)
+
+/**
+ * CK2 · `SEQUENCE`: los minutos de `hoy` desde el 1/1/2026 UTC. Crece con cada descarga sin guardar nada, así un calendario
+ * toma la copia nueva (misma UID) como una versión más reciente y no como una repetida. Entero ≥ 0.
+ */
+export function secuenciaDelCalendario(hoy: Date): number {
+  return Math.max(0, Math.floor((hoy.getTime() - INICIO_DE_SECUENCIA_UTC) / 60_000))
+}
+
 export interface EntradaDelCalendario {
   materiaId: number
   materia: string
@@ -76,6 +86,7 @@ export function armarCalendario({ materiaId, materia, fechaExamen, origen, hoy }
   const link = `${base}/autodidacta/${materiaId}`
   const examen = fechaExamen.slice(0, 10)
   const sello = sellar(hoy)
+  const secuencia = `SEQUENCE:${secuenciaDelCalendario(hoy)}`
   // Un salto de línea o un carácter de control en el nombre no puede partir el archivo.
   const nombre = materia.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ').trim()
 
@@ -87,6 +98,7 @@ export function armarCalendario({ materiaId, materia, fechaExamen, origen, hoy }
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:autodidacta-${materiaId}-examen@${dominio}`,
+    secuencia,
     `DTSTAMP:${sello}`,
     `DTSTART;VALUE=DATE:${compacto(examen)}`,
     `DTEND;VALUE=DATE:${compacto(sumarDias(examen, 1))}`,
@@ -111,6 +123,7 @@ export function armarCalendario({ materiaId, materia, fechaExamen, origen, hoy }
     lineas.push(
       'BEGIN:VEVENT',
       `UID:autodidacta-${materiaId}-practica@${dominio}`,
+      secuencia,
       `DTSTAMP:${sello}`,
       `DTSTART:${compacto(primero)}T${HORA_DE_PRACTICA_UTC}Z`,
       `DTEND:${compacto(primero)}T${finUtc}Z`,

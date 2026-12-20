@@ -101,3 +101,61 @@ test('CG1 · la ruta rechaza a quien no es la dueña', async ({ browser }) => {
   const ajena = await page.request.get(`/api/autodidacta/${materiaId + 9_000_000}/calendario`)
   expect(ajena.status()).toBe(404)
 })
+
+/** CK2 · Baja el archivo del botón y lo devuelve ya desplegado (sin plegado de líneas). */
+async function bajarIcs(p: Page): Promise<string> {
+  const [descarga] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: AUTODIDACTA.calendario.boton }).click()])
+  return readFileSync(await descarga.path(), 'utf-8').replace(/\r\n /g, '')
+}
+const valores = (ics: string, clave: string) => ics.split('\r\n').filter((l) => l.startsWith(`${clave}:`) || l.startsWith(`${clave};`))
+const sinGuiones = (ymd: string) => ymd.replace(/-/g, '')
+const diaAntes = (ymd: string) => new Date(Date.parse(`${ymd}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+
+test('CK2 · cambiar la fecha pide agendar de nuevo, y el archivo nuevo trae SEQUENCE mayor y las fechas nuevas', async () => {
+  test.setTimeout(120_000)
+  await page.goto(`/autodidacta/${materiaId}`)
+  await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toHaveCount(0)
+
+  const antes = await bajarIcs(page)
+  const uidAntes = valores(antes, 'UID')
+  const secAntes = valores(antes, 'SEQUENCE').map((l) => Number(l.split(':')[1]))
+  expect(secAntes).toHaveLength(2)
+
+  await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
+  await page.getByLabel('Fecha nueva del examen').fill(argentina(10))
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
+  await page.screenshot({ path: `${DIR}/ck2-01-agendar-de-nuevo-390.png`, fullPage: true })
+  // Un minuto de diferencia alcanza para un SEQUENCE mayor.
+  await page.waitForTimeout(61_000)
+
+  const despues = await bajarIcs(page)
+  expect(valores(despues, 'UID')).toEqual(uidAntes)
+  const secDespues = valores(despues, 'SEQUENCE').map((l) => Number(l.split(':')[1]))
+  expect(secDespues).toHaveLength(2)
+  expect(secDespues[0]).toBe(secDespues[1])
+  expect(secDespues[0]).toBeGreaterThan(secAntes[0])
+  expect(despues).toContain(`DTSTART;VALUE=DATE:${sinGuiones(argentina(10))}`)
+  expect(despues).toContain(`UNTIL=${sinGuiones(diaAntes(argentina(10)))}T220000Z`)
+})
+
+test('CK2 · por «¿Cómo te fue?» → «Todavía no rendí» → fecha nueva aparece el mismo texto', async () => {
+  test.setTimeout(120_000)
+  const sql = await sqlPromesa
+  const creada = await page.request.post('/api/autodidacta/materias', { data: { nombre: `${MATERIA} B`, fechaExamen: argentina(20), unidades: UNIDADES, area: 'ciencias_naturales' } })
+  expect(creada.ok(), await creada.text()).toBe(true)
+  const idB = ((await creada.json()) as { id: number }).id
+  // El examen fue ayer: «¿Cómo te fue?» a la vista.
+  await sql`UPDATE teacher_programs SET fecha_examen = ${argentina(-1)}::date WHERE id = ${idB} AND user_id = ${ALUMNA_ID}`
+
+  await page.goto(`/autodidacta/${idB}#como-te-fue`)
+  const bloque = page.locator('#como-te-fue')
+  await expect(bloque).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('link', { name: AUTODIDACTA.calendario.boton })).toHaveCount(0)
+  await bloque.getByRole('button', { name: AUTODIDACTA.comoTeFue.todaviaNoRendi }).click()
+  await page.getByLabel('Fecha nueva del examen').fill(argentina(10))
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
+  await page.screenshot({ path: `${DIR}/ck2-02-como-te-fue-390.png`, fullPage: true })
+})
