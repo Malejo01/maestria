@@ -11,7 +11,7 @@ import { entrarConId, sqlDeStaging } from './ayudas'
  *   CE1 · «Hoy»: Carla cuenta «1 de 1» (la B no le tocaba); Bruno «1 de 2»; Ana, ninguna línea de tareas entregadas.
  *   CE5 · «Ver quién entregó…» abre el grupo en Tareas con la tarea abierta; «Quién falta» con los nombres a la vista;
  *         el nombre de quien entregó lleva a sus respuestas (la revisión filtrada); en la ficha, la fila es un enlace.
- *   De «Hoy» a la respuesta equivocada: 2 clics.
+ *   De «Hoy» a la respuesta equivocada: 3 clics (con dos tareas entregadas, «Ver quién» abre el grupo sin abrir ninguna).
  *
  * Todo se siembra y se borra por SQL; el docente cae en cascada con sus materias.
  *
@@ -27,6 +27,8 @@ const ALUMNOS = [
 const [ANA, BRUNO, CARLA] = ALUMNOS
 const MATERIA = `E2E CE5 Historia ${SUFIJO}`
 const TITULO_A = `Tarea A del grupo ${SUFIJO}`
+// Con un tema cargado el paso 1 de «Tus primeros pasos» queda hecho; con alumno, tarea mandada e intentos, los cinco: sin el arranque en «lista» (que oculta «entregaron» en «Hoy»).
+const UNIDADES = [{ name: 'Unidad 1', topics: [{ id: 't', name: 'Revolución de Mayo' }] }]
 const TITULO_B = `Tarea B solo de Bruno ${SUFIJO}`
 
 test.describe.configure({ mode: 'serial' })
@@ -65,7 +67,7 @@ test.beforeAll(async () => {
     VALUES (${DOCENTE_ID}, ${`${DOCENTE_ID}@staging.invalid`}, 'Docente Prueba CE5', 'DOCENTE', true, 'particular', NOW(), NOW())
   `
   const [programa] = (await sql`
-    INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units) VALUES (${DOCENTE_ID}, ${MATERIA}, '{}'::jsonb, '[]'::jsonb) RETURNING id
+    INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units) VALUES (${DOCENTE_ID}, ${MATERIA}, '{}'::jsonb, ${JSON.stringify(UNIDADES)}::jsonb) RETURNING id
   `) as { id: number }[]
   const [grupo] = (await sql`
     INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
@@ -114,17 +116,18 @@ test('CE1 · «Hoy» cuenta solo lo que le tocaba a cada alumno', async ({ page 
   await expect(fila(ANA.nombre)).not.toContainText('entregada')
 })
 
-test('CE5 · de «Hoy» a la respuesta equivocada en 2 clics, y «Quién falta» con nombres', async ({ page }) => {
+test('CE5 · de «Hoy» a la respuesta equivocada en 3 clics, y «Quién falta» con nombres', async ({ page }) => {
   test.setTimeout(120_000)
   await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), (boton) => boton.click())
   await page.goto('/')
   await entrarConId(page, DOCENTE_ID)
   await page.goto('/teacher')
 
-  // Clic 1: «Ver quién» (de quienes entregaron) abre el grupo en Tareas, con la tarea más reciente abierta.
+  // Clic 1: «Ver quién» (de quienes entregaron). Se entregaron dos tareas distintas (A y B), así que abre el grupo en Tareas SIN abrir ninguna.
   await page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' }).click()
-  await page.waitForURL(new RegExp(`/teacher/grupos/${grupoId}\\?.*tarea=${asignacionA}`), { timeout: 60_000 })
+  await page.waitForURL(new RegExp(`/teacher/grupos/${grupoId}\\?`), { timeout: 60_000 })
   expect(new URL(page.url()).searchParams.get('pestaña')).toBe('tareas')
+  expect(new URL(page.url()).searchParams.get('tarea'), 'con tareas distintas no se abre ninguna').toBeNull()
 
   // «Quién falta» muestra los nombres sin desplegar (de la tarea A faltan Ana y Bruno).
   const falta = page.locator(`[data-quien-falta-de="${asignacionA}"] [data-quien-falta-nombres]`)
@@ -133,7 +136,11 @@ test('CE5 · de «Hoy» a la respuesta equivocada en 2 clics, y «Quién falta»
   await expect(falta).toContainText(BRUNO.nombre)
   await expect(falta).not.toContainText(CARLA.nombre)
 
-  // Clic 2: el nombre de quien entregó abre sus respuestas, filtradas por ese alumno y esa tarea.
+  // Clic 2: «Ver cómo van» en la tarea A abre su planilla.
+  const tarjetaA = page.locator(`xpath=//*[@data-quien-falta-de="${asignacionA}"]/ancestor::*[.//button[contains(., 'Ver cómo van')]][1]`)
+  await tarjetaA.getByRole('button', { name: /Ver cómo van/ }).click()
+
+  // Clic 3: el nombre de quien entregó abre sus respuestas, filtradas por ese alumno y esa tarea.
   const enlace = page.getByRole('link', { name: `Ver las respuestas de ${CARLA.nombre}` })
   await expect(enlace).toHaveAttribute('href', `/teacher/correcciones?alumno=${CARLA.id}&tarea=${asignacionA}`)
   await enlace.click()

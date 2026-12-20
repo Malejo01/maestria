@@ -31,6 +31,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   }
   // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
   const filtro = filtroDeRevision((await searchParams) ?? {})
+  const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   if (filtro) {
     try {
@@ -53,8 +54,9 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length > 0} />}
-      {sinNada ? null : disponible ? <Correcciones inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
-      {!sinNada && <CortasParaRevisar inicial={cortas} disponible={cortasDisponibles} />}
+      {/* CE5 · Las listas guardan su estado: con otra clave por filtro, «Ver las de todos» (navegación sin recarga) las vuelve a armar con lo nuevo. */}
+      {sinNada ? null : disponible ? <Correcciones key={claveDelFiltro} inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {!sinNada && <CortasParaRevisar key={claveDelFiltro} inicial={cortas} disponible={cortasDisponibles} />}
     </div>
   )
 }
