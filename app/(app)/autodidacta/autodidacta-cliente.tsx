@@ -284,7 +284,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
   }
 
   function usarTemas() {
-    const { unidades, recortadoPor: pasados, descartados: sobran, todoEnUnRenglon } = temarioEscrito(textoDeTemas)
+    const { unidades, recortadoPor: pasados, descartados: sobran, todoEnUnRenglon, unSoloTemaLargo, soloUnidades } = temarioEscrito(textoDeTemas)
     setAvisoDeTemas('')
     if (unidades.length === 0) {
       // Sin temas válidos no queda una lectura vieja: lo escrito antes ya no vale.
@@ -294,7 +294,15 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
       }
       setRecortadoPor([])
       setDescartados(0)
-      setErrorDeTemas(todoEnUnRenglon ? T.escribirTemas.todoEnUnRenglon : textoDeTemas.trim() ? T.escribirTemas.sinTemasConLetras : T.escribirTemas.sinTemas)
+      setErrorDeTemas(
+        todoEnUnRenglon
+          ? T.escribirTemas.todoEnUnRenglon
+          : soloUnidades
+            ? T.escribirTemas.sinTemasEnUnidades
+            : textoDeTemas.trim()
+              ? T.escribirTemas.sinTemasConLetras
+              : T.escribirTemas.sinTemas,
+      )
       campoTemas.current?.focus()
       return
     }
@@ -302,6 +310,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
     setError(null)
     setRecortadoPor(pasados)
     setDescartados(sobran)
+    if (unSoloTemaLargo) setAvisoDeTemas(T.escribirTemas.unSoloTema)
     const escrito: Leido = { units: unidades, extractionMethod: 'manual' }
     // Escribir reemplaza lo leído: el selector de archivo vuelve a «Todavía no elegiste ningún archivo».
     setLeido(escrito)
@@ -378,7 +387,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
           }}>
           {T.escribirTemas.boton}
         </Boton>
-        <p role="status" className="nota text-texto-suave">
+        <p role="status" className="nota text-texto-suave empty:sr-only">
           {avisoDeTemas}
         </p>
         {escribiendo && (
@@ -397,6 +406,7 @@ function NuevaMateria({ vacia = false }: { vacia?: boolean }) {
               className="cuerpo-s w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
               value={textoDeTemas}
               maxLength={LARGO_MAXIMO_DE_TEMAS_ESCRITOS}
+              disabled={leyendo}
               aria-required="true"
               placeholder={T.escribirTemas.ejemplo}
               onChange={(e) => {

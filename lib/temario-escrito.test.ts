@@ -90,12 +90,51 @@ describe('temarioEscrito', () => {
     ])
     expect(r.descartados).toBe(0)
   })
-  it('todo en un renglón (comas, ; o largo) no se usa', () => {
-    const a = temarioEscrito('Límites, derivadas, integrales y series')
+  it('todo en un renglón: lista con 3 comas, o coma/; y largo, no se usa', () => {
+    const a = temarioEscrito('Límites, derivadas, integrales, series')
     expect(a.todoEnUnRenglon).toBe(true)
     expect(a.unidades).toEqual([])
-    expect(temarioEscrito('palabra '.repeat(190)).todoEnUnRenglon).toBe(true)
+    const b = temarioEscrito('Límites de funciones; derivadas de orden superior; integrales definidas e indefinidas')
+    expect(b.todoEnUnRenglon).toBe(false)
+    expect(temarioEscrito('Límites de funciones, derivadas de orden superior, integrales definidas e indefinidas').todoEnUnRenglon).toBe(true)
     expect(temarioEscrito('Límites\nDerivadas, integrales').todoEnUnRenglon).toBe(false)
     expect(temarioEscrito('Límites').todoEnUnRenglon).toBe(false)
+  })
+  it('un tema único legítimo se acepta; si es largo y sin pinta de lista, con aviso', () => {
+    const corto = temarioEscrito('Ley de Ohm, potencia')
+    expect(corto.todoEnUnRenglon).toBe(false)
+    expect(corto.unidades[0].topics).toHaveLength(1)
+    expect(corto.unSoloTemaLargo).toBe(false)
+    const largo = temarioEscrito('Resolución de ecuaciones diferenciales lineales de segundo orden con coeficientes constantes')
+    expect(largo.todoEnUnRenglon).toBe(false)
+    expect(largo.unidades[0].topics).toHaveLength(1)
+    expect(largo.unSoloTemaLargo).toBe(true)
+    expect(temarioEscrito('palabra '.repeat(190)).unSoloTemaLargo).toBe(true)
+  })
+  it('«Módulo de un vector», «Eje de simetría» y «Bloque de memoria» son temas', () => {
+    const r = temarioEscrito('Unidad 1\nMódulo de un vector\nEje de simetría\nBloque de memoria\nUnidad 2\nSeries')
+    expect(r.unidades.map((u) => [u.name, u.topics.map((t) => t.name)])).toEqual([
+      ['Unidad 1', ['Módulo de un vector', 'Eje de simetría', 'Bloque de memoria']],
+      ['Unidad 2', ['Series']],
+    ])
+    expect(r.descartados).toBe(0)
+  })
+  it('la palabra clave abre unidad con número, romano, separador o sola', () => {
+    const r = temarioEscrito('Unidad 1 Funciones\na\nMódulo II: Álgebra\nb\nEje 3 - Geometría\nc\nBloque\nd\nUnidad – Final\ne')
+    expect(r.unidades.map((u) => u.name)).toEqual(['Unidad 1 Funciones', 'Módulo II: Álgebra', 'Eje 3 - Geometría', 'Unidad 4', 'Unidad – Final'])
+  })
+  it('una unidad vacía con nombre propio se cuenta como descartada', () => {
+    const r = temarioEscrito('Unidad 1: Funciones\nUnidad 2: Series\ntema')
+    expect(r.unidades.map((u) => u.name)).toEqual(['Unidad 2: Series'])
+    expect(r.descartados).toBe(1)
+    expect(temarioEscrito('Unidad 1: Funciones').descartados).toBe(1)
+  })
+  it('solo unidades: soloUnidades; solo viñetas: no', () => {
+    expect(temarioEscrito('Unidad 1\nUnidad 2').soloUnidades).toBe(true)
+    expect(temarioEscrito('-\n•\n1.').soloUnidades).toBe(false)
+  })
+  it('un signo menos pegado al dígito no es viñeta', () => {
+    expect(temarioEscrito('-3x + 2').unidades[0].topics[0].name).toBe('-3x + 2')
+    expect(temarioEscrito('- 3x + 2').unidades[0].topics[0].name).toBe('3x + 2')
   })
 })

@@ -1,4 +1,4 @@
-import { normalizeLine, isLikelyUnitLine } from '@/lib/texto-de-programa'
+import { normalizeLine } from '@/lib/texto-de-programa'
 import { TOPES_DOCENTE } from '@/lib/topes-docente'
 
 /**
@@ -17,14 +17,18 @@ export const TOPES_DEL_TEMARIO_ESCRITO = { unidades: 30, temas: TOPES_DOCENTE.te
 /** Lo que cabe en el campo: sobre esto el navegador no deja escribir (200 temas de 120 caracteres entran de sobra). */
 export const LARGO_MAXIMO_DE_TEMAS_ESCRITOS = 30_000
 
-const VINETA = /^(?:[-•*–—·]+\s*|\d+[.)]\s+|[a-z]\)\s+)/i
+const VINETA = /^(?:(?![-–—]\d)[-•*–—·]+\s*|\d+[.)]\s+|[a-z]\)\s+)/i
 
 const clave = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
+// La palabra clave abre unidad solo si sigue un número, un numeral romano (hasta XXIX), «:», un guion o raya, o el fin del renglón:
+// «Módulo de un vector», «Eje de simetría» o «Bloque de memoria» son temas.
+const ABRE_UNIDAD = /^(?:unidad|unit|m[oó]dulo|modulo|eje|bloque)(?:\s*$|\s*[:.\-–—]|\s+(?:\d+|(?=[ivx])x{0,2}(?:ix|iv|v?i{0,3}))(?=$|[\s:.\-–—)]))/iu
+const SOLO_LA_PALABRA_Y_NUMERO = /^(?:temas|unidad|unit|m[oó]dulo|modulo|eje|bloque)\s*(?:\d+|[ivx]+)?$/i
+
 function abreUnidad(linea: string): boolean {
   if (linea.endsWith(':')) return true
-  // «Ejercicios» o «Bloques» no son «Eje» ni «Bloque», y «unidad2 Integrales» no es una unidad: la palabra tiene que ir entera y separada.
-  return isLikelyUnitLine(linea) && /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)(?=$|[\s:.\-–—])/iu.test(linea)
+  return ABRE_UNIDAD.test(linea)
 }
 
 const SOLO_LA_PALABRA = /^(unidad|unit|m[oó]dulo|modulo|eje|bloque)$/i
@@ -45,6 +49,10 @@ export interface TemarioEscrito {
   descartados: number
   /** Quedó un único tema y su renglón es una lista (comas, `;`) o muy largo: no se usa, se pide separar. */
   todoEnUnRenglon: boolean
+  /** Quedó un único tema largo que no parece lista: se acepta, con un aviso. */
+  unSoloTemaLargo: boolean
+  /** Hubo renglones con letras (unidades) pero ningún tema debajo. */
+  soloUnidades: boolean
 }
 
 export function temarioEscrito(texto: string): TemarioEscrito {
@@ -65,6 +73,7 @@ export function temarioEscrito(texto: string): TemarioEscrito {
   const abrir = (nombre: string) => {
     // Una unidad sin temas no cuenta para el tope: la que quedó vacía se reemplaza.
     if (actual >= 0 && unidades[actual].topics.length === 0) {
+      if (!SOLO_LA_PALABRA_Y_NUMERO.test(unidades[actual].name)) descartados++
       unidades.pop()
       vistos.pop()
       actual = unidades.length - 1
@@ -94,6 +103,7 @@ export function temarioEscrito(texto: string): TemarioEscrito {
     renglones.push(limpio)
   }
   const hayUnidades = renglones.some(abreUnidad)
+  const hayLetras = renglones.some((r) => TIENE_LETRA.test(r))
   let saltando = false
 
   for (const renglon of renglones) {
@@ -134,7 +144,22 @@ export function temarioEscrito(texto: string): TemarioEscrito {
     }
   }
   const conTemas = unidades.filter((u) => u.topics.length > 0)
-  const todoEnUnRenglon = total === 1 && (/[,;]/.test(renglonDelPrimero) || renglonDelPrimero.length > LARGO_DE_UN_TEMA)
+  // Una unidad con nombre propio que quedó sin temas no se pierde en silencio.
+  for (const u of unidades) if (u.topics.length === 0 && !SOLO_LA_PALABRA_Y_NUMERO.test(u.name)) descartados++
+  const largo = renglonDelPrimero.length > LARGO_DE_UN_TEMA
+  const comas = (renglonDelPrimero.match(/,/g) ?? []).length
+  const pareceLista =
+    total === 1 && ((largo && (/[,;]/.test(renglonDelPrimero) || (renglonDelPrimero.match(/ y /gi) ?? []).length >= 2)) || comas >= 3)
+  const todoEnUnRenglon = pareceLista
+  const unSoloTemaLargo = total === 1 && !pareceLista && largo
   const recortadoPor = (['unidades', 'temas', 'caracteres'] as const).filter((t) => pasados.has(t))
-  return { unidades: todoEnUnRenglon ? [] : conTemas, recortado: recortadoPor.length > 0, recortadoPor: [...recortadoPor], descartados, todoEnUnRenglon }
+  return {
+    unidades: todoEnUnRenglon ? [] : conTemas,
+    recortado: recortadoPor.length > 0,
+    recortadoPor: [...recortadoPor],
+    descartados,
+    todoEnUnRenglon,
+    unSoloTemaLargo,
+    soloUnidades: hayLetras && total === 0,
+  }
 }

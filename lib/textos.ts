@@ -3129,11 +3129,13 @@ export const AUTODIDACTA = {
       const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0]
       return `Anotamos hasta ${lista}: lo que sobra no entró.`
     },
-    descartados: (n: number) => `No entraron ${contar(n, 'renglón', 'renglones')} por estar vacíos o sin letras.`,
+    descartados: (n: number) => `No entraron ${contar(n, 'renglón', 'renglones')} por estar vacíos, sin letras o ser unidades sin temas.`,
     todoEnUnRenglon: 'Pusiste todo en un renglón. Separá los temas: uno por renglón.',
+    unSoloTema: 'Anotamos un solo tema. Si son varios, escribí uno por renglón.',
     cambiaste: 'Cambiaste el texto: tocá «Usar estos temas» para actualizar.',
     usamosElArchivo: 'Usamos el archivo en lugar de los temas que escribiste.',
     sinTemas: 'Escribí al menos un tema, uno por renglón.',
+    sinTemasEnUnidades: 'Escribí los temas debajo de cada unidad.',
     sinTemasConLetras: 'Escribí al menos un tema con letras, uno por renglón.',
   },
   examenEl: (fecha: string) => `Examen el ${fecha}`,

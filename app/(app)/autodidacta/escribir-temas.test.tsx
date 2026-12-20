@@ -158,6 +158,23 @@ describe('CN1 · escribir los temas', () => {
     expect(document.activeElement).toBe(campo)
   })
 
+  it('solo unidades: pide los temas debajo de cada unidad', async () => {
+    render(<Pagina />)
+    const campo = await abrirElCampo()
+    fireEvent.change(campo, { target: { value: 'Unidad 1\nUnidad 2' } })
+    fireEvent.click(screen.getByRole('button', { name: E.usar }))
+    expect(await screen.findByText(E.sinTemasEnUnidades)).toBeTruthy()
+  })
+
+  it('un tema único largo se acepta con un aviso', async () => {
+    render(<Pagina />)
+    const campo = await abrirElCampo()
+    fireEvent.change(campo, { target: { value: 'Resolución de ecuaciones diferenciales lineales de segundo orden con coeficientes constantes' } })
+    fireEvent.click(screen.getByRole('button', { name: E.usar }))
+    expect(await screen.findByText(E.anotamos(1, 1))).toBeTruthy()
+    expect(screen.getByText(E.unSoloTema).getAttribute('role')).toBe('status')
+  })
+
   it('un renglón que no entra se avisa con su cuenta', async () => {
     render(<Pagina />)
     const campo = await abrirElCampo()
@@ -169,7 +186,7 @@ describe('CN1 · escribir los temas', () => {
   it('todo en un renglón: error junto al campo, con foco, y no se arma nada', async () => {
     render(<Pagina />)
     const campo = await abrirElCampo()
-    fireEvent.change(campo, { target: { value: 'Límites, derivadas, integrales y series' } })
+    fireEvent.change(campo, { target: { value: 'Límites, derivadas, integrales, series' } })
     fireEvent.click(screen.getByRole('button', { name: E.usar }))
     const aviso = await screen.findByText(E.todoEnUnRenglon)
     expect(aviso.getAttribute('role')).toBe('alert')
