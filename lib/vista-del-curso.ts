@@ -205,12 +205,35 @@ export function cursoPorUnidad(unidades: readonly UnidadDeLaVista[], alumnos: re
   return { lineas, conPocos }
 }
 
+export type CriterioDeOrdenDelCurso = 'nombre' | 'flojos' | 'actividad'
+
+const RANGO_DE_TRAMO: Record<TramoDeActividad, number> = { sin_actividad: 0, mas_de_2: 1, '1_2_semanas': 2, esta_semana: 3 }
+const porNombre = (x: Pick<AlumnoDelCurso, 'nombre' | 'materiaId'>, y: Pick<AlumnoDelCurso, 'nombre' | 'materiaId'>) => x.nombre.localeCompare(y.nombre, 'es') || x.materiaId - y.materiaId
+
+/**
+ * CM2 · Reordena las filas que la docente YA ve; no lee ni calcula nada nuevo. «nombre» es el orden del servidor; «flojos»: más temas
+ * flojos primero y, a igualdad, menos actividad primero; «actividad»: de «Sin actividad» a «Esta semana». Siempre desempata por nombre.
+ * Sin orden por prácticas, porcentajes ni puestos (C85). No muta la entrada.
+ */
+export function ordenarAlumnosDelCurso<T extends Pick<AlumnoDelCurso, 'nombre' | 'materiaId' | 'flojos' | 'tramo'>>(alumnos: readonly T[], criterio: CriterioDeOrdenDelCurso): T[] {
+  return [...alumnos].sort((x, y) => {
+    if (criterio === 'flojos') {
+      const d = y.flojos - x.flojos || RANGO_DE_TRAMO[x.tramo] - RANGO_DE_TRAMO[y.tramo]
+      if (d !== 0) return d
+    } else if (criterio === 'actividad') {
+      const d = RANGO_DE_TRAMO[x.tramo] - RANGO_DE_TRAMO[y.tramo]
+      if (d !== 0) return d
+    }
+    return porNombre(x, y)
+  })
+}
+
 /** Arma la vista. Descarta a quien no tenga el consentimiento vigente sobre la versión actual del texto (defensa además del SQL). */
 export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, unidades: readonly UnidadDelCurso[], crudos: readonly AlumnoDelCursoCrudo[]): VistaDelCurso {
   const quienes = crudos.filter((a) => consentimientoDelCursoVigente({ compartir: a.compartir, compartidoEn: a.compartidoEn, retiradoEn: a.retiradoEn, version: a.version }))
   const alumnos = quienes
     .map((a) => armarAlumnoDelCurso(unidades, a))
-    .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.materiaId - y.materiaId)
+    .sort(porNombre)
   const reforzar = temasParaReforzar(unidades, quienes)
   const vista: VistaDelCurso = {
     cursoId: curso.id,
