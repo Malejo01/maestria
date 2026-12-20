@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { TrabajoPractico } from './trabajo-practico'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
 
+// CM1: el componente guarda el borrador con el id de quien mira; acá no hay sesión que consultar (y el pedido de `/api/student/viewer` ensuciaría la cuenta de `fetch`).
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => null }))
+
 const consigna = (id: string, tema: string) => ({ id, tema, tipo: 'explicar', enunciado: `Explicá ${tema} con tus palabras.`, guia: 'g', criterios: ['Define el concepto', 'Da un ejemplo'] })
 const consignas = [consigna('c1', 'Fracciones'), consigna('c2', 'Proporcionalidad')]
 const correcciones = [

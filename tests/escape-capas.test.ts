@@ -17,6 +17,8 @@ const ROLES = new Set(['dialog', 'alertdialog', 'listbox', 'menu', 'tooltip'])
 const SIN_ESCAPE: Record<string, string> = {
   'components/quiz-borrador.tsx':
     '«Tenés un cuestionario empezado» es una decisión obligatoria (seguir o empezar de nuevo): Escape no puede descartar el borrador ni elegir por la persona. Es modal: el foco entra y el fondo queda inerte. Lo prueba quiz-borrador-capa.test.tsx.',
+  'components/autodidacta/borrador-del-trabajo-practico.tsx':
+    '«Tenés un trabajo práctico empezado» es la misma decisión obligatoria que la del cuestionario (seguir o empezar de nuevo): Escape no puede borrar lo escrito ni elegir por la persona. Es modal: el foco entra, el fondo queda inerte y al cerrar el foco vuelve a la página. Lo prueba borrador-del-trabajo-practico.test.tsx.',
 }
 
 function archivos(dir: string, salida: string[] = []): string[] {

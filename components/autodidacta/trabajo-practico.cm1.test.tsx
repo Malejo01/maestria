@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { TrabajoPractico } from './trabajo-practico'
+import { TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { armarBorradorDelTP, claveDelTP, leerBorradorDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
+
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumna-1' }))
+
+const consigna = (id: string, tema: string) => ({ id, tema, tipo: 'explicar' as const, enunciado: `Explicá ${tema} con tus palabras.`, guia: 'g', criterios: ['Define el concepto', 'Da un ejemplo'] })
+const consignas = [consigna('c1', 'Fracciones'), consigna('c2', 'Proporcionalidad')]
+const correcciones = [
+  { consignaId: 'c1', tema: 'Fracciones', nivel: 'logrado', bien: 'Definiste bien.', falto: 'Nada.', sugerencia: 'Otro ejemplo.' },
+  { consignaId: 'c2', tema: 'Proporcionalidad', nivel: 'inicial', bien: 'Intentaste.', falto: 'La constante.', sugerencia: 'Repasá.' },
+]
+const largo = 'Una respuesta escrita con bastante detalle.'
+const CLAVE = claveDelTP('alumna-1', 7)
+
+let alTerminar: ReturnType<typeof vi.fn<() => void>>
+beforeEach(() => {
+  window.localStorage.clear()
+  alTerminar = vi.fn<() => void>()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const borradorGuardado = (textos: Record<string, string> = {}): BorradorDelTP =>
+  armarBorradorDelTP({ programId: 7, temas: ['Fracciones', 'Proporcionalidad'], tipoDeTrabajo: 'caso', consignas, firma: 'firma-guardada', emitidoEn: Date.now() - 60_000, textos }, { ahora: new Date() })
+
+function simular(corregir: () => Response | Promise<Response> = () => Response.json({ correcciones, porTema: [] })) {
+  const f = vi.fn(async (_url: string, init?: RequestInit) => {
+    const cuerpo = JSON.parse(String(init?.body))
+    return cuerpo.accion === 'generar' ? Response.json({ consignas, firma: 'f1', emitidoEn: 123 }) : corregir()
+  })
+  vi.stubGlobal('fetch', f)
+  return f
+}
+const acciones = (f: ReturnType<typeof simular>) => f.mock.calls.filter((c) => (c as unknown as [string, RequestInit | undefined])[1]?.body).map((c) => JSON.parse(String((c as unknown as [string, RequestInit])[1].body)))
+const guardado = () => leerBorradorDelTP(window.localStorage.getItem(CLAVE), 7)
+
+function conBorrador(b: BorradorDelTP = borradorGuardado({ c1: largo })) {
+  return render(<TrabajoPractico materia={{ id: 7, nombre: 'Didáctica' }} temas={b.temas} tipoDeTrabajo={b.tipoDeTrabajo} borrador={b} alTerminar={alTerminar} />)
+}
+
+describe('CM1 · TrabajoPractico retomado', () => {
+  it('con borrador no pide generar y muestra lo guardado', async () => {
+    const f = simular()
+    conBorrador()
+    const campos = screen.getAllByRole('textbox') as HTMLTextAreaElement[]
+    expect(campos).toHaveLength(2)
+    expect(campos[0].value).toBe(largo)
+    expect(campos[1].value).toBe('')
+    expect(screen.getByText('Explicá Proporcionalidad con tus palabras.')).toBeTruthy()
+    await waitFor(() => expect((screen.getByRole('button', { name: T.volverALaMateria }) as HTMLButtonElement).disabled).toBe(false))
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('escribir guarda, con la firma y los temas del borrador', async () => {
+    simular()
+    conBorrador(borradorGuardado())
+    expect(guardado()).toBeNull()
+    fireEvent.change(screen.getAllByRole('textbox')[1], { target: { value: largo } })
+    await waitFor(() => expect(guardado()?.textos).toEqual({ c2: largo }))
+    const b = guardado()!
+    expect(b.firma).toBe('firma-guardada')
+    expect(b.tipoDeTrabajo).toBe('caso')
+    expect(b.temas).toEqual(['Fracciones', 'Proporcionalidad'])
+    expect(b.consignas).toHaveLength(2)
+  })
+
+  it('un trabajo recién armado también se guarda al escribir, con lo que devolvió generar', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones', 'Proporcionalidad']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox')
+    fireEvent.change(campos[0], { target: { value: largo } })
+    await waitFor(() => expect(guardado()?.textos).toEqual({ c1: largo }))
+    expect(guardado()).toMatchObject({ firma: 'f1', emitidoEn: 123 })
+  })
+
+  it('entregar corrige con la firma guardada, sin llamar a generar, y la devolución borra el borrador', async () => {
+    const f = simular()
+    conBorrador(borradorGuardado({ c1: largo, c2: largo }))
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: `${largo} más` } })
+    await waitFor(() => expect(guardado()).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByText(T.devolucionTitulo)
+    const enviados = acciones(f)
+    expect(enviados.map((a) => a.accion)).toEqual(['corregir'])
+    expect(enviados[0]).toMatchObject({ firma: 'firma-guardada' })
+    expect(window.localStorage.getItem(CLAVE)).toBeNull()
+  })
+
+  it('un error de la corrección no borra el borrador', async () => {
+    simular(() => Response.json({ error: T.noSePudoCorregir }, { status: 502 }))
+    conBorrador(borradorGuardado({ c1: largo, c2: largo }))
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: `${largo} más` } })
+    await waitFor(() => expect(guardado()).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByRole('alert')
+    expect(guardado()?.textos.c1).toBe(`${largo} más`)
+  })
+
+  it('confirmar «Volver a la materia» borra; cancelar no', async () => {
+    simular()
+    conBorrador(borradorGuardado({ c1: largo }))
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: `${largo} más` } })
+    await waitFor(() => expect(guardado()).not.toBeNull())
+    const volver = screen.getByRole('button', { name: T.volverALaMateria })
+    await waitFor(() => expect((volver as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(volver)
+    fireEvent.click(await screen.findByRole('button', { name: T.salirCancelar }))
+    await waitFor(() => expect(screen.queryByText(T.salirTitulo('Didáctica'))).toBeNull())
+    expect(guardado()).not.toBeNull()
+    expect(alTerminar).not.toHaveBeenCalled()
+    fireEvent.click(volver)
+    fireEvent.click(await screen.findByRole('button', { name: T.salirConfirmar }))
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(window.localStorage.getItem(CLAVE)).toBeNull()
+  })
+
+  it('un localStorage lleno no rompe lo que se escribe', async () => {
+    simular()
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('lleno')
+    })
+    try {
+      conBorrador(borradorGuardado())
+      fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: largo } })
+      expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
+      expect(setItem).toHaveBeenCalled()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+})
