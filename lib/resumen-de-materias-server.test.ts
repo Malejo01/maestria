@@ -24,7 +24,35 @@ describe('BX5 · resumirMateria', () => {
   })
 })
 
+describe('BX5 · los números coinciden con la pantalla de la materia', () => {
+  it('resumirMateria y leerMateriaPersonal cuentan igual sobre los mismos datos', async () => {
+    const resultados = [
+      { tipo: 'diagnostico', por_tema: [{ tema: 'Límites', correctas: 3, total: 3 }, { tema: 'Derivadas', correctas: 1, total: 4 }] },
+      { tipo: 'practica', por_tema: [{ tema: 'Derivadas', correctas: 1, total: 2 }, { tema: 'Integrales', correctas: 1, total: 1 }] },
+    ]
+    const { leerMateriaPersonal } = await import('./autodidacta-server')
+    sql.mockResolvedValueOnce([{ id: 9, subject_name: 'A', fecha_examen: null, units: unidades, pedagogy_profile: {}, nivel: 'Superior', pase_hasta: null, programa_compartido_id: null }])
+    sql.mockResolvedValue(resultados)
+    const materia = await leerMateriaPersonal('u', 9)
+    expect(materia).not.toBeNull()
+    const pantalla = materia!.estados
+    const { nivelDelTema } = await import('./autodidacta-progreso')
+    const nivel = (n: string) => pantalla.filter((e) => nivelDelTema(e) === n).length
+    const resumen = resumirMateria({ id: 9, nombre: 'A', fechaExamen: null, unidades }, resultados)
+    expect(resumen.bien).toBe(nivel('bien'))
+    expect(resumen.sinDatos).toBe(nivel('sin_datos'))
+    expect(resumen.reforzar).toBe(nivel('regular') + nivel('flojo'))
+    expect(resumen.estados).toEqual(pantalla)
+  })
+})
+
 describe('BX5 · leerResumenDeMaterias en lote', () => {
+  it('sin detalle, no manda unidades ni estados', async () => {
+    sql.mockResolvedValueOnce([{ id: 1, subject_name: 'A', fecha_examen: null, units: unidades }])
+    sql.mockResolvedValueOnce([])
+    const r = await leerResumenDeMaterias('u', { detalle: false })
+    expect(r.materias[0]).toMatchObject({ temasTotal: 3, unidades: [], estados: [] })
+  })
   it('lee todas las materias con dos consultas, sin una por materia', async () => {
     sql.mockResolvedValueOnce([
       { id: 1, subject_name: 'A', fecha_examen: null, units: unidades },

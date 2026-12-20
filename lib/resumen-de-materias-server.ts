@@ -65,11 +65,17 @@ export function resumirMateria(
   }
 }
 
+/** Sin `detalle`, solo los conteos: las unidades y los estados completos no viajan. */
+function sinDetalle(m: ResumenDeMateria, conDetalle: boolean): ResumenDeMateria {
+  return conDetalle ? m : { ...m, unidades: [], estados: [] }
+}
+
 /**
  * BX5 · El estado por tema de TODAS las materias personales activas del alumno en dos consultas (materias y resultados con
  * `ANY(ids)`), sin N+1. Sin la migración 040, vacío (la app funciona como antes).
  */
-export async function leerResumenDeMaterias(userId: string): Promise<ResumenDeMaterias> {
+export async function leerResumenDeMaterias(userId: string, opciones: { detalle?: boolean } = {}): Promise<ResumenDeMaterias> {
+  const conDetalle = opciones.detalle !== false
   try {
     const filas = (await sql`
       SELECT id, subject_name, fecha_examen, units
@@ -95,9 +101,12 @@ export async function leerResumenDeMaterias(userId: string): Promise<ResumenDeMa
     return {
       hayMas,
       materias: elegidas.map((f) =>
-        resumirMateria(
-          { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units) },
-          porMateria.get(Number(f.id)) ?? [],
+        sinDetalle(
+          resumirMateria(
+            { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units) },
+            porMateria.get(Number(f.id)) ?? [],
+          ),
+          conDetalle,
         ),
       ),
     }

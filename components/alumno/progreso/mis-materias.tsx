@@ -55,8 +55,8 @@ function Tarjeta({ m, indice }: { m: ResumenDeMateria; indice: number }) {
             <div>
               <p className="etiqueta text-texto-suave">{T.temasFlojos}</p>
               <ul role="list" className="cuerpo-s list-inside list-disc text-texto">
-                {m.flojos.map((t) => (
-                  <li key={t} className="break-words">{t}</li>
+                {m.flojos.map((t, i) => (
+                  <li key={`${t}-${i}`} className="break-words">{t}</li>
                 ))}
               </ul>
             </div>

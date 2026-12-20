@@ -70,7 +70,7 @@ export default function AutodidactaPage() {
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso').then((res) => {
+    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso?detalle=0').then((res) => {
       if (!vigente || 'error' in res || !Array.isArray(res.data?.materias)) return
       setResumen(new Map(res.data.materias.map((m) => [m.id, m])))
     })

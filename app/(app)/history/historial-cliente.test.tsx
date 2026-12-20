@@ -1042,6 +1042,20 @@ describe('/history — «Mis materias» (BX5)', () => {
     expect(await screen.findByText('1 de 2 temas en Bien')).toBeTruthy()
     expect(screen.getAllByRole('tab')[0].textContent).toBe(MI_PROGRESO.pestanas.materias)
   })
+  it('soloMaterias con el endpoint caído cae a «Lo que hice»', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(HISTORIAL))
+        if (url.startsWith('/api/student/materias-progreso')) return new Response(JSON.stringify({ error: 'x' }), { status: 500 })
+        if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+        return new Response('{}')
+      }),
+    )
+    render(<HistoryPage soloMaterias />)
+    await waitFor(() => expect(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.historial }).getAttribute('aria-selected')).toBe('true'))
+    expect(screen.queryByRole('tab', { name: MI_PROGRESO.pestanas.materias })).toBeNull()
+  })
   it('sin materias no hay pestaña y al pie de «Lo que hice» se ofrece armar una', async () => {
     conMaterias([])
     await dibujar()
