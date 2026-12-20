@@ -1,6 +1,9 @@
 import { useId } from 'react'
 import { Info } from 'lucide-react'
-import { ID_DE_LO_QUE_ERRO, type PreguntaErrada } from '@/lib/preguntas-erradas'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
+import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
+import { clavesDeLasErradas, ID_DE_LO_QUE_ERRO, temasDeLasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import { REVISION_DEL_ALUMNO } from '@/lib/textos'
 
 const T = REVISION_DEL_ALUMNO.erradas
@@ -10,9 +13,12 @@ const CAJA_SIN_DATO = 'border-dashed border-borde bg-superficie-tarjeta'
 const CAJA_COMUN = 'border-borde bg-superficie-suave'
 
 /** CE7a · «Lo que erró en esta tarea»: la consigna, lo que marcó y la correcta. Solo lectura, la arma el servidor. */
-export function PreguntasErradas({ preguntas }: { preguntas: PreguntaErrada[] }) {
+export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErrada[]; repaso?: { materiaId: number; alumnoId: string; alumno: string | null } }) {
   const idDelTitulo = useId()
+  const idDeLaAyuda = useId()
   if (preguntas.length === 0) return null
+  // CO3 · Solo las que tienen clave (cuestionario de la docente y consigna sin cambios); N cuenta las distintas.
+  const claves = repaso ? clavesDeLasErradas(preguntas) : []
   return (
     <section id={ID_DE_LO_QUE_ERRO} aria-labelledby={idDelTitulo} className="flex scroll-mt-24 flex-col gap-3" data-preguntas-erradas>
       <header className="flex flex-col gap-1">
@@ -53,6 +59,18 @@ export function PreguntasErradas({ preguntas }: { preguntas: PreguntaErrada[] })
           </li>
         ))}
       </ul>
+      {repaso && claves.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p id={idDeLaAyuda} className="nota text-texto-suave">
+            {T.armarRepasoAyuda(repaso.alumno)}
+          </p>
+          <Boton variante="secundario" asChild>
+            <Link href={urlDeArmarConClaves(repaso.materiaId, claves, temasDeLasErradas(preguntas), 'repaso', repaso.alumnoId)} data-armar-repaso-alumno aria-describedby={idDeLaAyuda}>
+              {T.armarRepaso(claves.length)}
+            </Link>
+          </Boton>
+        </div>
+      )}
     </section>
   )
 }

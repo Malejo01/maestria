@@ -7870,5 +7870,8 @@ export const REVISION_DEL_ALUMNO = {
     sinDatoNota: 'Este intento se guardó sin esa respuesta. No es algo que hizo el alumno.',
     correcta: 'La correcta',
     tema: (t: string) => `Tema: ${t}`,
+    /** CO3 · Abre Armar con estas preguntas y el alumno elegido; no se genera ni se manda nada. */
+    armarRepaso: (n: number) => `Armarle un repaso con estas (${n})`,
+    armarRepasoAyuda: (nombre: string | null) => `Se abre Armar con estas preguntas y con ${nombre?.trim() || 'el alumno'} elegido. Podés sumar o sacar antes de mandar.`,
   },
 } as const

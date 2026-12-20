@@ -72,3 +72,31 @@ describe('CE7a · PreguntasErradas', () => {
     expect(screen.queryByRole('link', { name: /Ir a lo que erró/ })).toBeNull()
   })
 })
+
+describe('CO3 · Armarle un repaso con estas', () => {
+  const con = (id: number, clave?: string, tema: string | null = 'Capitales') => ({ id, consigna: `q${id}`, marco: 'x', correcta: 'y', tema, ...(clave ? { clave } : {}) })
+  const repaso = { materiaId: 7, alumnoId: 'u-1', alumno: 'Carla' }
+
+  it('sin claves no hay botón', () => {
+    render(<PreguntasErradas preguntas={[con(1)]} repaso={repaso} />)
+    expect(document.querySelector('[data-armar-repaso-alumno]')).toBeNull()
+  })
+
+  it('sin repaso (no es de la docente) no hay botón aunque haya claves', () => {
+    render(<PreguntasErradas preguntas={[con(1, '9:0')]} />)
+    expect(document.querySelector('[data-armar-repaso-alumno]')).toBeNull()
+  })
+
+  it('con claves: texto con N distintas, ayuda unida, 44 px y href con origen, claves y alumno', () => {
+    render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2, '9:2'), con(3, '9:2'), con(4)]} repaso={repaso} />)
+    const enlace = screen.getByRole('link', { name: 'Armarle un repaso con estas (2)' })
+    const q = new URL(enlace.getAttribute('href')!, 'http://x').searchParams
+    expect(q.get('origen')).toBe('repaso')
+    expect(q.get('materia')).toBe('7')
+    expect(q.getAll('preguntas')).toEqual(['9:0', '9:2'])
+    expect(q.get('alumno')).toBe('u-1')
+    const ayuda = document.getElementById(enlace.getAttribute('aria-describedby')!)!
+    expect(ayuda.textContent).toBe('Se abre Armar con estas preguntas y con Carla elegido. Podés sumar o sacar antes de mandar.')
+    expect(enlace.className).toMatch(/min-h-11|h-11|min-h-\[44px\]/)
+  })
+})

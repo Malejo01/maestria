@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarPreguntasErradas } from '@/lib/preguntas-erradas'
+import { armarPreguntasErradas, clavesDeLasErradas, temasDeLasErradas } from '@/lib/preguntas-erradas'
 
 describe('CE7a · armarPreguntasErradas', () => {
   it('opción múltiple de antes de la 013: sale de options / selected_answer / correct_answer', () => {
@@ -80,5 +80,31 @@ describe('CE7a · armarPreguntasErradas', () => {
     const { formatAttemptAnswerText } = await import('@/components/alumno/progreso/texto-de-respuesta')
     const base = { id: 'x', question_id: '', question_text: 'q', options: [], is_correct: false, explanation: '', topic_name: '' }
     expect(formatAttemptAnswerText({ ...base, question_type: 'true_false', answer_payload: null } as never, 'selected')).toBe('Falso')
+  })
+})
+
+describe('CO3 · claves de repaso', () => {
+  const cuestionario = { quizId: 9, materiaId: 4, preguntas: [{ question: 'Uno' }, { question: 'Dos' }, { question: 'Tres' }] }
+  const fila = (id: number, question_index: number, question_text: string) => ({ id, question_index, question_text, question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1, answer_payload: null, topic_name: 'T' })
+
+  it('erradas de las preguntas 1, 3 y 3 (dos intentos) dan 2 claves', () => {
+    const p = armarPreguntasErradas([fila(1, 0, 'Uno'), fila(2, 2, 'Tres'), fila(3, 2, 'Tres')], cuestionario)
+    expect(p.map((x) => x.clave)).toEqual(['9:0', '9:2', '9:2'])
+    expect(clavesDeLasErradas(p)).toEqual(['9:0', '9:2'])
+    expect(temasDeLasErradas(p)).toEqual(['T'])
+  })
+  it('una consigna editada después de mandar no da clave', () => {
+    const p = armarPreguntasErradas([fila(1, 0, 'Uno cambiada')], cuestionario)
+    expect(p[0].clave).toBeUndefined()
+    expect(clavesDeLasErradas(p)).toEqual([])
+  })
+  it('sin cuestionario de la docente, ninguna', () => {
+    expect(clavesDeLasErradas(armarPreguntasErradas([fila(1, 0, 'Uno')], null))).toEqual([])
+    expect(clavesDeLasErradas(armarPreguntasErradas([fila(1, 0, 'Uno')]))).toEqual([])
+  })
+  it('sin dato (CH3) conserva la clave', () => {
+    const p = armarPreguntasErradas([{ id: 5, question_index: 1, question_text: 'Dos', question_type: 'true_false', answer_payload: null }], cuestionario)
+    expect(p[0].sinDato).toBe(true)
+    expect(p[0].clave).toBe('9:1')
   })
 })
