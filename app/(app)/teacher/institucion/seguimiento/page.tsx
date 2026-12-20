@@ -1,4 +1,8 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
+import { cursosDeLaDocente, cursosDisponibles, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
+import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
 import { miInstitucion } from '@/lib/instituciones-server'
@@ -6,7 +10,7 @@ import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { materiasDelInstitutoParaEjemplo } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarSeguimiento, MATERIAS_FICTICIAS, type MateriaDeEntrada } from '@/lib/seguimiento-ejemplo'
-import { SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
+import { SEGUIMIENTO_CURSO as C, SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: TITULOS.seguimientoEjemplo }
@@ -24,15 +28,70 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
 }
 
 /**
+ * BZ3 · Los cursos reales de la docente. Solo con las llaves y la 076 (`cursosDisponibles`), solo si NO es la admin (ella sigue viendo el
+ * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
+ * de cumplir, es 404 (igual que uno que no existe). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
+ */
+async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso } | null> {
+  if (!(await cursosDisponibles())) return null
+  if (await getAdminViewer()) return null
+  const viewer = await getTeacherViewer()
+  if (!viewer) return null
+  const cursos = await cursosDeLaDocente(viewer.id)
+  if (cursos.length === 0) return null
+  const pedido = typeof curso === 'string' && curso ? Number(curso) : null
+  if (pedido !== null) {
+    const vista = await leerVistaDelCurso(viewer.id, pedido)
+    if (!vista) notFound()
+    return { cursos, vista }
+  }
+  for (const c of cursos) {
+    const vista = await leerVistaDelCurso(viewer.id, c.id)
+    if (vista) return { cursos, vista }
+  }
+  return null
+}
+
+/**
  * BV6 · /teacher/institucion/seguimiento?i=<slug> — cómo se vería el seguimiento de los alumnos del instituto, con datos
  * inventados (cartel «Ejemplo» siempre a la vista). De la base solo salen los nombres de las materias y sus temas; ningún alumno.
  * 404 sin MAESTRIA_PORTAL_INSTITUCION y para quien no es admin ni coordinación.
  */
-export default async function SeguimientoEjemploPage({ searchParams }: { searchParams: Promise<{ i?: string | string[] }> }) {
+export default async function SeguimientoEjemploPage({ searchParams }: { searchParams: Promise<{ i?: string | string[]; curso?: string | string[] }> }) {
+  const { i, curso } = await searchParams
+  const reales = await cursosReales(curso)
+  if (reales) {
+    const activo = reales.vista.cursoId
+    return (
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-1 pb-24 pt-2" data-seguimiento-real>
+        <header className="space-y-1">
+          <h1 className="titulo-l text-texto">{C.titulo}</h1>
+          <p className="cuerpo-s text-texto-suave">{C.detalle}</p>
+        </header>
+        {reales.cursos.length > 1 && (
+          <nav aria-label={C.selectorEtiqueta}>
+            <ul role="list" className="flex flex-wrap gap-2">
+              {reales.cursos.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/teacher/institucion/seguimiento?curso=${c.id}`}
+                    aria-current={c.id === activo ? 'page' : undefined}
+                    className={`cuerpo-s inline-flex min-h-11 items-center rounded-md border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco ${c.id === activo ? 'border-accion bg-accion-tenue text-texto' : 'border-borde text-texto-suave hover:text-texto'}`}
+                  >
+                    {c.nombre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <SeguimientoDelCurso key={activo} vista={reales.vista} />
+      </div>
+    )
+  }
   if (!portalGlobalActivo()) notFound()
   const quien = await puedeVerla()
   if (!quien) notFound()
-  const { i } = await searchParams
   const slugPedido = quien.admin && typeof i === 'string' && i ? i : undefined
 
   let leidas: Awaited<ReturnType<typeof materiasDelInstitutoParaEjemplo>> = null

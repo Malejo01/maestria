@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useId, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
@@ -9,7 +10,7 @@ import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-instituci
 import { LARGO_MAXIMO_NOMBRE_DE_CURSO } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
-import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
 
 /**
  * BZ2 · La docente arma sus cursos del instituto: crea uno sobre un programa de su instituto (Superior, publicado), copia el link
@@ -153,6 +154,9 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
                 <div className="flex flex-wrap gap-2">
+                  <Boton variante="principal" asChild>
+                    <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}`} aria-label={S.verSeguimientoDe(curso.nombre)}>{S.verSeguimiento}</Link>
+                  </Boton>
                   <Boton variante="secundario" disabled={ocupadoLink === curso.id} onClick={() => void renovar(curso)}>
                     {ocupadoLink === curso.id ? T.docente.link.generando : T.docente.link.nuevo}
                   </Boton>

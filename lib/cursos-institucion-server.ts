@@ -6,6 +6,7 @@ import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { tieneLa074 } from '@/lib/portal-institucion-server'
 import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { aplanarPorTema, armarVistaDelCurso, type AlumnoDelCursoCrudo, type VistaDelCurso } from '@/lib/vista-del-curso'
 
 /**
  * BZ1 · Las válvulas de los cursos del instituto (migración 076). Decisión: docs/decisiones/bz0-institucional-2.md.
@@ -472,3 +473,62 @@ export async function cerrarCursosDeLosProgramas(programaIds: readonly number[])
 }
 
 export const cerrarCursosDelPrograma = (programaId: number) => cerrarCursosDeLosProgramas([programaId])
+
+// ── BZ3 · La vista de la docente sobre su curso ─────────────────────────────────────────────────────────────────────────────
+
+const TRAMOS = new Set(['esta_semana', '1_2_semanas', 'mas_de_2', 'sin_actividad'])
+
+/**
+ * Lo que ve la docente de su curso, o null (la ruta responde 404 igual que ante algo que no existe). null si el curso no es de esa
+ * docente, está cerrado, ella ya no es docente del instituto o el programa dejó de cumplir (del instituto, Superior, publicado).
+ *
+ * El consentimiento va en el WHERE: a quien no comparte (o compartió sobre una versión vieja del texto) ni se lo lee. De la base solo
+ * salen el nombre, cuántas prácticas, el tramo de actividad calculado ACÁ (nunca la fecha) y los aciertos por tema. Nada de respuestas.
+ * El guardián (tests/vista-del-curso-guardian.test.ts) lee esta función y rechaza las tablas y columnas que no se pueden tocar.
+ */
+export async function leerVistaDelCurso(docenteId: string, cursoId: number): Promise<VistaDelCurso | null> {
+  if (typeof docenteId !== 'string' || !docenteId || esFuera(cursoId)) return null
+  const [curso] = (await sql`
+    SELECT c.id, c.nombre, p.nombre AS programa, p.temario
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+    LIMIT 1
+  `) as Record<string, unknown>[]
+  if (!curso) return null
+  const filas = (await sql`
+    SELECT t.id AS materia_id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas,
+           CASE WHEN MAX(r.creado_el) IS NULL THEN 'sin_actividad'
+                WHEN MAX(r.creado_el) > NOW() - INTERVAL '7 days' THEN 'esta_semana'
+                WHEN MAX(r.creado_el) > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
+                ELSE 'mas_de_2' END AS tramo,
+           COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    JOIN teacher_programs t ON t.curso_id = c.id AND t.personal = TRUE AND t.status = 'active'
+    JOIN users u ON u.id = t.user_id AND u.is_guest = FALSE
+    LEFT JOIN autodidacta_resultados r ON r.program_id = t.id
+    WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+      AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
+      AND t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION}
+    GROUP BY t.id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version
+    LIMIT ${MAX_MATERIAS_POR_CURSO}
+  `) as Record<string, unknown>[]
+  const unidades = (Array.isArray(curso.temario) ? curso.temario : []) as { topics?: { name?: unknown }[] }[]
+  const temario = unidades.flatMap((u) => (Array.isArray(u?.topics) ? u.topics : []).map((t) => (typeof t?.name === 'string' ? t.name : '')).filter(Boolean))
+  const crudos: AlumnoDelCursoCrudo[] = filas.map((f) => ({
+    materiaId: Number(f.materia_id),
+    nombre: typeof f.name === 'string' ? f.name : null,
+    practicas: Number(f.practicas ?? 0),
+    tramo: TRAMOS.has(String(f.tramo)) ? (f.tramo as AlumnoDelCursoCrudo['tramo']) : 'sin_actividad',
+    porTema: aplanarPorTema(f.por_tema),
+    compartir: f.compartir_con_profe === true,
+    compartidoEn: iso(f.compartido_en),
+    retiradoEn: iso(f.retirado_en),
+    version: typeof f.consentimiento_version === 'string' ? f.consentimiento_version : null,
+  }))
+  return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, temario, crudos)
+}

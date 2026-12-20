@@ -24,8 +24,6 @@ const IGNORAR = new Set(['node_modules', '.next', '.git', '.claude', 'docs', 'pu
 
 /** Huérfanos que se quedan, con el motivo. */
 export const CON_MOTIVO: Record<string, string> = {
-  'components/institucion/quitar-alumno.tsx':
-    'BZ2 · «Quitar» con su confirmación y su test; lo monta la fila de quien comparte en el seguimiento (BZ3). Acá todavía no hay filas: la pantalla de cursos no muestra a nadie.',
   'lib/question-migration.ts':
     'Compatibilidad con datos anteriores a la migración 013 (CLAUDE.md: «no lo limpies sin mirar»). Tiene test propio.',
   'lib/pregunta-alumno.ejemplos.ts':

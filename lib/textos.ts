@@ -7390,3 +7390,34 @@ export const CURSOS_INSTITUTO = {
     error: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
 } as const
+
+/**
+ * BZ3 · El seguimiento real de un curso del instituto (docs/decisiones/bz0-institucional-2.md). Solo se ve a quienes eligieron compartir:
+ * nunca «entraron», «no comparten» ni el total de inscriptos. La actividad va en tramos, nunca la fecha.
+ */
+export const SEGUIMIENTO_CURSO = {
+  titulo: 'Seguimiento de tus cursos',
+  detalle: 'Acá ves a quienes eligieron compartir su avance con vos, y solo lo que aceptaron compartir.',
+  selectorEtiqueta: 'Tus cursos',
+  verSeguimiento: 'Ver seguimiento',
+  verSeguimientoDe: (curso: string) => `Ver seguimiento de ${curso}`,
+  comparten: (n: number) => (n === 1 ? '1 comparte' : `${n} comparten`),
+  sinNadie: 'Todavía nadie comparte su avance con vos en este curso.',
+  sinNadieDetalle: 'Cuando alguien elija compartir, aparece acá. No ves a quienes no comparten.',
+  noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
+  tablaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
+  columnas: { alumno: 'Alumno', practicas: 'Prácticas', actividad: 'Actividad', temas: 'Temas', acciones: 'Acciones' },
+  sinNombre: 'Alumno sin nombre',
+  practicas: (n: number) => `${n} ${n === 1 ? 'práctica' : 'prácticas'}`,
+  tramos: { esta_semana: 'Esta semana', '1_2_semanas': 'Hace 1–2 semanas', mas_de_2: 'Más de 2 semanas', sin_actividad: 'Sin actividad' },
+  bien: (n: number) => `${n} bien`,
+  regular: (n: number) => `${n} regular`,
+  flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
+  verTemas: 'Ver temas',
+  sinTemas: 'Todavía no hay temas con datos.',
+  nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
+  reforzarTitulo: 'Temas para reforzar en el curso',
+  reforzarDetalle: 'Temas donde menos de la mitad de quienes ya respondieron va bien.',
+  quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
+  linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.` },
+} as const
