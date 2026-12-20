@@ -10,7 +10,7 @@ import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
  *   «No, elegir del plan oficial» → se eligen temas SIN la lista de materias (ya se eligió una) →
  *   último paso sin metodología → «Crear materia» habilitado → la materia queda creada.
  *
- * Necesita `npm run dev:staging` en http://localhost:3000:
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE:
  *
  *   npx playwright test e2e/as4-temario.spec.ts
  *

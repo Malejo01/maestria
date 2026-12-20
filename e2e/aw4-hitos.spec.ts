@@ -6,6 +6,7 @@ import { lunesDe } from '../lib/aviso-semanal'
 import { semanaCorta } from '../lib/embudo-hitos'
 import { formatearPesosConCentavos } from '../lib/numeros'
 import { EMBUDO_HITOS } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * Tanda AW · AW4 — Los hitos de activación del docente (064) y el embudo de cohortes, de punta a punta:
@@ -39,7 +40,6 @@ const CURSO = `E2E AW4 Curso ${SUFIJO}`
 const CAMPANA = 'AD-PRUEBA'
 const ADMIN_ID = process.env.AW4_ADMIN_ID ?? ''
 const DIR = 'docs/capturas/aw4'
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 
 test.describe.configure({ mode: 'serial' })
 

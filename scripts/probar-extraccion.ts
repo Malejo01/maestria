@@ -6,7 +6,7 @@
  *
  * Uso (sólo staging, con `npm run dev:staging` corriendo):
  *   npx tsx scripts/probar-extraccion.ts --env=staging --carpeta "C:\ruta\a\programas"
- *     [--usuario=stg-user-0009] [--todos] [--filtro=escaneado] [--json=carpeta] [--base=http://localhost:3000] [--salida=archivo.md]
+ *     [--usuario=stg-user-0009] [--todos] [--filtro=escaneado] [--json=carpeta] --base=<dirección> [--salida=archivo.md]
  *
  * El docente de prueba tiene el tope de IA de cualquier docente (8 lecturas por
  * ventana): para más archivos, otro `--usuario` o `--filtro`.
@@ -36,7 +36,11 @@ if (!CARPETA) {
   console.error('Falta --carpeta <ruta>.')
   process.exit(1)
 }
-const BASE = arg('base') ?? 'http://localhost:3000'
+const BASE = arg('base')
+if (!BASE) {
+  console.error('Falta --base=<dirección>: se pide siempre, no hay valor por defecto (:3000 solo si lo escribís).')
+  process.exit(1)
+}
 const USUARIO = arg('usuario') ?? 'stg-user-0009'
 const TODOS = process.argv.includes('--todos')
 const FILTRO = arg('filtro')

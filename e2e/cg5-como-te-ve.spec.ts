@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CG5 · «Así te ve tu docente» de punta a punta (docs/tandas/tanda-cg-2026-12-20.md). Sin IA. Patrón de BZ4 (e2e/bz-seguimiento.spec.ts).
@@ -14,11 +15,10 @@ import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
  *
  * Datos «stg-cg5-…» / @staging.invalid, sobre el «Instituto Demo» de staging; todo se borra en el `afterAll`. No se corre en CI.
  *
- *   E2E_BASE=http://localhost:3100 npx playwright test -c playwright.l6tmp.config.ts e2e/cg5-como-te-ve.spec.ts --workers=1
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cg5-como-te-ve.spec.ts --workers=1
  */
 const DOCENTE_VP = { width: 1366, height: 800 }
 const ALUMNA_VP = { width: 390, height: 844 }
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const DIR = 'docs/capturas/cg5-e2e'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-cg5-docente-${SUFIJO}`

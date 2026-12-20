@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { capturaCompleta, entrarConId, sqlDeStaging } from './ayudas'
+import { BASE } from './base'
 
 /**
  * BR15 · Las capturas «después» de la tanda BR con el código nuevo (BR8 a BR12 y BR9 a BR11), en OSCURO y CLARO, a 390 y 1280,
@@ -22,7 +23,6 @@ import { capturaCompleta, entrarConId, sqlDeStaging } from './ayudas'
  */
 const SUFIJO = Date.now().toString(36)
 const PREF = `stg-br15-${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
 const DIR = 'docs/capturas/br15'
 const MODOS = ['oscuro', 'claro'] as const

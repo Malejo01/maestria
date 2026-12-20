@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { BASE } from './base'
 
 /**
  * Tanda BU · BU1 — El píxel de Meta, de punta a punta y SIN tocar a Meta.
@@ -41,7 +42,6 @@ const eventos = (page: Page): Promise<string[]> =>
     return q.filter((a) => a[0] === 'track').map((a) => String(a[1]))
   })
 
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 
 test.describe('BU1 · píxel de Meta', () => {
   test('sin consentimiento no sale ninguna request a Meta, en ninguna página', async ({ page, context }) => {

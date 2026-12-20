@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CG1 · «Agendar en mi calendario» (docs/tandas/tanda-cg-2026-12-20.md). Sin IA: nada se genera.
@@ -42,7 +43,7 @@ test.beforeAll(async ({ browser }) => {
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${ALUMNA_ID}, ${`${ALUMNA_ID}@staging.invalid`}, ${NOMBRE_ALUMNA}, 'ALUMNO', true, NOW(), NOW())
   `
-  contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', acceptDownloads: true })
+  contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', acceptDownloads: true })
   await sinPrimeraVez(contexto)
   page = await contexto.newPage()
   await entrarConId(page, ALUMNA_ID)
@@ -92,7 +93,7 @@ test('CG1 · «Agendar en mi calendario» baja un .ics con el examen y la práct
 
 test('CG1 · la ruta rechaza a quien no es la dueña', async ({ browser }) => {
   // Sin sesión: no llega (el proxy lo manda a ingresar o responde 401); nunca entrega el archivo.
-  const anonimo = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000' })
+  const anonimo = await browser.newContext({ baseURL: BASE })
   const sinSesion = await anonimo.request.get(`/api/autodidacta/${materiaId}/calendario`, { maxRedirects: 0 })
   expect(sinSesion.headers()['content-type'] ?? '').not.toContain('text/calendar')
   await anonimo.close()

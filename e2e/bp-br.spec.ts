@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
+import { BASE } from './base'
 
 const PREPARAR_PROGRAMA = PREPARAR.programa
 
@@ -391,7 +392,7 @@ test.describe('BR5 · Mauro mira los números y los links inactivos', () => {
 
   test('un link archivado y un slug inventado (390, sin sesión): «Este link ya no está activo»', async ({ browser }) => {
     expect(slugArchivado).toBeTruthy()
-    const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: MOVIL, locale: 'es-AR' })
+    const contexto = await browser.newContext({ baseURL: BASE, viewport: MOVIL, locale: 'es-AR' })
     const page = await contexto.newPage()
     const { cincoXX } = vigilar(page)
     try {

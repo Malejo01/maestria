@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { BASE } from './base'
 
 /**
  * BM3 · Accesibilidad (axe) de TODAS las pantallas del docente, a 390 y a 1280 px.
@@ -19,14 +20,13 @@ import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
  *
  *   npx playwright test e2e/bm3-accesibilidad-docente.spec.ts
  *
- * Necesita `npm run dev:staging` en http://localhost:3000 (o E2E_BASE).
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE.
  */
 const PREFIJO = 'E2E BM3'
 const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-bm3-curso-${SUFIJO}`
 const MATERIA = `${PREFIJO} Matemática ${SUFIJO}`
 const CURSO = `${PREFIJO} 3.º B ${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ANCHOS = [390, 1280] as const
 
 const GRAVES = new Set(['critical', 'serious'])

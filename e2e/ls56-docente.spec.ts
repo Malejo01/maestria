@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * LS56 · Lo del lado docente de loop4 que hasta ahora sólo se vio en tests de componentes:
@@ -12,7 +13,7 @@ import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
  * A 390 y 1280 px. Docente nuevo por corrida (`stg-ls56-…`, @staging.invalid) con dos materias y un grupo, todo con el prefijo
  * «E2E LS56» y borrado al final. Sin IA: las rutas de IA se abortan y se verifica que ninguna se llamó.
  *
- * Necesita `npm run dev:staging` en http://localhost:3000 y `.env.staging.local`:
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE y `.env.staging.local`:
  *   npx playwright test e2e/ls56-docente.spec.ts
  */
 const SUFIJO = Date.now().toString(36)
@@ -62,7 +63,7 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(async ({ browser }) => {
   sql = await sqlDeStaging()
   await crearDocente(sql, { id: DOCENTE_ID, nombre: 'Docente Prueba LS56', modalidad: 'curso', planPago: true, nivelPlan: 3 })
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000' })
+  const contexto = await browser.newContext({ baseURL: BASE })
   const page = await contexto.newPage()
   await entrarDocente(page, DOCENTE_ID)
   materiaA = await crearMateria(page, MATERIA_A)
@@ -204,7 +205,7 @@ for (const ancho of [390, 1280]) {
     })
 
     test('LS43 · `/aula/<código>` sin sesión: pide el nombre y la sesión se lee a lo sumo 2 veces', async ({ browser }) => {
-      const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: { width: ancho, height: 844 } })
+      const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: 844 } })
       const page = await contexto.newPage()
       const lecturas: string[] = []
       page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/auth/session') lecturas.push(r.url()) })

@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CH1 · «Editar los temas» de una materia ya creada (docs/tandas/tanda-ch-2026-12-20.md). Sin IA: todo se siembra por SQL.
@@ -68,7 +69,7 @@ test.beforeAll(async ({ browser }) => {
     INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema)
     VALUES (${ALUMNO_ID}, ${materiaPropia}, 'diagnostico', ${JSON.stringify([{ tema: BASURA, correctas: 1, total: 2 }, { tema: 'El concepto de cultura', correctas: 2, total: 2 }])}::jsonb)
   `
-  contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR' })
+  contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR' })
   await sinPrimeraVez(contexto)
   page = await contexto.newPage()
   await entrarConId(page, ALUMNO_ID)

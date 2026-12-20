@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * CG2 · Revisar lo leído antes de crear la materia (docs/tandas/tanda-cg-2026-12-20.md). Sin IA: la lectura del programa se simula con `page.route`.
@@ -37,7 +38,7 @@ test.beforeAll(async ({ browser }) => {
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${ALUMNO_ID}, ${`${ALUMNO_ID}@staging.invalid`}, 'Alumno Prueba CG2', 'ALUMNO', true, NOW(), NOW())
   `
-  contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR' })
+  contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR' })
   await sinPrimeraVez(contexto)
   page = await contexto.newPage()
   await entrarConId(page, ALUMNO_ID)

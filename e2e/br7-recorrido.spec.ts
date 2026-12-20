@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { BASE } from './base'
 
 /**
  * BR7 · El recorrido de ux-ui de la tanda BR, SIN IA y con datos sembrados por SQL (prefijo `stg-br7-`).
@@ -25,7 +26,6 @@ import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
  */
 const SUFIJO = Date.now().toString(36)
 const PREF = `stg-br7-${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
 const DIR = 'docs/capturas/br7'
 const MODOS = ['claro', 'oscuro'] as const
