@@ -411,3 +411,11 @@ describe('MisAlumnos — «Agregar otro alumno» a la vista (CA2)', () => {
     expect(screen.queryByRole('button', { name: MIS_ALUMNOS.agregarOtro })).toBeNull()
   })
 })
+
+describe('CE6 · el botón de quitar de cada fila tiene texto y dice a quién', () => {
+  it('texto visible «Quitar» y nombre accesible con el alumno (que empieza igual)', () => {
+    expect(MIS_ALUMNOS.quitarAlumno.corto).toBe('Quitar')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Bruno')).toContain('Bruno')
+    expect(MIS_ALUMNOS.quitarAlumno.aria('Bruno').startsWith(MIS_ALUMNOS.quitarAlumno.corto)).toBe(true)
+  })
+})

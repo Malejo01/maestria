@@ -37,7 +37,7 @@ type Modo = 'teorico' | 'practico' | 'mixto'
 
 export type FuenteDeRevision =
   /** Generar ahora. `cuerpo` en null: todo salió del banco, no hay nada que pedirle a la IA. */
-  | { tipo: 'generar'; cuerpo: Record<string, unknown> | null; delBanco: Question[]; materia: string; mode: Modo; topics: { id: string; name: string }[]; pedagogyContext?: string }
+  | { tipo: 'generar'; cuerpo: Record<string, unknown> | null; delBanco: Question[]; materia: string; mode: Modo; topics: { id: string; name: string }[]; pedagogyContext?: string; /** CE6 · El nombre del alumno si la tarea se arma para él. */ paraAlumno?: string }
   /** Retomar un borrador ya guardado. */
   | { tipo: 'borrador'; quiz: TeacherQuiz }
 
@@ -111,7 +111,7 @@ export function RevisionEnVivo({
   const nombreSugerido = useMemo(
     () =>
       fuente.tipo === 'generar'
-        ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title))
+        ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title), fuente.paraAlumno)
         : '',
     [fuente, hoy, tareasDelCliente, borradorId],
   )

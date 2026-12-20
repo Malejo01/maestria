@@ -144,7 +144,7 @@ test('BP · Mónica (390): Hoy → ficha → mandar a un alumno → Banco → ta
     await page.getByText(ALUMNO).first().click()
     await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 60_000 })
     // El alumno todavía no entró: la ficha no ofrece «Compartir informe» (no hay nada que informar); alcanza con ver el título y «Mandarle una tarea».
-    await expect(page.getByRole('button', { name: 'Mandarle una tarea' }).first()).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Mandarle una tarea que ya tengo' }).first()).toBeVisible({ timeout: 60_000 })
     medidas.segundosHastaLaFicha = segundos(t)
     await foto('04-ficha')
 

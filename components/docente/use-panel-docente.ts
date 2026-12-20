@@ -221,6 +221,8 @@ export function usePanelDocente() {
   const [tareasLeidas, setTareasLeidas] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
+  /** CE6 · La lectura de materias falló: no es «todavía no cargaste ninguna», es «no pudimos leerlas» (con «Reintentar»). */
+  const [materiasConError, setMateriasConError] = useState(false)
   /** AQ7 · Sube cuando el ejemplo cambia (la demo del menú lo arma): las materias se vuelven a leer. */
   const [relecturaDeMaterias, setRelecturaDeMaterias] = useState(0)
   useEffect(() => {
@@ -263,6 +265,7 @@ export function usePanelDocente() {
     let isMounted = true
 
     const loadPrograms = async () => {
+      if (isMounted) setMateriasConError(false)
       try {
         // Sólo los cuatro filtros que la URL lee (los mismos de la lista de dependencias).
         const response = await fetchCompartido(
@@ -275,7 +278,9 @@ export function usePanelDocente() {
         )
         const data = await response.json()
 
-        if (!response.ok || !isMounted) {
+        if (!isMounted) return
+        if (!response.ok) {
+          setMateriasConError(true)
           return
         }
 
@@ -291,6 +296,7 @@ export function usePanelDocente() {
       } catch {
         if (isMounted) {
           setTeacherPrograms([])
+          setMateriasConError(true)
         }
       } finally {
         if (isMounted) setMateriasLeidas(true)
@@ -553,6 +559,8 @@ export function usePanelDocente() {
     seccionDeLaBarra,
     seccionLista,
     materiasLeidas,
+    materiasConError,
+    reintentarMaterias: () => setRelecturaDeMaterias((n) => n + 1),
     parametros,
     seccionDeLaUrl,
     armarDesdeLaUrl,
