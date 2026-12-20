@@ -10,6 +10,7 @@
  */
 import { estadoPorTema, type ResultadoDeTema } from '@/lib/autodidacta'
 import { nivelDelTema } from '@/lib/autodidacta-progreso'
+import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { consentimientoDelCursoVigente, entraEnElTema, MAX_TEMAS_PARA_REFORZAR, seMuestranTemasParaReforzar, temaConSuficientesAlumnos, type TramoDeActividad } from '@/lib/cursos-institucion'
 
 export type NivelVisible = 'bien' | 'regular' | 'flojo'
@@ -27,9 +28,26 @@ export interface AlumnoDelCursoCrudo {
   version: string | null
 }
 
+/** Una unidad del programa, en su orden, con los nombres de sus temas (sale de `p.temario`, que ya se lee). */
+export interface UnidadDelCurso {
+  nombre: string
+  temas: string[]
+}
+
 export interface TemaDelAlumno {
   tema: string
   nivel: NivelVisible
+  /** «Unidad 2: Ecuaciones». */
+  unidad: string
+  /** Posición de la unidad en el programa (desde 1): agrupa aunque dos unidades se llamen igual. */
+  unidadOrden: number
+}
+
+/** CG4 · Un tema a reforzar en el curso, con la unidad donde está (la primera, si el nombre se repite). */
+export interface TemaParaReforzar {
+  tema: string
+  unidad: string
+  unidadOrden: number
 }
 
 export interface AlumnoDelCurso {
@@ -52,7 +70,7 @@ export interface VistaDelCurso {
   comparten: number
   alumnos: AlumnoDelCurso[]
   /** Solo viene con 5 o más que comparten y al menos un tema que cumpla el umbral. Si no, la clave no existe. */
-  temasParaReforzar?: string[]
+  temasParaReforzar?: TemaParaReforzar[]
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
@@ -70,48 +88,82 @@ export function aplanarPorTema(crudo: unknown): ResultadoDeTema[] {
   return salida
 }
 
+/** `p.temario` crudo (unidades con `name` y `topics[].name`) a unidades con sus temas. Conserva el orden y la posición de cada unidad. */
+export function unidadesDelTemario(crudo: unknown): UnidadDelCurso[] {
+  if (!Array.isArray(crudo)) return []
+  return (crudo as { name?: unknown; topics?: { name?: unknown }[] }[]).map((u) => ({
+    nombre: typeof u?.name === 'string' ? u.name : '',
+    temas: (Array.isArray(u?.topics) ? u.topics : []).map((t) => (typeof t?.name === 'string' ? t.name : '')).filter(Boolean),
+  }))
+}
+
 /**
  * «Temas para reforzar en el curso»: con 5 o más que comparten. Un tema cuenta a los alumnos con 3 o más respuestas en él
  * (`total`, cada consigna del TP vale 2) y solo se evalúa si son 5 o más; es «para reforzar» si menos de la mitad de ellos está
- * en «bien». Hasta 5 nombres, los más flojos primero; sin cantidades ni porcentajes. Devuelve null si no hay nada que mostrar.
+ * en «bien». Hasta 5 temas, los más flojos primero, cada uno con su unidad; sin cantidades ni porcentajes. Devuelve null si no hay
+ * nada que mostrar. Un nombre repetido en dos unidades cuenta una sola vez (los resultados se guardan por nombre), con la primera.
  */
-export function temasParaReforzar(temario: readonly string[], alumnos: readonly Pick<AlumnoDelCursoCrudo, 'porTema'>[]): string[] | null {
+export function temasParaReforzar(unidades: readonly UnidadDelCurso[], alumnos: readonly Pick<AlumnoDelCursoCrudo, 'porTema'>[]): TemaParaReforzar[] | null {
   if (!seMuestranTemasParaReforzar(alumnos.length)) return null
-  const candidatos: { tema: string; parteBien: number }[] = []
-  for (const tema of temario) {
-    let enElTema = 0
-    let bien = 0
-    for (const a of alumnos) {
-      const e = estadoPorTema([tema], [{ por_tema: a.porTema }])[0]
-      if (!entraEnElTema(e.total)) continue
-      enElTema++
-      if (nivelDelTema(e) === 'bien') bien++
+  const candidatos: (TemaParaReforzar & { parteBien: number })[] = []
+  const vistos = new Set<string>()
+  unidades.forEach((u, i) => {
+    for (const tema of u.temas) {
+      if (vistos.has(tema)) continue
+      vistos.add(tema)
+      let enElTema = 0
+      let bien = 0
+      for (const a of alumnos) {
+        const e = estadoPorTema([tema], [{ por_tema: a.porTema }])[0]
+        if (!entraEnElTema(e.total)) continue
+        enElTema++
+        if (nivelDelTema(e) === 'bien') bien++
+      }
+      if (!temaConSuficientesAlumnos(enElTema)) continue
+      if (bien * 2 < enElTema) candidatos.push({ tema, unidad: tituloDeUnidad(i + 1, u.nombre), unidadOrden: i + 1, parteBien: bien / enElTema })
     }
-    if (!temaConSuficientesAlumnos(enElTema)) continue
-    if (bien * 2 < enElTema) candidatos.push({ tema, parteBien: bien / enElTema })
-  }
+  })
   if (candidatos.length === 0) return null
   return candidatos
     .sort((x, y) => x.parteBien - y.parteBien || x.tema.localeCompare(y.tema, 'es'))
     .slice(0, MAX_TEMAS_PARA_REFORZAR)
-    .map((c) => c.tema)
+    .map(({ tema, unidad, unidadOrden }) => ({ tema, unidad, unidadOrden }))
+}
+
+/**
+ * CG4 · Lo que la docente ve de UN alumno (y lo que CG5 le va a mostrar a la alumna de sí misma): sus temas con nivel, en el orden
+ * del programa y con su unidad. Un tema repetido en dos unidades aparece en las dos, con el mismo nivel (el dato es por nombre).
+ */
+export function armarAlumnoDelCurso(unidades: readonly UnidadDelCurso[], a: AlumnoDelCursoCrudo): AlumnoDelCurso {
+  const temas: TemaDelAlumno[] = []
+  unidades.forEach((u, i) => {
+    for (const e of estadoPorTema(u.temas, [{ por_tema: a.porTema }])) {
+      const nivel = nivelDelTema(e)
+      if (nivel !== 'sin_datos') temas.push({ tema: e.tema, nivel, unidad: tituloDeUnidad(i + 1, u.nombre), unidadOrden: i + 1 })
+    }
+  })
+  const cuenta = (n: NivelVisible) => temas.filter((t) => t.nivel === n).length
+  return { materiaId: a.materiaId, nombre: a.nombre?.trim() ?? '', practicas: a.practicas, tramo: a.tramo, bien: cuenta('bien'), regular: cuenta('regular'), flojos: cuenta('flojo'), temas }
+}
+
+/** CG4 · Los temas de UN alumno agrupados por unidad, en el orden del programa y sin las unidades vacías. Solo reagrupa. */
+export function temasPorUnidad(temas: readonly TemaDelAlumno[]): { unidad: string; unidadOrden: number; temas: TemaDelAlumno[] }[] {
+  const grupos = new Map<number, { unidad: string; unidadOrden: number; temas: TemaDelAlumno[] }>()
+  for (const t of temas) {
+    const g = grupos.get(t.unidadOrden) ?? { unidad: t.unidad, unidadOrden: t.unidadOrden, temas: [] }
+    g.temas.push(t)
+    grupos.set(t.unidadOrden, g)
+  }
+  return [...grupos.values()].sort((x, y) => x.unidadOrden - y.unidadOrden)
 }
 
 /** Arma la vista. Descarta a quien no tenga el consentimiento vigente sobre la versión actual del texto (defensa además del SQL). */
-export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, temario: readonly string[], crudos: readonly AlumnoDelCursoCrudo[]): VistaDelCurso {
+export function armarVistaDelCurso(curso: { id: number; nombre: string; programa: string }, unidades: readonly UnidadDelCurso[], crudos: readonly AlumnoDelCursoCrudo[]): VistaDelCurso {
   const quienes = crudos.filter((a) => consentimientoDelCursoVigente({ compartir: a.compartir, compartidoEn: a.compartidoEn, retiradoEn: a.retiradoEn, version: a.version }))
   const alumnos = quienes
-    .map((a): AlumnoDelCurso => {
-      const temas: TemaDelAlumno[] = []
-      for (const e of estadoPorTema(temario, [{ por_tema: a.porTema }])) {
-        const nivel = nivelDelTema(e)
-        if (nivel !== 'sin_datos') temas.push({ tema: e.tema, nivel })
-      }
-      const cuenta = (n: NivelVisible) => temas.filter((t) => t.nivel === n).length
-      return { materiaId: a.materiaId, nombre: a.nombre?.trim() ?? '', practicas: a.practicas, tramo: a.tramo, bien: cuenta('bien'), regular: cuenta('regular'), flojos: cuenta('flojo'), temas }
-    })
+    .map((a) => armarAlumnoDelCurso(unidades, a))
     .sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.materiaId - y.materiaId)
-  const reforzar = temasParaReforzar(temario, quienes)
+  const reforzar = temasParaReforzar(unidades, quienes)
   const vista: VistaDelCurso = { cursoId: curso.id, curso: curso.nombre, programa: curso.programa, comparten: alumnos.length, alumnos }
   if (reforzar) vista.temasParaReforzar = reforzar
   return vista

@@ -17,7 +17,10 @@ const alumno = (id: number, nombre: string, sobre = {}) => ({
   bien: 1,
   regular: 0,
   flojos: 1,
-  temas: [{ tema: 'Límites', nivel: 'bien' as const }, { tema: 'Derivadas', nivel: 'flojo' as const }],
+  temas: [
+    { tema: 'Límites', nivel: 'bien' as const, unidad: 'Unidad 1: Funciones', unidadOrden: 1 },
+    { tema: 'Derivadas', nivel: 'flojo' as const, unidad: 'Unidad 2: Derivadas', unidadOrden: 2 },
+  ],
   ...sobre,
 })
 const vista = (sobre: Partial<VistaDelCurso> = {}): VistaDelCurso => ({ cursoId: 4, curso: 'Análisis I', programa: 'Análisis Matemático', comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto', { tramo: 'mas_de_2' })], ...sobre })
@@ -48,10 +51,27 @@ describe('SeguimientoDelCurso (BZ3)', () => {
   it('«Temas para reforzar» aparece solo si la vista la trae', () => {
     const { rerender } = render(<SeguimientoDelCurso vista={vista()} />)
     expect(screen.queryByText('Temas para reforzar en el curso')).toBeNull()
-    rerender(<SeguimientoDelCurso vista={vista({ temasParaReforzar: ['Límites'] })} />)
+    rerender(<SeguimientoDelCurso vista={vista({ temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }] })} />)
     expect(screen.getByText('Temas para reforzar en el curso')).toBeTruthy()
     const seccion = screen.getByText('Temas para reforzar en el curso').closest('section') as HTMLElement
     expect(within(seccion).getByText('Límites')).toBeTruthy()
+    expect(within(seccion).getByText('Unidad 1: Funciones')).toBeTruthy()
+  })
+
+  it('CG4: «Ver temas» agrupa por unidad, en orden, con su resumen, y abre solas las que tienen flojos', () => {
+    const temas = [
+      { tema: 'Dominio', nivel: 'bien' as const, unidad: 'Unidad 1: Funciones', unidadOrden: 1 },
+      { tema: 'Lineales', nivel: 'regular' as const, unidad: 'Unidad 2: Ecuaciones', unidadOrden: 2 },
+      { tema: 'Cuadráticas', nivel: 'flojo' as const, unidad: 'Unidad 2: Ecuaciones', unidadOrden: 2 },
+    ]
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { temas })] })} />)
+    const grupos = [...container.querySelectorAll('[data-unidad]')] as HTMLDetailsElement[]
+    expect(grupos.map((g) => g.getAttribute('data-unidad'))).toEqual(['1', '2'])
+    expect(grupos[0].textContent).toContain('Unidad 1: Funciones')
+    expect(grupos[0].textContent).toContain('1 bien')
+    expect(grupos[1].textContent).toContain('1 flojo · 1 regular')
+    expect(grupos[0].open).toBe(false)
+    expect(grupos[1].open).toBe(true)
   })
 
   it('dice que no es anónimo', () => {
