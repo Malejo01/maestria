@@ -430,7 +430,7 @@ describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
     )
   })
   // 26/12/2026 02:59Z = 25/12/2026 23:59 en Argentina.
-  const conMandadas = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', hasta: '2026-12-26T02:59:00.000Z', alumnos: null }] } as TeacherQuiz
+  const conMandadas = { ...tarea('saved'), mandadas: [{ classroomId: 4, grupo: '3.º A', hasta: '2026-12-26T02:59:00.000Z', desde: null, alumnos: null }] } as TeacherQuiz
 
   it('con el grupo que ya la tiene: dice el grupo y la fecha real en hora argentina de 24 h', async () => {
     await act(async () => {
@@ -440,12 +440,27 @@ describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
     expect(aviso.textContent).toBe('Ya está en 3.º A (hasta el 25/12/26, 23:59). Si la mandás de nuevo no se duplica: cambian sus fechas y su máximo de intentos.')
   })
 
+  it('con aviso: borde y ícono de aviso, el botón dice «Volver a mandar la tarea» y las fechas se abren solas', async () => {
+    await act(async () => {
+      render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={4} />)
+    })
+    const aviso = await screen.findByText(/^Ya está en 3\.º A/)
+    const caja = aviso.closest('[data-ya-esta-en-el-grupo]')!
+    expect(caja.className).toContain('border-flojo')
+    expect(caja.querySelector('svg')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Volver a mandar la tarea' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sin fechas ni límite' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('con otro grupo, o una tarea nunca mandada: sin aviso', async () => {
     await act(async () => {
       render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={conMandadas} grupoInicial={5} />)
     })
     await screen.findByRole('button', { name: 'Mandar la tarea' })
     expect(screen.queryByText(/^Ya está en/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Volver a mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Poner fechas o límite de intentos' }).getAttribute('aria-expanded')).toBe('false')
     cleanup()
     await act(async () => {
       render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={{ ...tarea('saved'), mandadas: [] } as TeacherQuiz} grupoInicial={4} />)

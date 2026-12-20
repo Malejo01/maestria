@@ -193,17 +193,32 @@ describe('«Mis tareas» · LS425 · vacíos', () => {
 
 describe('CG6 · «Mandada a…» en Guardadas', () => {
   const con = (mandadas: TeacherQuiz['mandadas']) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
-  const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, alumnos })
+  const grupo = (id: number, nombre: string, alumnos: number | null = null) => ({ classroomId: id, grupo: nombre, hasta: null, desde: null as string | null, alumnos })
 
   it('a todo un grupo, a varios grupos y a tres alumnos: las tres líneas exactas', () => {
     con([grupo(1, '3.º B')])
     expect(screen.getByText('Mandada a 3.º B')).toBeTruthy()
     cleanup()
     con([grupo(1, '3.º B'), grupo(2, '2.º A')])
-    expect(screen.getByText('Mandada a 2 grupos')).toBeTruthy()
+    expect(screen.getByText('Mandada a 2 grupos: 3.º B, 2.º A')).toBeTruthy()
     cleanup()
     con([grupo(1, '3.º B', 3)])
     expect(screen.getByText('Mandada a 3 alumnos')).toBeTruthy()
+  })
+
+  it('tres grupos nombra los dos primeros y «+1»; el texto va en el color de lectura', () => {
+    con([grupo(1, '3.º B'), grupo(2, '2.º A'), grupo(3, '1.º C')])
+    const linea = screen.getByText('Mandada a 3 grupos: 3.º B, 2.º A y +1')
+    expect(linea.className).toContain('cuerpo-s')
+    expect(linea.className).toContain('text-texto')
+    expect(linea.className).not.toContain('text-texto-suave')
+  })
+
+  it('una tarea que todavía no abre dice «Programada para…»', () => {
+    const futuro = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    con([{ ...grupo(1, '3.º B'), desde: futuro }])
+    expect(screen.getByText(/^Programada para el .*, en 3\.º B$/)).toBeTruthy()
+    expect(screen.queryByText(/^Mandada a/)).toBeNull()
   })
 
   it('nunca mandada, o sin el dato: ninguna línea', () => {

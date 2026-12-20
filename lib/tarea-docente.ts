@@ -1,4 +1,5 @@
 import { esBorrador } from '@/lib/borrador-docente'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { MIS_TAREAS } from '@/lib/textos'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 
@@ -112,6 +113,8 @@ export interface MandadaA {
   grupo: string
   hasta: string | null
   alumnos: number | null
+  /** CG7c · Cuándo abre (ISO), o null si abre al mandarla. Con una fecha futura, la tarea está «programada». */
+  desde: string | null
 }
 
 /** CG6: tope de asignaciones que se leen para el resumen «Mandada a…» (una por tarea y grupo). */
@@ -128,11 +131,13 @@ export function mandadasDesdeFilas(filas: Record<string, unknown>[]): Map<number
     const paraVarios = f.para_varios === true
     const destinatarios = Math.max(0, Number(f.destinatarios) || 0)
     const hasta = f.due_at ? new Date(f.due_at as string | Date) : null
+    const desde = f.opens_at ? new Date(f.opens_at as string | Date) : null
     const lista = porTarea.get(tarea) ?? []
     lista.push({
       classroomId: grupoId,
       grupo: String(f.name ?? ''),
       hasta: hasta && !Number.isNaN(hasta.getTime()) ? hasta.toISOString() : null,
+      desde: desde && !Number.isNaN(desde.getTime()) ? desde.toISOString() : null,
       alumnos: individual ? 1 : paraVarios ? destinatarios : null,
     })
     porTarea.set(tarea, lista)
@@ -146,12 +151,13 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
   const salida: MandadaA[] = []
   for (const m of crudo) {
     if (typeof m !== 'object' || m === null) continue
-    const { classroomId, grupo, hasta, alumnos } = m as Record<string, unknown>
+    const { classroomId, grupo, hasta, alumnos, desde } = m as Record<string, unknown>
     if (!Number.isInteger(Number(classroomId))) continue
     salida.push({
       classroomId: Number(classroomId),
       grupo: typeof grupo === 'string' ? grupo : '',
       hasta: typeof hasta === 'string' ? hasta : null,
+      desde: typeof desde === 'string' ? desde : null,
       alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
     })
   }
@@ -164,10 +170,16 @@ export function yaMandadaAlGrupo(mandadas: MandadaA[] | undefined, grupoId: numb
   return mandadas.find((m) => m.classroomId === grupoId) ?? null
 }
 
-/** CG6 · «Mandada a 3.º B», «Mandada a 2 grupos», «Mandada a 3 alumnos»; null si nunca se mandó (o no se sabe). */
-export function lineaMandada(mandadas: MandadaA[] | undefined): string | null {
+/**
+ * CG6 · «Mandada a 3.º B», «Mandada a 3 grupos: 3.º B, 2.º A y +1», «Mandada a 3 alumnos»; null si nunca se mandó (o no se sabe).
+ * CG7c · Si TODAS las asignaciones todavía no abren, «Programada para el 21/12/26, 08:00, en …» (la más próxima).
+ */
+export function lineaMandada(mandadas: MandadaA[] | undefined, ahora: Date = new Date()): string | null {
   if (!mandadas || mandadas.length === 0) return null
   const grupos = mandadas.filter((m) => m.alumnos === null).map((m) => m.grupo)
   const alumnos = mandadas.reduce((suma, m) => suma + (m.alumnos ?? 0), 0)
-  return MIS_TAREAS.mandadaA(grupos, alumnos)
+  const aperturas = mandadas.map((m) => (m.desde ? new Date(m.desde) : null))
+  const todasFuturas = aperturas.every((d) => d !== null && !Number.isNaN(d.getTime()) && d.getTime() > ahora.getTime())
+  const proxima = todasFuturas ? aperturas.reduce((a, d) => (a && a.getTime() <= d!.getTime() ? a : d), null as Date | null) : null
+  return MIS_TAREAS.mandadaA(grupos, alumnos, proxima ? fechaYHoraNumAR(proxima) : null)
 }

@@ -18,8 +18,8 @@ const tarea = (id: number) => ({
   selected_topics: [], question_count: 1, questions: [{ id: 'q' }], pedagogy_context: null, created_at: new Date('2026-12-01T10:00:00Z'), updated_at: null, tipo: null, borrador: null,
 })
 const FILAS_DE_MANDADAS = [
-  { teacher_quiz_id: 1, classroom_id: 10, name: '3.º B', due_at: new Date('2026-12-26T02:59:00Z'), individual: false, para_varios: false, destinatarios: 0 },
-  { teacher_quiz_id: 2, classroom_id: 10, name: '3.º B', due_at: null, individual: false, para_varios: true, destinatarios: 3 },
+  { teacher_quiz_id: 1, classroom_id: 10, name: '3.º B', due_at: new Date('2026-12-26T02:59:00Z'), opens_at: new Date('2026-12-21T11:00:00Z'), individual: false, para_varios: false, destinatarios: 0 },
+  { teacher_quiz_id: 2, classroom_id: 10, name: '3.º B', due_at: null, opens_at: null, individual: false, para_varios: true, destinatarios: 3 },
 ]
 const textos = () => sqlMock.mock.calls.map(([p]) => (p as TemplateStringsArray).join('?'))
 
@@ -48,8 +48,8 @@ describe('GET /api/teacher/quizzes · CG6 mandadas', () => {
 
   it('cada tarea trae sus mandadas: todo el grupo, tres alumnos y nunca', async () => {
     const { quizzes } = await (await GET(new Request('http://x/api/teacher/quizzes'))).json()
-    expect(quizzes[0].mandadas).toEqual([{ classroomId: 10, grupo: '3.º B', hasta: '2026-12-26T02:59:00.000Z', alumnos: null }])
-    expect(quizzes[1].mandadas).toEqual([{ classroomId: 10, grupo: '3.º B', hasta: null, alumnos: 3 }])
+    expect(quizzes[0].mandadas).toEqual([{ classroomId: 10, grupo: '3.º B', hasta: '2026-12-26T02:59:00.000Z', desde: '2026-12-21T11:00:00.000Z', alumnos: null }])
+    expect(quizzes[1].mandadas).toEqual([{ classroomId: 10, grupo: '3.º B', hasta: null, desde: null, alumnos: 3 }])
     expect(quizzes[2].mandadas).toEqual([])
   })
 
@@ -63,6 +63,15 @@ describe('GET /api/teacher/quizzes · CG6 mandadas', () => {
     expect(q).toMatch(/GROUP BY/)
     expect(q).toMatch(/LIMIT \?/)
     expect(valores).toEqual(['doc', 'doc', TOPE_DE_MANDADAS])
+  })
+
+  it('la consulta pide cuándo abre y ordena por lo más reciente antes del tope', async () => {
+    await GET(new Request('http://x/api/teacher/quizzes'))
+    const q = textos().find((t) => t.includes('FROM classroom_assignments'))!
+    expect(q).toMatch(/a\.opens_at/)
+    expect(q).toMatch(/ORDER BY a\.created_at DESC/)
+    expect(q).not.toMatch(/ORDER BY a\.teacher_quiz_id/)
+    expect(q.indexOf('ORDER BY')).toBeLessThan(q.indexOf('LIMIT'))
   })
 
   it('?resumen=1 no cambia: ni consulta de asignaciones ni campo mandadas', async () => {

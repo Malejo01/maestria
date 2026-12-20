@@ -50,7 +50,7 @@ async function leerMandadas(userId: string) {
   const con052 = await tieneLa052()
   const filas = (con052
     ? await sql`
-        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at,
+        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
                (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
                COALESCE((to_jsonb(a) ->> 'para_varios')::boolean, false) AS para_varios,
                COUNT(d.assignment_id)::int AS destinatarios
@@ -60,11 +60,11 @@ async function leerMandadas(userId: string) {
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
         GROUP BY a.id, c.name
-        ORDER BY a.teacher_quiz_id ASC, c.name ASC
+        ORDER BY a.created_at DESC NULLS LAST, a.id DESC
         LIMIT ${TOPE_DE_MANDADAS}
       `
     : await sql`
-        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at,
+        SELECT a.teacher_quiz_id, a.classroom_id, c.name, a.due_at, a.opens_at,
                (to_jsonb(a) ->> 'solo_user_id' IS NOT NULL OR to_jsonb(a) ->> 'solo_invitacion_id' IS NOT NULL) AS individual,
                false AS para_varios,
                0 AS destinatarios
@@ -72,7 +72,7 @@ async function leerMandadas(userId: string) {
         JOIN classrooms c ON c.id = a.classroom_id
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
-        ORDER BY a.teacher_quiz_id ASC, c.name ASC
+        ORDER BY a.created_at DESC NULLS LAST, a.id DESC
         LIMIT ${TOPE_DE_MANDADAS}
       `) as Record<string, unknown>[]
   return mandadasDesdeFilas(filas)
