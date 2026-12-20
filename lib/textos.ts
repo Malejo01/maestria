@@ -2784,6 +2784,8 @@ export const CUESTIONARIO_EMPEZADO = {
   practica: (materia: string) => `Práctica de ${materia}`,
   /** CL1: el diagnóstico a medio hacer en «Me preparo solo». */
   diagnostico: (materia: string) => `Diagnóstico de ${materia}`,
+  /** CM6b · Además del cuestionario, hay un trabajo práctico guardado de la misma materia. */
+  ademasTP: 'También tenés un trabajo práctico empezado: lo vas a ver después de esto.',
 } as const
 
 export const GUARDADO_DEL_RESULTADO = {
@@ -3477,6 +3479,8 @@ export const TRABAJO_PRACTICO = {
   salirConfirmar: 'Sí, salir',
   salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
+  /** CM6b · Dónde queda lo que se escribe. */
+  autoguardado: 'Lo que escribís se guarda en este dispositivo por 24 horas. Si salís con «Volver a la materia», se borra.',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
   tema: (tema: string) => `Tema: ${tema}`,
