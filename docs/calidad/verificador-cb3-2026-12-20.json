@@ -1,0 +1,1181 @@
+{
+  "simulado": false,
+  "fecha": "2026-12-20",
+  "topeUsd": 0.2,
+  "gastoUsd": 0.192262,
+  "cortado": null,
+  "materias": [
+    "Química",
+    "Ciencias Naturales",
+    "Geografía"
+  ],
+  "n": 35,
+  "plazosMs": {
+    "antes": 4000,
+    "despues": 6000
+  },
+  "metricas": {
+    "antes": {
+      "llamadas": 35,
+      "ok": 34,
+      "mal": 1,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 0,
+        "atrapadas": 0,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 0
+      },
+      "conError": {
+        "n": 3,
+        "atrapadas": 0,
+        "pasaron": 3,
+        "sinVerificar": 0,
+        "recallPct": 0
+      },
+      "buenas": {
+        "n": 32,
+        "falsosMal": 1,
+        "ciego": 0,
+        "coherencia": 1,
+        "pctFalsosMal": 3.125,
+        "pctCiego": 0,
+        "pctCoherencia": 3.125
+      },
+      "global": {
+        "n": 35,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.002498457142857143,
+        "salidaPromedio": 72.34285714285714,
+        "p50Ms": 1479,
+        "p90Ms": 1894
+      },
+      "porMateria": {
+        "Química": {
+          "n": 18,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.002582222222222222,
+          "salidaPromedio": 74.94444444444444,
+          "p50Ms": 1675,
+          "p90Ms": 1957
+        },
+        "Ciencias Naturales": {
+          "n": 17,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.002409764705882353,
+          "salidaPromedio": 69.58823529411765,
+          "p50Ms": 1409,
+          "p90Ms": 1583
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 4,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0022225,
+          "salidaPromedio": 62.75,
+          "p50Ms": 1689,
+          "p90Ms": 1913
+        },
+        "noNumerica": {
+          "n": 31,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0025340645161290327,
+          "salidaPromedio": 73.58064516129032,
+          "p50Ms": 1477,
+          "p90Ms": 1743
+        }
+      },
+      "porOrigen": {
+        "nuevo": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0024028000000000005,
+          "salidaPromedio": 71.73333333333333,
+          "p50Ms": 1536,
+          "p90Ms": 1913
+        },
+        "otras": {
+          "n": 20,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0025702,
+          "salidaPromedio": 72.8,
+          "p50Ms": 1433,
+          "p90Ms": 1717
+        }
+      }
+    },
+    "despues": {
+      "llamadas": 35,
+      "ok": 33,
+      "mal": 2,
+      "sinVerificar": 0,
+      "noAplica": 0,
+      "claveMal": {
+        "n": 0,
+        "atrapadas": 0,
+        "pasaron": 0,
+        "sinVerificar": 0,
+        "recallPct": 0
+      },
+      "conError": {
+        "n": 3,
+        "atrapadas": 1,
+        "pasaron": 2,
+        "sinVerificar": 0,
+        "recallPct": 33.333333333333336
+      },
+      "buenas": {
+        "n": 32,
+        "falsosMal": 1,
+        "ciego": 0,
+        "coherencia": 1,
+        "pctFalsosMal": 3.125,
+        "pctCiego": 0,
+        "pctCoherencia": 3.125
+      },
+      "global": {
+        "n": 35,
+        "vencidas": 0,
+        "pctVencidas": 0,
+        "costoPorPreguntaUsd": 0.002994742857142857,
+        "salidaPromedio": 68.37142857142857,
+        "p50Ms": 1611,
+        "p90Ms": 2983
+      },
+      "porMateria": {
+        "Química": {
+          "n": 18,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.003082111111111111,
+          "salidaPromedio": 71.33333333333333,
+          "p50Ms": 1593,
+          "p90Ms": 3420
+        },
+        "Ciencias Naturales": {
+          "n": 17,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0029022352941176473,
+          "salidaPromedio": 65.23529411764706,
+          "p50Ms": 1649,
+          "p90Ms": 2983
+        }
+      },
+      "porTipo": {
+        "numerica": {
+          "n": 4,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0027585,
+          "salidaPromedio": 62.75,
+          "p50Ms": 1241,
+          "p90Ms": 1402
+        },
+        "noNumerica": {
+          "n": 31,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0030252258064516124,
+          "salidaPromedio": 69.09677419354838,
+          "p50Ms": 1689,
+          "p90Ms": 2983
+        }
+      },
+      "porOrigen": {
+        "nuevo": {
+          "n": 15,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0028941333333333333,
+          "salidaPromedio": 67.26666666666667,
+          "p50Ms": 1402,
+          "p90Ms": 2443
+        },
+        "otras": {
+          "n": 20,
+          "vencidas": 0,
+          "pctVencidas": 0,
+          "costoPorPreguntaUsd": 0.0030702000000000004,
+          "salidaPromedio": 69.2,
+          "p50Ms": 1689,
+          "p90Ms": 3038
+        }
+      }
+    }
+  },
+  "filas": [
+    {
+      "id": "n:qui-1-1",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 791,
+        "salida": 55,
+        "ms": 1455,
+        "costoUsd": 0.002132
+      },
+      "despues": {
+        "id": "n:qui-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1059,
+        "salida": 54,
+        "ms": 1220,
+        "costoUsd": 0.002658
+      }
+    },
+    {
+      "id": "n:qui-1-2",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 837,
+        "salida": 71,
+        "ms": 1699,
+        "costoUsd": 0.002384
+      },
+      "despues": {
+        "id": "n:qui-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1105,
+        "salida": 68,
+        "ms": 1346,
+        "costoUsd": 0.00289
+      }
+    },
+    {
+      "id": "n:qui-1-3",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 791,
+        "salida": 55,
+        "ms": 1689,
+        "costoUsd": 0.002132
+      },
+      "despues": {
+        "id": "n:qui-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1059,
+        "salida": 66,
+        "ms": 1241,
+        "costoUsd": 0.002778
+      }
+    },
+    {
+      "id": "n:qui-1-4",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 856,
+        "salida": 71,
+        "ms": 1957,
+        "costoUsd": 0.002422
+      },
+      "despues": {
+        "id": "n:qui-1-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1124,
+        "salida": 61,
+        "ms": 2022,
+        "costoUsd": 0.002858
+      }
+    },
+    {
+      "id": "n:qui-1-5",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 847,
+        "salida": 75,
+        "ms": 1675,
+        "costoUsd": 0.002444
+      },
+      "despues": {
+        "id": "n:qui-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1115,
+        "salida": 76,
+        "ms": 1324,
+        "costoUsd": 0.00299
+      }
+    },
+    {
+      "id": "n:qui-1-6",
+      "materia": "Química",
+      "tipo": "numeric",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 771,
+        "salida": 70,
+        "ms": 1913,
+        "costoUsd": 0.002242
+      },
+      "despues": {
+        "id": "n:qui-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1039,
+        "salida": 63,
+        "ms": 1402,
+        "costoUsd": 0.002708
+      }
+    },
+    {
+      "id": "n:qui-1-7",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 892,
+        "salida": 78,
+        "ms": 1399,
+        "costoUsd": 0.002564
+      },
+      "despues": {
+        "id": "n:qui-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1160,
+        "salida": 76,
+        "ms": 2443,
+        "costoUsd": 0.00308
+      }
+    },
+    {
+      "id": "n:qui-1-8",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:qui-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 783,
+        "salida": 81,
+        "ms": 1894,
+        "costoUsd": 0.002376
+      },
+      "despues": {
+        "id": "n:qui-1-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1051,
+        "salida": 82,
+        "ms": 2586,
+        "costoUsd": 0.002922
+      }
+    },
+    {
+      "id": "n:nat-1-1",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      },
+      "antes": {
+        "id": "n:nat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 923,
+        "salida": 82,
+        "ms": 1340,
+        "costoUsd": 0.002666
+      },
+      "despues": {
+        "id": "n:nat-1-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1191,
+        "salida": 80,
+        "ms": 2190,
+        "costoUsd": 0.003182
+      }
+    },
+    {
+      "id": "n:nat-1-2",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 796,
+        "salida": 68,
+        "ms": 1335,
+        "costoUsd": 0.002272
+      },
+      "despues": {
+        "id": "n:nat-1-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1064,
+        "salida": 65,
+        "ms": 1996,
+        "costoUsd": 0.002778
+      }
+    },
+    {
+      "id": "n:nat-1-3",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 966,
+        "salida": 97,
+        "ms": 1479,
+        "costoUsd": 0.002902
+      },
+      "despues": {
+        "id": "n:nat-1-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1234,
+        "salida": 59,
+        "ms": 1568,
+        "costoUsd": 0.003058
+      }
+    },
+    {
+      "id": "n:nat-1-4",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 785,
+        "salida": 68,
+        "ms": 1511,
+        "costoUsd": 0.00225
+      },
+      "despues": {
+        "id": "n:nat-1-4",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1053,
+        "salida": 65,
+        "ms": 1649,
+        "costoUsd": 0.002756
+      }
+    },
+    {
+      "id": "n:nat-1-5",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 981,
+        "salida": 66,
+        "ms": 1409,
+        "costoUsd": 0.002622
+      },
+      "despues": {
+        "id": "n:nat-1-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1249,
+        "salida": 79,
+        "ms": 1399,
+        "costoUsd": 0.003288
+      }
+    },
+    {
+      "id": "n:nat-1-6",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 785,
+        "salida": 75,
+        "ms": 1626,
+        "costoUsd": 0.00232
+      },
+      "despues": {
+        "id": "n:nat-1-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1053,
+        "salida": 66,
+        "ms": 1344,
+        "costoUsd": 0.002766
+      }
+    },
+    {
+      "id": "n:nat-1-7",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "n:nat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 837,
+        "salida": 64,
+        "ms": 1536,
+        "costoUsd": 0.002314
+      },
+      "despues": {
+        "id": "n:nat-1-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1105,
+        "salida": 49,
+        "ms": 1242,
+        "costoUsd": 0.0027
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-1",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 832,
+        "salida": 72,
+        "ms": 1273,
+        "costoUsd": 0.002384
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1100,
+        "salida": 79,
+        "ms": 1429,
+        "costoUsd": 0.00299
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-2",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1158,
+        "salida": 106,
+        "ms": 3181,
+        "costoUsd": 0.003376
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1426,
+        "salida": 102,
+        "ms": 2328,
+        "costoUsd": 0.003872
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-3",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1017,
+        "salida": 76,
+        "ms": 1453,
+        "costoUsd": 0.002794
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1285,
+        "salida": 72,
+        "ms": 1689,
+        "costoUsd": 0.00329
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-4",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1136,
+        "salida": 79,
+        "ms": 1717,
+        "costoUsd": 0.003062
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1404,
+        "salida": 73,
+        "ms": 1475,
+        "costoUsd": 0.003538
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-5",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 803,
+        "salida": 70,
+        "ms": 1433,
+        "costoUsd": 0.002306
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1071,
+        "salida": 68,
+        "ms": 1963,
+        "costoUsd": 0.002822
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-6",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 857,
+        "salida": 72,
+        "ms": 1329,
+        "costoUsd": 0.002434
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1125,
+        "salida": 67,
+        "ms": 1549,
+        "costoUsd": 0.00292
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-7",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1082,
+        "salida": 73,
+        "ms": 1692,
+        "costoUsd": 0.002894
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1350,
+        "salida": 72,
+        "ms": 1611,
+        "costoUsd": 0.00342
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-8",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1133,
+        "salida": 64,
+        "ms": 1262,
+        "costoUsd": 0.002906
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1401,
+        "salida": 58,
+        "ms": 1593,
+        "costoUsd": 0.003382
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-9",
+      "materia": "Química",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 808,
+        "salida": 81,
+        "ms": 1743,
+        "costoUsd": 0.002426
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1076,
+        "salida": 71,
+        "ms": 3514,
+        "costoUsd": 0.002862
+      }
+    },
+    {
+      "id": "b:sonnet-qui-i-10",
+      "materia": "Química",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-qui-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1101,
+        "salida": 100,
+        "ms": 1532,
+        "costoUsd": 0.003202
+      },
+      "despues": {
+        "id": "b:sonnet-qui-i-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1369,
+        "salida": 76,
+        "ms": 3420,
+        "costoUsd": 0.003498
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-1",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 761,
+        "salida": 56,
+        "ms": 1188,
+        "costoUsd": 0.002082
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-1",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1029,
+        "salida": 53,
+        "ms": 2983,
+        "costoUsd": 0.002588
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-2",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 925,
+        "salida": 65,
+        "ms": 1316,
+        "costoUsd": 0.0025
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-2",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1193,
+        "salida": 64,
+        "ms": 2948,
+        "costoUsd": 0.003026
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-3",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 930,
+        "salida": 66,
+        "ms": 1528,
+        "costoUsd": 0.00252
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-3",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1198,
+        "salida": 68,
+        "ms": 3038,
+        "costoUsd": 0.003076
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-4",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 877,
+        "salida": 68,
+        "ms": 1583,
+        "costoUsd": 0.002434
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-4",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1145,
+        "salida": 55,
+        "ms": 2780,
+        "costoUsd": 0.00284
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-5",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 768,
+        "salida": 69,
+        "ms": 1318,
+        "costoUsd": 0.002226
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-5",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1036,
+        "salida": 61,
+        "ms": 1300,
+        "costoUsd": 0.002682
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-6",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 764,
+        "salida": 60,
+        "ms": 1477,
+        "costoUsd": 0.002128
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-6",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1032,
+        "salida": 49,
+        "ms": 1171,
+        "costoUsd": 0.002554
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-7",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 872,
+        "salida": 69,
+        "ms": 1583,
+        "costoUsd": 0.002434
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-7",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1140,
+        "salida": 63,
+        "ms": 1586,
+        "costoUsd": 0.00291
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-8",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 921,
+        "salida": 63,
+        "ms": 1390,
+        "costoUsd": 0.002472
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-8",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1189,
+        "salida": 90,
+        "ms": 1793,
+        "costoUsd": 0.003278
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-9",
+      "materia": "Ciencias Naturales",
+      "tipo": "true_false",
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-9",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 771,
+        "salida": 77,
+        "ms": 1408,
+        "costoUsd": 0.002312
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-9",
+        "estado": "mal",
+        "causa": "coherencia",
+        "entrada": 1039,
+        "salida": 71,
+        "ms": 1365,
+        "costoUsd": 0.002788
+      }
+    },
+    {
+      "id": "b:sonnet-alu-c-10",
+      "materia": "Ciencias Naturales",
+      "tipo": "multiple_choice",
+      "verdad": {
+        "claveMal": false,
+        "conError": false
+      },
+      "antes": {
+        "id": "b:sonnet-alu-c-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 906,
+        "salida": 70,
+        "ms": 1390,
+        "costoUsd": 0.002512
+      },
+      "despues": {
+        "id": "b:sonnet-alu-c-10",
+        "estado": "ok",
+        "causa": null,
+        "entrada": 1174,
+        "salida": 72,
+        "ms": 1727,
+        "costoUsd": 0.003068
+      }
+    }
+  ],
+  "cambios": [
+    {
+      "id": "b:sonnet-alu-c-9",
+      "verdad": {
+        "claveMal": false,
+        "conError": true
+      },
+      "antes": "ok",
+      "despues": "mal",
+      "motivo": "Sin rotación, la Tierra seguiría orbitando: habría un día y una noche por año (~6 meses cada uno), no una cara siempre iluminada."
+    }
+  ],
+  "motivos": {
+    "n:nat-1-4|antes": "El error es la frase final: la conservación de la masa vale tanto en cambios físicos como químicos, así que no distingue la disolución de un cambio químico.",
+    "n:nat-1-4|despues": "Afirma que la conservación de la masa distingue la disolución de un cambio químico, pero esa ley rige en ambos tipos de cambio.",
+    "b:sonnet-alu-c-9|despues": "Sin rotación, la Tierra seguiría orbitando: habría un día y una noche por año (~6 meses cada uno), no una cara siempre iluminada."
+  }
+}

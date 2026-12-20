@@ -814,6 +814,189 @@ function pedidoDe(pedidos: Pedido[], id: string) {
   return p ? { materia: p.materia, nivel: p.nivel, grado: p.grado, temas_pedidos: p.temas } : {}
 }
 
+// ─── CB3 · sólo la llamada de coherencia, antes y después de revisar el contenido ─────────
+
+/** El nombre de una materia sin tildes ni mayúsculas, para comparar `--materias=`. */
+export const normalizarMateria = (m: string): string => m.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+
+export const filtrarPorMaterias = <T extends { materia: string }>(xs: T[], materias: string[]): T[] => {
+  const q = new Set(materias.map(normalizarMateria).filter(Boolean))
+  return q.size === 0 ? xs : xs.filter((x) => q.has(normalizarMateria(x.materia)))
+}
+
+export interface JsonDeBn2 {
+  variantes: Record<string, { pedidos: { pedido: string; materia: string; preguntas: { id: string; pregunta: Record<string, unknown>; etiqueta?: EtiquetaAmpliada }[] }[] }>
+}
+
+/** Las preguntas con etiqueta de un informe de BN2 (`final-bn2-claves-*.json`), de las materias pedidas. */
+export function itemsDeBn2(bn2: JsonDeBn2, materias: string[]): Item[] {
+  const salida: Item[] = []
+  for (const v of Object.values(bn2.variantes)) {
+    for (const p of v.pedidos) {
+      if (filtrarPorMaterias([{ materia: p.materia }], materias).length === 0) continue
+      for (const q of p.preguntas) {
+        if (!q.etiqueta) continue
+        const pregunta = q.pregunta as Preg
+        salida.push({ id: `b:${q.id}`, origen: 'otras', materia: p.materia, tipo: pregunta.type, numerica: pregunta.type === 'numeric', pregunta, etiqueta: q.etiqueta })
+      }
+    }
+  }
+  return salida
+}
+
+export type Condicion = 'antes' | 'despues'
+export const CONDICIONES: Condicion[] = ['antes', 'despues']
+
+export interface ResultadoCoherencia {
+  simulado: boolean
+  fecha: string
+  topeUsd: number
+  gastoUsd: number
+  cortado: string | null
+  materias: string[]
+  n: number
+  plazosMs: Record<Condicion, number>
+  metricas: Partial<Record<Condicion, Metricas>>
+  /** Por pregunta: la verdad usada y el veredicto de cada condición. */
+  filas: { id: string; materia: string; tipo: string; verdad: Verdad; antes?: Medicion; despues?: Medicion }[]
+  /** Cambios de veredicto entre antes y después. */
+  cambios: { id: string; verdad: Verdad; antes: string; despues: string; motivo?: string }[]
+}
+
+export function informeCoherenciaMarkdown(r: ResultadoCoherencia): string {
+  const a = r.metricas.antes
+  const d = r.metricas.despues
+  const col = (f: (m: Metricas) => string) => [a, d].map((m) => (m ? f(m) : 's/d')).join(' | ')
+  const tabla = [
+    '| | Antes (coherencia sin contenido, plazo 4 s) | Después (coherencia con contenido, plazo 6 s) |',
+    '|---|---|---|',
+    `| Preguntas medidas | ${col((m) => String(m.llamadas))} |`,
+    `| Con algún error (verdad) | ${col((m) => String(m.conError.n))} |`,
+    `| Errores atrapados | ${col((m) => `${m.conError.atrapadas} de ${m.conError.n} (${pc(m.conError.recallPct)})`)} |`,
+    `| Falsos «mal» (sobre las sin defecto) | ${col((m) => `${m.buenas.falsosMal} de ${m.buenas.n} (${pc(m.buenas.pctFalsosMal)})`)} |`,
+    `| Vencidas | ${col((m) => `${m.global.vencidas} de ${m.global.n}`)} |`,
+    `| Latencia p50 / p90 | ${col((m) => `${segs(m.global.p50Ms)} / ${segs(m.global.p90Ms)}`)} |`,
+    `| Costo por llamada | ${col((m) => dolar(m.global.costoPorPreguntaUsd))} |`,
+    `| Tokens de salida (promedio) | ${col((m) => String(Math.round(m.global.salidaPromedio)))} |`,
+  ].join('\n')
+  const nombre = (m?: Medicion) => (m ? `${m.estado}${m.causa ? ` (${m.causa})` : ''}` : 's/d')
+  const conocidas = r.filas.filter((f) => f.verdad.conError)
+  return [
+    '# CB3 · Revisar el contenido en Química, Naturales y Geografía',
+    '',
+    `${r.simulado ? '**EN SECO**: IA simulada, los números no sirven para decidir.' : 'Modelo real (Sonnet, el verificador de producción) contra staging, SOLO la llamada de coherencia.'} Fecha ${r.fecha}. Gasto medido: ${dolar(r.gastoUsd)} (tope ${dolar(r.topeUsd)}).${r.cortado ? ` **Se cortó: ${r.cortado}**` : ''}`,
+    '',
+    `Materias: ${r.materias.join(', ') || 'todas'}. n = ${r.n}. Verdad: la etiqueta existente (en CB1 la final, con la relectura de Opus; en BN2 la de su informe). Las dos condiciones corren sobre la misma pregunta a la vez.`,
+    '',
+    tabla,
+    '',
+    '## Errores conocidos',
+    '',
+    conocidas.length ? conocidas.map((f) => `- ${f.id} (${f.materia}): antes ${nombre(f.antes)} · después ${nombre(f.despues)}`).join('\n') : 'Ninguno en la muestra.',
+    '',
+    '## Cambios de veredicto (antes → después)',
+    '',
+    r.cambios.length ? r.cambios.map((c) => `- ${c.id}: ${c.antes} → ${c.despues}; verdad: ${c.verdad.conError ? 'con error' : 'sin defecto'}${c.motivo ? `. Motivo: ${c.motivo}` : ''}`).join('\n') : 'Ninguno.',
+    '',
+  ].join('\n')
+}
+
+export interface MotivoPorId {
+  [id: string]: string
+}
+
+async function medirSoloCoherencia(ctx: Ctx, items: Item[], verdad: Map<string, Verdad>, materias: string[], rutas: { md: string; json: string }): Promise<ResultadoCoherencia> {
+  const { llamadaConModelo, plazoDeCoherenciaMs, promptsDeVerificacion, SISTEMA_COHERENCIA, SISTEMA_COHERENCIA_CON_CONTENIDO, esquemaCoherencia } = await import('../../lib/verificar-pregunta')
+  const { estimateCostUsd } = await import('../../lib/ai-usage')
+  let llamar: (p: { tarea: 'coherencia'; sistema: string; prompt: string; signal: AbortSignal }) => Promise<{ objeto: unknown; usage?: { inputTokens?: number; outputTokens?: number } }>
+  let idCosto = 'claude-sonnet-5-5'
+  if (ctx.real) {
+    fijarModelosDeProduccion(process.env, VARIANTES.sonnet)
+    exigirModelosAnthropic(process.env)
+    const { modeloPara, idModeloPara } = await import('../../lib/modelos-ia')
+    llamar = llamadaConModelo(modeloPara('verificar_pregunta', {}, process.env).modelo) as never
+    idCosto = idModeloPara('verificar_pregunta', process.env)
+  } else {
+    llamar = ctx.ia?.llamar as never
+  }
+  const plazosMs: Record<Condicion, number> = { antes: plazoDeCoherenciaMs(undefined, false), despues: plazoDeCoherenciaMs(undefined, true) }
+  const motivos: Record<string, string> = {}
+
+  const una = async (item: Item, cond: Condicion): Promise<Medicion> => {
+    const conContenido = cond === 'despues'
+    const prompts = promptsDeVerificacion(item.pregunta, conContenido)
+    const corte = new AbortController()
+    const alAbortar = () => corte.abort()
+    ctx.cortar.signal.addEventListener('abort', alAbortar, { once: true })
+    const t0 = Date.now()
+    let reloj: ReturnType<typeof setTimeout> | undefined
+    const vencido = new Promise<'vencido'>((res) => {
+      reloj = setTimeout(() => {
+        corte.abort()
+        res('vencido')
+      }, plazosMs[cond])
+    })
+    try {
+      const r = await Promise.race([llamar({ tarea: 'coherencia', sistema: conContenido ? SISTEMA_COHERENCIA_CON_CONTENIDO : SISTEMA_COHERENCIA, prompt: prompts.coherencia, signal: corte.signal }), vencido])
+      const ms = Date.now() - t0
+      if (r === 'vencido') return { id: item.id, estado: 'sin_verificar', causa: 'vencido', entrada: 0, salida: 0, ms, costoUsd: 0 }
+      const entrada = r.usage?.inputTokens ?? 0
+      const salida = r.usage?.outputTokens ?? 0
+      const costoUsd = estimateCostUsd(idCosto, entrada, salida)
+      gastar(ctx, costoUsd)
+      const leido = esquemaCoherencia.safeParse(r.objeto)
+      if (!leido.success) return { id: item.id, estado: 'sin_verificar', causa: null, entrada, salida, ms, costoUsd }
+      if (!leido.data.sostiene) motivos[`${item.id}|${cond}`] = leido.data.motivo
+      return { id: item.id, estado: leido.data.sostiene ? 'ok' : 'mal', causa: leido.data.sostiene ? null : 'coherencia', entrada, salida, ms, costoUsd }
+    } catch {
+      return { id: item.id, estado: 'sin_verificar', causa: null, entrada: 0, salida: 0, ms: Date.now() - t0, costoUsd: 0 }
+    } finally {
+      if (reloj) clearTimeout(reloj)
+      ctx.cortar.signal.removeEventListener('abort', alAbortar)
+    }
+  }
+
+  ctx.fase = 'coherencia'
+  const pares = await enPool(items, ctx.concurrencia, async (item) => ({ item, antes: await una(item, 'antes'), despues: await una(item, 'despues') }), ctx.cortar.signal)
+  const hechas = new Set(pares.map((p) => p.item.id))
+  const hechos = items.filter((i) => hechas.has(i.id))
+  const porOrden = new Map(pares.map((p) => [p.item.id, p]))
+  const metricas = Object.fromEntries(CONDICIONES.map((c) => [c, calcularMetricas(hechos, pares.map((p) => p[c]), verdad)])) as Partial<Record<Condicion, Metricas>>
+  const filas = hechos.map((i) => ({ id: i.id, materia: i.materia, tipo: i.tipo, verdad: verdad.get(i.id) as Verdad, antes: porOrden.get(i.id)?.antes, despues: porOrden.get(i.id)?.despues }))
+  const cambios = filas
+    .filter((f) => f.antes && f.despues && f.antes.estado !== f.despues.estado)
+    .map((f) => ({ id: f.id, verdad: f.verdad, antes: f.antes?.estado ?? 's/d', despues: f.despues?.estado ?? 's/d', motivo: motivos[`${f.id}|despues`] ?? motivos[`${f.id}|antes`] }))
+  const resultado: ResultadoCoherencia = {
+    simulado: !ctx.real,
+    fecha: new Date().toISOString().slice(0, 10),
+    topeUsd: ctx.maxUsd,
+    gastoUsd: Number(ctx.gastado.toFixed(6)),
+    cortado: ctx.cortar.signal.aborted ? `el tope de ${dolar(ctx.maxUsd)} se alcanzó con ${hechos.length} de ${items.length} preguntas.` : null,
+    materias,
+    n: hechos.length,
+    plazosMs,
+    metricas,
+    filas,
+    cambios,
+  }
+  escribir(rutas.md, informeCoherenciaMarkdown(resultado))
+  escribir(rutas.json, JSON.stringify({ ...resultado, motivos }, null, 2))
+  console.log(`\nEscrito en ${rutas.md}\nGasto medido: ${dolar(ctx.gastado)} de ${dolar(ctx.maxUsd)}.`)
+  return resultado
+}
+
+/** Arma la muestra de CB3 con los tres archivos de entrada y la corre. Exportada para el test en seco. */
+export async function ejecutarSoloCoherencia(ctx: Ctx, entrada: { nuevo: string; cb1Json: string; bn2: string }, materias: string[], rutas: { md: string; json: string }): Promise<ResultadoCoherencia> {
+  const nuevo = leerSet(entrada.nuevo)
+  const cb1 = JSON.parse(readFileSync(entrada.cb1Json, 'utf8')) as { items: { id: string; verdadFinal?: Verdad }[] }
+  const bn2 = JSON.parse(readFileSync(entrada.bn2, 'utf8')) as JsonDeBn2
+  const items = [...filtrarPorMaterias(itemsDeSet(nuevo, 'nuevo', 'n'), materias), ...itemsDeBn2(bn2, materias)]
+  const verdad = new Map(items.map((i) => [i.id, verdadDe(i.etiqueta)]))
+  for (const x of cb1.items) if (x.verdadFinal && verdad.has(x.id)) verdad.set(x.id, x.verdadFinal)
+  console.log(`Muestra CB3: ${items.length} preguntas de ${materias.join(', ') || 'todas'}.`)
+  return medirSoloCoherencia(ctx, items, verdad, materias, rutas)
+}
+
 // ─── Lo que corre sólo como script ───────────────────────────────────────────
 
 const arg = (nombre: string) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3)
@@ -863,6 +1046,13 @@ async function main() {
     ctx.verdadPrevia = new Map(cb1.items.map((i) => [i.id, i.verdadFinal]))
   }
   console.log(real ? `REAL · tope ${dolar(maxUsd)} · salida en ${raiz}` : 'EN SECO (IA simulada)')
+  if (process.argv.includes('--solo-coherencia')) {
+    const materias = (arg('materias') ?? '').split(',').map((m) => m.trim()).filter(Boolean)
+    const base = resolve(raiz, arg('salida') ?? join('docs', 'calidad', `verificador-cb3-2026-12-20${real ? '' : '.simulado'}`)).replace(/\.(md|json)$/, '')
+    const calidad = join(raiz, 'docs', 'calidad')
+    await ejecutarSoloCoherencia(ctx, { nuevo: join(calidad, 'verificador-cb1-set-nuevo.json'), cb1Json: join(calidad, 'verificador-cb1-2026-12-20.json'), bn2: join(calidad, 'final-bn2-claves-2026-12-10.json') }, materias, { md: `${base}.md`, json: `${base}.json` })
+    return
+  }
   await ejecutar(ctx, rutas)
 }
 
