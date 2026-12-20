@@ -180,30 +180,27 @@ export function temasAReforzar(estados: readonly EstadoConConteo[]): string[] {
 }
 
 /**
- * BI7d · Cuántos temas quedaron fuera del diagnóstico (el que recorta a los
- * primeros `limite`) y siguen sin datos.
+ * BI7d · Cuántos temas siguen sin ninguna respuesta (sin fila o con `total === 0`). CD7: se cuenta por datos reales y no por
+ * si el tema entró en el diagnóstico: el diagnóstico reparte los temas por todo el programa y los alumnos que lo hicieron
+ * con los primeros 20 también quedan bien contados.
  */
-export function temasSinEvaluar(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number | readonly string[]): number {
+export function temasSinEvaluar(temas: readonly string[], estados: readonly EstadoConConteo[]): number {
   const porTema = new Map(estados.map((e) => [e.tema, e]))
-  // CD7: con la lista de temas del diagnóstico, «fuera» es todo lo que no está en ella; con un número, lo que pasa del corte.
-  const fuera = typeof limite === 'number' ? temas.slice(limite) : temas.filter((t) => !limite.includes(t))
-  return fuera.filter((t) => {
+  return temas.filter((t) => {
     const e = porTema.get(t)
-    return !e || nivelDelTema(e) === 'sin_datos'
+    return !e || (e.estado === 'sin_datos' && e.total === 0)
   }).length
 }
 
 /**
- * LS22 · Cuántos de los temas que el diagnóstico sí recorrió (los primeros
- * `limite`) siguen «Sin datos» porque tienen pocas respuestas
- * (menos de `RESPUESTAS_PARA_TENER_DATO`). Es la otra mitad de `temasSinEvaluar`.
+ * LS22 · Cuántos temas siguen «Sin datos» aunque tienen alguna respuesta (`total > 0`, pero menos de
+ * `RESPUESTAS_PARA_TENER_DATO`). Es la otra mitad de `temasSinEvaluar`.
  */
-export function temasConPocasRespuestas(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number | readonly string[]): number {
+export function temasConPocasRespuestas(temas: readonly string[], estados: readonly EstadoConConteo[]): number {
   const porTema = new Map(estados.map((e) => [e.tema, e]))
-  const dentro = typeof limite === 'number' ? temas.slice(0, limite) : temas.filter((t) => limite.includes(t))
-  return dentro.filter((t) => {
+  return temas.filter((t) => {
     const e = porTema.get(t)
-    return !e || nivelDelTema(e) === 'sin_datos'
+    return e !== undefined && e.estado === 'sin_datos' && e.total > 0
   }).length
 }
 
