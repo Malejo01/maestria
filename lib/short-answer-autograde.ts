@@ -8,20 +8,21 @@
  * el orden". Este es ese quien. Los dos módulos base siguen sin conocerse, y el
  * orden —que es la decisión de diseño que importa— queda en un solo lugar.
  */
-import { matchesAcceptedAnswer } from './short-answer-grading'
+import { matchesAcceptedAnswer, normalizeAnswerText } from './short-answer-grading'
 import { isNumericallyEquivalent, parseNumericAnswer } from './numeric-answer'
 import { mismaInecuacion } from './inecuacion'
 
 /**
  * Resultado de la corrección determinista.
  *
- * Nótese que NO existe el caso "resuelto e incorrecto": este corrector sólo
- * sabe afirmar. No poder resolver una respuesta no es evidencia de que esté
- * mal — es ausencia de evidencia, y confundir las dos cosas es exactamente el
- * bug que este trabajo viene a arreglar.
+ * Casi todo lo que resuelve es un acierto (`isCorrect: true`): no poder resolver una respuesta no es evidencia de
+ * que esté mal, es ausencia de evidencia. La única excepción es CF9 (C32): `via: 'repite'`, la respuesta que sólo
+ * copia palabras de la consigna, que se resuelve como **incorrecta**. Quien mire `resolved` tiene que mirar también
+ * `isCorrect`: `resolved: true` ya no quiere decir «correcta».
  */
 export type LocalGrade =
   | { resolved: true; isCorrect: true; via: 'text' | 'numeric' | 'inecuacion' }
+  | { resolved: true; isCorrect: false; via: 'repite' }
   | { resolved: false }
 
 const UNRESOLVED: LocalGrade = { resolved: false }
@@ -46,6 +47,12 @@ export function gradeShortAnswerLocally(studentAnswer: string, acceptedAnswers: 
 
   if (matchesAcceptedAnswer(studentAnswer, acceptedAnswers)) {
     return { resolved: true, isCorrect: true, via: 'text' }
+  }
+
+  // CF9 (C32): repetir la pregunta no es responderla. Va antes de las ramas de equivalencia, pero después del
+  // texto exacto: una aceptada nunca cae acá.
+  if (repiteLaPregunta(studentAnswer, acceptedAnswers, consigna)) {
+    return { resolved: true, isCorrect: false, via: 'repite' }
   }
 
   // M2: un conjunto solución escrito de otra forma (`x ≤ 2`, `2 >= x`,
@@ -97,4 +104,27 @@ const PIDE_FORMA =
 
 export function consignaPideForma(consigna: string | undefined): boolean {
   return typeof consigna === 'string' && PIDE_FORMA.test(consigna)
+}
+
+/** Palabras de 3 o más letras, ya normalizadas (tildes, mayúsculas, signos). */
+function palabras(texto: string): string[] {
+  return normalizeAnswerText(texto).match(/\p{L}{3,}/gu) ?? []
+}
+
+/**
+ * CF9 (C32): «repite la pregunta». Con consigna, la respuesta tiene al menos 3 palabras de 3+ letras, todas están en
+ * la consigna y la respuesta no contiene ninguna de las aceptadas (ni como parte). Ante la duda no aplica.
+ */
+export function repiteLaPregunta(studentAnswer: string, acceptedAnswers: string[], consigna?: string): boolean {
+  if (typeof consigna !== 'string' || consigna.trim().length === 0) return false
+  const propias = palabras(studentAnswer)
+  if (propias.length < 3) return false
+  const deLaConsigna = new Set(palabras(consigna))
+  if (!propias.every((p) => deLaConsigna.has(p))) return false
+  const respuesta = normalizeAnswerText(studentAnswer)
+  const contieneAceptada = acceptedAnswers.some((a) => {
+    const n = typeof a === 'string' ? normalizeAnswerText(a) : ''
+    return n.length > 0 && respuesta.includes(n)
+  })
+  return !contieneAceptada
 }

@@ -6,7 +6,9 @@ import { describe, it, expect } from 'vitest'
 import { gradeShortAnswerLocally } from './short-answer-autograde'
 import { BANCO_CORTAS, type CasoCorta } from '@/tests/fixtures/respuestas-cortas'
 
-const resuelve = (c: CasoCorta) => gradeShortAnswerLocally(c.respuesta, c.aceptadas, c.pregunta).resolved
+const local = (c: CasoCorta) => gradeShortAnswerLocally(c.respuesta, c.aceptadas, c.pregunta)
+/** Resuelta como CORRECTA (la rama que afirma). La «repite la pregunta» (CF9) se resuelve como incorrecta. */
+const resuelve = (c: CasoCorta) => { const l = local(c); return l.resolved && l.isCorrect }
 
 describe('banco de respuestas cortas (CF2)', () => {
   it('el banco tiene el tamaño y la mezcla pedidos', () => {
@@ -55,5 +57,30 @@ describe('banco de respuestas cortas (CF2)', () => {
     console.info('CF2 resueltas: ' + BANCO_CORTAS.filter(resuelve).map((c) => c.id).join(' '))
     // Número real tras CF8: las 44 que se resuelven local son todas «correcta» (las 5 que sobraban eran falsos positivos). Si cambia, hay que mirar por qué.
     expect(correctas.length - aLaIA.length).toBe(44)
+  })
+
+  // CF9 (C32): repetir la pregunta se resuelve sin IA, como incorrecta.
+  it('c061 se resuelve sin IA como incorrecta, vía «repite»', () => {
+    const c = BANCO_CORTAS.find((x) => x.id === 'c061')!
+    expect(c.esperado).toBe('incorrecta')
+    expect(local(c)).toEqual({ resolved: true, isCorrect: false, via: 'repite' })
+  })
+
+  it('la rama local resuelve 50: 44 correctas y 6 incorrectas, todas incorrectas en el banco', () => {
+    // La regla atrapa 6, no sólo c061: las seis son «incorrecta» en el banco (copian la pregunta).
+    const resueltas = BANCO_CORTAS.filter((c) => local(c).resolved)
+    const buenas = resueltas.filter((c) => (local(c) as { isCorrect: boolean }).isCorrect)
+    const malas = resueltas.filter((c) => !(local(c) as { isCorrect: boolean }).isCorrect)
+    expect(resueltas).toHaveLength(50)
+    expect(buenas).toHaveLength(44)
+    expect(malas.map((c) => c.id)).toEqual(['c061', 'c078', 'c089', 'c103', 'c127', 'c140'])
+    for (const c of malas) expect(c.esperado, c.id).toBe('incorrecta')
+  })
+
+  it('ninguna «correcta» del banco cae en la regla «repite la pregunta»', () => {
+    for (const c of BANCO_CORTAS.filter((x) => x.esperado === 'correcta')) {
+      const l = local(c)
+      expect(l.resolved && l.via === 'repite', c.id).toBe(false)
+    }
   })
 })

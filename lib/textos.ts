@@ -5234,6 +5234,14 @@ export const VEREDICTO = {
   enCorreccion: 'Tu respuesta quedó en corrección',
 } as const
 
+/** CF9 · Lo que se le dice al alumno cuando la corrección de una respuesta corta se resuelve sin IA. */
+export const CORRECCION_CORTA = {
+  correcto: 'Correcto.',
+  equivale: 'Correcto. Tu respuesta equivale a la esperada.',
+  /** C32: la respuesta sólo copia palabras de la pregunta. */
+  repiteLaPregunta: 'Repetiste la pregunta: escribí la respuesta.',
+} as const
+
 export const CORRECCION_FIJADA = {
   valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
 } as const

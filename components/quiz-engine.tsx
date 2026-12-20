@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA, CORRECCION_CORTA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -446,12 +446,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     const local = gradeShortAnswerLocally(selection.value, question.acceptedAnswers, question.question)
     if (local.resolved) {
       setShortAnswerFeedback(
-        local.via === 'numeric'
-          ? 'Correcto. Tu respuesta equivale a la esperada.'
-          : 'Correcto.'
+        local.via === 'repite'
+          ? CORRECCION_CORTA.repiteLaPregunta
+          : local.via === 'numeric'
+            ? CORRECCION_CORTA.equivale
+            : CORRECCION_CORTA.correcto
       )
-      setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: true }))
-      answerQuestion(buildAnswer(question, selection, true))
+      setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: local.isCorrect }))
+      answerQuestion(buildAnswer(question, selection, local.isCorrect))
       return
     }
 

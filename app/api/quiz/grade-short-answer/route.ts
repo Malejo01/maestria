@@ -1,4 +1,4 @@
-import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
+import { ERRORES_DE_RUTA, ERRORES_API, CORRECCION_CORTA } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NoObjectGeneratedError } from 'ai'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -106,6 +106,9 @@ export async function POST(req: Request) {
   // función, no una copia.
   const local = gradeShortAnswerLocally(studentAnswer, acceptedAnswers, question)
   if (local.resolved) {
+    if (!local.isCorrect) {
+      return Response.json({ isCorrect: false, category: 'A mejorar', scorePercent: 0, feedback: CORRECCION_CORTA.repiteLaPregunta })
+    }
     return Response.json({
       isCorrect: true,
       category: 'Excelente',

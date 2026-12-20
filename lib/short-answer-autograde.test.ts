@@ -160,3 +160,32 @@ describe('gradeShortAnswerLocally — casos reales del examen del 2026-08-10', (
     })
   })
 })
+
+describe('CF9 · repite la pregunta (C32)', () => {
+  const consigna = '¿Cuál es la capital de la provincia de Córdoba?'
+  it('copiar palabras de la consigna es incorrecto, sin IA', () => {
+    expect(gradeShortAnswerLocally('Cuál es la capital de la provincia', ['Córdoba'], consigna)).toEqual({ resolved: true, isCorrect: false, via: 'repite' })
+  })
+  it('normaliza tildes, mayúsculas y signos', () => {
+    expect(gradeShortAnswerLocally('¿CUAL ES LA CAPITAL DE LA PROVINCIA?', ['Rosario'], consigna)).toMatchObject({ resolved: true, isCorrect: false, via: 'repite' })
+  })
+  it('1 o 2 palabras de 3+ letras no aplica', () => {
+    expect(gradeShortAnswerLocally('la capital', ['Córdoba'], consigna)).toEqual({ resolved: false })
+    expect(gradeShortAnswerLocally('capital de la provincia', ['Córdoba'], consigna)).toEqual({ resolved: false })
+    expect(gradeShortAnswerLocally('capital', ['Córdoba'], consigna)).toEqual({ resolved: false })
+  })
+  it('si además contiene la aceptada no aplica', () => {
+    expect(gradeShortAnswerLocally('cuál es la capital de la provincia, Córdoba', ['Córdoba'], consigna)).toEqual({ resolved: false })
+    // la aceptada está en la consigna: contenerla basta para no aplicar
+    expect(gradeShortAnswerLocally('la capital de la provincia de córdoba', ['Córdoba'], consigna)).toEqual({ resolved: false })
+  })
+  it('una palabra ajena a la consigna no aplica', () => {
+    expect(gradeShortAnswerLocally('cuál es la capital de la provincia grande', ['Córdoba'], consigna)).toEqual({ resolved: false })
+  })
+  it('sin consigna no aplica', () => {
+    expect(gradeShortAnswerLocally('cuál es la capital de la provincia', ['Córdoba'])).toEqual({ resolved: false })
+  })
+  it('la respuesta igual a una aceptada sigue siendo correcta', () => {
+    expect(gradeShortAnswerLocally('Córdoba', ['Córdoba'], consigna)).toMatchObject({ resolved: true, isCorrect: true, via: 'text' })
+  })
+})

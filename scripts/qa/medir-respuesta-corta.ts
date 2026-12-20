@@ -406,7 +406,7 @@ async function corregirTodas(ctx: Ctx, items: Item[]): Promise<Medicion[]> {
     async (item): Promise<Medicion> => {
       // Igual que la ruta: lo determinista primero, la IA sólo si no lo resolvió.
       const local = gradeShortAnswerLocally(item.texto, item.acceptedAnswers, item.question)
-      if (local.resolved) return { id: item.id, estado: 'local', isCorrect: true, category: 'Excelente', scorePercent: 100, feedback: 'Correcto.', entrada: 0, salida: 0, ms: 0, costoUsd: 0 }
+      if (local.resolved) return { id: item.id, estado: 'local', isCorrect: local.isCorrect, category: local.isCorrect ? 'Excelente' : 'A mejorar', scorePercent: local.isCorrect ? 100 : 0, feedback: local.isCorrect ? 'Correcto.' : 'Repetiste la pregunta: escribí la respuesta.', entrada: 0, salida: 0, ms: 0, costoUsd: 0 }
       const t0 = Date.now()
       try {
         const r = await corregirCortaConIA({ modelo: modelo as never, question: item.question, acceptedAnswers: item.acceptedAnswers, studentAnswer: item.texto, materia: item.materia, nivel: item.nivel, grado: item.grado, abortSignal: ctx.cortar.signal })
