@@ -334,14 +334,14 @@ export function consultasDeUnion(
   if (opciones.conMateriasPersonales) {
     if (opciones.conCursos) {
       q.push(sql`
-        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
         WHERE user_id = ${nuevo} AND personal = TRUE AND curso_id IS NOT NULL
           AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
       `)
     }
     q.push(opciones.conCursos
       ? sql`
-      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
       WHERE g.user_id = ${nuevo} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM teacher_programs e WHERE e.user_id = ${viejo} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id)
         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})

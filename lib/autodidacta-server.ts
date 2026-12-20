@@ -367,7 +367,7 @@ export async function archivarMateria(userId: string, programId: number, archiva
   if (archivar && (await tieneLa076())) {
     const [, archivada] = (await sql.transaction([
       sql`
-        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
         WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND curso_id IS NOT NULL
       `,
       cambiar(),

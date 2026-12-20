@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { sqlMock, la076 } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false } }))
+const { sqlMock, la076 } = vi.hoisted(() => ({ sqlMock: vi.fn(), la076: { hay: false, error: false } }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => la076.hay }))
+vi.mock('@/lib/cursos-institucion-server', () => ({
+  tieneLa076: async () => {
+    if (la076.error) throw new Error('la válvula no pudo preguntar')
+    return la076.hay
+  },
+  tieneLa076ParaLeer: async () => la076.error || la076.hay,
+}))
 
 import { cambiarConsentimiento, decideNombreConsentido, leerConsentimiento, leerVistaDelPrograma } from './progreso-compartido-server'
 
@@ -11,6 +17,7 @@ const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArra
 beforeEach(() => {
   sqlMock.mockReset()
   la076.hay = false
+  la076.error = false
 })
 
 describe('BR3 · consentimiento en la base', () => {
@@ -156,5 +163,30 @@ describe('BZ1 · con la 076, el admin no ve a quien está en un curso', () => {
     sqlMock.mockResolvedValueOnce([{ compartir_con_profe: true, compartido_en: '2026-12-01T00:00:00Z', retirado_en: null }])
     await cambiarConsentimiento('u1', 7, true)
     expect(consulta(0)).not.toContain('curso_id IS NULL')
+  })
+})
+
+describe('BZ1 · A1 · la válvula de la 076 falla cerrada', () => {
+  it('error de la válvula: la vista del admin filtra como si la 076 existiera (sin nombre de quien está en un curso)', async () => {
+    la076.error = true
+    sqlMock.mockResolvedValueOnce([])
+    await leerVistaDelPrograma(3, [])
+    expect(consulta(0)).toMatch(/CASE WHEN p\.compartir_con_profe = TRUE AND p\.curso_id IS NULL/)
+  })
+  it('error de la válvula: el nombre de las opiniones excluye a los de curso', async () => {
+    la076.error = true
+    sqlMock.mockResolvedValueOnce([])
+    await decideNombreConsentido()
+    expect(consulta(0)).toContain('curso_id IS NULL')
+  })
+  it('error de la válvula: si curso_id no existe, la vista responde sin_migracion (no muestra nombres)', async () => {
+    la076.error = true
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42703' }))
+    expect(await leerVistaDelPrograma(3, [])).toBe('sin_migracion')
+  })
+  it('error de la válvula: cambiarConsentimiento propaga el error y no escribe nada', async () => {
+    la076.error = true
+    await expect(cambiarConsentimiento('u1', 7, true)).rejects.toThrow()
+    expect(sqlMock).not.toHaveBeenCalled()
   })
 })

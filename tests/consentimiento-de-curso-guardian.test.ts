@@ -4,13 +4,18 @@
  * `teacher_programs.compartir_con_profe` tiene un destinatario que sale de `curso_id`: NULL es el admin (BR3), un curso es la
  * docente de ese curso. Para que un «sí» no cambie de destinatario sin que el alumno lo sepa, el código tiene que cumplir:
  *
- *  (a) Ninguna sentencia que PONGA `compartir_con_profe` en verdadero (`= TRUE` o `= ${valor}`, que puede serlo) corre sin
- *      `curso_id IS NULL`, salvo la de `cambiarConsentimientoDelCurso` (que exige `curso_id = <curso>`). La variante de antes de la 076
- *      (sin la columna) se marca con el comentario SQL `sin-076` y es la única otra excepción. Un INSERT que no nombra `curso_id`
- *      crea la fila con `curso_id` NULL: es BR3.
- *  (b) Toda sentencia que PONGA `curso_id = NULL` pone también `compartir_con_profe = FALSE` en la misma.
+ *  (a) TODA asignación a `compartir_con_profe` que no sea literalmente `FALSE` cuenta como «prende» (`TRUE`, `(TRUE)`, `NOT x`,
+ *      `CASE`, `COALESCE`, `EXCLUDED.x`, `(SELECT ...)`, `${...}`), y entonces el WHERE exige `curso_id IS NULL`. Todo INSERT que
+ *      nombre `compartir_con_profe` y `curso_id`, o que copie filas de `teacher_programs` con un SELECT, se marca.
+ *  (b) Toda asignación a `curso_id` (`NULL`, `DEFAULT`, `${...}`, lo que sea) lleva `compartir_con_profe = FALSE` en el mismo SET.
  *
- * Lee el código de `lib/` y `app/api/` (sin los tests).
+ * Las ÚNICAS excepciones son dos marcadores SQL explícitos dentro de la sentencia, con lista blanca exacta (abajo):
+ *  - `curso-destinatario`: el consentimiento hacia la docente del curso (BZ2, `cambiarConsentimientoDelCurso`). La sentencia tiene
+ *    que contener `curso_id = <curso>`. Hoy no hay ninguna.
+ *  - `sin-076`: la variante de antes de la 076, que no puede nombrar una columna que todavía no existe. Hoy hay una.
+ * Agregar otra es una decisión explícita: cambiar la lista blanca en este archivo.
+ *
+ * Lee todo `lib/`, `app/` y `scripts/` (sin los tests): plantillas `sql\`...\``, `sql.query(...)` y cualquier string con un UPDATE o un INSERT.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -18,122 +23,282 @@ import { describe, expect, it } from 'vitest'
 
 const RAIZ = path.resolve(__dirname, '..')
 
-/** Función que todavía no existe (BZ2): el consentimiento hacia la docente del curso. Su sentencia exige `curso_id = <curso>`. */
-export const EXCEPCION_DEL_CURSO = 'cambiarConsentimientoDelCurso'
+/** Lista blanca exacta: archivo + función + cantidad de sentencias con cada marcador. */
+const LISTA_BLANCA = {
+  'sin-076': [{ archivo: 'lib/progreso-compartido-server.ts', funcion: 'cambiarConsentimiento', cantidad: 1 }],
+  'curso-destinatario': [] as { archivo: string; funcion: string; cantidad: number }[],
+}
+
+const MARCADORES = {
+  'sin-076': /\/\*\s*sin-076\b[\s\S]*?\*\//,
+  'curso-destinatario': /\/\*\s*curso-destinatario\s*\*\//,
+}
 
 function archivos(dir: string): string[] {
   const salida: string[] = []
   for (const nombre of readdirSync(dir)) {
+    if (nombre === 'node_modules' || nombre === '.next') continue
     const ruta = path.join(dir, nombre)
     if (statSync(ruta).isDirectory()) salida.push(...archivos(ruta))
-    else if (/\.(ts|tsx)$/.test(nombre) && !/\.test\.tsx?$/.test(nombre)) salida.push(ruta)
+    else if (/\.(ts|tsx|mts|mjs|js)$/.test(nombre) && !/\.test\.[tj]sx?$/.test(nombre) && !/\.d\.ts$/.test(nombre)) salida.push(ruta)
   }
   return salida
 }
 
 export interface Sentencia {
   archivo: string
-  /** La función (o método) más cercana por encima, para la excepción nombrada. */
+  /** La función más cercana por encima: solo para informar y para la lista blanca (nunca para eximir). */
   funcion: string
   texto: string
 }
 
-/** Las plantillas `sql\`...\`` de un archivo, con la función que las contiene. */
+/** Todo string del archivo (plantilla, comillas simples o dobles) que parezca una sentencia que escribe. */
 export function sentenciasDe(archivo: string, codigo: string): Sentencia[] {
   const salida: Sentencia[] = []
-  for (const m of codigo.matchAll(/\bsql\s*`((?:[^`\\]|\\.)*)`/g)) {
+  const candidatos = [...codigo.matchAll(/`((?:[^`\\]|\\.)*)`/g), ...codigo.matchAll(/'((?:[^'\\\n]|\\.)*)'/g), ...codigo.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)]
+  for (const m of candidatos) {
+    const texto = m[1]
+    if (!/\b(UPDATE|INSERT)\b/i.test(texto) || !/\b(compartir_con_profe|curso_id)\b/i.test(texto)) continue
     const antes = codigo.slice(0, m.index ?? 0)
-    const funciones = [...antes.matchAll(/(?:function\s+|const\s+)(\w+)\s*(?:=\s*(?:async\s*)?(?:\(|function)|\()/g)]
-    salida.push({ archivo, funcion: funciones.at(-1)?.[1] ?? '', texto: m[1] })
+    const funciones = [...antes.matchAll(/(?:function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:function\b|\())/g)]
+    const ultima = funciones.at(-1)
+    salida.push({ archivo, funcion: ultima?.[1] ?? ultima?.[2] ?? '', texto })
   }
   return salida
 }
 
-/** Lo que va entre `SET` y `WHERE` de un UPDATE (o vacío si no es un UPDATE). */
-export function asignacionesDelSet(texto: string): string {
-  const t = texto.replace(/\/\*[\s\S]*?\*\//g, ' ')
-  const u = /\bUPDATE\b[\s\S]*?\bSET\b([\s\S]*)/i.exec(t)
-  if (!u) return ''
-  const resto = u[1]
-  const w = resto.search(/\bWHERE\b|\bRETURNING\b/i)
-  return w === -1 ? resto : resto.slice(0, w)
+const sinComentarios = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ')
+
+/** Parte `a, b, c` por las comas de primer nivel (fuera de paréntesis y de `${...}`). */
+export function partirPorComas(t: string): string[] {
+  const salida: string[] = []
+  let nivel = 0
+  let actual = ''
+  for (let i = 0; i < t.length; i += 1) {
+    const c = t[i]
+    if (c === '$' && t[i + 1] === '{') {
+      const fin = t.indexOf('}', i)
+      actual += t.slice(i, fin + 1)
+      i = fin
+      continue
+    }
+    if (c === '(') nivel += 1
+    if (c === ')') nivel -= 1
+    if (c === ',' && nivel === 0) {
+      salida.push(actual)
+      actual = ''
+    } else actual += c
+  }
+  if (actual.trim()) salida.push(actual)
+  return salida
 }
 
-/** (a) ¿La sentencia pone `compartir_con_profe` en algo que puede ser verdadero? */
-export function ponCompartirEnVerdadero(texto: string): boolean {
-  const set = asignacionesDelSet(texto)
-  if (/\bcompartir_con_profe\s*=\s*(TRUE\b|\$\{)/i.test(set)) return true
-  // INSERT: la columna va en la lista y el valor no es FALSE (el orden se revisa a ojo: cualquier INSERT que nombre curso_id y compartir se marca)
-  return /\bINSERT\b[\s\S]*\bcompartir_con_profe\b[\s\S]*\bcurso_id\b/i.test(texto)
+/** El índice de la primera palabra clave (WHERE/RETURNING/FROM) en el primer nivel, o -1. */
+function finDelSet(t: string): number {
+  let nivel = 0
+  for (let i = 0; i < t.length; i += 1) {
+    if (t[i] === '(') nivel += 1
+    else if (t[i] === ')') nivel -= 1
+    else if (nivel === 0 && /^(WHERE|RETURNING|FROM)\b/i.test(t.slice(i)) && (i === 0 || /\W/.test(t[i - 1]))) return i
+  }
+  return -1
 }
 
-/** (b) ¿La sentencia pone `curso_id = NULL`? */
-export function ponCursoEnNulo(texto: string): boolean {
-  return /\bcurso_id\s*=\s*NULL\b/i.test(asignacionesDelSet(texto))
+export interface Asignacion {
+  columna: string
+  valor: string
+}
+
+/** Todas las asignaciones de cada `SET` de la sentencia (UPDATE y ON CONFLICT DO UPDATE) y lo que queda después de ese SET. */
+export function sets(texto: string): { asignaciones: Asignacion[]; resto: string }[] {
+  const t = sinComentarios(texto)
+  const salida: { asignaciones: Asignacion[]; resto: string }[] = []
+  for (const m of t.matchAll(/\bSET\b/gi)) {
+    const desde = (m.index ?? 0) + m[0].length
+    const cola = t.slice(desde)
+    const fin = finDelSet(cola)
+    const clausula = fin === -1 ? cola : cola.slice(0, fin)
+    const asignaciones: Asignacion[] = []
+    for (const parte of partirPorComas(clausula)) {
+      const a = /^\s*(?:\w+\.)?(\w+)\s*=\s*([\s\S]*?)\s*$/.exec(parte)
+      if (a) asignaciones.push({ columna: a[1].toLowerCase(), valor: a[2] })
+    }
+    salida.push({ asignaciones, resto: fin === -1 ? '' : cola.slice(fin) })
+  }
+  return salida
+}
+
+/** Un `FROM teacher_programs` (o un `*`) fuera de paréntesis en un INSERT: copia filas, con su curso y su consentimiento. */
+function copiaFilasDeMaterias(t: string): boolean {
+  if (!/\bINSERT\s+INTO\s+teacher_programs\b/i.test(t)) return false
+  let nivel = 0
+  let plano = ''
+  for (const c of t) {
+    if (c === '(') nivel += 1
+    else if (c === ')') nivel -= 1
+    else if (nivel === 0) plano += c
+  }
+  const sinListaDeColumnas = /\bINSERT\s+INTO\s+teacher_programs\s+(SELECT|VALUES)\b/i.test(t)
+  return sinListaDeColumnas || /\bFROM\s+teacher_programs\b/i.test(plano) || /\bSELECT\s+(\w+\.)?\*/i.test(t)
+}
+
+export function tieneMarcador(texto: string, marcador: keyof typeof MARCADORES): boolean {
+  return MARCADORES[marcador].test(texto)
 }
 
 export function violaciones(sentencias: Sentencia[]): string[] {
   const salida: string[] = []
+  const resumen = (s: Sentencia) => `${s.archivo} (${s.funcion || 'sin función'}): ${s.texto.replace(/\s+/g, ' ').trim().slice(0, 150)}`
   for (const s of sentencias) {
-    if (ponCompartirEnVerdadero(s.texto)) {
-      const exceptuada = s.funcion === EXCEPCION_DEL_CURSO || /\/\*\s*sin-076\b/.test(s.texto)
-      if (!exceptuada && !/\bcurso_id\s+IS\s+NULL\b/i.test(s.texto)) {
-        salida.push(`(a) ${s.archivo} (${s.funcion || 'sin función'}): pone compartir_con_profe en verdadero sin curso_id IS NULL: ${s.texto.replace(/\s+/g, ' ').trim().slice(0, 140)}`)
+    const t = sinComentarios(s.texto)
+    const deLaDocente = tieneMarcador(s.texto, 'curso-destinatario')
+    if (deLaDocente && !/\bcurso_id\s*=\s*/i.test(t)) salida.push(`(marca) ${resumen(s)}: curso-destinatario sin curso_id = <curso>`)
+    const sinLa076 = tieneMarcador(s.texto, 'sin-076')
+
+    for (const { asignaciones, resto } of sets(s.texto)) {
+      // (a) toda asignación que no sea literalmente FALSE prende
+      for (const a of asignaciones.filter((x) => x.columna === 'compartir_con_profe')) {
+        if (/^FALSE$/i.test(a.valor)) continue
+        if (deLaDocente || sinLa076) continue
+        if (!/\bcurso_id\s+IS\s+NULL\b/i.test(resto)) salida.push(`(a) ${resumen(s)}: asigna compartir_con_profe = ${a.valor} sin curso_id IS NULL en el WHERE`)
+      }
+      // (b) toda asignación a curso_id apaga el consentimiento
+      if (asignaciones.some((x) => x.columna === 'curso_id') && !deLaDocente) {
+        const apaga = asignaciones.some((x) => x.columna === 'compartir_con_profe' && /^FALSE$/i.test(x.valor))
+        if (!apaga) salida.push(`(b) ${resumen(s)}: asigna curso_id sin compartir_con_profe = FALSE`)
       }
     }
-    if (ponCursoEnNulo(s.texto) && !/\bcompartir_con_profe\s*=\s*FALSE\b/i.test(asignacionesDelSet(s.texto))) {
-      salida.push(`(b) ${s.archivo} (${s.funcion || 'sin función'}): pone curso_id = NULL sin compartir_con_profe = FALSE: ${s.texto.replace(/\s+/g, ' ').trim().slice(0, 140)}`)
+
+    // INSERT: el consentimiento y el curso juntos, o filas copiadas
+    if (/\bINSERT\b/i.test(t) && !deLaDocente) {
+      if (/\bcompartir_con_profe\b/i.test(t) && /\bcurso_id\b/i.test(t)) salida.push(`(a) ${resumen(s)}: INSERT que nombra compartir_con_profe y curso_id`)
+      else if (copiaFilasDeMaterias(t)) salida.push(`(a) ${resumen(s)}: INSERT que copia filas de teacher_programs (trae curso_id y el consentimiento)`)
+      else if (/\bINSERT\b[\s\S]*\bcurso_id\b/i.test(t)) salida.push(`(b) ${resumen(s)}: INSERT que fija curso_id`)
     }
   }
   return salida
 }
 
-const todas: Sentencia[] = [...archivos(path.join(RAIZ, 'lib')), ...archivos(path.join(RAIZ, 'app', 'api'))].flatMap((f) =>
-  sentenciasDe(path.relative(RAIZ, f).replace(/\\/g, '/'), readFileSync(f, 'utf8')),
-)
+/** Los marcadores de verdad en el código: archivo, función y cantidad. */
+export function marcadoresEnUso(sentencias: Sentencia[], marcador: keyof typeof MARCADORES) {
+  const cuenta = new Map<string, { archivo: string; funcion: string; cantidad: number }>()
+  for (const s of sentencias.filter((x) => tieneMarcador(x.texto, marcador))) {
+    const clave = `${s.archivo}|${s.funcion}`
+    const previo = cuenta.get(clave) ?? { archivo: s.archivo, funcion: s.funcion, cantidad: 0 }
+    previo.cantidad += 1
+    cuenta.set(clave, previo)
+  }
+  return [...cuenta.values()].sort((a, b) => (a.archivo + a.funcion).localeCompare(b.archivo + b.funcion))
+}
+
+const fuentes = ['lib', 'app', 'scripts'].flatMap((d) => archivos(path.join(RAIZ, d)))
+const codigos = fuentes.map((f) => ({ archivo: path.relative(RAIZ, f).replace(/\\/g, '/'), codigo: readFileSync(f, 'utf8') }))
+const todas: Sentencia[] = codigos.flatMap((c) => sentenciasDe(c.archivo, c.codigo))
 
 describe('BZ1 · el consentimiento hacia el admin y hacia la docente del curso no se mezclan', () => {
   it('el guardián ve el código que escribe el consentimiento (no pasa por vacío)', () => {
     const conCompartir = todas.filter((s) => /compartir_con_profe/.test(s.texto))
     expect(conCompartir.some((s) => s.archivo === 'lib/progreso-compartido-server.ts')).toBe(true)
     expect(conCompartir.some((s) => s.archivo === 'lib/materia-del-programa-server.ts')).toBe(true)
-    expect(todas.filter((s) => ponCursoEnNulo(s.texto)).length).toBeGreaterThanOrEqual(4)
+    expect(todas.filter((s) => sets(s.texto).some((x) => x.asignaciones.some((a) => a.columna === 'curso_id'))).length).toBeGreaterThanOrEqual(4)
+    expect(codigos.some((c) => c.archivo.startsWith('app/') && c.archivo.endsWith('route.ts'))).toBe(true)
+    expect(codigos.some((c) => c.archivo.startsWith('scripts/'))).toBe(true)
   })
 
-  it('(a) ninguna sentencia pone compartir_con_profe en verdadero sin curso_id IS NULL', () => {
-    expect(violaciones(todas).filter((v) => v.startsWith('(a)'))).toEqual([])
+  it('(a) y (b): ninguna sentencia del código mezcla los dos destinatarios', () => {
+    expect(violaciones(todas)).toEqual([])
   })
 
-  it('(b) toda sentencia que pone curso_id = NULL pone compartir_con_profe = FALSE', () => {
-    expect(violaciones(todas).filter((v) => v.startsWith('(b)'))).toEqual([])
+  it('A3 · lista blanca exacta de /* sin-076 */ (archivo + función + cantidad)', () => {
+    expect(marcadoresEnUso(todas, 'sin-076')).toEqual(LISTA_BLANCA['sin-076'])
   })
 
-  describe('el guardián detecta lo que tiene que detectar', () => {
-    const una = (texto: string, funcion = 'f') => violaciones([{ archivo: 'x.ts', funcion, texto }])
-    it('(a) un UPDATE que prende sin curso_id IS NULL', () => {
-      expect(una('UPDATE teacher_programs SET compartir_con_profe = TRUE WHERE id = 1')).toHaveLength(1)
-      expect(una('UPDATE teacher_programs SET compartir_con_profe = ${x}, compartido_en = NOW() WHERE id = 1')).toHaveLength(1)
+  it('A3 · lista blanca exacta de /* curso-destinatario */: hoy ninguna (llega en BZ2)', () => {
+    expect(marcadoresEnUso(todas, 'curso-destinatario')).toEqual(LISTA_BLANCA['curso-destinatario'])
+    // y ni un marcador suelto en un archivo (fuera de una sentencia): mientras la lista blanca esté vacía, no hay ninguno
+    const sueltos = codigos.filter((c) => MARCADORES['curso-destinatario'].test(c.codigo)).map((c) => c.archivo)
+    expect(sueltos).toEqual(LISTA_BLANCA['curso-destinatario'].map((x) => x.archivo))
+  })
+
+  describe('el guardián detecta cada evasión', () => {
+    const una = (texto: string) => violaciones([{ archivo: 'x.ts', funcion: 'f', texto }])
+    const prendeSin = (valor: string) => `UPDATE teacher_programs SET compartir_con_profe = ${valor} WHERE id = 1`
+
+    it.each(['TRUE', '(TRUE)', 'NOT compartir_con_profe', 'CASE WHEN x THEN TRUE ELSE FALSE END', 'COALESCE(${x}, TRUE)', '(SELECT TRUE)', '${x}', 'true', "'t'::boolean"])(
+      '(a) prende con %s sin curso_id IS NULL',
+      (valor) => expect(una(prendeSin(valor))).toHaveLength(1),
+    )
+    it('(a) prende con EXCLUDED en un ON CONFLICT', () => {
+      expect(una('INSERT INTO teacher_programs (user_id) VALUES (1) ON CONFLICT (id) DO UPDATE SET compartir_con_profe = EXCLUDED.compartir_con_profe')).toHaveLength(1)
     })
-    it('(a) con curso_id IS NULL, con la marca sin-076 o en la función del curso, no', () => {
-      expect(una('UPDATE teacher_programs SET compartir_con_profe = ${x} WHERE id = 1 AND curso_id IS NULL')).toEqual([])
-      expect(una('UPDATE teacher_programs /* sin-076: sin la columna */ SET compartir_con_profe = ${x} WHERE id = 1')).toEqual([])
-      expect(una('UPDATE teacher_programs SET compartir_con_profe = TRUE WHERE id = 1 AND curso_id = 3', EXCEPCION_DEL_CURSO)).toEqual([])
+    it('(a) con alias, varias asignaciones y después de otras', () => {
+      expect(una('UPDATE teacher_programs g SET status = 1, g.compartir_con_profe = ${x}, compartido_en = NOW() WHERE id = 1')).toHaveLength(1)
+      expect(una('UPDATE teacher_programs SET compartido_en = CASE WHEN a THEN NOW() ELSE b END, compartir_con_profe = ${x} WHERE id = 1')).toHaveLength(1)
     })
-    it('(a) apagar no es prender; la condición en el WHERE no es una asignación', () => {
-      expect(una('UPDATE teacher_programs SET compartir_con_profe = FALSE WHERE id = 1')).toEqual([])
+    it('(a) con curso_id IS NULL en el WHERE, no', () => {
+      expect(una(prendeSin('${x}') + ' AND curso_id IS NULL')).toEqual([])
+    })
+    it('(a) un curso_id IS NULL escrito en el SET (no en el WHERE) no alcanza', () => {
+      expect(una('UPDATE teacher_programs SET compartir_con_profe = CASE WHEN curso_id IS NULL THEN TRUE ELSE FALSE END WHERE id = 1')).toHaveLength(1)
+    })
+    it('(a) apagar no es prender, y una condición en el WHERE no es una asignación', () => {
+      expect(una(prendeSin('FALSE'))).toEqual([])
       expect(una('SELECT 1 FROM teacher_programs WHERE compartir_con_profe = TRUE')).toEqual([])
     })
-    it('(a) un INSERT que mete compartir y curso_id', () => {
+    it('(a) INSERT que nombra los dos, en cualquier orden', () => {
       expect(una('INSERT INTO teacher_programs (user_id, compartir_con_profe, curso_id) SELECT 1, TRUE, 3')).toHaveLength(1)
-      expect(una('INSERT INTO teacher_programs (user_id, compartir_con_profe) SELECT 1, ${c}')).toEqual([])
+      expect(una('INSERT INTO teacher_programs (curso_id, compartir_con_profe) VALUES (3, TRUE)')).toHaveLength(1)
     })
-    it('(b) curso_id = NULL sin apagar el consentimiento', () => {
-      expect(una('UPDATE teacher_programs SET curso_id = NULL WHERE id = 1')).toHaveLength(1)
+    it('(a) INSERT ... SELECT que copia filas de teacher_programs', () => {
+      expect(una('INSERT INTO teacher_programs (user_id, compartir_con_profe) SELECT user_id, compartir_con_profe FROM teacher_programs WHERE id = 1')).toHaveLength(1)
+      expect(una('INSERT INTO teacher_programs SELECT * FROM x')).toHaveLength(1)
+    })
+    it('un INSERT de una materia nueva (curso_id queda en NULL) no se marca', () => {
+      expect(una('INSERT INTO teacher_programs (user_id, compartir_con_profe) SELECT ${u}, ${c} WHERE NOT EXISTS (SELECT 1 FROM teacher_programs WHERE id = 1)')).toEqual([])
+    })
+    it.each(['NULL', 'DEFAULT', '${x}', '3', 'curso_id'])('(b) asigna curso_id = %s sin apagar el consentimiento', (valor) => {
+      expect(una(`UPDATE teacher_programs SET curso_id = ${valor} WHERE id = 1`)).toHaveLength(1)
+    })
+    it('(b) con otras columnas antes, o apagando con TRUE/CASE (no es FALSE literal)', () => {
       expect(una("UPDATE teacher_programs SET status = 'archived', curso_id = NULL WHERE id = 1")).toHaveLength(1)
-      expect(una('UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW() WHERE id = 1')).toEqual([])
+      expect(una('UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = (FALSE) WHERE id = 1').length).toBeGreaterThan(0)
+    })
+    it('(b) con compartir_con_profe = FALSE, no', () => {
+      expect(una('UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END WHERE id = 1')).toEqual([])
+      expect(una("UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE WHERE id = 1")).toEqual([])
+    })
+    it('(b) un INSERT que fija curso_id', () => {
+      expect(una('INSERT INTO teacher_programs (user_id, curso_id) VALUES (1, 2)')).toHaveLength(1)
     })
     it('(b) un curso_id = NULL en el WHERE no cuenta', () => {
       expect(una('SELECT 1 FROM teacher_programs WHERE curso_id = NULL')).toEqual([])
+    })
+    it('el marcador curso-destinatario exime solo si la sentencia tiene curso_id = <curso>', () => {
+      expect(una('UPDATE teacher_programs /* curso-destinatario */ SET compartir_con_profe = ${x} WHERE id = 1 AND curso_id = ${c}')).toEqual([])
+      expect(una('UPDATE teacher_programs /* curso-destinatario */ SET compartir_con_profe = ${x} WHERE id = 1')).toHaveLength(1)
+    })
+    it('una función llamada cambiarConsentimientoDelCurso, sin marcador, no exime', () => {
+      expect(violaciones([{ archivo: 'x.ts', funcion: 'cambiarConsentimientoDelCurso', texto: prendeSin('${x}') }])).toHaveLength(1)
+    })
+    it('el marcador sin-076 exime (a) pero está en la lista blanca', () => {
+      expect(una('UPDATE teacher_programs /* sin-076: sin la columna */ SET compartir_con_profe = ${x} WHERE id = 1')).toEqual([])
+    })
+    it('un comentario no esconde una asignación ni inventa un curso_id IS NULL', () => {
+      expect(una('UPDATE teacher_programs SET compartir_con_profe = ${x} WHERE id = 1 /* curso_id IS NULL */')).toHaveLength(1)
+      expect(una('UPDATE teacher_programs SET compartir_con_profe = ${x} WHERE id = 1 -- curso_id IS NULL')).toHaveLength(1)
+    })
+  })
+
+  describe('el escaneo ve las formas de escribir una sentencia', () => {
+    it('sql.query con string común y comillas dobles', () => {
+      const a = sentenciasDe('x.ts', `await sql.query('UPDATE teacher_programs SET compartir_con_profe = TRUE WHERE id = 1')`)
+      const b = sentenciasDe('x.ts', `await sql.query("UPDATE teacher_programs SET curso_id = NULL WHERE id = 1")`)
+      const c = sentenciasDe('x.ts', 'await sql`UPDATE teacher_programs SET compartir_con_profe = ${x} WHERE id = 1`')
+      expect([a, b, c].map((s) => violaciones(s).length)).toEqual([1, 1, 1])
+    })
+    it('una sentencia armada en una constante y usada después', () => {
+      const s = sentenciasDe('x.ts', 'const Q = `UPDATE teacher_programs SET compartir_con_profe = TRUE WHERE id = $1`\nawait sql.query(Q, [1])')
+      expect(violaciones(s)).toHaveLength(1)
     })
   })
 })

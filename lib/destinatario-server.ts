@@ -99,7 +99,7 @@ async function traspasarMateriasPersonales(guestId: string, userId: string): Pro
   if (conCursos) {
     await sinFaltarLaMigracion(
       () => sql`
-        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
         WHERE user_id = ${guestId} AND personal = TRUE AND curso_id IS NOT NULL
       `,
     )
@@ -107,7 +107,7 @@ async function traspasarMateriasPersonales(guestId: string, userId: string): Pro
   await sinFaltarLaMigracion(
     () => conCursos
       ? sql`
-      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW(), updated_at = NOW()
+      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
       WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
         AND EXISTS (
           SELECT 1 FROM teacher_programs e

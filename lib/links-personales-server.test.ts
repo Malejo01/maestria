@@ -221,7 +221,7 @@ describe('BS0b2 · Unir: solo la dueña y sin perder nada', () => {
     // lleva el EXISTS de la guarda como toda sentencia de datos, y solo toca las que tienen curso
     expect(t[suelta].texto).toContain('u.claimed_by_user_id = ?')
     expect(t[suelta].texto).toContain('curso_id IS NOT NULL')
-    expect(t[pos(/^UPDATE teacher_programs g SET status = 'archived'/)].texto).toMatch(/curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW\(\)/)
+    expect(t[pos(/^UPDATE teacher_programs g SET status = 'archived'/)].texto).toMatch(/curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW\(\) ELSE retirado_en END/)
     for (const c of t.slice(1)) expect(c.texto, c.texto).toContain('u.claimed_by_user_id = ?')
   })
 

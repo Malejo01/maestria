@@ -4,7 +4,7 @@ import { diaArgentino } from '@/lib/autodidacta'
 import { claveDeConsentimiento, consentimientoVigente, decideNombreDesde, armarVistaDelPrograma, type AlumnoCrudo, type Consentimiento, type ResultadoCrudo, type UnidadBase, type VistaDelPrograma } from '@/lib/progreso-compartido'
 import type { DecideNombre } from '@/lib/opiniones'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
-import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa076, tieneLa076ParaLeer } from '@/lib/cursos-institucion-server'
 
 /**
  * BR3 · Lo que toca la base del consentimiento de compartir el progreso (columnas de la migración 071).
@@ -92,7 +92,8 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
   try {
     // Leer lo justo: el nombre solo de quien comparte (el CASE), los conteos agregados de todos y el detalle por tema solo de los vigentes.
     // Con la 076, quien está en un curso no comparte con el admin: ni nombre ni consentimiento (pero sigue en los conteos: el WHERE no filtra).
-    const conCursos = await tieneLa076()
+    // Lectura del admin: ante un error de la válvula, filtra como si la 076 existiera (fallo cerrado).
+    const conCursos = await tieneLa076ParaLeer()
     const materias = (conCursos
       ? await sql`
       SELECT p.id, p.user_id, p.fecha_examen, p.status, p.compartir_con_profe, p.compartido_en, p.retirado_en, p.curso_id,
@@ -142,7 +143,7 @@ export async function leerVistaDelPrograma(programaId: number, unidades: readonl
 /** El `DecideNombre` real de /admin/opiniones: el nombre sale solo de las materias con consentimiento vigente. */
 export async function decideNombreConsentido(): Promise<DecideNombre> {
   try {
-    const filas = ((await tieneLa076())
+    const filas = ((await tieneLa076ParaLeer())
       ? await sql`
       SELECT id, user_id, compartir_con_profe, compartido_en, retirado_en FROM teacher_programs
       WHERE personal = TRUE AND programa_compartido_id IS NOT NULL AND compartir_con_profe = TRUE AND curso_id IS NULL
