@@ -4,7 +4,9 @@ import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 /**
  * CC5 · Módulo hoja con las válvulas de las migraciones 066 (instituciones), 074 (portal) y 076 (cursos). Antes vivían en
  * `instituciones-server`, `portal-institucion-server` y `cursos-institucion-server`, que se importaban entre sí solo por ellas.
- * Esos tres módulos las vuelven a exportar, así que quien las importaba de ahí (y los `vi.mock` de esos módulos) no cambia.
+ * Esos tres módulos las vuelven a exportar, así que quien las importaba de ahí no cambia. Ojo con los `vi.mock`: para cambiar una
+ * válvula en un test, mockeá este módulo; el mock de un módulo de origen solo afecta a quien la importa de ese módulo, y
+ * `cursos-institucion-server`, `instituciones-server` y `portal-institucion-server` ya la toman de acá.
  */
 
 let confirmada066 = false
