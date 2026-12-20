@@ -157,6 +157,24 @@ describe('borrador guardado con el stream vivo', () => {
   })
 })
 
+describe('CD5 · el borrador guarda lo pedido', () => {
+  const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
+
+  it('lo guarda, lo restaura al retomar y tolera borradores viejos sin el campo', () => {
+    const b = armarBorrador({ config, questions: [q('a'), q('b')], answers: [resp], currentIndex: 1, startedAt: null, pedidas: 10 }, { ahora: new Date() })!
+    expect(b.pedidas).toBe(10)
+    expect(evaluarBorrador(b, { ahora: new Date() }).valido).toBe(true)
+    const r = reconciliarBorrador(b)
+    useAppStore.getState().retomarQuiz({ config, questions: r.questions, answers: r.answers, currentIndex: r.currentIndex, startedAt: null, pedidas: b.pedidas })
+    expect(quiz().pedidas).toBe(10)
+
+    const viejo = armarBorrador({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null }, { ahora: new Date() })!
+    expect(viejo.pedidas).toBeUndefined()
+    useAppStore.getState().retomarQuiz({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null })
+    expect(quiz().pedidas).toBeUndefined()
+  })
+})
+
 describe('borrador guardado durante la pausa del reloj', () => {
   const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
 
@@ -170,5 +188,22 @@ describe('borrador guardado durante la pausa del reloj', () => {
   it('sin pausa, el inicio queda como está', () => {
     expect(inicioSinLaPausa('2027-02-01T12:00:00.000Z', undefined, new Date())).toBe('2027-02-01T12:00:00.000Z')
     expect(inicioSinLaPausa(null, 5, new Date())).toBeNull()
+  })
+})
+
+describe('CD5 · el stream cortado recuerda cuántas se pidieron', () => {
+  it('guarda lo pedido al abrir y lo conserva al terminar con menos (ajustarTotal borra el total esperado, no lo pedido)', () => {
+    useAppStore.getState().startQuiz(config, [q('a')], { totalEsperado: 10 })
+    useAppStore.getState().agregarPreguntas(config, [q('b')])
+    useAppStore.getState().ajustarTotal(config)
+    expect(quiz().totalEsperado).toBeUndefined()
+    expect(quiz().vinoPorStream).toBe(true)
+    expect(quiz().pedidas).toBe(10)
+    expect(quiz().questions).toHaveLength(2)
+  })
+
+  it('sin stream no hay pedidas', () => {
+    useAppStore.getState().startQuiz(config, [q('a'), q('b')])
+    expect(quiz().pedidas).toBeUndefined()
   })
 })

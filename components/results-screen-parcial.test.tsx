@@ -16,7 +16,7 @@ import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 const q = (id: string): Question => ({ id, type: 'multiple_choice', topic: 't1', topicName: 'T', question: id, explanation: 'x', options: ['a', 'b'], correctAnswer: 0 }) as Question
 const resp = (id: string, ok: boolean) => ({ questionId: id, type: 'multiple_choice', selectedAnswer: ok ? 0 : 1, correctAnswer: 0, isCorrect: ok, questionText: id, topic: 't1', topicName: 'T' }) as unknown as Answer
-const config = { subject: 'autodidacta-7', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: 10 } as unknown as QuizConfig
+const config = { subject: 'autodidacta-7', subjectName: 'Mate', topics: [{ id: 't1', name: 'T' }], mode: 'practico', questionCount: 10, autodidacta: { programId: 7, tipo: 'practica' } } as unknown as QuizConfig
 
 afterEach(() => {
   cleanup()
@@ -39,7 +39,9 @@ describe('ResultsScreen · CC1 · cortado con menos de N', () => {
     render(<ResultsScreen />)
     // Es una práctica sin nota: el resumen dice «2 de 3 bien», no «2 de 10».
     expect(screen.getByText('2 de 3 bien')).toBeTruthy()
-    expect(screen.queryByText(/de 10/)).toBeNull()
+    expect(screen.queryByText(/ de 10 bien/)).toBeNull()
+    // CD5: y el resultado dice que es sobre las que llegaron.
+    expect(document.querySelector('[data-llegaron-de]')?.textContent).toBe('Llegaron 3 de 10 preguntas: el resultado es sobre esas 3.')
     expect(useAppStore.getState().finishQuiz().total).toBe(3)
   })
 })

@@ -11,6 +11,9 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
+import { Aviso } from '@/components/sistema/aviso'
+import { pixelesParaVerLaExplicacion } from '@/lib/scroll-a-la-explicacion'
+import { useReducedMotion } from 'framer-motion'
 
 import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
@@ -752,7 +755,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [vioLaEspera, setVioLaEspera] = useState(false)
   if (mostrarLaEspera && !vioLaEspera) setVioLaEspera(true)
   const yaPodesSeguir = vioLaEspera && !esperandoLaSiguiente
-  const pedidas = config?.autodidacta ? config.questionCount : 0
+  // CD5: un solo criterio de «pedidas» con el resultado: lo que guardó el store, y solo en «Me preparo solo» (una tarea de /aula no lo muestra).
+  const pedidas = config?.autodidacta ? (currentQuiz.pedidas ?? 0) : 0
   const avisoDePreguntasQueFaltan =
     isPreviewMode || questions.length < totalDeLaTarea || !(currentQuiz.vinoPorStream || currentQuiz.retomadoDe)
       ? null
@@ -761,6 +765,36 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         : pedidas > questions.length
           ? ESPERANDO.llegaronDeTotal(questions.length, pedidas)
           : null
+
+  // CD5: al responder, si la explicación queda tapada por la barra de acción, se baja lo justo para verla (sin animar con movimiento reducido).
+  const sinMovimiento = useReducedMotion()
+  // Solo en «Me preparo solo»: el docente, /aula y la vista previa quedan como estaban.
+  const explicacionVisible = answerState.submitted && Boolean(config?.autodidacta) && !isPreviewMode
+  useEffect(() => {
+    if (!explicacionVisible) return
+    const medir = () => {
+      const caja = document.querySelector('[data-retroalimentacion]')
+      const barra = document.querySelector('[data-quiz-action-bar]')
+      if (!caja || !barra) return
+      const bajar = pixelesParaVerLaExplicacion(caja.getBoundingClientRect(), barra.getBoundingClientRect().top)
+      if (bajar > 0) window.scrollBy({ top: bajar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+    }
+    medir()
+    // Si después cambia el alto de la barra o de la explicación (llegó una pista, un aviso), se vuelve a medir.
+    const cuadro = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(medir) : 0
+    let observador: ResizeObserver | undefined
+    if (typeof ResizeObserver !== 'undefined') {
+      observador = new ResizeObserver(medir)
+      const caja = document.querySelector('[data-retroalimentacion]')
+      const barra = document.querySelector('[data-quiz-action-bar]')
+      if (caja) observador.observe(caja)
+      if (barra) observador.observe(barra)
+    }
+    return () => {
+      if (cuadro && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(cuadro)
+      observador?.disconnect()
+    }
+  }, [explicacionVisible, currentIndex, sinMovimiento])
 
   const handleExplainError = useCallback(async () => {
     if (!currentAnswer || currentQuestion.type === 'short_answer' || currentQuestion.type === 'essay') return
@@ -1093,7 +1127,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - correct */}
           {answerState.submitted && answerState.isCorrect && (
-            <Card className="p-5 border-2 border-logrado bg-logrado-fondo">
+            <Card data-retroalimentacion="" className="p-5 border-2 border-logrado bg-logrado-fondo">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-logrado flex items-center justify-center shrink-0">
                   <Check className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1120,7 +1154,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1165,7 +1199,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1241,8 +1275,15 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 cuerpo-s text-texto-suave' : 'sr-only'}>
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
-        {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. No es una región viva: se ve al llegar al cuestionario. */}
-        {avisoDePreguntasQueFaltan && <p className="mb-2 nota text-texto-suave" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>}
+        {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. El Aviso es role=status: se anuncia al aparecer. Sin aviso no se monta nada (un contenedor vacío movería la barra). */}
+        {/* CD5: con más peso que una nota gris: el aviso del sistema. */}
+        {avisoDePreguntasQueFaltan && (
+          <div className="mb-2 overflow-hidden rounded-md border border-accion-tenue-borde" data-aviso-de-la-barra="">
+            <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
+              <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
+            </Aviso>
+          </div>
+        )}
         {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
         {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
           <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">

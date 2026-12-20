@@ -12,6 +12,8 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { Cargando } from '@/components/sistema/cargando'
+import { Aviso } from '@/components/sistema/aviso'
+import { AvisoDeAvanceEnElNavegador } from '@/components/autodidacta/guardar-progreso'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
@@ -313,6 +315,12 @@ export function ResultsScreen() {
   const esSimulacroAutodidacta = config?.autodidacta?.tipo === 'simulacro'
   const sinRevanchaAutodidacta = esDiagnosticoAutodidacta || esSimulacroAutodidacta
   const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta
+  // CD6: el invitado (sin cuenta) del portal: su avance vive en este navegador. CD5: para él «Volver a mi plan» no existe (no tiene plan): es «Volver a la materia».
+  const esInvitadoAutodidacta = status === 'unauthenticated' && Boolean(config?.autodidacta?.portal)
+  // CD5: el stream terminó con menos de las pedidas: el resultado es sobre las que llegaron.
+  // Mismo criterio que el cuestionario: lo que guardó el store y solo en «Me preparo solo».
+  const pedidasPorStream = config?.autodidacta ? (currentQuiz.pedidas ?? 0) : 0
+  const avisoDeCorte = pedidasPorStream > questions.length && questions.length > 0 ? ESPERANDO.llegaronDeTotalResultado(questions.length, pedidasPorStream) : null
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
   // para el plan hasta el examen. Lo que no se pudo corregir no cuenta.
@@ -508,6 +516,14 @@ export function ResultsScreen() {
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={!isSignedIn} />
+        {avisoDeCorte && (
+          <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
+            <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
+          </Aviso>
+        )}
+        {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
+        {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
+        {esInvitadoAutodidacta && <AvisoDeAvanceEnElNavegador />}
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
             <span>{GUARDADO_DEL_RESULTADO.noSeGuardoElAvance}</span>
@@ -810,7 +826,7 @@ export function ResultsScreen() {
           )}
           {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
           {config?.autodidacta?.portal && (
-            <Button asChild variant="outline" className="h-auto min-h-13 w-full whitespace-normal rounded-lg border-2 py-2 font-bold text-texto">
+            <Button asChild variant="link" className="h-auto min-h-11 w-full whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
               <Link href={`/i/${config.autodidacta.portal.slug}`}>{PORTAL_MATERIA.elegirOtra}</Link>
             </Button>
           )}
@@ -823,10 +839,10 @@ export function ResultsScreen() {
               onClick={() => handleRetry('practico')}
               disabled={isRetrying}
               // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
-              variant={config?.autodidacta ? 'outline' : undefined}
+              variant={config?.autodidacta ? 'link' : undefined}
               className={cn(
                 'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
-                config?.autodidacta ? 'border-2 text-texto' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
+                config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
               )}
             >
               {isRetrying ? (
@@ -847,10 +863,10 @@ export function ResultsScreen() {
           <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
-                variant="outline"
+                variant={config?.autodidacta ? 'link' : 'outline'}
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-xs sm:text-sm"
+                className={cn('min-w-36 flex-1 gap-2 text-xs sm:text-sm', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
               >
                 {isRetrying ? (
                   <>

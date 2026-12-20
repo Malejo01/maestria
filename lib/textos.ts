@@ -3192,6 +3192,8 @@ export const PORTAL = {
   entrar: {
     titulo: '¿Cómo te llamás?',
     ayuda: 'Solo para que veas tu progreso. No hace falta cuenta.',
+    /** CD6 · Aviso del alta del invitado. */
+    otroCelular: 'Si entrás desde otro celular, vas a empezar de cero.',
     campo: 'Tu nombre',
     boton: (materia: string) => `Entrar a ${materia}`,
     entrando: 'Entrando…',
@@ -5154,6 +5156,10 @@ export const ESPERANDO = {
   /** CC1: el stream terminó con menos de las pedidas (corte o error a mitad). */
   llegaronDeTotal: (llegaron: number, total: number) => `Llegaron ${llegaron} de ${contar(total, 'pregunta', 'preguntas')}.`,
   /** CC1: se retomó un borrador guardado con el stream vivo: el resto no se puede recuperar. */
+  /** CD5: nombre accesible del aviso de la práctica. */
+  etiquetaPreguntasQueFaltan: 'Preguntas que llegaron',
+  /** CD5: el resultado de un stream que llegó con menos de las pedidas. */
+  llegaronDeTotalResultado: (llegaron: number, total: number) => `Llegaron ${llegaron} de ${contar(total, 'pregunta', 'preguntas')}: el resultado es sobre esas ${llegaron}.`,
   seGuardaronDeTotal: (guardadas: number, total: number) => `Se guardaron ${guardadas} de ${contar(total, 'pregunta', 'preguntas')}; seguís con esas.`,
   generandoRevancha: 'Generando la revancha…',
   creandoRevancha: 'Creando tu desafío de revancha…',
@@ -5256,6 +5262,8 @@ export const PORTAL_MATERIA = {
   guardarBoton: GUARDAR_PROGRESO.boton,
   guardarCerrar: GUARDAR_PROGRESO.cerrar,
   guardarRegion: GUARDAR_PROGRESO.region,
+  /** CD6 · En el resultado del invitado: el avance vive solo en este navegador. */
+  avanceSoloEnElNavegador: 'Tu avance queda solo en este navegador. Guardalo con Google para no perderlo.',
   /** Lo que sigue al terminar un trabajo práctico. */
   elegirOtra: 'Elegir otra materia',
   /** En el resultado, en modo portal: el plan está oculto, así que «Ver mi plan» pasa a ser esto. */
