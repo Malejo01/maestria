@@ -86,6 +86,27 @@ export function diasHastaElExamen(hoy: Date, fechaExamen: string): number {
   return Math.round((b - a) / MS_POR_DIA)
 }
 
+/**
+ * CK1 · El orden de «Me preparo solo»: primero el examen de hoy o el que viene (el más cercano antes),
+ * después las que no tienen fecha (la más nueva primero) y al final las de examen pasado (la más reciente primero).
+ * Cuenta con el día de Argentina. A igual fecha, gana el id más alto. No muta la lista que recibe.
+ */
+export function ordenarMateriasPersonales<T extends { id: number; fechaExamen: string | null }>(materias: readonly T[], hoy: Date): T[] {
+  const dia = diaArgentino(hoy)
+  const grupo = (m: T) => (m.fechaExamen === null ? 1 : m.fechaExamen.slice(0, 10) >= dia ? 0 : 2)
+  return [...materias].sort((a, b) => {
+    const ga = grupo(a)
+    const gb = grupo(b)
+    if (ga !== gb) return ga - gb
+    if (ga !== 1 && a.fechaExamen !== b.fechaExamen) {
+      const fa = a.fechaExamen!.slice(0, 10)
+      const fb = b.fechaExamen!.slice(0, 10)
+      if (fa !== fb) return ga === 0 ? (fa < fb ? -1 : 1) : fa < fb ? 1 : -1
+    }
+    return b.id - a.id
+  })
+}
+
 export interface DiaDelPlan {
   fecha: string
   temas: string[]

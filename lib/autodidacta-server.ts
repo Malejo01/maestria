@@ -9,6 +9,7 @@ import {
   estadoPorTema,
   depurarResultados,
   paseAlCambiarLaFecha,
+  ordenarMateriasPersonales,
   paseHastaPara,
   paseVigente,
   type CorrimientoDelPase,
@@ -56,7 +57,7 @@ export interface EstadoAutodidacta {
   archivadas: { id: number; nombre: string }[]
 }
 
-export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta> {
+export async function leerAutodidacta(userId: string, ahora: Date = new Date()): Promise<EstadoAutodidacta> {
   try {
     const filas = (await sql`
       SELECT id, subject_name, fecha_examen, units, pedagogy_profile
@@ -73,13 +74,14 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
     return {
       disponible: true,
       archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
-      materias: filas.map((f) => ({
+      // CK1: el SQL trae una base estable; el orden que se ve lo decide la función pura, con el día de Argentina.
+      materias: ordenarMateriasPersonales(filas.map((f) => ({
         id: Number(f.id),
         nombre: String(f.subject_name),
         fechaExamen: fechaDeColumna(f.fecha_examen),
         temas: normalizeUnits(f.units).reduce((s, u) => s + u.topics.length, 0),
         area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
-      })),
+      })), ahora),
     }
   } catch (error) {
     if (faltaLaMigracion(error)) return { disponible: false, materias: [], archivadas: [] }
