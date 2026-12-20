@@ -1,6 +1,7 @@
 import { AutodidactaCliente, type AutodidactaInicial } from './autodidacta-cliente'
 import { getViewer } from '@/lib/auth-session'
 import { leerAutodidacta } from '@/lib/autodidacta-server'
+import { paraRepasarHoy } from '@/lib/repaso-server'
 import { leerResumenDeMaterias } from '@/lib/resumen-de-materias-server'
 import { captureRouteFailure } from '@/lib/observability'
 
@@ -18,15 +19,22 @@ export default async function AutodidactaPage() {
   try {
     const viewer = await getViewer()
     if (viewer && !viewer.isGuest) {
-      const [estado, resumen] = await Promise.all([
+      const [estado, resumen, repaso] = await Promise.all([
         leerAutodidacta(viewer.id),
         // El resumen es opcional: si falla, solo él se pide desde el navegador.
         leerResumenDeMaterias(viewer.id, { detalle: false }).catch((error) => {
           captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-resumen' })
           return null
         }),
+        // CI5: el repaso también es opcional; el docente en vista previa no lo ve, así que no se lee. Si falla, la tarjeta lo pide sola.
+        viewer.role === 'DOCENTE'
+          ? null
+          : paraRepasarHoy(viewer.id).catch((error) => {
+              captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-repaso' })
+              return null
+            }),
       ])
-      inicial = { estado, resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined }
+      inicial = { estado, resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined, ...(repaso ? { repaso } : {}) }
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial' })

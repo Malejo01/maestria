@@ -130,3 +130,23 @@ describe('Encuesta · BR14 · accesibilidad del puntaje', () => {
     expect(await screen.findByRole('group', { name: /¿MaestrIA te ayudó a prepararte\? 1 = poco · 5 = mucho/ })).toBeTruthy()
   })
 })
+
+describe('Encuesta · CI5 · lo que el servidor ya leyó', () => {
+  it('con `inicial` true la tarjeta está en el primer render y no pregunta nada al montar', () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial />)
+    expect(screen.getByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('con `inicial` false no dibuja nada y tampoco pregunta', () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial={false} />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('con `inicial` true, cerrarla sigue anotándolo en el servidor', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    await waitFor(() => expect(cuerpos()).toEqual([{ momento: 'segunda_practica', cerrada: true }]))
+  })
+})

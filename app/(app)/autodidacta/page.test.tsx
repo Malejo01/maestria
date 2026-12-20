@@ -523,4 +523,13 @@ describe('/autodidacta · CH7b · primera lectura en el servidor', () => {
     fireEvent.click(screen.getByRole('button', { name: AUTODIDACTA.archivadas.volverALaLista }))
     await waitFor(() => expect((pedir.mock.calls as unknown[][]).some(([u]) => String(u).endsWith('/api/autodidacta'))).toBe(true))
   })
+  it('CI5 · con el repaso leído en el servidor la tarjeta nace dibujada y no pide /api/student/repaso', () => {
+    sesion.rol = 'ALUMNO'
+    const pedir = vi.fn()
+    vi.stubGlobal('fetch', pedir)
+    const pregunta = { id: 'q1', topic: 't', topicName: 'Tema', type: 'multiple_choice', question: '?', options: ['a', 'b'], correctAnswer: 0, explanation: '' } as never
+    const { container } = render(<Pagina inicial={{ estado: { disponible: true, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] } as never, resumen: [], repaso: [pregunta] }} />)
+    expect(container.querySelector('[data-repasar-hoy="1"]')).toBeTruthy()
+    expect(pedir.mock.calls.some(([u]) => String(u).includes('/api/student/repaso'))).toBe(false)
+  })
 })

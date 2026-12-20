@@ -39,7 +39,7 @@ import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforz
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { useMateriaInicial } from '@/components/autodidacta/materia-inicial'
+import { useEncuestaInicial, useMateriaInicial, useRepasoInicial } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 
@@ -58,7 +58,10 @@ export default function MateriaAutodidactaPage() {
   const { data: session } = useSession()
   // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
   const inicial = useMateriaInicial(id)
+  const repasoInicial = useRepasoInicial(id)
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
+  // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
+  const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
   const [usoElInicial, setUsoElInicial] = useState(inicial != null)
   // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
@@ -362,7 +365,7 @@ export default function MateriaAutodidactaPage() {
           BZ5: la tarjeta la dibuja `CompartirConElDocente` (montado bajo el título): arriba si la alumna recién se sumó, o acá si ya decidió. */}
       <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} className="space-y-3 empty:hidden" />
       {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
-      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" />}
+      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" inicial={encuestaInicial} />}
     </>
   )
 
@@ -469,13 +472,13 @@ export default function MateriaAutodidactaPage() {
       {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
           repaso espaciado (X2) y la práctica de hoy (BJ4). */}
-      {!portal && conResultados && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+      {!portal && conResultados && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {!portal && conResultados && hoy && !juntoAlAviso && (
         <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
           <h2 id="para-hoy" className="titulo-m text-texto">
             {T.paraHoy}
           </h2>
-          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} />}
+          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} inicial={repasoInicial} version={materia.practicas} />}
           <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
             <p className="etiqueta text-accion">{T.hoy}</p>
             {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}

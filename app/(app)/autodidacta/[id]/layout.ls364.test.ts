@@ -8,6 +8,9 @@ const delPortal = vi.hoisted(() => ({ actual: null as { slug: string; nombre: st
 vi.mock('@/lib/portal-materia-server', () => ({
   viewerParaMateriaDe: async (v: { isGuest: boolean } | null) => (!v ? null : !v.isGuest ? { viewer: v, portal: null } : delPortal.actual ? { viewer: v, portal: delPortal.actual } : null),
 }))
+const { paraRepasarHoy, hayEncuestaPendiente } = vi.hoisted(() => ({ paraRepasarHoy: vi.fn(), hayEncuestaPendiente: vi.fn() }))
+vi.mock('@/lib/repaso-server', () => ({ paraRepasarHoy }))
+vi.mock('@/lib/opiniones-server', () => ({ hayEncuestaPendiente }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 const { notFound } = vi.hoisted(() => ({
   notFound: vi.fn(() => {
@@ -87,5 +90,53 @@ describe('LS458 · la materia que no existe o es de otra persona es la 404', () 
     await expect(montar('7')).resolves.toBeTruthy()
     expect(leerMateriaPersonal).toHaveBeenCalledWith('g', 7, expect.any(Date), { invitado: true })
     expect(await generateMetadata({ params: Promise.resolve({ id: '7' }) })).toEqual({ title: 'Materia de ejemplo' })
+  })
+})
+
+describe('CI5 · el repaso de hoy y la encuesta de la materia se leen en el servidor', () => {
+  const conResultados = { id: 7, nombre: 'Biología II', hizoDiagnostico: true, resultados: 3, practicas: 2, portal: null }
+  beforeEach(() => {
+    hayEncuestaPendiente.mockResolvedValue(false)
+  })
+  const props = async (id = '7') => ((await MateriaLayout({ children: null, params: Promise.resolve({ id }) })) as { props: { repaso?: unknown[]; encuesta?: boolean } }).props
+
+  it('una materia con resultados lleva el repaso de SU nombre', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerMateriaPersonal.mockResolvedValue(conResultados)
+    paraRepasarHoy.mockResolvedValue([{ id: 'q1' }])
+    expect((await props()).repaso).toEqual([{ id: 'q1' }])
+    expect(paraRepasarHoy).toHaveBeenCalledWith('u1', 'Biología II')
+  })
+
+  it('sin resultados o en el portal no se lee (la pantalla no dibuja la tarjeta)', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerMateriaPersonal.mockResolvedValue({ ...conResultados, hizoDiagnostico: false, resultados: 0, practicas: 0 })
+    expect((await props()).repaso).toBeUndefined()
+    leerMateriaPersonal.mockResolvedValue({ ...conResultados, portal: { slug: 'x', nombre: 'X' } })
+    expect((await props()).repaso).toBeUndefined()
+    expect(paraRepasarHoy).not.toHaveBeenCalled()
+  })
+
+  it('con 2 prácticas lleva si le toca la encuesta de la 2.ª práctica; con menos, se descarta', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    paraRepasarHoy.mockResolvedValue([])
+    leerMateriaPersonal.mockResolvedValue(conResultados)
+    hayEncuestaPendiente.mockResolvedValue(true)
+    expect((await props()).encuesta).toBe(true)
+    expect(hayEncuestaPendiente).toHaveBeenCalledWith('u1', 7, 'segunda_practica')
+    leerMateriaPersonal.mockResolvedValue({ ...conResultados, practicas: 1 })
+    expect((await props()).encuesta).toBeUndefined()
+    leerMateriaPersonal.mockResolvedValue({ ...conResultados, portal: { slug: 'x', nombre: 'X' } })
+    expect((await props()).encuesta).toBeUndefined()
+  })
+
+  it('si la lectura del repaso falla, la materia igual llega y la tarjeta lo pide sola', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    leerMateriaPersonal.mockResolvedValue(conResultados)
+    paraRepasarHoy.mockRejectedValue(new Error('x'))
+    hayEncuestaPendiente.mockRejectedValue(new Error('y'))
+    const p = await props()
+    expect(p.repaso).toBeUndefined()
+    expect(p.encuesta).toBeUndefined()
   })
 })
