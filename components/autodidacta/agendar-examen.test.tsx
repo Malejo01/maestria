@@ -1,0 +1,41 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { AgendarExamen } from './agendar-examen'
+import { AUTODIDACTA as T } from '@/lib/textos'
+
+afterEach(cleanup)
+const enDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+
+describe('AgendarExamen (CG1)', () => {
+  it('con fecha futura: un link «Agendar en mi calendario» a la ruta de la materia, que baja el archivo', () => {
+    render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
+    const link = screen.getByRole('link', { name: T.calendario.boton })
+    expect(link.getAttribute('href')).toBe('/api/autodidacta/7/calendario')
+    expect(link.hasAttribute('download')).toBe(true)
+    expect(screen.getByText(T.calendario.ayuda)).toBeTruthy()
+  })
+  it('el nombre accesible es el texto visible y mide al menos 44 px (min-h-11)', () => {
+    render(<AgendarExamen materiaId={7} fechaExamen={enDias(20)} />)
+    const link = screen.getByRole('link', { name: T.calendario.boton })
+    expect(link.textContent).toBe(T.calendario.boton)
+    expect(link.className).toContain('min-h-11')
+  })
+  it('el día del examen todavía se dibuja', () => {
+    render(<AgendarExamen materiaId={7} fechaExamen={enDias(0)} />)
+    expect(screen.queryByRole('link', { name: T.calendario.boton })).toBeTruthy()
+  })
+  it('no se dibuja en el portal, sin fecha, con el examen pasado ni en vista previa de docente', () => {
+    const casos = [
+      <AgendarExamen key="a" materiaId={7} fechaExamen={enDias(20)} portal />,
+      <AgendarExamen key="b" materiaId={7} fechaExamen={null} />,
+      <AgendarExamen key="c" materiaId={7} fechaExamen={enDias(-3)} />,
+      <AgendarExamen key="d" materiaId={7} fechaExamen={enDias(20)} vistaPrevia />,
+    ]
+    for (const caso of casos) {
+      const { container, unmount } = render(caso)
+      expect(container.innerHTML).toBe('')
+      unmount()
+    }
+  })
+})

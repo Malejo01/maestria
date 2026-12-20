@@ -3152,6 +3152,16 @@ export const AUTODIDACTA = {
     volverALaLista: 'Volver a mi lista',
     noSePudo: 'No se pudo cambiar. Probá de nuevo.',
   },
+  /** CG1 · «Agendar en mi calendario»: el `.ics` con el examen y un recordatorio diario (sin temas, resultados ni nombre). */
+  calendario: {
+    boton: 'Agendar en mi calendario',
+    ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
+    examen: (materia: string) => `Examen de ${materia}`,
+    practica: (materia: string) => `Practicar ${materia}`,
+    descripcionExamen: 'Tu examen. Entrá a MaestrIA para practicar:',
+    descripcionPractica: 'Practicá un rato hoy. Entrá acá:',
+    archivo: (id: number) => `maestria-examen-${id}.ics`,
+  },
   /** U2: cambiar la fecha del examen (el pase se corre una vez). */
   cambiarFecha: 'Cambiar la fecha',
   fechaNueva: 'Fecha nueva del examen',

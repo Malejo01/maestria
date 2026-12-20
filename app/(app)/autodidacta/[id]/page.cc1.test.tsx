@@ -11,6 +11,7 @@ const { pedirJson, startQuiz, agregarPreguntas, ajustarTotal, setActiveView } = 
   setActiveView: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: 'ALUMNO' } } }) }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
 vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz, agregarPreguntas, ajustarTotal, setActiveView }) }))
 vi.mock('@/components/alumno/repasar-hoy', () => ({ RepasarHoy: () => null }))

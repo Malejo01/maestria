@@ -20,6 +20,8 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
+import { AgendarExamen } from '@/components/autodidacta/agendar-examen'
+import { useSession } from 'next-auth/react'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { Encuesta } from '@/components/autodidacta/encuesta'
 import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
@@ -51,6 +53,7 @@ const ESPERA_SIN_DATO_S = 60
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
   const { startQuiz, agregarPreguntas, ajustarTotal, setActiveView } = useAppStore()
+  const { data: session } = useSession()
   // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
   const inicial = useMateriaInicial(id)
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
@@ -399,6 +402,8 @@ export default function MateriaAutodidactaPage() {
             // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
             onCambio={() => setVersion((v) => v + 1)}
           />
+          {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
+          <AgendarExamen materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} />
           {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
           <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
         </div>
