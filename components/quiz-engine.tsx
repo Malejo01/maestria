@@ -246,27 +246,62 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   // E1: el simulacro cronometrado. Cuenta desde que empieza y, en 0, termina
   // el cuestionario con lo respondido hasta ahí.
+  const isAnswerReady = (() => {
+    const selection = answerState.selection
+    switch (selection.type) {
+      case 'multiple_choice':
+      case 'true_false':
+      case 'numeric':
+        return selection.value !== null
+      case 'short_answer':
+      case 'essay':
+        return selection.value.trim().length > 0
+      case 'multiple_response':
+        return selection.value.length > 0
+      case 'matching':
+        return selection.value.every((v) => v !== null)
+      // F4: el orden en que esté es una respuesta.
+      case 'ordering':
+        return true
+      case 'gapselect':
+      case 'ddwtos':
+        return selection.value.every((v) => v !== null)
+      case 'missing_word':
+      case 'calculated':
+        return selection.value !== null
+    }
+  })()
+  // CC1: el aviso sólo se ve cuando el alumno ya está para pasar y la IA todavía no entregó la siguiente.
+  const mostrarLaEspera = esperandoLaSiguiente && (answerState.submitted || (alFinal && isAnswerReady))
   const segundosRestantes = useCuentaRegresiva(config?.limiteMinutos, currentQuiz.startedAt, () => {
     finishQuiz()
     setActiveView('results')
-  }, esperandoLaSiguiente)
-  // CC1: la espera de la IA no le resta tiempo al simulacro: al llegar la pregunta se corre el inicio lo que duró.
+  }, mostrarLaEspera)
+  // CC1: la espera de la IA no le resta tiempo al simulacro, pero sólo cuenta cuando el alumno ya está para pasar (respondió o tiene
+  // lista la respuesta): con la pregunta sin contestar, el reloj corre. Al llegar la pregunta se corre el inicio lo que duró;
+  // mientras dura, `pausadoDesde` le dice al borrador cuánto correr (ver lib/borrador-cuestionario.ts).
   const esperaDesde = useRef<number | null>(null)
   const hayLimite = Boolean(config?.limiteMinutos)
   useEffect(() => {
-    if (esperandoLaSiguiente) {
-      if (esperaDesde.current === null) esperaDesde.current = Date.now()
+    if (!hayLimite) return
+    if (mostrarLaEspera) {
+      if (esperaDesde.current === null) {
+        esperaDesde.current = Date.now()
+        const desde = esperaDesde.current
+        useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, pausadoDesde: desde } }))
+      }
       return
     }
     if (esperaDesde.current === null) return
     const espera = Date.now() - esperaDesde.current
     esperaDesde.current = null
-    if (!hayLimite || espera <= 0) return
     useAppStore.setState((s) => {
-      const inicio = s.currentQuiz.startedAt
-      return inicio ? { currentQuiz: { ...s.currentQuiz, startedAt: new Date(Date.parse(inicio) + espera).toISOString() } } : s
+      const { pausadoDesde: _pausa, ...resto } = s.currentQuiz
+      void _pausa
+      const inicio = resto.startedAt
+      return { currentQuiz: inicio && espera > 0 ? { ...resto, startedAt: new Date(Date.parse(inicio) + espera).toISOString() } : resto }
     })
-  }, [esperandoLaSiguiente, hayLimite])
+  }, [mostrarLaEspera, hayLimite])
   const isFirstQuestion = currentIndex === 0
 
   const requestOrRunAction = useCallback((
@@ -713,40 +748,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   // BX4: el aviso de «qué falta» del botón deshabilitado (id propio por cuestionario).
   const idFaltaRespuesta = useId()
   const idEsperaDeLaSiguiente = useId()
-  const isAnswerReady = (() => {
-    const selection = answerState.selection
-    switch (selection.type) {
-      case 'multiple_choice':
-      case 'true_false':
-      case 'numeric':
-        return selection.value !== null
-      case 'short_answer':
-      case 'essay':
-        return selection.value.trim().length > 0
-      case 'multiple_response':
-        return selection.value.length > 0
-      case 'matching':
-        return selection.value.every((v) => v !== null)
-      // F4: el orden en que esté es una respuesta.
-      case 'ordering':
-        return true
-      case 'gapselect':
-      case 'ddwtos':
-        return selection.value.every((v) => v !== null)
-      case 'missing_word':
-      case 'calculated':
-        return selection.value !== null
-    }
-  })()
-  // CC1: el aviso sólo se ve cuando el alumno ya está para pasar y la IA todavía no entregó la siguiente.
-  const mostrarLaEspera = esperandoLaSiguiente && (answerState.submitted || (alFinal && isAnswerReady))
   // CC1: «Ya podés seguir»: la región ya había dicho «Armando la siguiente…» y la pregunta llegó. (Estado propio ajustado durante el dibujo.)
   const [vioLaEspera, setVioLaEspera] = useState(false)
   if (mostrarLaEspera && !vioLaEspera) setVioLaEspera(true)
   const yaPodesSeguir = vioLaEspera && !esperandoLaSiguiente
   const pedidas = config?.autodidacta ? config.questionCount : 0
   const avisoDePreguntasQueFaltan =
-    isPreviewMode || questions.length < totalDeLaTarea
+    isPreviewMode || questions.length < totalDeLaTarea || !(currentQuiz.vinoPorStream || currentQuiz.retomadoDe)
       ? null
       : currentQuiz.retomadoDe
         ? ESPERANDO.seGuardaronDeTotal(questions.length, currentQuiz.retomadoDe)

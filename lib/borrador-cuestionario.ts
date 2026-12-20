@@ -97,6 +97,17 @@ export interface EstadoDelCuestionario {
   currentIndex: number
   startedAt: string | null
   totalEsperado?: number
+  /** CC1: el reloj del simulacro está pausado desde este instante (ms): esa espera no cuenta en contra. */
+  pausadoDesde?: number
+}
+
+/** CC1: el inicio con la pausa en curso ya descontada, para que al retomar esa espera no cuente en contra. */
+export function inicioSinLaPausa(startedAt: string | null, pausadoDesde: number | undefined, ahora: Date): string | null {
+  if (!startedAt || pausadoDesde === undefined) return startedAt
+  const inicio = Date.parse(startedAt)
+  const espera = ahora.getTime() - pausadoDesde
+  if (!Number.isFinite(inicio) || espera <= 0) return startedAt
+  return new Date(inicio + espera).toISOString()
 }
 
 /** Arma el borrador a partir del estado del motor. `null` si no corresponde. */
@@ -115,7 +126,7 @@ export function armarBorrador(
     config: estado.config,
     answers: estado.answers,
     currentIndex: estado.currentIndex,
-    startedAt: estado.startedAt,
+    startedAt: inicioSinLaPausa(estado.startedAt, estado.pausadoDesde, ahora),
     ...(estado.totalEsperado && estado.totalEsperado > estado.questions.length ? { totalEsperado: estado.totalEsperado } : {}),
     venceEl: estado.config.dueAt ?? null,
     actualizadoEl: ahora.toISOString(),

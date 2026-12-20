@@ -142,6 +142,13 @@ describe('QuizEngine · CC1 · preguntas por stream', () => {
     expect(document.querySelector('[data-preguntas-que-faltan]')?.textContent).toBe(ESPERANDO.llegaronDeTotal(1, 5))
   })
 
+  it('si las preguntas llegaron completas por JSON (sin stream), no hay aviso aunque sean menos que las pedidas', () => {
+    const solo = { ...config, questionCount: 5, autodidacta: { programId: 7, tipo: 'practica' } } as unknown as QuizConfig
+    act(() => store().startQuiz(solo, [A]))
+    render(<QuizEngine />)
+    expect(document.querySelector('[data-preguntas-que-faltan]')).toBeNull()
+  })
+
   it('retomado desde un borrador guardado a mitad del stream: «Se guardaron N de M preguntas; seguís con esas.»', () => {
     act(() => store().retomarQuiz({ config, questions: [A, B], answers: [], currentIndex: 0, startedAt: null, retomadoDe: 5 }))
     render(<QuizEngine />)
@@ -155,16 +162,27 @@ describe('QuizEngine · CC1 · el reloj del simulacro no corre mientras espera a
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }))
   afterEach(() => vi.useRealTimers())
 
-  it('30 s de espera no se descuentan de los 2 minutos', () => {
+  it('con la pregunta sin responder el reloj corre aunque la siguiente no haya llegado', () => {
     const simulacro = { ...config, limiteMinutos: 2 } as QuizConfig
     act(() => store().startQuiz(simulacro, [A], { totalEsperado: 3 }))
     render(<QuizEngine />)
+    act(() => void vi.advanceTimersByTime(30_000))
+    expect(screen.getByText('01:30')).toBeTruthy()
+  })
+
+  it('30 s de espera (ya respondió y la IA no entregó) no se descuentan de los 2 minutos', () => {
+    const simulacro = { ...config, limiteMinutos: 2 } as QuizConfig
+    act(() => store().startQuiz(simulacro, [A], { totalEsperado: 3 }))
+    render(<QuizEngine />)
+    responder()
     expect(screen.getByText('02:00')).toBeTruthy()
     // La IA todavía arma la siguiente: el reloj está quieto.
     act(() => void vi.advanceTimersByTime(30_000))
     expect(screen.getByText('02:00')).toBeTruthy()
+    expect(store().currentQuiz.pausadoDesde).toBeTypeOf('number')
     // Llega: el tiempo sigue desde donde estaba.
     act(() => void store().agregarPreguntas(simulacro, [B]))
+    expect(store().currentQuiz.pausadoDesde).toBeUndefined()
     act(() => void vi.advanceTimersByTime(10_000))
     expect(screen.getByText('01:50')).toBeTruthy()
   })

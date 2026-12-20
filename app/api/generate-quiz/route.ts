@@ -321,9 +321,11 @@ function respuestaEnVivo(ctx: {
             alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
               if (autodidacta && !usoAnotado) {
-                usoAnotado = registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
-                // Un fallo se levanta más abajo (al cerrar); acá solo se evita el rechazo sin atender.
-                usoAnotado.catch(() => {})
+                const { userId, programId, tipo } = autodidacta
+                // Un fallo al anotar no rompe el stream: se reintenta una vez y, si sigue, se captura (sin datos del alumno) y se cierra con `fin`.
+                usoAnotado = registrarUso(userId, programId, tipo)
+                  .catch(() => registrarUso(userId, programId, tipo))
+                  .catch((error) => captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'registrar_uso_stream' }))
               }
               enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question, ...(sinVerificar ? { sinVerificar: true } : {}) })
             },

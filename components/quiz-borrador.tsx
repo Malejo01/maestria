@@ -38,9 +38,9 @@ export function useGuardarBorrador() {
 
   useEffect(() => {
     if (!viewerId || activeView !== 'quiz') return
-    const { config, questions, answers, currentIndex, startedAt, totalEsperado } = currentQuiz
+    const { config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde } = currentQuiz
     if (!config) return
-    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado }, { ahora: new Date() })
+    const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde }, { ahora: new Date() })
     if (borrador) guardarBorrador(almacenDelNavegador(), viewerId, borrador)
   }, [viewerId, activeView, currentQuiz])
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/lib/store'
-import { armarBorrador, evaluarBorrador, reconciliarBorrador } from '@/lib/borrador-cuestionario'
+import { armarBorrador, evaluarBorrador, inicioSinLaPausa, reconciliarBorrador } from '@/lib/borrador-cuestionario'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /** CC1 · Las preguntas llegan por stream: el cuestionario abre con la primera y suma las demás. */
@@ -154,5 +154,21 @@ describe('borrador guardado con el stream vivo', () => {
   it('sin stream pendiente (todas llegaron) no guarda total', () => {
     const b = armarBorrador({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: null, totalEsperado: 1 }, { ahora: new Date() })!
     expect(b.totalEsperado).toBeUndefined()
+  })
+})
+
+describe('borrador guardado durante la pausa del reloj', () => {
+  const resp = { questionId: 'a', type: 'multiple_choice', selectedAnswer: 0, correctAnswer: 0, isCorrect: true, questionText: 'a', topic: 't1', topicName: 'T' } as unknown as Answer
+
+  it('trae el inicio ya corrido lo que lleva la espera, así al retomar no cuenta en contra', () => {
+    const inicio = '2027-02-01T12:00:00.000Z'
+    const ahora = new Date('2027-02-01T12:01:00.000Z')
+    const b = armarBorrador({ config, questions: [q('a')], answers: [resp], currentIndex: 0, startedAt: inicio, totalEsperado: 3, pausadoDesde: ahora.getTime() - 20_000 }, { ahora })!
+    expect(b.startedAt).toBe('2027-02-01T12:00:20.000Z')
+  })
+
+  it('sin pausa, el inicio queda como está', () => {
+    expect(inicioSinLaPausa('2027-02-01T12:00:00.000Z', undefined, new Date())).toBe('2027-02-01T12:00:00.000Z')
+    expect(inicioSinLaPausa(null, 5, new Date())).toBeNull()
   })
 })
