@@ -12,7 +12,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -686,6 +686,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     ? buildAnswer(currentQuestion, answerState.selection, answerState.isCorrect ?? false)
     : null
 
+  // BX4: el aviso de «qué falta» del botón deshabilitado (id propio por cuestionario).
+  const idFaltaRespuesta = useId()
   const isAnswerReady = (() => {
     const selection = answerState.selection
     switch (selection.type) {
@@ -1009,6 +1011,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {/* Answer input */}
           <div ref={respuestaRef}>
           <AnswerInput
+            materia={config?.subjectName}
             question={currentQuestion}
             selection={answerState.selection}
             submitted={answerState.submitted}
@@ -1186,6 +1189,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         ref={refDeLaBarra}
         className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
+        {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
+        {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
+          <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">
+            {ME.escribiTuRespuesta}
+          </p>
+        )}
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
           {isPreviewMode ? (
             <>
@@ -1286,6 +1295,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Button
               onClick={handleSubmit}
               disabled={!isAnswerReady || isGradingShortAnswer}
+              aria-describedby={!isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') ? idFaltaRespuesta : undefined}
               className={cn(
                 'flex-1 min-h-14 h-auto whitespace-normal text-base font-bold rounded-lg transition-all',
                 // P8: el hover de shadcn baja el fondo al 90 % y el texto blanco

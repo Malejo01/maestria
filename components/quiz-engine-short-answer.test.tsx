@@ -230,3 +230,36 @@ describe('la IA sí contesta', () => {
     expect(screen.getByText('Respuesta incorrecta')).toBeTruthy()
   })
 })
+
+describe('BX4 · «Siguiente» deshabilitado en una respuesta escrita dice qué falta', () => {
+  it('muestra «Escribí tu respuesta para seguir», asociado al botón, y desaparece al escribir', () => {
+    startQuizWith([preguntaConceptual])
+    render(<QuizEngine />)
+    const aviso = screen.getByText('Escribí tu respuesta para seguir')
+    const boton = screen.getByRole('button', { name: 'Verificar' }) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(boton.getAttribute('aria-describedby')).toBe(aviso.id)
+    fireEvent.change(screen.getByPlaceholderText('Escribí tu respuesta…'), { target: { value: 'focos' } })
+    expect(screen.queryByText('Escribí tu respuesta para seguir')).toBeNull()
+    expect(boton.getAttribute('aria-describedby')).toBeNull()
+  })
+})
+
+describe('BX4 · los símbolos matemáticos solo en materias de matemática', () => {
+  const sinCuentas: ShortAnswerQuestion = { ...preguntaConceptual, question: '¿Qué autor propuso la teoría del apego?', topicName: 'Apego', acceptedAnswers: ['Bowlby'] }
+  it('en Psicología el botón «Insertar símbolos matemáticos» no se ofrece', () => {
+    useAppStore.setState({ ...useAppStore.getState() })
+    act(() => {
+      useAppStore.getState().startQuiz({ ...config, subjectName: 'Psicología Evolutiva' }, [sinCuentas])
+    })
+    render(<QuizEngine />)
+    expect(screen.queryByRole('button', { name: 'Insertar símbolos matemáticos' })).toBeNull()
+  })
+  it('en Matemática, con una pregunta sin cuentas, sigue detrás del botón', () => {
+    act(() => {
+      useAppStore.getState().startQuiz({ ...config, subjectName: 'Matemática' }, [sinCuentas])
+    })
+    render(<QuizEngine />)
+    expect(screen.getByRole('button', { name: 'Insertar símbolos matemáticos' })).toBeTruthy()
+  })
+})

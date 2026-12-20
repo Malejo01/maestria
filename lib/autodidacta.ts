@@ -376,10 +376,16 @@ export function indiceDelSeparadorDelPlan(visibles: readonly { simulacro: boolea
 }
 
 /** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
-export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number }): { tipo: 'tope' | 'otro'; texto: string } {
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean }): { tipo: 'tope' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
   if (r.status === 429 && r.rateLimited) {
     const seg = r.retryAfterSeconds
-    return { tipo: 'tope', texto: typeof seg === 'number' && seg > 0 ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(seg)) : AUTODIDACTA.topeDeIA.sinEspera }
+    const conTiempo = typeof seg === 'number' && seg > 0 ? seg : null
+    // BX1: sin nada para repasar abajo (diagnóstico, materia vacía) no se manda a «repasar»; se devuelve la espera para deshabilitar el botón.
+    if (r.hayAlgoAbajo === false) {
+      const textos = AUTODIDACTA.topeDeIA.sinSalida
+      return { tipo: 'tope', texto: conTiempo !== null ? textos.conEspera(humanizeRetryAfter(conTiempo)) : textos.sinEspera, sinSalida: true, ...(conTiempo !== null ? { segundos: conTiempo } : {}) }
+    }
+    return { tipo: 'tope', texto: conTiempo !== null ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(conTiempo)) : AUTODIDACTA.topeDeIA.sinEspera }
   }
   return { tipo: 'otro', texto: r.mensaje }
 }

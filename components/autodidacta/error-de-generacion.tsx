@@ -7,13 +7,13 @@ import { useEffect, useRef } from 'react'
  * la IA), el aviso sale pegado al botón que se apretó. El resto de la página
  * queda donde estaba. Se acerca a la vista una sola vez, al aparecer.
  */
-export function ErrorDeGeneracion({ texto }: { texto: string }) {
+export function ErrorDeGeneracion({ texto, id }: { texto: string; id?: string }) {
   const ref = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
     ref.current?.scrollIntoView?.({ block: 'nearest' })
   }, [])
   return (
-    <p ref={ref} role="alert" className="cuerpo-s text-flojo" data-error-de-generacion="">
+    <p ref={ref} id={id} role="alert" className="cuerpo-s text-flojo" data-error-de-generacion="">
       {texto}
     </p>
   )

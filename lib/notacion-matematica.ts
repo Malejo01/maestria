@@ -47,6 +47,15 @@ const TEMA_CON_NOTACION = /potenci|exponen|ra[ií]z|ra[ií]ces|radic|factoriz|pr
 const SIGNOS_DE_CUENTA = /[\d$=+^√π·×÷≤≥≠²³]|\b(?:x|y)\s*[=<>]/u
 const MATERIA_CON_CUENTAS = /matem|[aá]lgebra|aritm|geometr|ecuaci|fracci|f[ií]sica|qu[ií]mica|estad[ií]stic|c[aá]lculo|trigonom|funci[oó]n|potenci|ra[ií]z|radic|factoriz|primos/i
 
+/**
+ * BX4 · ¿Se ofrece «Insertar símbolos matemáticos» en esta materia? Sólo en las que hacen cuentas (matemática, física, química…).
+ * Sin nombre de materia (otras pantallas) se ofrece como siempre.
+ */
+export function ofreceBotonDeSimbolos(materia: string | null | undefined): boolean {
+  if (!materia || !materia.trim()) return true
+  return MATERIA_CON_CUENTAS.test(materia)
+}
+
 export function respuestaCortaConCuentas(pregunta: { question?: string; topicName?: string; acceptedAnswers?: string[] }): boolean {
   if (MATERIA_CON_CUENTAS.test(pregunta.topicName ?? '')) return true
   if (SIGNOS_DE_CUENTA.test(pregunta.question ?? '')) return true

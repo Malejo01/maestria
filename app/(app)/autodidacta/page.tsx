@@ -357,7 +357,13 @@ function NuevaMateria() {
           </p>
         )}
       </div>
-      <Boton type="submit" disabled={!leido || !fecha || creando}>
+      {/* BX4: con el botón deshabilitado, qué falta (también para quien lee con lector de pantalla). */}
+      {(!leido || !fecha) && !creando && (
+        <p id="crear-materia-falta" className="nota text-texto-suave">
+          {T.faltaParaCrear(!leido, !fecha)}
+        </p>
+      )}
+      <Boton type="submit" disabled={!leido || !fecha || creando} aria-describedby={(!leido || !fecha) && !creando ? 'crear-materia-falta' : undefined}>
         {creando ? T.creando : T.crear}
       </Boton>
       {error && (

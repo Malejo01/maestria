@@ -49,3 +49,22 @@ describe('LS22 · el aviso de «Sin datos»', () => {
     expect(T.sinDatosAviso(1, 1)).toBe('El diagnóstico dejó 1 tema sin evaluar. Otro tiene pocas respuestas: practicalo para saber cómo vas.')
   })
 })
+
+describe('BX1 · el tope sin nada para repasar abajo', () => {
+  it('con «hayAlgoAbajo: false» no manda a repasar y devuelve la espera', () => {
+    const r = errorDeGeneracion({ status: 429, rateLimited: true, retryAfterSeconds: 7200, mensaje: 'x', hayAlgoAbajo: false })
+    expect(r).toEqual({ tipo: 'tope', texto: 'Por ahora no podemos armar más preguntas. Probá de nuevo en 2 horas.', sinSalida: true, segundos: 7200 })
+    expect(r.texto).not.toContain('repasá')
+  })
+  it('sin tiempo de espera: «más tarde»', () => {
+    expect(errorDeGeneracion({ status: 429, rateLimited: true, mensaje: 'x', hayAlgoAbajo: false }).texto).toBe(T.topeDeIA.sinSalida.sinEspera)
+  })
+  it('donde sí hay algo abajo el texto viejo sigue igual, sin «sinSalida»', () => {
+    const r = errorDeGeneracion({ status: 429, rateLimited: true, retryAfterSeconds: 7200, mensaje: 'x', hayAlgoAbajo: true })
+    expect(r.texto).toContain('repasá lo que ya tenés abajo')
+    expect(r.sinSalida).toBeUndefined()
+  })
+  it('un error que no es el tope no cambia', () => {
+    expect(errorDeGeneracion({ status: 500, mensaje: 'Se rompió', hayAlgoAbajo: false })).toEqual({ tipo: 'otro', texto: 'Se rompió' })
+  })
+})

@@ -99,3 +99,19 @@ describe('PaseConCodigo · LS377 · volver atrás', () => {
     expect((screen.getByRole('button', { name: 'Activar mi pase' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })
+
+describe('PaseConCodigo · BX4: el código del link que no existe', () => {
+  it('no dice «Revisá cómo lo escribiste» (no lo escribió): dice que el código del link no es válido', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'NOEXISTE')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'NOEXISTE', motivo: 'Ese código no existe. Revisá cómo lo escribiste.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('El código del link no es válido. Pedile otro a tu profe.')).toBeTruthy()
+    expect(screen.queryByText(/Revisá cómo lo escribiste/)).toBeNull()
+  })
+  it('otros motivos (vencido) se dicen como siempre', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'VIEJO')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'VIEJO', motivo: 'Ese código venció.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('Ese código venció.')).toBeTruthy()
+  })
+})

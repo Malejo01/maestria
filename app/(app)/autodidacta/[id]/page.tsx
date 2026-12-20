@@ -42,6 +42,9 @@ import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
  * (10 preguntas) y los simulacros cronometrados. Las preguntas salen de la
  * generación de siempre con el programa de la materia (su área, A4).
  */
+/** BX1: sin tiempo de espera en la respuesta, el botón queda deshabilitado este rato (segundos). */
+const ESPERA_SIN_DATO_S = 60
+
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
   const { startQuiz, setActiveView } = useAppStore()
@@ -57,6 +60,13 @@ export default function MateriaAutodidactaPage() {
   // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
   const [espera, setEspera] = useState<string | null>(null)
   const generando = espera !== null
+  // BX1: el tope de IA (429) donde no hay nada para repasar: el botón apretado queda deshabilitado, con el aviso asociado, hasta que pase el tiempo.
+  const [tope, setTope] = useState<{ donde: string; texto: string; hasta: number } | null>(null)
+  useEffect(() => {
+    if (!tope) return
+    const t = setTimeout(() => setTope(null), Math.max(0, tope.hasta - Date.now()))
+    return () => clearTimeout(t)
+  }, [tope])
   const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
@@ -201,10 +211,14 @@ export default function MateriaAutodidactaPage() {
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
       }),
+      // BX1: «algo abajo» = diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca lo tiene. El portal queda como estaba.
+      materia.portal ? true : tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0),
     )
     setEspera(null)
     if ('error' in res || !res.data.questions?.length) {
-      setErrorDeGen({ donde, texto: 'error' in res ? res.error : T.noSePudo })
+      const texto = 'error' in res ? res.error : T.noSePudo
+      setErrorDeGen({ donde, texto })
+      if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
       return
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
@@ -214,6 +228,8 @@ export default function MateriaAutodidactaPage() {
   }
 
   const { acceso } = materia
+  const topeDe = (donde: string) => (tope?.donde === donde ? tope : null)
+  const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
@@ -235,16 +251,20 @@ export default function MateriaAutodidactaPage() {
       conTema={Boolean(portal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
-      error={errorDeGen?.donde === 'medida' ? errorDeGen.texto : null}
+      error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
       unidades={materia.unidades}
       estados={materia.estados}
-      deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
+      deshabilitado={generando || !puedeGenerar(acceso, 'practica') || Boolean(topeDe('medida'))}
       aviso={
-        !puedeGenerar(acceso, 'practica') && (
-          <div className="space-y-2">
-            <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
-          </div>
+        topeDe('medida') ? (
+          <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
+        ) : (
+          !puedeGenerar(acceso, 'practica') && (
+            <div className="space-y-2">
+              <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+              <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+            </div>
+          )
         )
       }
       onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
@@ -372,7 +392,7 @@ export default function MateriaAutodidactaPage() {
           <p className="cuerpo-s text-texto">{T.conPase(fechaCompletaDeDiaAR(acceso.pase))}</p>
         ) : (
           <>
-            <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>
+            <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
             <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
           </>
         )}
@@ -383,15 +403,28 @@ export default function MateriaAutodidactaPage() {
       {portal && practicar}
       {portal && materia.practicas >= 1 && <GuardarProgreso />}
 
+      {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
+      {!portal && !materia.hizoDiagnostico && practicar}
+
       {portal && !materia.hizoDiagnostico ? null : !materia.hizoDiagnostico ? (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
-          <Boton disabled={generando || !puedeGenerar(acceso, 'diagnostico')} onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}>
+          {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
+          {diagnosticoUsado && !topeDe('diagnostico') && (
+            <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
+              {T.diagnosticoUsado}
+            </p>
+          )}
+          <Boton
+            disabled={generando || !puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico'))}
+            aria-describedby={topeDe('diagnostico') ? 'autodidacta-tope' : diagnosticoUsado ? 'autodidacta-diagnostico-usado' : undefined}
+            onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}
+          >
             {T.hacerDiagnostico}
           </Boton>
           {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
-          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
         </section>
       ) : (
         <>
@@ -498,20 +531,20 @@ export default function MateriaAutodidactaPage() {
 }
 
 /** LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo. */
-async function pedirGeneracion(body: string): Promise<{ data: { questions: Question[] } } | { error: string }> {
+async function pedirGeneracion(body: string, hayAlgoAbajo: boolean): Promise<{ data: { questions: Question[] } } | { error: string; sinSalida?: boolean; segundos?: number }> {
   try {
     const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
     const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (res.ok) return { data: cuerpo as { questions: Question[] } }
     const mensaje = typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
-    return {
-      error: errorDeGeneracion({
-        status: res.status,
-        mensaje,
-        rateLimited: cuerpo.rateLimited === true,
-        retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
-      }).texto,
-    }
+    const e = errorDeGeneracion({
+      status: res.status,
+      mensaje,
+      rateLimited: cuerpo.rateLimited === true,
+      retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
+      hayAlgoAbajo,
+    })
+    return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}) }
   } catch {
     return { error: T.noSePudo }
   }
