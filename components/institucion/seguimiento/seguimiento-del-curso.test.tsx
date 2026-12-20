@@ -23,7 +23,8 @@ const alumno = (id: number, nombre: string, sobre = {}) => ({
   ],
   ...sobre,
 })
-const vista = (sobre: Partial<VistaDelCurso> = {}): VistaDelCurso => ({ cursoId: 4, curso: 'Análisis I', programa: 'Análisis Matemático', comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto', { tramo: 'mas_de_2' })], ...sobre })
+const UNIDADES = [{ orden: 1, titulo: 'Unidad 1: Funciones' }, { orden: 2, titulo: 'Unidad 2: Derivadas' }, { orden: 3, titulo: 'Unidad 3: Integrales' }]
+const vista = (sobre: Partial<VistaDelCurso> = {}): VistaDelCurso => ({ cursoId: 4, curso: 'Análisis I', programa: 'Análisis Matemático', comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto', { tramo: 'mas_de_2' })], unidades: UNIDADES, ...sobre })
 
 const enTabla = (c: HTMLElement) => c.querySelector('[data-vista="tabla"]') as HTMLElement
 const enTarjetas = (c: HTMLElement) => c.querySelector('[data-vista="tarjetas"]') as HTMLElement
@@ -204,5 +205,40 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     expect(screen.getByText('Todavía nadie comparte su avance con vos en este curso.')).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
     expect(container.textContent).toContain('0 comparten')
+  })
+})
+
+describe('CJ3 · El curso por unidad', () => {
+  const seis = () => [1, 2, 3, 4, 5, 6].map((n) => alumno(n, `Alumna ${n}`, n === 1 ? {} : { temas: [{ tema: 'Límites', nivel: 'bien' as const, unidad: 'Unidad 1: Funciones', unidadOrden: 1 }, ...(n <= 3 ? [{ tema: 'Derivadas', nivel: 'bien' as const, unidad: 'Unidad 2: Derivadas', unidadOrden: 2 }] : [])] }))
+  const conSeis = () => vista({ comparten: 6, alumnos: seis() })
+
+  it('con 6 que comparten: una línea por unidad con 5 o más y las demás juntas, sin números', () => {
+    const { container } = render(<SeguimientoDelCurso vista={conSeis()} />)
+    const s = container.querySelector('[data-curso-por-unidad]') as HTMLElement
+    expect(within(s).getByRole('heading', { name: 'El curso por unidad' })).toBeTruthy()
+    expect(within(s).getByText('Unidad 1 · Funciones: la practicaron 6 · ninguno con tema flojo')).toBeTruthy()
+    expect(s.textContent).toContain('Con menos de 5 que la practicaron: Unidad 2, Unidad 3')
+    expect(s.textContent).not.toMatch(/%|\bde 6\b|no comparten|entraron/)
+  })
+
+  it('con 4 que comparten no hay sección', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: 4, alumnos: seis().slice(0, 4) })} />)
+    expect(container.querySelector('[data-curso-por-unidad]')).toBeNull()
+  })
+
+  it('al «Quitar» a una (de 5 a 4) la sección desaparece sin recargar, y de 6 a 5 el número baja', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={conSeis()} />)
+    expect((container.querySelector('[data-unidad-del-curso="1"]') as HTMLElement).textContent).toContain('la practicaron 6')
+    const quitar = async (nombre: string) => {
+      await userEvent.click(within(enTarjetas(container)).getByRole('button', { name: `Quitar a ${nombre}` }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    }
+    await quitar('Alumna 6')
+    expect((await screen.findByText(/Quitaste a Alumna 6/))).toBeTruthy()
+    expect((container.querySelector('[data-unidad-del-curso="1"]') as HTMLElement).textContent).toContain('la practicaron 5')
+    await quitar('Alumna 5')
+    expect(await screen.findByText(/Quitaste a Alumna 5/)).toBeTruthy()
+    expect(container.querySelector('[data-curso-por-unidad]')).toBeNull()
   })
 })

@@ -7687,6 +7687,14 @@ export const SEGUIMIENTO_CURSO = {
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
   reforzarTitulo: 'Temas para reforzar en el curso',
   reforzarDetalle: 'Temas donde menos de la mitad de quienes ya respondieron va bien.',
+  /** CJ3 · «El curso por unidad»: solo con lo que la docente ya ve con nombre; con menos de 5 que la practicaron, sin números. */
+  porUnidad: {
+    titulo: 'El curso por unidad',
+    detalle: 'Con lo que ya ves de quienes comparten, unidad por unidad.',
+    linea: (titulo: string, practicaron: number, conFlojo: number) =>
+      `${titulo.replace(/^(Unidad \d+): /, '$1 · ')}: la practicaron ${practicaron} · ${conFlojo === 0 ? 'ninguno con tema flojo' : `${conFlojo} con algún tema flojo`}`,
+    conPocos: (titulos: readonly string[]) => `Con menos de 5 que la practicaron: ${titulos.map((t) => t.match(/^Unidad \d+/)?.[0] ?? t).join(', ')}`,
+  },
   quitado: (nombre: string) => `Quitaste a ${nombre} del curso.`,
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
   /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */

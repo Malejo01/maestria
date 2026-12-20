@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CONSENTIMIENTO_CURSO_VERSION } from './cursos-institucion'
-import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, temasParaReforzar, temasPorUnidad, unidadesDelTemario, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
+import { aplanarPorTema, armarAlumnoDelCurso, armarVistaDelCurso, temasParaReforzar, cursoPorUnidad, temasPorUnidad, unidadesDelTemario, type AlumnoDelCursoCrudo, type UnidadDelCurso } from './vista-del-curso'
 
 const TEMARIO: UnidadDelCurso[] = [{ nombre: 'Unidad 1: Límites y derivadas', temas: ['Límites', 'Derivadas'] }]
 const curso = { id: 4, nombre: 'Análisis I', programa: 'Análisis Matemático' }
@@ -27,7 +29,7 @@ describe('BZ3 · armarVistaDelCurso', () => {
   it('cuenta solo «N comparten» y no trae nada más del curso', () => {
     const v = armarVistaDelCurso(curso, TEMARIO, [alumno(1), alumno(2)])
     expect(v.comparten).toBe(2)
-    expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa'])
+    expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa', 'unidades'])
     expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'temas', 'tramo'])
   })
 
@@ -133,9 +135,9 @@ describe('CG4 · por unidad', () => {
     expect(temasParaReforzar(tres, alumnos)).toEqual([{ tema: 'Lineales', unidad: 'Unidad 2: Ecuaciones', unidadOrden: 2 }])
   })
 
-  it('la vista no trae ningún número nuevo por unidad', () => {
+  it('la vista no trae ningún número nuevo por unidad: de las unidades, solo posición y título', () => {
     const v = armarVistaDelCurso(curso, tres, [alumno(1, { porTema: bienEn('Dominio', 3) })])
-    expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa'])
+    expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa', 'unidades'])
     expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'temas', 'tramo'])
   })
 
@@ -157,5 +159,68 @@ describe('BZ3 · aplanarPorTema', () => {
     ])
     expect(aplanarPorTema(null)).toEqual([])
     expect(aplanarPorTema([[{ tema: 'A', correctas: -5, total: 'x' }]])).toEqual([{ tema: 'A', correctas: 0, total: 0 }])
+  })
+})
+
+describe('CJ3 · el curso por unidad', () => {
+  const tres: UnidadDelCurso[] = [
+    { nombre: 'Unidad 1: Funciones', temas: ['Dominio', 'Gráficos'] },
+    { nombre: 'Unidad 2: Ecuaciones', temas: ['Lineales', 'Cuadráticas'] },
+    { nombre: 'Unidad 3: Límites', temas: ['Continuidad'] },
+  ]
+  const unidades = tres.map((u, i) => ({ orden: i + 1, titulo: u.nombre }))
+  const filas = (porTemas: ReturnType<typeof flojoEn>[]) => porTemas.map((p, i) => armarAlumnoDelCurso(tres, alumno(i + 1, { porTema: p })))
+
+  it('la vista trae solo posición y título de cada unidad, en el orden del programa', () => {
+    const v = armarVistaDelCurso(curso, tres, [alumno(1)])
+    expect(v.unidades).toEqual([{ orden: 1, titulo: 'Unidad 1: Funciones' }, { orden: 2, titulo: 'Unidad 2: Ecuaciones' }, { orden: 3, titulo: 'Unidad 3: Límites' }])
+  })
+
+  it('6 que comparten y 3 unidades: 3 líneas en el orden del programa, con cuántos la practicaron y cuántos tienen algún flojo', () => {
+    const base = [...bienEn('Dominio', 3), ...bienEn('Lineales', 3), ...bienEn('Continuidad', 3)]
+    const r = cursoPorUnidad(unidades, filas([
+      [...flojoEn('Dominio', 3), ...bienEn('Lineales', 3), ...bienEn('Continuidad', 3)],
+      [...bienEn('Dominio', 3), ...flojoEn('Lineales', 3), ...flojoEn('Cuadráticas', 3), ...bienEn('Continuidad', 3)],
+      base, base, base, [...base, ...flojoEn('Gráficos', 3)],
+    ]))
+    expect(r?.lineas.map((l) => [l.orden, l.practicaron, l.conFlojo])).toEqual([[1, 6, 2], [2, 6, 1], [3, 6, 0]])
+    expect(r?.conPocos).toEqual([])
+  })
+
+  it('una unidad con 4 que la practicaron va a «menos de 5», sin números; con 0, también', () => {
+    const r = cursoPorUnidad(unidades, filas(Array.from({ length: 6 }, (_, i) => (i < 4 ? [...bienEn('Dominio', 3), ...flojoEn('Lineales', 3)] : bienEn('Dominio', 3)))))
+    expect(r?.lineas.map((l) => l.orden)).toEqual([1])
+    expect(r?.conPocos).toEqual(['Unidad 2: Ecuaciones', 'Unidad 3: Límites'])
+  })
+
+  it('con 4 que comparten no hay sección; con 5, sí', () => {
+    expect(cursoPorUnidad(unidades, filas(Array.from({ length: 4 }, () => bienEn('Dominio', 3))))).toBeNull()
+    expect(cursoPorUnidad(unidades, filas(Array.from({ length: 5 }, () => bienEn('Dominio', 3))))).not.toBeNull()
+  })
+
+  it('«la practicaron» es al menos un tema con nivel: sin respuestas suficientes no cuenta', () => {
+    const r = cursoPorUnidad(unidades, filas(Array.from({ length: 5 }, () => [...bienEn('Dominio', 3), ...[{ tema: 'Lineales', correctas: 0, total: 0 }]])))
+    expect(r?.lineas.map((l) => l.orden)).toEqual([1])
+    expect(r?.conPocos).toContain('Unidad 2: Ecuaciones')
+  })
+
+  it('equivale a contar con temasPorUnidad las filas que tienen esa unidad', () => {
+    const alumnos = filas([
+      [...flojoEn('Dominio', 3), ...bienEn('Lineales', 3)], [...bienEn('Dominio', 3)], [...flojoEn('Lineales', 3)],
+      [...bienEn('Dominio', 3), ...flojoEn('Lineales', 3)], [...bienEn('Lineales', 3)], [...flojoEn('Gráficos', 3), ...bienEn('Lineales', 3)],
+    ])
+    const r = cursoPorUnidad(unidades, alumnos)
+    for (const l of r?.lineas ?? []) {
+      const grupos = alumnos.map((a) => temasPorUnidad(a.temas).find((g) => g.unidadOrden === l.orden)).filter(Boolean)
+      expect(l.practicaron).toBe(grupos.length)
+      expect(l.conFlojo).toBe(grupos.filter((g) => g!.temas.some((t) => t.nivel === 'flojo')).length)
+    }
+    expect(r?.lineas.length).toBeGreaterThan(0)
+  })
+
+  it('privacidad: la alumna no importa la función, y la vista que ella lee no pasa por ella', () => {
+    const fuente = (f: string) => readFileSync(path.resolve(__dirname, '..', f), 'utf8')
+    expect(fuente('components/autodidacta/compartir-con-el-docente.tsx')).not.toMatch(/cursoPorUnidad/)
+    expect(fuente('lib/cursos-institucion-server.ts')).not.toMatch(/cursoPorUnidad/)
   })
 })

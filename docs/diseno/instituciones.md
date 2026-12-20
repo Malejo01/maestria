@@ -150,3 +150,14 @@ Decisión C51 de la tanda CI. **Va de la docente al curso: no sale ningún dato 
 - **Dónde está fijado.** `tests/vista-del-curso-guardian.test.ts` (CI3): `sugerirAlCurso`, `quitarSugerencia` y `leerParaSugerir` no nombran `teacher_programs`, `autodidacta_resultados` ni `users`; `sugerenciaParaLaMateria` lee solo la materia de quien pregunta y solo columnas de la lista; el texto del consentimiento y `CONSENTIMIENTO_CURSO_VERSION` no cambian.
 - **Permisos de la ruta** (`PUT`/`DELETE /api/teacher/institucion/cursos/[id]/sugerencia`): la misma verificación que la vista de la docente, adentro del WHERE (el curso es suyo, está abierto, ella sigue siendo docente del instituto y el programa es de su instituto, Superior y publicado). Otra docente, curso cerrado o inexistente, o las llaves/077 apagadas: el mismo 404; sin docente: 401; 0, más de 3 o un id fuera del temario: 400.
 - **Preguntas para Mauro.** ¿También por la campanita? (no se hizo: la tanda lo deja afuera). ¿7 días y 3 temas están bien? (son constantes). ¿El borrador de `/privacidad` de los cursos tiene que mencionarlo?
+
+## Corte 5 (CJ3): «El curso por unidad», con umbral
+
+Decisión C63 de la tanda CJ (revisa C37 y BZ0 §8). Sigue detrás de `MAESTRIA_INSTITUCIONES=1` y `MAESTRIA_INSTITUCIONES_CURSOS=1`; sin migración ni variable nueva.
+
+- **Qué es.** En el seguimiento de cada curso, arriba de «Sugerir temas», una línea por unidad en el orden del programa: «Unidad 2 · Ecuaciones: la practicaron 7 · 4 con algún tema flojo». Las unidades con menos de 5 que la practicaron van juntas, sin números: «Con menos de 5 que la practicaron: Unidad 3, Unidad 4».
+- **Qué cuenta.** Solo lo que la docente ya ve con nombre: las filas de quienes comparten (los chips de CG4). «La practicaron» = al menos un tema con nivel en esa unidad; «flojo» = al menos un tema `flojo`. Sin porcentajes, promedios ni «N de M».
+- **Umbral.** La sección aparece con 5 o más que comparten (el mismo `MIN_ALUMNOS_QUE_COMPARTEN` de «Temas para reforzar») y cada unidad muestra números con 5 o más que la practicaron. Con 4 que comparten no hay sección. Un conteo de 1 a 4 nunca se dibuja, así que no señala a nadie.
+- **Dónde se calcula.** En el cliente (`cursoPorUnidad` en `lib/vista-del-curso.ts`), desde las filas que quedan en pantalla: al «Quitar» se recalcula sin recargar (de 5 a 4, la sección desaparece). Del servidor llegan solo la posición y el título de cada unidad (`VistaDelCurso.unidades`); `leerVistaDelCurso` no suma columnas ni consultas, y `tests/vista-del-curso-guardian.test.ts` no cambia.
+- **Quién lo ve.** Solo la docente del curso. No se le muestra a la alumna ni a la coordinación; `leerComoTeVeTuDocente` y `compartir-con-el-docente.tsx` no usan la función. El texto no dice cuántos hay ni cuántos no comparten.
+- **Preguntas para Mauro.** ¿Umbral 5 está bien? ¿El borrador de `/privacidad` de los cursos lo tiene que mencionar? (No cambia qué ve de cada alumna.)
