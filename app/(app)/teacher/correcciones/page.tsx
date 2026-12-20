@@ -5,6 +5,9 @@ import { CortasParaRevisar } from '@/components/docente/cortas-para-revisar'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
+import { FiltroDeRevision } from '@/components/docente/filtro-de-revision'
+import { filtroDeRevision, filtrarPorIntentos } from '@/lib/revision-del-alumno'
+import { intentosDelAlumnoEnLaTarea } from '@/lib/revision-del-alumno-server'
 import { ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.correcciones }
@@ -12,10 +15,12 @@ export const metadata = { title: TIT.correcciones }
 export const dynamic = 'force-dynamic'
 
 /** Ronda W · W5 — Las respuestas largas que esperan la corrección del docente. */
-export default async function CorreccionesPage() {
+export default async function CorreccionesPage({ searchParams }: { searchParams?: Promise<{ alumno?: string | string[]; tarea?: string | string[] }> }) {
   const teacher = await getTeacherViewer()
   if (!teacher) redirect('/teacher')
-  const { disponible, ensayos } = await ensayosParaCorregir(teacher.id)
+  const lectura = await ensayosParaCorregir(teacher.id)
+  const disponible = lectura.disponible
+  let ensayos = lectura.ensayos
   // BO3: las cortas que corrigió la IA. Si la lectura falla, esa sección lo dice y las largas siguen andando.
   let cortas: CortaParaRevisar[] = []
   let cortasDisponibles = true
@@ -24,6 +29,22 @@ export default async function CorreccionesPage() {
   } catch {
     cortasDisponibles = false
   }
+  // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
+  const filtro = filtroDeRevision((await searchParams) ?? {})
+  let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
+  if (filtro) {
+    try {
+      delAlumno = await intentosDelAlumnoEnLaTarea(teacher.id, filtro)
+      cortas = filtrarPorIntentos(cortas, delAlumno.intentos)
+      ensayos = filtrarPorIntentos(ensayos, delAlumno.intentos)
+    } catch {
+      delAlumno = { intentos: new Set(), alumno: null, tarea: null }
+      cortas = []
+      ensayos = []
+    }
+  }
+  // Con el filtro y sin nada para mirar, el aviso de arriba lo dice: no se repiten los vacíos de abajo.
+  const sinNada = filtro !== null && cortas.length + ensayos.length === 0
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
@@ -31,8 +52,9 @@ export default async function CorreccionesPage() {
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>
       </header>
-      {disponible ? <Correcciones inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
-      <CortasParaRevisar inicial={cortas} disponible={cortasDisponibles} />
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={cortas.length + ensayos.length > 0} />}
+      {sinNada ? null : disponible ? <Correcciones inicial={ensayos} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
+      {!sinNada && <CortasParaRevisar inicial={cortas} disponible={cortasDisponibles} />}
     </div>
   )
 }

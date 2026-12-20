@@ -24,10 +24,14 @@ import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLE
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
+import { useQuienFaltaDelGrupo } from './use-quien-falta'
 import { RindiendoAhora } from './rindiendo-ahora'
 
 /** AO7 · Hasta cuántas tarjetas abiertas se mira «rindiendo ahora» a la vez (una lectura liviana por tarjeta). */
 const MAX_TARJETAS_EN_VIVO = 8
+
+/** CE5 · Para cuántas tarjetas (las primeras) se piden los nombres de «Quién falta»: un solo pedido por grupo, no uno por tarea. */
+const MAX_TARJETAS_CON_NOMBRES = 6
 
 /** «29/11». */
 function diaYMes(iso: string): string {
@@ -129,6 +133,11 @@ export function TareasDelGrupo({
     setCopia(tareaDesdeFila(res.data.quiz))
   }
   const delGrupo = tareas.filter((t) => !t.individual)
+  const faltanPorTarea = useQuienFaltaDelGrupo(
+    grupoId,
+    delGrupo.filter((t) => t.pendingCount > 0).slice(0, MAX_TARJETAS_CON_NOMBRES).map((t) => t.id),
+    delGrupo.map((t) => `${t.id}:${t.submittedCount}`).join(','),
+  )
   const recordatorioDe = (tarea: TareaDelInforme) =>
     codigo
       ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${typeof window === 'undefined' ? '' : window.location.origin}/aula/${codigo}` }
@@ -247,6 +256,7 @@ export function TareasDelGrupo({
                 recordatorio={recordatorioDe(tarea)}
                 cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
                 abiertoDeEntrada={faltanDeEntrada === tarea.id}
+                nombresDeEntrada={faltanPorTarea.get(tarea.id)}
               />
             </div>
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">

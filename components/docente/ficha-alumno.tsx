@@ -58,6 +58,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
 
@@ -407,7 +408,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <PlanillaDeIntentos intentos={ficha.intentos} />
+          <PlanillaDeIntentos intentos={ficha.intentos} userId={ficha.userId} />
         )}
       </section>
       </>
@@ -460,7 +461,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
  * BM2e · «Lo que hizo»: una fila por tarea (su último intento y cuántos hubo). «Ver todo» abre cada intento,
  * como era antes. Sin tareas repetidas no hay nada que juntar y no se ofrece el botón.
  */
-function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
+function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos']; userId: string }) {
   const grupos = agruparIntentos(intentos)
   const [verTodo, setVerTodo] = useState(false)
   const hayRepetidos = grupos.length < intentos.length
@@ -492,7 +493,14 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
                   {fechaCortaAR(intento.completadoEl)}
                 </td>
                 <td className="py-3 pr-3 align-top text-texto">
-                  {intento.tarea ?? T.planilla.practicaLibre}
+                  {intento.tarea !== null && intento.asignacionId !== null && !intento.diagnostico ? (
+                    // CE5 · La fila abre las respuestas de este alumno en esta tarea (la revisión, filtrada por alumno).
+                    <Link href={urlDeRevisionDelAlumno(userId, intento.asignacionId)} aria-label={T.planilla.verRespuestas(intento.tarea)} data-ver-respuestas className="font-semibold text-accion hover:text-accion-hover hover:underline">
+                      {intento.tarea}
+                    </Link>
+                  ) : (
+                    (intento.tarea ?? T.planilla.practicaLibre)
+                  )}
                   {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
                   {resumirTemas(temas).total > 0 && (
                     <span className="nota block text-texto-suave sm:hidden" data-temas-en-celular title={resumirTemas(temas).completo}>

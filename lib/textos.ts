@@ -391,6 +391,8 @@ export const ESTA_SEMANA = {
   titulo: 'Esta semana',
   /** AT2 · Cuando hubo tareas entregadas pero nadie practicó por su cuenta. */
   entregaronNadiePractico: (n: number) => (n === 1 ? '1 entregó la tarea; nadie practicó por su cuenta.' : `${n} entregaron la tarea; nadie practicó por su cuenta.`),
+  /** CE1 · Si unos practicaron por su cuenta y otros solo entregaron la tarea, la frase lo dice aparte (no los cuenta como «no practicaron»). */
+  ademasEntregaron: (n: number) => (n === 1 ? '1 más entregó la tarea.' : `${n} más entregaron la tarea.`),
   /** AT2 · Con alumnos particulares y de curso, dos pestañas; con una sola clase, sin pestañas. */
   pestanas: {
     etiqueta: 'Ver la semana de',
@@ -534,7 +536,8 @@ export const MIS_ALUMNOS = {
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
   sugerencia: {
-    inactivo: (nombre: string, dias: number) => `${nombre} no practica hace ${contar(dias, 'día', 'días')}`,
+    /** CE1 · «Actividad» = tareas entregadas + práctica libre (de ahí sale la última vez). */
+    inactivo: (nombre: string, dias: number) => `${nombre} sin actividad hace ${contar(dias, 'día', 'días')}`,
     conTema: (tema: string) => `Le sigue costando el tema ${tema}. ¿Le mandamos una tarea corta?`,
     sinTema: '¿Le mandamos una tarea corta para que retome?',
     leCuesta: (nombre: string, tema: string) => `A ${nombre} le cuesta el tema ${tema}`,
@@ -786,6 +789,8 @@ export const FICHA_ALUMNO = {
     detalleAgrupado: 'Una fila por tarea, con su último intento.',
     intentos: (n: number) => contar(n, 'intento', 'intentos'),
     verTodo: (n: number) => `Ver todo (${contar(n, 'intento', 'intentos')})`,
+    /** CE5 · La fila de una tarea es un enlace a las respuestas de ese alumno en esa tarea. */
+    verRespuestas: (tarea: string) => `Ver las respuestas en ${tarea}`,
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
@@ -1976,6 +1981,11 @@ export const PAGINA_DEL_GRUPO = {
     // AF1: cuántos la entregaron de cuántos, y quién falta.
     entregaronDe: (n: number, total: number) => (total === 1 ? `Entregó ${n} de 1` : `Entregaron ${n} de ${total}`),
     quienFalta: (n: number) => `Quién falta (${n})`,
+    /** CE5 · Los primeros nombres, sin desplegar: «Faltan: Ana, Bruno, Carla y 2 más». */
+    faltanNombres: (nombres: string[], mas: number) => {
+      const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : (nombres[0] ?? '')
+      return mas > 0 ? `Faltan: ${nombres.join(', ')} y ${mas} más` : `Faltan: ${lista}`
+    },
     nadieFalta: 'Todos la entregaron.',
     buscandoQuienFalta: 'Buscando quién falta…',
     /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
@@ -2024,6 +2034,8 @@ export const PAGINA_DEL_GRUPO = {
       queCargamos: 'quién hizo la tarea',
       vacio: 'Todavía no hay alumnos en el grupo.',
       alumno: 'Alumno',
+      /** CE5 · El nombre de quien entregó lleva a sus respuestas en esta tarea. */
+      verRespuestasDe: (nombre: string) => `Ver las respuestas de ${nombre}`,
       intentos: 'Intentos',
       nota: 'Mejor nota (de 10)',
       ultima: 'Última vez',
@@ -7540,4 +7552,12 @@ export const SEGUIMIENTO_CURSO = {
   linkNuevo: { titulo: 'Link nuevo del curso', detalle: 'Copialo ahora: después no lo podés volver a ver.', etiqueta: 'Link del curso', vence: (v: string) => `Sirve hasta el ${v}.`, copiar: 'Copiar link', copiado: 'Link copiado' },
   /** BZ5: el nombre de la lista de alumnos en tarjetas (celular). */
   listaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
+} as const
+
+/** CE5 · La revisión de correcciones, filtrada por un alumno y una tarea (desde su ficha o la planilla de la tarea). */
+export const REVISION_DEL_ALUMNO = {
+  titulo: (alumno: string, tarea: string) => `Respuestas de ${alumno} en «${tarea}»`,
+  verTodas: 'Ver las de todos',
+  vacio: (alumno: string) => `No hay respuestas para mirar de ${alumno} en esta tarea: lo que respondió quedó bien o se corrige solo.`,
+  sinResultado: 'No encontramos esa tarea entre las tuyas, o ese alumno todavía no la entregó.',
 } as const
