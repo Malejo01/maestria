@@ -45,6 +45,24 @@ describe('EsqueletoPanel', () => {
     expect(screen.getAllByRole('status')[0].textContent).toContain('Cargando tus materias…')
   })
 
+  it('CV · alumnos: la fila copia a la real (avatar y texto juntos, barra solo desde sm, «Quitar» al final)', () => {
+    const { container } = render(<EsqueletoPanel seccion="alumnos" />)
+    const identidades = container.querySelectorAll('[data-esqueleto-identidad]')
+    expect(identidades).toHaveLength(3)
+    for (const id of identidades) {
+      expect(id.className).toContain('sm:flex-1')
+      expect(id.querySelector('.size-\\[42px\\]')).not.toBeNull()
+      expect(id.querySelector('.space-y-2')).not.toBeNull()
+      const fila = id.parentElement!
+      const barra = fila.querySelector('.w-\\[72px\\]')!
+      expect(barra.className).toContain('hidden')
+      expect(barra.className).toContain('sm:block')
+      const ultimo = fila.lastElementChild!
+      expect(ultimo.className).toContain('h-11')
+      expect(ultimo.className).toContain('w-24')
+    }
+  })
+
   it('los bloques grises son decorativos: no le llegan al lector de pantalla', () => {
     const { container } = render(<EsqueletoPanel seccion="alumnos" />)
     const bloques = container.querySelectorAll('[role="status"] span:not(.sr-only)')
