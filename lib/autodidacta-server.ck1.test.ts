@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /** CK1 · leerAutodidacta ordena por el examen que viene, con el día de Argentina y sin consultas nuevas. Base simulada. */
 const m = vi.hoisted(() => ({ sql: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
+// CZ2: la válvula de la 079 se mockea (en «no») para que el conteo siga siendo el de las dos consultas de siempre.
+vi.mock('@/lib/valvulas-institucion', async (original) => ({ ...(await original<typeof import('@/lib/valvulas-institucion')>()), tieneLa079: vi.fn(async () => false) }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: vi.fn() }))
 
 import { leerAutodidacta } from './autodidacta-server'

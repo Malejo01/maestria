@@ -187,3 +187,43 @@ export function olvidarLa077(): void {
   sinColumnaDesde077 = 0
   fallo077 = 0
 }
+
+
+let confirmada079 = false
+let sinColumnaDesde079 = 0
+let fallo079 = 0
+const RECORDAR_EL_NO_MS079 = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS079 = 10 * 1000
+
+/**
+ * CZ2 · Si la 079 corrió (la columna `autodidacta_resultados.movido_de`). Sin ella el traspaso de una invitada no junta resultados:
+ * archiva la materia duplicada como siempre (juntar sin la marca no se podría deshacer). Ante un error al preguntar es «no» (no
+ * junta nada). Recuerda el sí para siempre y el no unos 5 minutos.
+ */
+export async function tieneLa079(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada079) return true
+  if (sinColumnaDesde079 && ahora - sinColumnaDesde079 < RECORDAR_EL_NO_MS079) return false
+  if (fallo079 && ahora - fallo079 < RECORDAR_EL_FALLO_MS079) return false
+  try {
+    const filas = (await sql`
+      SELECT 1 AS hay FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'autodidacta_resultados' AND column_name = 'movido_de'
+      LIMIT 1
+    `) as { hay: number }[]
+    confirmada079 = filas.length > 0
+    sinColumnaDesde079 = confirmada079 ? 0 : ahora
+    fallo079 = 0
+    return confirmada079
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa079', error)
+    fallo079 = ahora
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado. */
+export function olvidarLa079(): void {
+  confirmada079 = false
+  sinColumnaDesde079 = 0
+  fallo079 = 0
+}
