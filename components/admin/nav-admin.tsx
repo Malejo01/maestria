@@ -53,7 +53,7 @@ export function NavAdmin() {
           </Link>
         </div>
         <Desplazable indicio={ADMIN.hayMasSecciones}>
-          <nav ref={pestanas} aria-label={ADMIN.navEtiqueta} className="-mb-px flex w-max min-w-full gap-1 px-2">
+          <nav ref={pestanas} aria-label={ADMIN.navEtiqueta} className="flex w-max min-w-full gap-1 px-2">
             {SECCIONES_ADMIN.map((s) => (
               <Link
                 key={s.id}

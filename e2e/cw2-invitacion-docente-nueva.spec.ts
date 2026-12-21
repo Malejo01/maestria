@@ -155,12 +155,13 @@ test('2 · la cuenta de alumno no entra: el proxy la manda a «/» y la invitaci
   const sql = await sqlPromesa
   await entrarConId(alumno, ALUMNO_ID)
   await alumno.goto(`/teacher/institucion/unirse/${TOKEN_ALUMNO}`)
-  await alumno.waitForURL((u) => u.pathname === '/', { timeout: 60_000 })
+  // El proxy la manda a «/» y «/» lleva a la alumna a su inicio (/aulas): lo que importa es que no se queda en /teacher.
+  await alumno.waitForURL((u) => !u.pathname.startsWith('/teacher'), { timeout: 60_000 })
   await expect(contenido(alumno).getByRole('button', { name: INSTITUCION.unirse.boton, exact: true })).toHaveCount(0)
 
-  // La API tampoco: 401, sin gastar el token ni cambiar el rol.
+  // La API tampoco: 403 (el proxy la corta antes del handler), sin gastar el token ni cambiar el rol.
   const res = await alumno.request.post('/api/teacher/institucion/unirse', { data: { token: TOKEN_ALUMNO } })
-  expect(res.status()).toBe(401)
+  expect(res.status()).toBe(403)
   const [inv] = (await sql`SELECT usada_el, usada_por FROM invitaciones_institucion WHERE token_hash = ${hashDelToken(TOKEN_ALUMNO)}`) as { usada_el: string | null; usada_por: string | null }[]
   expect(inv.usada_el, 'la invitación sigue sin usar').toBeNull()
   expect(inv.usada_por).toBeNull()

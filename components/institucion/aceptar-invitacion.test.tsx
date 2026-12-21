@@ -44,6 +44,8 @@ describe('LS118c · AceptarInvitacion', () => {
     fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
     await waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2))
     expect(m.update).toHaveBeenCalledTimes(1)
+    // Sin argumento, update() de Auth.js v5 hace un GET y el JWT queda viejo (hooks/use-refrescar-sesion.ts): tiene que llevar {}.
+    expect(m.update).toHaveBeenCalledWith({})
     const enlaces = [...container.querySelectorAll('a')]
     expect(enlaces[0].textContent).toBe(CURSOS_INSTITUTO.docente.enCuenta.titulo)
     expect(enlaces[0].getAttribute('href')).toBe('/teacher/institucion/cursos')

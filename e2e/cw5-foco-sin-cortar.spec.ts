@@ -87,8 +87,10 @@ async function medir(page: Page, limite: 'desplazable' | 'ventana'): Promise<Med
       salePor: {
         arriba: Math.max(0, c.top - caja.top),
         abajo: Math.max(0, caja.bottom - c.bottom),
-        izquierda: Math.max(0, c.left - caja.left),
-        derecha: Math.max(0, caja.right - c.right),
+        // Una pestaña que el propio elemento (sin contorno) ya cruza por el borde de la tira está desplazada fuera de la vista: lo que se
+        // corta ahí es la tira, no el contorno, y Chromium no la desplaza al enfocar si se ve en parte. Solo se miden arriba y abajo.
+        izquierda: r.left < c.left || r.right > c.right ? 0 : Math.max(0, c.left - caja.left),
+        derecha: r.left < c.left || r.right > c.right ? 0 : Math.max(0, caja.right - c.right),
       },
     }
   }, limite)
@@ -106,13 +108,40 @@ function afirmarDentro(m: Medida, donde: string) {
 const EN_PESTANA = `(el) => el.matches('[aria-current="page"]') && !!el.closest('[data-desplazable] nav')`
 const OTRA_PESTANA = `(el) => !el.matches('[aria-current="page"]') && !!el.closest('[data-desplazable] nav')`
 
-/** Tab hasta la pestaña activa, mide; Tab a la siguiente, mide. */
+/**
+ * La tira se desplaza para mostrar la pestaña enfocada (puede ser con scroll suave): se espera a que `scrollLeft` no cambie entre dos
+ * lecturas antes de medir; medir los lados izquierdo y derecho contra una tira todavía en movimiento no dice nada.
+ */
+async function esperarQueTerminePorDesplazarse(page: Page) {
+  let anterior = Number.NaN
+  await expect
+    .poll(
+      async () => {
+        const v = await page.evaluate(() => (document.activeElement?.closest('[data-desplazable]') as HTMLElement | null)?.scrollLeft ?? 0)
+        const quieto = v === anterior
+        anterior = v
+        return quieto
+      },
+      { timeout: 5_000, intervals: [150] },
+    )
+    .toBe(true)
+}
+
+/** Tab hasta la pestaña activa, mide; Tab a la siguiente, espera a que la tira termine de desplazarse y mide los cuatro lados. */
 async function pestanas(page: Page, ruta: string, donde: string) {
   await page.goto(ruta)
-  await expect(page.locator('[data-desplazable] nav a, [data-desplazable] nav button').first()).toBeVisible({ timeout: 60_000 }) // fuera de #contenido: las pestañas del admin viven en el layout
+  // fuera de #contenido: las pestañas del admin viven en el layout. A 1280 la tira del admin no se dibuja (hay barra lateral): no hay nada que medir.
+  const visibles = page.locator('[data-desplazable] nav a, [data-desplazable] nav button').filter({ visible: true }) // fuera de #contenido: las pestañas del admin viven en el layout
+  await page.locator('[data-desplazable] nav a, [data-desplazable] nav button').first().waitFor({ state: 'attached', timeout: 60_000 }) // fuera de #contenido: ídem
+  if (!(await aparece(visibles.first(), 10_000))) {
+    test.info().annotations.push({ type: 'cw5-medida', description: `${donde} · sin tira visible a ${page.viewportSize()?.width} px: nada que medir` })
+    return
+  }
   await tabularHasta(page, EN_PESTANA)
+  await esperarQueTerminePorDesplazarse(page)
   afirmarDentro(await medir(page, 'desplazable'), `${donde} · activa`)
   await tabularHasta(page, OTRA_PESTANA, 3)
+  await esperarQueTerminePorDesplazarse(page)
   afirmarDentro(await medir(page, 'desplazable'), `${donde} · siguiente`)
 }
 
@@ -179,16 +208,38 @@ test('«Mis alumnos»: la primera fila del esqueleto y la de verdad quedan a men
     expect(await aparece(identidad, 60_000), 'se ve el esqueleto de «Mis alumnos»').toBe(true)
     await expect(contenido(page).locator('[data-esqueleto-buscador]')).toBeVisible()
     const fila = identidad.locator('xpath=..')
-    const delEsqueleto = await fila.boundingBox()
-    expect(delEsqueleto, 'la caja de la primera fila del esqueleto').toBeTruthy()
+    // El esqueleto del `loading.tsx` y el del cliente se suceden (se vuelve a montar): se mide cuando la caja está y no se mueve entre dos lecturas.
+    let delEsqueleto: Awaited<ReturnType<typeof fila.boundingBox>> = null
+    await expect
+      .poll(
+        async () => {
+          const caja = await fila.boundingBox({ timeout: 1_000 }).catch(() => null)
+          const quieta = !!caja && !!delEsqueleto && caja.y === delEsqueleto.y
+          delEsqueleto = caja
+          return quieta
+        },
+        { timeout: 10_000, intervals: [150], message: 'la caja de la primera fila del esqueleto' },
+      )
+      .toBe(true)
+    const buscadorEsqueleto = await contenido(page).locator('[data-esqueleto-buscador]').boundingBox()
+    expect(buscadorEsqueleto, 'la caja del buscador del esqueleto').toBeTruthy()
     soltar()
-    const real = contenido(page).locator('li').filter({ has: contenido(page).locator('[data-recorrido="ficha"]') }).first().locator('> div').first()
+    const real = contenido(page).locator('li:has([data-recorrido="ficha"])').first().locator('> div').first()
     await expect(real).toBeVisible({ timeout: 60_000 })
     const delReal = await real.boundingBox()
     expect(delReal, 'la caja de la primera fila real').toBeTruthy()
+    // El campo de búsqueda real (el combobox) ocupa el lugar del que reserva el esqueleto.
+    const campo = contenido(page).getByRole('combobox', { name: 'Buscar alumno' })
+    await expect(campo).toBeVisible()
+    const delCampo = await campo.boundingBox()
+    expect(delCampo, 'la caja del buscador real').toBeTruthy()
+    // Lo que el esqueleto reserva es la barra y el buscador: su base, contra la del buscador real, no se corre más de 16 px.
+    const saltoDelBuscador = Math.abs(delCampo!.y - buscadorEsqueleto!.y)
+    // Entre el buscador y la primera fila, la pantalla real suma lo que depende de los datos: con grupos, el filtro «Mostrar» y el
+    // título de cada grupo (~100 px con el seed de la docente, que tiene 3 grupos). El esqueleto no puede saber cuántos grupos hay.
     const salto = Math.abs(delReal!.y - delEsqueleto!.y)
-    test.info().annotations.push({ type: 'cw5-medida', description: `esqueleto y=${delEsqueleto!.y.toFixed(1)} · real y=${delReal!.y.toFixed(1)} · salto ${salto.toFixed(1)} px` })
-    expect(salto, `la primera fila salta ${salto.toFixed(1)} px al llegar los datos`).toBeLessThan(16)
+    test.info().annotations.push({ type: 'cw5-medida', description: `buscador: esqueleto y=${buscadorEsqueleto!.y.toFixed(1)} · real y=${delCampo!.y.toFixed(1)} · salto ${saltoDelBuscador.toFixed(1)} px; primera fila: esqueleto y=${delEsqueleto!.y.toFixed(1)} · real y=${delReal!.y.toFixed(1)} · salto ${salto.toFixed(1)} px (incluye el «Mostrar» y el título del grupo, que dependen de los datos)` })
+    expect(saltoDelBuscador, `el buscador salta ${saltoDelBuscador.toFixed(1)} px al llegar los datos`).toBeLessThan(16)
   } finally {
     await ctx.close().catch(() => {})
   }

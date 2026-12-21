@@ -186,3 +186,22 @@ describe('BU2 · decidirProxy reescribe /profes por ángulo', () => {
     expect(destino(decidirProxy(pedido('/profes')))).toBeNull()
   })
 })
+
+describe('CW2 · el proxy y la docente nueva (cuenta sin rol)', () => {
+  const sinRol: PedidoDelProxy['auth'] = { user: { id: 'u1', role: null } }
+  it('deja pasar la página y la ruta de la invitación a una cuenta sin rol', () => {
+    for (const ruta of ['/teacher/institucion/unirse/abc', '/api/teacher/institucion/unirse']) {
+      const r = decidirProxy(pedido(ruta, sinRol))
+      expect(r.status, ruta).toBe(200)
+      expect(r.headers.get('location'), ruta).toBeNull()
+    }
+  })
+  it('el alumno sigue sin /teacher ni /api/teacher, también en la invitación', async () => {
+    const alumno: PedidoDelProxy['auth'] = { user: { id: 'u2', role: 'ALUMNO' } }
+    expect(decidirProxy(pedido('/teacher/institucion/unirse/abc', alumno)).headers.get('location')).toBe(`${origen}/`)
+    expect(decidirProxy(pedido('/api/teacher/institucion/unirse', alumno)).status).toBe(403)
+  })
+  it('sin sesión, la invitación manda al ingreso', () => {
+    expect(decidirProxy(pedido('/teacher/institucion/unirse/abc')).status).toBe(307)
+  })
+})

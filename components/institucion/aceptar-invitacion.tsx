@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useSession } from 'next-auth/react'
+import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { Boton } from '@/components/sistema/boton'
 import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
 
@@ -11,7 +11,7 @@ export function AceptarInvitacion({ token }: { token: string }) {
   const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida'>('quieto')
   const [institucion, setInstitucion] = useState<string | null>(null)
   const [conCursos, setConCursos] = useState(false)
-  const { update } = useSession()
+  const refrescarSesion = useRefrescarSesion()
 
   async function sumarme() {
     setEstado('sumando')
@@ -23,9 +23,9 @@ export function AceptarInvitacion({ token }: { token: string }) {
       })
       if (res.ok) {
         const datos = (await res.json()) as { institucion: string; cursos?: boolean }
-        // CW2 · Que el JWT relea el rol (una docente nueva lo tenía en NULL) antes de navegar: si no, el proxy la ve sin rol.
+        // CW2 · Que el JWT relea el rol (con el hook: `update()` pelado no dispara el POST, ver hooks/use-refrescar-sesion.ts) (una docente nueva lo tenía en NULL) antes de navegar: si no, el proxy la ve sin rol.
         try {
-          await update()
+          await refrescarSesion()
         } catch {
           // Si no se pudo releer, la docente igual quedó sumada: el próximo ingreso toma el rol.
         }

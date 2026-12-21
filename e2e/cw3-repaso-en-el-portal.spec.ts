@@ -104,7 +104,7 @@ test('1 · el invitado entra al portal y abre una materia', async () => {
 test('2 · se siembra una respuesta errada de hace 2 días del invitado', async () => {
   test.skip(!sql || !invitadoId, 'depende del caso 1')
   const s = sql!
-  await s`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema) VALUES (${invitadoId}, ${materiaId}, 'practica', '{}'::jsonb)`
+  await s`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema) VALUES (${invitadoId}, ${materiaId}, 'practica', '[]'::jsonb)`
   const [intento] = (await s`
     INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at)
     VALUES (${invitadoId}, ${nombreDeLaMateria}, 'mixto', ARRAY['Tema stg-cw3'], 1, 0, 1, 0, false, NOW() - INTERVAL '2 days')

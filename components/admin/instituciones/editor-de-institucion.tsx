@@ -219,7 +219,7 @@ export function EditorDeInstitucion({ institucion, programas, base }: { instituc
             />
             {activo && <p className="nota font-semibold text-texto" data-aviso-del-link>{T.datos.avisoLink}</p>}
             {sugerido && sugerido !== slug && slugDeInstitutoValido(sugerido) && (
-              <Boton type="button" variante="secundario" onClick={() => setSlug(sugerido)}>
+              <Boton type="button" variante="secundario" className="max-w-full whitespace-normal break-all text-left" onClick={() => setSlug(sugerido)}>
                 {T.datos.slugUsar}: {sugerido}
               </Boton>
             )}
