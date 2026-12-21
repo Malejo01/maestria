@@ -186,6 +186,8 @@ test.afterAll(async () => {
 async function contexto(browser: import('@playwright/test').Browser, ancho: number, esquema: 'light' | 'dark'): Promise<BrowserContext> {
   const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: ancho > 600 ? 800 : 844 }, colorScheme: esquema, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   await sinPrimeraVez(ctx)
+  // CU5 (P1-3): la app no sigue el esquema del sistema; el oscuro se elige y vive en localStorage (lib/tema.ts: CLAVE_TEMA = 'maestria-tema', valor 'oscuro').
+  if (esquema === 'dark') await ctx.addInitScript(() => { try { window.localStorage.setItem('maestria-tema', 'oscuro') } catch { /* sin storage */ } })
   return ctx
 }
 
@@ -228,6 +230,7 @@ for (const ancho of [390, 1280]) {
         const page = await ctx.newPage()
         vigilarIA(page)
         await page.goto(`/i/${SLUG}`)
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const botonCarrera = page.getByRole('button', { name: new RegExp(`^${CARRERA.slice(0, 40)}`) })
         await expect(botonCarrera).toBeVisible({ timeout: 60_000 })
         if ((await botonCarrera.getAttribute('aria-expanded')) !== 'true') await botonCarrera.click()
@@ -289,6 +292,7 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await entrarConId(page, DOCENTE_ID)
         await page.goto('/teacher/institucion/cursos')
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const tarjeta = page.locator(`[data-curso="${cursoId}"]`)
         await expect(tarjeta).toBeVisible({ timeout: 60_000 })
         await datoEntero(page, 'cursos: nombre del curso', tarjeta.locator('h2'), CURSO)
@@ -325,6 +329,7 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await entrarConId(page, DOCENTE_ID)
         await page.goto(`/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${asignacionId}`)
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const seccion = page.locator('section[aria-labelledby^="mas-erradas-"]')
         await expect(seccion.getByRole('heading', { level: 4, name: T.titulo })).toBeVisible({ timeout: 60_000 })
         const item = seccion.getByRole('listitem').first()
@@ -358,6 +363,7 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await entrarConId(page, DOCENTE_ID)
         await page.goto('/teacher/institucion/cursos')
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         await page.getByRole('button', { name: /Abrir el menú de tu cuenta/ }).click()
         const menu = page.getByRole('menu')
         await expect(menu).toBeVisible()
@@ -388,6 +394,7 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await entrarConId(page, DOCENTE_ID)
         await page.goto('/teacher?seccion=alumnos&vista=alumnos')
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const nombre = page.getByText(NOMBRE_ALUMNO_CT2, { exact: true }).first()
         await expect(nombre).toBeVisible({ timeout: 60_000 })
         await datoEntero(page, 'mis alumnos: nombre', nombre, NOMBRE_ALUMNO_CT2)
@@ -416,6 +423,7 @@ for (const ancho of [390, 1280]) {
         await page.route('**/api/curriculum/subjects**', (ruta) => ruta.fulfill({ json: { subjects: [MATERIA_PLAN_CT2, 'Matemática'] } }))
         await entrarConId(page, DOCENTE_ID)
         await page.goto('/teacher?seccion=materias&crear=materia')
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const wizard = page.getByRole('dialog', { name: WIZARD_TEMARIO.tituloCrear })
         const botonCrear = page.getByRole('button', { name: /Crear materia/ }).first()
         // `crear=materia` abre primero «¿Cómo querés armar tu temario?» (otro diálogo, con otro nombre): se elige el plan oficial.
@@ -432,10 +440,9 @@ for (const ancho of [390, 1280]) {
         await wizard.getByRole('button', { name: WIZARD_TEMARIO.continuar }).click()
         const nombre = wizard.locator('span[title]', { hasText: MATERIA_PLAN_CT2 }).first()
         await expect(nombre).toBeVisible({ timeout: 30_000 })
-        // El nombre entero está en el DOM y no sale de la pantalla; el `line-clamp-2` queda como está (C154).
-        await datoEntero(page, 'paso de la materia: nombre del plan', nombre, MATERIA_PLAN_CT2, 2)
-        const cortado = await nombre.evaluate((el) => el.scrollHeight > el.clientHeight + 1)
-        test.info().annotations.push({ type: 'paso-materia', description: `${ancho} px, ${modo(esquema)}: el nombre ${cortado ? 'queda CORTADO por line-clamp-2 (P2 para ux-ui, C154)' : 'se lee entero'}` })
+        // CU5 (P2-1): el nombre se lee ENTERO, sin recorte (revierte el line-clamp-2 de C154), y no sale de la pantalla.
+        await datoEntero(page, 'paso de la materia: nombre del plan', nombre, MATERIA_PLAN_CT2)
+        expect(await nombre.evaluate((el) => el.scrollHeight <= el.clientHeight), 'paso de la materia: el nombre se ve entero, sin recorte').toBe(true)
         await sinDesborde(page, 'paso de la materia')
         await sinGravesDeAxe(page, 'paso de la materia')
         await page.screenshot({ path: `${DIR}/ct2-paso-materia-${ancho}-${modo(esquema)}.png` })
@@ -459,6 +466,7 @@ for (const ancho of [390, 1280]) {
         vigilarIA(page)
         await entrarConId(page, DOCENTE_ID)
         await page.goto('/teacher/banco')
+        if (esquema === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'oscuro') // CU5: el oscuro es de verdad
         const tarjeta = page.locator('li[data-pregunta-del-banco]', { hasText: `ct2 ${SUFIJO}` })
         await expect(tarjeta).toBeVisible({ timeout: 60_000 })
         await datoEntero(page, 'banco: consigna', tarjeta.locator('p').first(), CONSIGNA_CT2)

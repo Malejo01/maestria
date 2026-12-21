@@ -322,6 +322,74 @@ test.describe('LS435 · teclado en marcos y capas', () => {
     }
   })
 
+  test('CU5 · TP empezado: en la confirmación «¿Empezás de nuevo…?» Tab llega a «Sí, empezar de nuevo» y vuelve; Escape cierra y el foco vuelve a «Empezar de nuevo»', async () => {
+    test.setTimeout(180_000)
+    const page = await alumna.newPage()
+    await page.route('**/api/autodidacta/*/trabajo-practico', (ruta) => ruta.abort())
+    await page.route('**/api/generate-quiz', (ruta) => ruta.abort())
+    await page.goto('/aulas')
+    await saltearPrimeraVez(page)
+    const { id: viewerId } = (await (await page.request.get('/api/student/viewer')).json()) as { id: string }
+    const creada = await page.request.post('/api/autodidacta/materias', {
+      data: {
+        nombre: `E2E · CU5 TP ${SUFIJO}`,
+        fechaExamen: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10),
+        unidades: [{ name: 'Unidad 1', topics: [{ name: 'Tema A' }, { name: 'Tema B' }] }],
+        area: 'ciencias_naturales',
+      },
+    })
+    expect(creada.ok(), await creada.text()).toBe(true)
+    const materiaId = ((await creada.json()) as { id: number }).id
+    const consignas = [1, 2].map((n) => ({
+      id: `cu5-c${n}`,
+      tema: 'Tema A',
+      tipo: 'explicar' as const,
+      enunciado: `Consigna ficticia número ${n}: explicá el tema con tus palabras.`,
+      guia: 'Guía ficticia',
+      criterios: ['Define el concepto', 'Da un ejemplo'],
+    }))
+    const borrador = armarBorradorDelTP(
+      { programId: materiaId, temas: ['Tema A', 'Tema B'], consignas, firma: 'firma-de-prueba-cu5', emitidoEn: Date.now(), textos: { 'cu5-c1': 'Mi respuesta ficticia a la primera consigna, con bastante detalle.' } },
+      { ahora: new Date() },
+    )
+    const clave = claveDelTP(viewerId, materiaId)
+    await page.evaluate(([k, v]) => window.localStorage.setItem(k, v), [clave, JSON.stringify(borrador)])
+    await page.close()
+
+    const visita = await alumna.newPage()
+    await visita.route('**/api/autodidacta/*/trabajo-practico', (ruta) => ruta.abort())
+    try {
+      await visita.goto(`/autodidacta/${materiaId}`)
+      const capa = visita.getByRole('dialog', { name: TRABAJO_PRACTICO.empezado.titulo })
+      await expect(capa).toBeVisible({ timeout: 30_000 })
+      const abrir = capa.getByRole('button', { name: TRABAJO_PRACTICO.empezado.empezarDeNuevo })
+      const confirmacion = visita.getByRole('alertdialog')
+      const si = confirmacion.getByRole('button', { name: TRABAJO_PRACTICO.empezado.confirmar.si })
+      const volver = confirmacion.getByRole('button', { name: TRABAJO_PRACTICO.empezado.confirmar.no })
+      await abrir.click()
+      await expect(confirmacion).toBeVisible()
+      await expect(volver).toBeFocused()
+      // Tab desde «Volver» llega a «Sí, empezar de nuevo» y da la vuelta (P1-1).
+      await visita.keyboard.press('Tab')
+      await expect(si, 'Tab desde «Volver» tiene que llegar a «Sí, empezar de nuevo»').toBeFocused()
+      await visita.keyboard.press('Tab')
+      await expect(volver, 'Tab desde el último control da la vuelta dentro de la confirmación').toBeFocused()
+      // Escape cierra la confirmación y el foco vuelve a «Empezar de nuevo», no a <body> (P1-2).
+      await visita.keyboard.press('Escape')
+      await expect(confirmacion).toBeHidden()
+      await expect(abrir, 'el foco vuelve a «Empezar de nuevo»').toBeFocused()
+      // Lo mismo con «Volver».
+      await abrir.click()
+      await expect(confirmacion).toBeVisible()
+      await volver.click()
+      await expect(confirmacion).toBeHidden()
+      await expect(abrir).toBeFocused()
+    } finally {
+      await visita.evaluate((k) => window.localStorage.removeItem(k), clave).catch(() => {})
+      await visita.close()
+    }
+  })
+
   test('recorrido guiado con un diálogo encima: el primer Escape cierra solo el diálogo', async () => {
     test.setTimeout(120_000)
     const page = await docente.newPage()
