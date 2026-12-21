@@ -525,7 +525,7 @@ function Fila({
       </div>
       {/* K5: con dos temas de nombre largo, sin `flex-wrap` la fila se pasaba de 390 px. */}
       {alumno.chips.length > 0 && (
-        <span className="order-3 flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:order-none sm:w-auto sm:pl-0">
+        <span className="flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:w-auto sm:pl-0">
           {alumno.chips.map((chip) => (
             <ChipTema key={chip.tema} tema={temaCorto(chip.tema)} titulo={chip.tema} estado={chip.estado} />
           ))}

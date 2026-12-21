@@ -23,13 +23,13 @@ export function EsqueletoMisAlumnos() {
       <h1 className="titulo-l text-texto">{MIS_ALUMNOS.titulo}</h1>
       <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.alumnos} className="flex flex-col gap-3">
         {[0, 1, 2].map((fila) => (
-          <div key={fila} className={`${TARJETA} flex flex-wrap items-center gap-x-4 gap-y-2`}>
+          <div key={fila} className={`${TARJETA} flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2`}>
             <Esqueleto className="size-[42px] shrink-0 rounded-md" />
-            <span className="min-w-0 flex-1 basis-40 space-y-2">
+            <span className="min-w-0 w-full flex-1 basis-40 space-y-2 sm:w-auto">
               <Esqueleto className="h-4 w-36 max-w-full" />
               <Esqueleto className="h-3 w-24 max-w-full" />
             </span>
-            <span className="order-3 flex w-full gap-2 pl-[58px] sm:order-none sm:w-auto sm:pl-0">
+            <span className="flex w-full gap-2 pl-[58px] sm:w-auto sm:pl-0">
               <Esqueleto className="h-6 w-28 rounded-full" />
               <Esqueleto className="h-6 w-20 rounded-full" />
             </span>
