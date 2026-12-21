@@ -15,7 +15,7 @@ import { TIPO_NDJSON } from '@/lib/stream-generacion'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
 import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
@@ -622,8 +622,8 @@ export default function MateriaAutodidactaPage() {
                   {sinEvaluar > 0 && portal && (
                     <>
                       {T.sinDatosSinDiagnosticoPartes(todos.length - sinEvaluar, todos.length).antes}
-                      <a href="#diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{T.sinDatosSinDiagnosticoPartes(0, 0).enlace}</a>
-                      {T.sinDatosSinDiagnosticoPartes(0, 0).despues}
+                      <a href="#diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{SIN_DIAGNOSTICO_ENLACE}</a>
+                      {SIN_DIAGNOSTICO_DESPUES}
                     </>
                   )}
                   {sinEvaluar > 0 && pocasRespuestas > 0 ? ' ' : ''}

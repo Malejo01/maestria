@@ -119,7 +119,7 @@ for (const ancho of [1280, 390]) {
 
         // El nombre cambia al abrir («Ocultar quiénes la erraron») y, desde CQ7b, recién cuando llega la lista: se lo sigue por el botón con `data-boton-quienes`
         // (la misma fila tiene «Ver cómo respondieron», otro botón con `aria-controls`).
-        const boton = item.locator('[data-quienes-erraron] button[data-boton-quienes]')
+        const boton = item.locator('[data-acciones] button[data-boton-quienes]')
         await expect(boton).toHaveText(T.verQuienes)
         await expect(boton).toHaveAttribute('aria-expanded', 'false')
         await boton.click()

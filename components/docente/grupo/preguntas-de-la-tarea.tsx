@@ -117,7 +117,7 @@ function LineaYAcciones({ grupoId, tareaId, p }: { grupoId: number; tareaId: num
           <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
         </p>
       )}
-      <div className="mt-2 flex flex-col gap-2" data-quienes-erraron data-como-respondieron>
+      <div className="mt-2 flex flex-col gap-2">
         <div className="flex flex-wrap gap-2" data-acciones>
           {como.boton}
           {quienes.boton}
@@ -185,7 +185,7 @@ function useQuienesLaErraron(grupoId: number, tareaId: number, indice: number) {
       </Boton>
     ),
     panel: (
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1" data-quienes-erraron>
         {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. Lleva solo la frase; la lista queda afuera (P3-2). */}
         <div id={`${id}-quienes`} role="status" aria-busy={buscando} className="empty:sr-only">
           {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
@@ -224,6 +224,7 @@ function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<
       <Boton
         variante="secundario"
         className="min-h-11"
+        data-boton-como-respondieron
         aria-expanded={abierto}
         aria-controls={`${id}-opciones`}
         aria-label={abierto ? T.ocultarComoRespondieronDe(numero) : T.comoRespondieronDe(numero)}
@@ -233,7 +234,7 @@ function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<
       </Boton>
     ),
     panel: (
-      <div id={`${id}-opciones`} className="empty:hidden">
+      <div id={`${id}-opciones`} className="empty:hidden" data-como-respondieron>
         {abierto && (
           <div className="flex flex-col gap-2">
             <p className="nota text-texto-suave">{T.comoRespondieronNota(de)}</p>

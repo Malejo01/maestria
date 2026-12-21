@@ -313,6 +313,19 @@ describe('CR3 · cómo respondieron', () => {
     expect(fetchMock.mock.calls.length).toBe(pedidos)
   })
 
+  it('CP6 · data-acciones es de la fila y data-como-respondieron no abarca los dos botones', async () => {
+    responder({ preguntas: [pregunta] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={79} />)
+    await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
+    expect(container.querySelectorAll('[data-acciones] button')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-como-respondieron] button')).toHaveLength(0)
+    expect(container.querySelectorAll('[data-quienes-erraron] button')).toHaveLength(0)
+  })
+
+  it('CP6 · el singular de deCuantos', () => {
+    expect(T.deCuantos(1, 1)).toBe('1 de 1 alumno')
+  })
+
   it('con sinLeer, la última fila lo dice', async () => {
     responder({ preguntas: [{ ...pregunta, sinLeer: 1 }] })
     render(<PreguntasDeLaTarea grupoId={1} tareaId={78} />)

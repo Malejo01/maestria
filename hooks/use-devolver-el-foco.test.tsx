@@ -243,6 +243,71 @@ describe('useDevolverElFoco · CP6b', () => {
     expect(document.activeElement).toBe(empezar)
   })
 
+  it('StrictMode: la capa que toma el foco en un useEffect posterior igual devuelve el foco al cerrar de verdad', () => {
+    const { rerender } = render(
+      <StrictMode>
+        <PantallaTardia modo="cerrada" />
+      </StrictMode>,
+    )
+    const empezar = screen.getByTestId('empezar') as HTMLButtonElement
+    empezar.focus()
+    empezar.blur()
+    expect(document.activeElement).toBe(document.body)
+    rerender(
+      <StrictMode>
+        <PantallaTardia modo="abierta" />
+      </StrictMode>,
+    )
+    // El cleanup simulado no se llevó lo recordado: al cerrar de verdad todavía hay a quién devolverle el foco.
+    rerender(
+      <StrictMode>
+        <PantallaTardia modo="cerrada" />
+      </StrictMode>,
+    )
+    expect(document.activeElement).toBe(empezar)
+  })
+
+  it('un pointerdown posterior sobre A gana a un foco viejo en B (Safari/Firefox de Mac no enfocan al hacer clic)', () => {
+    const { rerender } = render(
+      <>
+        <button data-testid="a">a</button>
+        <button data-testid="b">b</button>
+        <PantallaTardia modo="cerrada" />
+      </>,
+    )
+    const a = screen.getByTestId('a')
+    const b = screen.getByTestId('b')
+    const t0 = performance.now()
+    const spy = vi.spyOn(performance, 'now').mockReturnValue(t0)
+    b.focus()
+    b.blur()
+    spy.mockReturnValue(t0 + 3_000)
+    fireEvent.pointerDown(a)
+    spy.mockReturnValue(t0 + 4_000)
+    const abrir = (modo: 'cerrada' | 'abierta') => (
+      <>
+        <button data-testid="a">a</button>
+        <button data-testid="b">b</button>
+        <PantallaTardia modo={modo} />
+      </>
+    )
+    rerender(abrir('abierta'))
+    rerender(abrir('cerrada'))
+    expect(document.activeElement).toBe(a)
+  })
+
+  it('un control tocado o enfocado hace 11 s no se usa', () => {
+    const { rerender } = render(<PantallaTardia modo="cerrada" />)
+    const empezar = screen.getByTestId('empezar') as HTMLButtonElement
+    const t0 = performance.now()
+    const spy = vi.spyOn(performance, 'now').mockReturnValue(t0)
+    fireEvent.pointerDown(empezar)
+    spy.mockReturnValue(t0 + 11_000)
+    rerender(<PantallaTardia modo="abierta" />)
+    rerender(<PantallaTardia modo="cerrada" />)
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('un foco de hace 5 s todavía vale', () => {
     const { rerender } = render(<PantallaTardia modo="cerrada" />)
     const empezar = screen.getByTestId('empezar') as HTMLButtonElement

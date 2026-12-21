@@ -3064,11 +3064,14 @@ export const SEPARAR_EN_TEMAS = {
   noSePudo: 'No se pudo separar. Probá de nuevo.',
 } as const
 
-/** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 /** CR6b · «Practicaste N de M temas. Hacé el {diagnóstico} para cubrir el resto.» partida en tres. */
+export const SIN_DIAGNOSTICO_ENLACE = 'diagnóstico'
+export const SIN_DIAGNOSTICO_DESPUES = ' para cubrir el resto.'
 function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
-  return { antes: `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}. Hacé el `, enlace: 'diagnóstico', despues: ' para cubrir el resto.' }
+  return { antes: `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}. Hacé el `, enlace: SIN_DIAGNOSTICO_ENLACE, despues: SIN_DIAGNOSTICO_DESPUES }
 }
+
+/** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */

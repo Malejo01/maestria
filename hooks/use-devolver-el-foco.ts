@@ -7,31 +7,62 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
  * deshabilita al apretarlo («Empezar tarea» mientras abre el cuestionario) deja el foco en `<body>` ANTES de que la
  * capa se abra, y sin esto no habría a quién devolverlo.
  */
-let ultimoConFoco: HTMLElement | null = null
-let ultimoConFocoEn = 0
-/** Cuánto vale «el último control enfocado»: sólo si el foco se perdió en el mismo gesto que abrió la capa. */
-const VIGENCIA_MS = 10_000
-let escuchando = false
-export function escucharElFoco() {
-  if (escuchando || typeof document === 'undefined') return
-  escuchando = true
-  document.addEventListener('focusin', (e) => {
-    if (e.target instanceof HTMLElement && e.target !== document.body) {
-      ultimoConFoco = e.target
-      ultimoConFocoEn = performance.now()
-    }
-  })
+interface Toque {
+  el: HTMLElement
+  en: number
 }
+let ultimoConFoco: Toque | null = null
+let ultimoTocado: Toque | null = null
+/** Cuánto vale «el último control enfocado o tocado»: sólo si el foco se perdió en el mismo gesto que abrió la capa. */
+const VIGENCIA_MS = 10_000
+const CONTROLES = 'button, a, [tabindex], input, select, textarea'
+/**
+ * La marca va en `globalThis`: con HMR el módulo se evalúa de nuevo (y `escuchando` local se reiniciaría). Guarda cómo
+ * quitar los listeners de la evaluación anterior, que apuntan a las variables viejas, antes de poner los nuevos.
+ */
+const MARCA_ESCUCHANDO = '__maestriaFocoEscuchando'
+
+export function escucharElFoco() {
+  if (typeof document === 'undefined') return
+  const g = globalThis as unknown as Record<string, (() => void) | undefined>
+  if (g[MARCA_ESCUCHANDO]) return
+  const alEnfocar = (e: FocusEvent) => {
+    if (e.target instanceof HTMLElement && e.target !== document.body) {
+      ultimoConFoco = { el: e.target, en: performance.now() }
+    }
+  }
+  // Safari y Firefox de Mac no enfocan un botón al hacer clic: no hay `focusin`, pero sí `pointerdown`.
+  const alTocar = (e: Event) => {
+    const control = e.target instanceof Element ? e.target.closest<HTMLElement>(CONTROLES) : null
+    if (control && control !== document.body) ultimoTocado = { el: control, en: performance.now() }
+  }
+  document.addEventListener('focusin', alEnfocar)
+  document.addEventListener('pointerdown', alTocar, true)
+  g[MARCA_ESCUCHANDO] = () => {
+    document.removeEventListener('focusin', alEnfocar)
+    document.removeEventListener('pointerdown', alTocar, true)
+    g[MARCA_ESCUCHANDO] = undefined
+  }
+}
+
+// HMR: si esta evaluación reemplaza a una anterior, se sueltan los listeners viejos para no duplicarlos.
+;(globalThis as unknown as Record<string, (() => void) | undefined>)[MARCA_ESCUCHANDO]?.()
 
 // Al cargar el módulo (lo importa `app-guards`, siempre montado): la capa del cuestionario se baja recién al empezar,
 // y para entonces el botón que la abrió ya perdió el foco.
 escucharElFoco()
 
-/** El último control enfocado, si sigue en la página y se enfocó hace menos de ~10 s; si no, lo olvida. */
+/** El más reciente entre el último control enfocado y el último tocado, si sigue en la página y tiene menos de ~10 s. */
 function recienEnfocado(): HTMLElement | null {
-  if (ultimoConFoco && !ultimoConFoco.isConnected) ultimoConFoco = null
-  if (!ultimoConFoco) return null
-  return performance.now() - ultimoConFocoEn < VIGENCIA_MS ? ultimoConFoco : null
+  // Un nodo desconectado no se retiene.
+  if (ultimoConFoco && !ultimoConFoco.el.isConnected) ultimoConFoco = null
+  if (ultimoTocado && !ultimoTocado.el.isConnected) ultimoTocado = null
+  const ahora = performance.now()
+  let mejor: Toque | null = null
+  for (const t of [ultimoConFoco, ultimoTocado]) {
+    if (t && ahora - t.en < VIGENCIA_MS && (!mejor || t.en >= mejor.en)) mejor = t
+  }
+  return mejor?.el ?? null
 }
 
 /** `CSS.escape` donde existe (jsdom no lo trae); si no, escapa comillas y barras para un valor entre comillas dobles. */
@@ -97,9 +128,9 @@ export function useDevolverElFoco(activa: boolean) {
       if (!destino || !destino.isConnected) return
       const ahora = document.activeElement
       if (!ahora || ahora === document.body) {
+        // No se limpia `previo`: en StrictMode este cleanup es simulado y la capa todavía tiene que cerrarse de verdad.
+        // Lo limpia la rama `!activa` de arriba después de cada cierre real.
         destino.focus({ preventScroll: true })
-        previo.current = null
-        idPrevio.current = null
       }
     }
   }, [activa])
