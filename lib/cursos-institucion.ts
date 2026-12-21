@@ -229,6 +229,20 @@ export function sugerenciaVencidaSinTemas(crudo: unknown, sugeridaEl: Date | str
   return hubo && sugerenciaVencida(crudo, sugeridaEl, ahora, temario) === null
 }
 
+/** CR2 · Cómo está la sugerencia de un curso para la docente que vuelve: vigente (hasta cuándo) o vencida (desde cuándo). */
+export type EstadoDeLaSugerencia = { estado: 'vigente'; venceEl: string } | { estado: 'vencida'; vencioEl: string }
+
+/**
+ * CR2 · Un solo estado por curso, para la lista de cursos y para «Hoy». null: sin sugerencia, mal formada, o vencida sin ningún tema
+ * que siga en el programa (no hay nada que volver a sugerir). Solo lo que la docente guardó: nada de alumnas.
+ */
+export function estadoDeLaSugerencia(crudo: unknown, sugeridaEl: Date | string | null | undefined, ahora: Date, temario: unknown): EstadoDeLaSugerencia | null {
+  const vigente = sugerenciaVigente(crudo, sugeridaEl, ahora)
+  if (vigente) return { estado: 'vigente', venceEl: vigente.hasta }
+  const vencida = sugerenciaVencida(crudo, sugeridaEl, ahora, temario)
+  return vencida ? { estado: 'vencida', vencioEl: vencida.vencioEl } : null
+}
+
 /** Minúsculas, sin tildes ni signos, espacios simples: «Números Reales.» y «numeros  reales» son el mismo tema. */
 export function nombreNormalizadoDelTema(texto: string): string {
   return texto

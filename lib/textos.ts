@@ -7735,7 +7735,20 @@ export const CURSOS_INSTITUTO = {
     /** El renglón de «Mi cuenta» que lleva a la pantalla. */
     enCuenta: { titulo: 'Cursos del instituto', detalle: 'Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.' },
     /** BZ5: el acceso discreto desde «Hoy» del docente. */
-    enHoy: { titulo: 'Cursos del instituto', detalle: 'Tus cursos, sus links y el avance de quienes lo comparten.' },
+    enHoy: {
+      titulo: 'Cursos del instituto',
+      detalle: 'Tus cursos, sus links y el avance de quienes lo comparten.',
+      /** CR2: la sugerencia de temas de un curso venció hace poco. */
+      vencida: (curso: string) => `La sugerencia de temas a ${curso} venció.`,
+      vencidas: (n: number) => `Venció la sugerencia de temas de ${contar(n, 'curso', 'cursos')}.`,
+    },
+    /** CR2: el estado de la sugerencia de temas en la lista de cursos. */
+    sugerencia: {
+      vigente: (fecha: string) => `Sugeriste temas hasta el ${fecha}.`,
+      vencida: (fecha: string) => `Tu sugerencia de temas venció el ${fecha}.`,
+      deNuevo: 'Sugerir de nuevo',
+      deNuevoDe: (curso: string) => `Sugerir de nuevo temas a ${curso}`,
+    },
     detalle: 'Armá un curso sobre un programa de tu instituto, pasale el link a tus alumnos y ellos deciden si comparten su avance con vos.',
     nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
     sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',

@@ -182,7 +182,7 @@ export function SugerirAlCurso({
   }
 
   return (
-    <section aria-labelledby={`${base}-titulo`} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
+    <section id="sugerir" aria-labelledby={`${base}-titulo`} className="scroll-mt-24 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-sugerir-al-curso={cursoId}>
       <details open={desplegado} onToggle={(e) => setDesplegado(e.currentTarget.open)} className="group space-y-3">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&::-webkit-details-marker]:hidden">
         <h3 ref={encabezado} tabIndex={-1} id={`${base}-titulo`} className="cuerpo-l font-bold text-texto">{T.titulo}</h3>

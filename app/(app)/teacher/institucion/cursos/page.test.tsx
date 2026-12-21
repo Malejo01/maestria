@@ -6,11 +6,12 @@ const m = vi.hoisted(() => ({
   miInstitucion: vi.fn(),
   cursos: vi.fn(),
   programas: vi.fn(),
+  sugerencias: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, programasParaCurso: m.programas }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
@@ -26,6 +27,7 @@ beforeEach(() => {
   m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
   m.cursos.mockResolvedValue([{ id: 4 }])
   m.programas.mockResolvedValue([{ id: 5 }])
+  m.sugerencias.mockResolvedValue(new Map([[4, { estado: 'vencida', vencioEl: '2026-12-18T12:00:00.000Z' }]]))
 })
 
 describe('/teacher/institucion/cursos (BZ2)', () => {
@@ -55,5 +57,15 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
     expect(el).toBeTruthy()
     expect(m.cursos).toHaveBeenCalledWith('doc-1')
     expect(m.programas).toHaveBeenCalledWith('doc-1')
+    expect(m.sugerencias).toHaveBeenCalledWith('doc-1')
+  })
+  it('CR2: pasa la sugerencia de cada curso como objeto plano por id', async () => {
+    const el = (await Pagina()) as { props: { children: { props?: { sugerencias?: unknown } }[] } }
+    const lista = el.props.children.find((h) => h?.props && 'sugerencias' in h.props)
+    expect(lista?.props?.sugerencias).toEqual({ 4: { estado: 'vencida', vencioEl: '2026-12-18T12:00:00.000Z' } })
+  })
+  it('CR2: si la lectura de sugerencias falla, la página sale igual', async () => {
+    m.sugerencias.mockRejectedValue(new Error('x'))
+    await expect(Pagina()).resolves.toBeTruthy()
   })
 })

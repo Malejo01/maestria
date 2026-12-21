@@ -7,7 +7,7 @@ import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
-import { LARGO_MAXIMO_NOMBRE_DE_CURSO } from '@/lib/cursos-institucion'
+import { LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ import { CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[] }) {
+export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia> }) {
   const [cursos, setCursos] = useState(cursosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
   const [copiado, setCopiado] = useState<number | null>(null)
@@ -180,11 +180,23 @@ export function CursosDocente({ cursosIniciales, programas }: { cursosIniciales:
                   <p className="cuerpo-s text-texto-suave">{curso.linkVigente && curso.venceEl ? T.docente.link.vigente(fechaLargaAR(curso.venceEl)) : T.docente.link.vencido}</p>
                 )}
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
+                {sugerencias[curso.id] && (
+                  <p className="nota text-texto-suave" data-sugerencia-del-curso={sugerencias[curso.id].estado}>
+                    {sugerencias[curso.id].estado === 'vigente'
+                      ? T.docente.sugerencia.vigente(fechaLargaAR((sugerencias[curso.id] as { venceEl: string }).venceEl))
+                      : T.docente.sugerencia.vencida(fechaLargaAR((sugerencias[curso.id] as { vencioEl: string }).vencioEl))}
+                  </p>
+                )}
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
                 <div className="flex flex-wrap gap-2">
                   <Boton variante={hayLink ? 'secundario' : 'principal'} asChild>
                     <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}`} aria-label={S.verSeguimientoDe(curso.nombre)}>{S.verSeguimiento}</Link>
                   </Boton>
+                  {sugerencias[curso.id]?.estado === 'vencida' && (
+                    <Boton variante="secundario" asChild>
+                      <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
+                    </Boton>
+                  )}
                   <Boton variante="secundario" disabled={ocupadoLink === curso.id} onClick={() => void renovar(curso)}>
                     {ocupadoLink === curso.id ? T.docente.link.generando : T.docente.link.nuevo}
                   </Boton>

@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
 import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
@@ -602,4 +602,26 @@ export async function sugerenciaParaLaMateria(userId: string, materiaId: number,
   if (!vigente) return null
   const suyos = temasSugeridosEnLaMateria(vigente.temas, f.units)
   return suyos ? { temas: suyos, hasta: vigente.hasta } : null
+}
+
+/**
+ * CR2 · El estado de la sugerencia de cada curso abierto de la docente (vigente o vencida), por id de curso. UNA consulta, con el mismo
+ * dueño y las mismas condiciones que `cursosDeLaDocente`. No lee nada de alumnas. Sin la 077, un Map vacío.
+ */
+export async function sugerenciasDeMisCursos(docenteId: string, ahora: Date = new Date()): Promise<Map<number, EstadoDeLaSugerencia>> {
+  const salida = new Map<number, EstadoDeLaSugerencia>()
+  if (typeof docenteId !== 'string' || !docenteId || !(await tieneLa077())) return salida
+  const filas = (await sql`
+    SELECT c.id, c.sugerencia, c.sugerida_el, p.temario
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+    WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NULL AND c.sugerencia IS NOT NULL
+    LIMIT 100
+  `) as Record<string, unknown>[]
+  for (const f of filas) {
+    const estado = estadoDeLaSugerencia(f.sugerencia, f.sugerida_el as string | null, ahora, f.temario)
+    if (estado) salida.set(Number(f.id), estado)
+  }
+  return salida
 }
