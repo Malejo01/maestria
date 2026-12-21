@@ -37,7 +37,7 @@ type Abierto = { abierto: boolean; alAlternar: () => void }
 function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { a: AlumnoDelCurso; nombre: string; quitar: React.ReactNode; idPanel: string } & Abierto) {
   return (
     <li className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-alumno={a.materiaId} data-tramo={a.tramo}>
-      <p className="cuerpo font-semibold text-texto">{nombre}</p>
+      <p className="cuerpo break-words font-semibold text-texto">{nombre}</p>
       <p className="cuerpo-s text-texto">{T.practicasYTramo(a.practicas, T.tramos[a.tramo])}</p>
       {a.practicas === 0 ? (
         <div className="flex items-center justify-between gap-3">
@@ -162,7 +162,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   return (
     <div className="space-y-4" data-seguimiento-del-curso={vista.cursoId}>
       <header className="space-y-1">
-        <h2 className="titulo-m text-texto">{vista.curso}</h2>
+        <h2 className="titulo-m break-words text-texto">{vista.curso}</h2>
         <p className="cuerpo-s text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
         <p className="nota text-texto-suave">{T.noEsAnonimo}</p>
@@ -301,7 +301,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
                       const idPanel = `${base}-tabla-${a.materiaId}`
                       return (
                         <tr key={a.materiaId} className="border-b border-borde align-top last:border-b-0" data-alumno={a.materiaId}>
-                          <th scope="row" className="cuerpo px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
+                          <th scope="row" className="cuerpo break-words px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
                           <td className="space-y-1 px-3 py-2">

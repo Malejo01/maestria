@@ -7,7 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { LARGO_DE_ELEGIDA, recortarConsigna, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
+import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
@@ -73,7 +73,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
           {preguntas.map((p) => (
             <li key={p.indice} className="rounded-lg border border-borde p-3">
               <p className="cuerpo font-semibold text-texto">{T.cuantos(p.erraron, p.de)}</p>
-              <p className="cuerpo-s text-texto line-clamp-2" title={p.consigna}>{p.consigna}</p>
+              <p className="cuerpo-s text-texto line-clamp-2 break-words" title={p.consigna}>{p.consigna}</p>
               {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
               {p.correcta && (
                 <p className="nota flex items-start gap-1.5 text-texto">
@@ -195,7 +195,7 @@ function useQuienesLaErraron(grupoId: number, tareaId: number, indice: number) {
         {verLista && (
           <ul id={`${id}-lista`} role="list" className="cuerpo-s gap-x-6 text-texto sm:columns-2 lg:columns-3">
             {nombres.map((n, i) => (
-              <li key={`${i}-${n}`} className="break-inside-avoid">{n}</li>
+              <li key={`${i}-${n}`} className="break-inside-avoid break-words">{n}</li>
             ))}
           </ul>
         )}
@@ -242,9 +242,9 @@ function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<
               {porOpcion.map((o, i) => (
                 <li key={`${i}-${o.texto}`} className="flex flex-col gap-1" data-opcion {...(o.correcta ? { 'data-opcion-correcta': '' } : {})}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="cuerpo-s flex items-start gap-1.5 text-texto">
+                    <p className="cuerpo-s flex min-w-0 items-start gap-1.5 text-texto">
                       {o.correcta && <Check className="size-4 shrink-0 text-logrado" aria-hidden />}
-                      <span title={o.texto}>{recortarConsigna(o.texto, LARGO_DE_ELEGIDA)}</span>
+                      <span title={o.texto} className="min-w-0 line-clamp-2 break-words">{o.texto}</span>
                     </p>
                     <p className="nota shrink-0 text-texto-suave">
                       {T.deCuantos(o.veces, de)}
