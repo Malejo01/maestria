@@ -259,10 +259,13 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
     fireEvent.click(boton)
     await screen.findByText('Bruno')
-    const region = document.getElementById(boton.getAttribute('aria-controls') as string)!
+    const [idRegion, idLista] = (boton.getAttribute('aria-controls') as string).split(' ')
+    const region = document.getElementById(idRegion)!
     expect(region.textContent).toBe(T.quienesEtiqueta(2))
+    expect(region.getAttribute('aria-busy')).toBe('false')
     expect(region.querySelector('li')).toBeNull()
     const lista = screen.getByText('Bruno').closest('ul')!
+    expect(lista.id).toBe(idLista)
     expect(region.contains(lista)).toBe(false)
     expect(lista.className).toContain('sm:columns-2')
     expect(lista.className).toContain('lg:columns-3')

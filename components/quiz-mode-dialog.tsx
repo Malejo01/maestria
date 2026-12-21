@@ -245,7 +245,16 @@ function QuizModeDialogConEstado({
         El header queda fijo (`shrink-0`) y scrollea sólo el cuerpo: el título y
         el botón de volver tienen que seguir a la vista mientras se elige.
       */}
-      <DialogContent className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0">
+      <DialogContent
+        className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0"
+        onOpenAutoFocus={(event) => {
+          // CQ7b: con cantidad, el foco entra por ella (con «solo lo cargado» es el único control con sentido).
+          if (showQuestionCountSelector && inputRef.current) {
+            event.preventDefault()
+            inputRef.current.focus()
+          }
+        }}
+      >
         <DialogHeader className="shrink-0 px-6 pt-6 pb-2 text-left space-y-2">
           {onBack && (
             <Button
@@ -400,7 +409,7 @@ function QuizModeDialogConEstado({
           </>
           )}
 
-          {showQuestionTypeSelector && (
+          {showQuestionTypeSelector && !soloLoCargado && (
             <div className="rounded-lg border-2 border-borde bg-superficie-base p-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 cuerpo-s text-texto">

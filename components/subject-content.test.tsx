@@ -49,6 +49,7 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
   ElegirDelBanco: ({ elegidas, onCambiar }: { elegidas: Map<string, unknown>; onCambiar: (m: Map<string, unknown>) => void }) => (
     <>
       <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>
+      <button onClick={() => onCambiar(new Map([...elegidas].slice(1)))}>destildar una</button>
       <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano' }]]))}>tildar a mano</button>
     </>
   ),
@@ -374,6 +375,30 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       await abrir(repaso(2), '')
       fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('')
+    })
+
+    it('CQ7b · si la docente destilda una, «llegaron» sigue a lo elegido y con «solo lo cargado» no se llama a la IA', async () => {
+      await abrir(repaso(3))
+      fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
+      // cantidad original (3) ya no es «solo lo cargado»: se arma 1 con IA, a pedido explícito del diálogo.
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).toHaveBeenCalledTimes(1)
+      expect((vivo.generar.mock.calls[0] as unknown as [{ questionCount: number }])[0].questionCount).toBe(1)
+    })
+
+    it('CQ7b · con 4 llegadas y una destildada, cantidad 3 = lo elegido: 0 llamadas a la IA', async () => {
+      await abrir(repaso(4))
+      fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).not.toHaveBeenCalled()
+      expect((revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; delBanco: unknown[] } }).fuente.cuerpo).toBeNull()
     })
 
     it('con un repaso de 1 también', async () => {
