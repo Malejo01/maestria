@@ -62,7 +62,8 @@ Detalles que importan:
 | IP | «Hay muchas entradas desde esta conexión. Probá en unos minutos.» | `lib/textos.ts:3488` (`PORTAL.errores.tope`) |
 | Pozo de invitados | «La práctica con IA para invitados llegó al límite de hoy. No hiciste nada mal: ingresá con tu cuenta de Google para seguir, o volvé a probar mañana.» (HTTP 429) | `lib/ai-guard.ts:212-213` |
 | Pozo global | «La generación con IA está pausada por hoy porque se alcanzó el presupuesto diario. Volvé mañana…» (HTTP 503) | `lib/ai-guard.ts:192` |
-| Por invitado | «Como invitado podés usar la IA 8 veces por día. Iniciá sesión con Google para tener mucho más margen…» | `lib/ai-rate-limit.ts:246` |
+| Por invitado, tope de la hora (6) | «Como invitado podés usar la IA 6 veces por hora. Iniciá sesión con Google para tener mucho más margen…» (CY1) | `lib/ai-rate-limit.ts:246` |
+| Por invitado, tope del día (8) | «Como invitado podés usar la IA 8 veces por día. Iniciá sesión con Google para tener mucho más margen…» | `lib/ai-rate-limit.ts:246` |
 
 ## Los tres escenarios
 
@@ -118,3 +119,94 @@ Escenarios, tal como los devuelve la función (USD y horas decimales):
 | C · 90 × 8 | 0,026727 / 0,044657 | 19,2432 / 32,1532 | 28 / 16 | 9,25 (9:15) / 8,75 (8:45) | ip |
 
 Cómo reproducirlo: `npx tsx scripts/qa/capacidad-del-piloto.ts --env=staging --pozo=6` (opciones `--dias=30` y `--json`). El script lee `ai_usage_log` en una transacción de solo lectura y no escribe nada.
+
+---
+
+# CY3 · Los topes de los links (21/12/2026)
+
+Sin cambios en la app: no se tocó ningún tope ni la respuesta en texto (C197). Completa los números de arriba con dos topes por IP que están en el mismo camino del piloto y que CX4 no contó. Los topes se leen del código con `reglaDeTope` (no se copian) y los escenarios salen de `escenariosDeLosLinksDelPiloto` en `lib/capacidad-del-piloto.ts`, con el script. No leen nada nuevo de la base.
+
+## Los dos topes nuevos, con archivo y línea
+
+| Tope | Valor | Dónde |
+|---|---|---|
+| Link del curso (`/i/<slug>/c/<token>`), grupo `link-de-curso` | **60 vistas por hora, por IP** | regla en `lib/tope-de-escrituras.ts:85` (sobre `REGLA_UNIRSE`, `soloPorIp`); se aplica en `lib/decidir-proxy.ts:84` |
+| Escrituras sin cuenta, grupo `escrituras-sin-cuenta` | **300 por minuto, por IP** | `lib/tope-de-escrituras.ts:120`. Son todas las escrituras del invitado del portal: no tiene sesión de NextAuth, así que cuenta por IP |
+
+Por qué el link pesa más la primera semana: cada alumna que llega **sin sesión** abre el link **dos veces**, antes de Google y a la vuelta, porque el `callbackUrl` es el mismo link (`components/portal/sumarse-al-curso.tsx:73`). Y la docente lo abre al menos una vez por curso. Los dos topes van por IP, y un aula entera comparte la del wifi del instituto.
+
+### Qué escrituras sin cuenta hace una práctica
+
+Leído del código, una práctica de un invitado del portal manda:
+
+| Pedido | Cuántas veces | Dónde |
+|---|---|---|
+| `POST /api/i/<slug>/materias` (el alta de la materia) | 1 | `components/portal/portada.tsx:47` |
+| `POST /api/generate-quiz` (la generación) | 1 | `app/(app)/autodidacta/[id]/page.tsx:768` |
+| `POST /api/autodidacta/<id>/resultados` (el resultado) | 1 | `components/results-screen.tsx:358` |
+| `POST /api/quiz/grade-short-answer` (corrección de una respuesta corta) | 1 por respuesta corta | `components/quiz-engine.tsx:491` |
+
+Son **3 más una por cada respuesta corta**. No se cuenta `POST /api/autodidacta/<id>/uso` (`components/quiz-engine.tsx:105`): solo lo manda el diagnóstico, y suma 1. Tampoco las pistas (`/api/quiz/pista`) ni la opinión. El test de `lib/capacidad-del-piloto.test.ts` comprueba que cada ruta existe en `app/api/` y que el pedido está en esa línea.
+
+## Qué ve la alumna cuando se corta
+
+No ve una pantalla del sistema. Ve una página **solo con texto**, sin estilo ni botones: «Vas muy rápido: probá de nuevo en un rato.» (`TOPES.vasMuyRapido`, `lib/textos.ts:4159`), con estado 429 y `retry-after` (`lib/tope-de-escrituras.ts:183-189`, LS299). Una página no se contesta con JSON porque el navegador lo mostraría crudo. En el link del curso, la alumna a la que le toca el corte no puede sumarse hasta que pase la hora; no hay botón de «volver». Las escrituras sin cuenta son de `/api`: ahí el pedido falla con el mismo texto y la práctica muestra su error de siempre. Captura: no se tomó (este ítem no levanta servidores).
+
+## Los escenarios
+
+Supuestos míos, no medidas del piloto. Todas las vistas caen en la misma hora. Orden de las vistas: primero las de las docentes, después la primera de cada alumna, después la vuelta de Google de cada una. Con ese orden el corte pega en las vueltas.
+
+### Link del curso, 60 por hora por IP
+
+| Escenario | Vistas en la hora | Vista donde llega el corte | Alumnas afuera | De ésas, sin ver el link ni la primera vez |
+|---|---|---|---|---|
+| Un curso de 30: 2 vistas cada una y 1 de la docente | 61 | 61 | **1** (en su vuelta de Google) | 0 |
+| Dos cursos de 30 en la misma hora, detrás de una IP | 122 | 61 | **60** (las 60 en su vuelta) | 2 (ni siquiera ven el link la primera vez) |
+
+- Un curso de 30 queda **a una vista** del tope: 30 × 2 + 1 = 61 contra 60. Si una alumna recarga una vez, o la docente lo abre dos veces, ya hay alumnas que no vuelven de Google.
+- Con dos cursos, 60 alumnas × 2 + 2 de las docentes = 122: la mitad del total sobra. Las 60 alumnas ven la página de texto en alguna vista.
+- Alumnas que llegan **con sesión** abren el link una sola vez: 30 + 1 = 31 por curso.
+
+### Escrituras sin cuenta, 300 por minuto por IP
+
+Una clase que arranca a practicar **a la vez**. Es una cota alta: en una clase real el resultado llega minutos después del alta, no en el mismo minuto.
+
+| Escenario | Escrituras por práctica | Escrituras en el minuto | Prácticas que entran | Que no entran |
+|---|---|---|---|---|
+| 30 alumnas, sin respuestas cortas | 3 | 90 | 30 | 0 |
+| 30 alumnas, 8 respuestas cortas cada una | 11 | 330 | 27 | **3** |
+| 90 alumnas (tres cursos), sin respuestas cortas | 3 | 270 | 90 | 0 |
+
+Con respuestas cortas el tope por minuto se vuelve posible, pero solo si se hacen todas juntas en el mismo minuto. Hoy el corte que más va a pasar es el del link, no éste.
+
+## Los topes en memoria valen «por instancia»
+
+Los topes de `lib/tope-de-escrituras.ts` viven **en memoria** del servidor y valen **por instancia** (`lib/tope-de-escrituras.ts:9-11`): sin base, sin migración. Si el servidor corre en más de una instancia, cada una cuenta aparte y el corte puede llegar **más tarde** (hasta tantas veces el tope como instancias haya) o dejar de ser parejo (una alumna puede ser contada en una y no en otra). **No se puede contar con eso**: depende de cómo Vercel reparta los pedidos, y los números de este documento son los del peor caso (una sola instancia). Vale también para las **60 altas por hora** de CX4 (`lib/tope-de-escrituras.ts:101`). Lo que sí cuenta la base, y no por instancia, son los topes de la IA: el pozo y los de cada invitado.
+
+## Opciones para Mauro
+
+Sin recomendación. Ningún tope cambió.
+
+| Opción | Qué cambia | Lo que cuesta |
+|---|---|---|
+| 1. Dejarlo | Un curso de 30 llega a 61 de 60: si todas llegan sin sesión, 1 alumna puede quedar afuera en su vuelta. Dos cursos en la misma hora dejan afuera a 60. | Nada de plata. La alumna ve la página de solo texto y tiene que esperar hasta que pase la hora. La docente que la ve no tiene botón para ayudarla. |
+| 2. Subir el tope del link (por ejemplo, a 120 o 200) | Los dos cursos entran sin cortes. | El tope existe contra el martilleo de la base (`esLinkDeCurso`): cada vista del link consulta la base por el hash del token. Con 256 bits de token no hay nada que adivinar, así que el riesgo es de carga y no de seguridad. Cuesta un cambio de una línea y una tanda. |
+| 3. Escalonar los cursos | Cada curso arranca en una hora distinta: nunca más de ~60 vistas por hora. | Una instrucción a las docentes. No cuesta plata. Si una docente se olvida, vuelve el corte. |
+| 4. Avisar a las alumnas que abran el link una sola vez | Con una sola vista por alumna, 30 son 31 de 60. | Una instrucción. No se puede controlar: la vuelta de Google es automática. |
+
+## La salida del script
+
+Corrida única, 21/12/2026 16:07 UTC, `npx tsx scripts/qa/capacidad-del-piloto.ts --env=staging --pozo=6 --json` (6,3 s en total). Entorno confirmado por el marcador de la base: `staging`. Filas de `ai_usage_log` antes y después: **1279 / 1279** (no cambió). El bloque `linksDelPiloto` no lee nada de la base: sale de las reglas del código.
+
+Reglas leídas por `reglaDeTope`: `link-de-curso` max 60, ventana 3.600.000 ms; `escrituras-sin-cuenta` max 300, ventana 60.000 ms.
+
+| Link del curso | Vistas | Corte en la vista | Alumnas afuera | Sin la primera vista |
+|---|---|---|---|---|
+| 1 curso × 30, 2 vistas, 1 docente | 61 | 61 | 1 | 0 |
+| 2 cursos × 30, 2 vistas, 1 docente | 122 | 61 | 60 | 2 |
+
+| Escrituras sin cuenta | Por práctica | En el minuto | Entran | No entran |
+|---|---|---|---|---|
+| 30 × 0 cortas | 3 | 90 | 30 | 0 |
+| 30 × 8 cortas | 11 | 330 | 27 | 3 |
+| 90 × 0 cortas | 3 | 270 | 90 | 0 |

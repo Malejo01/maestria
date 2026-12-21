@@ -201,3 +201,131 @@ ORDER BY endpoint, model
 
 /** Para comprobar que el script no escribió: cuenta de filas. */
 export const CONSULTA_DE_CUENTA = `SELECT COUNT(*)::int AS filas FROM ai_usage_log`
+
+// ─── CY3 · Los topes de los links ─────────────────────────────────────────────────────────────────────────────
+// Dos topes por IP que están en el camino del piloto y CX4 no contó: el link del curso (`/i/<slug>/c/<token>`) y las escrituras
+// sin cuenta (todas las del invitado del portal). Se LEEN con `reglaDeTope`, no se copian. No cambia ningún tope ni la respuesta
+// en texto de `responderSiSePaso` (C197): son números para que Mauro decida.
+
+export interface ReglaLeida { grupo: string; max: number; ventanaMs: number }
+
+function leerRegla(metodo: string, ruta: string, nombre: string): ReglaLeida {
+  const regla = reglaDeTope(metodo, ruta, false)
+  if (!regla) throw new Error(`No encuentro la regla de ${nombre}.`)
+  return { grupo: regla.grupo, max: regla.max, ventanaMs: regla.ventanaMs }
+}
+
+/** El link del curso: vistas por hora por IP. */
+export const reglaDelLinkDeCurso = () => leerRegla('GET', '/i/x/c/y', 'el link del curso')
+/** Las escrituras de quien no tiene cuenta (el invitado del portal): por minuto por IP. */
+export const reglaDeEscriturasSinCuenta = () => leerRegla('POST', '/api/i/x/materias', 'las escrituras sin cuenta')
+
+/**
+ * Los pedidos de escritura que hace hoy una práctica de un invitado del portal, leídos del código (archivo y línea de cada
+ * `fetch`). `porCorta`: se repite por cada respuesta corta. Sin `/api/autodidacta/<id>/uso`: solo lo manda el diagnóstico (+1).
+ * Cada `ruta` es un ejemplo con ids de mentira, para pasarla por `reglaDeTope`.
+ */
+export interface EscrituraDeUnaPractica { que: string; ruta: string; archivo: string; linea: number; porCorta: boolean }
+export const ESCRITURAS_DE_UNA_PRACTICA: EscrituraDeUnaPractica[] = [
+  { que: 'el alta de la materia', ruta: '/api/i/x/materias', archivo: 'components/portal/portada.tsx', linea: 47, porCorta: false },
+  { que: 'la generación', ruta: '/api/generate-quiz', archivo: 'app/(app)/autodidacta/[id]/page.tsx', linea: 768, porCorta: false },
+  { que: 'el resultado', ruta: '/api/autodidacta/1/resultados', archivo: 'components/results-screen.tsx', linea: 358, porCorta: false },
+  { que: 'la corrección de una respuesta corta', ruta: '/api/quiz/grade-short-answer', archivo: 'components/quiz-engine.tsx', linea: 491, porCorta: true },
+]
+
+/** Escrituras sin cuenta de una práctica con `cortas` respuestas cortas. */
+export function escriturasPorPractica(cortas: number): number {
+  return ESCRITURAS_DE_UNA_PRACTICA.reduce((s, e) => s + (e.porCorta ? cortas : 1), 0)
+}
+
+export interface EntradaDeLosLinks {
+  alumnas: number
+  cursos: number
+  /** Veces que cada alumna abre el link en la hora: 2 si llega sin sesión (antes de Google y a la vuelta). */
+  vistasPorAlumna: number
+  /** Veces que la docente abre el link de cada curso. */
+  vistasDeLaDocente: number
+}
+
+export interface EscenarioDeLink {
+  entrada: EntradaDeLosLinks
+  tope: ReglaLeida
+  /** Todas las vistas que caen en la hora, detrás de una IP. */
+  vistasEnLaHora: number
+  /** Vistas que pasan del tope. */
+  vistasDeMas: number
+  /** Número de la primera vista que se corta (tope + 1), o null si ninguna. */
+  vistaDelCorte: number | null
+  /** Alumnas con al menos una vista cortada. */
+  alumnasAfuera: number
+  /** De ésas, las que ni siquiera ven el link la primera vez. */
+  alumnasSinLaPrimeraVista: number
+}
+
+/**
+ * Orden supuesto de las vistas, que es el peor para la última: primero las de las docentes, después la primera de cada
+ * alumna, después la vuelta de Google de cada una. Con ese orden las últimas `vistasDeMas` son de alumnas distintas
+ * (hasta que se acaban las alumnas).
+ */
+export function escenariosDeLosLinks(entradas: EntradaDeLosLinks[]): EscenarioDeLink[] {
+  const tope = reglaDelLinkDeCurso()
+  return entradas.map((entrada) => {
+    const totalAlumnas = entrada.alumnas * entrada.cursos
+    const vistasDeDocentes = entrada.vistasDeLaDocente * entrada.cursos
+    const vistasEnLaHora = totalAlumnas * entrada.vistasPorAlumna + vistasDeDocentes
+    const vistasDeMas = Math.max(0, vistasEnLaHora - tope.max)
+    return {
+      entrada,
+      tope,
+      vistasEnLaHora,
+      vistasDeMas,
+      vistaDelCorte: vistasDeMas > 0 ? tope.max + 1 : null,
+      alumnasAfuera: Math.min(totalAlumnas, vistasDeMas),
+      alumnasSinLaPrimeraVista: Math.min(totalAlumnas, Math.max(0, vistasDeDocentes + totalAlumnas - tope.max)),
+    }
+  })
+}
+
+export interface EscenarioDeEscrituras {
+  alumnas: number
+  cortasPorPractica: number
+  tope: ReglaLeida
+  escrituraPorPractica: number
+  /** Escrituras si todas empiezan y terminan en el mismo minuto (cota alta: en una clase real se reparten). */
+  escriturasEnElMinuto: number
+  practicasQueEntran: number
+  practicasQueNoEntran: number
+}
+
+/** Una clase que arranca a practicar a la vez: cuántas prácticas completas entran en el minuto del tope. */
+export function escenariosDeEscrituras(entradas: { alumnas: number; cortasPorPractica: number }[]): EscenarioDeEscrituras[] {
+  const tope = reglaDeEscriturasSinCuenta()
+  return entradas.map(({ alumnas, cortasPorPractica }) => {
+    const por = escriturasPorPractica(cortasPorPractica)
+    const entran = Math.min(alumnas, Math.floor(tope.max / por))
+    return {
+      alumnas,
+      cortasPorPractica,
+      tope,
+      escrituraPorPractica: por,
+      escriturasEnElMinuto: alumnas * por,
+      practicasQueEntran: entran,
+      practicasQueNoEntran: alumnas - entran,
+    }
+  })
+}
+
+/** Los escenarios del documento de CY3. */
+export function escenariosDeLosLinksDelPiloto() {
+  return {
+    links: escenariosDeLosLinks([
+      { alumnas: 30, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 },
+      { alumnas: 30, cursos: 2, vistasPorAlumna: 2, vistasDeLaDocente: 1 },
+    ]),
+    escrituras: escenariosDeEscrituras([
+      { alumnas: 30, cortasPorPractica: 0 },
+      { alumnas: 30, cortasPorPractica: 8 },
+      { alumnas: 90, cortasPorPractica: 0 },
+    ]),
+  }
+}

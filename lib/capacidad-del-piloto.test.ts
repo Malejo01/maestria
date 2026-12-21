@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AI_LIMITS } from '@/lib/ai-rate-limit'
 import { DEFAULT_GUEST_DAILY_BUDGET_USD } from '@/lib/ai-usage'
 import { reglaDeTope } from '@/lib/tope-de-escrituras'
+vi.mock('@/lib/tope-de-escrituras', async (original) => {
+  const real = await original<typeof import('@/lib/tope-de-escrituras')>()
+  return { ...real, reglaDeTope: vi.fn(real.reglaDeTope) }
+})
+
 import {
+  ESCRITURAS_DE_UNA_PRACTICA, escenariosDeEscrituras, escenariosDeLosLinks, escenariosDeLosLinksDelPiloto, escriturasPorPractica,
   CONSULTA_DE_COSTOS, costosDeFilas, escenarios, escenariosDelPiloto, esSoloLectura, topesDelCodigo,
   type CostosPorUso, type TopesDelPortal,
 } from './capacidad-del-piloto'
@@ -132,5 +140,115 @@ describe('la consulta del script', () => {
     }
     expect(CONSULTA_DE_COSTOS).not.toMatch(/\bname\b|\bemail\b|prompt/i)
     expect(CONSULTA_DE_COSTOS).not.toMatch(/GROUP BY[^)]*user_id/i)
+  })
+})
+
+describe('CY3 · los topes de los links', () => {
+  const real = reglaDeTope as unknown as ReturnType<typeof vi.fn>
+  const original = real.getMockImplementation()! as typeof reglaDeTope
+  afterEach(() => { real.mockImplementation(original) })
+
+  it('el tope del link se lee de la regla del código: 60 por hora, por IP', () => {
+    const [e] = escenariosDeLosLinks([{ alumnas: 1, cursos: 1, vistasPorAlumna: 1, vistasDeLaDocente: 0 }])
+    expect(e.tope.grupo).toBe('link-de-curso')
+    expect(e.tope.max).toBe(60)
+    expect(e.tope.ventanaMs).toBe(60 * 60 * 1000)
+  })
+
+  it('un curso de 30, 2 vistas cada una y 1 de la docente: el corte llega en la vista 61 y queda afuera 1 alumna en su vuelta', () => {
+    // 30 × 2 + 1 = 61 vistas contra 60. Sobra 1 (la 61, la vuelta de Google de la última). La primera vez entran todas: 1 + 30 = 31 <= 60.
+    const [e] = escenariosDeLosLinks([{ alumnas: 30, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
+    expect(e.vistasEnLaHora).toBe(61)
+    expect(e.vistasDeMas).toBe(1)
+    expect(e.vistaDelCorte).toBe(61)
+    expect(e.alumnasAfuera).toBe(1)
+    expect(e.alumnasSinLaPrimeraVista).toBe(0)
+  })
+
+  it('dos cursos de 30 detrás de una IP: 60 alumnas afuera, 2 sin ver el link ni la primera vez', () => {
+    // 60 alumnas × 2 + 2 docentes × 1 = 122 vistas; sobran 62. Las últimas 62 son de 60 alumnas distintas (hay 60): afuera 60.
+    // Primera vez: 2 + 60 = 62 contra 60: 2 alumnas no lo ven ni la primera vez.
+    const [e] = escenariosDeLosLinks([{ alumnas: 30, cursos: 2, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
+    expect(e.vistasEnLaHora).toBe(122)
+    expect(e.vistasDeMas).toBe(62)
+    expect(e.alumnasAfuera).toBe(60)
+    expect(e.alumnasSinLaPrimeraVista).toBe(2)
+  })
+
+  it('sin pasarse del tope, no hay corte', () => {
+    const [e] = escenariosDeLosLinks([{ alumnas: 20, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
+    expect(e.vistasEnLaHora).toBe(41)
+    expect(e.vistaDelCorte).toBeNull()
+    expect(e.alumnasAfuera).toBe(0)
+  })
+
+  it('cambiar el max del link cambia el resultado: se lee la regla, no un número copiado', () => {
+    real.mockImplementation((metodo: string, ruta: string, conCuenta: boolean) => {
+      const regla = original(metodo, ruta, conCuenta)
+      return regla && regla.grupo === 'link-de-curso' ? { ...regla, max: 100 } : regla
+    })
+    // 61 vistas contra 100: ya no corta. Con 60 alumnas: 121 contra 100, sobran 21.
+    const [e] = escenariosDeLosLinks([{ alumnas: 30, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])
+    expect(e.tope.max).toBe(100)
+    expect(e.vistaDelCorte).toBeNull()
+    expect(escenariosDeLosLinks([{ alumnas: 60, cursos: 1, vistasPorAlumna: 2, vistasDeLaDocente: 1 }])[0].alumnasAfuera).toBe(21)
+  })
+
+  it('las escrituras sin cuenta se leen de la regla: 300 por minuto, y cambiarla cambia el resultado', () => {
+    const [a] = escenariosDeEscrituras([{ alumnas: 30, cortasPorPractica: 0 }])
+    expect(a.tope.grupo).toBe('escrituras-sin-cuenta')
+    expect(a.tope.max).toBe(300)
+    expect(a.tope.ventanaMs).toBe(60 * 1000)
+    real.mockImplementation((metodo: string, ruta: string, conCuenta: boolean) => {
+      const regla = original(metodo, ruta, conCuenta)
+      return regla && regla.grupo === 'escrituras-sin-cuenta' ? { ...regla, max: 100 } : regla
+    })
+    // 40 × 3 = 120 contra 100: floor(100 / 3) = 33 entran y 7 no.
+    expect(escenariosDeEscrituras([{ alumnas: 40, cortasPorPractica: 0 }])[0].practicasQueNoEntran).toBe(7)
+  })
+
+  it('una práctica son 3 escrituras (materia, generación, resultado) más una por cada respuesta corta', () => {
+    expect(escriturasPorPractica(0)).toBe(3)
+    expect(escriturasPorPractica(8)).toBe(11)
+  })
+
+  it('30 a la vez, sin cortas: 90 de 300, entran todas', () => {
+    const [e] = escenariosDeEscrituras([{ alumnas: 30, cortasPorPractica: 0 }])
+    expect(e.escriturasEnElMinuto).toBe(90)
+    expect(e.practicasQueNoEntran).toBe(0)
+  })
+
+  it('30 a la vez, con 8 cortas cada una: 30 × 11 = 330 de 300; entran floor(300 / 11) = 27 y 3 no', () => {
+    const [e] = escenariosDeEscrituras([{ alumnas: 30, cortasPorPractica: 8 }])
+    expect(e.escriturasEnElMinuto).toBe(330)
+    expect(e.practicasQueEntran).toBe(27)
+    expect(e.practicasQueNoEntran).toBe(3)
+  })
+
+  it('90 a la vez, sin cortas: 270 de 300, entran todas', () => {
+    const [e] = escenariosDeEscrituras([{ alumnas: 90, cortasPorPractica: 0 }])
+    expect(e.escriturasEnElMinuto).toBe(270)
+    expect(e.practicasQueNoEntran).toBe(0)
+  })
+
+  describe('el conteo cita sus rutas', () => {
+    const raiz = join(__dirname, '..')
+    for (const e of ESCRITURAS_DE_UNA_PRACTICA) {
+      it(`${e.que}: ${e.ruta} existe en app/api y el pedido está en ${e.archivo}:${e.linea}`, () => {
+        const carpeta = e.ruta.replace(/^\//, '').split('/').map((p) => (/^\d+$/.test(p) ? '[id]' : p === 'x' ? '[slug]' : p))
+        expect(existsSync(join(raiz, 'app', ...carpeta, 'route.ts'))).toBe(true)
+        const lineas = readFileSync(join(raiz, e.archivo), 'utf8').split('\n')
+        expect(lineas[e.linea - 1]).toContain(e.ruta.startsWith('/api/i/') ? '/materias' : e.ruta.replace('/1/', '/${').split('${')[0])
+      })
+      it(`${e.que}: sin cuenta cae en escrituras-sin-cuenta`, () => {
+        expect(original('POST', e.ruta, false)?.grupo).toBe('escrituras-sin-cuenta')
+      })
+    }
+  })
+
+  it('los escenarios del documento salen de la función', () => {
+    const { links, escrituras } = escenariosDeLosLinksDelPiloto()
+    expect(links.map((l) => l.alumnasAfuera)).toEqual([1, 60])
+    expect(escrituras.map((e) => e.practicasQueNoEntran)).toEqual([0, 3, 0])
   })
 })
