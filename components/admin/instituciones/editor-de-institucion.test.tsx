@@ -11,8 +11,8 @@ import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
 
 const INST: React.ComponentProps<typeof EditorDeInstitucion>['institucion'] = { id: 4, nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: '', portalActivo: false, carreras: ['Tecnicatura A', 'Tecnicatura B'], programaIds: [11] }
 const PROGRAMAS = [
-  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', estado: 'publicado' as const, enOtro: null },
-  { id: 12, nombre: 'Física I', carrera: '', estado: 'borrador' as const, enOtro: null },
+  { id: 11, nombre: 'Matemática I', carrera: 'Tecnicatura A', nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: null },
+  { id: 12, nombre: 'Física I', carrera: '', nivel: 'Secundario' as const, estado: 'borrador' as const, enOtro: null },
 ]
 const fetchSim = vi.fn()
 
@@ -36,6 +36,12 @@ describe('EditorDeInstitucion', () => {
     expect((screen.getByRole('checkbox', { name: /Matemática I/ }) as HTMLInputElement).checked).toBe(true)
     expect((screen.getByRole('checkbox', { name: /Física I/ }) as HTMLInputElement).checked).toBe(false)
     expect(screen.getByText('No se ve hasta que lo publiques')).toBeTruthy()
+  })
+
+  it('CZ3b · cada programa muestra su nivel junto a la carrera', () => {
+    montar()
+    const niveles = [...document.querySelectorAll('[data-nivel-del-programa]')].map((e) => [e.getAttribute('data-nivel-del-programa'), e.textContent])
+    expect(niveles).toEqual([['Superior', 'Tecnicatura A · Superior'], ['Secundario', 'Sin carrera · Secundario']])
   })
 
   it('guarda los programas tildados', async () => {
@@ -142,7 +148,7 @@ describe('EditorDeInstitucion', () => {
   })
 
   it('un programa de otro instituto lo dice y pide confirmación si se tilda', async () => {
-    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
+    render(<EditorDeInstitucion institucion={INST} base="https://x.test" programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', nivel: 'Superior', estado: 'publicado', enOtro: 'Instituto Otro' }]} />)
     expect(screen.getByText('Está en Instituto Otro; si lo tildás, sale de ahí')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: /Química I/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))

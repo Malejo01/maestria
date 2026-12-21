@@ -11,12 +11,15 @@ import { Insignia } from '@/components/sistema/insignia'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
+import type { Nivel } from '@/lib/types'
 import { pedirAlAdmin } from './pedido'
 
 export interface ProgramaParaAsignar {
   id: number
   nombre: string
   carrera: string
+  /** CZ3b · El nivel del programa (un dato): decide si sirve para un curso, que pide Superior (C206). */
+  nivel: Nivel
   estado: 'publicado' | 'borrador' | 'archivado'
   /** El nombre del OTRO instituto que lo tiene asignado, si lo hay. */
   enOtro: string | null
@@ -308,7 +311,9 @@ export function EditorDeInstitucion({ institucion, programas, base, antesDeProgr
                   />
                   <span className="min-w-0 flex-1">
                     <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
-                    <span className="nota block text-texto-suave">{p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera}</span>
+                    <span className="nota block text-texto-suave" data-nivel-del-programa={p.nivel}>
+                      {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.nivel].join(' · ')}
+                    </span>
                     {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
                     {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}
                   </span>
