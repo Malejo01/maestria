@@ -1,26 +1,55 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
-import { ListaDeCarreras } from '@/components/portal/lista-de-carreras'
+import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
 import { PORTAL } from '@/lib/textos'
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
  *
- * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
+ * BW1: debajo, paso a paso (carrera si hay varias, año, materias). Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
  * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
  * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
  */
-export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInstituto; quien: { nombre: string; esInvitado: boolean } | null }) {
+export function Portada({
+  portal,
+  quien: quienInicial,
+  paso: pasoInicial = { carrera: null, anio: null },
+}: {
+  portal: PortalDeInstituto
+  quien: { nombre: string; esInvitado: boolean } | null
+  /** El paso que vino en la URL (`?carrera=…&anio=…`). */
+  paso?: PasoDelPortal
+}) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  const [paso, setPaso] = useState<PasoDelPortal>(pasoInicial)
   const armando = useRef(false)
   const saliendo = useRef(false)
+
+  // BW1 · El paso vive en la URL: cada paso es una entrada del historial, así «atrás» vuelve al paso anterior y no saca del portal.
+  useEffect(() => {
+    const alVolver = () => {
+      const q = new URLSearchParams(window.location.search)
+      setPaso({ carrera: q.get('carrera'), anio: q.get('anio') })
+    }
+    window.addEventListener('popstate', alVolver)
+    return () => window.removeEventListener('popstate', alVolver)
+  }, [])
+
+  function cambiarPaso(nuevo: PasoDelPortal) {
+    const q = new URLSearchParams()
+    if (nuevo.carrera) q.set('carrera', nuevo.carrera)
+    if (nuevo.anio) q.set('anio', nuevo.anio)
+    const resto = q.toString()
+    window.history.pushState(null, '', `${window.location.pathname}${resto ? `?${resto}` : ''}`)
+    setPaso(nuevo)
+  }
 
   /** Arma la materia y va a ella. Devuelve el texto del error, o null si salió bien. */
   async function irALaMateria(materia: MateriaDelPortal): Promise<string | null> {
@@ -98,7 +127,7 @@ export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInsti
         </p>
       )}
 
-      <ListaDeCarreras carreras={portal.carreras} total={portal.materias} alElegir={(m) => void elegir(m)} />
+      <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} />
 
       <EntrarAlPortal
         abierto={elegida !== null}

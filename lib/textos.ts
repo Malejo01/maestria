@@ -3062,19 +3062,32 @@ export const PORTAL = {
     vacio: 'Todavía no hay materias cargadas. Volvé en un rato.',
     otrasMaterias: 'Otras materias',
     materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
-    sinAnio: 'Sin año',
-    anio: (n: number) => `${n}.º año`,
+    anio: (n: number) => (n === 1 || n === 3 ? `${n}.er año` : `${n}.º año`),
     nota: (unidades: number, temas: number) =>
       `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
     hola: (nombre: string) => `Hola, ${nombre}`,
     noSoy: (nombre: string) => `No soy ${nombre}`,
     yaTengoCuenta: 'Ya tengo cuenta',
   },
+  // Borrador (BW1): el consejo revisa el texto
+  pasos: {
+    carrera: '¿Qué carrera estudiás?',
+    anio: '¿De qué año querés practicar?',
+    /** El encabezado del paso de las materias. */
+    dondeEstas: (carrera: string | null, anio: string) => (carrera ? `${carrera} · ${anio}` : anio),
+    volver: 'Volver',
+    /** El lector de pantalla oye adónde vuelve. */
+    volverA: (destino: 'carrera' | 'anio') => (destino === 'carrera' ? 'Volver a elegir la carrera' : 'Volver a elegir el año'),
+    anioVacio: (anio: string) => `Todavía no hay materias de ${anio}. Pedila y la subimos.`,
+    pedirAnioVacio: 'Pedí tu materia',
+  },
+  /** Siempre visible abajo, en los tres pasos. */
+  pedirMateria: '¿Tu materia no está? Avisanos y la subimos',
   buscador: {
     etiqueta: 'Buscá tu materia',
     /** BV10 · El ejemplo dentro del campo, para que se entienda qué se escribe. */
     placeholder: 'Ej.: álgebra',
-    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
+    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra, o pedila con el botón de abajo.`,
   },
   entrar: {
     titulo: '¿Cómo te llamás?',

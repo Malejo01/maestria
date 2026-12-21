@@ -1,113 +1,181 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { Campo } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { filtrarCarreras, MATERIAS_PARA_EL_BUSCADOR, type CarreraDelPortal, type MateriaDelPortal } from '@/lib/portal-institucion'
+import { MATERIAS_PARA_EL_BUSCADOR, textoParaBuscar, type CarreraDelPortal, type MateriaDelPortal } from '@/lib/portal-institucion'
 import { PORTAL } from '@/lib/textos'
-import { cn } from '@/lib/utils'
 
-const contarMaterias = (c: CarreraDelPortal) => c.anios.reduce((n, a) => n + a.materias.length, 0)
+/** El paso en la URL: `?carrera=<nombre>&anio=<N>`. `anio=sin` es «Otras materias» (el programa no dice el año). */
+export interface PasoDelPortal {
+  carrera: string | null
+  anio: string | null
+}
+
+export const CARRERA_SIN_NOMBRE = 'otras'
+export const ANIO_SIN_DATO = 'sin'
+
+export const claveDeCarrera = (c: CarreraDelPortal) => c.nombre || CARRERA_SIN_NOMBRE
+const claveDeAnio = (anio: number | null) => (anio === null ? ANIO_SIN_DATO : String(anio))
+
+/** El link de «Tu materia no está»: lo recibe la página de pedido (BW1b). */
+export function linkDePedido(slug: string, paso: PasoDelPortal, hayVariasCarreras: boolean): string {
+  const q = new URLSearchParams()
+  if (paso.anio && paso.anio !== ANIO_SIN_DATO) q.set('anio', paso.anio)
+  if (hayVariasCarreras && paso.carrera && paso.carrera !== CARRERA_SIN_NOMBRE) q.set('carrera', paso.carrera)
+  const resto = q.toString()
+  return `/i/${slug}/pedir${resto ? `?${resto}` : ''}`
+}
+
+const boton = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-borde-fuerte bg-superficie-tarjeta px-4 py-3 text-left hover:border-texto'
 
 /**
- * BV3 · Carreras → años → materias, un acordeón de dos niveles. La carrera es un botón de ancho completo (44 px, `aria-expanded`
- * y `aria-controls`) dentro de un `h2`; el año es un `h3` fijo; la materia, una tarjeta tocable con su nota «5 unidades · 32 temas».
- * Con una sola carrera arranca abierta. El buscador solo aparece con más de 8 materias y abre las carreras con coincidencias.
+ * BW1 · La portada paso a paso. Con más de una carrera: carrera → año → materias; con una sola: año → materias. Solo hay años
+ * que tienen materias (el temario del instituto son sus programas asignados). El paso vive en la URL, pero lo guarda quien
+ * llama (`paso` / `alCambiar`). Siempre abajo, el link para pedir una materia que no está.
+ * El orden es fácil de cambiar: son los tres bloques de `cuerpo` (carrera, año, materias).
  */
 export function ListaDeCarreras({
+  slug,
   carreras,
-  total,
+  paso,
+  alCambiar: cambiar,
   alElegir,
 }: {
+  slug: string
   carreras: CarreraDelPortal[]
-  total: number
+  paso: PasoDelPortal
+  alCambiar: (paso: PasoDelPortal) => void
   alElegir: (materia: MateriaDelPortal) => void
 }) {
   const id = useId()
+  const alCambiar = (p: PasoDelPortal) => {
+    setBusqueda('')
+    cambiar(p)
+  }
   const [busqueda, setBusqueda] = useState('')
-  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set(carreras.length === 1 ? [carreras[0].nombre] : []))
-  const conBuscador = total > MATERIAS_PARA_EL_BUSCADOR
-  const buscando = conBuscador && busqueda.trim() !== ''
-  const visibles = useMemo(() => (buscando ? filtrarCarreras(carreras, busqueda) : carreras), [buscando, carreras, busqueda])
+  const variasCarreras = carreras.length > 1
+  const carrera = variasCarreras
+    ? (carreras.find((c) => claveDeCarrera(c) === paso.carrera) ?? null)
+    : (carreras[0] ?? null)
+  const anios = useMemo(() => carrera?.anios ?? [], [carrera])
+  // Con un solo año en la carrera se salta directo a las materias.
+  const unSoloAnio = anios.length === 1
+  const anioElegido = carrera ? (paso.anio ?? (unSoloAnio ? claveDeAnio(anios[0].anio) : null)) : null
+  const materias = useMemo(() => anios.find((a) => claveDeAnio(a.anio) === anioElegido)?.materias ?? [], [anios, anioElegido])
+  const conBuscador = materias.length > MATERIAS_PARA_EL_BUSCADOR
+  const q = conBuscador ? textoParaBuscar(busqueda) : ''
+  const visibles = q ? materias.filter((m) => textoParaBuscar(m.nombre).includes(q)) : materias
 
   if (carreras.length === 0) {
     return <p className="cuerpo text-texto-suave">{PORTAL.portada.vacio}</p>
   }
 
+  const nombreDelAnio = (anio: string) => (anio === ANIO_SIN_DATO ? PORTAL.portada.otrasMaterias : PORTAL.portada.anio(Number(anio)))
+  const pie = (
+    <p className="cuerpo-s text-texto">
+      <Link href={linkDePedido(slug, { carrera: paso.carrera, anio: anioElegido }, variasCarreras)} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
+        {PORTAL.pedirMateria}
+      </Link>
+    </p>
+  )
+  const volver = (atras: PasoDelPortal, destino: 'carrera' | 'anio') => (
+    <button type="button" aria-label={PORTAL.pasos.volverA(destino)} onClick={() => alCambiar(atras)} className="inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-accion hover:text-accion-hover">
+      <ArrowLeft className="size-[18px]" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+      {PORTAL.pasos.volver}
+    </button>
+  )
+
+  let cuerpo: React.ReactNode
+  if (variasCarreras && !carrera) {
+    // Paso 0: la carrera.
+    cuerpo = (
+      <>
+        <h2 className="titulo-m text-texto">{PORTAL.pasos.carrera}</h2>
+        <ul role="list" className="flex flex-col gap-3">
+          {carreras.map((c) => (
+            <li key={claveDeCarrera(c)}>
+              <button type="button" onClick={() => alCambiar({ carrera: claveDeCarrera(c), anio: null })} className={boton}>
+                <span className="cuerpo font-semibold text-texto">{c.nombre || PORTAL.portada.otrasMaterias}</span>
+                <span className="nota text-texto-suave">{PORTAL.portada.materias(c.anios.reduce((n, a) => n + a.materias.length, 0))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  } else if (anioElegido === null) {
+    // Paso 1: el año.
+    cuerpo = (
+      <>
+        {variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
+        {variasCarreras && carrera && <p className="cuerpo-s text-texto-suave">{carrera.nombre || PORTAL.portada.otrasMaterias}</p>}
+        <h2 className="titulo-m text-texto">{PORTAL.pasos.anio}</h2>
+        <ul role="list" className="grid grid-cols-2 gap-3">
+          {anios.map((a) => (
+            <li key={claveDeAnio(a.anio)}>
+              <button type="button" onClick={() => alCambiar({ carrera: paso.carrera, anio: claveDeAnio(a.anio) })} className={boton}>
+                <span className="cuerpo font-semibold text-texto">{a.anio === null ? PORTAL.portada.otrasMaterias : PORTAL.portada.anio(a.anio)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  } else {
+    // Paso 2: las materias del año.
+    const nombre = nombreDelAnio(anioElegido)
+    cuerpo = (
+      <>
+        {!unSoloAnio ? volver({ carrera: paso.carrera, anio: null }, 'anio') : variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
+        <h2 className="titulo-m text-texto">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
+        {materias.length === 0 ? (
+          <div className="flex flex-col gap-2">
+            <p className="cuerpo text-texto">{PORTAL.pasos.anioVacio(nombre)}</p>
+            <Link href={linkDePedido(slug, { carrera: paso.carrera, anio: anioElegido }, variasCarreras)} className="inline-flex min-h-11 items-center self-start rounded-sm font-semibold text-accion hover:text-accion-hover">
+              {PORTAL.pasos.pedirAnioVacio}
+            </Link>
+          </div>
+        ) : (
+          <>
+            {conBuscador && (
+              <Campo
+                id={`${id}-buscar`}
+                etiqueta={PORTAL.buscador.etiqueta}
+                placeholder={PORTAL.buscador.placeholder}
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+            )}
+            {/* Siempre montada: una región viva que nace con su texto no se anuncia. */}
+            <div role="status" className="empty:sr-only">
+              {q && visibles.length === 0 && <p className="cuerpo-s text-texto-suave">{PORTAL.buscador.sinResultado(busqueda.trim())}</p>}
+            </div>
+            <ul role="list" className="flex flex-col gap-2">
+              {visibles.map((m) => (
+                <li key={m.slug}>
+                  <button type="button" onClick={() => alElegir(m)} className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-fuerte bg-superficie-base px-3 py-2 text-left hover:border-texto">
+                    <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
+                    <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      {conBuscador && (
-        <Campo
-          id={`${id}-buscar`}
-          etiqueta={PORTAL.buscador.etiqueta}
-          placeholder={PORTAL.buscador.placeholder}
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          autoComplete="off"
-          enterKeyHint="search"
-        />
-      )}
-      {/* Siempre montada: una región viva que nace con su texto no se anuncia. */}
-      <div role="status" className="empty:sr-only">
-        {buscando && visibles.length === 0 && <p className="cuerpo-s text-texto-suave">{PORTAL.buscador.sinResultado(busqueda.trim())}</p>}
-      </div>
-      <ul role="list" className="flex flex-col gap-3">
-        {visibles.map((carrera, i) => {
-          const abierta = buscando || abiertas.has(carrera.nombre)
-          const idPanel = `${id}-carrera-${i}`
-          const nombre = carrera.nombre || PORTAL.portada.otrasMaterias
-          return (
-            <li key={`${carrera.nombre}-${i}`} className="rounded-lg border border-borde bg-superficie-tarjeta">
-              <h2>
-                <button
-                  type="button"
-                  aria-expanded={abierta}
-                  aria-controls={idPanel}
-                  onClick={() =>
-                    !buscando &&
-                    setAbiertas((previas) => {
-                      const nuevas = new Set(previas)
-                      if (nuevas.has(carrera.nombre)) nuevas.delete(carrera.nombre)
-                      else nuevas.add(carrera.nombre)
-                      return nuevas
-                    })
-                  }
-                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left"
-                >
-                  <span className="titulo-m text-texto">{nombre}</span>
-                  <span className="flex shrink-0 items-center gap-2 nota text-texto-suave">
-                    {PORTAL.portada.materias(contarMaterias(carrera))}
-                    <ChevronDown className={cn('size-[18px]', abierta && 'rotate-180')} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                  </span>
-                </button>
-              </h2>
-              <div id={idPanel} hidden={!abierta} className="flex flex-col gap-4 px-4 pb-4">
-                {carrera.anios.map((a) => (
-                  <section key={a.anio ?? 'sin-anio'} className="flex flex-col gap-2">
-                    <h3 className="etiqueta text-texto-suave">{a.anio === null ? PORTAL.portada.sinAnio : PORTAL.portada.anio(a.anio)}</h3>
-                    <ul role="list" className="flex flex-col gap-2">
-                      {a.materias.map((m) => (
-                        <li key={m.slug}>
-                          <button
-                            type="button"
-                            onClick={() => alElegir(m)}
-                            className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-fuerte bg-superficie-base px-3 py-2 text-left hover:border-texto"
-                          >
-                            <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
-                            <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      {cuerpo}
+      {pie}
     </div>
   )
 }

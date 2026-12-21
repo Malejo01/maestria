@@ -12,11 +12,12 @@ export const dynamic = 'force-dynamic'
  * BV3 · La portada de un instituto: carreras → años → materias, sin cuenta. Se lee en el servidor (`leerPortal`): con el portal
  * apagado (la variable, `portal_activo` o sin la 074) o un slug que no existe es la 404 de siempre. La sesión baja en el layout.
  */
-export default async function PortalDelInstitutoPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PortalDelInstitutoPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ anio?: string | string[]; carrera?: string | string[] }> }) {
   const { slug } = await params
+  const { anio, carrera } = await searchParams
   const portal = await leerPortal(slug)
   if (!portal) notFound()
   const viewer = await getViewer()
   const quien = viewer ? { nombre: viewer.displayName, esInvitado: viewer.isGuest } : null
-  return <Portada portal={portal} quien={quien} />
+  return <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} />
 }
