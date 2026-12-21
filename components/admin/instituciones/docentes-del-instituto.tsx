@@ -6,7 +6,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
-import { INSTITUCION as T } from '@/lib/textos'
+import { ADMIN_EL_PILOTO, INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionDelInstitutoVista {
   id: number
@@ -15,9 +15,33 @@ export interface InvitacionDelInstitutoVista {
   vencida: boolean
 }
 
+/** CY2 · Solo conteos: sin nombres de alumnas ni ningún id. */
+export interface CursosDeLaDocenteVista {
+  abiertos: number
+  conLinkVigente: number
+  seSumaron: number
+  comparten: number
+}
+
 export interface DocenteDelInstitutoVista {
   nombre: string
   esCoordinacion: boolean
+  /** Sin esta prop (llaves apagadas o lectura fallida) se dibuja lo de siempre. */
+  cursos?: CursosDeLaDocenteVista
+}
+
+/** CY2 · Bajo el nombre: qué armó la docente. Texto plano, sin color que cargue el significado. */
+function LineaDeCursos({ cursos }: { cursos: CursosDeLaDocenteVista }) {
+  const c = ADMIN_EL_PILOTO.cursos
+  if (cursos.abiertos === 0) {
+    return <p className="nota mt-1 text-texto-suave" data-docente-cursos="sin-cursos">{c.sinCursos}</p>
+  }
+  return (
+    <>
+      <p className="nota mt-1 text-texto-suave" data-docente-cursos="resumen">{c.resumen(cursos.abiertos, cursos.seSumaron, cursos.comparten)}</p>
+      {cursos.conLinkVigente === 0 && <p className="nota mt-1 text-texto-suave" data-docente-cursos="sin-link">{c.sinLinkVigente}</p>}
+    </>
+  )
 }
 
 /**
@@ -79,6 +103,7 @@ export function DocentesDelInstituto({
                   {d.nombre}
                   {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
                 </span>
+                {d.cursos && !d.esCoordinacion && <LineaDeCursos cursos={d.cursos} />}
               </li>
             ))}
           </ul>

@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   duenos: vi.fn(),
   invitaciones: vi.fn(),
   docentes: vi.fn(),
+  cursos: vi.fn(),
   captura: vi.fn(),
   docentesProps: vi.fn(),
   comoVa: vi.fn(),
@@ -18,13 +19,13 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'local
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: m.admin }))
 vi.mock('@/lib/instituciones', () => ({ institucionesActivas: () => true }))
-vi.mock('@/lib/instituciones-admin-server', () => ({ invitacionesDelInstituto: m.invitaciones, docentesDelInstituto: m.docentes }))
+vi.mock('@/lib/instituciones-admin-server', () => ({ invitacionesDelInstituto: m.invitaciones, docentesDelInstituto: m.docentes, cursosDeLasDocentes: m.cursos }))
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: () => true }))
 vi.mock('@/lib/portal-institucion-server', () => ({ obtenerInstitucion: m.obtener, institutoDeLosProgramas: m.duenos }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ listarProgramas: m.programas }))
 vi.mock('@/lib/como-va-el-instituto-server', () => ({ comoVaElInstituto: m.comoVa }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
-vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ EditorDeInstitucion: () => <div data-editor /> }))
+vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ EditorDeInstitucion: (p: { antesDeProgramas?: React.ReactNode }) => <div data-editor>{p.antesDeProgramas}</div> }))
 vi.mock('@/components/admin/instituciones/como-va-el-instituto', () => ({ ComoVaElInstituto: () => <div data-como-va /> }))
 vi.mock('@/components/admin/instituciones/docentes-del-instituto', () => ({
   DocentesDelInstituto: (p: unknown) => {
@@ -47,6 +48,7 @@ beforeEach(() => {
   m.invitaciones.mockResolvedValue([{ id: 1, creadaEl: new Date('2026-12-01T12:00:00Z'), venceEl: new Date('2026-12-08T12:00:00Z'), estado: 'vigente' }])
   m.comoVa.mockResolvedValue([{ programaId: 1, nombre: 'P', entraron: 1, aceptaron: 0, sobre: 'todos', diagnostico: 0, practicaron: 0 }])
   m.docentes.mockResolvedValue([{ userId: 'secreto-1', nombre: 'Docente Uno', rol: 'docente', seSumoEl: new Date() }])
+  m.cursos.mockResolvedValue([{ userId: 'secreto-1', abiertos: 2, conLinkVigente: 1, seSumaron: 4, comparten: 3 }])
 })
 
 describe('/admin/instituciones/[id] (CW1)', () => {
@@ -79,9 +81,9 @@ describe('/admin/instituciones/[id] (CW1)', () => {
 })
 
 describe('/admin/instituciones/[id] (CX3)', () => {
-  it('dibuja «Cómo les va» después de las docentes', async () => {
+  it('dibuja «Cómo les va» dentro del editor (antesDeProgramas, CX6)', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
-    expect(html.indexOf('data-como-va')).toBeGreaterThan(html.indexOf('data-docentes'))
+    expect(html).toMatch(/<div data-editor[^>]*><div data-como-va/)
     expect(m.comoVa).toHaveBeenCalledWith(7)
   })
   it('sin slug no lee ni dibuja', async () => {
@@ -103,5 +105,40 @@ describe('/admin/instituciones/[id] (CX3)', () => {
     expect(html).toContain('data-editor')
     expect(html).toContain('data-docentes')
     expect(m.captura).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('/admin/instituciones/[id] (CY2)', () => {
+  const props = () => m.docentesProps.mock.calls[0][0] as { docentes: Record<string, unknown>[] }
+  it('le pasa a la docente solo los conteos de sus cursos, sin userId', async () => {
+    m.docentes.mockResolvedValue([
+      { userId: 'secreto-1', nombre: 'Docente Uno', rol: 'docente', seSumoEl: new Date() },
+      { userId: 'secreto-2', nombre: 'Docente Dos', rol: 'docente', seSumoEl: new Date() },
+      { userId: 'secreto-3', nombre: 'Coordinación', rol: 'coordinacion', seSumoEl: new Date() },
+    ])
+    renderToStaticMarkup(await Pagina({ params }))
+    expect(m.cursos).toHaveBeenCalledWith(7)
+    const [uno, dos, coord] = props().docentes
+    expect(uno.cursos).toEqual({ abiertos: 2, conLinkVigente: 1, seSumaron: 4, comparten: 3 })
+    expect(dos.cursos).toEqual({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
+    expect(coord.cursos).toBeUndefined()
+    expect(JSON.stringify(m.docentesProps.mock.calls[0][0])).not.toContain('secreto-')
+  })
+  it.each([null, 'sin_migracion'])('con %s las docentes se dibujan como hoy', async (v) => {
+    m.cursos.mockResolvedValue(v)
+    renderToStaticMarkup(await Pagina({ params }))
+    expect(props().docentes[0]).toEqual({ nombre: 'Docente Uno', esCoordinacion: false })
+  })
+  it('si la lectura de cursos falla: las docentes siguen, sin la línea, y se avisa', async () => {
+    m.cursos.mockRejectedValue(new Error('base caída'))
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain('data-docentes')
+    expect(props().docentes[0].cursos).toBeUndefined()
+    expect(m.captura).toHaveBeenCalledTimes(1)
+  })
+  it('quien no es admin: 404 antes de leer cursos', async () => {
+    m.admin.mockResolvedValue(null)
+    await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.cursos).not.toHaveBeenCalled()
   })
 })

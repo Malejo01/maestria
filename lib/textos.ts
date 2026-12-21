@@ -8010,3 +8010,23 @@ export const REVISION_DEL_ALUMNO = {
     seAbreCon: (n: number) => (n === 1 ? 'Se abre con 1 pregunta distinta: la que erró más de una vez va una sola vez.' : `Se abre con ${n} preguntas distintas: la que erró más de una vez va una sola vez.`),
   },
 } as const
+
+/**
+ * Borrador (CY2): para que Mauro lo apruebe.
+ * Lo que el admin mira del piloto: el pozo de invitados en «Costo de IA» y los cursos de cada docente en la ficha del instituto.
+ */
+export const ADMIN_EL_PILOTO = {
+  invitados: {
+    etiqueta: 'Invitados (24 h)',
+    /** `pct` ya viene redondeado; `pozo` ya viene formateado en dólares. */
+    pista: (pct: number, pozo: string) => `${pct} % de ${pozo}`,
+    alcanzado: (variable: string) =>
+      `Se alcanzó el pozo de invitados: los invitados reciben 429 hasta que se libere la ventana de 24 h. Los demás usuarios siguen igual. Para subirlo, cambiá ${variable}.`,
+  },
+  cursos: {
+    resumen: (abiertos: number, seSumaron: number, comparten: number) =>
+      `${contar(abiertos, 'curso abierto', 'cursos abiertos')} · ${contar(seSumaron, 'alumna se sumó', 'alumnas se sumaron')} · ${contar(comparten, 'comparte su avance', 'comparten su avance')}`,
+    sinLinkVigente: 'Ningún curso tiene el link vigente: venció o lo revocó.',
+    sinCursos: 'Todavía no armó ningún curso.',
+  },
+} as const
