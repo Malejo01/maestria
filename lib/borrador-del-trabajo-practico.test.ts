@@ -138,6 +138,14 @@ describe('CQ7a · salida con «Volver a la materia», fecha de vencimiento y avi
     expect(salioDelTP(s, 'u1', 12)).toBe(false)
   })
 
+  it('una marca de más de 30 s quedó colgada: se ignora y se limpia; con 29 s todavía vale', () => {
+    const s = almacenDeMentira()
+    marcarSalidaDelTP(s, 'u1', 12, AHORA)
+    expect(salioDelTP(s, 'u1', 12, AHORA + 29_000)).toBe(true)
+    expect(salioDelTP(s, 'u1', 12, AHORA + 31_000)).toBe(false)
+    expect(s.datos.size).toBe(0)
+  })
+
   it('un almacén nulo o que tira no rompe nada', () => {
     expect(() => marcarSalidaDelTP(null, 'u1', 12)).not.toThrow()
     expect(salioDelTP(null, 'u1', 12)).toBe(false)
@@ -162,6 +170,14 @@ describe('CQ7a · salida con «Volver a la materia», fecha de vencimiento y avi
     guardarBorradorDelTP(s, 'u1', armar({ emitidoEn: AHORA - VIGENCIA_DE_LA_FIRMA_MS - 1000 }))
     expect(estadoDelBorradorDelTP(s, 'u1', 12, AHORA)).toEqual({ borrador: null, vencido: true })
     expect(s.datos.has(claveDelTP('u1', 12))).toBe(true)
+  })
+
+  it('un emitidoEn adelantado respecto del reloj local (más de 5 min) se trata como vigente, no como vencido', () => {
+    const s = almacenDeMentira()
+    guardarBorradorDelTP(s, 'u1', armar({ emitidoEn: AHORA + 10 * 60_000 }))
+    const e = estadoDelBorradorDelTP(s, 'u1', 12, AHORA)
+    expect(e.vencido).toBe(false)
+    expect(e.borrador?.firma).toBe('f1')
   })
 
   it('un borrador mal formado no es «vencido»', () => {

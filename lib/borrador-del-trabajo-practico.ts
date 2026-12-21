@@ -143,22 +143,37 @@ export function cargarBorradorDelTP(almacen: Almacen | null, viewerId: string, p
  * después, no tapa la pantalla con la capa de «Tenés un trabajo práctico empezado» sino que muestra una tarjeta. Se consume al leerla:
  * entrar a la materia desde cero (otra visita) vuelve a mostrar la capa.
  */
+/** CQ7a · Diferencia de reloj tolerada entre el servidor que firmó y este dispositivo. */
+export const TOLERANCIA_DE_RELOJ_MS = 5 * 60_000
+
 const PREFIJO_SALIDA = 'maestria:trabajo-practico:salio:'
 const claveDeSalida = (viewerId: string, programId: number) => `${PREFIJO_SALIDA}${viewerId}:${programId}`
 
-export function marcarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number): void {
+/** La marca vale lo que tarda en abrirse la materia: una que quedó colgada (pestaña cerrada antes de abrirla) no cambia la próxima entrada. */
+export const VIGENCIA_DE_LA_SALIDA_MS = 30_000
+
+export function marcarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): void {
   if (!almacen) return
   try {
-    almacen.setItem(claveDeSalida(viewerId, programId), '1')
+    almacen.setItem(claveDeSalida(viewerId, programId), String(ahora))
   } catch {
     // Sin marca, la materia muestra la capa de siempre.
   }
 }
 
-export function salioDelTP(almacen: Almacen | null, viewerId: string, programId: number): boolean {
+export function salioDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): boolean {
   if (!almacen) return false
   try {
-    return almacen.getItem(claveDeSalida(viewerId, programId)) === '1'
+    const clave = claveDeSalida(viewerId, programId)
+    const crudo = almacen.getItem(clave)
+    if (crudo === null) return false
+    const marcada = Number(crudo)
+    // Más de 30 s (o una marca ilegible): quedó colgada, se ignora y se limpia.
+    if (!Number.isFinite(marcada) || ahora - marcada > VIGENCIA_DE_LA_SALIDA_MS) {
+      almacen.removeItem(clave)
+      return false
+    }
+    return true
   } catch {
     return false
   }
@@ -192,5 +207,7 @@ export function estadoDelBorradorDelTP(almacen: Almacen | null, viewerId: string
   }
   const borrador = leerBorradorDelTP(crudo, programId)
   if (!borrador) return { borrador: null, vencido: false }
-  return borradorDelTPVigente(borrador, ahora) ? { borrador, vencido: false } : { borrador: null, vencido: true }
+  // Un `emitidoEn` adelantado respecto del reloj local (hasta 5 min de diferencia o más) no es un trabajo roto ni vencido: se trata como vigente.
+  if (borrador.emitidoEn > ahora + TOLERANCIA_DE_RELOJ_MS || borradorDelTPVigente(borrador, ahora)) return { borrador, vencido: false }
+  return { borrador: null, vencido: true }
 }
