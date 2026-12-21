@@ -9,11 +9,14 @@ import { INSTITUCION as T } from '@/lib/textos'
 export function InvitarDocente({
   endpoint = '/api/teacher/institucion/invitaciones',
   idDelTitulo,
+  alGenerar,
 }: {
   /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
   endpoint?: string
   /** El id del título para `aria-labelledby`: distinto si hubiera dos en la página. */
   idDelTitulo?: string
+  /** CW7 · Se llama después de un POST que salió bien (el admin recarga su lista de invitaciones sin usar). */
+  alGenerar?: () => void
 } = {}) {
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
@@ -36,6 +39,7 @@ export function InvitarDocente({
         vence: fechaLargaAR(datos.venceEl),
       })
       setEstado('quieto')
+      alGenerar?.()
     } catch {
       setLink(null)
       setEstado('error')

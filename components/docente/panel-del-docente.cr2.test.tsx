@@ -64,7 +64,7 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
     render(<PanelDelDocente sugerenciasVencidas={[{ cursoId: 4, curso: 'A' }]} />)
     expect(acceso()).toBeNull()
   })
-  it('CR6b · con vencida: ícono, fondo de «flojo», texto fuerte y va antes de «Esta semana»', () => {
+  it('CR6b · con vencida: ícono, fondo de «flojo», texto fuerte y va antes de «Esta semana» (y, desde CW7, de «Tus primeros pasos»)', () => {
     render(<PanelDelDocente cursosDelInstituto sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
     const a = acceso()!
     expect(a.querySelector('[data-icono-vencida]')).toBeTruthy()
@@ -75,12 +75,19 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
     const semana = document.querySelector('[data-esta-semana]')!
     expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
-  it('CR6b · sin vencida: discreto, sin ícono de vencida y después de «Esta semana»', () => {
+  it('CW7 · sin vencida: discreto, sin ícono de vencida y antes de «Tus primeros pasos» y de «Esta semana»', () => {
     render(<PanelDelDocente cursosDelInstituto />)
     const a = acceso()!
     expect(a.querySelector('[data-icono-vencida]')).toBeNull()
     expect(a.className).not.toContain('bg-flojo-fondo')
     const semana = document.querySelector('[data-esta-semana]')!
-    expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    const pasos = document.getElementById('primeros-pasos-plegable')!
+    expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(a.compareDocumentPosition(pasos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('CW7 · quien no integra un instituto no ve el acceso ni cambia nada de lo demás', () => {
+    render(<PanelDelDocente />)
+    expect(acceso()).toBeNull()
+    expect(document.getElementById('primeros-pasos-plegable')).toBeTruthy()
   })
 })

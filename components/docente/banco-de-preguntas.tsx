@@ -316,11 +316,11 @@ export function ListaDelBanco({
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
               {conAcciones && p.guardadaId !== undefined && (
-                <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-end">
-                    <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
+                <div className="flex shrink-0 flex-wrap gap-2 sm:w-40 sm:flex-col sm:items-stretch" data-acciones-de-la-tarjeta>
+                    <Boton variante="secundario" className="sm:w-full" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
                       {G.editar}
                     </Boton>
-                    <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
+                    <Boton variante="secundario" className="sm:w-full" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
                       {G.borrar}
                     </Boton>
                 </div>

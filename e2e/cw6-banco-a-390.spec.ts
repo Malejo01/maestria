@@ -91,6 +91,8 @@ for (const ancho of [390, 1280]) {
           expect(b.x, `«Editar» a la derecha del enunciado (${tema})`).toBeGreaterThanOrEqual(e.x + e.width)
           expect(s.x).toBeGreaterThanOrEqual(e.x + e.width)
           expect(Math.abs(b.y - e.y), `«Editar» arriba, a la altura de la primera línea (${tema})`).toBeLessThanOrEqual(2)
+          // CW7 · P2-4: los dos botones de la columna miden lo mismo.
+          expect(Math.abs(b.width - s.width), `«Editar» y «Sacar del banco» con el mismo ancho (${tema})`).toBeLessThanOrEqual(1)
         }
         const { ancho: scroll, visible } = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, visible: document.documentElement.clientWidth }))
         expect(scroll, `desborde horizontal (${tema})`).toBeLessThanOrEqual(visible)

@@ -70,4 +70,23 @@ describe('DocentesDelInstituto', () => {
     fireEvent.click(await screen.findByRole('button', { name: T.gestion.pendientes.revocarDialogo.si }))
     expect(await screen.findByText(T.gestion.pendientes.error)).toBeTruthy()
   })
+
+  it('CW7 · con un link nuevo a la vista no dice «No hay invitaciones sin usar» y recarga la lista', async () => {
+    fetchSim.mockResolvedValue(new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-28T12:00:00.000Z' }), { status: 200 }))
+    montar([])
+    expect(screen.getByText(T.gestion.pendientes.vacio)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.invitar.boton }))
+    await screen.findByText(T.invitar.listo)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(T.gestion.pendientes.vacio)).toBeNull()
+  })
+
+  it('CW7 · si generar el link falla, no recarga y el vacío sigue', async () => {
+    fetchSim.mockResolvedValue(new Response(null, { status: 500 }))
+    montar([])
+    fireEvent.click(screen.getByRole('button', { name: T.invitar.boton }))
+    await screen.findByText(T.invitar.error)
+    expect(refresh).not.toHaveBeenCalled()
+    expect(screen.getByText(T.gestion.pendientes.vacio)).toBeTruthy()
+  })
 })
