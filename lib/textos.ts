@@ -3469,6 +3469,17 @@ export const AUTODIDACTA = {
   },
 } as const
 
+/**
+ * Borrador (DB1): para que Mauro lo apruebe. La línea de la portada para quien pidió una materia que ya está publicada
+ * (`/i/<slug>`, arriba de «Seguí con…»).
+ */
+export const PEDIDO_LISTO = {
+  titulo: 'Ya está la materia que pediste',
+  practicar: 'Practicar',
+  /** El nombre accesible del botón: dice de qué materia se trata. */
+  practicarMateria: (materia: string) => `Practicar ${materia}`,
+} as const
+
 /** BV3 y BV4 · El portal del instituto (`/i/<slug>`): la portada y la entrada sin cuenta. Voseo, para adultos. */
 export const PORTAL = {
   portada: {

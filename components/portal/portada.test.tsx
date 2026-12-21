@@ -5,7 +5,7 @@ import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
-import { PORTAL, REPASO } from '@/lib/textos'
+import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
 import { claveDelBorrador } from '@/lib/borrador-tp'
 
 const push = vi.fn()
@@ -344,5 +344,46 @@ describe('BY5 · «Seguí con…»', () => {
     expect(link.textContent).not.toContain('para repasar')
     expect(link.className).not.toMatch(/ring-/)
     expect(link.getAttribute('href')).toBe('/autodidacta/12')
+  })
+})
+
+describe('DB1 · «Ya está la materia que pediste»', () => {
+  const ana = { nombre: 'Ana', esInvitado: true }
+  it('con un slug pedido que está en la portada se ve la línea con la materia y «Practicar»', () => {
+    render(<Portada portal={portal()} quien={ana} pedidas={['materia-2']} />)
+    expect(screen.getByRole('heading', { name: PEDIDO_LISTO.titulo })).toBeTruthy()
+    const boton = screen.getByRole('button', { name: PEDIDO_LISTO.practicarMateria('Materia 2') })
+    expect(boton.textContent).toBe(PEDIDO_LISTO.practicar)
+    expect(boton.className).toContain('min-h-11')
+  })
+  it('«Practicar» sigue el mismo camino que tocar la tarjeta: arma la materia y va a ella', async () => {
+    render(<Portada portal={portal()} quien={ana} pedidas={['materia-2']} />)
+    await userEvent.click(screen.getByRole('button', { name: PEDIDO_LISTO.practicarMateria('Materia 2') }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/77'))
+    expect(llamadas).toEqual([{ url: '/api/i/instituto-demo/materias', cuerpo: { programa: 'materia-2' } }])
+  })
+  it('sin nadie, «Practicar» pide el nombre como la tarjeta', async () => {
+    render(<Portada portal={portal()} quien={null} pedidas={['materia-1']} />)
+    await userEvent.click(screen.getByRole('button', { name: PEDIDO_LISTO.practicarMateria('Materia 1') }))
+    expect(await screen.findByRole('dialog', { name: PORTAL.entrar.titulo })).toBeTruthy()
+    expect(llamadas).toHaveLength(0)
+  })
+  it('con un slug que no está en la portada, o sin pedidas, no hay línea', () => {
+    render(<Portada portal={portal()} quien={ana} pedidas={['otro-slug']} />)
+    expect(screen.queryByText(PEDIDO_LISTO.titulo)).toBeNull()
+    cleanup()
+    render(<Portada portal={portal()} quien={ana} />)
+    expect(screen.queryByText(PEDIDO_LISTO.titulo)).toBeNull()
+    cleanup()
+    render(<Portada portal={portal()} quien={ana} pedidas={[]} />)
+    expect(screen.queryByText(PEDIDO_LISTO.titulo)).toBeNull()
+  })
+  it('muestra hasta 3, en el orden que llegan, y va arriba de «Seguí con…»', () => {
+    render(<Portada portal={portal()} quien={ana} pedidas={['materia-3', 'materia-1', 'materia-2', 'materia-9']} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} />)
+    const botones = screen.getAllByRole('button', { name: /^Practicar / }).map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(botones).toEqual([PEDIDO_LISTO.practicarMateria('Materia 3'), PEDIDO_LISTO.practicarMateria('Materia 1'), PEDIDO_LISTO.practicarMateria('Materia 2')])
+    const titulo = screen.getByRole('heading', { name: PEDIDO_LISTO.titulo })
+    const segui = screen.getByRole('heading', { name: PORTAL.portada.seguiCon })
+    expect(titulo.compareDocumentPosition(segui) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

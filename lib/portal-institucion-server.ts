@@ -14,6 +14,7 @@ import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programa
 import { slugValido } from '@/lib/programas-compartidos'
 import { tieneLa074 } from '@/lib/valvulas-institucion'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { CLAVE_DEL_PEDIDO } from '@/lib/pedido-de-materia'
 
 export { olvidarLa074, tieneLa074 } from '@/lib/valvulas-institucion'
 
@@ -164,6 +165,35 @@ export async function materiasDelViewerEnElPortal(userId: string, institucionId:
       LIMIT ${TOPE_DE_MATERIAS_EMPEZADAS}
     `) as { id: number; subject_name: string; unidades?: number; temas?: number }[]
     return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name), unidades: Number(f.unidades ?? 0), temas: Number(f.temas ?? 0) }))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
+}
+
+const TOPE_DE_PEDIDAS_YA_PUBLICADAS = 3
+
+/**
+ * DB1 (C227) · «Ya está la materia que pediste»: los slugs de hasta 3 programas PUBLICADOS de ESTE instituto cuya marca de pedido
+ * es de este viewer (`md5(viewer) = invitadoHash`, o `invitadoId = viewer` si la marca todavía no se redujo), del pedido más nuevo
+ * al más viejo. Deja afuera los que ya tiene como materia suya (activa o archivada) y los que no están en la portada (sin slug).
+ * Lee solo el slug, la fecha y las dos claves de identidad de la marca: nunca los datos de contacto ni el nombre que escribió la
+ * persona. Sin la 074 (o la 073) devuelve [].
+ */
+export async function pedidasYaPublicadas(userId: string, institucionId: number): Promise<string[]> {
+  if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
+  try {
+    const filas = (await sql`
+      SELECT p.slug
+      FROM programas_compartidos p
+      WHERE p.institucion_id = ${institucionId} AND p.estado = 'publicado' AND p.slug IS NOT NULL
+        AND (p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoHash' = md5(${userId})
+             OR p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoId' = ${userId})
+        AND NOT EXISTS (SELECT 1 FROM teacher_programs t WHERE t.user_id = ${userId} AND t.programa_compartido_id = p.id)
+      ORDER BY p.perfil -> ${CLAVE_DEL_PEDIDO} ->> 'fecha' DESC NULLS LAST, p.id DESC
+      LIMIT ${TOPE_DE_PEDIDAS_YA_PUBLICADAS}
+    `) as { slug: string }[]
+    return filas.map((f) => String(f.slug))
   } catch (error) {
     if (esFaltaDeMigracion(error)) return []
     throw error
