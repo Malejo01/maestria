@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { pasarRachaDeInvitado } from '@/lib/racha-server'
 import { traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
 import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
+import type { NombresDelTraspaso } from '@/lib/mismo-nombre'
 
 export type ResultadoDelReclamo =
   | { claimed: false; reason: 'ya_reclamado' }
@@ -86,4 +87,25 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   await escribirContextoDelAlumno(userId)
 
   return { claimed: true, movedAttempts: movedAttempts.length, movedMemberships: movedMemberships.length }
+}
+
+/**
+ * CZ1 · Los nombres para decidir si el traspaso se hace solo o se pregunta (C203). Los tres salen de la base, no del JWT (un nombre viejo
+ * en el token no puede dejar pasar práctica ajena). Es una sola lectura, no escribe. Devuelve `null` cuando no hay nada que pasar: la
+ * cookie no es de una invitada, o ya está reclamada sin invitada vigente (el mismo criterio de `reclamarInvitado`, que ahí responde
+ * `ya_reclamado`). `vigente` es la invitada a la que la docente unió a la de la cookie (BS0b2), si la hay.
+ */
+export async function nombresParaElTraspaso(guestId: string, userId: string): Promise<NombresDelTraspaso | null> {
+  const filas = (await sql`
+    SELECT g.name AS invitada, g.claimed_by_user_id, v.id AS vigente_id, v.name AS vigente, u.name AS cuenta
+    FROM users g
+    LEFT JOIN users v ON v.id = g.claimed_by_user_id AND v.is_guest = true AND v.claimed_by_user_id IS NULL
+    LEFT JOIN users u ON u.id = ${userId}
+    WHERE g.id = ${guestId} AND g.is_guest = true
+    LIMIT 1
+  `) as { invitada: string | null; claimed_by_user_id: string | null; vigente_id: string | null; vigente: string | null; cuenta: string | null }[]
+  const f = filas[0]
+  if (!f) return null
+  if (f.claimed_by_user_id && !(f.vigente_id && f.vigente_id !== userId)) return null
+  return { invitada: f.invitada ?? null, vigente: f.vigente_id ? (f.vigente ?? null) : null, cuenta: f.cuenta ?? null }
 }

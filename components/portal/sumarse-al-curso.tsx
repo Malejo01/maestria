@@ -5,9 +5,12 @@ import Link from 'next/link'
 import { signIn, useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { pedirJson } from '@/lib/pedir-json'
 import { guardarRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { CURSOS_INSTITUTO as T, TRASPASO_DE_INVITADO } from '@/lib/textos'
+
+const CODIGO_PREGUNTAR = 'preguntar_traspaso.'
 
 /**
  * BZ2 · La pantalla del link de un curso. Sin cuenta: entrar con Google (vuelve a este mismo link). Con cuenta: «Sumarte» → POST con el
@@ -40,17 +43,31 @@ export function SumarseAlCurso({
   const [sumando, setSumando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [traspaso, setTraspaso] = useState(false)
+  // CZ1 (C203): la cookie del navegador es de otra persona; la ruta preguntó (409) y acá se contesta. `respuesta` es lo que se manda después.
+  const [pregunta, setPregunta] = useState<{ nombre: string; par: string | null } | null>(null)
+  const [respuesta, setRespuesta] = useState<'si' | 'no' | null>(null)
 
-  async function sumarse() {
+  async function sumarse(traspasoElegido: 'si' | 'no' | null = respuesta) {
     setSumando(true)
     setError(null)
+    const elegido = traspasoElegido
     const res = await pedirJson<{ materiaId: number; traspaso?: boolean }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(elegido ? { token, traspaso: elegido } : { token }),
     })
     if ('error' in res) {
       setSumando(false)
+      // `pedirJson` solo deja pasar `error` y `codigo`: en este 409 el `error` es el nombre de la invitada y el `codigo`, `preguntar_traspaso.<par>`.
+      if (res.codigo?.startsWith(CODIGO_PREGUNTAR)) {
+        const par = res.codigo.slice(CODIGO_PREGUNTAR.length) || null
+        // «No soy …» ya dicho en esta sesión PARA ESTE PAR (la misma invitada y la misma cuenta): se suma sin reclamar y sin preguntar.
+        if (marcaVale(par)) {
+          setRespuesta('no')
+          return void sumarse('no')
+        }
+        return setPregunta({ nombre: res.error, par })
+      }
       return setError(res.noEncontrado ? T.sumarse.error : res.error)
     }
     // CX1: si lo que practicó como invitada pasó a su cuenta, se lo dice (la ruta lo hizo antes de sumarla).
@@ -93,6 +110,22 @@ export function SumarseAlCurso({
           <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.sumarte(curso, docente)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.detalle}</p>
           {cursoAnterior && <p className="cuerpo-s text-texto">{T.sumarse.dejarElAnterior(cursoAnterior)}</p>}
+          {pregunta && (
+            <PreguntaDelTraspaso
+              nombre={pregunta.nombre}
+              par={pregunta.par}
+              ocupado={sumando}
+              alConfirmar={() => {
+                setRespuesta('si')
+                setPregunta(null)
+                void sumarse('si')
+              }}
+              alNegar={() => {
+                setRespuesta('no')
+                setPregunta(null)
+              }}
+            />
+          )}
           {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
           <Boton variante="principal" disabled={sumando} onClick={() => void sumarse()}>
             {sumando ? T.sumarse.sumando : T.sumarse.boton}

@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
@@ -94,6 +95,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const campoDelCodigo = useRef<HTMLInputElement>(null)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
+  // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
+  const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
   // LS110 · El traspaso salió y todavía no volvió: el tope de la espera no lo corta (con el servidor lento se pintaba un cartel de «sin grupo» que dejaba de ser verdad segundos después).
   const claimEnCurso = useRef(false)
   // LS110b · La espera del traspaso ya se resolvió (el claim respondió, con traspaso o sin él, o falló): el tope de 8 s no la
@@ -208,39 +212,61 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
    * both identities. Claiming once on mount folds the guest's attempts and
    * memberships into the account; it no-ops when there's no guest cookie.
    */
+  const reclamar = useCallback(
+    (confirmado: boolean) => {
+      // Un traspaso colgado no puede dejar «Buscando…» para siempre: a los 20 s se corta y se muestra lo que haya.
+      const corte = new AbortController()
+      const temporizador = window.setTimeout(() => corte.abort(), TOPE_DEL_TRASPASO_MS)
+      claimEnCurso.current = true
+      const init: RequestInit = confirmado
+        ? { method: 'POST', signal: corte.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmado: true }) }
+        : { method: 'POST', signal: corte.signal }
+      fetch('/api/student/guest/claim', init)
+        .then(async (res) => {
+          if (res.status === 409) {
+            const cuerpo = (await res.json().catch(() => null)) as { reason?: unknown; nombre?: unknown } | null
+            if (cuerpo?.reason === 'preguntar') return cuerpo
+          }
+          // LS144: un 4xx o 5xx no es un traspaso: cae al mismo camino que un claim que no vuelve (sigue lo que haya).
+          if (!res.ok) throw new Error(`claim ${res.status}`)
+          return res.json()
+        })
+        .then((data) => {
+          if (!montado.current) return
+          if ((data as { reason?: unknown } | null)?.reason === 'preguntar') {
+            // No se movió nada: se muestra lo que haya y, salvo que ya haya dicho «No soy …» PARA ESTE PAR en la sesión, la pregunta arriba.
+            const { nombre, par } = data as { nombre?: unknown; par?: unknown }
+            const parLeido = typeof par === 'string' ? par : null
+            if (!marcaVale(parLeido)) setPregunta({ nombre: typeof nombre === 'string' ? nombre : null, par: parLeido })
+            return terminarLaEsperaSinTraspaso()
+          }
+          setPregunta(null)
+          if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
+          // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
+          esperaResuelta.current = true
+          toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
+          // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
+          olvidarLectura('/api/student/classrooms')
+          load()
+        })
+        .catch(() => {
+          // Nothing to recover is the normal case; never bother the student.
+          terminarLaEsperaSinTraspaso()
+        })
+        .finally(() => {
+          window.clearTimeout(temporizador)
+          claimEnCurso.current = false
+          if (montado.current) setConfirmando(false)
+        })
+    },
+    [toast, load, terminarLaEsperaSinTraspaso],
+  )
+
   useEffect(() => {
     if (status !== 'authenticated' || hasClaimedRef.current) return
     hasClaimedRef.current = true
-
-    // Un traspaso colgado no puede dejar «Buscando…» para siempre: a los 20 s se corta y se muestra lo que haya.
-    const corte = new AbortController()
-    const temporizador = window.setTimeout(() => corte.abort(), TOPE_DEL_TRASPASO_MS)
-    claimEnCurso.current = true
-    fetch('/api/student/guest/claim', { method: 'POST', signal: corte.signal })
-      .then((res) => {
-        // LS144: un 4xx o 5xx no es un traspaso: cae al mismo camino que un claim que no vuelve (sigue lo que haya).
-        if (!res.ok) throw new Error(`claim ${res.status}`)
-        return res.json()
-      })
-      .then((data) => {
-        if (!montado.current) return
-        if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
-        // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
-        esperaResuelta.current = true
-        toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
-        // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
-        olvidarLectura('/api/student/classrooms')
-        load()
-      })
-      .catch(() => {
-        // Nothing to recover is the normal case; never bother the student.
-        terminarLaEsperaSinTraspaso()
-      })
-      .finally(() => {
-        window.clearTimeout(temporizador)
-        claimEnCurso.current = false
-      })
-  }, [status, toast, load, terminarLaEsperaSinTraspaso])
+    reclamar(false)
+  }, [status, reclamar, terminarLaEsperaSinTraspaso])
 
   // LS69: la espera del traspaso no puede colgar la pantalla (sin sesión, o un claim que no vuelve): a los 8 s se muestra lo que haya, salvo que el traspaso esté en vuelo (LS110): ese tiene su propio tope (`TOPE_DEL_TRASPASO_MS`).
   useEffect(() => {
@@ -425,6 +451,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
       <Anuncio texto={anuncioDeTareaNueva} />
+
+      {pregunta && (
+        <PreguntaDelTraspaso
+          nombre={pregunta.nombre}
+          par={pregunta.par}
+          ocupado={confirmando}
+          alConfirmar={() => {
+            setConfirmando(true)
+            reclamar(true)
+          }}
+          alNegar={() => setPregunta(null)}
+        />
+      )}
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
       {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (

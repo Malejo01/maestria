@@ -84,12 +84,12 @@ for (const ancho of [390, 1280]) {
     await page.setViewportSize({ width: ancho, height: alto })
     await hacerLaTarea(page, g1.materia)
 
-    // 2. Se hace una cuenta: una cuenta de staging entra en el mismo contexto (la cookie de invitado queda).
+    // 2. Se hace una cuenta: una cuenta de staging entra en el mismo contexto (la cookie de invitado queda). CZ1: con el mismo primer nombre que el invitado («Invi»), si no el traspaso preguntaría.
     const cuentaId = `stg-ls65-cuenta-${ancho}-${SUFIJO}`
     ids.push(cuentaId)
     await sql`
       INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
-      VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`Cuenta LS65 ${ancho}`}, 'ALUMNO', true, NOW(), NOW())
+      VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`Invi LS65 ${ancho}`}, 'ALUMNO', true, NOW(), NOW())
     `
     await page.goto('/')
     await entrarConId(page, cuentaId)
