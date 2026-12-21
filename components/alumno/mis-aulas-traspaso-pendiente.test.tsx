@@ -247,6 +247,39 @@ describe('CZ1 · «mis aulas» en una compu compartida', () => {
     expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
   })
 
+  describe('con materias del modo examen y sin grupos', () => {
+    const conMaterias = { ...pendiente, tieneMaterias: true }
+    const nombreDeLaPregunta = 'En este navegador hay práctica de Ana Cz. ¿Es tuya?'
+
+    it('el 409 «preguntar» muestra la pregunta y no navega, ni a los 8 s', async () => {
+      vi.useFakeTimers()
+      render(<MisAulas inicial={conMaterias} />)
+      await act(async () => responderElClaim(preguntar()))
+      expect(screen.queryByRole('region', { name: nombreDeLaPregunta })).toBeTruthy()
+      expect(h.replace).not.toHaveBeenCalled()
+      await act(async () => vi.advanceTimersByTime(9_000))
+      expect(screen.queryByRole('region', { name: nombreDeLaPregunta })).toBeTruthy()
+      expect(h.replace).not.toHaveBeenCalled()
+    })
+
+    it('«No soy …» aplica BK7: va a /autodidacta', async () => {
+      render(<MisAulas inicial={conMaterias} />)
+      await act(async () => responderElClaim(preguntar()))
+      expect(h.replace).not.toHaveBeenCalled()
+      await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
+      expect(h.replace).toHaveBeenCalledWith('/autodidacta')
+      expect(h.replace).toHaveBeenCalledTimes(1)
+    })
+
+    it('con la marca ya vigente no hay pregunta y se navega como siempre', async () => {
+      window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-1' }))
+      render(<MisAulas inicial={conMaterias} />)
+      await act(async () => responderElClaim(preguntar()))
+      expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+      expect(h.replace).toHaveBeenCalledWith('/autodidacta')
+    })
+  })
+
   it('con otra cuenta (otro par) la marca no vale: sale la pregunta', async () => {
     window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-de-otra-cuenta' }))
     render(<MisAulas inicial={pendiente} />)

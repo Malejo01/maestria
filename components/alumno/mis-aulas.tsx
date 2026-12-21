@@ -125,13 +125,20 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   useEffect(() => {
     alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
   })
-  const terminarLaEsperaSinTraspaso = useCallback(() => {
-    if (!montado.current || !esperaTraspaso || esperaResuelta.current) return
-    esperaResuelta.current = true
-    setIsLoading(false)
+  const iraMisMateriasSiCorresponde = useCallback(() => {
     const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
     if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
-  }, [esperaTraspaso])
+  }, [])
+  // `navegar: false` (hay una pregunta a la vista): se deja de esperar pero no se va, la persona tiene que poder contestar.
+  const terminarLaEsperaSinTraspaso = useCallback(
+    (navegar = true) => {
+      if (!montado.current || !esperaTraspaso || esperaResuelta.current) return
+      esperaResuelta.current = true
+      setIsLoading(false)
+      if (navegar) iraMisMateriasSiCorresponde()
+    },
+    [esperaTraspaso, iraMisMateriasSiCorresponde],
+  )
 
   const yaTieneDatos = useRef(Boolean(inicial))
   const load = useCallback(async (v?: Vigencia) => {
@@ -237,7 +244,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             // No se movió nada: se muestra lo que haya y, salvo que ya haya dicho «No soy …» PARA ESTE PAR en la sesión, la pregunta arriba.
             const { nombre, par } = data as { nombre?: unknown; par?: unknown }
             const parLeido = typeof par === 'string' ? par : null
-            if (!marcaVale(parLeido)) setPregunta({ nombre: typeof nombre === 'string' ? nombre : null, par: parLeido })
+            if (!marcaVale(parLeido)) {
+              setPregunta({ nombre: typeof nombre === 'string' ? nombre : null, par: parLeido })
+              // CZ1: con la pregunta a la vista no se navega; BK7 se aplica al contestar «No soy …».
+              return terminarLaEsperaSinTraspaso(false)
+            }
             return terminarLaEsperaSinTraspaso()
           }
           setPregunta(null)
@@ -461,7 +472,10 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             setConfirmando(true)
             reclamar(true)
           }}
-          alNegar={() => setPregunta(null)}
+          alNegar={() => {
+            setPregunta(null)
+            if (esperaTraspaso) iraMisMateriasSiCorresponde()
+          }}
         />
       )}
 
