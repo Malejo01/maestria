@@ -2113,7 +2113,9 @@ export const PAGINA_DEL_GRUPO = {
       comoRespondieronDe: (n: number) => `Ver cómo respondieron la pregunta ${n}`,
       ocultarComoRespondieronDe: (n: number) => `Ocultar cómo respondieron la pregunta ${n}`,
       comoRespondieronTitulo: 'Cómo respondió el grupo',
-      deCuantos: (veces: number, de: number) => `${veces} de ${de}`,
+      deCuantos: (veces: number, de: number) => `${veces} de ${contar(de, 'alumno', 'alumnos')}`,
+      /** CR6a · Aclara el total de las barras: los alumnos que respondieron. */
+      comoRespondieronNota: (de: number) => `Qué marcó cada alumno, de los ${de} que respondieron`,
       correctaOpcion: 'Correcta',
       sinLeer: (n: number) => `Sin dato de lo que marcó: ${n}`,
     },
@@ -4553,8 +4555,8 @@ export const BANCO = {
   },
   deCuestionario: (titulo: string) => `De «${titulo}»`,
   /** CR4 · Un alumno reportó la pregunta y el reporte sigue abierto. No dice quién ni qué escribió. */
-  reportada: (fecha: string) => `Un alumno la reportó el ${fecha}. Revisala antes de volver a usarla.`,
-  reportadas: (n: number, fecha: string) => `${contar(n, 'alumno', 'alumnos')} la reportaron; el último, el ${fecha}. Revisala antes de volver a usarla.`,
+  reportada: (fecha: string) => `Un alumno la reportó el ${fecha}. Revisala antes de volver a usarla. El motivo está en la página del grupo.`,
+  reportadas: (n: number, fecha: string) => `${contar(n, 'alumno', 'alumnos')} la reportaron; el último, el ${fecha}. Revisala antes de volver a usarla. El motivo está en la página del grupo.`,
   cargando: 'Cargando el banco…',
   sumarCon: (n: number) => (n === 0 ? 'Sumar del banco' : n === 1 ? 'Del banco: 1 pregunta' : `Del banco: ${n} preguntas`),
   elegirTitulo: 'Elegí preguntas del banco',

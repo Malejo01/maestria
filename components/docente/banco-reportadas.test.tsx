@@ -51,4 +51,16 @@ describe('reportadas en el Banco (CR4)', () => {
     await waitFor(() => expect(onElegir).toHaveBeenCalledTimes(1))
     expect(onElegir.mock.calls[0][0].clave).toBe('1:1')
   })
+
+  it('CR6a · el aviso es neutro (sin color de alarma), el ícono sigue en text-flojo y remite a la página del grupo', async () => {
+    render(<ListaDelBanco />)
+    await screen.findAllByText(/Revisala antes/)
+    const nota = document.querySelector('[data-reportada]') as HTMLElement
+    expect(nota.className).toContain('border-borde')
+    expect(nota.className).toContain('bg-superficie-suave')
+    expect(nota.className).not.toContain('bg-flojo-fondo')
+    expect(nota.className).not.toContain('border-flojo')
+    expect(nota.querySelector('svg')?.getAttribute('class')).toContain('text-flojo')
+    expect(nota.textContent).toContain('El motivo está en la página del grupo.')
+  })
 })
