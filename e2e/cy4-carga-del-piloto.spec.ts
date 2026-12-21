@@ -51,8 +51,6 @@ const TEMAS = TEMARIO.flatMap((u) => u.topics.map((t) => t.name))
 
 const sqlPromesa = sqlDeStaging()
 let institucionId = 0
-let programaId = 0
-let miembroCreado = false
 let cursoId = 0
 let token = ''
 let usosAntes = -1
@@ -98,7 +96,7 @@ test.beforeAll(async () => {
     WHERE institucion_id = ${institucionId} AND nivel = 'Superior' AND estado = 'publicado' AND nombre = ${MATERIA_DEL_PORTAL} LIMIT 1
   `) as { id: number }[]
   if (!prog) throw new Error(`No hay un programa Superior publicado «${MATERIA_DEL_PORTAL}» en el instituto de staging`)
-  programaId = Number(prog.id) // la materia del portal y la del curso son del mismo programa, como en CX1
+  // la materia del portal y la del curso son del mismo programa, como en CX1
 
   await sql`
     INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
@@ -117,7 +115,6 @@ test.beforeAll(async () => {
     VALUES (${CUENTA_ID}, ${`${CUENTA_ID}@staging.invalid`}, 'stg-cy4 Cuenta de la alumna', NULL, true, NULL, NOW(), NOW())
   `
   await sql`INSERT INTO miembros_institucion (institucion_id, user_id, rol) VALUES (${institucionId}, ${DOCENTE_ID}, 'docente')`
-  miembroCreado = true
 
   // Tres cursos de la docente: el A (con el link que abre la alumna) tiene las 30 alumnas que comparten.
   token = nuevoTokenDeInvitacion()
