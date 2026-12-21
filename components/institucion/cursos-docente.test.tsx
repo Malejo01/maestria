@@ -148,4 +148,20 @@ describe('CursosDocente · la sugerencia de temas (CR2)', () => {
     expect(screen.queryByText(/sugerencia de temas|Sugeriste/)).toBeNull()
     expect(screen.queryByRole('link', { name: /Sugerir de nuevo/ })).toBeNull()
   })
+  it('CR6b · la vencida lleva ícono y texto fuerte, y va primera; el resto conserva su orden', () => {
+    const otro = (id: number, nombre: string) => ({ ...curso, id, nombre })
+    render(
+      <CursosDocente
+        cursosIniciales={[otro(1, 'Uno'), otro(2, 'Dos'), otro(3, 'Tres')]}
+        programas={programas}
+        sugerencias={{ 1: { estado: 'vigente', venceEl: '2026-12-25T15:00:00.000Z' }, 3: { estado: 'vencida', vencioEl: '2026-12-18T15:00:00.000Z' } }}
+      />,
+    )
+    const ids = Array.from(document.querySelectorAll('[data-curso]')).map((e) => e.getAttribute('data-curso'))
+    expect(ids).toEqual(['3', '1', '2'])
+    const linea = document.querySelector('[data-sugerencia-del-curso="vencida"]')!
+    expect(linea.querySelector('[data-icono-vencida]')).toBeTruthy()
+    expect(linea.className).toContain('text-texto')
+    expect(linea.className).not.toContain('text-texto-suave')
+  })
 })

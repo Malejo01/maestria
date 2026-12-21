@@ -3065,6 +3065,11 @@ export const SEPARAR_EN_TEMAS = {
 } as const
 
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
+/** CR6b · «Practicaste N de M temas. Hacé el {diagnóstico} para cubrir el resto.» partida en tres. */
+function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
+  return { antes: `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}. Hacé el `, enlace: 'diagnóstico', despues: ' para cubrir el resto.' }
+}
+
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
   topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
@@ -3238,7 +3243,14 @@ export const AUTODIDACTA = {
     return [afuera, pocasTxt].filter(Boolean).join(' ')
   },
   /** CD8 · Sin diagnóstico hecho no se dice «el diagnóstico dejó…»: se cuenta lo practicado y se invita a hacerlo. */
-  sinDatosSinDiagnostico: (practicados: number, total: number) => `Practicaste ${practicados} de ${contar(total, 'tema', 'temas')}. Hacé el diagnóstico para cubrir el resto.`,
+  sinDatosSinDiagnostico: (practicados: number, total: number) => {
+    const p = T_SIN_DIAGNOSTICO_PARTES(practicados, total)
+    return `${p.antes}${p.enlace}${p.despues}`
+  },
+  /** CR6b · La misma frase partida para que «diagnóstico» sea un enlace a la tarjeta opcional. */
+  sinDatosSinDiagnosticoPartes: (practicados: number, total: number) => T_SIN_DIAGNOSTICO_PARTES(practicados, total),
+  /** CR6b · Sobre la grilla, solo cuando no hubo diagnóstico: de dónde sale lo que se muestra. */
+  segunLoPracticado: 'Según lo que practicaste hasta ahora.',
   /** LS22 · El tope de uso de la IA al armar una práctica: nada de pantalla vacía. */
   topeDeIA: {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,

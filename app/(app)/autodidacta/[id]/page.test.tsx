@@ -876,6 +876,29 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(practica.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('CR6b · portal sin diagnóstico: «diagnóstico» es un enlace a #diagnostico-opcional y hay subtítulo sobre la grilla', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }], acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const aviso = await waitFor(() => {
+      const el = container.querySelector('[data-sin-evaluar]')
+      if (!el) throw new Error('sin aviso')
+      return el
+    })
+    const enlace = aviso.querySelector('a')!
+    expect(enlace.getAttribute('href')).toBe('#diagnostico-opcional')
+    expect(enlace.textContent).toBe('diagnóstico')
+    expect(aviso.textContent).toBe(T.sinDatosSinDiagnostico(1, 2))
+    expect(container.querySelector('[data-segun-lo-practicado]')?.textContent).toBe('Según lo que practicaste hasta ahora.')
+  })
+  it('CR6b · sin portal, sin diagnóstico: ni enlace ni subtítulo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conPracticas({ unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }] }) })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: T.loQueReforzar })
+    expect(container.querySelector('[data-sin-evaluar] a')).toBeNull()
+    expect(container.querySelector('[data-segun-lo-practicado]')).toBeNull()
+  })
   it('CR1 · portal: sin resultados ni diagnóstico sigue sin grilla', async () => {
     pedirJson.mockResolvedValueOnce({
       data: { ...materia('Superior'), portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } },

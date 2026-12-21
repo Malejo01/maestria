@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { Clock } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
@@ -157,7 +159,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
         <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
       ) : (
         <ul role="list" className="space-y-4">
-          {cursos.map((curso) => {
+          {[...cursos].sort((a, b) => Number(sugerencias[b.id]?.estado === 'vencida') - Number(sugerencias[a.id]?.estado === 'vencida')).map((curso) => {
             const link = links[curso.id]
             const reciente = curso.id === nuevoId
             const hayLink = Boolean(link)
@@ -182,10 +184,13 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                 )}
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
                 {sugerencia && (
-                  <p className="nota text-texto-suave" data-sugerencia-del-curso={sugerencia.estado}>
-                    {sugerencia.estado === 'vigente'
-                      ? T.docente.sugerencia.vigente(fechaLargaAR(sugerencia.venceEl))
-                      : T.docente.sugerencia.vencida(fechaLargaAR(sugerencia.vencioEl))}
+                  <p className={cn('nota flex items-start gap-2', sugerencia.estado === 'vencida' ? 'text-texto' : 'text-texto-suave')} data-sugerencia-del-curso={sugerencia.estado}>
+                    {sugerencia.estado === 'vencida' && <Clock aria-hidden="true" data-icono-vencida className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
+                    <span>
+                      {sugerencia.estado === 'vigente'
+                        ? T.docente.sugerencia.vigente(fechaLargaAR(sugerencia.venceEl))
+                        : T.docente.sugerencia.vencida(fechaLargaAR(sugerencia.vencioEl))}
+                    </span>
                   </p>
                 )}
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}

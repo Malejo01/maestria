@@ -13,7 +13,8 @@ import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
-import { Building2, ChevronRight } from 'lucide-react'
+import { Building2, ChevronRight, Flag } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CURSOS_INSTITUTO, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
@@ -55,6 +56,30 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
       : sugerenciasVencidas.length === 1
         ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
         : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
+  const hayVencida = sugerenciasVencidas.length > 0
+  // CR2 · Con una vencida el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
+  const accesoACursos = (
+    <Link
+      href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
+      data-acceso-cursos-del-instituto
+      data-con-vencida={hayVencida ? '' : undefined}
+      className={cn(
+        'flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+        hayVencida ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
+      )}
+    >
+      {hayVencida ? (
+        <Flag aria-hidden="true" data-icono-vencida className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+      ) : (
+        <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
+        <span className={cn('nota block', hayVencida ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+    </Link>
+  )
   const {
     isSignedIn,
     router,
@@ -225,22 +250,11 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
           {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
           <EntroDeNuevo />
+          {/* CR6b · Con una sugerencia vencida el acceso sube sobre «Esta semana»; sin ella queda donde estaba, al final. */}
+          {cursosDelInstituto && hayVencida && accesoACursos}
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
-          {cursosDelInstituto && (
-            <Link
-              href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
-              data-acceso-cursos-del-instituto
-              className="flex min-h-11 items-center gap-3 rounded-lg border border-borde bg-superficie-tarjeta px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
-            >
-              <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
-              <span className="min-w-0 flex-1">
-                <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-                <span className="nota block text-texto-suave">{detalle}</span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
-            </Link>
-          )}
+          {cursosDelInstituto && !hayVencida && accesoACursos}
         </div>
       )}
 
