@@ -274,3 +274,66 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     for (const li of lista.querySelectorAll('li')) expect(li.className).toContain('break-inside-avoid')
   })
 })
+
+describe('CR3 · cómo respondieron', () => {
+  const pregunta = {
+    indice: 0, consigna: 'Cuánto es 2+2', tema: null, erraron: 3, de: 5, correcta: 'A) cuatro',
+    porOpcion: [
+      { texto: 'cuatro', veces: 2, correcta: true },
+      { texto: 'tres', veces: 2, correcta: false },
+      { texto: 'cinco', veces: 1, correcta: false },
+      { texto: 'seis', veces: 0, correcta: false },
+    ],
+  }
+
+  it('abre y cierra sin pedir nada, con una fila por opción, «N de M» en texto, correcta con palabra y barras ocultas', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ preguntas: [pregunta] }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={77} />)
+    const boton = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
+    expect(boton.className).toContain('min-h-11')
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelectorAll('[data-opcion]')).toHaveLength(0)
+    const pedidos = fetchMock.mock.calls.length
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(boton.getAttribute('aria-controls')!)).toBeTruthy()
+    const filas = container.querySelectorAll('[data-opcion]')
+    expect(filas).toHaveLength(4)
+    expect(screen.getAllByText(T.deCuantos(2, 5))).toHaveLength(2)
+    expect(screen.getByText(T.deCuantos(0, 5))).toBeTruthy()
+    expect(container.querySelectorAll('[data-opcion-correcta]')).toHaveLength(1)
+    expect(container.querySelector('[data-opcion-correcta]')!.textContent).toContain(T.correctaOpcion)
+    expect(container.querySelector('[data-opcion-correcta] svg')).toBeTruthy()
+    expect(container.querySelectorAll('[data-opcion] [aria-hidden="true"]:not(svg)').length).toBeGreaterThanOrEqual(4)
+    fireEvent.click(boton)
+    await vaciarPromesas()
+    expect(container.querySelectorAll('[data-opcion]')).toHaveLength(0)
+    expect(document.activeElement === boton || document.activeElement === document.body).toBe(true)
+    expect(fetchMock.mock.calls.length).toBe(pedidos)
+  })
+
+  it('con sinLeer, la última fila lo dice', async () => {
+    responder({ preguntas: [{ ...pregunta, sinLeer: 1 }] })
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={78} />)
+    fireEvent.click(await screen.findByRole('button', { name: T.comoRespondieronDe(1) }))
+    expect(screen.getByText(T.sinLeer(1))).toBeTruthy()
+  })
+
+  it('sin porOpcion no hay botón, y «Ver quiénes la erraron» sigue', async () => {
+    const { porOpcion: _ignorada, ...sin } = pregunta
+    responder({ preguntas: [sin] })
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={79} />)
+    expect(await screen.findByRole('button', { name: T.verQuienes })).toBeTruthy()
+    await vaciarPromesas()
+    expect(screen.queryByRole('button', { name: T.comoRespondieronDe(1) })).toBeNull()
+  })
+
+  it('con porOpcion, los dos botones conviven y el de cómo respondieron va primero', async () => {
+    responder({ preguntas: [pregunta] })
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={80} />)
+    const como = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
+    const quienes = screen.getByRole('button', { name: T.verQuienes })
+    expect(como.compareDocumentPosition(quienes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
