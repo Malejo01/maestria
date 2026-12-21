@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { errorDeGeneracion, fechaDeFilaDelPlan, indiceDelSeparadorDelPlan } from '@/lib/autodidacta'
+import { errorDeGeneracion, hayAlgoAbajoDe,fechaDeFilaDelPlan, indiceDelSeparadorDelPlan } from '@/lib/autodidacta'
 import { temasConPocasRespuestas, temasSinEvaluar, type EstadoConConteo } from '@/lib/autodidacta-progreso'
 import { AUTODIDACTA as T } from '@/lib/textos'
 
@@ -81,5 +81,33 @@ describe('BX1 · el tope sin nada para repasar abajo', () => {
   })
   it('un error que no es el tope no cambia', () => {
     expect(errorDeGeneracion({ status: 500, mensaje: 'Se rompió', hayAlgoAbajo: false })).toEqual({ tipo: 'otro', texto: 'Se rompió' })
+  })
+})
+
+describe('CY6 · el portal cuenta «algo abajo» como el resto', () => {
+  it('una invitada nueva (sin diagnóstico ni prácticas) no tiene nada abajo: espera y botón deshabilitado', () => {
+    expect(hayAlgoAbajoDe('practica', { hizoDiagnostico: false, practicas: 0 })).toBe(false)
+    const r = errorDeGeneracion({ status: 429, rateLimited: true, retryAfterSeconds: 1800, mensaje: 'x', hayAlgoAbajo: false })
+    expect(r.texto).toContain('Probá de nuevo en')
+    expect(r.texto).not.toContain('repasá')
+    expect(r.sinSalida).toBe(true)
+  })
+  it('con prácticas o diagnóstico hecho hay algo abajo; el diagnóstico mismo nunca', () => {
+    expect(hayAlgoAbajoDe('practica', { hizoDiagnostico: false, practicas: 2 })).toBe(true)
+    expect(hayAlgoAbajoDe('practica', { hizoDiagnostico: true, practicas: 0 })).toBe(true)
+    expect(hayAlgoAbajoDe('diagnostico', { hizoDiagnostico: true, practicas: 3 })).toBe(false)
+  })
+  it('el pozo diario de invitados (429 sin espera) muestra lo que manda el servidor', () => {
+    const mensaje = 'La práctica con IA para invitados llegó al límite de hoy. No hiciste nada mal: ingresá con tu cuenta de Google para seguir, o volvé a probar mañana.'
+    for (const hayAlgoAbajo of [true, false]) {
+      const r = errorDeGeneracion({ status: 429, rateLimited: true, guestBudgetExhausted: true, mensaje, hayAlgoAbajo })
+      expect(r).toEqual({ tipo: 'otro', texto: mensaje })
+    }
+  })
+  it('un 429 con espera no se confunde con el pozo de invitados', () => {
+    const r = errorDeGeneracion({ status: 429, rateLimited: true, retryAfterSeconds: 600, mensaje: 'No hiciste nada mal: x', hayAlgoAbajo: false })
+    expect(r.tipo).toBe('tope')
+    // Sin la marca del servidor, aunque el texto se parezca, sigue siendo tope: se decide por el campo, no por el texto.
+    expect(errorDeGeneracion({ status: 429, rateLimited: true, mensaje: 'No hiciste nada mal: x', hayAlgoAbajo: false }).tipo).toBe('tope')
   })
 })

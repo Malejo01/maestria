@@ -12,7 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
-import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
@@ -285,8 +285,8 @@ export default function MateriaAutodidactaPage() {
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
       }),
-      // BX1: «algo abajo» = diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca lo tiene. El portal queda como estaba.
-      materia.portal ? true : tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0),
+      // BX1 / CY6: «algo abajo» = diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca lo tiene. El portal cuenta igual.
+      hayAlgoAbajoDe(tipo, materia),
       corte.signal,
     )
     setEspera(null)
@@ -782,6 +782,7 @@ async function pedirGeneracion(
       rateLimited: cuerpo.rateLimited === true,
       retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
       hayAlgoAbajo,
+      guestBudgetExhausted: cuerpo.guestBudgetExhausted === true,
     })
     return { error: e.texto, ...(e.sinSalida ? { sinSalida: true, segundos: e.segundos } : {}) }
   } catch {

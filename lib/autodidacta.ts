@@ -526,11 +526,19 @@ export function indiceDelSeparadorDelPlan(visibles: readonly { simulacro: boolea
   return i < visibles.length && i > 0 ? i : -1
 }
 
+/** CY6 · «Algo abajo» para repasar: diagnóstico hecho o prácticas hechas; el diagnóstico mismo nunca. Vale igual en el portal. */
+export function hayAlgoAbajoDe(tipo: string, materia: { hizoDiagnostico: boolean; practicas: number }): boolean {
+  return tipo !== 'diagnostico' && (materia.hizoDiagnostico || materia.practicas > 0)
+}
+
 /** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
-export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean }): { tipo: 'tope' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number; hayAlgoAbajo?: boolean; guestBudgetExhausted?: boolean }): { tipo: 'tope' | 'otro'; texto: string; sinSalida?: true; segundos?: number } {
   if (r.status === 429 && r.rateLimited) {
     const seg = r.retryAfterSeconds
     const conTiempo = typeof seg === 'number' && seg > 0 ? seg : null
+    // CY6: el pozo diario de invitados (`lib/ai-guard.ts`, `guestBudgetExhausted: true`) trae su propio texto («No hiciste nada mal: ingresá con
+    // tu cuenta…»): se muestra tal cual, en vez de decirle «Por hoy ya armaste todas…» a quien no hizo nada.
+    if (r.guestBudgetExhausted) return { tipo: 'otro', texto: r.mensaje }
     // BX1: sin nada para repasar abajo (diagnóstico, materia vacía) no se manda a «repasar»; se devuelve la espera para deshabilitar el botón.
     if (r.hayAlgoAbajo === false) {
       const textos = AUTODIDACTA.topeDeIA.sinSalida
