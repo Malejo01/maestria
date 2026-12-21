@@ -8,6 +8,7 @@ import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, venceElDe } from '../lib/instituciones'
 import { PORTAL } from '../lib/textos'
 import { mediana, medirPagina, PANTALLA, REDES } from '../scripts/qa/lib/vitales.mjs'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CY4 · La carga de los caminos del piloto a 390, medida en un build de producción (docs/tandas/tanda-cy-2026-12-21.md, «CY4»).
@@ -207,9 +208,7 @@ async function entrarComoInvitada(ctx: BrowserContext, nombre: string) {
   const respuesta = await page.goto(`${SESION_BASE}/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: faltan las llaves del portal en el servidor de sesiones').toBe(200)
   await esperarHidratacion(page)
-  for (const boton of await page.getByRole('button', { name: /^Profesorado/ }).all()) {
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA_DEL_PORTAL)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA_DEL_PORTAL}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)

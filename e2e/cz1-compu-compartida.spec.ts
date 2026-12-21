@@ -4,6 +4,7 @@ import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { CURSOS_INSTITUTO as C, PORTAL, TRASPASO_COMPARTIDO as P, TRASPASO_DE_INVITADO } from '../lib/textos'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CZ1 · En una compu compartida, la práctica de una invitada no pasa a la cuenta de otra persona (C203). Sin IA (USD 0).
@@ -88,9 +89,7 @@ async function entrarComoInvitada(page: Page, nombre: string) {
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  for (const boton of await page.getByRole('button', { name: /^Profesorado/ }).all()) {
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA_DEL_PORTAL)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA_DEL_PORTAL}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { aparece, contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CW3 · «Repasar hoy» en la materia del portal, con un invitado y SIN IA (USD 0).
@@ -80,10 +81,7 @@ test('1 · el invitado entra al portal y abre una materia', async () => {
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  for (const carrera of ['Profesorado de Educación Primaria (ficticio)', 'Profesorado de Matemática (ficticio)']) {
-    const boton = page.getByRole('button', { name: new RegExp(carrera.replace(/[()]/g, '\\$&')) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA_DEL_PORTAL)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA_DEL_PORTAL}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)
@@ -91,7 +89,7 @@ test('1 · el invitado entra al portal y abre una materia', async () => {
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   expect(materiaId).toBeGreaterThan(0)
-  await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
   // Sin nada practicado todavía, no hay repaso.
   await expect(contenido(page).getByRole('heading', { name: 'Repasar hoy' })).toHaveCount(0)
 
@@ -120,7 +118,7 @@ test('3 · al volver a la materia: «Repasar hoy» después de «Practicá lo qu
   test.skip(!invitadoId, 'depende del caso 1')
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  const practicar = contenido(page).getByRole('heading', { name: 'Practicá lo que quieras' })
+  const practicar = contenido(page).getByRole('heading', { name: 'Elegí qué practicar' })
   const repaso = contenido(page).getByRole('heading', { name: 'Repasar hoy' })
   await expect(repaso).toBeVisible({ timeout: 30_000 })
   await expect(practicar).toBeVisible()

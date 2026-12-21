@@ -5,6 +5,7 @@ import type { Answer, QuizConfig } from '../lib/types'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CL1 · «Seguir donde estaba» en la materia de «Me preparo solo» (docs/tandas/tanda-cl-2026-12-20.md). Sin IA.
@@ -129,11 +130,9 @@ test('un invitado del portal del Instituto Demo: lo mismo', async ({ browser }) 
     await p.goto('/i/instituto-demo')
     await p.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     // Entra a la primera materia publicada con el nombre de la prueba.
-    // Las carreras pueden llegar abiertas o cerradas: se abren las dos si hace falta (como `abrirCarreras` de bv-portal).
+    // BW1: la portada va por pasos (carrera, año, materias): se llega al año de la materia con `llegarA`.
     await expect(p.getByRole('button', { name: /^Profesorado de/ }).first()).toBeVisible({ timeout: 30_000 })
-    for (const carrera of await p.getByRole('button', { name: /^Profesorado de/ }).all()) {
-      if ((await carrera.getAttribute('aria-expanded')) === 'false') await carrera.click()
-    }
+    await llegarA(p, 'Didáctica de la Matemática')
     await p.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
     const dialogo = p.getByRole('dialog')
     await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE_INVITADO)

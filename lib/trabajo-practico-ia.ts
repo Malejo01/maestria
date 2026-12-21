@@ -4,6 +4,7 @@ import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { conUsoAunqueFalle, type AiSdkUsage } from '@/lib/ai-usage'
 import { rolEspecialista, esAreaId } from '@/lib/areas'
 import { REGLA_VOSEO } from '@/lib/education-context'
+import { REGLA_SIN_FORMATO, problemaDeFormato } from '@/lib/consigna-sin-formato'
 import { NIVELES } from '@/lib/ensayo'
 import {
   TIPOS_DE_CONSIGNA,
@@ -80,7 +81,7 @@ export async function generarConsignas(p: PedidoDeConsignas): Promise<Consigna[]
     temperature: 0.5,
     maxOutputTokens: 4000,
     providerOptions: OPCIONES,
-    system: `${rol} Armás trabajos prácticos de desarrollo para estudiantes de nivel Superior (formación docente). ${COMUN}\n${REGLA_VOSEO}`,
+    system: `${rol} Armás trabajos prácticos de desarrollo para estudiantes de nivel Superior (formación docente). ${COMUN}\n${REGLA_VOSEO}\n${REGLA_SIN_FORMATO}`,
     prompt: `Armá ${paraCadaConsigna.length} consignas de desarrollo para el examen de ${p.materia}, una por cada tema de esta lista, en este orden (un tema puede repetirse):
 ${paraCadaConsigna.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
@@ -97,7 +98,9 @@ Quedate dentro del programa: no pidas nada fuera de ese tema y no uses preguntas
   }), p.onUsage)
   p.onUsage?.(usage)
   // En los trabajos de un tipo, todas las consignas son de ese tipo, diga lo que diga la IA.
-  return consignasValidas(object.consignas, p.temas, tipoDeTrabajo === 'variado' ? undefined : (tipoDeTrabajo as TipoDeConsigna))
+  // BW0: una consigna que pide mirar algo que la pantalla no muestra se descarta; si quedan menos de las mínimas, falla como una generación vacía.
+  const visibles = Array.isArray(object.consignas) ? object.consignas.filter((c) => problemaDeFormato(c?.enunciado) === null) : object.consignas
+  return consignasValidas(visibles, p.temas, tipoDeTrabajo === 'variado' ? undefined : (tipoDeTrabajo as TipoDeConsigna))
 }
 
 const esquemaDeCorrecciones = z.object({

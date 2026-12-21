@@ -29,6 +29,9 @@ import MateriaAutodidactaPage from './page'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
 import { AUTODIDACTA as T, CARGA_FALLIDA, NO_ENCONTRADA } from '@/lib/textos'
 
+// BW2: el botón de «Elegí qué practicar» dice cuántas preguntas genera («Generar 10 preguntas»), ya no «Empezar».
+const GENERAR = /^Generar \d+ preguntas?$/
+
 const materia = (nivel: string) => ({
   id: 57,
   nombre: 'Didáctica de la Matemática',
@@ -104,7 +107,7 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
   const conAlgoHecho = () => ({ ...materia('Superior'), hizoDiagnostico: true, practicas: 1 })
   const practicar = async () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    fireEvent.click(screen.getByRole('button', { name: GENERAR }))
   }
 
   it('con el tope agotado la página sigue y el aviso sale junto al botón', async () => {
@@ -115,7 +118,7 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toContain('Por hoy ya armaste todas las prácticas que se pueden. Podés volver en 2 horas')
     expect(screen.getByRole('heading', { name: 'Didáctica de la Matemática' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Empezar' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: GENERAR })).toBeTruthy()
   })
 
   it('después del error el foco vuelve al botón que se apretó', async () => {
@@ -124,9 +127,9 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
     render(<MateriaAutodidactaPage />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
     // Sin boton.focus(): Safari no enfoca el botón con el clic.
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    fireEvent.click(screen.getByRole('button', { name: GENERAR }))
     await screen.findByRole('alert')
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Empezar' })))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: GENERAR })))
   })
 
   it('«no cargó la materia» sí reemplaza la página', async () => {
@@ -137,7 +140,7 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
   })
 })
 
-describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá lo que quieras»', () => {
+describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Elegí qué practicar»', () => {
   const conDiagnostico = () => ({
     ...materia('Superior'),
     hizoDiagnostico: true,
@@ -572,10 +575,10 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
     ...extra,
   })
 
-  it('sin diagnóstico arranca con «Practicá lo que quieras» y el diagnóstico es una tarjeta opcional al final', async () => {
+  it('sin diagnóstico arranca con «Elegí qué practicar» y el diagnóstico es una tarjeta opcional al final', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal() })
     const { container } = render(<MateriaAutodidactaPage />)
-    const practicar = await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    const practicar = await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     const diagnostico = screen.getByRole('heading', { name: '¿Querés saber por dónde empezar?' })
     expect(practicar.compareDocumentPosition(diagnostico) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // CD4: la materia tiene un solo tema: 5 preguntas, 8 minutos (la misma cuenta de la página, no «5 min» fijo).
@@ -596,7 +599,7 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
   it('no muestra pase, compartir, encuesta, fecha, simulacros ni cambiar nombre', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal({ hizoDiagnostico: true, practicas: 3, estados: [{ tema: 'Fracciones', estado: 'reforzar' }] }) })
     const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.queryByTestId('pase')).toBeNull()
     expect(screen.queryByTestId('compartir')).toBeNull()
     expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
@@ -608,7 +611,7 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
   it('el banner «Guardá tu progreso con Google» sale después de la primera práctica, no antes', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 0 }) })
     render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.queryByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeNull()
     cleanup()
     pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 1 }) })
@@ -631,7 +634,7 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
   const conTope = () => ({ ok: false, status: 429, json: async () => ({ error: 'Llegaste al límite.', rateLimited: true, retryAfterSeconds: 7200 }) })
   const practicarUnidad = async () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    fireEvent.click(screen.getByRole('button', { name: GENERAR }))
   }
 
   it('en el diagnóstico: no manda a «repasar», el botón queda deshabilitado y el aviso está asociado', async () => {
@@ -654,7 +657,7 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
     await practicarUnidad()
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toBe('Por ahora no podemos armar más preguntas. Probá de nuevo en 2 horas.')
-    const boton = screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement
+    const boton = screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
     const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
     expect(ids.some((id) => document.getElementById(id)?.contains(alerta))).toBe(true)
@@ -679,7 +682,7 @@ describe('/autodidacta/[id] · BX1: el tope de IA con salida y texto correcto', 
     await practicarUnidad()
     const alerta = await screen.findByRole('alert')
     expect(alerta.textContent).toContain('repasá lo que ya tenés abajo')
-    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(false)
   })
 })
 
@@ -688,7 +691,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
     const { container } = render(<MateriaAutodidactaPage />)
     const paraEmpezar = await screen.findByRole('heading', { name: 'Para empezar' })
-    const practicar = screen.getByRole('heading', { name: 'Practicá lo que quieras' })
+    const practicar = screen.getByRole('heading', { name: 'Elegí qué practicar' })
     expect(paraEmpezar.compareDocumentPosition(practicar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
     const plegado = container.querySelector('[data-practicar-plegado]') as HTMLDetailsElement
@@ -696,7 +699,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect(plegado.contains(container.querySelector('[data-practicar-a-medida]'))).toBe(true)
     expect(screen.getByText(/Empezá con el diagnóstico \(unos 8 minutos\)/)).toBeTruthy()
     fireEvent.click(screen.getByText('Prefiero practicar sin diagnóstico'))
-    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
+    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
   })
 
   it('CD4: con el diagnóstico gratis ya usado, «Practicá lo que quieras» arranca abierto y el aviso manda a practicar', async () => {
@@ -720,7 +723,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     const { container } = render(<MateriaAutodidactaPage />)
     fireEvent.click(await screen.findByText('Prefiero practicar sin diagnóstico'))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    fireEvent.click(screen.getByRole('button', { name: GENERAR }))
     await screen.findByRole('alert')
     expect((container.querySelector('[data-practicar-plegado]') as HTMLDetailsElement).open).toBe(true)
   })
@@ -767,7 +770,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     vi.stubGlobal('fetch', fetchMock)
     render(<MateriaAutodidactaPage />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }))
+    fireEvent.click(screen.getByRole('button', { name: GENERAR }))
     await waitFor(() => expect(startQuiz).toHaveBeenCalled())
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).autodidactaTipo).toBe('practica')
   })
@@ -775,8 +778,8 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
   it('sin pase y sin prácticas gratis: el mismo aviso de siempre (el pase), botón deshabilitado', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
     render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
-    expect((screen.getByRole('button', { name: 'Empezar' }) as HTMLButtonElement).disabled).toBe(true)
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getAllByText(T.gratis(0)).length).toBeGreaterThan(0)
     expect(screen.getAllByTestId('pase').length).toBeGreaterThan(0)
   })
@@ -872,7 +875,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(sabes.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(progreso!.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // «Practicá lo que quieras» sigue antes de la grilla.
-    const practica = screen.getByRole('heading', { name: 'Practicá lo que quieras' })
+    const practica = screen.getByRole('heading', { name: 'Elegí qué practicar' })
     expect(practica.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -932,7 +935,7 @@ describe('/autodidacta/[id] · BY7: pulido', () => {
   it('P2-1: sin prácticas gratis, el botón del pase queda en la caja y «Practicá» sólo avisa', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
     const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
     expect(screen.getAllByTestId('pase').length).toBe(1)
     expect(container.querySelector('[data-practicas-usadas]')?.textContent).toBe(T.practicasYaUsadas)

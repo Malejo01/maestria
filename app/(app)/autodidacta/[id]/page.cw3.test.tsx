@@ -56,7 +56,7 @@ afterEach(cleanup)
 describe('/autodidacta/[id] · CW3 · repaso en el portal', () => {
   it('portal con preguntas: «Repasar hoy» está, y después de «Practicá lo que quieras» en el DOM', () => {
     montar({ ...base, portal }, [pregunta])
-    const practica = screen.getByRole('heading', { name: 'Practicá lo que quieras' })
+    const practica = screen.getByRole('heading', { name: 'Elegí qué practicar' })
     const repaso = screen.getByRole('heading', { name: REPASO.titulo })
     expect(practica.compareDocumentPosition(repaso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('button', { name: REPASO.empezar })).toBeTruthy()

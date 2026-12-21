@@ -227,8 +227,8 @@ export const reglaDeEscriturasSinCuenta = () => leerRegla('POST', '/api/i/x/mate
  */
 export interface EscrituraDeUnaPractica { que: string; ruta: string; archivo: string; linea: number; porCorta: boolean }
 export const ESCRITURAS_DE_UNA_PRACTICA: EscrituraDeUnaPractica[] = [
-  { que: 'el alta de la materia', ruta: '/api/i/x/materias', archivo: 'components/portal/portada.tsx', linea: 47, porCorta: false },
-  { que: 'la generación', ruta: '/api/generate-quiz', archivo: 'app/(app)/autodidacta/[id]/page.tsx', linea: 768, porCorta: false },
+  { que: 'el alta de la materia', ruta: '/api/i/x/materias', archivo: 'components/portal/portada.tsx', linea: 70, porCorta: false },
+  { que: 'la generación', ruta: '/api/generate-quiz', archivo: 'app/(app)/autodidacta/[id]/page.tsx', linea: 773, porCorta: false },
   { que: 'el resultado', ruta: '/api/autodidacta/1/resultados', archivo: 'components/results-screen.tsx', linea: 358, porCorta: false },
   { que: 'la corrección de una respuesta corta', ruta: '/api/quiz/grade-short-answer', archivo: 'components/quiz-engine.tsx', linea: 491, porCorta: true },
 ]

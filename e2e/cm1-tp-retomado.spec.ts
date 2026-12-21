@@ -4,6 +4,7 @@ import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
 import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CM1 · El trabajo práctico de «Me preparo solo» se retoma donde quedó (docs/tandas/tanda-cm-2026-12-20.md). Sin IA.
@@ -86,10 +87,12 @@ async function recorrido(p: Page, materiaId: number, portal: boolean) {
 
   await armarElTP(p, portal)
   expect(cuenta.generar).toBe(1)
+  // BW5: el trabajo va de a una consigna: el textbox visible es el de la consigna actual (las otras quedan ocultas).
   const campos = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
-  await expect(campos).toHaveCount(3)
-  await campos.nth(0).fill(TEXTO_1)
-  await campos.nth(1).fill(TEXTO_2)
+  await expect(p.getByRole('textbox', { name: /^Consigna \d+ de \d+/, includeHidden: true })).toHaveCount(3)
+  await campos.fill(TEXTO_1)
+  await p.getByRole('button', { name: TRABAJO_PRACTICO.siguiente }).click()
+  await campos.fill(TEXTO_2)
 
   // La pestaña que se cierra: se recarga la página.
   await p.reload()
@@ -105,7 +108,8 @@ async function recorrido(p: Page, materiaId: number, portal: boolean) {
   await p.evaluate(() => localStorage.setItem('maestria-tema', 'claro'))
 
   await capa.getByRole('button', { name: T.seguir }).click()
-  const retomados = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
+  // Seguir abre en la primera consigna sin terminar (la 3); las tres están en el DOM.
+  const retomados = p.getByRole('textbox', { name: /^Consigna \d+ de \d+/, includeHidden: true })
   await expect(retomados).toHaveCount(3)
   await expect(retomados.nth(0)).toHaveValue(TEXTO_1)
   await expect(retomados.nth(1)).toHaveValue(TEXTO_2)
@@ -167,9 +171,7 @@ test('un invitado del portal del Instituto Demo: lo mismo', async ({ browser }) 
     await p.goto('/i/instituto-demo')
     await p.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     await expect(p.getByRole('button', { name: /^Profesorado de/ }).first()).toBeVisible({ timeout: 30_000 })
-    for (const carrera of await p.getByRole('button', { name: /^Profesorado de/ }).all()) {
-      if ((await carrera.getAttribute('aria-expanded')) === 'false') await carrera.click()
-    }
+    await llegarA(p, 'Didáctica de la Matemática')
     await p.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
     const dialogo = p.getByRole('dialog')
     await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE_INVITADO)

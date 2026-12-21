@@ -4,13 +4,14 @@ import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
+import { llegarA, recorrerPasos as recorrerPasosComun, tarjeta } from './portal-ayudas'
 
 /**
  * Tanda BV · e2e del portal del instituto (`/i/instituto-demo`), con la IA SIMULADA (USD 0).
  *
  *   1. Portada a 390 × 844: h1, carreras, buscador (9 > 8), el borrador no se ve, «álgebra» filtra.
  *   2. Entrar sin cuenta: tocar una materia -> «¿Cómo te llamás?» con el foco en el campo -> nombre -> `/autodidacta/<id>`
- *      con «Volver a Instituto Demo» y «Practicá lo que quieras» antes del diagnóstico; sin pase, plan, compartir,
+ *      con «Volver a Instituto Demo» y «Elegí qué practicar» antes del diagnóstico; sin pase, plan, compartir,
  *      simulacro ni pedido de pago o de cuenta.
  *   3. Practicar (IA interceptada): todo el programa y una unidad, cuestionarios de 5 preguntas, hasta el resultado.
  *      Mide (y logea) el tiempo desde tocar la materia hasta la primera pregunta.
@@ -48,14 +49,14 @@ const T = {
   dialogo: '¿Cómo te llamás?',
   campo: 'Tu nombre',
   volver: 'Volver a Instituto Demo',
-  practicar: 'Practicá lo que quieras',
+  practicar: 'Elegí qué practicar',
   diagnostico: '¿Querés saber por dónde empezar?',
   hola: `Hola, ${PRIMER_NOMBRE}`,
   noSoy: PORTAL.portada.noSoy,
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
-  empezar: 'Empezar',
+  generar5: 'Generar 5 preguntas',
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 }
 const PUBLICADAS = [
@@ -105,15 +106,15 @@ async function captura(p: Page, nombre: string, completa = false) {
   await p.screenshot({ path: `${DIR}/${nombre}.png`, fullPage: completa })
 }
 
-/** Abre las dos carreras (arrancan cerradas) en la portada. */
-async function abrirCarreras(p: Page) {
-  for (const c of T.carreras) {
-    const boton = p.getByRole('button', { name: new RegExp(c.replace(/[()]/g, '\\$&')) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
-}
-
-const tarjeta = (p: Page, nombre: string) => p.getByRole('button', { name: new RegExp(`^${nombre}`) })
+/** BW1: recorre carrera -> año -> materias (ayuda compartida) y revisa en cada año que el borrador no se ve. */
+const recorrerPasos = (p: Page) =>
+  recorrerPasosComun(p, {
+    materias: PUBLICADAS,
+    alVer: async (pg) => {
+      await expect(pg.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
+      await expect(pg.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
+    },
+  })
 
 test.beforeAll(async ({ browser }) => {
   mkdirSync(DIR, { recursive: true })
@@ -140,7 +141,7 @@ test.afterAll(async () => {
   }
 })
 
-test('1 · portada a 390: carreras, buscador, sin borrador, «álgebra» filtra', async () => {
+test('1 · portada a 390: carreras, año y materias por pasos, sin borrador', async () => {
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1, la migración 074 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
@@ -152,33 +153,20 @@ test('1 · portada a 390: carreras, buscador, sin borrador, «álgebra» filtra'
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await captura(page, '01-portada-390')
 
-  // Hay 9 > 8 materias: aparece el buscador.
-  const buscador = page.getByRole('searchbox', { name: T.buscador })
-  await expect(buscador).toBeVisible()
+  // BW1: el buscador aparece solo con más de 8 materias en un mismo año; el link para pedir una materia está siempre.
+  await expect(page.getByRole('searchbox', { name: T.buscador })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '¿Tu materia no está? Avisanos y la subimos' })).toBeVisible()
 
-  await abrirCarreras(page)
-  for (const m of PUBLICADAS) await expect(tarjeta(page, m), m).toBeVisible()
-  await expect(page.getByText(/borrador/i), 'el borrador NO debe verse').toHaveCount(0)
-  await expect(page.locator(`[href*="${BORRADOR}"], [data-slug="${BORRADOR}"]`)).toHaveCount(0)
-  await captura(page, '02-portada-abierta-390', true)
-
-  await buscador.fill('álgebra')
-  await expect(tarjeta(page, 'Álgebra y Geometría Analítica')).toBeVisible()
-  await expect(tarjeta(page, 'Didáctica de la Matemática')).toHaveCount(0)
-  await expect(tarjeta(page, 'Sujetos de la Educación')).toHaveCount(0)
-  await captura(page, '03-buscar-algebra-390')
-
-  // Sin resultado: el mensaje dice qué probar.
-  await buscador.fill('zzzqqq')
-  await expect(page.getByText('No encontramos «zzzqqq». Probá con otra palabra.')).toBeVisible()
-  await buscador.fill('')
+  const vistas = await recorrerPasos(page)
+  for (const m of PUBLICADAS) expect(vistas, m).toContain(m)
+  await captura(page, '02-portada-por-pasos-390', true)
   await sinDesborde(page)
 })
 
 test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan', async () => {
   await page.goto(`/i/${SLUG}`)
   await esperarHidratacion(page)
-  await abrirCarreras(page)
+  await llegarA(page, 'Didáctica de la Matemática')
 
   const t0 = Date.now()
   await tarjeta(page, 'Didáctica de la Matemática').click()
@@ -202,11 +190,11 @@ test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Didáctica de la Matemática')
   const practicar = page.getByRole('heading', { name: T.practicar })
   await expect(practicar).toBeVisible()
-  // «Practicá lo que quieras» va ANTES que la tarjeta opcional del diagnóstico.
+  // «Elegí qué practicar» va ANTES que la tarjeta opcional del diagnóstico.
   const diag = page.getByRole('heading', { name: T.diagnostico })
   await expect(diag).toBeVisible()
   const [yPracticar, yDiag] = [(await practicar.boundingBox())!.y, (await diag.boundingBox())!.y]
-  expect(yPracticar, 'Practicá lo que quieras tiene que estar arriba del diagnóstico').toBeLessThan(yDiag)
+  expect(yPracticar, 'Elegí qué practicar tiene que estar arriba del diagnóstico').toBeLessThan(yDiag)
   await captura(page, '05-materia-390')
 
   // Nada de pase, plan, compartir, simulacro, cobro ni pedido de cuenta (el banner de Google recién aparece tras la primera práctica).
@@ -224,12 +212,12 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await esperarHidratacion(page)
   await expect(page.getByRole('heading', { name: T.practicar })).toBeVisible()
 
-  // 1) Todo el programa, cuestionario, 5 preguntas.
-  await page.getByRole('button', { name: T.todo, exact: true }).click()
+  // 1) Todo el programa (BW2: la casilla viene tildada en el portal), cuestionario, 5 preguntas.
+  await expect(page.getByRole('checkbox', { name: T.todo })).toBeChecked()
   await page.getByRole('button', { name: 'Cuestionario', exact: true }).click()
   await page.getByRole('button', { name: T.cinco, exact: true }).click()
   const t0 = Date.now()
-  await page.getByRole('button', { name: T.empezar, exact: true }).click()
+  await page.getByRole('button', { name: T.generar5, exact: true }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   const hastaLaPregunta = Date.now() - t0
   await captura(page, '06-pregunta-390')
@@ -238,16 +226,16 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await expect(page.getByRole('radio')).toHaveCount(0, { timeout: 20_000 })
   await expect(page.getByRole('link', { name: /^Volver a / }).first()).toBeVisible()
   await captura(page, '07-resultado-todo-390', true)
-  test.info().annotations.push({ type: 'tiempo', description: `Empezar -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms` })
-  console.log(`[bv-portal] tocar «Empezar» -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms`)
+  test.info().annotations.push({ type: 'tiempo', description: `Generar -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms` })
+  console.log(`[bv-portal] tocar «Generar» -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms`)
 
   // 2) Una unidad.
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  await page.getByRole('button', { name: T.unidad, exact: true }).click()
-  await page.getByRole('checkbox').first().check()
+  await page.getByRole('checkbox', { name: T.todo }).uncheck()
+  await page.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   await page.getByRole('button', { name: T.cinco, exact: true }).click()
-  await page.getByRole('button', { name: T.empezar, exact: true }).and(page.locator(':enabled')).click()
+  await page.getByRole('button', { name: T.generar5, exact: true }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   for (let i = 0; i < 5; i++) await responderUna(page)
   await expect(page.getByRole('radio')).toHaveCount(0, { timeout: 20_000 })
@@ -276,7 +264,7 @@ test('4 · volver a la portada: «Hola», «Empezar de nuevo» y otra materia si
   await expect(page.getByRole('button', { name: T.noSoy })).toBeVisible()
   await captura(page, '09-hola-390')
 
-  await abrirCarreras(page)
+  await llegarA(page, 'Análisis Matemático I')
   await tarjeta(page, 'Análisis Matemático I').click()
   // Con la cookie no hay diálogo: va directo a otra materia.
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -320,11 +308,10 @@ test('7 · escritorio 1280 × 800: la portada sin desborde horizontal', async ({
     await p.goto(`/i/${SLUG}`)
     await esperarHidratacion(p)
     await expect(p.getByRole('heading', { level: 1, name: T.instituto })).toBeVisible()
-    await expect(p.getByRole('searchbox', { name: T.buscador })).toBeVisible()
+    await expect(p.getByRole('searchbox', { name: T.buscador })).toHaveCount(0)
     await captura(p, '12-portada-1280')
-    await abrirCarreras(p)
-    for (const m of PUBLICADAS) await expect(tarjeta(p, m), m).toBeVisible()
-    await expect(p.getByText(/borrador/i)).toHaveCount(0)
+    const vistas = await recorrerPasos(p)
+    for (const m of PUBLICADAS) expect(vistas, m).toContain(m)
     await sinDesborde(p)
     await captura(p, '13-portada-abierta-1280', true)
   } finally {

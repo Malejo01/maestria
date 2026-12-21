@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { contenido, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING, sinViolacionesGraves } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * Tanda CR · CR1: la materia del portal muestra lo practicado sin diagnóstico. SIN IA (USD 0).
@@ -31,7 +32,7 @@ const DIR = carpetaDeCapturas('cr1')
 const T = {
   sabes: 'Lo que ya sabés',
   reforzar: 'Lo que tenés que reforzar',
-  practicar: 'Practicá lo que quieras',
+  practicar: 'Elegí qué practicar',
   diagnostico: '¿Querés saber por dónde empezar?',
 }
 
@@ -97,10 +98,7 @@ test('1 · la invitada entra y se siembran 2 prácticas sin diagnóstico', async
   test.skip(!sql, 'sin conexión a staging para sembrar')
   await page.goto(`/i/${SLUG}`)
   await esperarHidratacion(page)
-  for (const nombre of ['Profesorado de Educación Primaria (ficticio)', 'Profesorado de Matemática (ficticio)']) {
-    const boton = page.getByRole('button', { name: new RegExp(nombre.replace(/[()]/g, '\\$&')) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)

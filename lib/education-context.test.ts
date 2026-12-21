@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { REGLA_SIN_FORMATO } from './consigna-sin-formato'
 import { describe, expect, it } from 'vitest'
 import {
   buildEducationSystemPrompt,
@@ -414,9 +415,12 @@ describe('AX3 · reglas de exactitud por materia', () => {
   })
   it('matemática y el resto no cambian: mismo prompt que antes de AX3 (Inglés cambió en BE3; BF5 sumó la regla de voseo a todos)', () => {
     const hash = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 16)
-    expect(hash(prompt('Matemática'))).toBe('31721eb0e8597939')
-    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('507fcfbac3f9ea18')
-    expect(hash(prompt('Geografía'))).toBe('371aa66d3760913e')
+    // BW0 sumó REGLA_SIN_FORMATO a todos: los hashes de abajo son los de antes más esa regla (sin regla, los viejos).
+    const sinBW0 = (t: string) => t.replace(`\n${REGLA_SIN_FORMATO}`, '')
+    expect(hash(sinBW0(prompt('Matemática')))).toBe('31721eb0e8597939')
+    expect(prompt('Matemática')).toContain(REGLA_SIN_FORMATO)
+    expect(hash(sinBW0(prompt('Análisis Matemático I', 'Superior', '1')))).toBe('507fcfbac3f9ea18')
+    expect(hash(sinBW0(prompt('Geografía')))).toBe('371aa66d3760913e')
     expect(hash(prompt('Inglés'))).not.toBe('17eb7dbc6a5cf23a')
     expect(reglasDeLaMateria('Matemática')).toBe('')
   })

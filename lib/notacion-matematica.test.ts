@@ -70,6 +70,11 @@ describe('L3 · cuándo aparece la barra', () => {
   it('LS17 · en respuesta corta sin cuentas, no (queda detrás de un botón)', () => {
     expect(llevaBarra({ type: 'short_answer', question: '¿Qué autor propuso los estadios del desarrollo cognitivo?', topicName: 'Psicología del desarrollo', acceptedAnswers: ['Piaget'] })).toBe(false)
     expect(llevaBarra({ type: 'short_answer', question: '¿Cómo se llama el enfoque que parte de situaciones problemáticas?', topicName: 'Enfoques de enseñanza', acceptedAnswers: ['resolución de problemas'] })).toBe(false)
+    // BW6: un número suelto en el enunciado de una pregunta de didáctica no prende la barra.
+    expect(llevaBarra({ type: 'short_answer', question: 'Una docente de Sala de 5 años lee en voz alta un cuento. ¿Cómo se llama esa intervención?', topicName: 'Lectura a través del docente', acceptedAnswers: ['anticipación'] })).toBe(false)
+    expect(llevaBarra({ type: 'short_answer', question: 'En 2.º grado, ¿qué práctica de lectura propone el diseño?', topicName: 'Prácticas del lenguaje', acceptedAnswers: ['lectura compartida'] })).toBe(false)
+    // Una cuenta en el enunciado sí la prende.
+    expect(llevaBarra({ type: 'short_answer', question: '¿Cuánto da 12 - 5?', acceptedAnswers: ['siete'] })).toBe(true)
   })
 
   it('en una numérica con forma o con fracción', () => {

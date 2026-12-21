@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CC1 · Medición con IA real: de tocar «Empezar» a la primera pregunta (portal sin cuenta, 390 × 844, táctil).
@@ -55,19 +56,18 @@ for (let n = 1; n <= REPS; n++) {
       const r = await p.goto(`/i/${SLUG}`)
       expect(r?.status()).toBe(200)
       await esperarHidratacion(p)
-      const carrera = p.getByRole('button', { name: /Profesorado de Matemática/ })
-      await carrera.waitFor({ state: 'visible', timeout: 60_000 })
-      if ((await carrera.getAttribute('aria-expanded')) !== 'true') await carrera.tap()
+      await p.getByRole('button', { name: /Profesorado de Matemática/ }).waitFor({ state: 'visible', timeout: 60_000 })
+      await llegarA(p, 'Análisis Matemático I', { carreras: ['Profesorado de Matemática (ficticio)'], tocar: (l) => l.tap() })
       await p.getByRole('button', { name: /^Análisis Matemático I/ }).tap()
       const dialogo = p.getByRole('dialog')
       await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)
       await dialogo.getByRole('button', { name: /^Entrar a / }).tap()
       await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: 90_000 })
-      await expect(p.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible({ timeout: 90_000 })
-      await p.getByRole('button', { name: 'Todo el programa', exact: true }).tap()
+      await expect(p.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible({ timeout: 90_000 })
+      // BW2: en el portal «Todo el programa» ya viene tildado.
       await p.getByRole('button', { name: '5 preguntas', exact: true }).tap()
       const t0 = Date.now()
-      await p.getByRole('button', { name: 'Empezar', exact: true }).tap()
+      await p.getByRole('button', { name: /^Generar \d+ preguntas?$/ }).tap()
       await p.getByRole('button', { name: /^Verificar/ }).or(p.getByRole('button', { name: /^Siguiente$/ })).first().waitFor({ state: 'visible', timeout: 120_000 })
       const ms = Date.now() - t0
       const tipo = (await p.getByRole('radio').first().isVisible().catch(() => false)) ? 'opcion' : 'otro'

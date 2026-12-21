@@ -140,6 +140,19 @@ const TABLA: Record<string, Fila> = {
     cliente: 80,
     servidores: [{ campo: 'nombre del invitado al entrar al portal de un instituto', valor: constante('lib/portal-entrada-server.ts', 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA'), aplicadoEn: { archivo: 'app/api/i/[slug]/entrar/route.ts', contiene: 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA' } }],
   },
+  // BW1b · Pedir una materia (portal): el nombre del invitado, el de la materia y el email opcional.
+  'components/portal/pedir-materia.tsx|80': {
+    cliente: 80,
+    servidores: [{ campo: 'nombre del invitado al pedir una materia', valor: constante('lib/portal-entrada-server.ts', 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA'), aplicadoEn: { archivo: 'app/api/i/[slug]/entrar/route.ts', contiene: 'LARGO_MAXIMO_DEL_NOMBRE_DE_ENTRADA' } }],
+  },
+  'components/portal/pedir-materia.tsx|120': {
+    cliente: 120,
+    servidores: [{ campo: 'nombre de la materia pedida', valor: constante('lib/pedido-de-materia.ts', 'LARGO_MAXIMO_DEL_NOMBRE_DE_MATERIA'), aplicadoEn: { archivo: 'lib/pedido-de-materia.ts', contiene: 'LARGO_MAXIMO_DEL_NOMBRE_DE_MATERIA)' } }],
+  },
+  'components/portal/pedir-materia.tsx|254': {
+    cliente: 254,
+    servidores: [{ campo: 'email opcional del pedido de materia', valor: constante('lib/pedido-de-materia.ts', 'LARGO_MAXIMO_DEL_EMAIL'), aplicadoEn: { archivo: 'lib/pedido-de-materia.ts', contiene: 'LARGO_MAXIMO_DEL_EMAIL' } }],
+  },
   'components/alumno/mis-aulas.tsx|12': { fuera: 'Código del grupo: el servidor lo normaliza y exige 6 caracteres (isValidJoinCode); no se guarda como texto libre.' },
   'components/quiz-answer-inputs/essay-input.tsx|LARGO_MAXIMO_RESPUESTA': {
     cliente: constante('lib/ensayo.ts', 'LARGO_MAXIMO_RESPUESTA'),

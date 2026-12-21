@@ -37,6 +37,31 @@ describe('BK2 · generarConsignas por tipo de trabajo', () => {
   })
 })
 
+describe('BW0 · generarConsignas descarta lo que depende de algo que no se ve', () => {
+  const con = (enunciado: string) => ({ ...cruda('explicar'), enunciado })
+
+  it('saca la consigna que pide mirar algo subrayado o un gráfico ausente y deja las demás', async () => {
+    generar.mockResolvedValue({
+      object: { consignas: [con('Indicá en cada caso si la palabra subrayada presenta polisemia u homonimia.'), con('Explicá con tus palabras qué es la polisemia y da un ejemplo.'), con('Describí la diferencia entre polisemia y homonimia con un caso de la vida cotidiana.'), con('Según el gráfico, explicá qué ocurre con la tendencia.')] },
+      usage: {},
+    } as never)
+    const r = await generarConsignas({ materia: 'Lengua', area: null, temas: ['Fracciones', 'Fracciones', 'Fracciones', 'Fracciones'] })
+    expect(r?.map((c) => c.enunciado)).toEqual(['Explicá con tus palabras qué es la polisemia y da un ejemplo.', 'Describí la diferencia entre polisemia y homonimia con un caso de la vida cotidiana.'])
+  })
+
+  it('si quedan menos del mínimo, devuelve null como una generación vacía', async () => {
+    generar.mockResolvedValue({ object: { consignas: [con('Analizá la palabra subrayada del enunciado y clasificala.'), con('Observá la imagen y describí la escena con detalle.')] }, usage: {} } as never)
+    expect(await generarConsignas({ materia: 'Lengua', area: null, temas: ['Fracciones', 'Fracciones'] })).toBeNull()
+  })
+
+  it('el prompt le prohíbe al modelo pedir formato que no se ve', async () => {
+    generar.mockResolvedValue({ object: { consignas: [cruda('explicar'), cruda('caso')] }, usage: {} } as never)
+    await generarConsignas({ materia: 'Lengua', area: null, temas: ['Fracciones'] })
+    expect(ultima().system).toMatch(/subrayad/)
+    expect(ultima().system).toMatch(/entre comillas/)
+  })
+})
+
 describe('BK2 · corregirRespuestas mira el criterio del tipo', () => {
   it('el prompt de la corrección lleva el criterio del procedimiento', async () => {
     generar.mockResolvedValue({ object: { correcciones: [{ nivel: 'parcial', bien: 'b', falto: 'f', sugerencia: 's' }] }, usage: {} } as never)

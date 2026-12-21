@@ -4,6 +4,7 @@ import { aparece, contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
 import { PORTAL, PORTAL_MATERIA as PM } from '../lib/textos'
+import { llegarA } from './portal-ayudas'
 
 /**
  * CX5 · «Guardá tu progreso con Google» vuelve a la portada del instituto. Sin IA (USD 0), sin ir a Google.
@@ -99,9 +100,7 @@ test('1 · A · el invitado con una práctica pide volver a la portada del insti
   const respuesta = await page.goto(`/i/${SLUG}`)
   expect(respuesta?.status(), 'la portada devolvió 404: falta MAESTRIA_PORTAL_INSTITUCION=1 o el seed del instituto').toBe(200)
   await esperarHidratacion(page)
-  for (const boton of await page.getByRole('button', { name: /^Profesorado/ }).all()) {
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, MATERIA_DEL_PORTAL)
   await page.getByRole('button', { name: new RegExp(`^${MATERIA_DEL_PORTAL}`) }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(INVITADA_NOMBRE)

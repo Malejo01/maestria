@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { aparece, contenido, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { llegarA } from './portal-ayudas'
 
 /**
  * Tanda CY · CY1 · El aviso del tope por hora dice «por hora».
@@ -76,10 +77,7 @@ test.afterAll(async () => {
 test('1 · la invitada entra por el portal y abre una materia', async () => {
   await page.goto(`/i/${SLUG}`)
   await esperarHidratacion(page)
-  for (const c of ['Profesorado de Educación Primaria \\(ficticio\\)', 'Profesorado de Matemática \\(ficticio\\)']) {
-    const boton = page.getByRole('button', { name: new RegExp(c) })
-    if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  }
+  await llegarA(page, 'Didáctica de la Matemática')
   await page.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)
@@ -88,7 +86,7 @@ test('1 · la invitada entra por el portal y abre una materia', async () => {
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   expect(materiaId).toBeGreaterThan(0)
   await esperarHidratacion(page)
-  await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
 
   const [u] = (await sql`SELECT id FROM users WHERE name = ${NOMBRE} AND is_guest = TRUE`) as { id: string }[]
   expect(u?.id, 'la invitada no quedó en la base').toBeTruthy()
@@ -106,12 +104,13 @@ test('2 · con 6 usos en la hora, el corte dice «6 veces por hora» y no llega 
 
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  await page.getByRole('button', { name: 'Todo el programa', exact: true }).click()
+  // BW2: «Todo el programa» es una casilla (en el portal ya viene tildada).
+  await page.getByRole('checkbox', { name: 'Todo el programa', exact: true }).check()
   await page.getByRole('button', { name: 'Cuestionario', exact: true }).click()
   await page.getByRole('button', { name: '5 preguntas', exact: true }).click()
 
   const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/generate-quiz') && r.request().method() === 'POST', { timeout: 30_000 })
-  await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).click()
+  await page.getByRole('button', { name: /^Generar \d+ preguntas?$/ }).and(page.locator(':enabled')).click()
   const r = await respuesta
   cuerpo429 = await r.text()
   expect(r.status(), cuerpo429).toBe(429)
@@ -122,7 +121,7 @@ test('2 · con 6 usos en la hora, el corte dice «6 veces por hora» y no llega 
   expect(await aparece(contenido(page).getByText(/Probá de nuevo en/), 8_000), 'la pantalla tendría que decir «Probá de nuevo en»').toBe(true)
   await expect(contenido(page).getByText(/repasá lo que ya tenés abajo/)).toHaveCount(0)
   await expect(contenido(page).getByText(/por día/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Generar \d+ preguntas?$/ })).toBeDisabled()
 
   // El corte llegó antes de la IA: la invitada sigue con 6 filas.
   expect(await filasDeUso(), 'el corte tendría que llegar antes de la IA: sin filas nuevas').toBe(6)
@@ -133,7 +132,7 @@ test('3 · a 390 y 1280, sin desborde y sin problemas graves de accesibilidad', 
     await page.setViewportSize({ width: ancho, height: alto })
     await page.goto(`/autodidacta/${materiaId}`)
     await esperarHidratacion(page)
-    await expect(page.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
     await sinDesborde(page)
     await sinGraves(page, `${ancho} px`)
   }
