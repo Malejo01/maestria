@@ -25,7 +25,7 @@ describe('TraspasoDelPortal (CX1)', () => {
     responde({ claimed: false, reason: 'sin_invitado' })
     render(
       <StrictMode>
-        <TraspasoDelPortal />
+        <TraspasoDelPortal slug="inst" />
       </StrictMode>,
     )
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
@@ -37,12 +37,12 @@ describe('TraspasoDelPortal (CX1)', () => {
     responde({ claimed: true, movedAttempts: 2, movedMemberships: 0 })
     render(
       <StrictMode>
-        <TraspasoDelPortal />
+        <TraspasoDelPortal slug="inst" />
       </StrictMode>,
     )
     await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
     // CX6: la línea la muestra RecuperadoDelPortal tras el refresco; acá queda la marca, puesta antes de releer.
-    expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBe('1')
+    expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBe("inst")
   })
 
   it.each([
@@ -50,7 +50,7 @@ describe('TraspasoDelPortal (CX1)', () => {
     ['sin_invitado', { claimed: false, reason: 'sin_invitado' }, 200],
   ])('con %s: no muestra nada y no relee', async (_n, cuerpo, status) => {
     responde(cuerpo, status)
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
@@ -59,7 +59,7 @@ describe('TraspasoDelPortal (CX1)', () => {
 
   it('un invitado reclamado sin intentos ni grupos (solo su materia): relee la página, pero no muestra la línea', async () => {
     responde({ claimed: true, movedAttempts: 0, movedMemberships: 0 })
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
@@ -68,7 +68,7 @@ describe('TraspasoDelPortal (CX1)', () => {
 
   it('si la red falla, no muestra nada', async () => {
     m.fetch.mockRejectedValue(new Error('red'))
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')

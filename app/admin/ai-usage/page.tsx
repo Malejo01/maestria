@@ -117,15 +117,15 @@ export default async function AiUsagePage() {
   const [report, valoraciones, gasto] = await Promise.all([
     readAiUsageReport(),
     resumenDeValoraciones().catch(() => null),
-    readDailySpend(),
+    readDailySpend().catch(() => null),
   ])
 
   const budgetPct = report.budgetUsd > 0 ? (report.spendTodayUsd / report.budgetUsd) * 100 : 0
   const budgetTone = budgetPct >= 100 ? 'danger' : budgetPct >= 70 ? 'warn' : 'normal'
 
-  // CY2 · El pozo de invitados: la misma suma de 24 h que usa el corte (`readDailySpend`) y los mismos cortes de tono que el total.
+  // CY2 · El pozo de invitados (sin lectura, la tarjeta y el aviso no se dibujan): la misma suma de 24 h que usa el corte (`readDailySpend`) y los mismos cortes de tono que el total.
   const guestBudgetUsd = guestDailyBudgetUsd()
-  const guestPct = (gasto.guestUsd / guestBudgetUsd) * 100
+  const guestPct = gasto === null ? 0 : (gasto.guestUsd / guestBudgetUsd) * 100
   const guestTone = guestPct >= 100 ? 'danger' : guestPct >= 70 ? 'warn' : 'normal'
 
   // Escala del gráfico: relativa al día más caro, no al presupuesto. Con gasto
@@ -144,19 +144,21 @@ export default async function AiUsagePage() {
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Metric
           label="Hoy (24 h)"
           value={money(report.spendTodayUsd)}
           hint={`${budgetPct.toFixed(0)} % de ${money(report.budgetUsd)}`}
           tone={budgetTone}
         />
-        <Metric
-          label={ADMIN_EL_PILOTO.invitados.etiqueta}
-          value={money(gasto.guestUsd)}
-          hint={ADMIN_EL_PILOTO.invitados.pista(Math.round(guestPct), money(guestBudgetUsd))}
-          tone={guestTone}
-        />
+        {gasto !== null && (
+          <Metric
+            label={ADMIN_EL_PILOTO.invitados.etiqueta}
+            value={money(gasto.guestUsd)}
+            hint={ADMIN_EL_PILOTO.invitados.pista(Math.round(guestPct), money(guestBudgetUsd))}
+            tone={guestTone}
+          />
+        )}
         <Metric label="Últimos 7 días" value={money(report.spendWeekUsd)} />
         <Metric label="Últimos 30 días" value={money(report.spendMonthUsd)} />
         <Metric
