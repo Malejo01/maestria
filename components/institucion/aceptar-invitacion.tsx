@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { Boton } from '@/components/sistema/boton'
 import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
@@ -15,6 +15,11 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
   const [institucion, setInstitucion] = useState<string | null>(null)
   const [conCursos, setConCursos] = useState(false)
   const refrescarSesion = useRefrescarSesion()
+  const tituloDelAviso = useRef<HTMLHeadingElement>(null)
+  // CW7 · Al sumarse desaparece el botón que tenía el foco: el foco pasa al h1 del aviso (no cae a body).
+  useEffect(() => {
+    if (institucion) tituloDelAviso.current?.focus()
+  }, [institucion])
 
   async function sumarme() {
     setEstado('sumando')
@@ -58,7 +63,7 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
       <div aria-live="polite" className="empty:sr-only" data-aviso-union>
         {institucion && (
           <div className="space-y-3">
-            <h1 className="titulo-l text-texto">{T.unirse.listo(institucion)}</h1>
+            <h1 ref={tituloDelAviso} tabIndex={-1} className="titulo-l text-texto outline-none">{T.unirse.listo(institucion)}</h1>
             {/* CW7 · Enlaces comunes y no `Link`: la navegación del cliente reusa el caparazón de alumna ya pintado (el rol nuevo llega del servidor, y `router.refresh()` acá recargaría la página con el link ya usado). */}
             {conCursos ? (
               <div className="flex flex-wrap gap-3">

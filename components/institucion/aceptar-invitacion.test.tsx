@@ -106,4 +106,15 @@ describe('LS118c · AceptarInvitacion', () => {
     // Ninguno es un `Link` de next/link (mockeado arriba con una marca): son <a href> comunes.
     expect(container.querySelectorAll('a[data-next-link]')).toHaveLength(0)
   })
+
+  it('CW7 · al sumarse el foco pasa al h1 del aviso (tabIndex -1)', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo' })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelector('h1')).not.toBeNull())
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1.getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(h1)
+  })
 })

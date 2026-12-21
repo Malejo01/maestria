@@ -74,6 +74,8 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
     expect(screen.getByText('La sugerencia de temas a Análisis I venció.').className).not.toContain('text-texto-suave')
     const semana = document.querySelector('[data-esta-semana]')!
     expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const pasos = document.getElementById('primeros-pasos-plegable')!
+    expect(a.compareDocumentPosition(pasos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('CW7 · sin vencida: discreto, sin ícono de vencida y antes de «Tus primeros pasos» y de «Esta semana»', () => {
     render(<PanelDelDocente cursosDelInstituto />)

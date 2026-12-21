@@ -57,6 +57,7 @@ export function DocentesDelInstituto({
       }
       if (!res.ok) throw new Error(String(res.status))
       setAviso(g.pendientes.revocarDialogo.listo)
+      setHayLinkNuevo(false)
       router.refresh()
     } catch {
       setFallo(true)
