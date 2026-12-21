@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { contenido, entrarConId, sqlDeStaging } from './ayudas'
@@ -64,19 +65,22 @@ async function abrirFicha() {
   await expect(nivelDe(NOMBRES.superior)).toBeVisible({ timeout: 60_000 })
 }
 
-/** La base de staging para el script: en un worktree no hay .env*, se lee el de la carpeta principal (sin imprimirlo). */
-function urlDeStaging(): string | undefined {
-  const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a))
-  return archivo ? readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '') : undefined
+/**
+ * El script resuelve el destino solo con `--env=staging`, leyendo `.env.staging.local` del directorio donde corre. Un worktree no
+ * tiene `.env*`: se corre desde la carpeta principal (`.claude/worktrees/<n>` -> tres niveles arriba), con la ruta del script de acá.
+ * El spec solo mira si el archivo existe; nunca lo lee.
+ */
+function carpetaConElEnv(): string {
+  return [process.cwd(), resolve(process.cwd(), '../../..')].find((d) => existsSync(resolve(d, '.env.staging.local'))) ?? process.cwd()
 }
 
 function correrElScript(): { estado: string; items: { que: string; estado: string; detalle: string }[] } {
-  const salida = execFileSync('npx', ['tsx', 'scripts/qa/listo-para-el-piloto.ts', '--env=staging', `--institucion=${institutoId}`, '--json'], {
-    encoding: 'utf8', shell: process.platform === 'win32', timeout: 60_000,
-    env: { ...process.env, ...(urlDeStaging() ? { DATABASE_URL: urlDeStaging() } : {}) },
+  const script = resolve(process.cwd(), 'scripts/qa/listo-para-el-piloto.ts')
+  const salida = execFileSync('npx', ['tsx', `"${script}"`, '--env=staging', `--institucion=${institutoId}`, '--json'], {
+    encoding: 'utf8', shell: process.platform === 'win32', timeout: 60_000, cwd: carpetaConElEnv(),
   })
-  // `resolveDbTarget` escribe una línea de destino antes del JSON.
-  return JSON.parse(salida.slice(salida.indexOf('{')))
+  // Antes del JSON salen líneas de dotenv (que traen llaves) y de destino: el JSON empieza en una línea que es solo «{».
+  return JSON.parse(salida.slice(salida.indexOf('\n{') + 1))
 }
 
 test.beforeAll(async ({ browser }) => {

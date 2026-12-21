@@ -15,11 +15,14 @@ import {
  * mails, slugs ni nada de alumnos. No escribe archivos. Qué quiere decir cada «falta» y cada «aviso»:
  * docs/calidad/listo-para-el-piloto-cz3-2026-12-21.md.
  */
+/** Un error propio del script (argumentos, guardia): su mensaje es seguro de imprimir. */
+class ErrorDelScript extends Error {}
+
 function enteroOpcional(nombre: string): number | null {
   const arg = process.argv.find((a) => a.startsWith(`--${nombre}=`))
   if (!arg) return null
   const valor = Number(arg.slice(nombre.length + 3))
-  if (!Number.isInteger(valor) || valor < 1 || valor > 2_147_483_647) throw new Error(`--${nombre} debe ser un entero entre 1 y 2147483647.`)
+  if (!Number.isInteger(valor) || valor < 1 || valor > 2_147_483_647) throw new ErrorDelScript(`--${nombre} debe ser un entero entre 1 y 2147483647.`)
   return valor
 }
 
@@ -30,7 +33,7 @@ async function run() {
   const soloJson = process.argv.includes('--json')
 
   for (const consulta of [CONSULTA_ENTORNO, CONSULTA_MIGRACIONES, consultaDeInstitutos(true), consultaDeInstitutos(false)]) {
-    if (!esSoloLectura(consulta)) throw new Error('Una consulta no es de solo lectura. Me niego a ejecutarla.')
+    if (!esSoloLectura(consulta)) throw new ErrorDelScript('Una consulta no es de solo lectura. Me niego a ejecutarla.')
   }
 
   const target = await resolveDbTarget({ action: 'lectura de «listo para el piloto» (solo lectura)', destructive: true })
@@ -69,6 +72,12 @@ async function run() {
 }
 
 run().catch((e) => {
-  console.error(e instanceof Error ? e.message : e)
+  if (e instanceof ErrorDelScript) {
+    console.error(e.message)
+    process.exit(1)
+  }
+  // Un error de conexión puede traer la cadena de conexión o el host: se imprime solo el código y un mensaje genérico.
+  const codigo = (e as { code?: unknown })?.code
+  console.error(`No se pudo leer la base${typeof codigo === 'string' ? ` (${codigo.replace(/[^\w.-]/g, '').slice(0, 40)})` : ''}. Revisá --env y la conexión.`)
   process.exit(1)
 })
