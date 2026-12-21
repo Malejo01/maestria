@@ -14,6 +14,7 @@ import {
   MAXIMO_DE_INVITACIONES_VIGENTES,
   unirseConInvitacion,
   puedeSumarseComoDocente,
+  rolDeLaCuenta,
   vistaDeCoordinacion,
 } from './instituciones-server'
 import { hashDelToken, nuevoTokenDeInvitacion } from './instituciones'
@@ -169,6 +170,17 @@ describe('CW2 · sumarse con rol NULL, DOCENTE o ALUMNO', () => {
       sqlMock.mockImplementation(async () => (fila ? [fila] : []))
       expect(await puedeSumarseComoDocente('u')).toBe(esperado)
     }
+  })
+
+  it('rolDeLaCuenta (CX2): el rol de la base; sin fila o sin rol, null; solo cuentas (is_guest = false)', async () => {
+    sqlMock.mockReset()
+    sqlMock.mockImplementation(async () => [{ role: 'ALUMNO' }])
+    expect(await rolDeLaCuenta('u')).toBe('ALUMNO')
+    expect(sqlMock.mock.calls[0][0].join('?')).toContain('is_guest = false')
+    sqlMock.mockImplementation(async () => [{ role: null }])
+    expect(await rolDeLaCuenta('u')).toBeNull()
+    sqlMock.mockImplementation(async () => [])
+    expect(await rolDeLaCuenta('u')).toBeNull()
   })
 })
 

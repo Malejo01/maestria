@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   activas: vi.fn(),
   getViewer: vi.fn(),
   puede: vi.fn(),
+  rol: vi.fn(),
   invitacion: vi.fn(),
   captura: vi.fn(),
   notFound: vi.fn(() => {
@@ -12,7 +13,7 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/instituciones', () => ({ institucionesActivas: m.activas }))
-vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede }))
+vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede, rolDeLaCuenta: m.rol }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/aceptar-invitacion', () => ({
@@ -30,6 +31,7 @@ beforeEach(() => {
   m.activas.mockReturnValue(true)
   m.getViewer.mockResolvedValue({ id: 'stg-cw2-nueva', isGuest: false })
   m.puede.mockResolvedValue(true)
+  m.rol.mockResolvedValue(null)
   m.invitacion.mockResolvedValue({ nombre: 'Instituto Ejemplo' })
 })
 
@@ -40,8 +42,26 @@ describe('/teacher/institucion/unirse/[token] (CW2)', () => {
     expect(html).toContain('nombre=Instituto Ejemplo')
   })
 
-  it('con ALUMNO: 404', async () => {
+  it('con ALUMNO y una invitación vigente (CX2): título y detalle nuevo, sin «Sumarme»', async () => {
     m.puede.mockResolvedValue(false)
+    m.rol.mockResolvedValue('ALUMNO')
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain('Te invitaron a Instituto Ejemplo')
+    expect(html).toContain(T.unirse.comoAlumno('Cambiar mi cuenta a docente'))
+    expect(html).not.toContain(T.unirse.boton)
+    expect(html).not.toContain('nombre=')
+  })
+
+  it('con ALUMNO y el link malo (CX2): «ya no sirve»', async () => {
+    m.puede.mockResolvedValue(false)
+    m.rol.mockResolvedValue('ALUMNO')
+    m.invitacion.mockResolvedValue(null)
+    expect(renderToStaticMarkup(await Pagina({ params }))).toContain(T.unirse.invalida.titulo)
+  })
+
+  it('una cuenta que ni puede sumarse ni es de alumno: 404', async () => {
+    m.puede.mockResolvedValue(false)
+    m.rol.mockResolvedValue(null)
     await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.invitacion).not.toHaveBeenCalled()
   })

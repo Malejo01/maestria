@@ -102,6 +102,33 @@ describe('LS299 · decidirProxy y la vista previa del grupo', () => {
   })
 })
 
+describe('CX2 · una cuenta de alumno solo ve (GET) la invitación de instituto', () => {
+  const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
+  const conMetodo = (ruta: string, method: string) => ({ ...pedido(ruta, alumno), method })
+  it('GET /teacher/institucion/unirse/<token>: sigue de largo', () => {
+    const r = decidirProxy(conMetodo('/teacher/institucion/unirse/tok', 'GET'))
+    expect(r.status).toBe(200)
+    expect(r.headers.get('location')).toBeNull()
+  })
+  it.each([
+    ['POST', '/teacher/institucion/unirse/tok'],
+    ['GET', '/teacher/institucion/unirse/a/b'],
+    ['GET', '/teacher/institucion'],
+    ['GET', '/teacher'],
+  ])('%s %s: redirige a / como hoy', (metodo, ruta) => {
+    const r = decidirProxy(conMetodo(ruta, metodo))
+    expect(r.status).toBe(307)
+    expect(r.headers.get('location')).toBe(`${origen}/`)
+  })
+  it('POST /api/teacher/institucion/unirse: 403 como hoy', () => {
+    expect(decidirProxy(conMetodo('/api/teacher/institucion/unirse', 'POST')).status).toBe(403)
+  })
+  it('con dobles barras se decide sobre la ruta normalizada', () => {
+    expect(decidirProxy(conMetodo('//teacher//institucion/unirse/x', 'GET')).status).toBe(200)
+    expect(decidirProxy(conMetodo('//teacher//institucion/unirse/x', 'POST')).status).toBe(307)
+  })
+})
+
 describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
   const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
   it.each([
