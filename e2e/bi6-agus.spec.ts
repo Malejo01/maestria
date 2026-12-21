@@ -359,7 +359,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
+    await practicar.getByRole('button', { name: /^Generar/ }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deLaUnidad2 = new Set(unidades[1].topics.map((t) => t.name))
     const practica = sim.generaciones.at(-1)!
