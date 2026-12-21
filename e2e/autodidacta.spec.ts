@@ -64,6 +64,9 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()
   for (let i = 0; i < 10; i++) await responderUna(page)
   await page.getByRole('link', { name: 'Volver a mi plan' }).click()
+  // Que termine de llegar al plan antes de leer la URL y recargar: si no, el reload pisa la navegación (ERR_ABORTED con trace).
+  await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 30_000 })
+  await page.waitForLoadState('load')
 
   // El simulacro viene con el pase (E2; el pago está en autodidacta-pase.spec.ts):
   // acá la materia de prueba recibe el pase directo en staging.
