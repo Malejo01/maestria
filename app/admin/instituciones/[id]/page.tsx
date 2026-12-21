@@ -98,7 +98,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             institucion={inst}
             base={base}
             antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
-            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
+            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
             <DocentesDelInstituto

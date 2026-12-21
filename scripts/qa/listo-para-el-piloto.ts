@@ -1,0 +1,74 @@
+import { normalizeNeonHost, resolveDbTarget } from '../lib/db-target'
+import { esSoloLectura } from '../../lib/lectura-del-piloto'
+import {
+  CONSULTA_ENTORNO, CONSULTA_MIGRACIONES, consultaDeInstitutos, estadoGeneral, institutoDeLaFila, migracionesDeLasFilas, revisar,
+  type FilasDelPiloto,
+} from '../../lib/listo-para-el-piloto'
+
+/**
+ * CZ3a · Listo para el piloto: qué falta antes de mandar los links, SOLO LECTURA (C206).
+ *
+ *   staging:     npx tsx scripts/qa/listo-para-el-piloto.ts --env=staging [--institucion=<id>] [--json]
+ *   producción:  lo corre Mauro. Sin --env=staging, db-target pide el id del proyecto (o CONFIRM_PRODUCTION=<id>) antes de tocar nada.
+ *
+ * Garantías: cada consulta pasa `esSoloLectura` y corre dentro de una transacción READ ONLY; solo ids y conteos, nunca nombres,
+ * mails, slugs ni nada de alumnos. No escribe archivos. Qué quiere decir cada «falta» y cada «aviso»:
+ * docs/calidad/listo-para-el-piloto-cz3-2026-12-21.md.
+ */
+function enteroOpcional(nombre: string): number | null {
+  const arg = process.argv.find((a) => a.startsWith(`--${nombre}=`))
+  if (!arg) return null
+  const valor = Number(arg.slice(nombre.length + 3))
+  if (!Number.isInteger(valor) || valor < 1 || valor > 2_147_483_647) throw new Error(`--${nombre} debe ser un entero entre 1 y 2147483647.`)
+  return valor
+}
+
+const MARCA: Record<string, string> = { listo: 'LISTO', aviso: 'AVISO', falta: 'FALTA' }
+
+async function run() {
+  const institucion = enteroOpcional('institucion')
+  const soloJson = process.argv.includes('--json')
+
+  for (const consulta of [CONSULTA_ENTORNO, CONSULTA_MIGRACIONES, consultaDeInstitutos(true), consultaDeInstitutos(false)]) {
+    if (!esSoloLectura(consulta)) throw new Error('Una consulta no es de solo lectura. Me niego a ejecutarla.')
+  }
+
+  const target = await resolveDbTarget({ action: 'lectura de «listo para el piloto» (solo lectura)', destructive: true })
+
+  const [marcador, columnas] = (await target.sql.transaction(
+    (txn) => [txn.query(CONSULTA_ENTORNO), txn.query(CONSULTA_MIGRACIONES)],
+    { readOnly: true },
+  )) as unknown as [{ environment: 'production' | 'staging' | 'development'; origin_host: string | null }[], { table_name: string; column_name: string }[]]
+
+  const migraciones = migracionesDeLasFilas(columnas)
+  const origen = marcador[0]?.origin_host ?? null
+  const entorno: FilasDelPiloto['entorno'] = {
+    marca: marcador[0]?.environment ?? null,
+    origenCoincide: origen === null ? null : normalizeNeonHost(origen) === normalizeNeonHost(target.host),
+  }
+
+  // Sin la 074 no hay slug ni portal: no hay institutos que mirar (y la consulta fallaría).
+  let institutos: FilasDelPiloto['institutos'] = []
+  if (migraciones['074']) {
+    const [filas] = (await target.sql.transaction((txn) => [txn.query(consultaDeInstitutos(migraciones['076']), [institucion])], { readOnly: true })) as unknown as [Record<string, unknown>[]]
+    institutos = filas.map(institutoDeLaFila)
+  }
+
+  const items = revisar({ entorno, migraciones, institutos })
+  const general = estadoGeneral(items)
+
+  if (soloJson) {
+    console.log(JSON.stringify({ entorno: target.environment, generadoEl: new Date().toISOString(), institucion, estado: general, items }, null, 2))
+    return
+  }
+  console.log(`entorno: ${target.environment} · instituto: ${institucion ?? 'todos los que tienen slug'}\n`)
+  for (const i of items) console.log(`[${MARCA[i.estado]}] ${i.que}: ${i.detalle}`)
+  const faltas = items.filter((i) => i.estado === 'falta').length
+  const avisos = items.filter((i) => i.estado === 'aviso').length
+  console.log(`\nResultado: ${MARCA[general]} (${faltas} falta, ${avisos} aviso, ${items.length - faltas - avisos} listo)`)
+}
+
+run().catch((e) => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})
