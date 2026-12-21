@@ -133,16 +133,17 @@ test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', baseURL: BASE })
 
   test('generar y no responder no cobra; con el cobro real, 2 /uso en paralelo suben 1; resultados no lo sube otra vez', async ({ page }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(420_000)
     const sql = await sqlPromesa
     const { id, materiaId } = await sembrarAlumna(page, 'b')
     const antes = await usosDe(id, materiaId)
 
     // El cobro real viaja en el JSON o en el `inicio` del stream: se lee de la respuesta de la generación.
     let cobro: { emitidoEn: number; firma: string } | null = null
-    page.on('response', async (res) => {
-      if (new URL(res.url()).pathname !== '/api/generate-quiz') return
-      const texto = await res.text().catch(() => '')
+    // `res.text()` de un stream que la página está leyendo no devuelve el cuerpo: se pide por `route.fetch()` y se reenvía entero.
+    await page.route('**/api/generate-quiz', async (route) => {
+      const resp = await route.fetch()
+      const texto = await resp.text()
       for (const linea of texto.split('\n')) {
         try {
           const v = JSON.parse(linea) as { cobro?: { emitidoEn: number; firma: string } }
@@ -151,14 +152,16 @@ test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
           // Una línea que no es JSON: se ignora.
         }
       }
+      await route.fulfill({ response: resp, body: texto })
     })
 
     await page.goto(`/autodidacta/${materiaId}`)
     await esperarHidratacion(page)
     await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
     await page.getByRole('button', { name: 'Empezar' }).click()
-    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 60_000 })
-    await expect.poll(() => cobro, { timeout: 60_000 }).not.toBeNull()
+    // Con IA real el tipo de la primera pregunta varía (opción, número, corta): se espera «Siguiente», no un radio.
+    await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeVisible({ timeout: 150_000 })
+    await expect.poll(() => cobro, { timeout: 150_000 }).not.toBeNull()
     // Generó y no respondió: el conteo no se movió.
     await page.waitForTimeout(1_500)
     expect(await usosDe(id, materiaId)).toBe(antes)
@@ -179,22 +182,33 @@ test.describe('B · sin interceptar, con IA real (CQ1_IA_REAL=1)', () => {
 
     // Terminar el diagnóstico por la pantalla: la primera respuesta manda su /uso y `resultados` lo vuelve a cobrar: sigue en +1.
     for (let i = 0; i < 12; i += 1) {
-      await page.getByRole('radio').first().click()
+      // Contesta lo que haya, sea del tipo que sea (con IA real varía).
+      const radio = page.getByRole('radio').first()
+      const campo = page.getByRole('textbox').first()
+      const casilla = page.getByRole('checkbox').first()
+      await radio.or(campo).or(casilla).first().waitFor({ state: 'visible', timeout: 30_000 })
+      if (await radio.isVisible()) await radio.click()
+      else if (await campo.isVisible()) await campo.fill('1')
+      else await casilla.click()
       const terminar = page.getByRole('button', { name: 'Terminar', exact: true })
       if (await terminar.isVisible().catch(() => false)) {
         await terminar.click()
         break
       }
-      const viejo = await page.getByRole('radio').first().elementHandle()
+      const contador = page.getByText(/^\d+\/\d+$/).first()
+      const antesDelContador = await contador.textContent()
       await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
-      if (viejo) await page.waitForFunction((el) => !el.isConnected, viejo, { timeout: 20_000 })
+      await expect(contador).not.toHaveText(antesDelContador ?? '', { timeout: 30_000 })
+      await page.waitForTimeout(300)
     }
     await expect(page.getByRole('link', { name: AUTODIDACTA.verMiPlan })).toBeVisible({ timeout: 60_000 })
     await expect.poll(async () => (await sql`SELECT COUNT(*)::int AS n FROM autodidacta_resultados WHERE user_id = ${id} AND program_id = ${materiaId}`)[0].n, { timeout: 20_000 }).toBe(1)
     expect(await usosDe(id, materiaId)).toBe(antes + 1)
 
-    // Sin gasto de IA: ninguna fila con costo mayor a 0.
-    const [gasto] = (await sql`SELECT COALESCE(SUM(estimated_cost_usd), 0)::float8 AS usd FROM ai_usage_log WHERE user_id = ${id}`) as { usd: number }[]
-    expect(Number(gasto.usd)).toBe(0)
+    // Con IA real la generación sí cuesta (CQ1 no la cobra al alumno, pero el servidor la paga): el tope de la corrida es USD 0,10 y nada de Gemini.
+    const [gasto] = (await sql`SELECT COALESCE(SUM(estimated_cost_usd), 0)::float8 AS usd, COUNT(*) FILTER (WHERE model ILIKE '%gemini%' OR model ILIKE '%google%')::int AS gemini FROM ai_usage_log WHERE user_id = ${id}`) as { usd: number; gemini: number }[]
+    console.log(`[cq1-B] gasto de IA de la alumna: USD ${Number(gasto.usd).toFixed(4)}; filas de Gemini: ${gasto.gemini}`)
+    expect(Number(gasto.usd)).toBeLessThanOrEqual(0.1)
+    expect(gasto.gemini).toBe(0)
   })
 })

@@ -42,7 +42,7 @@ describe('TraspasoDelPortal (CX1)', () => {
     )
     await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
     // CX6: la línea la muestra RecuperadoDelPortal tras el refresco; acá queda la marca, puesta antes de releer.
-    expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBe("inst")
+    expect(JSON.parse(window.sessionStorage.getItem('maestria:traspaso-recuperado') ?? 'null')).toMatchObject({ slug: 'inst' })
   })
 
   it.each([

@@ -30,16 +30,19 @@ export interface DocenteDelInstitutoVista {
   cursos?: CursosDeLaDocenteVista
 }
 
+/** CY6 · El recuadro chico «flojo» de `app/admin/ai-usage/page.tsx`: lo que falta se ve sin depender solo del color. */
+const AVISO_FLOJO = 'nota mt-1 inline-block rounded-lg border border-flojo bg-flojo-fondo px-2 py-1 text-flojo'
+
 /** CY2 · Bajo el nombre: qué armó la docente. Texto plano, sin color que cargue el significado. */
 function LineaDeCursos({ cursos }: { cursos: CursosDeLaDocenteVista }) {
   const c = ADMIN_EL_PILOTO.cursos
   if (cursos.abiertos === 0) {
-    return <p className="nota mt-1 text-texto-suave" data-docente-cursos="sin-cursos">{c.sinCursos}</p>
+    return <p className={AVISO_FLOJO} data-docente-cursos="sin-cursos">{c.sinCursos}</p>
   }
   return (
     <>
       <p className="nota mt-1 text-texto-suave" data-docente-cursos="resumen">{c.resumen(cursos.abiertos, cursos.seSumaron, cursos.comparten)}</p>
-      {cursos.conLinkVigente === 0 && <p className="nota mt-1 text-texto-suave" data-docente-cursos="sin-link">{c.sinLinkVigente}</p>}
+      {cursos.conLinkVigente === 0 && <p className={AVISO_FLOJO} data-docente-cursos="sin-link">{c.sinLinkVigente}</p>}
     </>
   )
 }
