@@ -62,14 +62,10 @@ const EXCEPCIONES: Record<string, { clases: string[]; porque: string }> = {
     clases: ['col-start-2', 'row-start-1'],
     porque: '`CardAction` va después del título y la descripción en el DOM y se dibuja arriba a la derecha: se lee título, descripción y acción, que es el orden lógico; la grilla solo lo acomoda al costado',
   },
-  'components/docente/esqueletos.tsx': {
-    clases: ['order-3', 'order-none'],
-    porque: 'esqueleto de carga: sin foco ni texto, copia la forma de la fila de mis-alumnos',
-  },
   'components/docente/mis-alumnos.tsx': {
-    clases: ['order-3', 'order-last', 'order-none', 'flex-col-reverse'],
+    clases: ['order-last', 'flex-col-reverse'],
     porque:
-      'fila de alumno: en celular los temas (chips, que no se enfocan) bajan a un renglón propio y el aviso del programa y «Cargar preparación» al final. Tab sigue el orden visual (enlace del alumno, quitar, avisos); solo los chips se leen antes del botón de quitar, que es lo más significativo (los datos del alumno antes de su acción). En escritorio no hay `order`',
+      'fila de alumno: el aviso del programa y «Cargar preparación» van al final de la fila (`order-last`), después de «Quitar»; el resto sigue el DOM (nombre, temas, quitar). El `flex-col-reverse` es el pie del diálogo de quitar (LS453). En escritorio no hay `order`',
   },
 }
 

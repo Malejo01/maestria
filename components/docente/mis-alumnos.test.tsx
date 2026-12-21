@@ -419,3 +419,47 @@ describe('CE6 · el botón de quitar de cada fila tiene texto y dice a quién', 
     expect(MIS_ALUMNOS.quitarAlumno.aria('Bruno').startsWith(MIS_ALUMNOS.quitarAlumno.corto)).toBe(true)
   })
 })
+
+describe('MisAlumnos — CV3: los temas van antes de «Quitar» en el DOM', () => {
+  const conChips = {
+    clave: 'alumno-9',
+    userId: '9',
+    pendiente: null,
+    nombre: 'Cora Chips',
+    contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }],
+    chips: [
+      { tema: 'Fracciones', estado: 'dominado' },
+      { tema: 'Ecuaciones', estado: 'flojo' },
+    ],
+    temaMasFlojo: 'Ecuaciones',
+    ultimaVez: null,
+    intentos: 3,
+    tareasEntregadas: 0,
+    correctas: 4,
+    calificadas: 8,
+    invitacionId: null,
+    fechaExamen: null,
+  }
+
+  it('los chips preceden al botón y ningún ancestro común entre los dos reordena con `order-`', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta({ ...conMateria, alumnos: [conChips], quitados: [] })))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await screen.findByText('Cora Chips')
+    const chip = screen.getByText('Fracciones')
+    const quitar = screen.getByRole('button', { name: /Cora Chips/ })
+    expect(chip.compareDocumentPosition(quitar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (let n: HTMLElement | null = chip; n; n = n.parentElement) {
+      if (n.contains(quitar)) {
+        // Del ancestro común hacia abajo no puede haber un `order-` en el camino.
+        for (const rama of [chip, quitar]) {
+          for (let m: HTMLElement | null = rama; m && m !== n; m = m.parentElement) {
+            expect(m.className, 'order- en el camino').not.toMatch(/(^|\s)(sm:)?order-/)
+          }
+        }
+        expect(n.className).not.toMatch(/(^|\s)(sm:)?order-/)
+        break
+      }
+    }
+  })
+})
