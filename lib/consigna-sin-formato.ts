@@ -36,7 +36,7 @@ const SUBRAYADO = [
   pal(String.raw`subray(?:á|a|e|en)\s+(?:la|el|las|los|cada|todas?|todos?)`),
 ]
 
-const NORMA = /(?:se\s+(?:escrib|usa|utiliz|emplea|pon|coloca|marca|resalta)\w*|va(?:n)?|deben?|suele\w*|corresponde)\s+(?:\w+\s+){0,3}$/iu
+const NORMA = /(?:se\s+(?:escrib|usa|utiliz|emplea|pon|coloca|marca|resalta)\w*|va(?:n)?|deben?|suele\w*|corresponde|pone[ns]?|poner|aplica[nr]?|convierte[n]?|convertir|formatea[nr]?|cambia[nr]?)\s+(?:[\p{L}\p{N}]+\s+){0,3}$/iu
 
 const RESALTADO = [pal(String.raw`resaltad(?:a|as|o|os)`), pal(String.raw`resalt(?:á|a|e)\s+(?:la|el|las|los|cada)`), pal(String.raw`destacad(?:a|as|o|os)\s+en\s+(?:negrita|color|rojo|azul|verde|amarillo)`)]
 
