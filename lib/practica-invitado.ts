@@ -122,6 +122,9 @@ export const PREVIAS_DEL_INVITADO = { cantidad: 10, largo: 120 } as const
 /** Lo máximo que pide un invitado de una vez. */
 export const MAXIMO_DE_PREGUNTAS_DEL_INVITADO = 10
 
+/** BW2 · Lo máximo que pide el invitado de una materia del portal (la misma tope que la práctica a medida). */
+export const MAXIMO_DE_PREGUNTAS_DEL_PORTAL = 30
+
 /** Los tipos que un invitado no puede pedir: el ensayo necesita a su docente. */
 const TIPOS_QUE_NO_PUEDE = ['essay']
 
@@ -153,7 +156,7 @@ interface ParamsAcotables {
  * todo texto libre (materia, temas, unidades, contexto, carrera, nota) se
  * reemplaza por lo que sale del programa del grupo o se descarta.
  */
-export function acotarPedidoDelInvitado<T extends ParamsAcotables>(params: T, permiso: Extract<PermisoDelInvitado, { permitida: true }>): T {
+export function acotarPedidoDelInvitado<T extends ParamsAcotables>(params: T, permiso: Extract<PermisoDelInvitado, { permitida: true }>, maximo: number = MAXIMO_DE_PREGUNTAS_DEL_INVITADO): T {
   const explicitQuestionTypes = params.explicitQuestionTypes.filter((t) => !TIPOS_QUE_NO_PUEDE.includes(t))
   return {
     ...params,
@@ -162,7 +165,7 @@ export function acotarPedidoDelInvitado<T extends ParamsAcotables>(params: T, pe
     topics: permiso.temas,
     mode: MODOS.includes(params.mode) ? params.mode : 'practico',
     difficulty: DIFICULTADES.includes(params.difficulty) ? params.difficulty : 'intermedio',
-    questionCount: Math.min(Math.max(1, params.questionCount), MAXIMO_DE_PREGUNTAS_DEL_INVITADO),
+    questionCount: Math.min(Math.max(1, params.questionCount), maximo),
     explicitQuestionTypes,
     ...(params.tiposAGarantizar ? { tiposAGarantizar: params.tiposAGarantizar.filter((t) => explicitQuestionTypes.includes(t)) } : {}),
     pedagogyContext: undefined,

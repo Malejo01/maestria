@@ -12,7 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
-import type { Question, QuizConfig } from '@/lib/types'
+import type { Question, QuestionType, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PORTAL_MATERIA as TP } from '@/lib/textos'
 import { CargaFallida } from '@/components/carga-fallida'
 import { GuardarProgreso } from '@/components/autodidacta/guardar-progreso'
@@ -173,7 +173,7 @@ export default function MateriaAutodidactaPage() {
   const hoy = materia.plan[0]
   const dias = materia.fechaExamen ? diasHastaElExamen(new Date(), materia.fechaExamen) : null
 
-  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
+  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
     if (!materia) return
     setEspera(donde)
     setErrorDeGen(null)
@@ -202,6 +202,8 @@ export default function MateriaAutodidactaPage() {
         teacherProgramId: materia.id,
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
+        // BW2: los tipos que tildó en «Practicá lo que quieras»; sin ellos, la mezcla de la materia.
+        ...(tipos && tipos.length > 0 ? { questionTypes: tipos } : {}),
       }),
     )
     setEspera(null)
@@ -249,7 +251,8 @@ export default function MateriaAutodidactaPage() {
           </div>
         )
       }
-      onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
+      area={materia.area}
+      onEmpezar={(temas, cantidad, tipos) => empezar('medida', 'practica', temas, cantidad, undefined, tipos)}
       tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
       alTrabajoPractico={(temas, tipo) => {
         // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).

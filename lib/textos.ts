@@ -3029,8 +3029,8 @@ export const AUTODIDACTA = {
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
   /** BI1: practicar a medida, eligiendo unidades, cantidad y tipo. */
   practicar: {
-    titulo: 'Practicá lo que quieras',
-    detalle: 'Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan.',
+    titulo: 'Elegí qué practicar',
+    detalle: 'Tildá las unidades o los temas, cuántas preguntas y de qué tipo. Empezamos por los temas que más te cuestan.',
     queLegend: 'Qué querés practicar',
     todoElPrograma: 'Todo el programa',
     unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
@@ -3040,18 +3040,25 @@ export const AUTODIDACTA = {
     tipoLegend: 'De qué tipo',
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
-    elegiAlgo: 'Marcá una o más unidades para empezar.',
-    /** BV5b: el alcance a la vista en el portal (todo, una unidad o un tema). */
-    unaUnidad: 'Una unidad',
-    unTema: 'Un tema',
-    temaLabel: 'Elegí el tema',
-    temaSinElegir: 'Elegí un tema',
-    elegiUnTema: 'Elegí un tema para empezar.',
-    empezar: 'Empezar',
+    elegiAlgo: 'Tildá al menos un tema para generar.',
+    generar: 'Generar',
+    generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
     empezarTP: 'Empezar el trabajo práctico',
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',
+    // Borrador (BW2 y BW3): el consejo revisa el texto
+    temasElegidos: (n: number) => (n === 1 ? '1 tema elegido' : `${n} temas elegidos`),
+    cantidadCampo: 'Otra cantidad',
+    cantidadAyuda: 'De 1 a 30.',
+    cantidadFuera: 'Elegí entre 1 y 30 preguntas.',
+    tiposLegend: 'Tipos de pregunta',
+    tiposAyuda: 'Vienen marcados los que más sirven para esta materia. Podés cambiarlos.',
+    sinTipos: 'Tildá al menos un tipo de pregunta para generar.',
+    verLosTemas: (n: number) => (n === 1 ? 'Ver el tema' : `Ver los ${n} temas`),
+    ocultarLosTemas: 'Ocultar los temas',
+    cuestionarioDetalle: 'Preguntas para responder rápido (opción múltiple, verdadero o falso, respuesta corta…). Después de cada una te dice si acertaste y te explica por qué.',
+    trabajoPracticoDetalle: 'De 2 a 4 consignas para desarrollar con tus palabras. Al entregar, la IA corrige cada una con criterios y te dice qué estuvo bien, qué faltó y cómo mejorarla. No lleva nota.',
   },
 } as const
 
@@ -6682,7 +6689,7 @@ export const MENSAJE_DE_PROGRESO = {
   simulacro: 'Hacer el simulacro',
   plan: 'Volver a mi plan',
   /** Si el botón «Practicar <tema>» llega a la materia y no se puede armar la práctica. */
-  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Practicá lo que quieras».',
+  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Elegí qué practicar».',
   sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
 } as const
 

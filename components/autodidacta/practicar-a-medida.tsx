@@ -1,20 +1,40 @@
 'use client'
 
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Opcion } from '@/components/sistema/opcion'
+import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
-import { CANTIDADES_DE_PRACTICA, rotuloDeUnidad, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
+import { CANTIDADES_DE_PRACTICA, cantidadEscrita, rotuloDeUnidad, temasParaPracticar, tiposPorDefectoDeLaMateria, numericaDisponible, type EstadoDelTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '@/lib/textos'
+import type { QuestionType } from '@/lib/types'
 import { TIPOS_DE_TRABAJO, TIPO_DE_TRABAJO_POR_DEFECTO, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 
 const T = AUTODIDACTA.practicar
+
+/** Casilla de 20 px con el estado intermedio (algunos temas de la unidad). */
+function Casilla({ checked, indeterminate = false, onChange, children }: { checked: boolean; indeterminate?: boolean; onChange: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+  return (
+    <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+      <input ref={ref} type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={checked} onChange={onChange} />
+      {children}
+    </label>
+  )
+}
 
 type Tema = { id: string; name: string }
 type Tipo = 'cuestionario' | 'trabajo_practico'
 
 /**
+ * BW2: las unidades con sus temas tildables, la cantidad (atajos o escrita, de 1 a 30) y los tipos de
+ * pregunta (el `QuestionTypeSelector` de Practicar). `conTema` solo cambia la cantidad inicial y
+ * que arranque todo tildado.
+ *
  * Ronda BI · BI1 — El bloque «Practicar»: una unidad, varias o todo el programa;
  * 5, 10 o 20 preguntas; cuestionario o (si la pantalla lo ofrece) trabajo
  * práctico. Los temas salen de `temasParaPracticar`, con los flojos primero.
@@ -31,11 +51,12 @@ export function PracticarAMedida({
   esperando = false,
   error = null,
   conTema = false,
+  area = null,
 }: {
-  unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
+  unidades: readonly { id: string; name: string; topics: readonly Tema[]; caracter?: unknown; caracterManual?: unknown }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
   /** Pide un cuestionario de práctica. */
-  onEmpezar: (temas: Tema[], cantidad: number) => void
+  onEmpezar: (temas: Tema[], cantidad: number, tipos: QuestionType[]) => void
   /** BI3: si no viene, la opción «Trabajo práctico» no se muestra. */
   alTrabajoPractico?: (temas: Tema[], tipoDeTrabajo: TipoDeTrabajo) => void
   /** BK2: el tipo de trabajo que se sugiere según el área de la materia (por defecto, variado). */
@@ -52,35 +73,47 @@ export function PracticarAMedida({
   aviso?: ReactNode
   /** BV5b: el alcance a la vista «Todo el programa» · «Una unidad» · «Un tema» (el modo portal); sin esto, las casillas de siempre. */
   conTema?: boolean
+  /** BW2: el área de la materia (`lib/areas.ts`): su mezcla decide los tipos que vienen tildados. */
+  area?: string | null
 }) {
   const base = useId()
-  const [todo, setTodo] = useState(false)
-  const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
-  const [cantidad, setCantidad] = useState<number>(conTema ? 5 : 10)
+  const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
+  // BW2: los temas tildados. En el portal arranca todo tildado («Todo el programa»); en la cuenta, nada.
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set(conTema ? todosLosIds : []))
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
+  const [cantidadTexto, setCantidadTexto] = useState<string>(String(conTema ? 5 : 10))
+  const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoDeLaMateria(area))
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
-  const [alcance, setAlcance] = useState<'todo' | 'unidad' | 'tema'>('todo')
-  const [temaId, setTemaId] = useState('')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 
-  const aElegir = useMemo(() => {
-    if (!conTema) return todo ? unidades : unidades.filter((u) => elegidas.has(u.id))
-    if (alcance === 'todo') return unidades
-    if (alcance === 'unidad') return unidades.filter((u) => elegidas.has(u.id))
-    const tema = unidades.flatMap((u) => u.topics).find((t) => t.id === temaId)
-    return tema ? [{ topics: [tema] }] : []
-  }, [conTema, alcance, temaId, todo, elegidas, unidades])
+  const cantidad = cantidadEscrita(cantidadTexto)
+  const aElegir = useMemo(
+    () => unidades.map((u) => ({ ...u, topics: u.topics.filter((t) => elegidos.has(t.id)) })).filter((u) => u.topics.length > 0),
+    [unidades, elegidos],
+  )
   const idAviso = `${base}-aviso`
   const esTP = tipo === 'trabajo_practico' && Boolean(alTrabajoPractico)
   const hayAlgo = aElegir.length > 0
-  const idTema = `${base}-tema`
+  const cantidadMala = !esTP && cantidad === null
+  // BW2: la numérica solo si alguna unidad con temas elegidos es cuantitativa (el criterio del servidor).
+  const conNumerica = numericaDisponible(area, aElegir)
+  const tiposAlPedir = useMemo(() => tipos.filter((t) => conNumerica || t !== 'numeric'), [tipos, conNumerica])
+  const sinTipos = !esTP && tiposAlPedir.length === 0
+  const todoTildado = todosLosIds.length > 0 && todosLosIds.every((id) => elegidos.has(id))
 
-  function alternar(id: string) {
-    // Con «Todo el programa» activo se parte de todas las unidades menos la tocada.
-    const nuevo = new Set(todo ? unidades.map((u) => u.id) : elegidas)
+  function poner(ids: readonly string[], tildar: boolean) {
+    const nuevo = new Set(elegidos)
+    for (const id of ids) {
+      if (tildar) nuevo.add(id)
+      else nuevo.delete(id)
+    }
+    setElegidos(nuevo)
+  }
+  function alternarAbierta(id: string) {
+    const nuevo = new Set(abiertas)
     if (nuevo.has(id)) nuevo.delete(id)
     else nuevo.add(id)
-    setElegidas(nuevo)
-    setTodo(unidades.length > 0 && unidades.every((u) => nuevo.has(u.id)))
+    setAbiertas(nuevo)
   }
 
   function empezar() {
@@ -92,11 +125,21 @@ export function PracticarAMedida({
       alTrabajoPractico?.(unicos.filter((t, i) => unicos.findIndex((x) => x.id === t.id) === i), tipoDeTrabajo)
       return
     }
-    onEmpezar(temasParaPracticar({ unidades: aElegir, estados, cantidad }), cantidad)
+    if (cantidad === null || tiposAlPedir.length === 0) return
+    onEmpezar(temasParaPracticar({ unidades: aElegir, estados, cantidad }), cantidad, tiposAlPedir)
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby={`${base}-t`} data-practicar-a-medida>
+    <form
+      className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
+      aria-labelledby={`${base}-t`}
+      data-practicar-a-medida
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!deshabilitado) empezar()
+      }}
+    >
       <div className="space-y-1">
         <h2 id={`${base}-t`} className="titulo-m text-texto">
           {T.titulo}
@@ -104,108 +147,71 @@ export function PracticarAMedida({
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
 
-      {conTema ? (
-        <fieldset className="space-y-2">
-          <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
-          <div className="flex flex-wrap gap-2">
-            <Opcion activa={alcance === 'todo'} onClick={() => setAlcance('todo')}>
-              {T.todoElPrograma}
-            </Opcion>
-            <Opcion activa={alcance === 'unidad'} onClick={() => setAlcance('unidad')}>
-              {T.unaUnidad}
-            </Opcion>
-            <Opcion activa={alcance === 'tema'} onClick={() => setAlcance('tema')}>
-              {T.unTema}
-            </Opcion>
-          </div>
-          {alcance === 'unidad' &&
-            unidades.map((u, i) => (
-              <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-[var(--accion)]"
-                  checked={elegidas.has(u.id)}
-                  onChange={() => {
-                    const nuevo = new Set(elegidas)
-                    if (nuevo.has(u.id)) nuevo.delete(u.id)
-                    else nuevo.add(u.id)
-                    setElegidas(nuevo)
-                  }}
-                />
-                <span className="min-w-0">
+      <fieldset className="space-y-1">
+        <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
+        <Casilla checked={todoTildado} indeterminate={!todoTildado && elegidos.size > 0} onChange={() => poner(todosLosIds, !todoTildado)}>
+          <span className="font-semibold">{T.todoElPrograma}</span>
+        </Casilla>
+        {unidades.map((u, i) => {
+          const ids = u.topics.map((t) => t.id)
+          const cuantos = ids.filter((id) => elegidos.has(id)).length
+          const completa = ids.length > 0 && cuantos === ids.length
+          const abierta = abiertas.has(u.id)
+          return (
+            <div key={u.id} className="space-y-1" data-unidad={u.id}>
+              <Casilla checked={completa} indeterminate={cuantos > 0 && !completa} onChange={() => poner(ids, !completa)}>
+                <span id={`${base}-u-${u.id}`} className="min-w-0">
                   {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
                 </span>
-              </label>
-            ))}
-          {alcance === 'tema' && (
-            <div className="space-y-1">
-              <label htmlFor={idTema} className="etiqueta text-texto-suave">
-                {T.temaLabel}
-              </label>
-              <select
-                id={idTema}
-                value={temaId}
-                aria-invalid={temaId === ""}
-                aria-required="true"
-                aria-describedby={temaId === '' ? `${base}-pista-tema` : undefined}
-                onChange={(e) => setTemaId(e.target.value)}
-                className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
-              >
-                <option value="">{T.temaSinElegir}</option>
-                {unidades.map((u, i) => (
-                  <optgroup key={u.id} label={rotuloDeUnidad(i + 1, u.name)}>
-                    {u.topics.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {temaId === '' && (
-                <p id={`${base}-pista-tema`} className="nota text-texto-suave">
-                  {T.elegiUnTema}
-                </p>
+              </Casilla>
+              {u.topics.length > 0 && (
+                <div className="pl-8">
+                  <button
+                    type="button"
+                    className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                    aria-expanded={abierta}
+                    aria-controls={`${base}-temas-${u.id}`}
+                    aria-describedby={`${base}-u-${u.id}`}
+                    onClick={() => alternarAbierta(u.id)}
+                  >
+                    {abierta ? T.ocultarLosTemas : T.verLosTemas(u.topics.length)}
+                  </button>
+                  {abierta && (
+                    <div id={`${base}-temas-${u.id}`} className="space-y-0.5">
+                      {u.topics.map((t) => (
+                        <Casilla key={t.id} checked={elegidos.has(t.id)} onChange={() => poner([t.id], !elegidos.has(t.id))}>
+                          <span className="min-w-0">{t.name}</span>
+                        </Casilla>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </fieldset>
-      ) : (
-        <fieldset className="space-y-1">
-          <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
-          <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-            <input
-              type="checkbox"
-              className="size-5 shrink-0 accent-[var(--accion)]"
-              checked={todo}
-              onChange={(e) => {
-                setTodo(e.target.checked)
-                if (e.target.checked) setElegidas(new Set())
-              }}
-            />
-            <span className="font-semibold">{T.todoElPrograma}</span>
-          </label>
-          {unidades.map((u, i) => (
-            <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
-              <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={todo || elegidas.has(u.id)} onChange={() => alternar(u.id)} />
-              <span className="min-w-0">
-                {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+          )
+        })}
+      </fieldset>
 
       {alTrabajoPractico && (
         <fieldset className="space-y-2">
           <legend className="etiqueta mb-1 text-texto-suave">{T.tipoLegend}</legend>
-          <div className="flex flex-wrap gap-2">
-            <Opcion activa={tipo === 'cuestionario'} onClick={() => setTipo('cuestionario')}>
-              {T.cuestionario}
-            </Opcion>
-            <Opcion activa={tipo === 'trabajo_practico'} onClick={() => setTipo('trabajo_practico')}>
-              {T.trabajoPractico}
-            </Opcion>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => setTipo('cuestionario')}>
+                {T.cuestionario}
+              </Opcion>
+              <p id={`${base}-d-cuestionario`} className="nota text-texto-suave">
+                {T.cuestionarioDetalle}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => setTipo('trabajo_practico')}>
+                {T.trabajoPractico}
+              </Opcion>
+              <p id={`${base}-d-trabajo`} className="nota text-texto-suave">
+                {T.trabajoPracticoDetalle}
+              </p>
+            </div>
           </div>
         </fieldset>
       )}
@@ -228,13 +234,48 @@ export function PracticarAMedida({
       {!esTP && (
         <fieldset className="space-y-2">
           <legend className="etiqueta mb-1 text-texto-suave">{T.cuantasLegend}</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {CANTIDADES_DE_PRACTICA.map((n) => (
-              <Opcion key={n} activa={cantidad === n} onClick={() => setCantidad(n)}>
+              <Opcion key={n} activa={cantidad === n} onClick={() => setCantidadTexto(String(n))}>
                 {T.cuantas(n)}
               </Opcion>
             ))}
           </div>
+          <div className="space-y-1">
+            <label htmlFor={`${base}-cantidad`} className="etiqueta text-texto-suave">
+              {T.cantidadCampo} <span className="font-normal">({T.cantidadAyuda})</span>
+            </label>
+            <input
+              id={`${base}-cantidad`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={cantidadTexto}
+              aria-invalid={cantidadMala}
+              aria-required="true"
+              aria-describedby={cantidadMala ? `${base}-pista-cantidad` : undefined}
+              onChange={(e) => setCantidadTexto(e.target.value)}
+              className="h-11 w-28 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+            />
+            {cantidadMala && (
+              <p id={`${base}-pista-cantidad`} className="nota text-texto-suave">
+                {T.cantidadFuera}
+              </p>
+            )}
+          </div>
+        </fieldset>
+      )}
+
+      {!esTP && (
+        <fieldset className="space-y-2">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.tiposLegend}</legend>
+          <p className="nota text-texto-suave">{T.tiposAyuda}</p>
+          <QuestionTypeSelector variante="alumno" permiteVacio ocultos={conNumerica ? [] : ['numeric']} value={tiposAlPedir} onChange={setTipos} />
+          {sinTipos && (
+            <p id={`${base}-pista-tipos`} className="nota text-texto-suave">
+              {T.sinTipos}
+            </p>
+          )}
         </fieldset>
       )}
 
@@ -243,20 +284,25 @@ export function PracticarAMedida({
           {aviso}
         </div>
       )}
-      {!hayAlgo && !(conTema && alcance === 'tema') && (
+      {!hayAlgo && (
         <p id={`${base}-pista`} className="nota text-texto-suave">
           {T.elegiAlgo}
         </p>
       )}
+      {hayAlgo && (
+        <p className="nota text-texto-suave">
+          {T.temasElegidos(aElegir.reduce((n, u) => n + u.topics.length, 0))}
+        </p>
+      )}
       <Boton
-        disabled={deshabilitado || !hayAlgo}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? (conTema && alcance === 'tema' ? `${base}-pista-tema` : `${base}-pista`) : null].filter(Boolean).join(' ') || undefined}
-        onClick={empezar}
+        disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
+        type="submit"
       >
-        {esTP ? T.empezarTP : T.empezar}
+        {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}
       </Boton>
       {esperando && <EsperaDePreguntas id={idEstado} />}
       {error && !esperando && <ErrorDeGeneracion texto={error} />}
-    </section>
+    </form>
   )
 }

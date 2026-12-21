@@ -18,7 +18,7 @@ function montar(extra: Partial<Parameters<typeof PracticarAMedida>[0]> = {}) {
   render(<PracticarAMedida unidades={unidades} estados={estados} onEmpezar={onEmpezar} {...extra} />)
   return onEmpezar
 }
-const empezar = () => fireEvent.click(screen.getByRole('button', { name: T.empezar }))
+const empezar = () => fireEvent.click(screen.getByRole('button', { name: /^Generar/ }))
 
 describe('BI1 · Practicar a medida', () => {
   it('lista las unidades numeradas y «Todo el programa»', () => {
@@ -30,7 +30,7 @@ describe('BI1 · Practicar a medida', () => {
 
   it('sin elegir nada, no se puede empezar', () => {
     const onEmpezar = montar()
-    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
     empezar()
     expect(onEmpezar).not.toHaveBeenCalled()
   })
@@ -39,7 +39,7 @@ describe('BI1 · Practicar a medida', () => {
     const onEmpezar = montar()
     fireEvent.click(screen.getByLabelText(/Unidad 2/))
     empezar()
-    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't3', name: 'Ángulos' }], 10)
+    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't3', name: 'Ángulos' }], 10, expect.any(Array))
   })
 
   it('varias unidades: pide los temas de todas', () => {
@@ -85,7 +85,7 @@ describe('BI1 · Practicar a medida', () => {
   it('deshabilitado: no empieza y muestra el aviso del pase', () => {
     const onEmpezar = montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
-    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('Ya usaste lo gratis')).toBeTruthy()
     empezar()
     expect(onEmpezar).not.toHaveBeenCalled()
@@ -106,7 +106,7 @@ describe('BI1 · Practicar a medida', () => {
 
   it('el botón deshabilitado apunta a su explicación y la pista se ve junto al aviso', () => {
     montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
-    const boton = screen.getByRole('button', { name: T.empezar })
+    const boton = screen.getByRole('button', { name: /^Generar/ })
     const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
     expect(ids.some((id) => document.getElementById(id)?.textContent === 'Ya usaste lo gratis')).toBe(true)
     expect(screen.getByText(T.elegiAlgo)).toBeTruthy()
@@ -180,49 +180,59 @@ describe('LS205 · lo elegido no depende solo del color', () => {
   })
 })
 
-describe('BV5b · el alcance a la vista (conTema): todo, una unidad o un tema', () => {
+describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', () => {
   const alTP = vi.fn()
-  const elegirAlcance = (nombre: string) => fireEvent.click(screen.getByRole('button', { name: nombre }))
+  const abrir = (n: number) => fireEvent.click(screen.getAllByRole('button', { name: /^Ver (los \d+ temas|el tema)$/ })[n])
 
-  it('muestra los tres alcances y no las casillas de «Todo el programa» de la cuenta', () => {
+  it('«Todo el programa» y las unidades vienen tildadas, sin los chips de alcance', () => {
     montar({ conTema: true })
-    for (const n of [T.todoElPrograma, T.unaUnidad, T.unTema]) expect(screen.getByRole('button', { name: n })).toBeTruthy()
-    expect(screen.queryByLabelText(T.todoElPrograma)).toBeNull()
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Una unidad' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Un tema' })).toBeNull()
   })
 
-  it('todo el programa: arranca elegido y pide los temas de todas las unidades', () => {
+  it('todo el programa: pide los temas de todas las unidades', () => {
     const onEmpezar = montar({ conTema: true })
     empezar()
     expect(onEmpezar).toHaveBeenCalledTimes(1)
     expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id).sort()).toEqual(['t1', 't2', 't3'])
   })
 
-  it('una unidad: hay que marcarla y pide sus temas', () => {
+  it('una unidad: destildar «Todo» y tildar una pide sus temas; sin nada tildado no se puede', () => {
     const onEmpezar = montar({ conTema: true })
-    elegirAlcance(T.unaUnidad)
-    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByLabelText(/Unidad 2/))
     empezar()
     expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t3'])
   })
 
-  it('un tema: selector agrupado por unidad; sin elegir no se puede empezar; pide solo ese tema con la cantidad elegida', () => {
+  it('un tema: se abren los temas de la unidad y se tilda solo uno; la unidad queda a medias', () => {
     const onEmpezar = montar({ conTema: true })
-    elegirAlcance(T.unTema)
-    const select = screen.getByLabelText(T.temaLabel) as HTMLSelectElement
-    expect(select.querySelectorAll('optgroup')).toHaveLength(2)
-    expect(screen.getByText(T.elegiUnTema)).toBeTruthy()
-    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(select, { target: { value: 't2' } })
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    abrir(0)
+    fireEvent.click(screen.getByLabelText('Decimales'))
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).indeterminate).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: T.cuantas(5) }))
     empezar()
-    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't2', name: 'Decimales' }], 5)
+    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't2', name: 'Decimales' }], 5, expect.any(Array))
+  })
+
+  it('el botón de los temas dice si está abierto', () => {
+    montar({ conTema: true })
+    const boton = screen.getAllByRole('button', { name: /^Ver los 2 temas$/ })[0]
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByLabelText('Fracciones')).toBeTruthy()
   })
 
   it('un tema con trabajo práctico: el trabajo se arma con ese solo tema y el tipo elegido', () => {
     const onEmpezar = montar({ conTema: true, alTrabajoPractico: alTP })
-    elegirAlcance(T.unTema)
-    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't3' } })
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    abrir(1)
+    fireEvent.click(screen.getByLabelText('Ángulos'))
     fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
     fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
     expect(onEmpezar).not.toHaveBeenCalled()
@@ -240,37 +250,110 @@ describe('BV5b · el alcance a la vista (conTema): todo, una unidad o un tema', 
     expect(cuenta.mock.calls[0][1]).toBe(10)
   })
 
-  it('BV10: «Elegí un tema» va pegado al desplegable y lo describe', () => {
-    montar({ conTema: true })
-    elegirAlcance(T.unTema)
-    const select = screen.getByLabelText(T.temaLabel)
-    const pista = screen.getByText(T.elegiUnTema)
-    expect(select.getAttribute('aria-describedby')).toBe(pista.id)
-    expect(select.parentElement?.contains(pista)).toBe(true)
-    fireEvent.change(select, { target: { value: 't1' } })
-    expect(screen.queryByText(T.elegiUnTema)).toBeNull()
-    expect(select.getAttribute('aria-describedby')).toBeNull()
-  })
-
   it('BV10b: el botón «Empezar» describe solo ids que existen, en cada caso', () => {
     montar({ conTema: true })
-    const boton = () => screen.getByRole('button', { name: T.empezar })
+    const boton = () => screen.getByRole('button', { name: /^Generar/ })
     const existentes = () => (boton().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).every((id) => document.getElementById(id))
-    expect(existentes()).toBe(true)
-    elegirAlcance(T.unTema)
-    expect(boton().getAttribute('aria-describedby')).toContain('pista-tema')
-    expect(existentes()).toBe(true)
-    elegirAlcance(T.unaUnidad)
+    expect(boton().getAttribute('aria-describedby')).toBeNull()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
     expect(boton().getAttribute('aria-describedby') ?? '').toContain('pista')
     expect(existentes()).toBe(true)
-    elegirAlcance(T.unTema)
-    fireEvent.change(screen.getByLabelText(T.temaLabel), { target: { value: 't1' } })
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
     expect(boton().getAttribute('aria-describedby')).toBeNull()
   })
 
-  it('sin conTema (la cuenta) todo sigue igual: sin selector de tema', () => {
+  it('sin conTema (la cuenta) no arranca nada tildado', () => {
     montar()
-    expect(screen.queryByRole('button', { name: T.unTema })).toBeNull()
-    expect(screen.getByLabelText(T.todoElPrograma)).toBeTruthy()
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('BW2 · cantidad y tipos de pregunta', () => {
+  const tildarTodo = () => fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+  const campo = () => screen.getByLabelText(/Otra cantidad/) as HTMLInputElement
+  const boton = () => screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement
+
+  it('se puede borrar y escribir otro número, que es el que llega', () => {
+    const onEmpezar = montar()
+    tildarTodo()
+    fireEvent.change(campo(), { target: { value: '' } })
+    expect(boton().disabled).toBe(true)
+    expect(screen.getByText(T.cantidadFuera)).toBeTruthy()
+    fireEvent.change(campo(), { target: { value: '30' } })
+    expect(boton().disabled).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[0][1]).toBe(30)
+  })
+
+  it('0, 31 y los decimales no dejan generar y lo dicen', () => {
+    montar()
+    tildarTodo()
+    for (const malo of ['0', '31', '2,5']) {
+      fireEvent.change(campo(), { target: { value: malo } })
+      expect(boton().disabled).toBe(true)
+      expect(screen.getByText(T.cantidadFuera)).toBeTruthy()
+    }
+  })
+
+  it('los atajos escriben el número en el campo', () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: T.cuantas(20) }))
+    expect(campo().value).toBe('20')
+  })
+
+  it('con el área de la materia vienen tildados sus tipos, y llegan al pedir', () => {
+    const onEmpezar = montar({ area: 'psicologia', unidades: unidades.map((u) => ({ ...u, caracter: 'conceptual' })) })
+    tildarTodo()
+    expect(screen.getByRole('button', { name: /Opción múltiple/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: /Respuesta numérica/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Verdadero o falso/ }))
+    empezar()
+    expect([...onEmpezar.mock.calls[0][2]].sort()).toEqual(['multiple_choice', 'short_answer'])
+  })
+
+  it('la numérica solo aparece si una unidad elegida es cuantitativa, y entonces se puede sumar y llega', () => {
+    const conCuenta = [
+      { id: 'u1', name: 'Números', caracter: 'cuantitativo', topics: [{ id: 't1', name: 'Fracciones' }] },
+      { id: 'u2', name: 'Historia', caracter: 'conceptual', topics: [{ id: 't3', name: 'Ángulos' }] },
+    ]
+    const onEmpezar = montar({ area: 'psicologia', unidades: conCuenta })
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    expect(screen.queryByRole('button', { name: /Respuesta numérica/ })).toBeNull()
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByRole('button', { name: /Respuesta numérica/ }))
+    empezar()
+    expect(onEmpezar.mock.calls[0][2]).toContain('numeric')
+    // Al sacar la unidad cuantitativa, la numérica ya no viaja.
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    empezar()
+    expect(onEmpezar.mock.calls[1][2]).not.toContain('numeric')
+  })
+
+  it('sin ningún tipo no deja generar, dice por qué y el botón lo apunta', () => {
+    const onEmpezar = montar({ area: 'psicologia', unidades: unidades.map((u) => ({ ...u, caracter: 'conceptual' })) })
+    tildarTodo()
+    for (const nombre of [/Opción múltiple/, /Verdadero o falso/, /Respuesta corta/]) fireEvent.click(screen.getByRole('button', { name: nombre }))
+    expect(boton().disabled).toBe(true)
+    const pista = screen.getByText(T.sinTipos)
+    expect(boton().getAttribute('aria-describedby')).toContain(pista.id)
+    empezar()
+    expect(onEmpezar).not.toHaveBeenCalled()
+  })
+
+  it('con trabajo práctico no se piden cantidad ni tipos', () => {
+    montar({ alTrabajoPractico: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    expect(screen.queryByLabelText(/Otra cantidad/)).toBeNull()
+    expect(screen.queryByText(T.tiposLegend)).toBeNull()
+  })
+})
+
+describe('BW3 · cuestionario o trabajo práctico: qué es cada uno', () => {
+  it('cada opción trae su texto y el botón lo referencia', () => {
+    montar({ alTrabajoPractico: vi.fn() })
+    for (const [nombre, texto] of [[T.cuestionario, T.cuestionarioDetalle], [T.trabajoPractico, T.trabajoPracticoDetalle]] as const) {
+      const p = screen.getByText(texto)
+      expect(screen.getByRole('button', { name: nombre }).getAttribute('aria-describedby')).toBe(p.id)
+    }
   })
 })

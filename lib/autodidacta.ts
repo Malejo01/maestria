@@ -10,6 +10,10 @@ import { AUTODIDACTA } from '@/lib/textos'
 import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
 import { diaDeSemanaCortoDeDiaAR, diaIsoAR } from '@/lib/fecha-ar'
+import { esAreaId, perfilDeArea, tiposPermitidos } from '@/lib/areas'
+import { caracterDeLaUnidad, type UnidadConCaracter } from '@/lib/area-del-programa'
+import { questionTypesFromMix } from '@/lib/question-mix'
+import type { QuestionType } from '@/lib/types'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -271,6 +275,26 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
 /** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
 export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
 
+/** BW2 · Lo más que se puede pedir en una práctica a medida (el servidor acepta hasta ahí). */
+export const MAXIMO_A_MEDIDA = 30
+
+/** BW2 · El número escrito a mano: entero de 1 a `MAXIMO_A_MEDIDA`, o null si no sirve (vacío, con coma, 0, 31…). */
+export function cantidadEscrita(texto: string): number | null {
+  const t = texto.trim()
+  if (!/^\d{1,3}$/.test(t)) return null
+  const n = Number(t)
+  return n >= 1 && n <= MAXIMO_A_MEDIDA ? n : null
+}
+
+/**
+ * BW2 · Los tipos que vienen tildados al abrir: la mezcla de la materia (`lib/areas.ts`, modo práctico),
+ * con `numeric` solo si el área es cuantitativa, igual que al generar.
+ */
+export function tiposPorDefectoDeLaMateria(area: string | null | undefined): QuestionType[] {
+  const perfil = perfilDeArea(area as Parameters<typeof perfilDeArea>[0])
+  return tiposPermitidos(questionTypesFromMix(perfil.mezclaPorModo.practico), [perfil.caracter])
+}
+
 const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
 
 /**
@@ -382,4 +406,13 @@ export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLim
     return { tipo: 'tope', texto: typeof seg === 'number' && seg > 0 ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(seg)) : AUTODIDACTA.topeDeIA.sinEspera }
   }
   return { tipo: 'otro', texto: r.mensaje }
+}
+
+/**
+ * BW2 · ¿Se ofrece la numérica? Con el mismo criterio que el servidor (`tiposPermitidos`): solo si alguna
+ * de las unidades con temas elegidos es cuantitativa (carácter manual, detectado o inferido del área).
+ */
+export function numericaDisponible(area: string | null | undefined, unidadesElegidas: readonly UnidadConCaracter[]): boolean {
+  const id = area && esAreaId(area) ? area : 'otra'
+  return unidadesElegidas.some((u) => caracterDeLaUnidad(u, id) === 'cuantitativo')
 }

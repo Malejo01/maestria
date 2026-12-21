@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AI_LIMITS, evaluateAiRateLimit } from './ai-rate-limit'
 import {
   MAXIMO_DE_PREGUNTAS_DEL_INVITADO,
+  MAXIMO_DE_PREGUNTAS_DEL_PORTAL,
   acotarPedidoDelInvitado,
   PRACTICAS_POR_DIA_DEL_INVITADO,
   mensajeDeRechazo,
@@ -163,6 +164,11 @@ describe('AG8 · lo que llega al prompt de un invitado', () => {
     expect(r.rejectionNote).toBeUndefined()
     expect(r.nivel).toBe('Secundario')
     expect(r.grado).toBe('4to Año')
+  })
+
+  it('BW2 · el invitado de una materia del portal pide hasta 30, no más', () => {
+    expect(acotarPedidoDelInvitado({ ...pedido, questionCount: 30 }, permiso, MAXIMO_DE_PREGUNTAS_DEL_PORTAL).questionCount).toBe(30)
+    expect(acotarPedidoDelInvitado({ ...pedido, questionCount: 50 }, permiso, MAXIMO_DE_PREGUNTAS_DEL_PORTAL).questionCount).toBe(30)
   })
 
   it('acota la cantidad, los tipos, el modo y la dificultad', () => {
