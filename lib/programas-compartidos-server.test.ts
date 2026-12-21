@@ -97,4 +97,14 @@ describe('programas compartidos (BR1)', () => {
     expect(consulta(0)).toContain('COUNT(DISTINCT t.user_id)')
     expect(consulta(0)).toContain('programa_compartido_id = programas_compartidos.id')
   })
+
+  it('BW1b · la lista marca el borrador que pidió un alumno (fecha y año) y deja en null a los demás', async () => {
+    sqlMock.mockResolvedValueOnce([
+      { ...fila(), unidades: 1, temas: 2, pedido: { fecha: '2026-12-21T15:00:00.000Z', anio: 2, email: 'a@b.co' } },
+      { ...fila({ id: 4 }), unidades: 1, temas: 2, pedido: null },
+    ])
+    const lista = (await listarProgramas()) as { pedido: unknown }[]
+    expect(lista.map((p) => p.pedido)).toEqual([{ fecha: '2026-12-21T15:00:00.000Z', anio: 2 }, null])
+    expect(consulta(0)).toContain("perfil -> 'pedidoDeAlumno'")
+  })
 })

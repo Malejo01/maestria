@@ -70,18 +70,19 @@ async function hacerElDiagnostico(page: Page) {
     await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6) } })
   })
   await page.goto(`/autodidacta/${materiaId}`)
-  // Si el clic llega antes de hidratar no abre el diálogo: se repite hasta que aparece «Empezar».
+  // BW4: sin «Empezar»: si el clic llega antes de hidratar no pasa nada; se repite hasta que aparece la primera pregunta.
   await expect(async () => {
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click({ timeout: 5_000 })
-    await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 5_000 })
   }).toPass({ timeout: 45_000 })
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click()
   await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
   const cuantas = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
   for (let i = 0; i < cuantas; i++) {
     await expect(page.getByText(new RegExp(`Pregunta ${i + 1}: sobre`))).toBeVisible({ timeout: 20_000 })
     await page.getByRole('radio', { name: i % 2 === 0 ? /Respuesta correcta/ : /Respuesta errada uno/ }).click()
-    await page.getByRole('button', { name: i === cuantas - 1 ? 'Terminar' : 'Siguiente', exact: true }).click()
+    // BW4: el diagnóstico corrige después de cada pregunta: Verificar y después Siguiente (o Ver resultados en la última).
+    await page.getByRole('button', { name: 'Verificar', exact: true }).click()
+    await page.getByRole('button', { name: i === cuantas - 1 ? 'Ver resultados' : 'Siguiente', exact: true }).click()
   }
   await expect(page.getByRole('link', { name: AUTODIDACTA.verMiPlan })).toBeVisible({ timeout: 60_000 })
 }

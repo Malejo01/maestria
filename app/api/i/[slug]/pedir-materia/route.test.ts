@@ -1,0 +1,116 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const m = vi.hoisted(() => ({
+  leerPortal: vi.fn(),
+  getViewer: vi.fn(),
+  contar: vi.fn(),
+  leer: vi.fn(),
+  crear: vi.fn(),
+  avisar: vi.fn(),
+}))
+vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal }))
+vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/pedido-de-materia-server', async () => {
+  const real = await vi.importActual<typeof import('@/lib/pedido-de-materia-server')>('@/lib/pedido-de-materia-server').catch(() => null)
+  return {
+    topeSuperado: (c: { delInstituto: number; delInvitado: number }) => (c.delInvitado >= 3 ? 'invitado' : c.delInstituto >= 10 ? 'instituto' : null),
+    contarPedidosDelDia: m.contar,
+    leerProgramaDelPedido: m.leer,
+    crearBorradorDelPedido: m.crear,
+    avisarDelPedido: m.avisar,
+    real,
+  }
+})
+
+import { POST } from './route'
+
+const PDF = () => new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3])], 'programa.pdf', { type: 'application/pdf' })
+function llamar(campos: Record<string, string | File> = {}, headers: Record<string, string> = {}) {
+  const f = new FormData()
+  const base: Record<string, string | File> = { nombre: 'Lengua', anio: '2', carrera: 'Profesorado A (ficticio)', email: '', file: PDF(), ...campos }
+  for (const [k, v] of Object.entries(base)) f.append(k, v)
+  return POST(new Request('http://x/api/i/inst/pedir-materia', { method: 'POST', body: f, headers }), { params: Promise.resolve({ slug: 'inst' }) })
+}
+
+beforeEach(() => {
+  Object.values(m).forEach((fn) => fn.mockReset())
+  m.leerPortal.mockResolvedValue({ id: 1, slug: 'inst', nombre: 'Instituto Demo', carreras: [{ nombre: 'Profesorado A (ficticio)' }, { nombre: 'Profesorado B (ficticio)' }] })
+  m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true })
+  m.contar.mockResolvedValue({ delInstituto: 0, delInvitado: 0 })
+  m.leer.mockResolvedValue({ ok: true, respuesta: { units: [{ name: 'Unidad 1', topics: [{ name: 'Tema 1' }] }], area: 'lengua', areaConfianza: 1, areaOrigen: 'ia', extractionMethod: 'ai' } })
+  m.crear.mockResolvedValue({ id: 7 })
+  m.avisar.mockResolvedValue({ estado: 'enviado', enviados: 1, sinRegistro: 0 })
+})
+
+describe('POST /api/i/[slug]/pedir-materia', () => {
+  it('portal apagado: 404 y no lee nada', async () => {
+    m.leerPortal.mockResolvedValue(null)
+    expect((await llamar()).status).toBe(404)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('sin invitado ni cuenta: 401', async () => {
+    m.getViewer.mockResolvedValue(null)
+    expect((await llamar()).status).toBe(401)
+  })
+  it('un Origin de otro sitio: 403', async () => {
+    expect((await llamar({}, { origin: 'https://malo.test', host: 'x' })).status).toBe(403)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('un pedido válido: lee, deja el borrador asignado al instituto con la marca y avisa a los admins', async () => {
+    const r = await llamar({ email: 'ana@ejemplo.com' })
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ ok: true })
+    expect(m.leer).toHaveBeenCalledTimes(1)
+    const borrador = m.crear.mock.calls[0][0]
+    expect(borrador.institucionId).toBe(1)
+    expect(borrador.marca).toMatchObject({ nombre: 'Lengua', anio: 2, carrera: 'Profesorado A (ficticio)', email: 'ana@ejemplo.com', invitadoId: 'guest_1' })
+    expect(m.avisar).toHaveBeenCalledWith(expect.objectContaining({ programaId: 7, instituto: 'Instituto Demo' }))
+  })
+  it('un fallo del mail no tira el pedido', async () => {
+    m.avisar.mockResolvedValue({ estado: 'error', enviados: 0, sinRegistro: 0 })
+    expect((await llamar()).status).toBe(200)
+  })
+  it.each([
+    ['sin nombre', { nombre: '' }],
+    ['sin año', { anio: '' }],
+    ['carrera que no es del instituto', { carrera: 'Otra' }],
+    ['email inválido', { email: 'xx' }],
+    ['sin archivo', { file: '' }],
+  ])('%s: 400 y no gasta IA', async (_t, campos) => {
+    const r = await llamar(campos as Record<string, string>)
+    expect(r.status).toBe(400)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('un archivo que no es PDF ni Word: 400', async () => {
+    const r = await llamar({ file: new File([new Uint8Array([0x89, 0x50])], 'foto.png', { type: 'image/png' }) })
+    expect(r.status).toBe(400)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('más de 5 MB: 413 sin leer', async () => {
+    const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'programa.pdf', { type: 'application/pdf' })
+    expect((await llamar({ file: grande })).status).toBe(413)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('tope por invitado (3) y por instituto (10): 429 antes de leer', async () => {
+    m.contar.mockResolvedValue({ delInstituto: 3, delInvitado: 3 })
+    expect((await llamar()).status).toBe(429)
+    m.contar.mockResolvedValue({ delInstituto: 10, delInvitado: 0 })
+    expect((await llamar()).status).toBe(429)
+    expect(m.leer).not.toHaveBeenCalled()
+    expect(m.crear).not.toHaveBeenCalled()
+  })
+  it('el pool de invitados agotado (429 del guard): el texto de «ahora no podemos leer»', async () => {
+    m.leer.mockResolvedValue({ ok: false, status: 429, error: 'x' })
+    const r = await llamar()
+    expect(r.status).toBe(429)
+    expect((await r.json()).error).toContain('Ahora no podemos leer')
+    expect(m.crear).not.toHaveBeenCalled()
+  })
+  it('una lectura que falla: no deja borrador ni manda mail', async () => {
+    m.leer.mockResolvedValue({ ok: false, status: 422, error: 'x' })
+    expect((await llamar()).status).toBe(422)
+    expect(m.crear).not.toHaveBeenCalled()
+    expect(m.avisar).not.toHaveBeenCalled()
+  })
+})
