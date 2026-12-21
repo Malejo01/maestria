@@ -138,14 +138,14 @@ export async function institucionDeLaInvitacion(token: string): Promise<{ nombre
 
 /**
  * CW2 · ¿Esta cuenta puede sumarse como docente? Sí si su rol en la base es DOCENTE o todavía no eligió
- * (NULL: una docente nueva que llegó por el link, antes de la bienvenida). Una cuenta de alumno, no.
+ * (NULL: una docente nueva que llegó por el link, antes de la bienvenida). Una cuenta de alumno, no, ni una de invitado (`is_guest`, que también tiene role NULL).
  * Lee la base, no el JWT. La sentencia de `unirseConInvitacion` repite la condición: esto solo sirve
  * para decidir qué mostrar (página y ruta).
  */
 export async function puedeSumarseComoDocente(userId: string): Promise<boolean> {
-  const filas = (await sql`SELECT role FROM users WHERE id = ${userId} LIMIT 1`) as { role: string | null }[]
+  const filas = (await sql`SELECT role, is_guest FROM users WHERE id = ${userId} LIMIT 1`) as { role: string | null; is_guest: boolean }[]
   const f = filas[0]
-  return !!f && (f.role === 'DOCENTE' || f.role === null)
+  return !!f && f.is_guest === false && (f.role === 'DOCENTE' || f.role === null)
 }
 
 /**
@@ -167,7 +167,7 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
         AND usada_el IS NULL
         AND vence_el > NOW()
         AND NOT EXISTS (SELECT 1 FROM miembros_institucion WHERE user_id = ${userId})
-        AND EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND (role = 'DOCENTE' OR role IS NULL))
+        AND EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND is_guest = false AND (role = 'DOCENTE' OR role IS NULL))
       RETURNING institucion_id
     ),
     sumado AS (

@@ -17,7 +17,9 @@ export type ResultadoDeInvitarComoAdmin =
   | { ok: true; token: string; venceEl: Date }
   | { ok: false; motivo: 'apagado' | 'no_existe' | 'tope' }
 
-/** Una invitación nueva. El token sale UNA vez; en la base queda su hash. El tope y el `slug` se comprueban en la misma sentencia. */
+/** Una invitación nueva. El token sale UNA vez; en la base queda su hash. El tope y el `slug` se comprueban en la misma sentencia.
+ * Ojo: el tope de 20 no se bloquea entre dos POST simultáneos (los dos leen el mismo conteo y pueden pasar de 20); es una
+ * acción de admin y se acepta. */
 export async function crearInvitacionDelAdmin(
   institucionId: number,
   adminId: string,
@@ -77,13 +79,14 @@ export async function invitacionesDelInstituto(institucionId: number, ahora: Dat
   })
 }
 
-/** Revoca (borra) una invitación sin usar de ese instituto. false si no existe, ya se usó o es de otro; null si está apagado. */
+/** Revoca (borra) una invitación sin usar de ese instituto (solo del portal: con `slug`, como al crearla). false si no existe, ya se usó o es de otro; null si está apagado. */
 export async function revocarInvitacionDelInstituto(institucionId: number, invitacionId: number): Promise<boolean | null> {
   if (!(await institucionesDisponibles())) return null
   if (!Number.isInteger(invitacionId) || invitacionId <= 0 || invitacionId > 2_147_483_647) return false
   const filas = (await sql`
     DELETE FROM invitaciones_institucion
     WHERE id = ${invitacionId} AND institucion_id = ${institucionId} AND usada_el IS NULL
+      AND EXISTS (SELECT 1 FROM instituciones WHERE id = ${institucionId} AND slug IS NOT NULL)
     RETURNING id
   `) as { id: number }[]
   return filas.length > 0

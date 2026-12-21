@@ -9,8 +9,8 @@ import { DocentesDelInstituto } from './docentes-del-instituto'
 import { INSTITUCION as T } from '@/lib/textos'
 
 const DOCENTES = [
-  { userId: 'u1', nombre: 'Docente Uno', esCoordinacion: false },
-  { userId: 'u2', nombre: 'Docente Dos', esCoordinacion: true },
+  { nombre: 'Docente Uno', esCoordinacion: false },
+  { nombre: 'Docente Dos', esCoordinacion: true },
 ]
 const INVITACIONES = [{ id: 7, creada: '20 de diciembre', vence: '27 de diciembre', vencida: false }]
 const fetchSim = vi.fn()

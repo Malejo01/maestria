@@ -111,7 +111,8 @@ describe('revocarInvitacionDelInstituto', () => {
     const q = consultas()[0]
     expect(q).toMatch(/DELETE FROM invitaciones_institucion/)
     expect(q).toMatch(/id = \? AND institucion_id = \? AND usada_el IS NULL/)
-    expect(valores()[0]).toEqual([3, 5])
+    expect(q).toMatch(/EXISTS \(SELECT 1 FROM instituciones WHERE id = \? AND slug IS NOT NULL\)/)
+    expect(valores()[0]).toEqual([3, 5, 5])
   })
 
   it('false si no borró nada, y un id inválido ni consulta', async () => {

@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   getViewer: vi.fn(),
   puede: vi.fn(),
   invitacion: vi.fn(),
+  captura: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -12,6 +13,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/instituciones', () => ({ institucionesActivas: m.activas }))
 vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/aceptar-invitacion', () => ({ AceptarInvitacion: () => null }))
 
@@ -38,6 +40,14 @@ describe('/teacher/institucion/unirse/[token] (CW2)', () => {
   it('con ALUMNO: 404', async () => {
     m.puede.mockResolvedValue(false)
     await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.invitacion).not.toHaveBeenCalled()
+  })
+
+  it('si la base falla al ver el rol: 404 y el error queda registrado', async () => {
+    const error = new Error('base caída')
+    m.puede.mockRejectedValue(error)
+    await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'GET' }))
     expect(m.invitacion).not.toHaveBeenCalled()
   })
 
