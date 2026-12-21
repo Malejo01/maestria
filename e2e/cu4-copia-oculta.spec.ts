@@ -152,9 +152,10 @@ async function atajarIA(ctx: BrowserContext) {
   })
 }
 
+/** Filas de ai_usage_log de los usuarios sembrados por esta corrida: otra sesión que use IA no da falso rojo. */
 async function usosDeIA(): Promise<number> {
   const sql = await sqlPromesa
-  const [f] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log`) as { n: number }[]
+  const [f] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ANY(${[DOCENTE_ID, ALUMNO_ID]})`) as { n: number }[]
   return Number(f.n)
 }
 
@@ -291,5 +292,5 @@ for (const pantalla of PANTALLAS) {
 
 test('la IA: ninguna llamada atajada y ai_usage_log igual', async () => {
   expect(llamadasDeIA, 'llamadas atajadas a la IA').toBe(0)
-  expect(await usosDeIA(), 'filas de ai_usage_log (solo lectura, staging)').toBe(iaAntes)
+  expect(await usosDeIA(), 'filas de ai_usage_log de los usuarios sembrados (solo lectura, staging)').toBe(iaAntes)
 })
