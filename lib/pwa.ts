@@ -36,7 +36,12 @@ export function esCelular(userAgent: string | null | undefined): boolean {
   return /android|iphone|ipad|ipod|mobile/i.test(userAgent ?? '')
 }
 
-export function debeOfrecerInstalar(e: { terminados: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean; celular: boolean }): boolean {
+/**
+ * DB3 · `perderiaLaSesion`: en el iPhone la app de la pantalla de inicio no comparte las cookies de Safari, así que la
+ * invitada del portal que la agrega abre el ícono sin su sesión. Ahí no se ofrece (con cuenta o en Android, nada cambia).
+ */
+export function debeOfrecerInstalar(e: { terminados: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean; celular: boolean; perderiaLaSesion?: boolean }): boolean {
+  if (e.perderiaLaSesion) return false
   return e.celular && e.instalable && !e.instalada && !e.yaOfrecido && e.terminados >= TERMINADOS_PARA_OFRECER
 }
 

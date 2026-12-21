@@ -16,7 +16,7 @@ const T = PWA.instalar
  * una sola vez, al terminar el primer cuestionario, sólo en el celular y sólo
  * si el navegador permite instalar (en el iPhone, con los pasos).
  */
-export function OfrecerInstalar({ intento }: { intento: string }) {
+export function OfrecerInstalar({ intento, invitadoDelPortal = false }: { intento: string; invitadoDelPortal?: boolean }) {
   const sinMovimiento = useReducedMotion()
   // Se decide al montar (esta pantalla sólo existe en el navegador). Contar es
   // idempotente por intento; marcarlo como ofrecido va en el efecto, para que
@@ -24,7 +24,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
   const [visible, setVisible] = useState(
     () =>
       typeof window !== 'undefined' &&
-      debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual() }),
+      debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual(), perderiaLaSesion: invitadoDelPortal && esIOS() }),
   )
 
   useEffect(() => {
