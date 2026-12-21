@@ -60,7 +60,7 @@ for (let n = 1; n <= REPS; n++) {
       if ((await carrera.getAttribute('aria-expanded')) !== 'true') await carrera.tap()
       await p.getByRole('button', { name: /^Análisis Matemático I/ }).tap()
       const dialogo = p.getByRole('dialog')
-      await dialogo.getByLabel('Tu nombre').fill(nombre)
+      await dialogo.getByLabel('Tu nombre', { exact: true }).fill(nombre)
       await dialogo.getByRole('button', { name: /^Entrar a / }).tap()
       await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: 90_000 })
       await expect(p.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible({ timeout: 90_000 })
