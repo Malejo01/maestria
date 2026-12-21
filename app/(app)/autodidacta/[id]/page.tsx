@@ -177,7 +177,9 @@ export default function MateriaAutodidactaPage() {
     if (!materia) return
     setEspera(donde)
     setErrorDeGen(null)
-    const conAlFinal = tipo !== 'practica'
+    // BW4: el diagnóstico corrige y explica pregunta por pregunta (devolución inmediata, sin Revancha ni pista);
+    // sigue midiendo la primera respuesta. Solo el simulacro va de corrido, con la devolución al final.
+    const conAlFinal = tipo === 'simulacro'
     const config: QuizConfig = {
       subject: `autodidacta-${materia.id}`,
       subjectName: materia.nombre,

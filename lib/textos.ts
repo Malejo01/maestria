@@ -2911,7 +2911,7 @@ export const AUTODIDACTA = {
   abrir: 'Abrir',
   volver: 'Mis materias',
   diagnostico: 'Diagnóstico inicial',
-  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertás hasta el final. Con esto armamos tu plan.',
+  diagnosticoDetalle: 'Una pregunta por tema. Después de cada una ves si acertaste y la explicación. Con esto armamos tu plan.',
   hacerDiagnostico: 'Hacer el diagnóstico',
   loQueSabes: 'Lo que ya sabés',
   loQueReforzar: 'Lo que tenés que reforzar',
@@ -5046,7 +5046,7 @@ export const PORTAL_MATERIA = {
   resultadoBajoDetalle: 'Mirá las que no salieron y probá de nuevo.',
   /** El diagnóstico, como tarjeta opcional al final. */
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
-  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',
+  diagnosticoDetalle: 'Una pregunta por tema. Después de cada una ves si acertaste y la explicación. Con esto te mostramos qué te conviene reforzar.',
   hacerDiagnostico: 'Hacer el diagnóstico (5 min)',
   /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
   llevando: 'Te llevamos a tu instituto…',
