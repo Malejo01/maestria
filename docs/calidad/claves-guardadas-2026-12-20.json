@@ -1,0 +1,206 @@
+{
+  "fecha": "2026-12-20",
+  "base": "staging",
+  "n_minimo_para_porcentaje": 100,
+  "cuestionarios": {
+    "total": 64,
+    "de_prueba": 23,
+    "reales": 41
+  },
+  "N": 227,
+  "significativo": true,
+  "preguntas_de_prueba": {
+    "n": 109,
+    "porRegla": {}
+  },
+  "preguntas_de_otros_tipos_sin_auditar": 26,
+  "por_regla": {
+    "clave_fuera_de_opciones": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "clave_no_unica": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "opciones_duplicadas": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "opciones_casi_duplicadas": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "distractor_igual_a_clave": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "ninguna_o_todas_con_otra_correcta": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "verdadero_falso_clave_no_booleana": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "numerica_sin_numero": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "numerica_tolerancia_absurda": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "explicacion_nombra_otra_opcion": {
+      "casos": 0,
+      "tasa": 0
+    },
+    "sesgo_de_longitud": {
+      "casos": 10,
+      "tasa": 0.04405286343612335
+    }
+  },
+  "sin_repetidas": {
+    "n": 150,
+    "casos": {
+      "sesgo_de_longitud": 7
+    },
+    "sesgo_de_posicion": [
+      {
+        "opciones": 4,
+        "n": 105,
+        "conteo": [
+          35,
+          20,
+          30,
+          20
+        ],
+        "esperado": 26.25,
+        "chi2": 6.428571428571429,
+        "sesgado": false,
+        "masRepetida": 0
+      }
+    ]
+  },
+  "por_materia": {
+    "matemática": {
+      "n": 147,
+      "significativo": true,
+      "casos": {
+        "sesgo_de_longitud": 9
+      }
+    },
+    "lengua": {
+      "n": 59,
+      "significativo": false,
+      "casos": {
+        "sesgo_de_longitud": 1
+      }
+    },
+    "matemática i (ejemplo)": {
+      "n": 16,
+      "significativo": false,
+      "casos": {}
+    },
+    "ciencias naturales": {
+      "n": 5,
+      "significativo": false,
+      "casos": {}
+    }
+  },
+  "sesgo_de_posicion": [
+    {
+      "opciones": 4,
+      "n": 154,
+      "conteo": [
+        53,
+        23,
+        48,
+        30
+      ],
+      "esperado": 38.5,
+      "chi2": 15.922077922077921,
+      "sesgado": true,
+      "masRepetida": 0
+    }
+  ],
+  "sesgo_de_longitud": {
+    "n": 154,
+    "masLarga": 35,
+    "esperadoPorAzar": 38.5
+  },
+  "ejemplos": {
+    "clave_fuera_de_opciones": [],
+    "clave_no_unica": [],
+    "opciones_duplicadas": [],
+    "opciones_casi_duplicadas": [],
+    "distractor_igual_a_clave": [],
+    "ninguna_o_todas_con_otra_correcta": [],
+    "verdadero_falso_clave_no_booleana": [],
+    "numerica_sin_numero": [],
+    "numerica_tolerancia_absurda": [],
+    "explicacion_nombra_otra_opcion": [],
+    "sesgo_de_longitud": [
+      {
+        "cuestionario": 23,
+        "pregunta": 1,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 52 y las demás 26 en promedio"
+      },
+      {
+        "cuestionario": 23,
+        "pregunta": 5,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 62 y las demás 29 en promedio"
+      },
+      {
+        "cuestionario": 23,
+        "pregunta": 6,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 124 y las demás 49 en promedio"
+      },
+      {
+        "cuestionario": 23,
+        "pregunta": 8,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 116 y las demás 58 en promedio"
+      },
+      {
+        "cuestionario": 32,
+        "pregunta": 4,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 105 y las demás 65 en promedio"
+      },
+      {
+        "cuestionario": 33,
+        "pregunta": 5,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 75 y las demás 47 en promedio"
+      },
+      {
+        "cuestionario": 38,
+        "pregunta": 5,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 75 y las demás 47 en promedio"
+      },
+      {
+        "cuestionario": 127,
+        "pregunta": 5,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 75 y las demás 47 en promedio"
+      },
+      {
+        "cuestionario": 128,
+        "pregunta": 5,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 75 y las demás 47 en promedio"
+      },
+      {
+        "cuestionario": 152,
+        "pregunta": 4,
+        "tipo": "multiple_choice",
+        "detalle": "la clave mide 37 y las demás 21 en promedio"
+      }
+    ]
+  }
+}

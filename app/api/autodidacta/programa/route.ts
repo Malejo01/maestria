@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { fechaDeRendir, programaDelLink } from '@/lib/preparar-programa'
 import { obtenerPublicadoPorSlug } from '@/lib/programas-compartidos-server'
 import { PREPARAR } from '@/lib/textos'
+import { TOPE_DE_MATERIAS } from '@/lib/tope-de-materias'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,9 @@ export async function POST(req: Request) {
     const estado = await leerAutodidacta(viewer.id)
     if (!estado.disponible) return NextResponse.json({ error: PREPARAR.programa.noDisponible }, { status: 409 })
     // Solo un `true` explícito es un sí: la casilla nunca viene marcada de antemano.
-    const materia = await crearMateriaDelPrograma(viewer.id, programa, { fechaExamen: fecha.fecha, compartir: cuerpo?.compartir === true })
+    const materia = await crearMateriaDelPrograma(viewer.id, programa, { fechaExamen: fecha.fecha, compartir: cuerpo?.compartir === true }, { conTope: TOPE_DE_MATERIAS })
+    // CQ2: después de `yaTiene`, así volver a una materia que ya tiene sigue andando con el tope lleno.
+    if (materia === 'tope') return NextResponse.json({ error: PREPARAR.programa.topeDeMaterias, tope: true }, { status: 409 })
     if (!materia) return NextResponse.json({ error: PREPARAR.programa.linkInactivo }, { status: 404 })
     // BJ3: sin grupos, la barra pasa a «Mis materias».
     if (materia.creada) await escribirContextoDelAlumno(viewer.id)

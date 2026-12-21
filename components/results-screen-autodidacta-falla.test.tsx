@@ -51,3 +51,24 @@ describe('ResultsScreen · el resultado del autodidacta no se guarda', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(T.noSeGuardoElAvance)
   })
 })
+
+describe('CQ1 · ResultsScreen · el diagnóstico lleva su cobro', () => {
+  const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+  const cuerpoDeResultados = async (autodidacta: NonNullable<QuizConfig['autodidacta']>) => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => useAppStore.setState({ currentQuiz: { config: { ...config, autodidacta }, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/resultados'))).toBe(true))
+    const llamada = fetchMock.mock.calls.find((c) => String(c[0]).includes('/resultados'))!
+    return JSON.parse(String(llamada[1]?.body)) as Record<string, unknown>
+  }
+
+  it('el diagnóstico manda el cobro tal como llegó', async () => {
+    expect((await cuerpoDeResultados({ programId: 7, tipo: 'diagnostico', cobro: COBRO })).cobro).toEqual(COBRO)
+  })
+
+  it('la práctica no manda cobro aunque lo tuviera', async () => {
+    expect(await cuerpoDeResultados({ programId: 7, tipo: 'practica', cobro: COBRO })).not.toHaveProperty('cobro')
+  })
+})

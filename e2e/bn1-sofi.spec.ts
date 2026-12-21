@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { cobroDelPedido, entrarConId, marca, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
+import { BASE } from './base'
 
 /**
  * BN1 · Sofi, alumna con cuenta y SIN grupo, con una materia de «Me preparo solo», en el celular (390 × 844) y con
@@ -69,10 +71,11 @@ async function simular(page: Page) {
   }
   const pedidos: { questionCount: number; autodidactaTipo?: string }[] = []
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string }
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
     const cantidad = Number(pedido.questionCount) || 5
     pedidos.push({ questionCount: cantidad, autodidactaTipo: pedido.autodidactaTipo })
-    await ruta.fulfill({ json: { questions: preguntas(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], cantidad) } })
+    const cobro = await cobroDelPedido(pedido, { userId: SOFI_ID }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntas(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], cantidad), ...(cobro ? { cobro } : {}) } })
   })
   return { sinSimular, pedidos }
 }
@@ -116,7 +119,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
     VALUES (${SOFI_ID}, ${`${SOFI_ID}@staging.invalid`}, 'Sofi Prueba BN1', 'ALUMNO', true, NOW(), NOW())
   `
-  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   const page = await contexto.newPage()
   try {
     const sim = await simular(page)
@@ -147,7 +150,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
+    await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deDiagnostico = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
     expect(sim.pedidos[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: deDiagnostico })
@@ -158,6 +162,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
 
     const practicar = page.locator('[data-practicar-a-medida]')
     await practicar.scrollIntoViewIfNeeded()
+    // Las casillas son controladas: tildar una antes de hidratar la página navegada se pierde y «Empezar» queda apagado.
+    await esperarHidratacion(page)
     await practicar.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
@@ -174,6 +180,8 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.locator('[data-barra-inferior]').getByRole('link', { name: NAVEGACION.alumno.progreso }).click()
     await page.waitForURL(/\/history/, { timeout: 30_000 })
     await expect(page.getByRole('heading', { name: MI_PROGRESO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
+    // BX5: con materias propias la pestaña de entrada es «Mis materias»; la práctica suelta está en «Lo que hice».
+    await page.getByRole('tab', { name: MI_PROGRESO.pestanas.historial }).click()
     await expect(page.getByText(RESULTADOS.practica.bien(3, 5)), 'la práctica de la materia propia, con su «N de M bien»').toBeVisible({ timeout: 30_000 })
     sinNota(await page.locator('main').innerText(), 'Mi progreso')
     // BK7: sus prácticas se cuentan aparte, como «Prácticas hechas», y no entran en «Intentos con nota».

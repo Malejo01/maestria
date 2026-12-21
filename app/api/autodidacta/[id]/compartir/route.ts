@@ -26,6 +26,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const c = await leerConsentimiento(viewer.id, id)
     if (!c) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+    // BZ2 · Con los cursos disponibles, en una materia de un curso o de un programa de un instituto esta casilla (hacia el admin) no se
+    // muestra: la del curso va por /api/autodidacta/[id]/curso, con el texto que nombra a la docente.
+    if (c.ocultaLaCasillaDeBR3) return NextResponse.json({ deProgramaCompartido: false, compartir: false, respondio: false })
     return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente, respondio: yaRespondio(c) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'GET' })
@@ -44,6 +47,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
     if (r === 'ajena') return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
     if (r === 'sin_programa') return NextResponse.json({ error: ERRORES_API.estaMateriaNoVieneDeUn }, { status: 409 })
+    // BZ1 · La materia está en un curso: su consentimiento es hacia la docente del curso y no se cambia por acá.
+    if (r === 'en_curso') return NextResponse.json({ error: ERRORES_API.estaMateriaEstaEnUnCurso }, { status: 409 })
     if (r === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.estaFuncionTodaviaNoEstaDisponible }, { status: 409 })
     return NextResponse.json({ deProgramaCompartido: true, compartir: r.vigente })
   } catch (error) {

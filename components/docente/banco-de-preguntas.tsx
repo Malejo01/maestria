@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Flag, ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -16,9 +16,11 @@ import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
+import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fechaLargaAR } from '@/lib/fecha-ar'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Facetas {
@@ -26,6 +28,10 @@ interface Facetas {
   unidades: string[]
   temas: string[]
   tipos: QuestionType[]
+  /** CO4: sin la 0 de antes, por si el servidor es viejo. */
+  conAviso?: number
+  /** CO6b: cuántas guardadas hay; sin esto (servidor viejo) no se dibuja la ayuda. */
+  guardadas?: number
 }
 interface RespuestaDelBanco {
   preguntas: PreguntaDelBanco[]
@@ -41,9 +47,11 @@ export interface FiltrosEnPantalla {
   valoracion: string
   /** AP3: '1' = sólo las guardadas. */
   guardadas: string
+  /** CO4: '1' = sólo las que tienen aviso de clave. */
+  aviso?: string
 }
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; valor: string; opciones: { valor: string; texto: string }[]; onCambiar: (v: string) => void }) {
   return (
@@ -112,7 +120,7 @@ export function ListaDelBanco({
   /** BO5b · Llegó la lista del servidor (al abrir, al filtrar y al recargar tras editar o sacar). */
   onCargada?: (preguntas: PreguntaDelBanco[]) => void
 }) {
-  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
+  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', aviso: '', ...inicial })
   // AP3: editar o sacar una guardada vuelve a leer el banco.
   const [recarga, setRecarga] = useState(0)
   const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
@@ -125,7 +133,7 @@ export function ListaDelBanco({
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
-    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas'] as const) if (todos[k]) q.set(k, String(todos[k]))
+    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas', 'aviso'] as const) if (todos[k]) q.set(k, String(todos[k]))
     return q.toString()
   }, [f, fijos])
 
@@ -215,12 +223,30 @@ export function ListaDelBanco({
         <label
           className={cn(
             'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
-            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta',
+            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta',
           )}
         >
           <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />
           {G.soloGuardadas}
         </label>
+        {((datos?.facetas.conAviso ?? 0) > 0 || f.aviso === '1') && (
+          <label
+            className={cn(
+              'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
+              f.aviso === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta',
+            )}
+            data-filtro-con-aviso
+          >
+            <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.aviso === '1'} onChange={(e) => cambiar('aviso')(e.target.checked ? '1' : '')} />
+            {G.soloConAviso(datos?.facetas.conAviso ?? 0)}
+          </label>
+        )}
+        {/* CO6b · Con guardadas pero ninguna con aviso, la casilla no desaparece en silencio. */}
+        {(datos?.facetas.conAviso ?? 0) === 0 && f.aviso !== '1' && (datos?.facetas.guardadas ?? 0) > 0 && (
+          <p className="nota basis-full text-texto-suave" data-sin-avisos-de-clave>
+            {G.sinAvisos}
+          </p>
+        )}
       </div>
       {ancho ? (
         filtros
@@ -253,7 +279,7 @@ export function ListaDelBanco({
           detalle={T.vacio.detalle}
           accion={
             <Boton variante="secundario" onClick={() => {
-              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' }
+              const limpios = { texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', aviso: '' }
               setF(limpios)
               onFiltros?.(limpios)
             }}>
@@ -268,15 +294,15 @@ export function ListaDelBanco({
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
             <>
-              <p className="cuerpo-s text-texto">
+              <p className="cuerpo-s break-words wrap-anywhere text-texto">
                 <LaTeXRenderer content={String(p.pregunta.question)} />
               </p>
-              <p className="nota mt-1 text-texto-suave">
+              <p className="nota mt-1 break-words wrap-anywhere text-texto-suave">
                 {ETIQUETA_DE_TIPO[p.tipo] ?? p.tipo} · {p.materia}
                 {p.unidad ? ` · ${p.unidad}` : ''}
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
-              <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
+              <p className="nota break-words wrap-anywhere text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
               {marcaDeRevision(p.pregunta) && (
                 <p className="nota mt-1 inline-block rounded-sm border border-borde-fuerte px-1.5 py-0.5 font-semibold text-texto" data-para-revisar>
                   {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
@@ -285,7 +311,8 @@ export function ListaDelBanco({
             </>
           )
           return (
-            <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
+            <li key={p.clave} className={cn('flex flex-col gap-2 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
+              <div className="flex gap-3" data-fila-de-la-tarjeta>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
                   <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
@@ -310,6 +337,18 @@ export function ListaDelBanco({
                 ) : (
                   <ThumbsDown className="size-4 shrink-0 text-flojo" aria-label={T.valoraciones.abajo} strokeWidth={TRAZO_ICONO} />
                 ))}
+              </div>
+              {/* CN6b · A todo el ancho de la tarjeta, no en la columna angosta de texto. Sin «Editar» propio: la tarjeta ya tiene el suyo (C45). */}
+              <div className="empty:hidden" data-aviso-ancho>
+                <AvisoDeClave pregunta={p.pregunta} numero={1} />
+              </div>
+              {/* CR4 · Un alumno la reportó (sin quién ni qué dijo: eso está en el grupo). Avisa, no bloquea. */}
+              {p.reportada && (
+                <p role="note" data-reportada className="flex items-center gap-1.5 rounded-md border border-borde bg-superficie-suave p-2 cuerpo-s text-texto">
+                  <Flag className="size-4 shrink-0 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {p.reportada.veces > 1 ? T.reportadas(p.reportada.veces, fechaLargaAR(p.reportada.ultimoEl)) : T.reportada(fechaLargaAR(p.reportada.ultimoEl))}
+                </p>
+              )}
             </li>
           )
         })}

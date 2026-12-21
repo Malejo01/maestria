@@ -12,11 +12,34 @@ vi.mock('@/lib/auth-session', () => ({
   getUserId: async () => 'u1',
 }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn(), captureAiSchemaFailure: vi.fn() }))
-vi.mock('@/lib/ai-guard', async (orig) => {
-  const real = await orig<typeof import('@/lib/ai-guard')>()
-  return { ...real, guardAiCall: async (...a: unknown[]) => { m.guard(...a); return { ok: false, response: Response.json({ error: 'tope' }, { status: 429 }) } } }
-})
+// CK4 · Los proveedores de IA y Sentry los carga `lib/modelos-ia` al importarse (más de 1 s de transformar y evaluar); con un pedido inválido la ruta no los usa.
+vi.mock('@ai-sdk/anthropic', () => ({ createAnthropic: () => (modelId: string) => ({ modelId }) }))
+vi.mock('@ai-sdk/gateway', () => ({ createGateway: () => (modelId: string) => ({ modelId }) }))
+vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn(), captureException: vi.fn() }))
+vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async (...a: unknown[]) => { m.guard(...a); return { ok: false, response: Response.json({ error: 'tope' }, { status: 429 }) } }, cerrarComoFallida: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: Object.assign((...a: unknown[]) => { m.sql(...a); return Promise.resolve([]) }, { query: async () => [], transaction: async () => [] }) }))
+
+/**
+ * CK4 · Lo que una ruta solo toca DESPUÉS de validar el cuerpo se simula con un cuerpo que, si llegara a llamarse, tira: con un cuerpo basura
+ * la ruta tiene que cortar antes (400), así que no se paga la transformación de lo que cargan y, si una ruta dejara pasar el pedido,
+ * el test se pone en rojo (500) igual que antes.
+ */
+const sinLlamar = vi.hoisted(() => (...nombres: string[]) =>
+  Object.fromEntries(nombres.map((n) => [n, () => { throw new Error(`${n}: con un cuerpo basura la ruta tenía que cortar antes de llegar acá`) }])))
+vi.mock('@/lib/lectura-programa-server', () => sinLlamar('extraerTextoDePrograma', 'parserPara'))
+vi.mock('@/lib/leer-programa-ia', () => sinLlamar('armarRespuestaDelPrograma', 'leerProgramaConModelo', 'leerProgramaDeArchivoConModelo', 'parseHeuristic'))
+vi.mock('@/lib/hitos-server', () => sinLlamar('marcarPorEntregaDespues'))
+vi.mock('@/lib/tipos-moodle-server', () => sinLlamar('laBaseAceptaElTipo'))
+vi.mock('@/lib/a-reforzar-server', () => sinLlamar('resolverPorAciertos'))
+vi.mock('@/lib/practica-extra-server', () => sinLlamar('grupoDeLaPracticaExtra'))
+vi.mock('@/lib/mail-practico-server', () => sinLlamar('avisarQuePractico'))
+vi.mock('@/lib/tarea-alumno-server', () => sinLlamar('preguntasDeLaTarea'))
+vi.mock('@/lib/corregir-servidor', () => sinLlamar('recalcularIntento'))
+vi.mock('@/lib/materia-personal-server', () => sinLlamar('materiaPersonalDelAlumno'))
+vi.mock('@/lib/respuestas-reveladas-server', () => sinLlamar('feedbacksDelIntento', 'reveladasDelIntento', 'tieneLa057'))
+vi.mock('@/lib/destinatarios-server', () => sinLlamar('conDestinatarios'))
+vi.mock('@/lib/intento-idempotente-server', () => sinLlamar('buscarIntentoPrevio', 'esDuplicado', 'limpiarClientAttemptId'))
+vi.mock('@/lib/veredicto-corta', () => sinLlamar('leerVeredicto'))
 vi.mock('@/lib/grupos-docente-server', async (orig) => ({ ...(await orig<object>()), grupoDelDocente: async () => ({ id: 1 }) }))
 
 const pedido = (cuerpo: string | undefined, tipo = 'application/json') =>

@@ -119,3 +119,16 @@ describe('BM2k · nombreSugeridoDeLaTarea', () => {
     expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '11/12/2026', ['Lengua · Verbos · 10/12'])).toBe('Lengua · Verbos · 11/12')
   })
 })
+
+describe('CE6 · nombre sugerido para un alumno', () => {
+  it('«Para {nombre} · {temas} · {día/mes}»', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('Matemática', ['Ecuaciones', 'Fracciones', 'Otro'], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · Ecuaciones y Fracciones · 20/12')
+    expect(nombreSugeridoDeLaTarea('Matemática', [], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · preguntas · 20/12')
+  })
+  it('repetido suma (2) y nunca pasa de 120', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('M', ['Ecuaciones'], '20/12/2026', ['Para Bruno · Ecuaciones · 20/12'], 'Bruno')).toBe('Para Bruno · Ecuaciones · 20/12 (2)')
+    expect(nombreSugeridoDeLaTarea('M', ['T'.repeat(60)], '20/12/2026', [], 'N'.repeat(200)).length).toBeLessThanOrEqual(120)
+  })
+})

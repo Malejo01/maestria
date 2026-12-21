@@ -114,3 +114,39 @@ describe('LS27 · lo que el panel toma de la URL', () => {
     expect(result.current.selectedSubject).toBeUndefined()
   })
 })
+
+describe('CE2 · el alumno que llega por la URL', () => {
+  function conAlumnos(alumnos: unknown[]) {
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.startsWith('/api/teacher/programs')) return new Response(JSON.stringify({ programs: [programa(6, 'Lengua')] }))
+      if (url.startsWith('/api/teacher/alumnos')) return new Response(JSON.stringify({ alumnos }))
+      return new Response(JSON.stringify({ quizzes: [], tareas: [] }))
+    })
+  }
+
+  it('un alumno de la docente y de esa materia queda como «tarea para»; uno ajeno se descarta', async () => {
+    conAlumnos([{ userId: 'u1', nombre: 'Bruno', materias: [{ id: 6 }] }])
+    h.consulta = 'seccion=tareas&armar=1&materia=6&alumno=u1&temas=Algo'
+    renderHook(() => usePanelDocente())
+    await waitFor(() => expect(useAppStore.getState().tareaParaAlumno).toEqual({ userId: 'u1', nombre: 'Bruno', materiaId: 6 }))
+    cleanup()
+    expect(useAppStore.getState().tareaParaAlumno).toBeNull()
+
+    h.consulta = 'seccion=tareas&armar=1&materia=6&alumno=ajeno'
+    renderHook(() => usePanelDocente())
+    await new Promise((r) => setTimeout(r, 50))
+    expect(useAppStore.getState().tareaParaAlumno).toBeNull()
+  })
+
+  it('al mandarse la tarea, la URL se reescribe sin alumno ni temas', async () => {
+    conAlumnos([{ userId: 'u1', nombre: 'Bruno', materias: [{ id: 6 }] }])
+    h.consulta = 'seccion=tareas&armar=1&materia=6&alumno=u1&temas=Algo'
+    window.history.replaceState(null, '', `/teacher?${h.consulta}`)
+    renderHook(() => usePanelDocente())
+    await waitFor(() => expect(useAppStore.getState().tareaParaAlumno).not.toBeNull())
+    act(() => {
+      window.dispatchEvent(new Event('maestria:tarea-mandada'))
+    })
+    expect(h.replace).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1&materia=6')
+  })
+})

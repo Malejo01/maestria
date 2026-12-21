@@ -69,7 +69,7 @@ export function MultipleResponseInput({
                   aria-hidden="true"
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-md border-2',
-                    marcada ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-fuerte bg-superficie-tarjeta',
+                    marcada ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-control bg-superficie-tarjeta',
                     bien && 'border-logrado bg-logrado',
                     sobro && 'border-flojo bg-flojo',
                   )}

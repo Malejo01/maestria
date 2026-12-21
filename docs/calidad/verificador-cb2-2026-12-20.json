@@ -1,0 +1,193 @@
+{
+  "fecha": "2026-12-20",
+  "veredicto": "NO SE INTEGRA",
+  "gastoUsd": 0.085174,
+  "topeUsd": 0.5,
+  "corridasReales": 1,
+  "motivo": "El costo no puede bajar 30 %: la entrada es 68 % del costo y la salida de las no matemáticas es 56 % de las preguntas; tope teórico 19 %. Piloto: costo +0,6 %.",
+  "cb1": {
+    "recallClaveMal": "8 de 8",
+    "falsosMal": 9,
+    "costoPorPreguntaUsd": 0.004745,
+    "p90Ms": 2459,
+    "salidaPromedio": 153.1,
+    "entradaPromedio": 1606.9
+  },
+  "cb2Piloto": {
+    "n": 17,
+    "recallClaveMal": "8 de 8",
+    "falsosMalDeLosNueveDeCB1": 5,
+    "costoTotalUsd": 0.085174,
+    "costoTotalCb1MismasUsd": 0.084674,
+    "salidaTotal": 2574,
+    "salidaTotalCb1": 2952,
+    "entradaTotal": 29717,
+    "entradaTotalCb1": 27577,
+    "p90Ms": 2562
+  },
+  "proyeccion120": {
+    "costoPorPreguntaUsd": 0.0047,
+    "bajaPct": 0
+  },
+  "criterios": {
+    "recall": "sí (piloto)",
+    "falsosMal": "sin confirmar",
+    "costo": "no",
+    "p90": "sin confirmar"
+  },
+  "mediciones": [
+    {
+      "id": "c:mat-4-4",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1442,
+      "salida": 138,
+      "ms": 1479,
+      "costoUsd": 0.004264
+    },
+    {
+      "id": "c:mat-4-10",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1364,
+      "salida": 147,
+      "ms": 1692,
+      "costoUsd": 0.004198
+    },
+    {
+      "id": "c:mat-5-10",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1581,
+      "salida": 137,
+      "ms": 1746,
+      "costoUsd": 0.004532
+    },
+    {
+      "id": "c:mat-1-4",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1493,
+      "salida": 198,
+      "ms": 2150,
+      "costoUsd": 0.004966
+    },
+    {
+      "id": "c:his-1-5",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1806,
+      "salida": 144,
+      "ms": 2562,
+      "costoUsd": 0.005052
+    },
+    {
+      "id": "c:mat-1-6",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 1926,
+      "salida": 301,
+      "ms": 3020,
+      "costoUsd": 0.006862
+    },
+    {
+      "id": "c:mat-2-1",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1502,
+      "salida": 177,
+      "ms": 2047,
+      "costoUsd": 0.004774
+    },
+    {
+      "id": "c:mat-2-6",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 1972,
+      "salida": 259,
+      "ms": 2044,
+      "costoUsd": 0.006534
+    },
+    {
+      "id": "c:mat-1-7",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 1725,
+      "salida": 211,
+      "ms": 2559,
+      "costoUsd": 0.00556
+    },
+    {
+      "id": "c:mat-6-5",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 1475,
+      "salida": 137,
+      "ms": 2052,
+      "costoUsd": 0.00432
+    },
+    {
+      "id": "o:len-i-5",
+      "estado": "mal",
+      "causa": "ciego",
+      "entrada": 1874,
+      "salida": 135,
+      "ms": 1697,
+      "costoUsd": 0.005098
+    },
+    {
+      "id": "c:his-1-2",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 2365,
+      "salida": 137,
+      "ms": 2288,
+      "costoUsd": 0.0061
+    },
+    {
+      "id": "o:his-s-1",
+      "estado": "mal",
+      "causa": "coherencia",
+      "entrada": 2231,
+      "salida": 134,
+      "ms": 1663,
+      "costoUsd": 0.005802
+    },
+    {
+      "id": "o:ing-i-9",
+      "estado": "ok",
+      "causa": null,
+      "entrada": 1515,
+      "salida": 73,
+      "ms": 1277,
+      "costoUsd": 0.00376
+    },
+    {
+      "id": "o:bio-i-9",
+      "estado": "ok",
+      "causa": null,
+      "entrada": 1811,
+      "salida": 84,
+      "ms": 1695,
+      "costoUsd": 0.004462
+    },
+    {
+      "id": "o:len-s-6",
+      "estado": "ok",
+      "causa": null,
+      "entrada": 2127,
+      "salida": 89,
+      "ms": 2046,
+      "costoUsd": 0.005144
+    },
+    {
+      "id": "n:nat-1-4",
+      "estado": "ok",
+      "causa": null,
+      "entrada": 1508,
+      "salida": 73,
+      "ms": 1650,
+      "costoUsd": 0.003746
+    }
+  ]
+}

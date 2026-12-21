@@ -8,7 +8,7 @@
 // El script entra ahí como una docente y como un alumno, se queda con la cookie de sesión (mismo AUTH_SECRET
 // de staging, así que la acepta el build) y mide cada página con ella. Nunca imprime la cookie.
 //
-//   node scripts/qa/vitales.mjs [--base=http://localhost:3100] [--ingreso=http://localhost:3000]
+//   node scripts/qa/vitales.mjs --base=<dirección> --ingreso=<dirección>
 //        [--veces=3] [--codigo=ABC234] [--red=3g-rapida|4g-lenta] [--solo=/profes,/teacher] [--salida=docs/rendimiento/x.json]
 //
 // Sale con código 1 si alguna página pasa de las metas (LCP 2500 ms, INP 200 ms, CLS 0,1).
@@ -19,8 +19,12 @@ import { medirPagina, mediana, PANTALLA } from './lib/vitales.mjs'
 
 const args = process.argv.slice(2)
 const opcion = (n, d) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
-const BASE = opcion('base', 'http://localhost:3100')
-const INGRESO = opcion('ingreso', 'http://localhost:3000')
+const BASE = opcion('base', '')
+const INGRESO = opcion('ingreso', '')
+if (!BASE || !INGRESO) {
+  console.error('Faltan --base=<dirección> y --ingreso=<dirección>: se piden siempre, no hay valor por defecto (:3000 solo si lo escribís).')
+  process.exit(1)
+}
 const veces = Number(opcion('veces', 3))
 const red = opcion('red', '3g-rapida')
 const solo = opcion('solo', '')?.split(',').filter(Boolean)

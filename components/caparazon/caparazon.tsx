@@ -188,7 +188,9 @@ function Marco({
         role={cuestionarioAbierto ? 'presentation' : undefined}
         tabIndex={-1}
         // AT5: el pie fijo de una pantalla (`--alto-barra-de-accion`, hooks/use-barra-de-accion.ts) suma su alto medido al relleno: en 1280 × 600 ya no tapa el final del contenido.
-        className={cn('flex-1 outline-none', RESERVA_DEL_REPORTE.celular, RESERVA_DEL_REPORTE.escritorio)}
+        // CJ5: `min-h-dvh` (no sólo `flex-1`): con contenido corto el pie «Términos y condiciones» entraba en la pantalla y bajaba (CLS) cuando
+        // llegaba el resto; con el alto de la pantalla en `main`, el pie siempre empieza bajo el borde y no se ve nunca antes de tiempo.
+        className={cn('min-h-dvh flex-1 outline-none print:min-h-0', RESERVA_DEL_REPORTE.celular, RESERVA_DEL_REPORTE.escritorio)}
       >
         {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>

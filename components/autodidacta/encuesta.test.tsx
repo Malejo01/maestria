@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
@@ -21,6 +22,7 @@ describe('Encuesta (BR4)', () => {
     pedirJson.mockResolvedValue({ data: { pendiente: false } })
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
@@ -28,6 +30,7 @@ describe('Encuesta (BR4)', () => {
     pedirJson.mockResolvedValue({ error: 'x' })
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
@@ -128,5 +131,25 @@ describe('Encuesta · BR14 · accesibilidad del puntaje', () => {
   it('después del examen el grupo se llama con la pregunta del examen', async () => {
     render(<Encuesta materiaId={7} momento="post_examen" />)
     expect(await screen.findByRole('group', { name: /¿MaestrIA te ayudó a prepararte\? 1 = poco · 5 = mucho/ })).toBeTruthy()
+  })
+})
+
+describe('Encuesta · CI5 · lo que el servidor ya leyó', () => {
+  it('con `inicial` true la tarjeta está en el primer render y no pregunta nada al montar', () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial />)
+    expect(screen.getByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('con `inicial` false no dibuja nada y tampoco pregunta', () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial={false} />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('con `inicial` true, cerrarla sigue anotándolo en el servidor', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" inicial />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    await waitFor(() => expect(cuerpos()).toEqual([{ momento: 'segunda_practica', cerrada: true }]))
   })
 })

@@ -50,7 +50,7 @@ export function ValorarPregunta({
           aria-pressed={arriba}
           disabled={deshabilitado || ocupado}
           onClick={() => void correr(() => (arriba ? alSacar() : alValorar(1, null)))}
-          className={cn(base, arriba ? 'border-logrado text-logrado' : 'border-borde-fuerte text-texto-suave hover:text-texto')}
+          className={cn(base, arriba ? 'border-logrado text-logrado' : 'border-borde-control text-texto-suave hover:text-texto')}
         >
           <ThumbsUp aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
           {T.arriba}
@@ -64,7 +64,7 @@ export function ValorarPregunta({
             if (abajo) void correr(alSacar)
             else setEligiendoMotivo((v) => !v)
           }}
-          className={cn(base, abajo || eligiendoMotivo ? 'border-flojo text-flojo' : 'border-borde-fuerte text-texto-suave hover:text-texto')}
+          className={cn(base, abajo || eligiendoMotivo ? 'border-flojo text-flojo' : 'border-borde-control text-texto-suave hover:text-texto')}
         >
           <ThumbsDown aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
           {abajo && valoracion?.motivo ? T.motivos[valoracion.motivo] : T.abajo}
@@ -84,7 +84,7 @@ export function ValorarPregunta({
                   return ok
                 })
               }
-              className="min-h-11 rounded-full border border-borde-fuerte bg-superficie-tarjeta px-3 nota font-semibold text-texto hover:border-flojo"
+              className="min-h-11 rounded-full border border-borde-control bg-superficie-tarjeta px-3 nota font-semibold text-texto hover:border-flojo"
             >
               {T.motivos[m]}
             </button>

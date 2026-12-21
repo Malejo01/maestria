@@ -44,7 +44,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
       data-instalar
     >
       <div className="space-y-1">
-        <h2 id="instalar-maestria" className="titulo-s text-texto">
+        <h2 id="instalar-maestria" className="cuerpo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto">{ios ? T.ios : T.detalle}</p>

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { BASE } from './base'
 
 /**
  * AR1 · Martín, profe de nivel superior, en la compu (1280 × 800), de punta a punta
@@ -28,7 +29,6 @@ const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-ar1-martin-${SUFIJO}`
 const MATERIA = `${PREFIJO} Análisis Matemático ${SUFIJO}`
 const CURSO = `${PREFIJO} Comisión A ${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 
 const ALUMNA = 'Lucía Prueba AR1'
 const OTROS = ['Mariano Prueba AR1', 'Nadia Prueba AR1']

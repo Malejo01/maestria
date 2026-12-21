@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
@@ -69,6 +70,7 @@ describe('PaseConCodigo · BI4', () => {
     pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, false))
     render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await vaciarPromesas()
     expect(screen.queryByText(/te cubre el 100/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
   })
@@ -97,5 +99,21 @@ describe('PaseConCodigo · LS377 · volver atrás', () => {
       window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
     })
     expect((screen.getByRole('button', { name: 'Activar mi pase' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('PaseConCodigo · BX4: el código del link que no existe', () => {
+  it('no dice «Revisá cómo lo escribiste» (no lo escribió): dice que el código del link no es válido', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'NOEXISTE')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'NOEXISTE', motivo: 'Ese código no existe. Revisá cómo lo escribiste.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('El código del link no es válido. Pedile otro a tu profe.')).toBeTruthy()
+    expect(screen.queryByText(/Revisá cómo lo escribiste/)).toBeNull()
+  })
+  it('otros motivos (vencido) se dicen como siempre', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'VIEJO')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'VIEJO', motivo: 'Ese código venció.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    expect(await screen.findByText('Ese código venció.')).toBeTruthy()
   })
 })

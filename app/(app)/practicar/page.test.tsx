@@ -41,6 +41,19 @@ describe('/practicar · tarjeta de autodidacta', () => {
     expect(tarjeta()?.getAttribute('href')).toBe('/autodidacta')
   })
 
+  it('CD2 · «Preparar un examen» va ANTES del selector, es un enlace táctil (≥ 44 px) con ícono y chevron', async () => {
+    conSesion({ role: 'ALUMNO' })
+    render(<PracticarCliente inicial={{ classrooms: [], autodidactaDisponible: true }} />)
+    const el = tarjeta() as HTMLElement
+    expect(el.tagName).toBe('A')
+    expect(el.textContent).toContain('Preparar un examen')
+    expect(el.textContent).toContain('Subí tu programa y armamos tu plan')
+    expect(el.className).toContain('min-h-11')
+    expect(el.querySelectorAll('svg').length).toBe(2)
+    const selector = document.querySelector('[data-selector]') as HTMLElement
+    expect(el.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('sin la 040 (la válvula): no se muestra', async () => {
     conSesion({ role: 'ALUMNO' })
     conLaMigracion(false)

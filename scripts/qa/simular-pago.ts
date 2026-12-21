@@ -10,7 +10,7 @@
  *      marca de fundadora.
  *
  * Uso (sólo staging):
- *   npx tsx scripts/qa/simular-pago.ts --env=staging --docente=<id> [--codigo=FUNDADORA-SIL] [--cantidad=1]
+ *   npx tsx scripts/qa/simular-pago.ts --env=staging --base=<dirección> --docente=<id> [--codigo=FUNDADORA-SIL] [--cantidad=1]
  *
  * E2 · El pase por materia de un alumno (`--docente` es entonces el alumno):
  *   npx tsx scripts/qa/simular-pago.ts --env=staging --docente=<alumno> --materia=<id> [--codigo=…]
@@ -35,6 +35,11 @@ process.env.MAESTRIA_PRECIO_PASE_BLOQUE ||= '50000'
 process.env.MAESTRIA_PRECIO_PASE_ALUMNO ||= '6000'
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
+const URL_BASE = arg('base') ?? ''
+if (!URL_BASE) {
+  console.error('Falta --base=<dirección>: se pide siempre, no hay valor por defecto (:3000 solo si lo escribís).')
+  process.exit(1)
+}
 
 async function main() {
   const docente = arg('docente')
@@ -67,7 +72,7 @@ async function main() {
     textoDelCodigo: arg('codigo') ?? '',
     // BO2: el pase pide la declaración «mayor de 18 o adulto responsable»; el script la da como la casilla.
     declaroAdulto: true,
-    urlBase: 'http://localhost:3000',
+    urlBase: URL_BASE,
     pedir: falso,
   })
   console.log('1. checkout:', checkout)

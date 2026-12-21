@@ -14,6 +14,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
@@ -29,14 +30,16 @@ import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
-  RESPUESTAS_PARA_DOMINADO,
   RESPUESTAS_PARA_FLOJO,
+  esEmpiezaFlojo,
   haceCuanto,
   resumirTemas,
+  temasParaArmarle,
   type EstadoTema,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
@@ -54,6 +57,7 @@ import type { Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
 
@@ -69,6 +73,7 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * o armarle una nueva, con su materia ya elegida.
  */
 export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: string; inicial?: FichaInicial; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
+  const [sinDiagnosticoAlAbrir] = useState(() => Boolean(inicial?.diagnostico?.disponible) && (inicial?.diagnostico?.diagnosticos ?? []).length === 0)
   // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
   const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +84,8 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
   useEffect(() => setOrigen(window.location.origin), [])
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
+  // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
+  const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
@@ -211,6 +218,12 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
       ? [T.prepara(ficha.contexto.trim())]
       : []
 
+  // CE7b · Sin diagnóstico hecho (según lo que la página ya leyó), «Cómo le va en cada tema» va antes que «Armar diagnóstico».
+  // Se decide al abrir la ficha y no cambia: si la sección se mudara al armar uno, el diálogo se cerraría solo.
+  const diagnostico = <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+  const hayTemasParaMostrar = !(ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0)
+  const diagnosticoDespuesDeLosTemas = hayTemasParaMostrar && sinDiagnosticoAlAbrir
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -249,8 +262,14 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               nombre={ficha.nombre}
               inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
-              armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
+              armarHref={hrefDeArmarParaAlumno({ materiaId, alumnoId: ficha.userId, temas: temasParaArmarle(ficha.temas) })}
+              linkPersonal={inicial?.linkPersonal ?? null}
+              alCrearLink={setLinkPersonalCopiado}
             />
+            {/* BS0b1: el link que reconoce a este alumno aunque abra desde otro navegador; solo para un invitado, con la 075. */}
+            {inicial?.linkPersonal && (
+              <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} />
+            )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
             {ficha.tareaPendiente && (
               <BotonWhatsApp
@@ -260,13 +279,14 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                   nombre: ficha.nombre,
                   tarea: ficha.tareaPendiente.tarea,
                   hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                  link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                  sugerirCuenta: ficha.sinCuenta,
                 })}
               />
             )}
             {paraContar && (
               <ContarComoLeFue
-                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                etiqueta={MENSAJES_WHATSAPP.botones.escribirleUnMensaje}
                 mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />
             )}
@@ -342,7 +362,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         alSubir={() => setVersionFicha((v) => v + 1)}
       />
 
-      <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+      {!diagnosticoDespuesDeLosTemas && diagnostico}
 
       {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
       {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
@@ -362,13 +382,15 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO, RESPUESTAS_PARA_DOMINADO)}</p>
+        <p className="nota mt-1 text-texto-suave">{T.temas.detalle(RESPUESTAS_PARA_FLOJO)}</p>
         {ficha.temas.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.vacio}</p>
         ) : (
           <GraficoDeTemas temas={ficha.temas} />
         )}
       </section>
+
+      {diagnosticoDespuesDeLosTemas && diagnostico}
 
       <section className={TARJETA} aria-labelledby="ficha-errores">
         <h2 id="ficha-errores" className="titulo-m text-texto">
@@ -394,7 +416,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <PlanillaDeIntentos intentos={ficha.intentos} />
+          <PlanillaDeIntentos intentos={ficha.intentos} userId={ficha.userId} />
         )}
       </section>
       </>
@@ -447,7 +469,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
  * BM2e · «Lo que hizo»: una fila por tarea (su último intento y cuántos hubo). «Ver todo» abre cada intento,
  * como era antes. Sin tareas repetidas no hay nada que juntar y no se ofrece el botón.
  */
-function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
+function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos']; userId: string }) {
   const grupos = agruparIntentos(intentos)
   const [verTodo, setVerTodo] = useState(false)
   const hayRepetidos = grupos.length < intentos.length
@@ -479,7 +501,14 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
                   {fechaCortaAR(intento.completadoEl)}
                 </td>
                 <td className="py-3 pr-3 align-top text-texto">
-                  {intento.tarea ?? T.planilla.practicaLibre}
+                  {intento.tarea !== null && intento.asignacionId !== null && !intento.diagnostico ? (
+                    // CE5 · La fila abre las respuestas de este alumno en esta tarea (la revisión, filtrada por alumno).
+                    <Link href={urlDeRevisionDelAlumno(userId, intento.asignacionId)} aria-label={T.planilla.verRespuestas(intento.tarea)} data-ver-respuestas className="font-semibold text-accion hover:text-accion-hover hover:underline">
+                      {intento.tarea}
+                    </Link>
+                  ) : (
+                    (intento.tarea ?? T.planilla.practicaLibre)
+                  )}
                   {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
                   {resumirTemas(temas).total > 0 && (
                     <span className="nota block text-texto-suave sm:hidden" data-temas-en-celular title={resumirTemas(temas).completo}>
@@ -564,24 +593,24 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const listaId = useId()
   const sinDatosId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
-  const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
-  const ordenados = [...temas].sort(
-    (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
-  )
+  // CE2 · «Empieza flojo» (menos de 5 respuestas y menos de la mitad bien) va con los flojos, fuera del plegado de «sin datos».
+  const empiezaFlojo = (t: TemaDeAlumno) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas)
+  const orden = (t: TemaDeAlumno) => (t.estado === 'flojo' ? 0 : empiezaFlojo(t) ? 1 : t.estado === 'dominado' ? 2 : 3)
+  const ordenados = [...temas].sort((a, b) => orden(a) - orden(b) || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'))
   // BM2e · Los temas sin datos no aportan nada a primera vista: van plegados debajo.
-  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos')
-  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos')
+  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos' || empiezaFlojo(t))
+  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos' && !empiezaFlojo(t))
 
   const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
   const plegada = plegable && !verTodos
-  const flojos = conDatos.filter((t) => t.estado === 'flojo').length
+  const flojos = conDatos.filter((t) => t.estado === 'flojo' || empiezaFlojo(t)).length
   return (
     <>
     {conDatos.length === 0 && <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.sinDatosTodos}</p>}
     {plegable && (
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 sm:hidden">
         <p className="cuerpo-s font-semibold text-texto" data-resumen-de-temas>
-          {T.temas.resumen(temas.length, flojos, conDatos.length - flojos)}
+          {T.temas.resumen(temas.length, flojos, conDatos.filter((t) => t.estado === 'dominado').length)}
         </p>
         <button
           type="button"
@@ -630,7 +659,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   const sinMovimiento = useReducedMotion()
   const porcentaje = tema.calificadas > 0 ? Math.round((tema.correctas / tema.calificadas) * 100) : 0
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
-  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO
+  const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
+  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
   return (
     <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
@@ -641,11 +671,16 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
             {tema.tema}
           </span>
-          <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
-            <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+          {/* El nombre del botón empieza por lo que dice el chip (WCAG 2.5.3): con «Empieza flojo», ese texto. */}
+          <OrigenDelTema origen={tema.origen} estado={empiezaFlojo ? T.temas.empiezaFlojo(tema.correctas, tema.calificadas) : CHIP_TEMA[tema.estado]} className="shrink-0">
+            {empiezaFlojo ? (
+              <ChipTema tema={T.temas.empiezaFlojo(tema.correctas, tema.calificadas)} estado="flojo" anuncio={null} />
+            ) : (
+              <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+            )}
           </OrigenDelTema>
         </span>
-        {!soloSinDatos && (
+        {!soloSinDatos && !empiezaFlojo && (
           <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
             {`${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`}
           </span>
@@ -654,7 +689,7 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
       {!soloSinDatos && (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
           <motion.div
-            className={cn('h-full rounded-full', BARRA[tema.estado])}
+            className={cn('h-full rounded-full', BARRA[empiezaFlojo ? 'flojo' : tema.estado])}
             initial={sinMovimiento ? false : { width: 0 }}
             animate={{ width: `${porcentaje}%` }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
@@ -708,7 +743,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           maxLength={120}
           autoComplete="off"
           {...propsDeError(id, estado === 'fallo' ? T.contexto.fallo : null)}
-          className="h-11 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
+          className="h-11 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave"
         />
         <Boton type="submit" variante="secundario" disabled={!cambio || estado === 'guardando'}>
           {estado === 'guardando' && <Cargando />}

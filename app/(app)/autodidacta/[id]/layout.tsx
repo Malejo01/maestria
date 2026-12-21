@@ -5,6 +5,12 @@ import { getViewer } from '@/lib/auth-session'
 import { viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { idPositivoDeRuta } from '@/lib/id-valido'
 import { leerMateriaPersonal } from '@/lib/autodidacta-server'
+import { paraRepasarHoy } from '@/lib/repaso-server'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { leerCursoDeLaMateria, type CursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
+import { hayEncuestaPendiente } from '@/lib/opiniones-server'
+import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
+import type { Question } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
 import { TITULOS } from '@/lib/textos'
@@ -35,6 +41,56 @@ const materiaDeQuienMira = cache(async (idDeLaRuta: string): Promise<{ materia: 
   return { materia: null, noExiste: false }
 })
 
+/**
+ * CI5 · Lo que la pantalla de la materia, que es de cliente, pedía al abrir y empujaba lo de abajo al llegar: lo que toca repasar hoy
+ * (solo con resultados y sin portal: es cuando la pantalla dibuja la tarjeta) y si le toca la encuesta de la 2.ª práctica. Cada lectura es
+ * opcional: si no corresponde o falla, queda undefined y la tarjeta lo pide sola, como siempre.
+ */
+const falla = (operation: string) => (error: unknown) => {
+  captureRouteFailure(error, { endpoint: '/autodidacta/[id]', operation })
+  return undefined
+}
+
+/** La encuesta no necesita la materia (solo el id): se pregunta a la vez que se lee la materia, para no sumar una espera. */
+async function encuestaPendienteDe(idDeLaRuta: string): Promise<boolean | undefined> {
+  const id = idPositivoDeRuta(idDeLaRuta)
+  const viewer = await getViewer().catch(() => null)
+  if (id === null || !viewer || viewer.isGuest) return undefined
+  try {
+    const pendiente = await hayEncuestaPendiente(viewer.id, id, 'segunda_practica')
+    return typeof pendiente === 'boolean' ? pendiente : undefined
+  } catch (error) {
+    return falla('lectura-inicial-encuesta')(error)
+  }
+}
+
+/**
+ * CI8 · El curso de la materia (la tarjeta «Compartir con tu docente»), que la pantalla pedía por fetch y al llegar empujaba todo. Solo
+ * cuentas y con los cursos disponibles; se lee a la vez que la materia. Sin dato o con falla, undefined y la tarjeta lo pide sola.
+ */
+async function cursoDeLaMateria(idDeLaRuta: string): Promise<CursoDeLaMateria | undefined> {
+  const id = idPositivoDeRuta(idDeLaRuta)
+  const viewer = await getViewer().catch(() => null)
+  if (id === null || !viewer || viewer.isGuest) return undefined
+  try {
+    if (!(await cursosDisponibles())) return undefined
+    return (await leerCursoDeLaMateria(viewer.id, id)) ?? undefined
+  } catch (error) {
+    return falla('lectura-inicial-curso')(error)
+  }
+}
+
+async function repasoDeHoy(materia: Awaited<ReturnType<typeof leerMateriaPersonal>>): Promise<Question[] | undefined> {
+  if (!materia || materia.portal || !(materia.hizoDiagnostico || materia.resultados > 0)) return undefined
+  const viewer = await getViewer().catch(() => null)
+  if (!viewer || viewer.isGuest) return undefined
+  try {
+    return await paraRepasarHoy(viewer.id, materia.nombre)
+  } catch (error) {
+    return falla('lectura-inicial-repaso')(error)
+  }
+}
+
 /** LS364 · El nombre de la materia en la pestaña, solo para su dueño (la lectura ya verifica de quién es); si no, «Mi materia». */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { materia } = await materiaDeQuienMira((await params).id)
@@ -48,8 +104,18 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * la pantalla la pide desde el navegador como siempre y muestra el error de siempre.
  */
 export default async function MateriaLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
-  const { materia, noExiste } = await materiaDeQuienMira((await params).id)
+  const idDeLaRuta = (await params).id
+  const [{ materia, noExiste }, encuestaLeida, cursoLeido] = await Promise.all([materiaDeQuienMira(idDeLaRuta), encuestaPendienteDe(idDeLaRuta), cursoDeLaMateria(idDeLaRuta)])
   // LS458 · Una materia que no existe o es de otra persona es la 404 de siempre (la misma para las dos), con la barra.
   if (noExiste) notFound()
-  return <MateriaInicialProvider materia={materia}>{children}</MateriaInicialProvider>
+  const repaso = await repasoDeHoy(materia)
+  // La encuesta solo se dibuja con 2 prácticas o más (y sin portal): con menos, la pantalla ni la monta.
+  const encuesta = materia && !materia.portal && materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA ? encuestaLeida : undefined
+  // La tarjeta del curso no se dibuja en una materia del portal.
+  const curso = materia && !materia.portal ? cursoLeido : undefined
+  return (
+    <MateriaInicialProvider materia={materia} repaso={repaso} encuesta={encuesta} curso={curso}>
+      {children}
+    </MateriaInicialProvider>
+  )
 }

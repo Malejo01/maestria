@@ -1,7 +1,9 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { PORTAL } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda BV · e2e del portal del instituto (`/i/instituto-demo`), con la IA SIMULADA (USD 0).
@@ -12,7 +14,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *      simulacro ni pedido de pago o de cuenta.
  *   3. Practicar (IA interceptada): todo el programa y una unidad, cuestionarios de 5 preguntas, hasta el resultado.
  *      Mide (y logea) el tiempo desde tocar la materia hasta la primera pregunta.
- *   4. Volver a la portada: «Hola, {nombre}» y «No soy {nombre}»; otra materia no pide el nombre otra vez.
+ *   4. Volver a la portada: «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo»; otra materia no pide el nombre otra vez.
  *   5. Invitado en `/autodidacta` exacto -> `/i/instituto-demo`.
  *   6. IDOR: `POST /api/i/instituto-demo/materias` con el borrador y con un slug inexistente: dos 404 iguales.
  *   7. Escritorio 1280 × 800: la portada sin desborde horizontal.
@@ -32,7 +34,7 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
 
 const SLUG = 'instituto-demo'
-const DIR = 'docs/capturas/bv-e2e'
+const DIR = carpetaDeCapturas('bv-e2e')
 const SUFIJO = Date.now().toString(36)
 const NOMBRE = `Rectora Prueba BV ${SUFIJO}`
 const PRIMER_NOMBRE = 'Rectora'
@@ -49,7 +51,7 @@ const T = {
   practicar: 'Practicá lo que quieras',
   diagnostico: '¿Querés saber por dónde empezar?',
   hola: `Hola, ${PRIMER_NOMBRE}`,
-  noSoy: `No soy ${PRIMER_NOMBRE}`,
+  noSoy: PORTAL.portada.noSoy,
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
@@ -183,14 +185,14 @@ test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan
 
   const dialogo = page.getByRole('dialog')
   await expect(dialogo.getByText(T.dialogo)).toBeVisible()
-  await expect(dialogo.getByLabel(T.campo)).toBeFocused()
+  await expect(dialogo.getByLabel(T.campo, { exact: true })).toBeFocused()
   await captura(page, '04-nombre-390')
 
   // Vacío: avisa y no entra.
   await dialogo.getByRole('button', { name: /^Entrar a / }).click()
   await expect(dialogo.getByText('Escribí tu nombre para seguir.')).toBeVisible()
 
-  await dialogo.getByLabel(T.campo).fill(NOMBRE)
+  await dialogo.getByLabel(T.campo, { exact: true }).fill(NOMBRE)
   await dialogo.getByRole('button', { name: 'Entrar a Didáctica de la Matemática' }).click()
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
@@ -265,7 +267,7 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await expect(page.getByText('Guardá tu progreso con Google').first()).toBeVisible()
 })
 
-test('4 · volver a la portada: «Hola», «No soy» y otra materia sin pedir el nombre', async () => {
+test('4 · volver a la portada: «Hola», «Empezar de nuevo» y otra materia sin pedir el nombre', async () => {
   await page.goto(`/autodidacta/${materiaId}`)
   await page.getByRole('link', { name: T.volver }).click()
   await page.waitForURL(new RegExp(`/i/${SLUG}$`))

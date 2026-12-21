@@ -11,7 +11,7 @@ import { ERRORES_API } from '@/lib/textos'
 export const dynamic = 'force-dynamic'
 
 /**
- * Ronda W · W1 — GET /api/teacher/banco?texto=&materia=&unidad=&tema=&tipo=&valoracion=
+ * Ronda W · W1 — GET /api/teacher/banco?texto=&materia=&unidad=&tema=&tipo=&valoracion=&aviso=1
  * Las preguntas del banco del docente, filtradas, y lo que se puede elegir en cada filtro.
  * BO5: `&claves=12:3,g:5` devuelve sólo esas (Armar las vuelve a pedir al llegar del Banco). Siempre se lee el banco de
  * quien pide: una clave de otro docente no existe en el suyo y no vuelve.
@@ -33,6 +33,7 @@ export async function GET(req: Request) {
         tema: q.get('tema') || null,
         tipo: tipo && (QUESTION_TYPE_VALUES as readonly string[]).includes(tipo) ? (tipo as QuestionType) : null,
         soloGuardadas: q.get('guardadas') === '1',
+        conAviso: q.get('aviso') === '1',
         ...(claves !== null ? { claves: clavesDeLaUrl(claves.split(',')) } : {}),
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
       }),

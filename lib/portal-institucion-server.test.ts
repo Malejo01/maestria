@@ -5,11 +5,14 @@ import { join } from 'node:path'
 const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+const cerrarCursos = vi.fn()
+vi.mock('@/lib/cursos-institucion-server', () => ({ cerrarCursosDeLosProgramas: (...a: unknown[]) => cerrarCursos(...a) }))
 
 import {
   asignarProgramas,
   datosDeInstitucionValidos,
   leerPortal,
+  materiasDelViewerEnElPortal,
   olvidarLa074,
   portalDeLaMateria,
   portalDisponible,
@@ -111,9 +114,44 @@ describe('BV1 · portal del instituto (base)', () => {
     expect(sqlMock.mock.calls[0][1]).toEqual([2, 3])
   })
 
+  it('BZ2 · lo que desasigna o cambia de instituto cierra los cursos que ya no cumplen (y si eso falla, la asignación ya está hecha)', async () => {
+    cerrarCursos.mockReset()
+    sqlMock.mockResolvedValueOnce([{ id: 2, institucion_id: 4 }, { id: 9, institucion_id: null }])
+    expect(await asignarProgramas(4, [2])).toBe(1)
+    expect(cerrarCursos).toHaveBeenCalledWith([2, 9])
+    cerrarCursos.mockRejectedValueOnce(new Error('boom'))
+    sqlMock.mockResolvedValueOnce([{ id: 2, institucion_id: 4 }])
+    expect(await asignarProgramas(4, [2])).toBe(1)
+  })
+
   it('nada en el archivo lee alumnos ni usa SELECT *', () => {
     const fuente = readFileSync(join(process.cwd(), 'lib/portal-institucion-server.ts'), 'utf8')
     expect(fuente).not.toMatch(/SELECT \*/)
     expect(fuente).not.toMatch(/quiz_attempts|autodidacta_resultados|\bemail\b/)
+  })
+})
+
+describe('BY5 · materiasDelViewerEnElPortal', () => {
+  it('filtra por usuario y por instituto, con tope de 3, y devuelve id y nombre', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 9, subject_name: 'Álgebra', unidades: 3, temas: 11 }])
+    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([{ id: 9, nombre: 'Álgebra', unidades: 3, temas: 11 }])
+    const texto = textoDe(sqlMock.mock.calls[0])
+    expect(texto).toContain('t.user_id = ')
+    expect(texto).toContain('p.institucion_id = ')
+    expect(texto).toContain('LIMIT')
+    expect(texto).toContain('t.units')
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual(['u1', 4, 3])
+  })
+  it('sin la migración devuelve []', async () => {
+    sqlMock.mockRejectedValueOnce({ code: '42703' })
+    expect(await materiasDelViewerEnElPortal('u1', 4)).toEqual([])
+  })
+  it('otro error se propaga; datos inválidos no consultan', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('boom'))
+    await expect(materiasDelViewerEnElPortal('u1', 4)).rejects.toThrow('boom')
+    sqlMock.mockClear()
+    expect(await materiasDelViewerEnElPortal('', 4)).toEqual([])
+    expect(await materiasDelViewerEnElPortal('u1', 0)).toEqual([])
+    expect(sqlMock).not.toHaveBeenCalled()
   })
 })

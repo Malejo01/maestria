@@ -28,7 +28,8 @@ import {
   usarInvitacion,
   type InvitacionPendiente,
 } from '@/lib/invitacion-al-entrar-server'
-import { ERRORES_API } from '@/lib/textos'
+import { hayInvitadoConEseNombre } from '@/lib/links-personales-server'
+import { ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,6 +172,13 @@ export async function POST(req: Request) {
       )
     }
 
+    // BS0b2: si ya hay un invitado con ese nombre en el grupo, antes de crear a otro se le pregunta «¿Ya entraste antes?» (casi
+    // siempre es la misma persona desde otro navegador). «Soy otra persona» vuelve con `otraPersona: true` y entra como siempre; la
+    // docente ve el aviso «entró de nuevo» y decide. Sin la migración 075 no se pregunta nada (como hoy).
+    if (!invitacion && body?.otraPersona !== true && (await hayNombreRepetidoSinRomper(Number(classroom.id), nombreDelInvitado))) {
+      return NextResponse.json({ error: NOMBRE_REPETIDO.alumno.titulo, nombreRepetido: true }, { status: 409 })
+    }
+
     // Recién acá, en el único camino que crea un invitado: el que vuelve con
     // su cookie o entra con Google ya salió arriba y nunca choca con el tope.
     // El rechazo no se disfraza: el alumno ve por qué y cómo entrar igual
@@ -223,6 +231,16 @@ export async function POST(req: Request) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
     // Sin `details`: este endpoint es anónimo y el mensaje de la base no es para quien llama (va a Sentry arriba).
     return NextResponse.json({ error: ERRORES_API.noPudimosEntrarAlGrupoProba }, { status: 500 })
+  }
+}
+
+/** La pregunta es una ayuda: si la base falla, se entra como siempre (la docente igual ve el aviso después). */
+async function hayNombreRepetidoSinRomper(classroomId: number, nombre: string): Promise<boolean> {
+  try {
+    return await hayInvitadoConEseNombre(classroomId, nombre)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'nombre-repetido' })
+    return false
   }
 }
 

@@ -39,7 +39,7 @@ import { ErrorDeCampo } from '@/components/docente/error-de-campo'
 const L = ONBOARDING_DOCENTE.link
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
 const CAMPO =
-  'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
+  'h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] text-texto placeholder:text-texto-suave'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
@@ -597,7 +597,7 @@ function Chip({ id, activo, onClick, children }: { id: string; activo: boolean; 
       className={`cuerpo-s min-h-11 min-w-0 rounded-md border px-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
         activo
           ? 'border-accion bg-accion-tenue text-texto'
-          : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-texto'
+          : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-texto'
       }`}
     >
       {children}

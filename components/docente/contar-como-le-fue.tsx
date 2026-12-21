@@ -60,7 +60,7 @@ export function ContarComoLeFue({ mensaje, telefono = null, etiqueta, para }: { 
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               rows={5}
-              className="cuerpo-s min-h-28 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto"
+              className="cuerpo-s min-h-28 w-full rounded-md border border-borde-control bg-superficie-tarjeta p-3 text-texto"
             />
           </div>
           <div className="flex flex-wrap gap-2">

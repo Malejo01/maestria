@@ -289,6 +289,11 @@ export interface QuizConfig {
     tipo: 'diagnostico' | 'practica' | 'simulacro'
     /** BV5c: el instituto de la materia cuando quien practica es un invitado del portal (el resultado ofrece «Elegir otra materia»). */
     portal?: { slug: string; nombre: string }
+    /**
+     * CQ1 (D2): el cobro firmado del diagnóstico. El servidor lo emite al generar; el navegador solo lo devuelve
+     * (a `/uso` con la primera respuesta, y a `resultados`). No decide ningún monto.
+     */
+    cobro?: { emitidoEn: number; firma: string }
   }
   /** Ronda T · E1: el simulacro cronometrado. Al llegar a 0, termina solo. */
   limiteMinutos?: number
@@ -499,6 +504,8 @@ export interface QuizAttempt {
   diagnostico?: boolean
   /** BJ7: intento de una materia de «Me preparo solo»: viene sin `score` ni `passed`, sólo la cuenta de aciertos. */
   autodidacta?: boolean
+  /** BX5: la tarea de grupo de la que sale el intento. `null` = práctica libre (simulacro, revancha, /probar…): sin nota. Ausente = se trata como tarea. */
+  assignment_id?: number | null
   completed_at: string
 }
 
@@ -700,6 +707,8 @@ export interface TeacherQuiz {
   tipo?: 'tarea' | 'diagnostico'
   /** AM5: borrador sin «Listo: guardar» (058). No se asigna ni se comparte. Sin la 058, nunca. */
   borrador?: boolean
+  /** CG6: a qué grupos se mandó (lo suma `GET /api/teacher/quizzes`). Sin el dato, undefined: no se afirma nada. */
+  mandadas?: { classroomId: number; grupo: string; hasta: string | null; alumnos: number | null; desde: string | null }[]
 }
 
 export interface TeacherProgramFilters {

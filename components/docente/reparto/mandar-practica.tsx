@@ -263,7 +263,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       {!reparto && abierto && (
         <section aria-label={T.titulo} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <header className="flex flex-col gap-1">
-            <h4 className="titulo-s text-texto">{T.titulo}</h4>
+            <h4 className="cuerpo-l text-texto">{T.titulo}</h4>
             <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
           </header>
 

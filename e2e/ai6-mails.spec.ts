@@ -4,6 +4,7 @@ import { firmarBaja } from '../lib/email/baja'
 import { armarMail, type DatosDeMail } from '../lib/email/plantillas'
 import { MAILS_DOCENTE } from '../lib/textos'
 import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BORRADOR · Tanda AI · AI6 — Los mails al docente, de punta a punta en staging.
@@ -50,7 +51,7 @@ const CONFIG = {
 
 const ID = process.env.AI6_ID ?? ''
 const EMAIL = process.env.AI6_EMAIL ?? 'delivered@resend.dev'
-const DIR = process.env.AI6_DIR ?? 'docs/capturas/ai6-mails'
+const DIR = process.env.AI6_DIR ?? carpetaDeCapturas('ai6-mails')
 
 test.describe.configure({ mode: 'serial' })
 test.skip(!ID, 'Falta AI6_ID (un docente recién creado en staging con el seed)')

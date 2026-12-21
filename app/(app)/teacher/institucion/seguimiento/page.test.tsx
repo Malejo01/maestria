@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const m = vi.hoisted(() => ({
+  disponibles: vi.fn(),
+  cursos: vi.fn(),
+  leer: vi.fn(),
+  getTeacherViewer: vi.fn(),
+  getAdminViewer: vi.fn(),
+  miInstitucion: vi.fn(),
+  portal: vi.fn(),
+  materias: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error('NEXT_NOT_FOUND')
+  }),
+}))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, leerVistaDelCurso: m.leer }))
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer, getAdminViewer: m.getAdminViewer }))
+vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
+vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
+vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: m.materias }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('next/navigation', () => ({ notFound: m.notFound, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
+vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children?: unknown }) => <a href={href} {...r}>{children as never}</a> }))
+
+import { renderToStaticMarkup } from 'react-dom/server'
+import Pagina from './page'
+
+const VISTA = { cursoId: 4, curso: 'A', programa: 'P', comparten: 0, alumnos: [] }
+const props = (q: Record<string, string> = {}) => ({ searchParams: Promise.resolve(q) })
+const esReal = (el: unknown) => JSON.stringify(el, (_k, v) => (typeof v === 'function' ? undefined : v)).includes('data-seguimiento-real')
+const alumno = (id: number, nombre: string) => ({ materiaId: id, nombre, practicas: 2, tramo: 'esta_semana' as const, bien: 1, regular: 0, flojos: 0, temas: [{ tema: 'Límites', nivel: 'bien' as const, unidad: 'Unidad 1: Análisis', unidadOrden: 1 }] })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.disponibles.mockResolvedValue(true)
+  m.getAdminViewer.mockResolvedValue(null)
+  m.getTeacherViewer.mockResolvedValue({ id: 'doc-1' })
+  m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
+  m.cursos.mockResolvedValue([{ id: 4, nombre: 'A' }])
+  m.leer.mockResolvedValue(VISTA)
+  m.portal.mockReturnValue(true)
+  m.materias.mockResolvedValue(null)
+})
+
+describe('/teacher/institucion/seguimiento (BZ3)', () => {
+  it('docente con cursos y llaves: la vista real, leída con SU id', async () => {
+    const el = await Pagina(props())
+    expect(esReal(el)).toBe(true)
+    expect(m.leer).toHaveBeenCalledWith('doc-1', 4)
+  })
+
+  it('?curso= de otra docente, cerrado o que dejó de cumplir: 404', async () => {
+    m.leer.mockResolvedValue(null)
+    await expect(Pagina(props({ curso: '99' }))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(Pagina(props({ curso: 'abc' }))).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('sin ?curso= salta los cursos que ya no cumplen y abre el primero que sí', async () => {
+    m.cursos.mockResolvedValue([{ id: 1, nombre: 'X' }, { id: 4, nombre: 'A' }])
+    m.leer.mockResolvedValueOnce(null).mockResolvedValueOnce(VISTA)
+    expect(esReal(await Pagina(props()))).toBe(true)
+  })
+
+  it('con cursos pero ninguno visible: un estado vacío, no el ejemplo', async () => {
+    m.leer.mockResolvedValue(null)
+    const el = await Pagina(props())
+    expect(esReal(el)).toBe(true)
+    const html = renderToStaticMarkup(el as never)
+    expect(html).toContain('Ninguno de tus cursos se puede ver ahora')
+    expect(html).not.toContain('data-cartel-ejemplo')
+  })
+
+  it('el HTML (con los aria-label) nunca habla de quienes entraron, no comparten o están inscriptos', async () => {
+    m.cursos.mockResolvedValue([{ id: 4, nombre: 'A' }, { id: 5, nombre: 'B' }])
+    m.leer.mockResolvedValue({ ...VISTA, comparten: 2, alumnos: [alumno(1, 'Ana'), alumno(2, 'Beto')], temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Análisis', unidadOrden: 1 }] })
+    const html = renderToStaticMarkup((await Pagina(props())) as never)
+    expect(html).toContain('2 comparten')
+    expect(html).not.toMatch(/inscript|no comparten|entraron/i)
+    m.leer.mockResolvedValue({ ...VISTA })
+    expect(renderToStaticMarkup((await Pagina(props())) as never)).not.toMatch(/inscript|no comparten|entraron/i)
+  })
+
+  it('la admin ve el ejemplo aunque tenga cursos: no lee ninguno', async () => {
+    m.getAdminViewer.mockResolvedValue({ id: 'admin' })
+    const el = await Pagina(props())
+    expect(esReal(el)).toBe(false)
+    expect(m.cursos).not.toHaveBeenCalled()
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+
+  it('docente del instituto sin cursos abiertos (tuvo o no): un estado vacío con el enlace a sus cursos, no un 404', async () => {
+    m.cursos.mockResolvedValue([])
+    const el = await Pagina(props())
+    expect(esReal(el)).toBe(true)
+    const html = renderToStaticMarkup(el as never)
+    expect(html).toContain('Todavía no tenés cursos abiertos')
+    expect(html).toContain('Armá uno para ver quiénes comparten su avance con vos.')
+    expect(html).toContain('href="/teacher/institucion/cursos"')
+    expect(html).toContain('Ir a tus cursos')
+    expect(html).not.toContain('data-cartel-ejemplo')
+  })
+
+  it('sin cursos: el ejemplo de BV6 (la coordinación sigue entrando)', async () => {
+    m.cursos.mockResolvedValue([])
+    m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(esReal(await Pagina(props()))).toBe(false)
+  })
+
+  it('sin las llaves: como hoy (ni mira los cursos); una docente sin rol de coordinación, 404', async () => {
+    m.disponibles.mockResolvedValue(false)
+    await expect(Pagina(props())).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.cursos).not.toHaveBeenCalled()
+    expect(m.leer).not.toHaveBeenCalled()
+  })
+})

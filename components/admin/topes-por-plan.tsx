@@ -6,7 +6,7 @@ import { TOPES_POR_PLAN as T } from '@/lib/textos'
 function Tabla({ titulo, filas }: { titulo: string; filas: PasosPorGrupoYUso[] }) {
   return (
     <TablaConScroll etiqueta={titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-      <h3 className="titulo-s mb-2 text-texto">{titulo}</h3>
+      <h3 className="cuerpo-l mb-2 text-texto">{titulo}</h3>
       {filas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (

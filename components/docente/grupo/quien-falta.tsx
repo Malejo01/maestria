@@ -6,6 +6,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { mensajeRecordatorio, mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
+import { nombresQueFaltan } from '@/lib/revision-del-alumno'
 import { pedirJson } from '@/lib/pedir-json'
 import { CONTADORES, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,7 @@ export function QuienFalta({
   recordatorio,
   cerradaEl,
   abiertoDeEntrada = false,
+  nombresDeEntrada,
 }: {
   grupoId: number
   tareaId: number
@@ -44,6 +46,8 @@ export function QuienFalta({
   cerradaEl?: string
   /** AT6b · Viene de «Ver quién» (`&faltan=<tarea>`): se abre sola y lee la lista. */
   abiertoDeEntrada?: boolean
+  /** CE5 · Quién falta, ya leído por la pestaña con un solo pedido por grupo: se ven los primeros nombres sin desplegar. Ausente: no se muestran. */
+  nombresDeEntrada?: string[]
 }) {
   const [abierto, setAbierto] = useState(abiertoDeEntrada)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
@@ -67,6 +71,7 @@ export function QuienFalta({
 
   // Los que faltan, para el mensaje al grupo: los que entraron sin entregar y los invitados que no entraron.
   const todos = [...(faltan ?? []), ...invitados]
+  const { nombres: primeros, mas } = nombresQueFaltan(nombresDeEntrada ?? [])
 
   if (cantidad === 0) return <p className="nota text-texto-suave">{T.nadieFalta}</p>
 
@@ -89,6 +94,11 @@ export function QuienFalta({
         />
         {T.quienFalta(cantidad)}
       </button>
+      {!abierto && primeros.length > 0 && (
+        <p className="nota text-texto-suave" data-quien-falta-nombres>
+          {T.faltanNombres(primeros, mas)}
+        </p>
+      )}
       {abierto && (
         <>
           {error && (

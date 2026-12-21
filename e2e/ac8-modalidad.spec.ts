@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser } from '@playwright/test'
 import { entrarConId, marca, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AC · AC8 — Lo que suma la tanda AC al recorrido de AA4
@@ -17,7 +18,7 @@ import { entrarConId, marca, simularGeneracion, elegirYGenerar, guardarYSeguir, 
  * está simulada: no gasta. Sin AC8_CURSO_ID, se salta.
  */
 const ID = process.env.AC8_CURSO_ID ?? ''
-const DIR = 'docs/capturas/ac8-recorrido'
+const DIR = carpetaDeCapturas('ac8-recorrido')
 const sello = marca()
 
 test.describe.configure({ mode: 'serial' })

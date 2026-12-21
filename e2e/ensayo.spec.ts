@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { saltearPrimeraVez } from './az-ayudas'
 import { ALUMNA, DOCENTE, entrarComo, GRUPO_LENGUA, marca, responderUna, sqlDeStaging } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /** Capturas a 360, 390 y 1280 px, en claro y oscuro (el modo va en localStorage, como en scripts/capturas.mjs). */
 async function capturarEnTodo(page: Page, nombre: string, preparar: () => Promise<void>) {
@@ -11,7 +12,7 @@ async function capturarEnTodo(page: Page, nombre: string, preparar: () => Promis
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
       await page.waitForTimeout(300) // pausa de captura: el reacomodo al ancho
-      await page.screenshot({ path: `docs/capturas/ronda-w/w5/${nombre}-${ancho}-${modo}.png` })
+      await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w5/${nombre}-${ancho}-${modo}.png`) })
     }
   }
   await page.evaluate(() => localStorage.setItem('maestria-tema', 'claro'))
@@ -81,13 +82,14 @@ test('W5 · ensayo: en corrección, el docente confirma y el alumno ve la devolu
     await expect(alumna.getByText('Lo que se va a mirar en tu respuesta:')).toBeVisible()
     const respuesta = 'Un texto argumentativo defiende una postura, la tesis, con argumentos. Por ejemplo, cuando le explico a mi familia por qué conviene adoptar un perro.'
     await alumna.locator('textarea').first().fill(respuesta)
-    await alumna.screenshot({ path: 'docs/capturas/ronda-w/w5/alumno-ensayo-escritorio.png' })
+    await alumna.screenshot({ path: carpetaDeCapturas('ronda-w/w5/alumno-ensayo-escritorio.png') })
     await alumna.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
     const verResultados = alumna.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
-    if (await verResultados.isVisible({ timeout: 3000 }).catch(() => false)) await verResultados.click()
+    await expect(verResultados.or(alumna.locator('[data-en-correccion-resultados]'))).toBeVisible({ timeout: 30_000 })
+    if (await verResultados.isVisible()) await verResultados.click()
     await expect(alumna.locator('[data-en-correccion-resultados]')).toBeVisible({ timeout: 30_000 })
     await expect(alumna.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 30_000 })
-    await alumna.screenshot({ path: 'docs/capturas/ronda-w/w5/alumno-resultados-escritorio.png' })
+    await alumna.screenshot({ path: carpetaDeCapturas('ronda-w/w5/alumno-resultados-escritorio.png') })
 
     const [antes] = (await sql`
       SELECT att.id, att.ungraded_answers, a.id AS respuesta, a.is_correct, a.question_type, a.answer_payload ->> 'estadoDeCorreccion' AS estado
@@ -124,7 +126,7 @@ test('W5 · ensayo: en corrección, el docente confirma y el alumno ve la devolu
     await criterios.nth(2).getByText('Logrado', { exact: true }).click()
     await expect(ensayo.getByRole('textbox', { name: 'Nota (0 a 10)' })).toHaveValue('8.3')
     await ensayo.getByRole('textbox', { name: 'Devolución para el alumno' }).fill('Muy bien la definición y el ejemplo. Te faltó nombrar los argumentos.')
-    await ensayo.screenshot({ path: 'docs/capturas/ronda-w/w5/docente-correccion-escritorio.png' })
+    await ensayo.screenshot({ path: carpetaDeCapturas('ronda-w/w5/docente-correccion-escritorio.png') })
     await ensayo.getByRole('button', { name: 'Confirmar y mostrar al alumno' }).click()
     await expect(docente.getByText('Listo: el alumno ya la ve.')).toBeVisible({ timeout: 30_000 })
 

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ leerPortal: vi.fn(), getViewer: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
-vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal }))
+const m = vi.hoisted(() => ({ leerPortal: vi.fn(), getViewer: vi.fn(), materias: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
+vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: m.materias }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/portal/portada', () => ({ Portada: () => null }))
@@ -15,6 +16,7 @@ beforeEach(() => {
   Object.values(m).forEach((f) => f.mockClear())
   m.leerPortal.mockResolvedValue(portal)
   m.getViewer.mockResolvedValue(null)
+  m.materias.mockResolvedValue([])
 })
 
 describe('/i/[slug]', () => {
@@ -33,5 +35,17 @@ describe('/i/[slug]', () => {
     m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
     const el = await Pagina(props)
     expect(el.props.quien).toEqual({ nombre: 'Ana', esInvitado: true })
+  })
+
+  it('BY5: con un viewer lee SUS materias de ESTE instituto y se las pasa; sin nadie no consulta', async () => {
+    m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+    m.materias.mockResolvedValue([{ id: 5, nombre: 'Álgebra' }])
+    const el = await Pagina(props)
+    expect(m.materias).toHaveBeenCalledWith('guest_1', 1)
+    expect(el.props.empezadas).toEqual([{ id: 5, nombre: 'Álgebra' }])
+    m.materias.mockClear()
+    m.getViewer.mockResolvedValue(null)
+    await Pagina(props)
+    expect(m.materias).not.toHaveBeenCalled()
   })
 })

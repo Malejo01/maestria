@@ -860,7 +860,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   aria-required="true"
                   onChange={(e) => setCarrera(e.target.value)}
                   placeholder={ENM.carreraEjemplo}
-                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
+                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde-control bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
 
@@ -875,7 +875,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   value={anioCarrera}
                   onChange={(e) => setAnioCarrera(e.target.value)}
                   placeholder={ENM.anioEjemplo}
-                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
+                  className="w-full min-h-11 px-4 py-2.5 rounded-lg border border-borde-control bg-superficie-tarjeta text-texto placeholder:text-texto-suave cuerpo-s focus:border-accion"
                 />
               </div>
 

@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
-import { esperarHidratacion } from './az-ayudas'
+import { alumnaNueva, borrarAlumnaNueva, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { abrirNuevaMateria, esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
+import { BASE } from './base'
 
 /**
  * Ronda T · E2: el pase por materia. Gratis, el diagnóstico y dos prácticas;
@@ -17,7 +21,12 @@ const UNIDADES = [
   { name: 'Unidad 1: Mercados', topics: [{ name: 'Oferta y demanda' }, { name: 'Elasticidad' }] },
   { name: 'Unidad 2: Macroeconomía', topics: [{ name: 'Inflación' }, { name: 'Política monetaria' }] },
 ]
-const SOFIA_ID = 'stg-demo-sofia'
+// CP5 · CQ2: una alumna nueva por test (Sofía ya está en el tope de materias); se borra al final.
+let SOFIA_ID = ''
+const creadas: string[] = []
+test.afterAll(async () => {
+  for (const id of creadas) await borrarAlumnaNueva(id)
+})
 
 /** El texto tal como lo ve la persona: sin la copia `sr-only` que repite el aviso para el lector de pantalla (Playwright la da por visible con 1 px). */
 function visible(page: Page, texto: string) {
@@ -36,18 +45,21 @@ async function volverAlPlan(page: Page, nombre: string = AUTODIDACTA.verMiPlan) 
 
 test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async ({ page }) => {
   test.setTimeout(240_000)
-  await entrarComo(page, ALUMNA)
-  await simularGeneracion(page)
+  SOFIA_ID = await alumnaNueva(page, 'pase')
+  creadas.push(SOFIA_ID)
+  await simularGeneracion(page, { diagnostico: { userId: SOFIA_ID } }) // CS2: el diagnóstico trae el cobro firmado, como la generación real
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'economia', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/autodidacta')
   // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   const nombre = `E2E · Economía ${marca()}`
+  // CD3: Sofía ya tiene materias de otras corridas, así que el formulario queda detrás de «Agregar otra materia».
+  await abrirNuevaMateria(page)
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
-  await page.getByLabel('Nombre de la materia').fill(nombre)
-  await page.getByLabel('Fecha del examen').fill(new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10))
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill(nombre)
+  await page.getByLabel('Fecha del examen', { exact: true }).fill(new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10))
   await page.getByRole('button', { name: 'Crear mi materia' }).click()
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible({ timeout: 30_000 })
   const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
@@ -70,8 +82,9 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // Las dos prácticas gratis: con la IA simulada en el navegador el servidor no
   // las cuenta, así que se anotan en staging como las anotaría él.
   const sql = await sqlDeStaging()
-  await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${SOFIA_ID}, ${materia}, 'diagnostico'), (${SOFIA_ID}, ${materia}, 'practica'), (${SOFIA_ID}, ${materia}, 'practica')`
-  await page.reload()
+  await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${SOFIA_ID}, ${materia}, 'practica'), (${SOFIA_ID}, ${materia}, 'practica')`
+  // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: el plan a veces navega desde el cliente después de `load` y el reload sale ERR_ABORTED.
+  await page.goto(`/autodidacta/${materia}`)
 
   // La tercera práctica pide el pase.
   // La tarjeta del pase (`[data-pase]`) lo dice a la vista; el aviso de abajo y la copia para el lector de pantalla no cuentan.
@@ -93,7 +106,9 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await expect(page.getByRole('textbox', { name: '¿Tenés un código?' })).toBeVisible({ timeout: 30_000 })
 
   // El pago, con Mercado Pago simulado (sólo staging): acredita el pase.
-  execFileSync('npx', ['tsx', 'scripts/qa/simular-pago.ts', '--env=staging', `--docente=${SOFIA_ID}`, `--materia=${materia}`], { stdio: 'pipe', shell: true })
+  // El script lee `.env.staging.local` del directorio donde corre: en un worktree el archivo está en la raíz del repo principal (como en `sqlDeStaging`).
+  const dirDelEnv = ['.', '../../..'].find((d) => existsSync(join(d, '.env.staging.local'))) ?? '.'
+  execFileSync('npx', ['tsx', '--tsconfig', `"${resolve('tsconfig.json')}"`, `"${resolve('scripts/qa/simular-pago.ts')}"`, '--env=staging', `--base=${BASE}`, `--docente=${SOFIA_ID}`, `--materia=${materia}`], { stdio: 'pipe', shell: true, cwd: resolve(dirDelEnv) })
 
   await page.goto(`/autodidacta/${materia}`)
   await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
@@ -106,7 +121,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
 
 test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo acorta', async ({ page }, info) => {
   test.setTimeout(120_000)
-  await entrarComo(page, ALUMNA)
+  SOFIA_ID = await alumnaNueva(page, 'pase')
+  creadas.push(SOFIA_ID)
   const dia = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
   const enTexto = (fecha: string) => new Date(`${fecha}T12:00:00`).toLocaleDateString('es-AR')
   const nombre = `E2E · Fecha ${marca()}`
@@ -123,7 +139,7 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
 
   const cambiar = async (fecha: string) => {
     await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
-    await page.getByLabel('Fecha nueva del examen').fill(fecha)
+    await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(fecha)
     await page.getByRole('button', { name: 'Guardar' }).click()
   }
 
@@ -131,9 +147,9 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
   await cambiar(dia(20))
   await expect(visible(page, `Tu pase se corrió con la fecha: ahora vale hasta el ${enTexto(dia(27))}.`)).toBeVisible()
   await expect(page.getByText(`Tenés el pase de esta materia hasta el ${enTexto(dia(27))}.`)).toBeVisible({ timeout: 30_000 })
-  await page.screenshot({ path: `docs/capturas/ronda-u/u2/pase-corrido-${info.project.name}-1280.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u2/pase-corrido-${info.project.name}-1280.png`) })
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.screenshot({ path: `docs/capturas/ronda-u/u2/pase-corrido-${info.project.name}-390.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-u/u2/pase-corrido-${info.project.name}-390.png`) })
   await page.setViewportSize({ width: 1280, height: 800 })
 
   // Una sola vez: el segundo cambio no lo mueve.

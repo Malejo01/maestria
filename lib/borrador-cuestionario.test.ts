@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   armarBorrador,
+  DIAS_DE_VIGENCIA,
   cargarBorrador,
   claveDeBorrador,
   descartarBorrador,
+  esPractica,
   evaluarBorrador,
   guardarBorrador,
   idDeBorrador,
   leerBorrador,
+  moverBorradorViejoDeMateria,
   reconciliarBorrador,
   resumenDeBorrador,
   serializarBorrador,
@@ -90,6 +93,32 @@ describe('idDeBorrador', () => {
     expect(idDeBorrador({ ...tarea, assignmentId: undefined, teacherQuizId: undefined })).toBe('practica')
   })
 
+  it('CL1 · «Me preparo solo»: un borrador por materia, para la práctica y para el diagnóstico', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined }
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'practica' } })).toBe('materia-12')
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'diagnostico' } })).toBe('materia-12')
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 13, tipo: 'practica' } })).toBe('materia-13')
+  })
+
+  it('CL1 · el simulacro no se guarda', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined }
+    expect(idDeBorrador({ ...base, autodidacta: { programId: 12, tipo: 'simulacro' } })).toBeNull()
+  })
+
+  it('CL1 · el borrador de la materia lleva las preguntas y vence a los 7 días', () => {
+    const base = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined, autodidacta: { programId: 12, tipo: 'practica' as const } }
+    expect(esPractica('materia-12')).toBe(true)
+    expect(esPractica('practica')).toBe(true)
+    expect(esPractica('tarea-12')).toBe(false)
+    const ahora = new Date('2026-12-20T12:00:00Z')
+    const b = armarBorrador({ config: base, questions: [pregunta('q1'), pregunta('q2')], answers: [respuesta('q1')], currentIndex: 1, startedAt: null }, { ahora })!
+    expect(b.id).toBe('materia-12')
+    expect(b.preguntas).toHaveLength(2)
+    expect(evaluarBorrador(b, { ahora }).valido).toBe(true)
+    expect(evaluarBorrador(b, { ahora: new Date(ahora.getTime() + (DIAS_DE_VIGENCIA + 1) * 86400000) })).toEqual({ valido: false, motivo: 'vieja' })
+    expect(armarBorrador({ config: { ...base, autodidacta: { programId: 12, tipo: 'simulacro' } }, questions: [pregunta('q1')], answers: [respuesta('q1')], currentIndex: 0, startedAt: null }, { ahora })).toBeNull()
+  })
+
   it('la vista previa del docente no tiene borrador', () => {
     expect(idDeBorrador({ ...tarea, previewOnly: true })).toBeNull()
     expect(idDeBorrador(null)).toBeNull()
@@ -153,6 +182,25 @@ describe('guardar y recuperar', () => {
     expect(cargarBorrador(roto, 'u-1', 'tarea-12')).toBeNull()
     expect(() => descartarBorrador(roto, 'u-1', 'tarea-12')).not.toThrow()
     expect(guardarBorrador(null, 'u-1', borradorCon(1))).toBe(false)
+  })
+})
+
+describe('CQ1 · el cobro del diagnóstico sobrevive al borrador', () => {
+  const COBRO = { emitidoEn: 1_800_000_000_000, firma: 'firma-de-prueba' }
+  const diagnostico: QuizConfig = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined, autodidacta: { programId: 7, tipo: 'diagnostico', cobro: COBRO } } as QuizConfig
+
+  it('ida y vuelta por el almacén: un diagnóstico retomado cobra con la misma clave', () => {
+    const almacen = almacenDePrueba()
+    const b = borradorCon(3, diagnostico)
+    expect(guardarBorrador(almacen, 'u-1', b)).toBe(true)
+    const leido = cargarBorrador(almacen, 'u-1', 'materia-7')
+    expect(leido?.config.autodidacta?.cobro).toEqual(COBRO)
+    expect(leido?.config.autodidacta?.tipo).toBe('diagnostico')
+  })
+
+  it('sigue valiendo después de evaluarlo (no lo descarta por tener cobro)', () => {
+    const b = borradorCon(3, diagnostico)
+    expect(evaluarBorrador(b, { ahora })).toEqual({ valido: true })
   })
 })
 
@@ -224,5 +272,40 @@ describe('reconciliarBorrador', () => {
     const r = reconciliarBorrador(practica)
     expect(r.questions).toHaveLength(20)
     expect(r.currentIndex).toBe(3)
+  })
+})
+
+describe('CL1 · moverBorradorViejoDeMateria', () => {
+  const sinTarea = { ...tarea, assignmentId: undefined, teacherQuizId: undefined, dueAt: undefined }
+  const viejoDe = (programId: number, tipo: 'practica' | 'diagnostico' | 'simulacro' = 'practica') => ({
+    ...borradorCon(3, { ...sinTarea, autodidacta: { programId, tipo } }),
+    id: 'practica',
+  })
+
+  it('el borrador de la ranura vieja `practica` pasa a la de su materia y la vieja queda libre', () => {
+    const almacen = almacenDePrueba()
+    guardarBorrador(almacen, 'u-1', viejoDe(12))
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'materia-12')?.id).toBe('materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).toBeNull()
+  })
+
+  it('no lo mueve a otra materia, ni el simulacro, ni pisa uno que ya está, ni toca la práctica libre', () => {
+    const almacen = almacenDePrueba()
+    guardarBorrador(almacen, 'u-1', viejoDe(12))
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-13')
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).not.toBeNull()
+    expect(cargarBorrador(almacen, 'u-1', 'materia-13')).toBeNull()
+
+    const ya = { ...borradorCon(5, { ...sinTarea, autodidacta: { programId: 12, tipo: 'practica' as const } }) }
+    guardarBorrador(almacen, 'u-1', ya)
+    moverBorradorViejoDeMateria(almacen, 'u-1', 'materia-12')
+    expect(cargarBorrador(almacen, 'u-1', 'materia-12')?.answers).toHaveLength(5)
+    expect(cargarBorrador(almacen, 'u-1', 'practica')).not.toBeNull()
+
+    const otro = almacenDePrueba()
+    guardarBorrador(otro, 'u-1', { ...borradorCon(3, sinTarea), id: 'practica' })
+    moverBorradorViejoDeMateria(otro, 'u-1', 'materia-12')
+    expect(cargarBorrador(otro, 'u-1', 'practica')).not.toBeNull()
   })
 })

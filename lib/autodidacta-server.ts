@@ -2,15 +2,21 @@ import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
+import { leerQuitados, repartirTemas, sumarTemas, type GrupoParaSumar, type TemaEnOtraUnidad, type TemaQuitado } from '@/lib/temas-de-la-materia'
 import {
   accesoALaMateria,
   nivelDeLaMateria,
   estadoPorTema,
+  depurarResultados,
   paseAlCambiarLaFecha,
+  ordenarMateriasPersonales,
   paseHastaPara,
   paseVigente,
   type CorrimientoDelPase,
   planHastaElExamen,
+  practicoHoy,
+  mananaDelPlan,
+  type MananaDelPlan,
   type Acceso,
   type ResultadoDeTema,
   type TipoDeResultado,
@@ -18,7 +24,12 @@ import {
 import { precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { temaDelPrograma } from '@/lib/a-reforzar'
+import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
 /**
  * Ronda T · E1 — La base del modo autodidacta (migración 040).
@@ -48,7 +59,7 @@ export interface EstadoAutodidacta {
   archivadas: { id: number; nombre: string }[]
 }
 
-export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta> {
+export async function leerAutodidacta(userId: string, ahora: Date = new Date()): Promise<EstadoAutodidacta> {
   try {
     const filas = (await sql`
       SELECT id, subject_name, fecha_examen, units, pedagogy_profile
@@ -65,13 +76,14 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
     return {
       disponible: true,
       archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
-      materias: filas.map((f) => ({
+      // CK1: el SQL trae una base estable; el orden que se ve lo decide la función pura, con el día de Argentina.
+      materias: ordenarMateriasPersonales(filas.map((f) => ({
         id: Number(f.id),
         nombre: String(f.subject_name),
         fechaExamen: fechaDeColumna(f.fecha_examen),
         temas: normalizeUnits(f.units).reduce((s, u) => s + u.topics.length, 0),
         area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
-      })),
+      })), ahora),
     }
   } catch (error) {
     if (faltaLaMigracion(error)) return { disponible: false, materias: [], archivadas: [] }
@@ -94,11 +106,18 @@ export async function tieneMateriasPersonales(userId: string): Promise<boolean> 
   }
 }
 
-/** Crea la materia personal con el temario leído del programa y la fecha del examen. */
-export async function crearMateriaPersonal(
-  userId: string,
-  datos: { nombre: string; fechaExamen: string; unidades: unknown; area?: unknown; areaConfianza?: unknown },
-): Promise<number> {
+type DatosDeLaMateria = { nombre: string; fechaExamen: string; unidades: unknown; area?: unknown; areaConfianza?: unknown }
+
+/**
+ * Crea la materia personal con el temario leído del programa y la fecha del examen.
+ *
+ * CQ2 · Con `conTope` (las rutas de «Me preparo solo»), el `INSERT` va en una transacción con un candado por cuenta y solo entra si
+ * las materias que cuentan (mismo conteo que `materiasQueCuentan`) son menos que el tope; si no, devuelve `'tope'` y no escribe.
+ * Sin la opción, como siempre: el portal y el alta en un curso no la pasan.
+ */
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria): Promise<number>
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria, opciones: { conTope: number }): Promise<number | 'tope'>
+export async function crearMateriaPersonal(userId: string, datos: DatosDeLaMateria, opciones?: { conTope?: number }): Promise<number | 'tope'> {
   const unidades = normalizeUnits(datos.unidades).map((u, i) => ({
     ...u,
     id: u.id || `ad-u-${i + 1}`,
@@ -117,6 +136,56 @@ export async function crearMateriaPersonal(
     },
     unidades,
   })
+  const tope = opciones?.conTope
+  if (typeof tope === 'number') {
+    const perfil = JSON.stringify(conArea.perfil)
+    const unidadesJson = JSON.stringify(conArea.unidades)
+    const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${CLAVE_DEL_CANDADO(userId)}::text, 0))`
+    // El conteo es el de `materiasQueCuentan` (CQ2): sin la 076 no se nombra `curso_id`; sin la 074 (o sin poder comprobarla) se cuenta sin la condición del portal.
+    const con076 = await tieneLa076()
+    const con074 = con076 || (await tieneLa074())
+    const insertar = con076
+      ? sql`
+          INSERT INTO teacher_programs /* solo-cuenta-curso */ (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+              AND p.curso_id IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM programas_compartidos pc
+                WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+              )
+          ) < ${tope}::int
+          RETURNING id
+        `
+      : con074
+        ? sql`
+          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+              AND NOT EXISTS (
+                SELECT 1 FROM programas_compartidos pc
+                WHERE pc.id = (to_jsonb(p) ->> 'programa_compartido_id')::int AND pc.institucion_id IS NOT NULL
+              )
+          ) < ${tope}::int
+          RETURNING id
+        `
+        : sql`
+          INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
+          SELECT ${userId}, ${datos.nombre}, 'book-open', 'teal', ${perfil}, ${unidadesJson}, 'Superior', 'upload', 'active', TRUE, ${datos.fechaExamen}, NOW(), NOW()
+          WHERE (
+            SELECT COUNT(*)::int FROM teacher_programs p
+            WHERE p.user_id = ${userId} AND p.personal = TRUE AND p.status IN ('active', 'archived')
+          ) < ${tope}::int
+          RETURNING id
+        `
+    const resultados = (await sql.transaction([candado, insertar])) as { id: number }[][]
+    const creada = resultados[1]?.[0]
+    return creada ? Number(creada.id) : 'tope'
+  }
   const [fila] = (await sql`
     INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, fecha_examen, created_at, updated_at)
     VALUES (${userId}, ${datos.nombre}, 'book-open', 'teal', ${JSON.stringify(conArea.perfil)}, ${JSON.stringify(conArea.unidades)},
@@ -140,6 +209,10 @@ export interface MateriaConPlan {
   resultados: number
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
+  /** CI2 · Hizo una práctica o un simulacro hoy (día argentino); el diagnóstico no cuenta. Sin esto, «Para hoy» como siempre. */
+  practicoHoy?: boolean
+  /** CI2 · Qué toca mañana (`plan[1]`); null sin plan. */
+  manana?: MananaDelPlan | null
   /** E2: lo gratis que queda, o el pase vigente. */
   acceso: Acceso
   /** E2: el precio del pase (MAESTRIA_PRECIO_PASE_ALUMNO); null sin la variable. */
@@ -149,6 +222,10 @@ export interface MateriaConPlan {
    * null para cualquier cuenta: una cuenta ve la misma materia de siempre, con el pase.
    */
   portal: { slug: string; nombre: string } | null
+  /** CH1 · Se pueden editar los temas: materia propia, sin programa compartido ni curso, y no es un invitado del portal. */
+  temasEditables?: boolean
+  /** CH1 · Lo que se quitó antes (con su unidad y posición), para volver a ponerlo. Solo viaja si se pueden editar. */
+  temasQuitados?: TemaQuitado[]
 }
 
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
@@ -161,7 +238,8 @@ export async function leerMateriaPersonal(
 ): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
     SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta,
-           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
@@ -171,12 +249,14 @@ export async function leerMateriaPersonal(
   if (opciones.invitado && !portal) return null
   const acceso = portal ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora)
   const resultados = (await sql`
-    SELECT tipo, por_tema FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
-  `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[] }[]
+    SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
+  `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
   const unidades = normalizeUnits(f.units)
   const temas = unidades.flatMap((u) => u.topics.map((t) => t.name))
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
+  const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
+  const plan = fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : []
   return {
     id: Number(f.id),
     nombre: String(f.subject_name),
@@ -188,10 +268,15 @@ export async function leerMateriaPersonal(
     resultados: resultados.length,
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
-    plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],
+    plan,
+    // CI2: el portal no tiene plan ni «Listo por hoy».
+    practicoHoy: !portal && practicoHoy(resultados, ahora),
+    manana: portal ? null : mananaDelPlan(plan),
     acceso,
     precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
     portal,
+    temasEditables,
+    ...(temasEditables ? { temasQuitados: leerQuitados(((f.pedagogy_profile ?? {}) as { temasQuitados?: unknown }).temasQuitados) } : {}),
   }
 }
 
@@ -346,32 +431,185 @@ export async function cambiarNombreDeMateria(userId: string, programId: number, 
 }
 
 /**
+ * CH1 · Cambia los temas de la materia personal: lo desmarcado sale de `units` y va a `pedagogy_profile.temasQuitados`
+ * (con su unidad y posición), lo marcado de nuevo vuelve. Los nombres salen siempre de la base: del pedido solo vienen ids.
+ * Nunca toca `autodidacta_resultados`. Un solo UPDATE con `user_id` e `id` en el WHERE; excluye programas compartidos y cursos.
+ *
+ *   - 'no_encontrada': no es de esa persona, o está archivada.
+ *   - 'compartida': viene de un programa compartido o de un curso (el llamador responde 409).
+ *   - 'sin_temas': ningún id coincide con un tema (el llamador responde 400).
+ *   - 'cambio': los temas cambiaron entre la lectura y la escritura (409; no se pisa lo del otro lado).
+ */
+export async function cambiarTemasDeMateria(
+  userId: string,
+  programId: number,
+  conservar: readonly string[],
+): Promise<{ ok: true; unidades: number; temas: number; quitados: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'sin_temas' | 'cambio' }> {
+  const [f] = (await sql`
+    SELECT units, pedagogy_profile,
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
+    FROM teacher_programs
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+  `) as Record<string, unknown>[]
+  if (!f) return { ok: false, motivo: 'no_encontrada' }
+  if (f.programa_compartido_id || f.curso_id) return { ok: false, motivo: 'compartida' }
+  const unidadesAntes = normalizeUnits(f.units)
+  const perfil = (f.pedagogy_profile ?? {}) as Record<string, unknown>
+  const reparto = repartirTemas(unidadesAntes, leerQuitados(perfil.temasQuitados), conservar)
+  const temas = reparto.unidades.reduce((n, u) => n + u.topics.length, 0)
+  const hayMarcado = reparto.unidades.some((u) => u.topics.some((t) => conservar.includes(t.id)))
+  if (!hayMarcado || temas === 0) return { ok: false, motivo: 'sin_temas' }
+  // Una sola sentencia: dueña, materia personal activa, sin programa compartido ni curso, y los temas como se leyeron.
+  const filas = (await sql`
+    UPDATE teacher_programs SET units = ${JSON.stringify(reparto.unidades)}::jsonb, pedagogy_profile = COALESCE(pedagogy_profile, '{}'::jsonb) || jsonb_build_object('temasQuitados', ${JSON.stringify(reparto.quitados)}::jsonb), updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+      AND to_jsonb(teacher_programs) ->> 'programa_compartido_id' IS NULL
+      AND to_jsonb(teacher_programs) ->> 'curso_id' IS NULL
+      AND units = ${JSON.stringify(f.units)}::jsonb
+    RETURNING id
+  `) as unknown[]
+  if (filas.length === 0) return { ok: false, motivo: 'cambio' }
+  return { ok: true, unidades: reparto.unidades.length, temas, quitados: reparto.quitados.length }
+}
+
+/**
+ * CO1 · Suma temas escritos a la materia personal (`sumarTemas`). Mismos permisos y mismo `WHERE` que `cambiarTemasDeMateria`:
+ * un solo UPDATE con `units` como se leyó. No toca `temasQuitados` ni `autodidacta_resultados`. Si no hay nada que sumar
+ * (todo ya estaba) no escribe.
+ *
+ *   - 'no_encontrada' / 'compartida' / 'cambio': como en `cambiarTemasDeMateria`.
+ *   - 'tope', 'unidad_inexistente', 'sin_temas': los de `sumarTemas` (el llamador responde 400).
+ */
+export async function agregarTemasAMateria(
+  userId: string,
+  programId: number,
+  pedido: readonly GrupoParaSumar[],
+): Promise<{ ok: true; sumados: number; yaEstaban: number; enOtraUnidad: TemaEnOtraUnidad[]; unidades: number } | { ok: false; motivo: 'no_encontrada' | 'compartida' | 'cambio' | 'tope' | 'unidad_inexistente' | 'sin_temas' }> {
+  const [f] = (await sql`
+    SELECT units, pedagogy_profile,
+           to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id,
+           to_jsonb(teacher_programs) ->> 'curso_id' AS curso_id
+    FROM teacher_programs
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+  `) as Record<string, unknown>[]
+  if (!f) return { ok: false, motivo: 'no_encontrada' }
+  if (f.programa_compartido_id || f.curso_id) return { ok: false, motivo: 'compartida' }
+  const unidadesAntes = normalizeUnits(f.units)
+  const perfil = (f.pedagogy_profile ?? {}) as Record<string, unknown>
+  const suma = sumarTemas(unidadesAntes, leerQuitados(perfil.temasQuitados), pedido)
+  if (!suma.ok) return suma
+  if (suma.sumados === 0) return { ok: true, sumados: 0, yaEstaban: suma.yaEstaban, enOtraUnidad: suma.enOtraUnidad, unidades: suma.unidades.length }
+  const filas = (await sql`
+    UPDATE teacher_programs SET units = ${JSON.stringify(suma.unidades)}::jsonb, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+      AND to_jsonb(teacher_programs) ->> 'programa_compartido_id' IS NULL
+      AND to_jsonb(teacher_programs) ->> 'curso_id' IS NULL
+      AND units = ${JSON.stringify(f.units)}::jsonb
+    RETURNING id
+  `) as unknown[]
+  if (filas.length === 0) return { ok: false, motivo: 'cambio' }
+  return { ok: true, sumados: suma.sumados, yaEstaban: suma.yaEstaban, enOtraUnidad: suma.enOtraUnidad, unidades: suma.unidades.length }
+}
+
+/**
  * BK3 · «Aprobé»: archiva la materia personal (sale de la lista principal; se ve en «Archivadas»). Con
  * `archivar: false` la vuelve a la lista. Solo la dueña: ajena o inexistente, null. No borra nada de lo
  * que hizo. Usa `status = 'archived'`, sin columna nueva ni migración.
+ *
+ * BZ1 (076) · Archivar es salir del curso: si la materia estaba en uno, la MISMA transacción suelta el curso y apaga el consentimiento
+ * (`curso_id = NULL, compartir_con_profe = FALSE, retirado_en = NOW()`). Desarchivar no la devuelve al curso. Una materia sin curso
+ * no cambia su consentimiento de BR3.
  */
 export async function archivarMateria(userId: string, programId: number, archivar: boolean): Promise<{ archivada: boolean } | null> {
   // Idempotente: archivar dos veces (o desarchivar dos veces) no da 404; el dueño lo garantizan user_id y personal.
   const hasta = archivar ? 'archived' : 'active'
-  const filas = (await sql`
+  const cambiar = () => sql`
     UPDATE teacher_programs SET status = ${hasta}, updated_at = NOW()
     WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status IN ('active', 'archived')
     RETURNING id
-  `) as unknown[]
+  `
+  let filas: unknown[]
+  if (archivar && (await tieneLa076())) {
+    const [, archivada] = (await sql.transaction([
+      sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
+        WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND curso_id IS NOT NULL
+      `,
+      cambiar(),
+    ])) as unknown[][]
+    filas = archivada
+  } else {
+    filas = (await cambiar()) as unknown[]
+  }
   return filas.length > 0 ? { archivada: archivar } : null
 }
 
-/** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */
+/**
+ * Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya.
+ *
+ * CC2 · Solo guarda los temas del temario de la materia y con totales dentro del techo (`depurarResultados`).
+ * Devuelve 'ilegible' solo si un total pasa el techo (no se guarda nada). Sin temas válidos guarda la fila con `por_tema: []`. Cada tema
+ * descartado se anota solo con el conteo (sin nombres ni datos del alumno).
+ */
 export async function guardarResultado(
   userId: string,
   programId: number,
   tipo: TipoDeResultado,
   porTema: ResultadoDeTema[],
   nota: number | null,
-): Promise<boolean> {
+  /**
+   * CQ1-M1: guarda el diagnóstico SOLO si hay más cobros de diagnóstico que diagnósticos guardados (un cobro viejo sin
+   * consumir). Candado y chequeo van en la misma transacción que el INSERT: dos pedidos a la vez consumen un solo cobro.
+   */
+  opciones: { soloConCobroViejoSinConsumir?: boolean } = {},
+): Promise<boolean | 'ilegible'> {
+  const [materia] = (await sql`
+    SELECT units FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+  `) as Record<string, unknown>[]
+  if (!materia) return false
+  const temario = normalizeUnits(materia.units).flatMap((u) => u.topics.map((t) => t.name))
+  // El mismo criterio que `anclarTema`: un nombre parecido se lleva al tema del temario; con un solo tema, todo es de ese tema.
+  const unico = new Set(temario).size === 1 ? temario[0] : null
+  const mapeado = porTema.map((t) => {
+    const del = temaDelPrograma(t.tema, temario) ?? unico
+    return del ? { ...t, tema: del } : t
+  })
+  const depurado = depurarResultados(mapeado, temario)
+  if (depurado.descartados > 0) {
+    captureRouteFailure(new Error('autodidacta: resultado con temas fuera del temario'), {
+      endpoint: '/api/autodidacta/[id]/resultados',
+      status: 400,
+      operation: 'descartados',
+      detalle: { descartados: depurado.descartados },
+    })
+  }
+  // Sin temas válidos igual se guarda la fila (por_tema vacío): los contadores y «hizo el diagnóstico» tienen que avanzar. Solo el techo es 400.
+  if (!depurado.ok && depurado.motivo === 'techo') return 'ilegible'
+  const guardar = depurado.ok ? depurado.validos : []
+  if (opciones.soloConCobroViejoSinConsumir) {
+    try {
+      const r = (await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`uso-diagnostico:${userId}:${programId}`}::text, 0))`,
+        sql`
+          INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
+          SELECT ${userId}, id, ${tipo}, ${JSON.stringify(guardar)}, ${nota}
+          FROM teacher_programs
+          WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
+            AND (SELECT COUNT(*) FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ${programId} AND tipo = 'diagnostico')
+              > (SELECT COUNT(*) FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${programId} AND tipo = 'diagnostico')
+          RETURNING id
+        `,
+      ])) as unknown[][]
+      return Array.isArray(r[1]) && r[1].length > 0
+    } catch (error) {
+      if (faltaLaMigracion(error)) return false
+      throw error
+    }
+  }
   const filas = (await sql`
     INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, nota)
-    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(porTema)}, ${nota}
+    SELECT ${userId}, id, ${tipo}, ${JSON.stringify(guardar)}, ${nota}
     FROM teacher_programs WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE
     RETURNING id
   `) as unknown[]

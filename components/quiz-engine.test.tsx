@@ -241,6 +241,37 @@ describe('QuizEngine — decisión 1 de la tanda P: la Revancha sólo en la prá
   })
 })
 
+describe('QuizEngine — CH5: las acciones del error viven solo en la barra', () => {
+  function barra() {
+    return document.querySelector('[data-quiz-action-bar]') as HTMLElement
+  }
+  function cuantos(nombre: RegExp) {
+    return screen.queryAllByRole('button', { name: nombre })
+  }
+
+  it('opción múltiple con revancha: un «Revancha» y un «Explicar con IA», ambos en la barra', () => {
+    render(<QuizEngine />)
+    act(() => { useAppStore.getState().startQuiz({ ...config, questionCount: 1 }, [multipleChoice]) })
+    answerMultipleChoice(0)
+    const revanchas = cuantos(/revancha/i)
+    const explicar = cuantos(/explicar/i)
+    expect(revanchas).toHaveLength(1)
+    expect(explicar).toHaveLength(1)
+    expect(barra().contains(revanchas[0])).toBe(true)
+    expect(barra().contains(explicar[0])).toBe(true)
+  })
+
+  it('con nota (sin revancha): no hay «Revancha», sí un «Explicar con IA» en la barra', () => {
+    render(<QuizEngine />)
+    act(() => { useAppStore.getState().startQuiz({ ...config, questionCount: 1, assignmentId: 12, classroomId: 4 }, [multipleChoice]) })
+    answerMultipleChoice(0)
+    expect(cuantos(/revancha/i)).toHaveLength(0)
+    const explicar = cuantos(/explicar/i)
+    expect(explicar).toHaveLength(1)
+    expect(barra().contains(explicar[0])).toBe(true)
+  })
+})
+
 describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
   const tareaConfig: QuizConfig = { ...config, questionCount: 1, assignmentId: 12, classroomId: 4, correccionEnServidor: true }
   /** Lo que el GET entrega: sin la correcta ni la explicación. */
@@ -470,7 +501,7 @@ describe('QuizEngine — LS46, salir del cuestionario', () => {
     fireEvent.click(salir)
     expect(useAppStore.getState().activeView).toBe('dashboard')
     await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.confirmar })).toBeNull())
-    expect(document.activeElement === null || document.activeElement.isConnected).toBe(true)
+    await waitFor(() => expect(document.activeElement === null || document.activeElement.isConnected).toBe(true))
     expect(errores).not.toHaveBeenCalled()
     errores.mockRestore()
   })

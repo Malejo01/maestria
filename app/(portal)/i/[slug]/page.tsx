@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
 import { getViewer } from '@/lib/auth-session'
-import { leerPortal } from '@/lib/portal-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { leerPortal, materiasDelViewerEnElPortal, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.portal }
@@ -18,5 +19,14 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
   if (!portal) notFound()
   const viewer = await getViewer()
   const quien = viewer ? { nombre: viewer.displayName, esInvitado: viewer.isGuest } : null
-  return <Portada portal={portal} quien={quien} />
+  // BY5 · «Seguí con…»: solo las materias de este viewer en este instituto. Si falla, la portada queda como siempre.
+  let empezadas: MateriaEmpezadaEnElPortal[] = []
+  if (viewer) {
+    try {
+      empezadas = await materiasDelViewerEnElPortal(viewer.id, portal.id)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-empezadas' })
+    }
+  }
+  return <Portada portal={portal} quien={quien} empezadas={empezadas} />
 }

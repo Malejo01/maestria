@@ -6,7 +6,7 @@ import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
  * AS2 · Mandar una tarea guardada a UN alumno de un grupo de varios: el elegido la ve,
  * otro alumno del mismo grupo no.
  *
- * [Necesita `npm run dev:staging` en http://localhost:3000, con la migración 052]
+ * [Necesita `npm run dev:staging` en la dirección de E2E_BASE, con la migración 052]
  *
  *   npx playwright test e2e/as2-elegir-alumnos.spec.ts
  *
@@ -73,7 +73,7 @@ test('AS2 · una tarea para un solo alumno: la ve ese alumno y no los otros del 
     await fila.getByRole('button', { name: /^Mandar a mi/ }).click({ timeout: 60_000 })
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
-    await mandar.getByLabel('Elegir alumnos').check()
+    await mandar.getByLabel('Elegir alumnos', { exact: true }).check()
     await mandar.getByRole('searchbox', { name: 'Buscar por nombre' }).fill('ana')
     await mandar.getByRole('checkbox', { name: `Mandarle la tarea a ${ELEGIDA}` }).check()
     await expect(mandar.getByText('1 elegido')).toBeVisible()

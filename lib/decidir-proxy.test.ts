@@ -148,3 +148,41 @@ describe('LS285b · el tope de escrituras clasifica la ruta normalizada', () => 
     expect(decidirProxy(conSesion()).status).toBe(429)
   })
 })
+
+describe('BU2 · decidirProxy reescribe /profes por ángulo', () => {
+  const profes = (query: string, auth: PedidoDelProxy['auth'] = null): PedidoDelProxy => ({
+    nextUrl: { pathname: '/profes', origin: origen, search: query ? `?${query}` : '', searchParams: new URLSearchParams(query) },
+    auth,
+  })
+  const destino = (r: ReturnType<typeof decidirProxy>) => r.headers.get('x-middleware-rewrite')
+
+  it('utm_content a1/a2/a3 → la variante, con la query entera (las UTM no se pierden)', () => {
+    const q = 'utm_source=instagram&utm_medium=paid&utm_campaign=profes-2026-12&utm_content=a2-revisas-feed45'
+    const r = decidirProxy(profes(q))
+    expect(r.status).toBe(200)
+    expect(destino(r)).toBe(`${origen}/profes/a2?${q}`)
+    expect(destino(decidirProxy(profes('a=3&origen=meta&ref=AD-x')))).toBe(`${origen}/profes/a3?a=3&origen=meta&ref=AD-x`)
+    expect(destino(decidirProxy(profes('utm_content=a1-falta-story916')))).toContain('/profes/a1?')
+  })
+
+  it('sin ángulo, o con uno desconocido, la página de siempre (sin reescritura)', () => {
+    expect(destino(decidirProxy(profes('')))).toBeNull()
+    expect(destino(decidirProxy(profes('origen=meta&ref=AD-x')))).toBeNull()
+    expect(destino(decidirProxy(profes('utm_content=a9-x')))).toBeNull()
+  })
+
+  it('también con sesión (docente o alumno): es una página pública, la sesión no cambia el ángulo', () => {
+    expect(destino(decidirProxy(profes('a=1', { user: { role: 'DOCENTE' } })))).toBe(`${origen}/profes/a1?a=1`)
+    expect(destino(decidirProxy(profes('a=1', { user: { role: 'ALUMNO' } })))).toBe(`${origen}/profes/a1?a=1`)
+  })
+
+  it('otras rutas con utm_content no se reescriben', () => {
+    const r = decidirProxy({ nextUrl: { pathname: '/precios', origin: origen, search: '?utm_content=a1-x', searchParams: new URLSearchParams('utm_content=a1-x') }, auth: null })
+    expect(destino(r)).toBeNull()
+  })
+
+  it('un pedido sin searchParams (los de antes) sigue pasando', () => {
+    expect(decidirProxy(pedido('/profes')).status).toBe(200)
+    expect(destino(decidirProxy(pedido('/profes')))).toBeNull()
+  })
+})

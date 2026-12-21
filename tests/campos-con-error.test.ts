@@ -1,9 +1,18 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
+import { leerFuente, veredictos } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
+/**
+ * CM5 · Filtro previo: el analizador solo mira `input`, `textarea`, `select`, `Input` y `Textarea`; sin ninguno de esos como etiqueta en
+ * el texto no puede decir nada, así que no se arma el AST. Un test comprueba que todo lo que el analizador encuentra tiene su pista.
+ * Los veredictos: un archivo que ya pasó sin campos sin declarar (mismo tamaño y fecha, y la misma regla: este archivo entra en el
+ * nombre del caché) no se vuelve a abrir.
+ */
+const PISTA = /<(?:input|textarea|select|Input|Textarea)\b/
+const yaBien = veredictos('campos-con-error', __filename)
 
 function archivos(dir: string, salida: string[] = []): string[] {
   for (const nombre of readdirSync(dir)) {
@@ -62,6 +71,9 @@ const SIN_ERROR_PROPIO: Record<string, { campos: number; motivo: string }> = {
   'components/admin/links-por-canal.tsx': { campos: 1, motivo: 'Campo de solo lectura (link para copiar): no se edita.' },
   'components/alumno/progreso/filtros-del-historial.tsx': { campos: 1, motivo: 'Filtro o búsqueda: no tiene validación ni mensaje de error propio.' },
   'components/caparazon/buscador-de-la-barra.tsx': { campos: 1, motivo: 'Filtro o búsqueda: no tiene validación ni mensaje de error propio.' },
+  'components/institucion/cursos-de-la-coordinacion.tsx': { campos: 1, motivo: 'CP2 · «Buscar un curso» es una búsqueda: no tiene validación ni mensaje de error propio (sin resultados es un aviso de la lista, no un error del campo).' },
+  'components/institucion/cursos-docente.tsx': { campos: 1, motivo: 'Campo de solo lectura (link del curso para copiar): no se edita. El nombre y el programa llevan aria-invalid.' },
+  'components/institucion/seguimiento/seguimiento-del-curso.tsx': { campos: 3, motivo: 'BZ3 · Campo de solo lectura (el link nuevo del curso, para copiar): no se edita ni se valida. CM2 · «Ordenar por» es un filtro: no tiene validación ni mensaje de error propio. CN2 · «Buscar por nombre» es una búsqueda: no tiene validación ni mensaje de error propio (sin resultados es un aviso de la lista, no un error del campo).' },
   'components/curriculum-selector.tsx': { campos: 2, motivo: '«Año de la carrera» es opcional y sin validación; el nombre de la carrera (obligatorio) lleva aria-required y no se puede enviar vacío (el botón queda apagado).' },
   'components/docente/agregar-alumno.tsx': { campos: 2, motivo: 'El link para copiar (solo lectura) y el tipo de preparación (opcional, sin error propio): los campos con validación del formulario ya llevan aria-invalid.' },
   'components/docente/armar-diagnostico.tsx': { campos: 1, motivo: 'Título propio opcional: no se valida.' },
@@ -104,13 +116,31 @@ describe('campos de texto con aria-invalid · LS412', () => {
     expect(camposSinAriaInvalid('const a = <select><option /></select>')).toEqual(['select:1'])
   })
 
+  it('el filtro previo no esconde nada: todo lo que detecta el analizador tiene una pista en el texto', () => {
+    for (const malo of [
+      'const a = <input value={v} />',
+      'const a = <textarea />',
+      'const a = <select><option /></select>',
+      'const a = <Input value={v} />',
+      'const a = <Textarea value={v} />',
+      'const a = <input type="text" />',
+    ]) {
+      expect(camposSinAriaInvalid(malo), malo).not.toEqual([])
+      expect(PISTA.test(malo), malo).toBe(true)
+    }
+  })
+
   it('todo campo de texto de app/ y components/ declara aria-invalid o está anotado con su motivo', () => {
     const sinDeclarar: Record<string, string[]> = {}
     for (const ruta of [...archivos(join(RAIZ, 'app')), ...archivos(join(RAIZ, 'components'))]) {
       const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
       if (rel.startsWith('components/ui/')) continue
-      const faltan = camposSinAriaInvalid(readFileSync(ruta, 'utf8'), rel)
+      const firma = yaBien.medir(rel) // antes de leer
+      if (yaBien.pasoYa(rel, firma)) continue
+      const texto = leerFuente(ruta, 'utf8')
+      const faltan = PISTA.test(texto) ? camposSinAriaInvalid(texto, rel) : []
       if (faltan.length > 0) sinDeclarar[rel] = faltan
+      else yaBien.anotar(rel, firma)
     }
     // Un archivo anotado no puede sumar campos sin declarar: el número es el que había al anotarlo.
     const de_mas = Object.entries(sinDeclarar)

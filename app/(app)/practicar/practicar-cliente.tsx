@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { ChevronRight, GraduationCap } from 'lucide-react'
 import { AUTODIDACTA, CARGANDO, PRACTICAR_DOCENTE, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
@@ -190,6 +191,25 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
               {PRACTICAR_DOCENTE.aviso}
             </p>
           )}
+          {/* E1/CD2: «Preparar un examen», arriba de las tarjetas de nivel y con su mismo patrón (ícono + chevron). Se muestra a un alumno con cuenta y con la migración 040; no a un docente (ni en la vista previa: crearía una materia personal real en su cuenta y gastaría IA). */}
+          {session?.user && !isDocente && autodidactaDisponible && (
+            <div className="mx-auto max-w-2xl px-4 pt-4">
+              <Link
+                href="/autodidacta"
+                className="flex min-h-11 items-center gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-accion"
+                data-entrada-autodidacta=""
+              >
+                <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-accion" aria-hidden="true">
+                  <GraduationCap className="h-6 w-6 text-texto-sobre-accion" />
+                </span>
+                <span className="flex flex-1 flex-col">
+                  <span className="font-semibold text-texto">{AUTODIDACTA.entradaPracticar.titulo}</span>
+                  <span className="nota text-texto-suave">{AUTODIDACTA.entradaPracticar.detalle}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 text-texto-suave" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
             // LS19: el docente en vista previa vuelve con la barra de arriba («Volver a mi panel»): no se repite acá.
@@ -198,19 +218,6 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}
           />
-          {/* E1: «Me preparo solo para un examen», una tarjeta propia bajo la elección del nivel. Se muestra a un alumno con cuenta y con la migración 040; no a un docente (ni en la vista previa: crearía una materia personal real en su cuenta y gastaría IA). */}
-          {session?.user && !isDocente && autodidactaDisponible && (
-            <div className="mx-auto max-w-3xl px-4 pb-6 pt-2">
-              <Link
-                href="/autodidacta"
-                className="flex min-h-11 flex-col gap-0.5 rounded-lg border-2 border-accion-tenue-borde bg-accion-tenue p-4 hover:border-accion"
-                data-entrada-autodidacta=""
-              >
-                <span className="cuerpo font-bold text-texto">{AUTODIDACTA.entrada}</span>
-                <span className="cuerpo-s text-texto-suave">{AUTODIDACTA.entradaDetalle}</span>
-              </Link>
-            </div>
-          )}
         </>
       )}
       {/* M1: la práctica a medio hacer se ofrece antes de generar otra. */}

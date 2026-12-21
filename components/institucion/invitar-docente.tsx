@@ -46,7 +46,7 @@ export function InvitarDocente() {
 
   return (
     <section aria-labelledby="invitar-docente" className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
-      <h2 id="invitar-docente" className="titulo-s text-texto">{T.invitar.titulo}</h2>
+      <h2 id="invitar-docente" className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
       <Boton variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
@@ -63,7 +63,7 @@ export function InvitarDocente() {
             value={link.url}
             aria-label={T.invitar.copiar}
             onFocus={(e) => e.currentTarget.select()}
-            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-base px-3 text-texto"
+            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto"
           />
           <p className="nota text-texto-suave">{T.invitar.vence(link.vence)}</p>
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>

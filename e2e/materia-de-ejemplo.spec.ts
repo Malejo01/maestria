@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { desplegarPrimerosPasos, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda V · V2 — Un docente nuevo prueba con una materia de ejemplo: en un
@@ -41,17 +42,17 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await desplegarPrimerosPasos(page)
   await page.getByRole('button', { name: 'Probar con una materia de ejemplo' }).click()
   await expect(page.getByRole('dialog')).toContainText('alumnos ficticios')
-  await page.screenshot({ path: `docs/capturas/ronda-v/v2/elegir-area-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-v/v2/elegir-area-${info.project.name}.png`) })
   await page.getByRole('dialog').getByRole('button', { name: 'Antropología' }).click()
 
   // Abre el grupo de ejemplo, con sus alumnos y la tarea respondida.
   await page.waitForURL(/\/teacher\/grupos\/\d+/, { timeout: 60_000 })
   await expect(page.getByText('Camila Ríos').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('link', { name: 'Diagnósticos (1)' })).toBeVisible({ timeout: 30_000 })
-  await capturaCompleta(page, `docs/capturas/ronda-v/v2/grupo-${info.project.name}.png`)
+  await capturaCompleta(page, carpetaDeCapturas(`ronda-v/v2/grupo-${info.project.name}.png`))
   await page.getByRole('link', { name: 'Diagnósticos (1)' }).click()
   await expect(page.getByText(/Diagnóstico integral/).first()).toBeVisible()
-  await capturaCompleta(page, `docs/capturas/ronda-v/v2/diagnostico-${info.project.name}.png`)
+  await capturaCompleta(page, carpetaDeCapturas(`ronda-v/v2/diagnostico-${info.project.name}.png`))
   // La ficha de un alumno ficticio.
   await page.getByRole('link', { name: /^Alumnos \(/ }).click()
   // AG2: la ficha ya no es un diálogo sino una página (/teacher/alumnos/<id>), con el link «Ver ficha» de la fila.
@@ -59,7 +60,7 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 30_000 })
   await expect(page.getByRole('heading', { level: 1, name: /Camila Ríos/ })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/Cargando ficha/)).toHaveCount(0, { timeout: 30_000 })
-  await page.screenshot({ path: `docs/capturas/ronda-v/v2/ficha-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-v/v2/ficha-${info.project.name}.png`) })
 
   const [materia] = (await sql`SELECT id FROM teacher_programs WHERE user_id = ${DOCENTE_ID} AND ejemplo = TRUE`) as { id: number }[]
   expect(materia).toBeTruthy()
@@ -79,7 +80,7 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await page.goto('/teacher')
   const aviso = page.locator('[data-materia-de-ejemplo]')
   await expect(aviso).toContainText('Antropología Cultural (ejemplo)')
-  await page.screenshot({ path: `docs/capturas/ronda-v/v2/aviso-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-v/v2/aviso-${info.project.name}.png`) })
   await aviso.getByRole('button', { name: 'Borrar el ejemplo' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar el ejemplo' }).click()  // LS444b: la confirmación es un diálogo
   await expect(aviso).toHaveCount(0, { timeout: 30_000 })

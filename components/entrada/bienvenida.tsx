@@ -26,6 +26,8 @@ import {
   codigoDelLink,
 } from '@/lib/codigo-del-link'
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
+import { almacenDelNavegador } from '@/lib/almacen-local'
+import { marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
@@ -36,6 +38,19 @@ import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'alumno-preparar' | 'guardando'
 
 const PASOS_ALUMNO = 3
+
+/** CD1 · Marca la «primera vez» del alumno como vista (lo único que hace falta es su id; sin él, no pasa nada). */
+async function marcarPrimerosPasosVistos(): Promise<void> {
+  try {
+    // Con tope: si la lectura se cuelga, el guardado no espera de más.
+    const res = await fetch('/api/student/viewer', { signal: AbortSignal.timeout(3000) })
+    const viewer = res.ok ? ((await res.json()) as { id?: string }) : null
+    if (viewer?.id) marcarPrimeraVezVista(almacenDelNavegador(), viewer.id)
+  } catch {
+    // Sin saber quién es, el diálogo aparece como siempre: mejor repetir la guía que fallar al guardar.
+    console.warn('[bienvenida] No se pudo marcar «Primeros pasos» como visto.')
+  }
+}
 
 /** LS168 · «Viene de /preparar»: la marca del navegador, o (sin ella) estar en la URL de vuelta de /preparar. */
 function vieneDePrepararAhora(): boolean {
@@ -72,12 +87,15 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
   const arranco = useRef(false)
+  /** CD1 · A dónde iba el alumno al fallar el guardado: el reintento de «Ir a mis tareas» no lo pierde. */
+  const destinoPendiente = useRef<string | undefined>(undefined)
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
     async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
       setPaso('guardando')
       setError(null)
+      destinoPendiente.current = despues
       try {
         const res = await fetch('/api/user/profile', {
           method: 'PATCH',
@@ -87,6 +105,9 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         alGuardar?.()
+        // CD1: un solo recorrido. Quien pasó por estas pantallas no ve después el diálogo «Primeros pasos» de /aulas.
+        // A propósito también para quien entra con código: ya vio la intro de la entrada (decisión del consejo, C28).
+        if (rol === 'alumno') await marcarPrimerosPasosVistos()
 
         olvidarRolElegido()
         olvidarModalidadElegida()
@@ -185,7 +206,11 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     </p>
   )
   const volver = (a: Paso) => (
-    <button type="button" className={CLASE_ENLACE_SUAVE} onClick={() => setPaso(a)}>
+    <button type="button" className={CLASE_ENLACE_SUAVE} onClick={() => {
+        destinoPendiente.current = undefined
+        setPaso(a)
+      }}
+    >
       {A.volver}
     </button>
   )
@@ -298,7 +323,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   enterKeyHint="go"
                   aria-invalid={codigoIncompleto}
                   aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
-                  className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
+                  className="mb-3 h-12 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
                 />
                 <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:sr-only">
                   {codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''}
@@ -312,7 +337,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                 ancho
                 className="mt-2"
                 variante={codigo ? 'secundario' : 'principal'}
-                onClick={() => setPaso('alumno-3')}
+                onClick={() => void guardar('alumno', '/autodidacta')}
               >
                 {A.grupo.sinCodigo}
               </Boton>
@@ -327,7 +352,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           {contador}
           <TituloEntrada>{A.tareas.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{A.tareas.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => guardar('alumno')}>
+          <Boton ancho onClick={() => guardar('alumno', destinoPendiente.current)}>
             {A.tareas.boton}
           </Boton>
           {error && (

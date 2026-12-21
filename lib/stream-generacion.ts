@@ -5,7 +5,7 @@
  * `POST /api/generate-quiz` con `Accept: application/x-ndjson` responde en
  * streaming: una línea JSON por evento, en este orden:
  *
- *   {"tipo":"inicio","total":10}
+ *   {"tipo":"inicio","total":10}                                   ← CQ1: con `"cobro":{emitidoEn,firma}` en el diagnóstico de «Me preparo solo»
  *   {"tipo":"pregunta","id":"q-…","indice":0,"pregunta":{…Question}}   ← una por pregunta validada
  *     (AS0: con `"sinVerificar":true` si el verificador de claves no llegó a responder; sin el campo, está verificada o no se verifica)
  *   {"tipo":"aviso","mensaje":"…"}                                     ← opcional (avisos de tipos, lote caído)
@@ -37,7 +37,7 @@ import type { Question } from '@/lib/types'
 export const TIPO_NDJSON = 'application/x-ndjson'
 
 export type EventoDeGeneracion =
-  | { tipo: 'inicio'; total: number }
+  | { tipo: 'inicio'; total: number; /** CQ1: el cobro firmado del diagnóstico de «Me preparo solo» (se usa al responder la primera pregunta). */ cobro?: { emitidoEn: number; firma: string } }
   | { tipo: 'pregunta'; id: string; indice: number; pregunta: Question; /** AS0: el verificador de claves no alcanzó a mirarla. */ sinVerificar?: boolean }
   | { tipo: 'aviso'; mensaje: string }
   | { tipo: 'fin'; recibidas: number; faltan: number }

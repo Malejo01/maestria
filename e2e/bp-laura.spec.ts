@@ -3,6 +3,8 @@ import { IA_REAL, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO, simularGeneracionConStream } from './ar1-ayudas'
 import { guardarMedidas, segundos, vigilar } from './bp-ayudas'
 import { MENSAJES_WHATSAPP } from '../lib/textos'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BP2 · Laura (1280), de curso, con IA REAL: generar la tarea del curso (1 generación de 5 preguntas, Haiku + verificador
@@ -21,7 +23,6 @@ const DOCENTE_ID = `stg-bp-laura-${SUFIJO}`
 const MATERIA = `${PREFIJO} BP Matemática 3.º B ${SUFIJO}`
 const CURSO = `${PREFIJO} BP 3.º B ${SUFIJO}`
 const CANTIDAD = 5
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
 test.skip(!IA_REAL, 'Con IA real: correr con BP_IA_REAL=1')
@@ -43,7 +44,7 @@ test('BP · Laura (1280): curso → «Esta semana» → imprimir → «Contarle 
   const invitados: string[] = []
   const { consola, cincoXX } = vigilar(page)
   const medidas: Record<string, unknown> = { persona: 'Laura', ancho: VIEWPORT.width, iaReal: true }
-  const foto = (nombre: string) => page.screenshot({ path: `docs/capturas/bp/laura/${nombre}-1280.png` })
+  const foto = (nombre: string) => page.screenshot({ path: carpetaDeCapturas(`bp/laura/${nombre}-1280.png`) })
   const t0 = Date.now()
 
   try {

@@ -1,11 +1,19 @@
 import { defineConfig, devices } from '@playwright/test'
+import { baseExplicita, levantaServidor } from './e2e/base-regla'
+
+// CJ1: la dirección se pide siempre. Sin E2E_BASE esto lanza y no se abre nada.
+const BASE = baseExplicita()
 
 /**
  * O1 · Pruebas de punta a punta contra el servidor de desarrollo de STAGING.
  *
- *   npm run e2e
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/<spec>.spec.ts
  *
- * Necesitan `npm run dev:staging` (lo levanta solo si no está corriendo) y el
+ * CJ1: sin `E2E_BASE` corta con un mensaje, sin valor por defecto. Solo con :3000 escrito a
+ * mano levanta `npm run dev:staging` (si no está corriendo); con cualquier otra dirección no
+ * levanta nada: el servidor tiene que estar corriendo ahí.
+ *
+ * Necesitan `npm run dev:staging` y el
  * ingreso de desarrollo `/sign-in/dev`, que sólo existe con `next dev`,
  * `DEV_LOGIN=1` y una base marcada `staging` (lib/dev-login.ts). Por eso NO
  * entran al CI: no hay base de staging en GitHub Actions. Contra producción no
@@ -28,7 +36,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: process.env.E2E_BASE ?? 'http://localhost:3000',
+    baseURL: BASE,
     locale: 'es-AR',
     timezoneId: 'America/Argentina/Buenos_Aires',
     trace: 'retain-on-failure',
@@ -39,10 +47,7 @@ export default defineConfig({
   projects: [
     { name: 'escritorio', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
-  webServer: {
-    command: 'npm run dev:staging',
-    url: 'http://localhost:3000',
-    reuseExistingServer: true,
-    timeout: 180_000,
-  },
+  webServer: levantaServidor(BASE)
+    ? { command: 'npm run dev:staging', url: BASE, reuseExistingServer: true, timeout: 180_000 }
+    : undefined,
 })

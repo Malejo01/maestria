@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { SeguimientoEjemplo } from './seguimiento-ejemplo'
-import { generarSeguimiento, MATERIAS_FICTICIAS } from '@/lib/seguimiento-ejemplo'
+import { generarSeguimiento, MATERIAS_FICTICIAS, ordenarAlumnos } from '@/lib/seguimiento-ejemplo'
 
 afterEach(cleanup)
 const materias = generarSeguimiento('demo', MATERIAS_FICTICIAS)
@@ -58,6 +58,12 @@ describe('BV6 · SeguimientoEjemplo', () => {
 })
 
 describe('BV6b · la ficha como diálogo modal', () => {
+  // jsdom no calcula cajas: se simula que lo conectado se dibuja (useFocoDentro mira getClientRects).
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   const abrirFicha = () => {
     render(<SeguimientoEjemplo materias={materias} />)
     fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].nombre))!)
@@ -102,5 +108,23 @@ describe('BV10 · menos alto arriba de la tabla', () => {
     const migas = screen.getByRole('navigation')
     expect(nota.parentElement).toBe(migas.parentElement)
     expect(screen.getAllByRole('table')).toHaveLength(1)
+  })
+})
+
+describe('CQ4 · D6: el ejemplo de la demo abre por «necesita más ayuda»', () => {
+  it('al montar, las filas siguen ordenarAlumnos(…, «ayuda», «desc») y la primera es la de más flojos', () => {
+    const { container } = render(<SeguimientoEjemplo materias={materias} />)
+    abrirCurso()
+    const curso = materias[0].cursos[0]
+    const esperado = ordenarAlumnos(curso.alumnos, 'ayuda', 'desc')
+    const nombres = [...container.querySelectorAll('tbody th')].map((n) => n.textContent ?? '')
+    expect(nombres).toHaveLength(curso.alumnos.length)
+    expect(nombres).toEqual(esperado.map((a) => a.nombre))
+    const masFlojos = Math.max(...curso.alumnos.map((a) => a.flojos))
+    expect(esperado[0].flojos).toBe(masFlojos)
+    expect(nombres[0]).toBe(esperado[0].nombre)
+    // Que el orden por ayuda no sea el alfabético: si lo fuera, el test no distinguiría nada.
+    expect(nombres).not.toEqual([...nombres].sort((a, b) => a.localeCompare(b, 'es')))
+    expect(screen.getByText(/Primero, quienes más necesitan ayuda\./)).toBeTruthy()
   })
 })

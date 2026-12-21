@@ -11,7 +11,7 @@ import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas } from '@/lib/tipos-moodle'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse, aprueba, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
-import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
+import { gradeShortAnswerLocally, type ViaLocal } from '@/lib/short-answer-autograde'
 import { LARGO_MAXIMO_RESPUESTA_CORTA } from '@/lib/datos-del-pedido'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
@@ -140,10 +140,10 @@ export function corregirDeterminista(q: Question, s: AnswerSelection): boolean |
 }
 
 /** La respuesta corta que se resuelve sin IA (igual que en el navegador). */
-export function corregirCortaLocal(q: Question, texto: string): { resuelta: boolean; via?: 'text' | 'numeric' | 'inecuacion' } {
+export function corregirCortaLocal(q: Question, texto: string): { resuelta: boolean; isCorrect?: boolean; via?: ViaLocal } {
   if (q.type !== 'short_answer') return { resuelta: false }
-  const local = gradeShortAnswerLocally(texto, q.acceptedAnswers)
-  return local.resolved ? { resuelta: true, via: local.via } : { resuelta: false }
+  const local = gradeShortAnswerLocally(texto, q.acceptedAnswers, q.question)
+  return local.resolved ? { resuelta: true, isCorrect: local.isCorrect, via: local.via } : { resuelta: false }
 }
 
 // ─── El intento entero, para save-result ─────────────────────────────────────
@@ -235,8 +235,10 @@ export function recalcularIntento(
     }
     if (pregunta.type === 'short_answer' && completa.type === 'short_answer') {
       if (completa.value.trim().length === 0) continue
-      if (corregirCortaLocal(pregunta, completa.value).resuelta) {
-        answers.push(construirRespuesta(pregunta, completa, true))
+      const local = corregirCortaLocal(pregunta, completa.value)
+      if (local.resuelta) {
+        // CF9: resuelta no es «correcta»: repetir la pregunta se guarda como incorrecta, sin IA.
+        answers.push(construirRespuesta(pregunta, completa, local.isCorrect === true))
         continue
       }
       const veredicto = fijada ? fijada.isCorrect : veredictoValido(r, completa.value)

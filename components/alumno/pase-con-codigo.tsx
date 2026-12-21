@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
 import { almacenLocal, almacenSesion, leerCodigo, olvidarCodigo } from '@/lib/codigo-del-link'
+import { MOTIVO_DEL_RECHAZO } from '@/lib/codigos-descuento'
 import { pedirJson } from '@/lib/pedir-json'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
@@ -93,7 +94,7 @@ export function PaseConCodigo({ materiaId, textoDelPase, examenVencido = false }
         </>
       ) : (
         <>
-          {cubre && <p className="nota text-texto-suave">{cubre.motivo}</p>}
+          {cubre && <p className="nota text-texto-suave">{'motivo' in cubre && cubre.motivo === MOTIVO_DEL_RECHAZO.no_existe ? C.codigoDelLinkNoValido : 'motivo' in cubre ? cubre.motivo : null}</p>}
           <Boton asChild variante="secundario">
             <Link href={linkSinCodigo}>{textoDelPase}</Link>
           </Boton>

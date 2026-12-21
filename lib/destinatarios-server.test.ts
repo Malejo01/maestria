@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
-vi.mock('@/lib/invitacion-al-entrar-server', () => ({ pendientesDelGrupo: m.pendientesDelGrupo }))
+vi.mock('@/lib/invitaciones-pendientes-server', () => ({ pendientesDelGrupo: m.pendientesDelGrupo }))
 
 import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from './destinatario'
 import type { AlumnoDestinatario } from './destinatarios-server'

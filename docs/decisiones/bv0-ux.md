@@ -15,7 +15,7 @@ En `app/(app)/autodidacta/[id]/page.tsx`, sin `materia.hizoDiagnostico` la panta
 ## 2. Entrar sin cuenta
 - El nombre se pide al tocar una materia, no antes: diálogo sobre la portada con el foco en el campo. Título «¿Cómo te llamás?», ayuda «Solo para que veas tu progreso. No hace falta cuenta.», campo «Tu nombre» (`autoComplete="given-name"`, `enterKeyHint="go"`), botón «Entrar a {materia}», link discreto «Ya tengo cuenta» (Google).
 - Errores: vacío «Escribí tu nombre para seguir.»; red «No pudimos entrarte. Probá de nuevo.»; tope por IP «Hay muchas entradas desde esta conexión. Probá en unos minutos.»
-- Con la cookie, sin diálogo: el toque va directo. Arriba de la portada, «Hola, {nombre}» y «No soy {nombre}» (borra la cookie y vuelve a pedir el nombre; clave en una compu compartida o el proyector).
+- Con la cookie, sin diálogo: el toque va directo. Arriba de la portada, «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo» (BY7; antes «No soy {nombre}»: borra la cookie y vuelve a pedir el nombre; clave en una compu compartida o el proyector).
 - Empujón «Guardá tu progreso con Google. Si cerrás el navegador, no lo perdés.» con «Guardar con Google»: banner liviano (`border-borde bg-superficie-suave`) en la materia, **solo después de la primera práctica terminada**, se cierra con una X por sesión, nunca bloquea.
 
 ## 3. La materia en modo portal (`materia.portal`)

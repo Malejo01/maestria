@@ -110,3 +110,52 @@ export function valoracionInicial(c: { marca: { valoracion: Valoracion } | null;
   if (c.correcta === null) return null
   return c.correcta ? 'bien' : 'mal'
 }
+
+/** CE3 · Con lo que dijo la IA: la valoración que ya propuso («Estoy de acuerdo con la IA» guarda exactamente esa); `null` si no hay dato. */
+export function valoracionDeLaIa(ia: { isCorrect: boolean } | null): Valoracion | null {
+  if (!ia) return null
+  return ia.isCorrect ? 'bien' : 'mal'
+}
+
+export interface ConfirmablesDelGrupo<T> {
+  /** Las respuestas que se pueden confirmar de una vez, cada una con la valoración que ya propuso la IA. */
+  items: { respuesta: T; valoracion: Valoracion }[]
+  conteo: { bien: number; mal: number }
+}
+
+/**
+ * CP3 · Las respuestas de un grupo que esperan revisión y tienen un veredicto guardado de la IA: «Estoy de acuerdo con la IA en
+ * las N de esta pregunta» guarda exactamente ese veredicto (nunca «parcial»: la IA no lo da). No muta la entrada.
+ */
+export function confirmablesDelGrupo<T extends { estado: EstadoDeLaCorta; correcta: boolean | null; ia: { isCorrect: boolean } | null }>(respuestas: readonly T[]): ConfirmablesDelGrupo<T> {
+  const items: ConfirmablesDelGrupo<T>['items'] = []
+  const conteo = { bien: 0, mal: 0 }
+  for (const respuesta of respuestas) {
+    if (!esperaRevision(respuesta)) continue
+    const valoracion = valoracionDeLaIa(respuesta.ia)
+    if (!valoracion) continue
+    items.push({ respuesta, valoracion })
+    if (valoracion === 'bien') conteo.bien += 1
+    else if (valoracion === 'mal') conteo.mal += 1
+  }
+  return { items, conteo }
+}
+
+export interface GrupoDePregunta<T> {
+  clave: string
+  consigna: string
+  tarea: string
+  respuestas: T[]
+}
+
+/** CE3 · Agrupa por pregunta (misma consigna en la misma tarea: por `assignmentId`, no por título): una vez la pregunta, debajo sus respuestas. Conserva el orden de aparición. */
+export function agruparPorPregunta<T extends { consigna: string; tarea: string; assignmentId: number }>(cortas: readonly T[]): GrupoDePregunta<T>[] {
+  const grupos = new Map<string, GrupoDePregunta<T>>()
+  for (const c of cortas) {
+    const clave = `${c.assignmentId}\u0000${c.consigna.replace(/\s+/g, ' ').trim()}`
+    const g = grupos.get(clave)
+    if (g) g.respuestas.push(c)
+    else grupos.set(clave, { clave, consigna: c.consigna, tarea: c.tarea, respuestas: [c] })
+  }
+  return [...grupos.values()]
+}

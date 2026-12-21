@@ -399,6 +399,15 @@ describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
     expect(urls).toEqual(['/api/teacher/classrooms/4/assignments/10/en-vivo'])
   })
 
+  it('CA3 · con alguien rindiendo, «1 rindiendo ahora» va antes del título y de las tarjetas', async () => {
+    simularRed(enVivoConAlguien)
+    dibujar([tarea(10)])
+    const pastilla = await screen.findByRole('button', { name: T.rindiendoAhora(1) })
+    const titulo = screen.getByRole('heading', { name: T.titulo })
+    expect(pastilla.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(pastilla.closest('[data-rindiendo-arriba]')).toBeTruthy()
+  })
+
   it('sin nadie rindiendo no dibuja la pastilla', async () => {
     simularRed()
     dibujar([tarea(10)])
@@ -430,5 +439,15 @@ describe('TareasDelGrupo — LS118 · el aviso se anuncia en una región que ya 
     await rapido().click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
     await waitFor(() => expect(region.textContent).toBe(T.cerroAviso('Tarea de prueba 10')))
     expect(document.querySelector('[data-anuncio]')).toBe(region)
+  })
+})
+
+describe('TareasDelGrupo — ancho de las tarjetas (CE7b)', () => {
+  it('todas las tarjetas son iguales: ninguna ocupa toda la fila', () => {
+    dibujar([tarea(10), tarea(11), tarea(12)])
+    const tarjetas = screen.getAllByText(/^Tarea de prueba/).map((t) => t.closest('li'))
+    expect(tarjetas).toHaveLength(3)
+    for (const li of tarjetas) expect(li?.className).not.toContain('grid-column')
+    expect(tarjetas[0]?.parentElement?.className).toContain('auto-fit')
   })
 })

@@ -115,12 +115,31 @@ const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).tr
  * «{materia} · {tema principal} · {día/mes}». El tema principal es el primero que se eligió; sin temas, «preguntas».
  * Si ya hay una tarea con ese nombre (`existentes`, la lista que el cliente ya tiene), se suma « (2)», « (3)»…
  */
-export function nombreSugeridoDeLaTarea(materia: string, temas: readonly string[], fecha: string, existentes: readonly string[] = []): string {
+export function nombreSugeridoDeLaTarea(
+  materia: string,
+  temas: readonly string[],
+  fecha: string,
+  existentes: readonly string[] = [],
+  /** CE6 · Si la tarea se arma para un alumno: «Para {nombre} · {temas} · {día/mes}» (en lugar de la materia y el primer tema). */
+  paraAlumno?: string | null,
+): string {
+  const dia = fecha.split('/').slice(0, 2).join('/')
+  if (paraAlumno) {
+    const cortos = temas.map((t) => temaCorto(t)).filter(Boolean).slice(0, 2)
+    const enFrase = cortos.length === 0 ? REVISAR_CUESTIONARIO.tipoPrincipalGenerico : cortos.join(' y ')
+    const cola = ` · ${enFrase} · ${dia}`
+    const inicio = `Para ${paraAlumno}`.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - cola.length)).trim()
+    return repetido(`${inicio}${cola}`, existentes)
+  }
   const tema = temaCorto(temas[0] ?? '') || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
-  const resto = ` · ${tema} · ${fecha.split('/').slice(0, 2).join('/')}`
+  const resto = ` · ${tema} · ${dia}`
   // LS273b: el servidor acepta títulos de hasta 120; lo que se arma solo nunca nace más largo (se recorta la materia,
   // y se deja lugar para el « (n)» de repetido).
-  const base = `${materia.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - resto.length)).trim()}${resto}`
+  return repetido(`${materia.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - resto.length)).trim()}${resto}`, existentes)
+}
+
+/** Si ya hay una tarea con ese nombre, suma « (2)», « (3)»… */
+function repetido(base: string, existentes: readonly string[]): string {
   const tomados = new Set(existentes.map((t) => t.trim().toLowerCase()))
   if (!tomados.has(base.toLowerCase())) return base
   for (let n = 2; ; n++) {

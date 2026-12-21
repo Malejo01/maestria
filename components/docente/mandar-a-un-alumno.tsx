@@ -11,6 +11,7 @@ import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
+import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 import { fetchCompartido } from '@/lib/pedir-json'
@@ -53,6 +54,8 @@ export function MandarAUnAlumno({
   armarHref,
   tareasHechas = [],
   inicial,
+  linkPersonal = null,
+  alCrearLink,
 }: {
   destino: DestinoDeLaTarea
   nombre: string
@@ -61,6 +64,9 @@ export function MandarAUnAlumno({
   tareasHechas?: readonly number[]
   /** BD4 · Lo que la ficha ya leyó en el servidor: los botones están desde el primer pintado y no corren a los demás. */
   inicial?: { disponible: boolean; permitido: boolean; grupos: GrupoDelAlumno[]; tareas: TareaGuardada[] }
+  /** BS0b1 · Con la 075 y un alumno invitado: al mandar la tarea se ofrece «Copiar link para {nombre}». */
+  linkPersonal?: { classroomId: number } | null
+  alCrearLink?: (link: string) => void
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -133,7 +139,8 @@ export function MandarAUnAlumno({
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
   const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
 
-  const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
+  // CE2: con el grupo ya sabido cambia solo la materia; el alumno y los temas que trae `armarHref` (desde la ficha) se conservan.
+  const hrefDeArmar = grupo ? conMateriaDelGrupo(armarHref, grupo.materiaId) : armarHref
   const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)
   // Mientras se leen las tareas, y si no se pudieron leer, la principal es armar; con error mandar aparece como secundaria (el diálogo explica).
   const mandarEsLaPrincipal = estado === 'listo' ? hayTareas : false
@@ -210,6 +217,9 @@ export function MandarAUnAlumno({
                 <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
                 <DialogDescription className="mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
               </div>
+              {linkPersonal && 'userId' in destino && (
+                <CopiarLinkPersonal classroomId={linkPersonal.classroomId} userId={destino.userId} nombre={nombre} alCrear={alCrearLink} />
+              )}
               <Boton variante="secundario" onClick={() => setAbierto(false)}>
                 {T.ficha.cerrar}
               </Boton>
@@ -328,4 +338,14 @@ export function MandarAUnAlumno({
       </Dialog>
     </>
   )
+}
+
+/** CE2 · El destino de «Armarle una tarea nueva» con la materia del grupo, sin perder el alumno ni los temas que pidió la ficha. */
+export function conMateriaDelGrupo(armarHref: string | undefined, materiaId: number): string {
+  const base = `/teacher?seccion=tareas&armar=1&materia=${materiaId}`
+  if (!armarHref) return base
+  const consulta = new URLSearchParams(armarHref.split('?')[1] ?? '')
+  if (!consulta.get('alumno')) return base
+  consulta.set('materia', String(materiaId))
+  return `/teacher?${consulta.toString()}`
 }

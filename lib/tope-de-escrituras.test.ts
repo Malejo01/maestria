@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { claveDelTope, consumirTope, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
+import { claveDelTope, consumirTope, esLinkDeCurso, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
 import { TOPES } from './textos'
 
 beforeEach(olvidarTopes)
@@ -233,5 +233,57 @@ describe('BV4 · entrar al portal de un instituto: 60 por hora por IP', () => {
     for (let i = 0; i < 60; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
     expect(responderSiSePaso(pedido, 2000)?.status).toBe(429)
     expect(responderSiSePaso({ ...pedido, forwardedFor: '203.0.113.10' }, 2000)).toBeNull()
+  })
+})
+
+describe('BY6 · los resultados de «Me preparo solo»: 30 por hora por cuenta', () => {
+  it('un invitado del portal (sin sesión de cuenta) no cuenta por IP con 30 por hora: cae en las escrituras sin cuenta', () => {
+    const regla = reglaDeTope('POST', '/api/autodidacta/12/resultados', false)
+    expect(regla?.grupo).toBe('escrituras-sin-cuenta')
+    expect(regla?.max).toBe(300)
+  })
+  const ruta = '/api/autodidacta/12/resultados'
+
+  it('la regla propia solo cubre POST .../resultados; las demás escrituras no cambian', () => {
+    expect(reglaDeTope('POST', ruta, true)).toMatchObject({ grupo: 'autodidacta-resultados', max: 30, ventanaMs: 60 * 60_000 })
+    expect(reglaDeTope('POST', ruta, true)?.soloPorIp).toBeUndefined()
+    expect(reglaDeTope('PATCH', '/api/autodidacta/12', true)?.grupo).toBe('escrituras')
+    expect(reglaDeTope('POST', '/api/autodidacta/12/trabajo-practico', true)?.grupo).toBe('escrituras')
+    expect(reglaDeTope('POST', '/api/autodidacta/materias', true)?.grupo).toBe('materias')
+    expect(reglaDeTope('POST', '/api/autodidacta/12/resultados/otra', true)?.grupo).toBe('escrituras')
+  })
+
+  it('el pedido 31 de la misma cuenta recibe 429 con el texto de siempre; otra cuenta no', () => {
+    const pedido = { metodo: 'POST', pathname: ruta, quien: { id: 'u1' } }
+    for (let i = 0; i < 30; i++) expect(responderSiSePaso(pedido, 1000 + i)).toBeNull()
+    const r = responderSiSePaso(pedido, 2000)
+    expect(r?.status).toBe(429)
+    expect(responderSiSePaso({ ...pedido, quien: { id: 'u2' } }, 2000)).toBeNull()
+  })
+
+  it('el texto es el de siempre', async () => {
+    const pedido = { metodo: 'POST', pathname: ruta, quien: { id: 'u1' } }
+    for (let i = 0; i < 30; i++) responderSiSePaso(pedido, 1000 + i)
+    const cuerpo = await responderSiSePaso(pedido, 2000)!.json()
+    expect(cuerpo.error).toBe(TOPES.vasMuyRapido)
+  })
+})
+
+describe('BZ2 · los cursos del instituto', () => {
+  it('el link de un curso (GET) tiene su propio contador por IP, 60 por hora', () => {
+    expect(esLinkDeCurso('GET', '/i/instituto-demo/c/abc')).toBe(true)
+    expect(esLinkDeCurso('GET', '/i/instituto-demo')).toBe(false)
+    expect(esLinkDeCurso('POST', '/i/instituto-demo/c/abc')).toBe(false)
+    expect(reglaDeTope('GET', '/i/instituto-demo/c/abc', false)).toMatchObject({ grupo: 'link-de-curso', max: 60, soloPorIp: true })
+  })
+  it('sumarse: 30 por hora por cuenta; crear y renovar cursos: 60 por hora por docente', () => {
+    expect(reglaDeTope('POST', '/api/i/instituto-demo/cursos', true)).toMatchObject({ grupo: 'curso-sumarse', max: 30 })
+    expect(reglaDeTope('POST', '/api/teacher/institucion/cursos', true)).toMatchObject({ grupo: 'cursos-docente', max: 60 })
+    expect(reglaDeTope('PATCH', '/api/teacher/institucion/cursos/4', true)).toMatchObject({ grupo: 'cursos-docente' })
+    expect(reglaDeTope('DELETE', '/api/teacher/institucion/cursos/4/alumnos/7', true)).toMatchObject({ grupo: 'cursos-docente' })
+  })
+  it('salir y cambiar el consentimiento del curso quedan bajo el tope general de escrituras', () => {
+    expect(reglaDeTope('PUT', '/api/autodidacta/70/curso', true)).toMatchObject({ grupo: 'escrituras' })
+    expect(reglaDeTope('DELETE', '/api/autodidacta/70/curso', true)).toMatchObject({ grupo: 'escrituras' })
   })
 })

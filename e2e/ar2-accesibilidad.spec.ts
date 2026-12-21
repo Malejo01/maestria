@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { BASE } from './base'
 
 /**
  * AR2 · Accesibilidad (axe) de las rutas nuevas del loop, a 390 y a 1280 px.
@@ -19,7 +20,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
  *
  *   npx playwright test e2e/ar2-accesibilidad.spec.ts
  *
- * Necesita `npm run dev:staging` en http://localhost:3000.
+ * Necesita `npm run dev:staging` en la dirección de E2E_BASE.
  */
 const PREFIJO = 'E2E AR2'
 const SUFIJO = Date.now().toString(36)
@@ -27,7 +28,6 @@ const DOCENTE_ID = `stg-ar2-curso-${SUFIJO}`
 const PARTICULAR_ID = `stg-ar2-part-${SUFIJO}`
 const MATERIA = `${PREFIJO} Matemática ${SUFIJO}`
 const CURSO = `${PREFIJO} 3.º B ${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ANCHOS = [390, 1280] as const
 
 const GRAVES = new Set(['critical', 'serious'])
@@ -242,7 +242,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     await enAmbosAnchos(page, '/teacher', '/teacher (Hoy, primeros pasos plegado)')
     await enAmbosAnchos(page, '/teacher', '/teacher (Hoy, primeros pasos desplegado)', async (p) => {
       const boton = p.getByRole('button', { name: /Tus primeros pasos/ })
-      if (await boton.isVisible({ timeout: 15_000 }).catch(() => false)) {
+      if (await aparece(boton, 15_000)) {
         if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
       }
     })
@@ -306,6 +306,8 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
     // /aulas de Beto con el diagnóstico cerrado: «Cómo te fue».
     await enAmbosAnchos(pB, '/aulas', '/aulas con el diagnóstico cerrado («Cómo te fue»)', async (p) => {
       await expect(p.locator('[data-resultado-diagnostico]')).toBeVisible({ timeout: 60_000 })
+      // La tarjeta entra con un fundido de 0,25 s (framer-motion): con opacidad parcial axe mide mal el contraste de las etiquetas. Se audita ya opaca.
+      await expect(p.locator('[data-resultado-diagnostico]')).toHaveCSS('opacity', '1', { timeout: 10_000 })
     })
   } finally {
     for (const c of contextos) await c.close().catch(() => {})

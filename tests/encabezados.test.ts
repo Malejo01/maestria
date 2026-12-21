@@ -9,7 +9,8 @@
  *     selector): esas pantallas figuran con su cantidad exacta y el motivo; subir o bajar la cantidad obliga a revisar la lista.
  *  4. «Saltar al contenido»: el primer enlace de cada marco, a `#contenido`, con el texto de `NAVEGACION.saltar`.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { leerFuente } from './lib/fuente'
 import { dirname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
@@ -30,7 +31,7 @@ function memo<A, R>(f: (a: A) => R): (a: A) => R {
 }
 const APP = join(RAIZ, 'app')
 const rel = (r: string) => relative(RAIZ, r).split(sep).join('/')
-const leer = (r: string) => readFileSync(join(RAIZ, r), 'utf8')
+const leer = (r: string) => leerFuente(join(RAIZ, r), 'utf8')
 
 /** Los niveles de los <h1>…<h6> de un código TSX, en orden de aparición (JSX real: los comentarios y los strings no cuentan). */
 function calcularNiveles(fuente: string): number[] {
@@ -72,7 +73,7 @@ function recorrer(dir: string, nombre: RegExp, salida: string[] = []): string[] 
 
 function leerImportados(ruta: string): string[] {
   const salida: string[] = []
-  const sf = ts.createSourceFile(ruta, readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const sf = ts.createSourceFile(ruta, leerFuente(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   for (const s of sf.statements) {
     if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier)) continue
     const esp = s.moduleSpecifier.text
@@ -114,7 +115,7 @@ function layoutsDe(pagina: string): string[] {
   return salida
 }
 
-const textoDe = memo((a: string) => readFileSync(a, 'utf8'))
+const textoDe = memo((a: string) => leerFuente(a, 'utf8'))
 const nivelesDe = (archivos: string[]) => archivos.flatMap((a) => nivelesDeEncabezados(textoDe(a)))
 
 /** Pantallas que solo redirigen: no dibujan nada, no necesitan <h1>. */
@@ -128,7 +129,9 @@ const SOLO_REDIRIGEN: Record<string, string> = {
  * son estados que se excluyen entre sí (carga / error / éxito, pasos de un selector) o un componente que elige su nivel por prop.
  */
 const H1_ALTERNATIVOS: Record<string, { n: number; motivo: string }> = {
-  'app/(app)/autodidacta/[id]/page.tsx': { n: 2, motivo: 'LS458 · La materia (h1) o, si no existe o no es suya, la página de «no encontrado».' },
+  'app/(app)/teacher/institucion/seguimiento/page.tsx': { n: 2, motivo: 'BZ3 · El seguimiento real de los cursos de la docente (h1) o, sin cursos o para la admin, el ejemplo de BV6 (h1 del ejemplo).' },
+  'app/(portal)/i/[slug]/c/[token]/page.tsx': { n: 4, motivo: 'BZ2 · El link de un curso: «Guardá tu progreso con Google para sumarte» (sin cuenta), el curso propio de la docente, «Sumarte a…» (con cuenta) o, BZ5, el curso en el que ya está; uno por estado.' },
+  'app/(app)/autodidacta/[id]/page.tsx': { n: 4, motivo: 'LS458 · La materia (h1) o, si no existe o no es suya, la página de «no encontrado»; CL1 · y la capa «Tenés un cuestionario empezado», modal sobre la materia inerte; CM1 · y la capa «Tenés un trabajo práctico empezado», igual (nunca a la vez que la de CL1).' },
   'app/(app)/teacher/alumnos/[userId]/page.tsx': { n: 2, motivo: 'La ficha lleva el h1 (el revisor de la tarea se carga aparte desde LS427) y LS458 · si el alumno no existe o no es suyo, la página de «no encontrado».' },
   'app/(app)/teacher/tareas/[id]/revisar/page.tsx': { n: 2, motivo: 'El revisor (h1 del título) o, si la tarea no existe, la página de «no encontrado».' },
   'app/(aula)/aula/[codigo]/page.tsx': { n: 2, motivo: 'El link de grupo: la tarjeta de entrada (h1) o el error de «grupo no encontrado».' },
@@ -199,7 +202,7 @@ describe('LS418 · los niveles no saltan dentro de un archivo', () => {
     const saltos: string[] = []
     for (const archivo of [...recorrer(APP, /\.tsx$/), ...recorrer(join(RAIZ, 'components'), /\.tsx$/)]) {
       if (/\.test\.tsx$/.test(archivo) || rel(archivo).startsWith('components/ui/')) continue
-      const salto = primerSalto(nivelesDeEncabezados(readFileSync(archivo, 'utf8')))
+      const salto = primerSalto(nivelesDeEncabezados(leerFuente(archivo, 'utf8')))
       if (salto) saltos.push(`${rel(archivo)}: ${salto}`)
     }
     expect(saltos).toEqual([])
@@ -239,7 +242,7 @@ describe('LS418 · «Saltar al contenido» en todos los marcos', () => {
   it('ningún otro archivo escribe su propio enlace «#contenido» a mano', () => {
     const otros = [...recorrer(APP, /\.tsx$/), ...recorrer(join(RAIZ, 'components'), /\.tsx$/)]
       .filter((a) => !/\.test\.tsx$/.test(a) && rel(a) !== 'components/sistema/saltar-al-contenido.tsx')
-      .filter((a) => /href="#contenido"/.test(readFileSync(a, 'utf8')))
+      .filter((a) => /href="#contenido"/.test(leerFuente(a, 'utf8')))
       .map(rel)
     expect(otros).toEqual([])
   })

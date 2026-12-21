@@ -9,6 +9,8 @@ import {
   type EstadoDePrograma,
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
+import { cerrarCursosDelPrograma } from '@/lib/cerrar-cursos-server'
+import { captureRouteFailure } from '@/lib/observability'
 import type { Nivel } from '@/lib/types'
 import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
@@ -19,6 +21,19 @@ import { faltaLaTabla } from '@/lib/valvula-de-migracion'
  * Los programas reales nunca pasan por el repo: acá solo hay SQL.
  */
 const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
+
+/**
+ * BZ2 · Un programa que cambió de nivel o se despublicó deja de cumplir lo que pide un curso del instituto (ADR §4): sus cursos se
+ * CIERRAN y sueltan a los alumnos (no se reabren si el programa vuelve). Con la válvula de la 076 adentro: sin ella no hace nada.
+ * Si falla, el cambio del programa ya está hecho: se avisa y no se rompe (la vista y el link vuelven a exigir las condiciones).
+ */
+async function cerrarCursosQueYaNoCumplen(programaId: number): Promise<void> {
+  try {
+    await cerrarCursosDelPrograma(programaId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/programas-compartidos-server', operation: 'cerrar-cursos-del-programa' })
+  }
+}
 
 export interface ProgramaEnLista {
   id: number
@@ -183,7 +198,10 @@ export async function actualizarPrograma(
       WHERE id = ${id} AND (${esperado ?? null}::text IS NULL OR actualizado_el::text = ${esperado ?? null}::text)
       RETURNING id
     `) as unknown[]
-    if (filas.length > 0) return 'ok'
+    if (filas.length > 0) {
+      await cerrarCursosQueYaNoCumplen(id)
+      return 'ok'
+    }
     if (esperado === undefined) return 'no_existe'
     // No actualizó nada: o no existe, o cambió en el medio.
     const existe = (await sql`SELECT 1 FROM programas_compartidos WHERE id = ${id}`) as unknown[]
@@ -221,6 +239,7 @@ export async function cambiarEstado(
         WHERE id = ${id} AND estado = ${actual.estado}
         RETURNING id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version
       `) as Record<string, unknown>[]
+      if (filas[0]) await cerrarCursosQueYaNoCumplen(id)
       return filas[0] ? desdeFila(filas[0]) : 'transicion'
     } catch (error) {
       if (esRepetido(error)) continue // el slug ya existía: se prueba con otro

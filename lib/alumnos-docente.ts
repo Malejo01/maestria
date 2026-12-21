@@ -66,6 +66,24 @@ export function estadoDeTema(correctas: number, calificadas: number): EstadoTema
   return calificadas >= RESPUESTAS_PARA_DOMINADO ? 'dominado' : 'sin_datos'
 }
 
+/**
+ * CE2 · «Empieza flojo»: con menos respuestas que las necesarias para decir «Flojo», pero ya con más errores que
+ * aciertos (menos de la mitad bien). Un tema con 0 de 2 no es «sin datos»: la docente lo quiere ver. NO mueve el umbral
+ * de `RESPUESTAS_PARA_FLOJO`: es un estado intermedio para los primeros errores; con 5 respuestas o más manda `estadoDeTema`.
+ */
+export function esEmpiezaFlojo(correctas: number, calificadas: number): boolean {
+  return calificadas >= 1 && calificadas < RESPUESTAS_PARA_FLOJO && correctas / calificadas < 0.5
+}
+
+/** Los temas para armarle una tarea: primero los «Flojo» (el peor arriba) y después los «Empieza flojo». Nombres sin repetir. */
+export function temasParaArmarle(temas: readonly Pick<TemaDeAlumno, 'tema' | 'correctas' | 'calificadas' | 'estado'>[]): string[] {
+  const prop = (t: { correctas: number; calificadas: number }) => (t.calificadas > 0 ? t.correctas / t.calificadas : 0)
+  const orden = (a: (typeof temas)[number], b: (typeof temas)[number]) => prop(a) - prop(b) || a.tema.localeCompare(b.tema, 'es')
+  const flojos = temas.filter((t) => t.estado === 'flojo').sort(orden)
+  const empiezan = temas.filter((t) => t.estado === 'sin_datos' && esEmpiezaFlojo(t.correctas, t.calificadas)).sort(orden)
+  return [...new Set([...flojos, ...empiezan].map((t) => t.tema))]
+}
+
 export interface TemaDeAlumno {
   tema: string
   correctas: number

@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
+import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -87,10 +88,33 @@ async function sinFaltarLaMigracion(paso: () => Promise<unknown>): Promise<void>
  *    Los `quiz_attempts.materia_personal_id` ya viajan con los intentos (se mueven por `user_id` en el claim).
  *
  * Ya en la cuenta, las materias siguen las reglas de siempre: lo gratis y el pase.
+ *
+ * BZ1 (076) · Un invitado no debería tener curso (solo las cuentas se suman), pero si lo tuviera: antes de mover, sus materias con
+ * `curso_id` lo sueltan y apagan el consentimiento (`curso_id = NULL, compartir_con_profe = FALSE`); la cuenta se suma de nuevo y
+ * decide de nuevo. El consentimiento de BR3 de un invitado sin curso (hacia el admin) NO se toca. Archivar una duplicada también
+ * suelta el curso (archivar es salir).
  */
 async function traspasarMateriasPersonales(guestId: string, userId: string): Promise<void> {
+  const conCursos = await tieneLa076()
+  if (conCursos) {
+    await sinFaltarLaMigracion(
+      () => sql`
+        UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
+        WHERE user_id = ${guestId} AND personal = TRUE AND curso_id IS NOT NULL
+      `,
+    )
+  }
   await sinFaltarLaMigracion(
-    () => sql`
+    () => conCursos
+      ? sql`
+      UPDATE teacher_programs g SET status = 'archived', curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
+      WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM teacher_programs e
+          WHERE e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+        )
+    `
+      : sql`
       UPDATE teacher_programs g SET status = 'archived', updated_at = NOW()
       WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
         AND EXISTS (
@@ -102,5 +126,6 @@ async function traspasarMateriasPersonales(guestId: string, userId: string): Pro
   await sinFaltarLaMigracion(() => sql`UPDATE teacher_programs SET user_id = ${userId}, updated_at = NOW() WHERE user_id = ${guestId} AND personal = TRUE`)
   await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_resultados SET user_id = ${userId} WHERE user_id = ${guestId}`)
   await sinFaltarLaMigracion(() => sql`UPDATE autodidacta_usos SET user_id = ${userId} WHERE user_id = ${guestId}`)
+  await sinFaltarLaMigracion(() => sql`UPDATE trabajos_entregados SET user_id = ${userId} WHERE user_id = ${guestId}`)
   await sinFaltarLaMigracion(() => sql`UPDATE opiniones_materia SET user_id = ${userId} WHERE user_id = ${guestId}`)
 }

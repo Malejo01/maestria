@@ -74,6 +74,7 @@ const DESTRUCTIVOS_SIN_DIALOGO: Record<string, string> = {
 }
 const DELETE_SIN_CONFIRMAR_ACA: Record<string, string> = {
   'components/docente/use-panel-docente.ts': 'Borra la materia y la tarea, pero la confirmación vive en quien lo llama: mis-materias.tsx y mis-tareas.tsx (los tests de abajo lo exigen).',
+  'components/institucion/seguimiento/sugerir-al-curso.tsx': 'CI3 · «Quitar» la sugerencia no borra nada de nadie: son tres temas que la docente vuelve a marcar en segundos, vence sola a los 7 días y no hay datos de alumnos en juego.',
 }
 
 /** Un `Boton` con borde «flojo» que NO es destructivo: es un aviso de atención. */

@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { PRIMEROS_PASOS } from '../lib/textos'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * AM11 · La primera profe, de punta a punta en el celular (390 px).
@@ -44,7 +45,7 @@ import { sinPrimeraVez } from './ar1-ayudas'
  * paso en docs/capturas/am11/. Usa un docente propio y nuevo en cada corrida
  * (`stg-am11-…`, @staging.invalid) y lo borra, con todo lo que creó, al final.
  */
-const DIR = 'docs/capturas/am11'
+const DIR = carpetaDeCapturas('am11')
 const VIEWPORT = { width: 390, height: 844 }
 const sello = marca()
 const SUFIJO = Date.now().toString(36)
@@ -110,7 +111,7 @@ async function simularGeneracionConStream(page: Page) {
 async function responderEnElCelular(pagina: Page, numero: number) {
   await pagina.getByRole('radio').first().click()
   const verificar = pagina.getByRole('button', { name: /^Verificar/ })
-  if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) await verificar.click()
+  if (await aparece(verificar, 1_500)) await verificar.click()
   const siguiente = pagina.getByRole('button', { name: /^(Siguiente|Ver resultados|Terminar)/ }).first()
   await expect(siguiente).toBeVisible({ timeout: 15_000 })
   console.log(`[AM11] pregunta ${numero}: botón «${await siguiente.innerText()}»`)
@@ -159,10 +160,10 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await entrarConId(page, DOCENTE_ID)
     await page.goto('/')
     const soyDocente = page.getByRole('button', { name: /Soy docente/ })
-    if (await soyDocente.isVisible({ timeout: 10_000 }).catch(() => false)) await toque(soyDocente)
+    if (await aparece(soyDocente, 10_000)) await toque(soyDocente)
     // AC1: «¿Cómo das clases?»: la docente nueva elige su modalidad antes de entrar al panel.
     const particular = page.getByRole('radio', { name: /Doy clases particulares/ })
-    if (await particular.isVisible({ timeout: 15_000 }).catch(() => false)) {
+    if (await aparece(particular, 15_000)) {
       await foto(page, 0, 'como-das-clases')
       await toque(particular)
     }

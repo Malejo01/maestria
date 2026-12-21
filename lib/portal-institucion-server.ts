@@ -8,9 +8,14 @@ import {
   type PortalDeInstituto,
   type ProgramaDelPortal,
 } from '@/lib/portal-institucion'
+import { cerrarCursosDeLosProgramas } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { obtenerPublicadoPorSlug, type ProgramaCompartido } from '@/lib/programas-compartidos-server'
 import { slugValido } from '@/lib/programas-compartidos'
-import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+
+export { olvidarLa074, tieneLa074 } from '@/lib/valvulas-institucion'
 
 /**
  * BV1 · El portal del instituto, la parte que toca la base (migración 074). Decisión: docs/decisiones/bv0-portal-institucion.md.
@@ -22,41 +27,6 @@ import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migra
  *
  * LA PRIVACIDAD: nada de acá lee alumnos. La portada solo ve nombres de programas publicados y asignados.
  */
-
-let confirmada = false
-let sinColumnaDesde = 0
-let fallo = 0
-const RECORDAR_EL_NO_MS = 5 * 60 * 1000
-const RECORDAR_EL_FALLO_MS = 10 * 1000
-
-/** Si la 074 corrió (la columna `instituciones.portal_activo`). Recuerda el sí para siempre y el no unos 5 minutos. */
-export async function tieneLa074(ahora: number = Date.now()): Promise<boolean> {
-  if (confirmada) return true
-  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
-  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
-  try {
-    const filas = (await sql`
-      SELECT 1 AS hay FROM information_schema.columns
-      WHERE table_name = 'programas_compartidos' AND column_name = 'institucion_id'
-      LIMIT 1
-    `) as { hay: number }[]
-    confirmada = filas.length > 0
-    sinColumnaDesde = confirmada ? 0 : ahora
-    fallo = 0
-    return confirmada
-  } catch (error) {
-    avisarFalloDeValvula('tieneLa074', error)
-    fallo = ahora
-    return false
-  }
-}
-
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa074(): void {
-  confirmada = false
-  sinColumnaDesde = 0
-  fallo = 0
-}
 
 /** La llave global y la migración. Sin la variable, ni siquiera consulta. */
 export async function portalDisponible(env: Record<string, string | undefined> = process.env): Promise<boolean> {
@@ -162,6 +132,44 @@ export async function portalDeLaMateria(programId: number): Promise<{ slug: stri
   }
 }
 
+/** BY5 · Una materia personal que alguien ya empezó desde la portada de un instituto. */
+export interface MateriaEmpezadaEnElPortal {
+  id: number
+  nombre: string
+  /** Cuántas unidades y temas tiene la materia (de su propia columna `units`, sin otra consulta). */
+  unidades: number
+  temas: number
+}
+
+const TOPE_DE_MATERIAS_EMPEZADAS = 3
+
+/**
+ * BY5 · «Seguí con…»: hasta 3 materias personales activas de ESTE usuario cuyo programa compartido es de ESTE instituto, la más
+ * reciente primero. Filtra siempre por `user_id` e `institucion_id` (nunca devuelve materias ajenas ni de otro instituto). No mira
+ * las llaves del portal: quien llama ya leyó la portada. Sin la 074 (o la 073) devuelve [].
+ */
+export async function materiasDelViewerEnElPortal(userId: string, institucionId: number): Promise<MateriaEmpezadaEnElPortal[]> {
+  if (!userId || !Number.isSafeInteger(institucionId) || institucionId <= 0) return []
+  try {
+    const filas = (await sql`
+      SELECT t.id, t.subject_name,
+             CASE WHEN jsonb_typeof(t.units) = 'array' THEN jsonb_array_length(t.units) ELSE 0 END AS unidades,
+             CASE WHEN jsonb_typeof(t.units) = 'array'
+                  THEN COALESCE((SELECT SUM(CASE WHEN jsonb_typeof(u -> 'topics') = 'array' THEN jsonb_array_length(u -> 'topics') ELSE 0 END) FROM jsonb_array_elements(t.units) u), 0)
+                  ELSE 0 END::int AS temas
+      FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      WHERE t.user_id = ${userId} AND p.institucion_id = ${institucionId} AND t.personal = TRUE AND t.status = 'active'
+      ORDER BY t.updated_at DESC NULLS LAST, t.id DESC
+      LIMIT ${TOPE_DE_MATERIAS_EMPEZADAS}
+    `) as { id: number; subject_name: string; unidades?: number; temas?: number }[]
+    return filas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name), unidades: Number(f.unidades ?? 0), temas: Number(f.temas ?? 0) }))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
+}
+
 // ── Admin (/admin/instituciones) ─────────────────────────────────────────────
 
 export interface InstitucionParaAdmin {
@@ -251,6 +259,7 @@ export function datosDeInstitucionValidos(entrada: unknown): DatosDeInstitucion 
 const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
 
 /** Alta de un instituto para el portal (sin coordinación: eso es BC2). El portal arranca apagado. */
+/** `creadaPor` es el id del usuario: `instituciones.creada_por` es una FK a `users(id)` (migración 066). */
 export async function crearInstitucionDelPortal(datos: DatosDeInstitucion, creadaPor: string): Promise<ResultadoDeGuardarInstitucion> {
   try {
     const [f] = (await sql`
@@ -307,6 +316,15 @@ export async function asignarProgramas(id: number, programaIds: readonly number[
     WHERE id = ANY(${ids}::int[]) OR institucion_id = ${id}
     RETURNING id, institucion_id
   `) as { id: number; institucion_id: number | null }[]
+  // BZ2 · Los que se desasignaron o pasaron a otro instituto ya no cumplen para sus cursos: se cierran (y sueltan a los alumnos). Los que
+  // siguen asignados a este no se tocan. Con la válvula de la 076 adentro; si falla, la asignación ya está hecha y solo se avisa.
+  if (filas.length > 0) {
+    try {
+      await cerrarCursosDeLosProgramas(filas.map((f) => Number(f.id)))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'lib/portal-institucion-server', operation: 'cerrar-cursos-al-asignar' })
+    }
+  }
   return filas.filter((f) => Number(f.institucion_id) === id).length
 }
 

@@ -17,22 +17,25 @@ vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052 }))
 
 import { GET } from './route'
 
-const pedir = (id = '9') => GET(new Request('http://x'), { params: Promise.resolve({ id }) })
+const pedir = (id = '9', consulta = '') => GET(new Request(`http://x/${consulta}`), { params: Promise.resolve({ id }) })
 const textos = () => sqlMock.mock.calls.map(([p]) => (p as TemplateStringsArray).join('?').replace(/\s+/g, ' '))
 
 let miembros: Record<string, unknown>[]
 let invitaciones: Record<string, unknown>[]
+let anteriores: Record<string, unknown>[]
 
 beforeEach(() => {
   vi.clearAllMocks()
   miembros = []
   invitaciones = []
+  anteriores = []
   getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'd@example.com' })
   getOwnedClassroom.mockResolvedValue({ id: 9 })
   tieneLa052.mockResolvedValue(true)
   bloqueoIndividual.mockResolvedValue(null)
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
+    if (q.includes('classroom_assignment_alumnos')) return anteriores
     if (q.includes('FROM classroom_invitations')) return invitaciones
     if (q.includes('FROM classroom_members')) return miembros
     return []
@@ -62,7 +65,7 @@ describe('GET /api/teacher/classrooms/[id]/destinatarios (AS2)', () => {
 
   it('grupo vacío: lista vacía', async () => {
     const res = await pedir()
-    expect(await res.json()).toEqual({ disponible: true, permitido: true, alumnos: [] })
+    expect(await res.json()).toEqual({ disponible: true, permitido: true, alumnos: [], anteriores: [] })
   })
 
   it('un solo miembro', async () => {
@@ -116,5 +119,35 @@ describe('GET /api/teacher/classrooms/[id]/destinatarios (AS2)', () => {
   it('si la base falla: 500', async () => {
     sqlMock.mockRejectedValue(new Error('boom'))
     expect((await pedir()).status).toBe(500)
+  })
+})
+
+describe('GET destinatarios · CE7b: a quiénes se mandó la tarea', () => {
+  it('con ?tarea=ID devuelve las claves de la última entrega de ese grupo, leída de la asignación del grupo de la docente', async () => {
+    miembros = [{ user_id: 'u1', display_name: 'Ana' }]
+    anteriores = [{ user_id: 'u1', invitation_id: null }, { user_id: null, invitation_id: 7 }]
+    const datos = await (await pedir('9', '?tarea=55')).json()
+    expect(datos.anteriores).toEqual(['u:u1', 'i:7'])
+    const lectura = textos().find((q) => q.includes('classroom_assignment_alumnos'))!
+    expect(lectura).toContain('a.classroom_id = ?')
+    expect(lectura).toContain('para_varios = TRUE')
+    expect(sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('classroom_assignment_alumnos'))!.slice(1)).toEqual([9, 55])
+  })
+
+  it('sin ?tarea no lee nada de más y devuelve lista vacía', async () => {
+    const datos = await (await pedir()).json()
+    expect(datos.anteriores).toEqual([])
+    expect(textos().some((q) => q.includes('classroom_assignment_alumnos'))).toBe(false)
+  })
+
+  it('si la lectura falla, el selector sale como siempre', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('classroom_assignment_alumnos')) throw new Error('boom')
+      return []
+    })
+    const res = await pedir('9', '?tarea=55')
+    expect(res.status).toBe(200)
+    expect((await res.json()).anteriores).toEqual([])
   })
 })

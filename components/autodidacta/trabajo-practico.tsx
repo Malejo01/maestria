@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { Cargando } from '@/components/sistema/cargando'
@@ -12,6 +11,9 @@ import { Insignia } from '@/components/sistema/insignia'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
 import { pedirJson } from '@/lib/pedir-json'
 import { useEsperaLarga } from '@/hooks/use-espera-larga'
+import { useViewerId } from '@/hooks/use-viewer-id'
+import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
+import { armarBorradorDelTP, descartarBorradorDelTP, guardarBorradorDelTP, marcarSalidaDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CARGANDO, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
@@ -34,6 +36,8 @@ export interface TrabajoPracticoProps {
   /** BV5: en modo portal, un segundo botón al terminar para volver a elegir materia en la portada del instituto. */
   elegirOtra?: { href: string; texto: string }
   alTerminar: () => void
+  /** CM1: un trabajo práctico empezado y guardado en el dispositivo. Si viene, abre directo en «respondiendo» y no pide `generar`. */
+  borrador?: BorradorDelTP
 }
 
 type Etapa = 'armando' | 'respondiendo' | 'corrigiendo' | 'devolucion' | 'error'
@@ -53,40 +57,29 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
  * (para todos: cuenta e invitado del portal).
  */
 export function TrabajoPractico(props: TrabajoPracticoProps) {
-  const [estado, setEstado] = useState({ ocupado: true, hayTexto: false })
-  const [confirmando, setConfirmando] = useState(false)
-  // Salir descarta lo escrito: con texto en las respuestas se pide confirmación; sin él, se sale directo.
+  const [estado, setEstado] = useState({ ocupado: true })
+  // CQ3 (D5): salir guarda el borrador (7 días en este dispositivo) y sale sin diálogo: no se pierde nada. «Empezar de nuevo» es el que descarta.
+  const guardarAhoraRef = useRef<(() => void) | null>(null)
   function salir() {
-    if (estado.hayTexto) setConfirmando(true)
-    else props.alTerminar()
+    guardarAhoraRef.current?.()
+    props.alTerminar()
   }
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6" data-trabajo-practico>
       <Boton variante="secundario" disabled={estado.ocupado} onClick={salir}>
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volverALaMateria}
       </Boton>
-      <TrabajoPracticoContenido {...props} alCambiar={setEstado} />
-      <ConfirmarAccion
-        abierto={confirmando}
-        titulo={T.salirTitulo(props.materia.nombre)}
-        detalle={T.salirDetalle}
-        textoConfirmar={T.salirConfirmar}
-        textoCancelar={T.salirCancelar}
-        alConfirmar={() => {
-          setConfirmando(false)
-          props.alTerminar()
-        }}
-        alCancelar={() => setConfirmando(false)}
-      />
+      <TrabajoPracticoContenido {...props} alCambiar={setEstado} guardarAhoraRef={guardarAhoraRef} />
     </div>
   )
 }
 
-function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, alCambiar }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean; hayTexto: boolean }) => void }) {
-  const [etapa, setEtapa] = useState<Etapa>('armando')
-  const [consignas, setConsignas] = useState<Consigna[]>([])
-  const [textos, setTextos] = useState<Record<string, string>>({})
-  const [firmadas, setFirmadas] = useState<{ firma: string; emitidoEn: number } | null>(null)
+function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, alTerminar, borrador, alCambiar, guardarAhoraRef }: TrabajoPracticoProps & { alCambiar: (e: { ocupado: boolean }) => void; guardarAhoraRef: MutableRefObject<(() => void) | null> }) {
+  const [etapa, setEtapa] = useState<Etapa>(borrador ? 'respondiendo' : 'armando')
+  const [consignas, setConsignas] = useState<Consigna[]>(borrador?.consignas ?? [])
+  const [textos, setTextos] = useState<Record<string, string>>(borrador?.textos ?? {})
+  const [firmadas, setFirmadas] = useState<{ firma: string; emitidoEn: number } | null>(borrador ? { firma: borrador.firma, emitidoEn: borrador.emitidoEn } : null)
+  const viewerId = useViewerId()
   const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
   const [error, setError] = useState<string | null>(null)
   // LS118c · «Armando…» se escribe recién cuando la región viva ya está montada (vacía en el primer dibujo). Es de mejor esfuerzo: la región y el texto llegan casi en el mismo
@@ -95,7 +88,8 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
   // LS368: «puede tardar un momento» solo si la corrección ya lleva unos segundos (el hook va antes de los `return` tempranos).
   const esperaLarga = useEsperaLarga(etapa === 'corrigiendo')
-  const pedido = useRef(false)
+  // CM1: con un borrador no se pide `generar`: ya se contó la práctica y ya hay consignas firmadas.
+  const pedido = useRef(Boolean(borrador))
   const encabezado = useRef<HTMLHeadingElement>(null)
   const aviso = useRef<HTMLParagraphElement>(null)
 
@@ -124,6 +118,21 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `post`, `temas` y `tipoDeTrabajo` son los de ese primer dibujo
   }, [])
 
+  // CV2 · Seguir un trabajo empezado (Enter en «Seguir» de la capa): el foco va al campo de la primera consigna sin terminar (si todas
+  // están terminadas, al primero), no a <main>. Una sola vez (el `ref` sobrevive al doble montaje de StrictMode); sin borrador no hace nada.
+  const seccion = useRef<HTMLElement>(null)
+  const focoDelBorrador = useRef(false)
+  const borradorInicial = useRef(borrador)
+  useEffect(() => {
+    const borrador = borradorInicial.current
+    if (!borrador || focoDelBorrador.current) return
+    focoDelBorrador.current = true
+    const campos = seccion.current?.querySelectorAll('textarea')
+    if (!campos || campos.length === 0) return
+    const primera = borrador.consignas.findIndex((c) => (borrador.textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA)
+    campos[primera === -1 ? 0 : Math.min(primera, campos.length - 1)].focus()
+  }, [])
+
   // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
   useEffect(() => {
     if (etapa === 'devolucion') encabezado.current?.focus()
@@ -132,12 +141,35 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     if (error) aviso.current?.focus()
   }, [error])
 
-  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir) y si hay texto escrito (se pide confirmar).
-  const hayTexto = etapa === 'respondiendo' && Object.values(textos).some((t) => t.trim() !== '')
+  // Quien envuelve necesita saber si se está generando o corrigiendo (no se puede salir).
   const ocupado = etapa === 'armando' || etapa === 'corrigiendo'
   useEffect(() => {
-    alCambiar({ ocupado, hayTexto })
-  }, [alCambiar, ocupado, hayTexto])
+    alCambiar({ ocupado })
+  }, [alCambiar, ocupado])
+
+  // CM1: se guarda en cada cambio de texto; la firma guardada es la de siempre, así que al entregar corrige igual.
+  function guardar(siguientes: Record<string, string>) {
+    if (viewerId && firmadas) {
+      guardarBorradorDelTP(almacenDelNavegador(), viewerId, armarBorradorDelTP({ programId: materia.id, temas: borrador?.temas ?? temas, tipoDeTrabajo: borrador?.tipoDeTrabajo ?? tipoDeTrabajo, consignas, firma: firmadas.firma, emitidoEn: firmadas.emitidoEn, textos: siguientes }, { ahora: new Date() }))
+    }
+  }
+  function escribir(consignaId: string, texto: string) {
+    const siguientes = { ...textos, [consignaId]: texto }
+    setTextos(siguientes)
+    guardar(siguientes)
+  }
+  // CQ3: «Volver a la materia» guarda lo que haya (también un trabajo recién armado y sin escribir: ya se contó la práctica). Solo mientras se responde.
+  useEffect(() => {
+    guardarAhoraRef.current = () => {
+      if (etapa !== 'respondiendo') return
+      guardar(textos)
+      // CQ7a (P1-3): la materia, al abrirse enseguida, muestra una tarjeta en lugar de la capa a pantalla completa.
+      if (viewerId && firmadas) marcarSalidaDelTP(window.sessionStorage, viewerId, materia.id)
+    }
+    return () => {
+      guardarAhoraRef.current = null
+    }
+  })
 
   const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
 
@@ -145,12 +177,21 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     setError(null)
     setEtapa('corrigiendo')
     const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
+    // CQ3 (D5): la firma ya se entregó (otra pestaña o un doble envío): no hay nada que reintentar y el borrador ya no sirve.
+    if ('error' in res && res.codigo === 'ya_entregado') {
+      if (viewerId) descartarBorradorDelTP(almacenDelNavegador(), viewerId, materia.id)
+      setError(T.yaEntregado)
+      setEtapa('error')
+      return
+    }
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
       setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)
       setEtapa('respondiendo')
       return
     }
+    // CM1: llegó la devolución: el borrador ya no hace falta (si la corrección falla, queda guardado).
+    if (viewerId) descartarBorradorDelTP(almacenDelNavegador(), viewerId, materia.id)
     setCorrecciones(res.data.correcciones)
     setEtapa('devolucion')
   }
@@ -170,9 +211,11 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
-        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
-        <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
+        <h2 className="titulo-m text-texto">{T.errorTitulo}</h2>
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error).
+            CQ7a (P1-1): `scroll-mt-24` para que la cabecera fija no tape el aviso cuando recibe el foco. */}
+        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo scroll-mt-24 text-texto">{error ?? T.noSePudoArmar}</p>}
+        <Boton variante="secundario" onClick={alTerminar}>{T.volverALaMateria}</Boton>
       </div>
     )
   }
@@ -228,20 +271,14 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
 
   const corrigiendo = etapa === 'corrigiendo'
   return (
-    <section className="space-y-4" aria-labelledby="tp-titulo">
+    <section ref={seccion} className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
         <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
+        {!corrigiendo && <p className="nota mt-2 text-texto" data-testid="tp-autoguardado">{T.autoguardado}</p>}
       </div>
-      {consignas.map((c, i) => (
-        <div key={c.id} className="space-y-2">
-          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
-          <p className="cuerpo text-texto">{c.enunciado}</p>
-          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => setTextos((t) => ({ ...t, [c.id]: v }))} />
-        </div>
-      ))}
-      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s text-texto">{error}</p>}
       {/* LS118c · La región viva está siempre montada y «Corrigiendo…» entra adentro: una región que nace con su texto no se anuncia.
+          CQ7a (P1-2): va arriba, debajo del aviso de autoguardado: abajo quedaba 900 px fuera de la vista durante una espera de hasta 20 s.
           `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo. */}
       <div role="status" className="empty:sr-only" data-aviso-corrigiendo>
         {corrigiendo && (
@@ -250,6 +287,14 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
           </p>
         )}
       </div>
+      {consignas.map((c, i) => (
+        <div key={c.id} className="space-y-2">
+          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+          <p className="cuerpo text-texto">{c.enunciado}</p>
+          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => escribir(c.id, v)} />
+        </div>
+      ))}
+      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s scroll-mt-24 text-texto">{error}</p>}
       {!corrigiendo && (
         <div className="space-y-2">
           <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>

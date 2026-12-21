@@ -3,12 +3,13 @@
 import { useId, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { pedirJson } from '@/lib/pedir-json'
 import type { CambiosDeLaGuardada } from '@/lib/banco-guardadas'
 import { BANCO_GUARDADAS as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const CAMPO = 'min-h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 
 /** Lo que el formulario sabe cambiar de cada tipo; el servidor vuelve a validar todo. */
 export function cambiosDelFormulario(
@@ -22,6 +23,24 @@ export function cambiosDelFormulario(
   if (tipo === 'numeric') return { ...base, correcta: numeroDelCampo(f.numero) ?? Number.NaN }
   if (tipo === 'short_answer') return { ...base, correcta: f.aceptadas.split('\n').map((x) => x.trim()).filter(Boolean) }
   return base
+}
+
+type CamposDelFormulario = Parameters<typeof cambiosDelFormulario>[1]
+
+/**
+ * CN4 · La pregunta que arma el formulario ahora: la original con lo editado encima.
+ * Sirve para avisar en vivo (avisosDeClave); no es lo que se guarda.
+ */
+export function preguntaDelFormulario(tipo: string, original: Record<string, unknown>, f: CamposDelFormulario): Record<string, unknown> {
+  const c = cambiosDelFormulario(tipo, f)
+  const r: Record<string, unknown> = { ...original, question: c.enunciado, explanation: c.explicacion }
+  if (c.opciones !== undefined) r.options = c.opciones
+  if (c.correcta !== undefined) {
+    if (tipo === 'multiple_response') r.correctAnswers = c.correcta
+    else if (tipo === 'short_answer') r.acceptedAnswers = c.correcta
+    else r.correctAnswer = c.correcta
+  }
+  return r
 }
 
 /** El número escrito en el campo, o null si está vacío o no es un número. */
@@ -108,6 +127,8 @@ export function EditarGuardada({
       <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
         <DialogTitle className="text-texto">{T.editarTitulo}</DialogTitle>
         <DialogDescription className="text-texto-suave">{T.editarAviso}</DialogDescription>
+
+        <AvisoDeClave pregunta={preguntaDelFormulario(tipo, pregunta, { enunciado, explicacion, opciones, unica, varias, verdadero, numero, aceptadas })} numero={1} />
 
         <label className="block space-y-1">
           <span className="nota font-semibold text-texto">{T.enunciado}</span>

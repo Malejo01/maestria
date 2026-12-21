@@ -45,6 +45,19 @@ Sacadas desde la carpeta principal contra :3000 con el código de `loop4/integra
 
 No se capturó la lista de «Quitar alumnos» (`ListaQuitados`): solo aparece con alumnos que ya entraron y fueron quitados, y no se sembró uno. Lo mismo vale para el historial del alumno y los avisos.
 
-## No se hizo
+## Hecho en CS6
 
-- Mirar el después: hay que repetir las capturas con LS398 cargado.
+- Las capturas de «después» las saca `e2e/cs6-datos-largos.spec.ts` (a `test-results/`, a 390 y 1280, claro y oscuro) para lo nuevo de `loop6`: portada del portal, cursos del instituto, seguimiento del curso, «Ver cómo respondieron» y el menú de usuario. Los datos largos de cada una están en `tests/datos-largos.test.ts`.
+- «Ver cómo respondieron» ya no recorta la opción: se lee entera en dos renglones (`line-clamp-2 break-words`).
+
+## Hecho en CT2
+
+`e2e/cs6-datos-largos.spec.ts` suma los casos 6 («Mis alumnos»), 7 (paso de la materia, con las materias simuladas por `page.route`) y 8 (Banco con una pregunta reportada), cada uno a 390 y 1280 px, en claro y en oscuro, con axe. Datos ficticios `stg-ct2-` y @staging.invalid, limpiados al final. Arreglo: en `components/docente/banco-de-preguntas.tsx` la consigna, la línea de materia y la del cuestionario llevan `break-words wrap-anywhere`; `tests/datos-largos.test.ts` lo guarda.
+
+| Pantalla | Capturas (en `test-results/`, sin versionar) |
+| --- | --- |
+| «Mis alumnos» | `ct2-mis-alumnos-{390,1280}-{claro,oscuro}.png` |
+| Paso de la materia | `ct2-paso-materia-{390,1280}-{claro,oscuro}.png` |
+| Banco con reportada | `ct2-banco-{390,1280}-{claro,oscuro}.png` |
+
+Paso de la materia: el `line-clamp-2` no se cambia (C154). El spec deja una anotación `paso-materia` por corrida diciendo si el nombre queda cortado; lo que salga se completa acá tras correr el e2e, y ux-ui lo mira en el Cierre como P2.

@@ -20,12 +20,14 @@ import { FiltrosDelHistorial, type FiltroDeModo } from '@/components/alumno/prog
 import { ICONO_DE_MATERIA } from '@/components/alumno/progreso/icono-de-materia'
 import { IntentoDelHistorial } from '@/components/alumno/progreso/intento-del-historial'
 import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
+import { MisMaterias } from '@/components/alumno/progreso/mis-materias'
 import { ResumenDelProgreso } from '@/components/alumno/progreso/resumen-del-progreso'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
+import type { ResumenDeMaterias } from '@/lib/resumen-de-materias-server'
 import type { TemaDominado } from '@/lib/a-reforzar'
 import { CARGANDO, MI_PROGRESO } from '@/lib/textos'
 import { pedirJson } from '@/lib/pedir-json'
-import { computeHistoryStats } from '@/lib/history-stats'
+import { computeHistoryStats, practicasPersonalesFiltradas } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
 import { useAppStore } from '@/lib/store'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -136,7 +138,32 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const [subjectMeta, setSubjectMeta] = useState<Record<string, SubjectMeta | null>>({})
 
   const tabPedida = searchParams.get('tab')
-  const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' ? tabPedida : 'historial'
+  // BX5: «Mis materias» (las de «Me preparo solo») se ve solo con materias; quien solo tiene materias entra por ahí.
+  const [materias, setMaterias] = useState<ResumenDeMaterias | null>(null)
+  const [falloMaterias, setFalloMaterias] = useState(false)
+  const tabInicial = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' || tabPedida === 'materias' ? tabPedida : soloMaterias ? 'materias' : 'historial'
+  const [pestana, setPestana] = useState<string>(tabInicial)
+  const hayMaterias = (materias?.materias.length ?? 0) > 0
+  const cargandoMaterias = materias === null && !falloMaterias
+  // Sin materias (o si no se pudieron leer) no hay pestaña: se vuelve a «Lo que hice».
+  const pestanaVisible = pestana === 'materias' && !hayMaterias && !cargandoMaterias ? 'historial' : pestana
+  const mostrarPestanaMaterias = hayMaterias || (cargandoMaterias && pestana === 'materias')
+  const triggerMaterias = mostrarPestanaMaterias ? (
+    <TabsTrigger value="materias" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.materias}</TabsTrigger>
+  ) : null
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return
+    let vigente = true
+    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso').then((res) => {
+      if (!vigente) return
+      if ('error' in res || !Array.isArray(res.data?.materias)) setFalloMaterias(true)
+      else setMaterias(res.data)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [isLoaded, isSignedIn])
 
   const migracionDeDebiles = useRef<Promise<void> | null>(null)
 
@@ -274,7 +301,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
    *     mostrando el de todas las materias.
    *  2. **Cubre todo el historial**, no las últimas 20. `totals` viene agregado
    *     del servidor sin `LIMIT`; `attempts` son sólo las 20 más recientes.
-   *  3. **El promedio es `SUM(correctas)/SUM(calificadas)`**, no el promedio de
+   *  3. **(L6) La nota es solo de tareas**: antes el promedio era `SUM(correctas)/SUM(calificadas)` y no el promedio de
    *     los promedios de cada intento. Desde la migración 021 cada intento se
    *     puntúa sobre las respuestas que se pudieron corregir, así que promediar
    *     notas es promediar fracciones de denominador distinto. `×10` lo deja en
@@ -297,7 +324,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
    * lo es. Con el filtro en "todas" la tarjeta directamente no existe y la fila
    * queda en dos columnas.
    */
-  // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
+  // L6 (C18): la nota es solo de las tareas; las prácticas (libres y de «Me preparo solo») se cuentan aparte, sin nota.
   const mostrarPromedio = selectedSubjectFilter !== 'all'
 
   // AU6c · `?intento=<id>` (el link «Ver cómo me fue» de la tarea) abre ese intento. Sólo si está entre los del
@@ -504,13 +531,19 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         <p className="cuerpo-s mt-1 text-texto-suave">{MI_PROGRESO.detalle}</p>
       </div>
 
-      <Tabs defaultValue={defaultTab}>
+      <Tabs value={pestanaVisible} onValueChange={setPestana}>
         <TabsList>
+          {soloMaterias && triggerMaterias}
           <TabsTrigger value="historial" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.historial}</TabsTrigger>
+          {!soloMaterias && triggerMaterias}
           <TabsTrigger value="temas" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.temas}</TabsTrigger>
           <TabsTrigger value="reforzar" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
           <TabsTrigger value="tips" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.tips}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="materias" className="pt-4">
+          {materias ? <MisMaterias datos={materias} /> : <CargandoConNombre etiqueta={MI_PROGRESO.materias.cargando} className="py-24" />}
+        </TabsContent>
 
         <TabsContent value="temas" className="pt-4">
           <ProgresoPorTema />
@@ -563,8 +596,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
               <ResumenDelProgreso
                 total={stats.total}
-                practicasHechas={practicasPersonales.filter((p) => selectedSubjectFilter === 'all' || p.subject === selectedSubjectFilter).reduce((n, p) => n + p.attempts, 0)}
-                promedio={mostrarPromedio ? stats.promedio : null}
+                practicasHechas={stats.practicas + practicasPersonalesFiltradas(practicasPersonales, selectedSubjectFilter, modeFilter)}
                 notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
                 materia={selectedSubjectFilter}
                 aReforzar={stats.temasAReforzar}
@@ -631,6 +663,15 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                       </IntentoDelHistorial>
                     ))}
                   </ul>
+                )}
+                {/* BX5: con grupo y sin materias no hay pestaña; una línea al pie ofrece armar una. */}
+                {!soloMaterias && materias && !hayMaterias && (
+                  <p className="cuerpo-s text-texto-suave" data-ofrece-materia="">
+                    {MI_PROGRESO.materias.vacio.detalle}{' '}
+                    <Link href="/autodidacta" className="inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 hover:text-accion-hover">
+                      {MI_PROGRESO.materias.vacio.boton}
+                    </Link>
+                  </p>
                 )}
                 {cursorAnteriores && filteredAttempts.length <= cuantosIntentos && (
                   <div className="flex flex-col items-center gap-2">

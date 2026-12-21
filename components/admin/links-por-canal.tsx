@@ -38,7 +38,7 @@ export function LinksPorCanal({ base }: { base: string }) {
       <label className="block max-w-xs space-y-1">
         <span className="nota font-semibold text-texto">{T.ref}</span>
         <input autoComplete="off"
-          className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto"
+          className="h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto"
           value={ref}
           maxLength={40}
           onChange={(e) => setRef(e.target.value)}

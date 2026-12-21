@@ -11,8 +11,10 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
+import { Aviso } from '@/components/sistema/aviso'
+import { useReducedMotion } from 'framer-motion'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -28,7 +30,7 @@ import { AnswerRecap, answerRecapLine } from './answer-recap'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
-import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
+import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-autograde'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
@@ -81,6 +83,39 @@ function respuestaLista(selection: AnswerSelection): boolean {
   }
 }
 
+/**
+ * CQ1 (D2) · El diagnóstico de «Me preparo solo» se cobra al responder la PRIMERA pregunta. Un solo `POST /uso` por cobro
+ * (la ref guarda la hora firmada): responder la segunda o la décima no manda otro. Si falla, la ref se libera y la respuesta
+ * siguiente lo reintenta; `resultados` lo vuelve a cobrar de todos modos (el servidor cobra una sola vez). Nunca bloquea
+ * la pantalla ni muestra un error. El navegador no decide ningún monto: solo devuelve el cobro firmado por el servidor.
+ */
+function useCobrarAlResponder() {
+  const { currentQuiz } = useAppStore()
+  const auto = currentQuiz.config?.autodidacta
+  const cobro = auto?.tipo === 'diagnostico' ? auto.cobro : undefined
+  const programId = auto?.programId
+  const hayRespuesta = currentQuiz.answers.length > 0
+  const enviado = useRef<number | null>(null)
+  const emitidoEn = cobro?.emitidoEn
+  const firma = cobro?.firma
+  useEffect(() => {
+    if (!hayRespuesta || emitidoEn === undefined || firma === undefined || programId === undefined) return
+    if (enviado.current === emitidoEn) return
+    enviado.current = emitidoEn
+    fetch(`/api/autodidacta/${programId}/uso`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emitidoEn, firma }),
+    })
+      .then((res) => {
+        if (!res.ok && enviado.current === emitidoEn) enviado.current = null
+      })
+      .catch(() => {
+        if (enviado.current === emitidoEn) enviado.current = null
+      })
+  }, [hayRespuesta, emitidoEn, firma, programId, currentQuiz.answers.length])
+}
+
 export function QuizEngine() {
   const { currentQuiz } = useAppStore()
   const { questions, currentIndex } = currentQuiz
@@ -90,6 +125,7 @@ export function QuizEngine() {
   // M1: el borrador local se escribe después de cada respuesta, y si al abrir
   // hay uno que sirve, se ofrece seguir donde estaba.
   useGuardarBorrador()
+  useCobrarAlResponder()
   const borrador = useBorradorParaRetomar()
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
@@ -117,7 +153,7 @@ export function QuizEngine() {
     const limite = currentQuiz.config?.limiteMinutos
     return (
       <AvisoDeDiagnostico
-        {...(limite ? { titulo: SIMULACRO.titulo, aviso: SIMULACRO.aviso(questions.length, limite) } : {})}
+        {...(limite ? { titulo: SIMULACRO.titulo, aviso: SIMULACRO.aviso(currentQuiz.totalEsperado ?? questions.length, limite) } : {})}
         onEmpezar={() => {
           // E1: en el simulacro, el reloj arranca al tocar Empezar.
           if (limite) useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, startedAt: new Date().toISOString() } }))
@@ -153,6 +189,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const refDeLaBarra = useBarraDeAccion()
   const { currentQuiz, answerQuestion, nextQuestion, previousQuestion, setActiveView, finishQuiz, updateQuestions } = useAppStore()
   const { questions, currentIndex, config } = currentQuiz
+  // CC1: con las preguntas llegando por stream, el total es el que anunció el servidor; hasta que llegan todas no se sabe cuál es la última.
+  const totalDeLaTarea = Math.max(currentQuiz.totalEsperado ?? 0, questions.length)
 
   // AL0: en una tarea la pregunta llega SIN la respuesta correcta. Al corregir,
   // el servidor devuelve la completa y se muestra esa (con la explicación).
@@ -195,6 +233,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [pendingAction, setPendingAction] = useState<'exit' | 'next' | 'prev' | 'cancel-edit' | null>(null)
 
   const isPreviewMode = Boolean(config?.previewOnly)
+  // CC1: es la última que llegó pero la IA todavía arma la que sigue: no se puede pasar ni terminar.
+  const esperandoLaSiguiente = !isPreviewMode && currentIndex === questions.length - 1 && questions.length < totalDeLaTarea
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
   const conRevancha = revanchaPermitida(config)
   // J5: sin devolución hasta el final. Responder guarda la respuesta y pasa a
@@ -224,7 +264,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     const activo = document.activeElement
     if (activo && activo !== document.body && activo !== document.documentElement && activo.isConnected) return
     siguienteRef.current?.focus({ preventScroll: true })
-  }, [answerState.submitted, alFinal])
+  }, [answerState.submitted, alFinal, esperandoLaSiguiente])
   const veredictoAnunciado =
     !answerState.submitted || alFinal
       ? null
@@ -236,16 +276,68 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             ? VEREDICTO.enCorreccion
             : VEREDICTO.sinCalificar
   const progress = isPreviewMode
-    ? ((currentIndex + 1) / questions.length) * 100
-    : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
-  const isLastQuestion = currentIndex === questions.length - 1
+    ? ((currentIndex + 1) / totalDeLaTarea) * 100
+    : ((currentIndex + (answerState.submitted ? 1 : 0)) / totalDeLaTarea) * 100
+  const isLastQuestion = currentIndex === totalDeLaTarea - 1
 
   // E1: el simulacro cronometrado. Cuenta desde que empieza y, en 0, termina
   // el cuestionario con lo respondido hasta ahí.
+  const isAnswerReady = (() => {
+    const selection = answerState.selection
+    switch (selection.type) {
+      case 'multiple_choice':
+      case 'true_false':
+      case 'numeric':
+        return selection.value !== null
+      case 'short_answer':
+      case 'essay':
+        return selection.value.trim().length > 0
+      case 'multiple_response':
+        return selection.value.length > 0
+      case 'matching':
+        return selection.value.every((v) => v !== null)
+      // F4: el orden en que esté es una respuesta.
+      case 'ordering':
+        return true
+      case 'gapselect':
+      case 'ddwtos':
+        return selection.value.every((v) => v !== null)
+      case 'missing_word':
+      case 'calculated':
+        return selection.value !== null
+    }
+  })()
+  // CC1: el aviso sólo se ve cuando el alumno ya está para pasar y la IA todavía no entregó la siguiente.
+  const mostrarLaEspera = esperandoLaSiguiente && (answerState.submitted || (alFinal && isAnswerReady))
   const segundosRestantes = useCuentaRegresiva(config?.limiteMinutos, currentQuiz.startedAt, () => {
     finishQuiz()
     setActiveView('results')
-  })
+  }, mostrarLaEspera)
+  // CC1: la espera de la IA no le resta tiempo al simulacro, pero sólo cuenta cuando el alumno ya está para pasar (respondió o tiene
+  // lista la respuesta): con la pregunta sin contestar, el reloj corre. Al llegar la pregunta se corre el inicio lo que duró;
+  // mientras dura, `pausadoDesde` le dice al borrador cuánto correr (ver lib/borrador-cuestionario.ts).
+  const esperaDesde = useRef<number | null>(null)
+  const hayLimite = Boolean(config?.limiteMinutos)
+  useEffect(() => {
+    if (!hayLimite) return
+    if (mostrarLaEspera) {
+      if (esperaDesde.current === null) {
+        esperaDesde.current = Date.now()
+        const desde = esperaDesde.current
+        useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, pausadoDesde: desde } }))
+      }
+      return
+    }
+    if (esperaDesde.current === null) return
+    const espera = Date.now() - esperaDesde.current
+    esperaDesde.current = null
+    useAppStore.setState((s) => {
+      const { pausadoDesde: _pausa, ...resto } = s.currentQuiz
+      void _pausa
+      const inicio = resto.startedAt
+      return { currentQuiz: inicio && espera > 0 ? { ...resto, startedAt: new Date(Date.parse(inicio) + espera).toISOString() } : resto }
+    })
+  }, [mostrarLaEspera, hayLimite])
   const isFirstQuestion = currentIndex === 0
 
   const requestOrRunAction = useCallback((
@@ -385,15 +477,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     // ─── Etapa 1: determinista ───────────────────────────────────────────────
-    const local = gradeShortAnswerLocally(selection.value, question.acceptedAnswers)
+    const local = gradeShortAnswerLocally(selection.value, question.acceptedAnswers, question.question)
     if (local.resolved) {
-      setShortAnswerFeedback(
-        local.via === 'numeric'
-          ? 'Correcto. Tu respuesta equivale a la esperada.'
-          : 'Correcto.'
-      )
-      setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: true }))
-      answerQuestion(buildAnswer(question, selection, true))
+      setShortAnswerFeedback(devolucionLocal(local.via))
+      setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: local.isCorrect }))
+      answerQuestion(buildAnswer(question, selection, local.isCorrect))
       return
     }
 
@@ -442,14 +530,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   /** J5, `al_final`: la respuesta ya quedó guardada; se pasa a la siguiente sin mostrar nada. */
   const avanzarSinDevolucion = useCallback(() => {
-    if (!alFinal) return
+    if (!alFinal || esperandoLaSiguiente) return
     if (isLastQuestion) {
       finishQuiz()
       setActiveView('results')
     } else {
       nextQuestion()
     }
-  }, [alFinal, isLastQuestion, finishQuiz, nextQuestion, setActiveView])
+  }, [alFinal, esperandoLaSiguiente, isLastQuestion, finishQuiz, nextQuestion, setActiveView])
 
   /**
    * AL0 · Corrección de una tarea en el servidor. El navegador no tiene la
@@ -538,6 +626,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
   const handleSubmit = useCallback(async () => {
     if (isEditingQuestion) return
+    // CC1: sin devolución, responder es pasar a la siguiente; si todavía no llegó, se espera antes de contestar.
+    if (alFinal && esperandoLaSiguiente) return
     const selection = answerState.selection
     if (enServidor) {
       await corregirEnElServidor(selection)
@@ -644,9 +734,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       answerQuestion(buildAnswer(currentQuestion, selection, false, 'ungraded'))
       avanzarSinDevolucion()
     }
-  }, [answerState.selection, currentQuestion, answerQuestion, isEditingQuestion, buildAnswer, gradeShortAnswer, avanzarSinDevolucion, enServidor, corregirEnElServidor])
+  }, [answerState.selection, currentQuestion, answerQuestion, isEditingQuestion, buildAnswer, gradeShortAnswer, avanzarSinDevolucion, enServidor, corregirEnElServidor, alFinal, esperandoLaSiguiente])
 
   const handleNext = useCallback(() => {
+    if (esperandoLaSiguiente) return
     if (isPreviewMode) {
       requestOrRunAction('next', () => {
         setIsEditingQuestion(false)
@@ -668,7 +759,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       nextQuestion()
       // answerState resets via the useEffect keyed on currentIndex once the store updates.
     }
-  }, [isPreviewMode, isLastQuestion, finishQuiz, nextQuestion, requestOrRunAction, setActiveView, cortarLecturaDeExplicacion])
+  }, [esperandoLaSiguiente, isPreviewMode, isLastQuestion, finishQuiz, nextQuestion, requestOrRunAction, setActiveView, cortarLecturaDeExplicacion])
 
   const handlePrevious = useCallback(() => {
     if (!isPreviewMode || isFirstQuestion) return
@@ -686,31 +777,52 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     ? buildAnswer(currentQuestion, answerState.selection, answerState.isCorrect ?? false)
     : null
 
-  const isAnswerReady = (() => {
-    const selection = answerState.selection
-    switch (selection.type) {
-      case 'multiple_choice':
-      case 'true_false':
-      case 'numeric':
-        return selection.value !== null
-      case 'short_answer':
-      case 'essay':
-        return selection.value.trim().length > 0
-      case 'multiple_response':
-        return selection.value.length > 0
-      case 'matching':
-        return selection.value.every((v) => v !== null)
-      // F4: el orden en que esté es una respuesta.
-      case 'ordering':
-        return true
-      case 'gapselect':
-      case 'ddwtos':
-        return selection.value.every((v) => v !== null)
-      case 'missing_word':
-      case 'calculated':
-        return selection.value !== null
+  // BX4: el aviso de «qué falta» del botón deshabilitado (id propio por cuestionario).
+  const idFaltaRespuesta = useId()
+  const idEsperaDeLaSiguiente = useId()
+  // CC1: «Ya podés seguir»: la región ya había dicho «Armando la siguiente…» y la pregunta llegó. (Estado propio ajustado durante el dibujo.)
+  const [vioLaEspera, setVioLaEspera] = useState(false)
+  if (mostrarLaEspera && !vioLaEspera) setVioLaEspera(true)
+  const yaPodesSeguir = vioLaEspera && !esperandoLaSiguiente
+  // CD5: un solo criterio de «pedidas» con el resultado: lo que guardó el store, y solo en «Me preparo solo» (una tarea de /aula no lo muestra).
+  const pedidas = config?.autodidacta ? (currentQuiz.pedidas ?? 0) : 0
+  const avisoDePreguntasQueFaltan =
+    isPreviewMode || questions.length < totalDeLaTarea || !(currentQuiz.vinoPorStream || currentQuiz.retomadoDe)
+      ? null
+      : currentQuiz.retomadoDe
+        ? ESPERANDO.seGuardaronDeTotal(questions.length, currentQuiz.retomadoDe)
+        : pedidas > questions.length
+          ? ESPERANDO.llegaronDeTotal(questions.length, pedidas)
+          : null
+
+  // CD5: al responder, si la explicación queda tapada por la barra de acción, se baja lo justo para verla (sin animar con movimiento reducido).
+  const sinMovimiento = useReducedMotion()
+  // Solo en «Me preparo solo»: el docente, /aula y la vista previa quedan como estaban.
+  const explicacionVisible = answerState.submitted && Boolean(config?.autodidacta) && !isPreviewMode
+  useEffect(() => {
+    if (!explicacionVisible) return
+    let cancelado = false
+    let cuadro = 0
+    let intentos = 0
+    // CD8: se espera a que la explicación esté montada; con `scroll-margin-bottom` igual al alto de la barra, «nearest» la deja sobre la barra.
+    const mostrar = () => {
+      if (cancelado) return
+      const caja = document.querySelector<HTMLElement>('[data-retroalimentacion]')
+      const barra = document.querySelector<HTMLElement>('[data-quiz-action-bar]')
+      if (!caja || !barra) {
+        if (intentos++ < 20 && typeof requestAnimationFrame === 'function') cuadro = requestAnimationFrame(mostrar)
+        return
+      }
+      const alto = Math.ceil(barra.getBoundingClientRect().height)
+      caja.style.scrollMarginBottom = `${alto + 16}px`
+      caja.scrollIntoView({ block: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
     }
-  })()
+    mostrar()
+    return () => {
+      cancelado = true
+      if (cuadro && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(cuadro)
+    }
+  }, [explicacionVisible, currentIndex, sinMovimiento])
 
   const handleExplainError = useCallback(async () => {
     if (!currentAnswer || currentQuestion.type === 'short_answer' || currentQuestion.type === 'essay') return
@@ -914,7 +1026,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
           {/* P8: en oscuro, el azul sobre su tinte no llegaba a 4,5:1 (axe). Texto del sistema. */}
           <div className="shrink-0 rounded-full border border-borde bg-superficie-suave px-3 py-1 cuerpo-s font-bold text-texto">
-            {currentIndex + 1}/{questions.length}
+            {currentIndex + 1}/{totalDeLaTarea}
           </div>
         </div>
         <div className="px-4 pb-3">
@@ -1009,6 +1121,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {/* Answer input */}
           <div ref={respuestaRef}>
           <AnswerInput
+            materia={config?.subjectName}
             question={currentQuestion}
             selection={answerState.selection}
             submitted={answerState.submitted}
@@ -1042,7 +1155,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - correct */}
           {answerState.submitted && answerState.isCorrect && (
-            <Card className="p-5 border-2 border-logrado bg-logrado-fondo">
+            <Card data-retroalimentacion="" className="p-5 border-2 border-logrado bg-logrado-fondo">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-logrado flex items-center justify-center shrink-0">
                   <Check className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1069,7 +1182,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type !== 'essay' && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/40 bg-flojo-fondo/60 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <AlertCircle className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1114,7 +1227,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card data-retroalimentacion="" className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
                 <div className="w-10 h-10 rounded-lg bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
@@ -1130,40 +1243,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     </div>
                   )}
 
-                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                  {/* CH8c · pb-16: el botón flotante de reportar (h-12 + aire) no tapa el final de la explicación. */}
+                  <div className="cuerpo-s text-texto leading-relaxed pt-1 pb-16 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
-
-                  {/* Acciones directas post-error — Revancha y "Explicar con IA" están
-                      disponibles para multiple_choice/true_false/numeric; short_answer
-                      ya recibió feedback de IA en la corrección misma. */}
-                  {currentQuestion.type !== 'short_answer' && currentQuestion.type !== 'essay' && (
-                    <div className="pt-2 flex flex-col sm:flex-row gap-2.5 w-full min-w-0 max-w-full">
-                      {currentQuestion.type === 'multiple_choice' && conRevancha && (
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            setModalInitialMode('revancha')
-                            setShowExplanationModal(true)
-                          }}
-                          className="w-full sm:flex-1 min-h-12 h-auto rounded-lg bg-flojo text-texto-sobre-accion font-bold text-xs gap-1.5 hover:bg-flojo active:scale-95 whitespace-normal leading-tight px-3"
-                        >
-                          <Zap className="w-4 h-4 fill-texto-sobre-accion shrink-0" />
-                          <span>{ME.revanchaAhora}</span>
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleExplainError}
-                        disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 min-h-12 h-auto rounded-lg border-2 border-accion/40 bg-superficie-tarjeta text-texto font-bold text-xs gap-1.5 hover:bg-accion-tenue whitespace-normal leading-tight px-3"
-                      >
-                        <Sparkles className="w-4 h-4 text-accion shrink-0" />
-                        <span>{ME.explicarMiError}</span>
-                      </Button>
-                    </div>
-                  )}
                 </div>
               </div>
             </Card>
@@ -1186,6 +1269,25 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         ref={refDeLaBarra}
         className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
+        {/* CC1: la IA todavía arma la siguiente. La región está siempre montada (se anuncia cuando se llena) y el botón la apunta con aria-describedby. */}
+        <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 cuerpo-s text-texto-suave' : 'sr-only'}>
+          {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
+        </p>
+        {/* CC1: si el total terminó siendo menor que el pedido (el stream se cortó o falló a mitad), se dice. El Aviso es role=status: se anuncia al aparecer. Sin aviso no se monta nada (un contenedor vacío movería la barra). */}
+        {/* CD5: con más peso que una nota gris: el aviso del sistema. */}
+        {avisoDePreguntasQueFaltan && (
+          <div className="mb-2 overflow-hidden rounded-md border border-accion-tenue-borde" data-aviso-de-la-barra="">
+            <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
+              <p className="cuerpo-s font-semibold text-texto" data-preguntas-que-faltan="">{avisoDePreguntasQueFaltan}</p>
+            </Aviso>
+          </div>
+        )}
+        {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
+        {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
+          <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">
+            {ME.escribiTuRespuesta}
+          </p>
+        )}
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
           {isPreviewMode ? (
             <>
@@ -1207,6 +1309,27 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     <span className="flex items-center gap-2"><Cargando className="w-4 h-4" /> {ESPERANDO.corrigiendo}</span>
                   ) : (
                     'Verificar'
+                  )}
+                </Button>
+              )}
+              {/* CH5: sin la tarjeta, la vista previa también explica el error desde la barra. */}
+              {answerState.submitted && answerState.isCorrect === false && currentQuestion.type !== 'short_answer' && currentQuestion.type !== 'essay' && (
+                <Button
+                  variant="outline"
+                  onClick={handleExplainError}
+                  disabled={isLoadingExplanation}
+                  className="w-full min-h-14 h-auto whitespace-normal rounded-lg border-2 border-accion/30 font-bold text-texto text-sm gap-1.5 hover:bg-accion-tenue transition-all"
+                >
+                  {isLoadingExplanation ? (
+                    <>
+                      <Cargando className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">{ESPERANDO.analizando}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 text-accion shrink-0" />
+                      <span className="break-words">{ME.explicarConIa}</span>
+                    </>
                   )}
                 </Button>
               )}
@@ -1286,13 +1409,23 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Button
               onClick={handleSubmit}
               disabled={!isAnswerReady || isGradingShortAnswer}
+              // CC1: esperando la siguiente no se usa `disabled` (el botón tiene que poder tener foco y leer su motivo): el clic se bloquea en handleSubmit.
+              aria-disabled={alFinal && esperandoLaSiguiente ? true : undefined}
+              aria-describedby={
+                alFinal && esperandoLaSiguiente && isAnswerReady
+                  ? idEsperaDeLaSiguiente
+                  : !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay')
+                    ? idFaltaRespuesta
+                    : undefined
+              }
               className={cn(
                 'flex-1 min-h-14 h-auto whitespace-normal text-base font-bold rounded-lg transition-all',
                 // P8: el hover de shadcn baja el fondo al 90 % y el texto blanco
                 // queda debajo de 4,5:1 (axe, color-contrast). El hover es la escala.
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98]',
-                'disabled:opacity-50 disabled:shadow-none disabled:scale-100'
+                'disabled:opacity-50 disabled:shadow-none disabled:scale-100',
+                alFinal && esperandoLaSiguiente && 'opacity-50 cursor-not-allowed'
               )}
             >
               {isGradingShortAnswer ? (
@@ -1307,7 +1440,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Button
               ref={siguienteRef}
               onClick={handleNext}
+              aria-disabled={esperandoLaSiguiente ? true : undefined}
+              aria-describedby={esperandoLaSiguiente ? idEsperaDeLaSiguiente : undefined}
               className={cn(
+                esperandoLaSiguiente && 'opacity-50 cursor-not-allowed',
                 'min-w-0 flex-1 min-h-14 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).

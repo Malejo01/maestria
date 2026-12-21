@@ -89,8 +89,9 @@ async function sinLoRindible<F extends { quiz_id?: number | null }>(userId: stri
 
 /** Lo que toca repasar hoy (de todo, o de una materia del autodidacta). */
 export async function paraRepasarHoy(userId: string, materia?: string, ahora = new Date()): Promise<Question[]> {
-  const diasAlExamen = materia ? await diasAlExamenDeLaMateria(userId, materia, ahora) : null
-  return elegirParaRepasar(await filasDelAlumno(userId, ahora), ahora, { materia, diasAlExamen })
+  // CI5: las dos lecturas no dependen una de otra; en paralelo, la materia (que ahora la lee en el servidor) no suma dos esperas.
+  const [diasAlExamen, filas] = await Promise.all([materia ? diasAlExamenDeLaMateria(userId, materia, ahora) : Promise.resolve(null), filasDelAlumno(userId, ahora)])
+  return elegirParaRepasar(filas, ahora, { materia, diasAlExamen })
 }
 
 /**

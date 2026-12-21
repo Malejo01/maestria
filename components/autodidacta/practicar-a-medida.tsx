@@ -149,7 +149,7 @@ export function PracticarAMedida({
                 aria-required="true"
                 aria-describedby={temaId === '' ? `${base}-pista-tema` : undefined}
                 onChange={(e) => setTemaId(e.target.value)}
-                className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+                className="h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
               >
                 <option value="">{T.temaSinElegir}</option>
                 {unidades.map((u, i) => (

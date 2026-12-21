@@ -137,7 +137,7 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
     await elegirYExportar()
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'No pudimos leer la tarea para exportarla. Probá de nuevo.' }))
     expect(exportar).not.toHaveBeenCalled()
-    expect(screen.getByText('exportar')).toBeTruthy()
+    expect(await screen.findByText('exportar')).toBeTruthy()
   })
 
   it('si la exportación en sí falla, el aviso lleva el motivo y se puede reintentar', async () => {
@@ -145,6 +145,6 @@ describe('MandarTareaAlGrupo · LS385 exportar a Moodle', () => {
     exportar.mockRejectedValueOnce(new Error('Moodle no lo importaría: x'))
     await elegirYExportar()
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No pudimos exportar', description: 'Moodle no lo importaría: x' }))
-    expect(screen.getByText('exportar')).toBeTruthy()
+    expect(await screen.findByText('exportar')).toBeTruthy()
   })
 })

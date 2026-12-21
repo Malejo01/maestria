@@ -1,6 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras } from '@/components/portal/lista-de-carreras'
@@ -10,15 +11,25 @@ import { PORTAL } from '@/lib/textos'
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
  *
- * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «No soy {nombre}» (borra
+ * Arriba: nombre (el `h1`), descripción y «No hace falta cuenta». Si ya entró alguien, «Hola, {nombre}» y «¿No sos vos? Empezar de nuevo» (borra
  * la cookie del invitado: clave en una compu compartida o en el proyector). Tocar una materia: con la cookie va directo; sin ella
  * pide el nombre. En los dos casos termina en `POST /api/i/<slug>/materias` y en `/autodidacta/<id>`.
  */
-export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInstituto; quien: { nombre: string; esInvitado: boolean } | null }) {
+export function Portada({
+  portal,
+  quien: quienInicial,
+  empezadas = [],
+}: {
+  portal: PortalDeInstituto
+  quien: { nombre: string; esInvitado: boolean } | null
+  /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
+  empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
+}) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
+  const idSeguiCon = useId()
   const armando = useRef(false)
   const saliendo = useRef(false)
 
@@ -77,15 +88,15 @@ export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInsti
   return (
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
-        <h1 className="titulo-l text-texto">{portal.nombre}</h1>
-        {portal.descripcion && <p className="cuerpo-s line-clamp-3 text-texto-suave">{portal.descripcion}</p>}
+        <h1 className="titulo-l break-words text-texto">{portal.nombre}</h1>
+        {portal.descripcion && <p className="cuerpo-s break-words text-texto-suave">{portal.descripcion}</p>}
         <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
             <span>{PORTAL.portada.hola(primerNombre)}</span>
             {quien.esInvitado && (
-              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
-                {PORTAL.portada.noSoy(primerNombre)}
+              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+                {PORTAL.portada.noSoy}
               </button>
             )}
           </p>
@@ -96,6 +107,30 @@ export function Portada({ portal, quien: quienInicial }: { portal: PortalDeInsti
         <p role="alert" className="cuerpo-s text-flojo">
           {errorDirecto}
         </p>
+      )}
+
+      {quien && empezadas.length > 0 && (
+        <section aria-labelledby={idSeguiCon} className="flex flex-col gap-2">
+          <h2 id={idSeguiCon} className="titulo-m text-texto">
+            {PORTAL.portada.seguiCon}
+          </h2>
+          <ul role="list" className="flex flex-col gap-2">
+            {empezadas.slice(0, 3).map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/autodidacta/${m.id}`}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
+                    {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                  </span>
+                  <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ListaDeCarreras carreras={portal.carreras} total={portal.materias} alElegir={(m) => void elegir(m)} />

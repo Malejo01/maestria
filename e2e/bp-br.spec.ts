@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 const PREPARAR_PROGRAMA = PREPARAR.programa
 
@@ -22,7 +24,7 @@ const PREPARAR_PROGRAMA = PREPARAR.programa
 const ADMIN_ID = process.env.BP_BR_ADMIN_ID ?? ''
 /** Tope duro de BR5 (USD, medido en ai_usage_log): antes de cada test se mira lo gastado y, si pasó, se corta. */
 const TOPE_USD = 2
-const DIR = 'docs/capturas/br5'
+const DIR = carpetaDeCapturas('br5')
 const T0 = new Date()
 const SUFIJO = Date.now().toString(36)
 const AGUS_ID = `stg-br5-agus-${SUFIJO}`
@@ -391,7 +393,7 @@ test.describe('BR5 · Mauro mira los números y los links inactivos', () => {
 
   test('un link archivado y un slug inventado (390, sin sesión): «Este link ya no está activo»', async ({ browser }) => {
     expect(slugArchivado).toBeTruthy()
-    const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: MOVIL, locale: 'es-AR' })
+    const contexto = await browser.newContext({ baseURL: BASE, viewport: MOVIL, locale: 'es-AR' })
     const page = await contexto.newPage()
     const { cincoXX } = vigilar(page)
     try {

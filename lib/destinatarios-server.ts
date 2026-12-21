@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
+import { pendientesDelGrupo } from '@/lib/invitaciones-pendientes-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 /**

@@ -1,7 +1,12 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
+import { leerFuente, veredictos } from './lib/fuente'
+
+/** Filtro previo: sin la palabra `sql` en el texto no hay consulta que mirar. */
+const PISTAS = /sql/i
+const yaBien = veredictos('sql-en-bucle', __filename)
 
 /**
  * LS484 · Una consulta `sql` escrita DENTRO de un bucle (for, while, map, forEach, flatMap, reduce, filter, some, every, find) es un N+1 en potencia: las vueltas dependen de los datos.
@@ -70,8 +75,12 @@ describe('LS484 · sql dentro de un bucle', () => {
     for (const dir of ['app', 'lib']) {
       for (const r of archivos(join(__dirname, '..', dir))) {
         const rel = relative(join(__dirname, '..'), r).replace(/\\/g, '/')
-        const l = sqlEnBucle(readFileSync(r, 'utf8'), rel)
+        const firma = yaBien.medir(rel) // antes de leer
+        if (yaBien.pasoYa(rel, firma)) continue
+        const texto = leerFuente(r)
+        const l = PISTAS.test(texto) ? sqlEnBucle(texto, rel) : []
         if (l.length > 0) lineas[rel] = l
+        else yaBien.anotar(rel, firma)
       }
     }
     // Cada desvío dice archivo y líneas: un sql en bucle nuevo se encuentra sin buscar.

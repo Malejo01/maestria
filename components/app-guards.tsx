@@ -7,6 +7,8 @@ import { useAppStore } from '@/lib/store'
 import { CARGANDO } from '@/lib/textos'
 import { Toaster } from '@/components/ui/toaster'
 import { FocoTrasQuitar } from '@/components/sistema/foco-tras-quitar'
+// Import por efecto secundario: instala el registro del último foco desde el arranque. NO se borra como «no usado».
+import '@/hooks/use-devolver-el-foco'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 
 // AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar

@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
+import { reescrituraDeProfes } from '@/lib/profes'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
 import { ERRORES_API } from '@/lib/textos'
-import { esInformeDeFamilia, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
+import { esInformeDeFamilia, esLinkDeCurso, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
  * Lo único que la decisión necesita del pedido (lo que `auth()` le da al
  * middleware): vive acá y no en proxy.ts para poder probarla sin Auth.js.
  */
 export interface PedidoDelProxy {
-  nextUrl: { pathname: string; origin: string }
+  /** BU2: `search` y `searchParams` solo hacen falta para la reescritura de /profes por ángulo. */
+  nextUrl: { pathname: string; origin: string; search?: string; searchParams?: URLSearchParams }
   auth: { user?: { id?: string | null; role?: string | null; email?: string | null } | null } | null
   /** BL3: para el tope de escrituras. Sin método, no hay tope (las lecturas no cuentan). */
   method?: string
@@ -97,7 +99,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
   // (401, 403, 404) no gasta cupo.
   // LS285b: la ruta normalizada, como en los chequeos de arriba: `/api//classrooms/join` es «unirse», no «escrituras».
   const rutaDelTope = rutaNormalizada(nextUrl.pathname)
-  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope) || esInformeDeFamilia(req.method, rutaDelTope))) {
+  if (req.method && (esRutaDeApi(rutaDelTope) || esVistaPreviaDeGrupo(req.method, rutaDelTope) || esInformeDeFamilia(req.method, rutaDelTope) || esLinkDeCurso(req.method, rutaDelTope))) {
     const tope = responderSiSePaso({
       metodo: req.method,
       pathname: rutaDelTope,
@@ -107,6 +109,10 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
     })
     if (tope) return tope
   }
+
+  // BU2: /profes?utm_content=a1-… (o ?a=1) se sirve con la variante estática de ese ángulo; la URL y la query no cambian.
+  const variante = reescrituraDeProfes(rutaNormalizada(nextUrl.pathname), nextUrl.searchParams)
+  if (variante) return NextResponse.rewrite(new URL(`${variante}${nextUrl.search ?? ''}`, nextUrl.origin))
 
   return NextResponse.next()
 }

@@ -7,11 +7,11 @@ import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
 import { invitacionDe } from '@/lib/alumnos-docente'
-import { leerInvitaciones, leerMiembros } from '@/lib/alumnos-docente-server'
+import { leerInvitaciones, leerMiembros } from '@/lib/miembros-docente-server'
+import { faltaLa027 } from '@/lib/falta-la-027'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import { combinarFichas, type PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { FICHA_VACIA, fichaDesdeContexto, fichaDesdeFila, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
-import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * Lectura y escritura de la ficha del alumno (J2).
@@ -48,10 +48,7 @@ export interface FichaLeida {
   grupo: { id: number; codigo: string; materiaId: number } | null
 }
 
-/** 42P01: la tabla no existe. 42703: la columna no existe. La 027 no corrió. */
-export function faltaLa027(error: unknown): boolean {
-  return esFaltaDeMigracion(error)
-}
+export { faltaLa027 }
 
 async function leerMaterias(teacherId: string): Promise<MateriaConTemas[]> {
   const filas = (await sql`

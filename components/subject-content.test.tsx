@@ -3,10 +3,11 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Subject } from '@/lib/types'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', startQuiz: vi.fn(), setActiveView: vi.fn() },
+  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn() },
   revision: vi.fn(),
 }))
 
@@ -21,14 +22,18 @@ vi.mock('@/lib/store', () => ({
     updateTeacherQuiz: vi.fn(),
     userProfile: { role: tienda.rol },
     currentQuiz: null,
+    tareaParaAlumno: tienda.para,
   }),
 }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('./quiz-mode-dialog-perezoso', () => ({
-  QuizModeDialog: ({ open, onSelectMode }: { open: boolean; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void }) =>
+  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange }: { open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
     open ? (
       <div>
+        <output data-repaso-llegaron={repasoLlegaron ?? ''} data-cantidad data-minimo={minQuestionCount} data-valida={String(isQuestionCountValid)}>{questionCountValue}</output>
+        <button onClick={() => onQuestionCountValueChange?.('4')}>cantidad 4</button>
+        <button onClick={() => onQuestionCountValueChange?.('3')}>cantidad 3</button>
         <button onClick={() => onSelectMode('teorico')}>modo teórico</button>
         <button onClick={() => onSelectMode('mixto')}>modo mixto</button>
       </div>
@@ -44,6 +49,7 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
   ElegirDelBanco: ({ elegidas, onCambiar }: { elegidas: Map<string, unknown>; onCambiar: (m: Map<string, unknown>) => void }) => (
     <>
       <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>
+      <button onClick={() => onCambiar(new Map([...elegidas].slice(1)))}>destildar una</button>
       <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano' }]]))}>tildar a mano</button>
     </>
   ),
@@ -67,6 +73,7 @@ const fetchMock = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
   tienda.rol = 'DOCENTE'
+  tienda.para = null
   fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [] }) })
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -301,6 +308,156 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     const aviso = await screen.findByText(/^Cargamos 2 preguntas de tu banco\. Una tarea lleva al menos 5/)
     expect(aviso.textContent).not.toMatch(/mandarlas así|mandarla así/)
   })
+  it('CQ6 · del repaso con menos de 5: «Cargamos las 2…», se puede mandar así y la IA no completa', async () => {
+    tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    const aviso = await screen.findByText('Cargamos las 2 preguntas que más erró el grupo. Se pueden mandar así. Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
+    expect(aviso.textContent).not.toMatch(/lleva al menos|arma las que faltan/)
+  })
+  it('CO6b · del repaso de un alumno: nombra al alumno, no al grupo', async () => {
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 5 }
+    tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
+    render(<SubjectContent subject={subject} />)
+    const aviso = await screen.findByText(/^Cargamos las 2 preguntas que Bruno erró\./)
+    expect(aviso.textContent).toBe('Cargamos las 2 preguntas que Bruno erró. Se pueden mandar así.\nSi querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
+    expect(aviso.textContent).not.toMatch(/grupo/)
+  })
+  it('CO6b · del repaso de un alumno con una sola: singular', async () => {
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 5 }
+    tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
+    render(<SubjectContent subject={subject} />)
+    expect(await screen.findByText(/^Cargamos la pregunta que Bruno erró\. Se puede mandar así\./)).toBeTruthy()
+  })
+  it('CM6a · del repaso con 5 o más: no dice que falte nada, dice que se puede sumar más', async () => {
+    const claves = ['1:0', '1:1', '1:2', '1:3', '1:4']
+    tienda.query = `armar=1&banco=1&origen=repaso&${claves.map((c) => `preguntas=${c}`).join('&')}`
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map((c) => delBanco(c, `P${c}`)) }) })
+    render(<SubjectContent subject={subject} />)
+    const aviso = await screen.findByText(/^Cargamos las 5 preguntas que más erró el grupo\./)
+    expect(aviso.textContent).toBe('Cargamos las 5 preguntas que más erró el grupo.\nPodés sumar más del Banco antes de generar.')
+  })
+  describe('CQ6 · el repaso se manda desde 1 pregunta, sin completar con IA', () => {
+    const repaso = (n: number) => Array.from({ length: n }, (_, i) => `1:${i}`)
+    const abrir = async (claves: string[], extra = 'origen=repaso&') => {
+      tienda.query = `armar=1&banco=1&${extra}${claves.map((c) => `preguntas=${c}`).join('&')}`
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map((c) => delBanco(c, `P${c}`)) }) })
+      render(<SubjectContent subject={subject} />)
+      await screen.findByText(`Del banco: ${claves.length}`)
+    }
+    const generar = () => {
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    }
+
+    it('con un repaso de 2 la cantidad es 2, generar no llama a la IA y la revisión trae las 2 del Banco', async () => {
+      await abrir(repaso(2))
+      generar()
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; delBanco: unknown[] } }
+      expect(fuente.cuerpo).toBeNull()
+      expect(fuente.delBanco).toHaveLength(2)
+      expect(vivo.generar).not.toHaveBeenCalled()
+    })
+
+    it('CQ7b · el aviso del repaso va en dos líneas y el diálogo sabe cuántas llegaron', async () => {
+      await abrir(repaso(2))
+      const aviso = document.querySelector('[data-aviso-del-banco]') as HTMLElement
+      expect(aviso.textContent?.split('\n')).toHaveLength(2)
+      expect(aviso.className).toContain('whitespace-pre-line')
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
+    })
+
+    it('CQ7b · fuera del repaso el diálogo no recibe «llegaron»', async () => {
+      await abrir(repaso(2), '')
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('')
+    })
+
+    it('CQ7b · si la docente destilda una, «llegaron» sigue a lo elegido y con «solo lo cargado» no se llama a la IA', async () => {
+      await abrir(repaso(3))
+      fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
+      // cantidad original (3) ya no es «solo lo cargado»: se arma 1 con IA, a pedido explícito del diálogo.
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).toHaveBeenCalledTimes(1)
+      expect((vivo.generar.mock.calls[0] as unknown as [{ questionCount: number }])[0].questionCount).toBe(1)
+    })
+
+    it('CQ7b · con 4 llegadas y una destildada, cantidad 3 = lo elegido: 0 llamadas a la IA', async () => {
+      await abrir(repaso(4))
+      fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).not.toHaveBeenCalled()
+      expect((revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; delBanco: unknown[] } }).fuente.cuerpo).toBeNull()
+    })
+
+    it('con un repaso de 1 también', async () => {
+      await abrir(repaso(1))
+      generar()
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect((revision.mock.calls[0][0] as { fuente: { cuerpo: unknown } }).fuente.cuerpo).toBeNull()
+      expect(vivo.generar).not.toHaveBeenCalled()
+    })
+
+    it('la cantidad arranca en lo que llegó (2), el mínimo del diálogo es 1 y es válida', async () => {
+      await abrir(repaso(2))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      const cantidad = document.querySelector('[data-cantidad]') as HTMLElement
+      expect(cantidad.textContent).toBe('2')
+      expect(cantidad.getAttribute('data-minimo')).toBe('1')
+      expect(cantidad.getAttribute('data-valida')).toBe('true')
+    })
+
+    it('si la docente sube la cantidad a 4, la IA completa las 2 que faltan (su elección explícita)', async () => {
+      await abrir(repaso(2))
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 4' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).toHaveBeenCalledTimes(1)
+      expect((vivo.generar.mock.calls[0] as unknown as [{ questionCount: number }])[0].questionCount).toBe(2)
+    })
+
+    it('fuera del repaso el mínimo sigue siendo 5: la cantidad 3 es inválida y no arranca', async () => {
+      await abrir(repaso(2), '')
+      fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+      expect(document.querySelector('[data-cantidad]')?.getAttribute('data-minimo')).toBe('5')
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      expect(document.querySelector('[data-cantidad]')?.getAttribute('data-valida')).toBe('false')
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      await vaciarPromesas()
+      expect(screen.queryByText('revisión abierta')).toBeNull()
+      expect(vivo.generar).not.toHaveBeenCalled()
+    })
+
+    it('fuera del repaso, con 2 del Banco, no se mandan solas: la IA completa hasta 5', async () => {
+      await abrir(repaso(2), '')
+      generar()
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).toHaveBeenCalledTimes(1)
+      expect((vivo.generar.mock.calls[0] as unknown as [{ questionCount: number }])[0].questionCount).toBe(3)
+    })
+
+    it('un repaso al que le llegaron menos de las pedidas no es el repaso entero: sigue pidiendo 5', async () => {
+      tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=1:1&preguntas=1:2'
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('1:1', 'Otra')] }) })
+      render(<SubjectContent subject={subject} />)
+      await screen.findByText('Del banco: 2')
+      generar()
+      await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+      expect(vivo.generar).toHaveBeenCalledTimes(1)
+    })
+  })
   it('BO5b · la URL con más de 50: pide sólo 50 y lo dice (no «Cargamos 60»)', async () => {
     const muchas = Array.from({ length: 60 }, (_, i) => `${i + 1}:0`)
     tienda.query = `armar=1&banco=1&${muchas.map((c) => `preguntas=${c}`).join('&')}`
@@ -348,5 +505,23 @@ describe('SubjectContent · BO5b, con 5 o más el aviso sigue invitando a mandar
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: seis }) })
     render(<SubjectContent subject={subject} />)
     await screen.findByText('Cargamos 6 preguntas de tu banco. Podés generar más o mandarlas así.')
+  })
+})
+
+describe('SubjectContent · CE2: el cartel «Para <alumno>»', () => {
+  it('muestra los temas que siguen tildados (no los de la URL), dentro de una región viva siempre montada', () => {
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 5 }
+    render(<SubjectContent subject={subject} />)
+    const cartel = document.querySelector('[data-tarea-para-alumno]') as HTMLElement
+    expect(cartel.textContent).toContain('Para Bruno · para repasar Tema 1')
+    expect(cartel.closest('[role="status"]')).toBeTruthy()
+  })
+  it('sin alumno, o de otra materia, no hay cartel; la región queda vacía', () => {
+    render(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-tarea-para-alumno]')).toBeNull()
+    cleanup()
+    tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 99 }
+    render(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-tarea-para-alumno]')).toBeNull()
   })
 })

@@ -5,6 +5,8 @@ import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
+import { cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { miInstitucion } from '@/lib/instituciones-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +32,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
  */
 export default async function TeacherPage() {
   let planInicial: PlanDelPanel | undefined
+  let cursosDelInstituto = false
+  let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   try {
     const viewer = await getViewer()
     if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
@@ -38,5 +42,27 @@ export default async function TeacherPage() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })
   }
-  return <PanelDelDocente planInicial={planInicial} />
+  // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
+  try {
+    const viewer = await getViewer()
+    if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE' && (await cursosDisponibles())) {
+      cursosDelInstituto = (await miInstitucion(viewer.id))?.rol === 'docente'
+      // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
+      if (cursosDelInstituto) {
+        try {
+          const ahora = new Date()
+          const desde = ahora.getTime() - 7 * 24 * 60 * 60 * 1000
+          const estados = await sugerenciasDeMisCursos(viewer.id, ahora)
+          sugerenciasVencidas = [...estados.entries()]
+            .filter(([, e]) => e.estado === 'vencida' && new Date(e.vencioEl).getTime() >= desde)
+            .map(([cursoId, e]) => ({ cursoId, curso: e.curso }))
+        } catch (error) {
+          captureRouteFailure(error, { endpoint: '/teacher', operation: 'sugerencias-vencidas' })
+        }
+      }
+    }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
+  }
+  return <PanelDelDocente planInicial={planInicial} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} />
 }

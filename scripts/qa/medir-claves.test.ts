@@ -138,8 +138,24 @@ describe('BH2', () => {
     expect(consignaEnTuteo('Observa el gráfico y elige la opción correcta.')).toBe(true)
     expect(consignaEnTuteo('Lee el texto y responde.')).toBe(true)
     expect(consignaEnTuteo('Observá el gráfico y elegí la opción correcta.')).toBe(false)
-    expect(consignaEnTuteo('Calculá el área; el resultado se lee en metros.')).toBe(true)
+    expect(consignaEnTuteo('Calculá el área; el resultado se lee en metros.')).toBe(false)
     expect(consignaEnTuteo('¿Cuál es la capital de Mendoza?')).toBe(false)
+  })
+  it('CB0: los 5 «tuteos» de BN2 son falsos positivos (tercera persona o adjetivo): 0', () => {
+    const bn2 = [
+      'Lucía observa que el Sol sale por el este cada mañana. ¿Qué movimiento de la Tierra explica mejor este hecho?',
+      'Si la Tierra tardara más tiempo en dar una vuelta completa sobre su eje, los días durarían más horas.',
+      'Mariana observa que, al atardecer, el Sol parece hundirse detrás de los cerros. ¿Qué movimiento de la Tierra explica mejor esta observación?',
+      'Un grupo de amigos observa la Luna durante varias noches seguidas y ve que su forma cambia. ¿Qué explica mejor estos cambios de forma?',
+      'Un grupo de alumnos observa que, en el hemisferio sur, las estaciones del año llegan en momentos opuestos a los del hemisferio norte. ¿Qué explica mejor esta diferencia?',
+    ]
+    expect(bn2.filter(consignaEnTuteo)).toHaveLength(0)
+  })
+  it('CB0: el tuteo real (imperativo inicial o segunda persona) sigue dando positivo', () => {
+    expect(consignaEnTuteo('Calcula la suma de las raíces de la función.')).toBe(true)
+    expect(consignaEnTuteo('El gráfico muestra la población. Elige la opción correcta.')).toBe(true)
+    expect(consignaEnTuteo('¿Cuál crees que es la causa principal de la crisis?')).toBe(true)
+    expect(consignaEnTuteo('Si tú tienes 3 manzanas y puedes repartirlas, ¿cuántas quedan?')).toBe(true)
   })
 })
 

@@ -15,9 +15,9 @@ import { cn } from '@/lib/utils'
  * y momento; sin la migración 072, nunca); si la cierran, el servidor lo anota y no vuelve. La región de estado siempre
  * está montada para que el «Gracias» se anuncie.
  */
-export function Encuesta({ materiaId, momento, className }: { materiaId: number; momento: Momento; className?: string }) {
+export function Encuesta({ materiaId, momento, className, inicial }: { materiaId: number; momento: Momento; className?: string; /** CI5 · Si le toca, leído en el servidor: la tarjeta nace dibujada y no empuja lo de abajo. Sin esto, lo pregunta al montar como siempre. */ inicial?: boolean }) {
   const id = useId()
-  const [pendiente, setPendiente] = useState(false)
+  const [pendiente, setPendiente] = useState(inicial ?? false)
   const [estado, setEstado] = useState<'preguntando' | 'enviado' | 'cerrado'>('preguntando')
   const [puntaje, setPuntaje] = useState<number | null>(null)
   const [recomendaria, setRecomendaria] = useState<Recomendaria | null>(null)
@@ -27,7 +27,9 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
   const aviso = useRef<HTMLParagraphElement>(null)
   const url = `/api/autodidacta/${materiaId}/opinion`
 
+  const yaSabe = inicial !== undefined
   useEffect(() => {
+    if (yaSabe) return
     let vigente = true
     void pedirJson<{ pendiente: boolean }>(`${url}?momento=${momento}`).then((res) => {
       if (vigente && !('error' in res)) setPendiente(res.data.pendiente === true)
@@ -35,7 +37,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
     return () => {
       vigente = false
     }
-  }, [url, momento])
+  }, [url, momento, yaSabe])
 
   async function guardar(cuerpo: Record<string, unknown>) {
     setEnviando(true)

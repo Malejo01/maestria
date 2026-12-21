@@ -1,8 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { entrarConId, sqlDeStaging } from './ayudas'
-import { alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
-import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
+import { cobroDelPedido, entrarConId, sqlDeStaging } from './ayudas'
+import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
+import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS40 · Regresión de los hallazgos del recorrido del alumno (LS25 → LS31–LS37), a 390 px y, donde importa, a 1280 px. SIN IA (USD 0):
@@ -13,7 +14,7 @@ import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
  *   LS34  «Nueva materia» de `/autodidacta`: sin el «Choose File» nativo, con «Elegir el programa».
  *   LS35  `/aula/ZZZ999`: dice qué revisar y deja escribir otro código, que lleva a `/aula/<código>`.
  *   LS36  Una alumna y después otra en la MISMA pestaña: la barra de la segunda dice «Mis materias», activa.
- *   LS37  «Mi progreso» dice «Intentos con nota».
+ *   LS37  «Mi progreso» dice «Tareas con nota» (antes «Intentos con nota»; cambió en L6).
  *
  *   npx playwright test e2e/ls25-alumno.spec.ts --workers=1      (con `npm run dev:staging`)
  *
@@ -28,7 +29,7 @@ test.describe.configure({ mode: 'default' })
 test.use({ viewport: { width: 390, height: 844 }, baseURL: BASE, trace: 'off' })
 
 const SUFIJO = `${Date.now().toString(36)}ls40`
-const CAPTURAS = process.env.E2E_CAPTURAS ?? 'docs/capturas/ls40'
+const CAPTURAS = process.env.E2E_CAPTURAS ?? carpetaDeCapturas('ls40')
 const UNIDADES = [
   { name: 'Unidad 1: La célula', topics: [{ name: 'Estructura de la célula' }, { name: 'Membrana y transporte' }, { name: 'Organelas' }] },
   { name: 'Unidad 2: Genética', topics: [{ name: 'ADN y genes' }, { name: 'Herencia mendeliana' }, { name: 'Mutaciones' }] },
@@ -66,8 +67,9 @@ function preguntasDelDiagnostico(temas: { id: string; name: string }[], cantidad
 /** Hace el diagnóstico de la materia por la pantalla (la generación va simulada): sin él, «Practicá lo que quieras» no aparece. */
 async function hacerElDiagnostico(page: Page) {
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number }
-    await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6) } })
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
+    const cobro = await cobroDelPedido(pedido, { userId: agusId }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6), ...(cobro ? { cobro } : {}) } })
   })
   await page.goto(`/autodidacta/${materiaId}`)
   // Si el clic llega antes de hidratar no abre el diálogo: se repite hasta que aparece «Empezar».
@@ -232,8 +234,8 @@ test('LS33 · los links legales de `/sign-in` tienen zona táctil de 44 px', asy
 test('LS34 · «Nueva materia» ofrece «Elegir el programa», no el selector nativo en inglés', async () => {
   const page = await agus.newPage()
   await page.goto('/autodidacta')
-  const form = page.getByRole('form', { name: /Nueva materia|Una materia nueva/ }).or(page.locator('form[aria-labelledby="nueva-materia"]'))
-  await expect(form).toBeVisible({ timeout: 30_000 })
+  // CD3: «agus» ya tiene una materia, así que el formulario queda detrás de «Agregar otra materia».
+  const form = await abrirNuevaMateria(page)
   await expect(form.getByText('Elegir el programa')).toBeVisible()
   await expect(form.getByText('Todavía no elegiste ningún archivo')).toBeVisible()
   // El input nativo sigue, pero oculto (de 1 px): lo que se ve es el botón en castellano.
@@ -251,7 +253,7 @@ test('LS35 · un código que no existe dice qué revisar y deja escribir otro', 
   await page.goto('/aula/ZZZ999')
   await expect(page.getByText('No encontramos ningún grupo con ese código.')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Fijate que el código esté bien escrito o pedile el link de nuevo a tu profe.')).toBeVisible()
-  const campo = page.getByLabel('Tu profe te pasó un código')
+  const campo = page.getByLabel('Tu profe te pasó un código', { exact: true })
   await expect(campo).toBeVisible()
   await captura(page, 'ls35-grupo-no-encontrado')
   await sinViolacionesGraves(page, '/aula/ZZZ999')
@@ -283,10 +285,10 @@ test('LS36 · una alumna y después otra en la misma pestaña: la barra de la se
   await contexto.close()
 })
 
-test('LS37 · «Mi progreso» dice «Intentos con nota»', async () => {
+test('LS37 · «Mi progreso» dice «Tareas con nota» (L6: antes «Intentos con nota»)', async () => {
   const page = await sofi.newPage()
   await page.goto('/history')
-  await expect(page.getByRole('term').filter({ hasText: 'Intentos con nota' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('term').filter({ hasText: MI_PROGRESO.cuestionarios })).toBeVisible({ timeout: 30_000 })
   await captura(page, 'ls37-intentos-con-nota')
   await sinViolacionesGraves(page, '/history')
   await page.close()

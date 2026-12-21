@@ -40,9 +40,11 @@ const HISTORIAL = {
   attempts: [intento('a1', 'Álgebra de Prueba', 'practico', 9, 4), intento('a2', 'Historia de Prueba', 'teorico', 3, 1)],
   mastery: [],
   totals: [
-    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 5, correct: 18, graded: 20 },
-    { subject: 'Historia de Prueba', mode: 'teorico', attempts: 2, correct: 2, graded: 8 },
+    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 5, correct: 18, graded: 20, deTarea: true },
+    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 4, correct: 1, graded: 8, deTarea: false },
+    { subject: 'Historia de Prueba', mode: 'teorico', attempts: 2, correct: 2, graded: 8, deTarea: true },
   ],
+  mejoresDeTareas: [{ subject: 'Álgebra de Prueba', mode: 'practico', correct: 9, graded: 10 }],
   reinforce: [{ subject: 'Historia de Prueba', topicId: 'fechas', topicName: 'Fechas' }],
   dominados: [],
   aReforzar: [],
@@ -117,25 +119,24 @@ const esperarBotonDe = async (materia: string) => {
 }
 
 describe('/history — el resumen (AF4)', () => {
-  it('con todas las materias: «Cuestionarios» suma los totales del servidor y NO muestra el promedio', async () => {
+  it('con todas las materias: «Tareas con nota» cuenta solo tareas, las prácticas van aparte y no hay nota', async () => {
     await dibujar()
-    const resumen = await screen.findByRole('group', { name: MI_PROGRESO.resumen.etiqueta }).catch(() => null)
-    const dl = resumen ?? (await screen.findByLabelText(MI_PROGRESO.resumen.etiqueta))
-    // 5 + 2 cuestionarios, no los 2 intentos de la lista.
-    expect(within(dl as HTMLElement).getByText('7')).toBeTruthy()
-    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.cuestionarios)).toBeTruthy()
-    expect(within(dl as HTMLElement).queryByText(MI_PROGRESO.resumen.promedio)).toBeNull()
-    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.resumen.aReforzar)).toBeTruthy()
+    const dl = (await screen.findByLabelText(MI_PROGRESO.resumen.etiqueta)) as HTMLElement
+    // 5 + 2 intentos de tareas; las 4 prácticas sin tarea no suman ahí.
+    expect(within(dl).getByText(MI_PROGRESO.cuestionarios).previousElementSibling?.textContent).toBe('7')
+    expect(within(dl).getByText(MI_PROGRESO.practicasHechas).previousElementSibling?.textContent).toBe('4')
+    expect(within(dl).queryByText(MI_PROGRESO.resumen.notaDeTareas)).toBeNull()
+    expect(within(dl).getByText(MI_PROGRESO.resumen.aReforzar)).toBeTruthy()
   })
 
-  it('al elegir una materia el resumen la sigue y aparece el promedio de esa materia (18/20 → 9,0)', async () => {
+  it('al elegir una materia el resumen la sigue y la nota sale solo de sus tareas (9,0)', async () => {
     await dibujar()
     const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     await userEvent.click(within(filtros).getByRole('button', { name: 'Álgebra de Prueba' }))
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
-    expect(within(dl).getByText('5')).toBeTruthy()
-    expect(within(dl).getByText(MI_PROGRESO.resumen.promedio)).toBeTruthy()
-    expect(dl.textContent).toContain(" de 10")
+    expect(within(dl).getByText(MI_PROGRESO.cuestionarios).previousElementSibling?.textContent).toBe('5')
+    expect(within(dl).getByText(MI_PROGRESO.practicasHechas).previousElementSibling?.textContent).toBe('4')
+    expect(within(dl).getByText(MI_PROGRESO.resumen.notaDeTareas)).toBeTruthy()
     expect(dl.textContent).toMatch(/9[.,]0 de 10/)
   })
 })
@@ -1010,5 +1011,61 @@ describe('/history · LS425 · «Errores que se repiten» sin ninguno', () => {
     expect(screen.getByText(MI_PROGRESO.sinPendientes.detalle)).toBeTruthy()
     const empezar = screen.getAllByRole('link', { name: MI_PROGRESO.empezar }).at(-1) as HTMLAnchorElement
     expect(empezar.getAttribute('href')).toBe('/')
+  })
+})
+
+describe('/history — «Mis materias» (BX5)', () => {
+  const materia = { id: 4, nombre: 'Análisis de Prueba', fechaExamen: null, temasTotal: 2, bien: 1, reforzar: 1, sinDatos: 0, flojos: ['Derivadas'], hayResultados: true, unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Límites' }, { id: 't2', name: 'Derivadas' }] }], estados: [] }
+  const conMaterias = (materias: unknown[]) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(HISTORIAL))
+        if (url.startsWith('/api/student/materias-progreso')) return new Response(JSON.stringify({ materias, hayMas: false }))
+        if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+        return new Response('{}')
+      }),
+    )
+
+  it('con materias aparece la pestaña, después de «Lo que hice», y muestra la tarjeta', async () => {
+    conMaterias([materia])
+    await dibujar()
+    const pestana = await screen.findByRole('tab', { name: MI_PROGRESO.pestanas.materias })
+    const nombres = screen.getAllByRole('tab').map((t) => t.textContent)
+    expect(nombres[0]).toBe(MI_PROGRESO.pestanas.historial)
+    await userEvent.click(pestana)
+    expect(await screen.findByText('1 de 2 temas en Bien')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Abrir la materia/ }).getAttribute('href')).toBe('/autodidacta/4')
+  })
+  it('quien solo tiene materias entra por «Mis materias», primera', async () => {
+    conMaterias([materia])
+    render(<HistoryPage soloMaterias />)
+    expect(await screen.findByText('1 de 2 temas en Bien')).toBeTruthy()
+    expect(screen.getAllByRole('tab')[0].textContent).toBe(MI_PROGRESO.pestanas.materias)
+  })
+  it('soloMaterias con el endpoint caído cae a «Lo que hice»', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(HISTORIAL))
+        if (url.startsWith('/api/student/materias-progreso')) return new Response(JSON.stringify({ error: 'x' }), { status: 500 })
+        if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+        return new Response('{}')
+      }),
+    )
+    render(<HistoryPage soloMaterias />)
+    await waitFor(() => expect(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.historial }).getAttribute('aria-selected')).toBe('true'))
+    expect(screen.queryByRole('tab', { name: MI_PROGRESO.pestanas.materias })).toBeNull()
+  })
+  it('sin materias no hay pestaña y al pie de «Lo que hice» se ofrece armar una', async () => {
+    conMaterias([])
+    await dibujar()
+    await waitFor(() => expect(document.querySelector('[data-ofrece-materia]')).not.toBeNull())
+    expect(screen.queryByRole('tab', { name: MI_PROGRESO.pestanas.materias })).toBeNull()
+  })
+  it('si no se pueden leer las materias, el resto de la pantalla sigue igual', async () => {
+    await dibujar()
+    expect(screen.queryByRole('tab', { name: MI_PROGRESO.pestanas.materias })).toBeNull()
+    expect(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.historial })).toBeTruthy()
   })
 })

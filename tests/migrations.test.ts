@@ -93,3 +93,22 @@ describe('runners de migración', () => {
     }
   })
 })
+
+describe('077 · la sugerencia del curso (CI3)', () => {
+  const sql = readFileSync(join(SCRIPTS_DIR, '077-sugerencia-del-curso.sql'), 'utf8')
+  const ejecutable = sql.replace(/--.*$/gm, '')
+
+  it('es aditiva e idempotente: solo ADD COLUMN IF NOT EXISTS, nullable, sobre cursos_institucion', () => {
+    expect(ejecutable).toMatch(/ALTER TABLE cursos_institucion/)
+    expect([...ejecutable.matchAll(/ADD COLUMN IF NOT EXISTS (\w+) (\w+) NULL/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['sugerencia JSONB', 'sugerida_el TIMESTAMPTZ'])
+    expect(ejecutable).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|NOT NULL|RENAME)\b/i)
+  })
+
+  it('tiene su runner con resolveDbTarget y la registra', () => {
+    const runner = readFileSync(join(SCRIPTS_DIR, 'run-migration-077.ts'), 'utf8')
+    expect(runner).toContain('resolveDbTarget')
+    expect(runner).toContain('077-sugerencia-del-curso.sql')
+    expect(runner).toContain("recordMigration(sql, '077')")
+    expect(runner).not.toMatch(/process\.env\.DATABASE_URL/)
+  })
+})

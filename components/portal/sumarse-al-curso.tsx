@@ -1,0 +1,93 @@
+'use client'
+
+import { useId, useState } from 'react'
+import Link from 'next/link'
+import { signIn } from 'next-auth/react'
+import { useRouter } from 'next/navigation'
+import { Boton } from '@/components/sistema/boton'
+import { pedirJson } from '@/lib/pedir-json'
+import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+
+/**
+ * BZ2 · La pantalla del link de un curso. Sin cuenta: entrar con Google (vuelve a este mismo link). Con cuenta: «Sumarte» → POST con el
+ * token en el CUERPO → a la materia. Sumarse no comparte nada: la casilla del curso vive en la materia y arranca sin marcar.
+ */
+export function SumarseAlCurso({
+  slug,
+  token,
+  curso,
+  docente,
+  instituto,
+  estado,
+  materiaId,
+  cursoAnterior,
+}: {
+  slug: string
+  token: string
+  curso: string
+  docente: string
+  instituto: string
+  estado: 'sin_cuenta' | 'con_cuenta' | 'propio' | 'ya_esta'
+  /** Con `ya_esta`: su materia en este curso. */
+  materiaId?: number | null
+  /** Si su materia ya está en OTRO curso, cuál: sumarse la mueve y sale del anterior. */
+  cursoAnterior?: string | null
+}) {
+  const router = useRouter()
+  const idTitulo = useId()
+  const [sumando, setSumando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function sumarse() {
+    setSumando(true)
+    setError(null)
+    const res = await pedirJson<{ materiaId: number }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+    if ('error' in res) {
+      setSumando(false)
+      return setError(res.noEncontrado ? T.sumarse.error : res.error)
+    }
+    router.push(`/autodidacta/${res.data.materiaId}`)
+  }
+
+  return (
+    <section aria-labelledby={idTitulo} className="w-full max-w-md space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-6" data-sumarse-al-curso>
+      <p className="nota text-texto-suave">{instituto}</p>
+      {estado === 'sin_cuenta' ? (
+        <>
+          <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.invitado}</h1>
+          <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
+          <Boton variante="principal" onClick={() => void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })}>
+            {T.sumarse.entrar}
+          </Boton>
+        </>
+      ) : estado === 'ya_esta' ? (
+        <>
+          <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
+          <p className="cuerpo-s text-texto">{T.sumarse.yaEstas}</p>
+          <Boton variante="principal" asChild>
+            <Link href={`/autodidacta/${materiaId}`}>{T.sumarse.irAMiMateria}</Link>
+          </Boton>
+        </>
+      ) : estado === 'propio' ? (
+        <>
+          <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
+          <p className="cuerpo-s text-texto-suave">{T.sumarse.esTuCurso}</p>
+        </>
+      ) : (
+        <>
+          <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.sumarte(curso, docente)}</h1>
+          <p className="cuerpo-s text-texto-suave">{T.sumarse.detalle}</p>
+          {cursoAnterior && <p className="cuerpo-s text-texto">{T.sumarse.dejarElAnterior(cursoAnterior)}</p>}
+          {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
+          <Boton variante="principal" disabled={sumando} onClick={() => void sumarse()}>
+            {sumando ? T.sumarse.sumando : T.sumarse.boton}
+          </Boton>
+        </>
+      )}
+    </section>
+  )
+}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { guardarRolElegido } from '@/lib/rol-elegido'
@@ -37,5 +38,26 @@ export function GuardarProgreso() {
         <X className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       </button>
     </section>
+  )
+}
+
+/**
+ * CD6 · En el resultado del invitado: el avance vive solo en el navegador. Mismo traspaso que `GuardarProgreso` (BV5):
+ * entra con Google y el claim pasa las materias del invitado a la cuenta al llegar a `/aulas`.
+ */
+export function AvisoDeAvanceEnElNavegador() {
+  const sinMovimiento = useReducedMotion()
+  return (
+    <motion.section initial={sinMovimiento ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: sinMovimiento ? 0 : 0.2 }} aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
+      <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
+      <Boton variante="secundario"
+        onClick={() => {
+          guardarRolElegido('alumno')
+          void signIn('google', { callbackUrl: '/aulas' })
+        }}
+      >
+        {T.guardarBoton}
+      </Boton>
+    </motion.section>
   )
 }

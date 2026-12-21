@@ -59,7 +59,7 @@ export function CampoCodigo() {
           aria-required="true"
           aria-invalid={incompleto}
           aria-describedby={incompleto ? `${id}-error` : undefined}
-          className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
+          className="h-12 min-w-0 flex-1 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-[0.9375rem] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave"
         />
         <button
           type="submit"

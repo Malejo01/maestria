@@ -1,6 +1,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Tanda AA · AA4 — El registro de un docente nuevo, de punta a punta, en
@@ -24,7 +25,7 @@ import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularG
 const ID = process.env.AA4_ID ?? ''
 const PDF = process.env.AA4_PDF ?? ''
 const IA_REAL = process.env.AA4_IA_REAL === '1'
-const DIR = process.env.AA4_DIR ?? 'docs/capturas/aa4-registro'
+const DIR = process.env.AA4_DIR ?? carpetaDeCapturas('aa4-registro')
 const sello = marca()
 
 test.describe.configure({ mode: 'serial' })

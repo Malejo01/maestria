@@ -1,4 +1,4 @@
-import { consintioMeta } from '@/lib/hitos-server'
+import { consintioMeta } from '@/lib/hitos-valvulas'
 import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { enviarEventoMeta, type EventoMeta } from '@/lib/meta-capi'

@@ -6,6 +6,7 @@ import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { tieneMateriasPersonales } from '@/lib/autodidacta-server'
 import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
+import { destinoDelInvitado } from '@/lib/portal-materia-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { TITULOS as TIT } from '@/lib/textos'
@@ -26,9 +27,20 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   let primeraVezDe: string | null = null
   let esInvitado = false
   let sinGrupo = false
+  let volverAlInstituto: string | null = null
+  const codigoDeLaUrl = (await searchParams)?.codigo
   try {
     const viewer = await getViewer()
     if (viewer) inicial = await aulasDelAlumno(viewer)
+    // BY1: un invitado del portal, sin grupos y sin ?codigo, vuelve a su instituto (no a «Todavía no estás en ningún grupo»).
+    if (viewer?.isGuest && inicial && inicial.classrooms.length === 0 && !inicial.traspasoPendiente && !codigoDeLaUrl) {
+      try {
+        const destino = await destinoDelInvitado(viewer.id)
+        if (destino !== '/aulas') volverAlInstituto = destino
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/aulas', operation: 'volver-al-instituto' }) // sin saberlo, se queda en /aulas
+      }
+    }
     // LS69: una cuenta real con la cookie de un invitado vigente tiene un traspaso pendiente (lo hace el navegador, con
     // `POST /guest/claim`: no se escribe en un GET). Hasta que termine, la lista de acá puede no tener sus grupos.
     if (viewer && !viewer.isGuest && inicial) {
@@ -57,10 +69,11 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/aulas', operation: 'lectura-inicial' })
   }
+  if (volverAlInstituto) redirect(volverAlInstituto)
   // BK7: sin grupo y con materias para el examen, «Mis tareas» no tiene nada que mostrar: se va a «Mis materias».
   // Con ?codigo (el enlace «Tengo un código de mi profe») se queda: ahí se escribe el código.
   // LS69: con un traspaso pendiente todavía no se sabe si tiene grupos: no se la manda a «Mis materias» antes de saberlo.
-  if (!inicial?.traspasoPendiente && aulasLlevaAMisMaterias({ cuenta: primeraVezDe !== null && !esInvitado, cantidadDeGrupos: inicial?.classrooms.length ?? 0, tieneMaterias: sinGrupo, codigo: (await searchParams)?.codigo })) {
+  if (!inicial?.traspasoPendiente && aulasLlevaAMisMaterias({ cuenta: primeraVezDe !== null && !esInvitado, cantidadDeGrupos: inicial?.classrooms.length ?? 0, tieneMaterias: sinGrupo, codigo: codigoDeLaUrl })) {
     redirect('/autodidacta')
   }
   return (

@@ -11,7 +11,7 @@ vi.mock('@/lib/db', () => ({
 }))
 
 const { consiente } = vi.hoisted(() => ({ consiente: { valor: true, llamadas: 0 } }))
-vi.mock('@/lib/hitos-server', () => ({
+vi.mock('@/lib/hitos-valvulas', () => ({
   consintioMeta: async () => {
     consiente.llamadas++
     return consiente.valor
@@ -79,6 +79,21 @@ describe('meta-capi-hitos (AW3b)', () => {
     ]) {
       filas.usuario = [u]
       await enviarEventoDeHito({ userId: 'u1', evento: 'StartTrial', hito: 'activado' })
+    }
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('BU1 · un alumno o un invitado que paga no dispara Purchase (ni el primer pago ni ninguno)', async () => {
+    prender()
+    const f = ok()
+    for (const u of [
+      { email: 'alumna.ficticia@example.com', role: 'ALUMNO', is_guest: false },
+      { email: 'alumna.ficticia@example.com', role: null, is_guest: false },
+      { email: null, role: 'ALUMNO', is_guest: true },
+      { email: 'invitada@example.com', role: 'DOCENTE', is_guest: true },
+    ]) {
+      filas.usuario = [u]
+      await enviarEventoDeHito({ userId: 'u1', evento: 'Purchase', hito: 'primer_pago', valor: 1500, moneda: 'ARS' })
     }
     expect(f).not.toHaveBeenCalled()
   })

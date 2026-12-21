@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
@@ -71,7 +72,7 @@ afterEach(() => {
 })
 
 describe('Portada · lo que se ve', () => {
-  it('un h1 con el nombre, la descripción y «No hace falta cuenta»', () => {
+  it('un h1 con el nombre, la descripción del instituto (la escribe el admin) y «No hace falta cuenta»', () => {
     render(<Portada portal={portal()} quien={null} />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Instituto Demo')
     expect(screen.getByText('Un instituto de ejemplo.')).toBeTruthy()
@@ -139,6 +140,7 @@ describe('Portada · entrar sin cuenta', () => {
     await userEvent.click(screen.getByRole('button', { name: /Materia 2/ }))
     const dialogo = await screen.findByRole('dialog', { name: PORTAL.entrar.titulo })
     expect(within(dialogo).getByRole('button', { name: PORTAL.entrar.boton('Materia 2') })).toBeTruthy()
+    expect(within(dialogo).getByText(PORTAL.entrar.otroCelular)).toBeTruthy()
     expect(llamadas).toHaveLength(0)
   })
 
@@ -189,24 +191,26 @@ describe('Portada · quien ya entró', () => {
     expect(screen.getByText('Hola, Ana')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/77'))
+    await vaciarPromesas()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/materias'])
   })
 
-  it('«No soy Ana» borra la cookie, vuelve a pedir el nombre y refresca', async () => {
+  it('«¿No sos vos? Empezar de nuevo» borra la cookie, vuelve a pedir el nombre y refresca', async () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: true }} />)
-    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy('Ana') }))
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(llamadas.map((l) => l.url)).toEqual(['/api/i/instituto-demo/salir'])
+    await vaciarPromesas()
     expect(screen.queryByText('Hola, Ana')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
-  it('una cuenta ve «Hola» pero no «No soy»', () => {
+  it('una cuenta ve «Hola» pero no «Empezar de nuevo»', () => {
     render(<Portada portal={portal()} quien={{ nombre: 'Beto', esInvitado: false }} />)
     expect(screen.getByText('Hola, Beto')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /No soy/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: PORTAL.portada.noSoy })).toBeNull()
   })
 
   it('si no se pudo armar la materia, lo dice en la portada', async () => {
@@ -248,5 +252,28 @@ describe('Portada · ajustes de la revisión', () => {
     expect(await screen.findByText('No pudimos armar tu materia. Probá de nuevo en un rato.')).toBeTruthy()
     expect(screen.getByText('Hola, Ana')).toBeTruthy()
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('BY5 · «Seguí con…»', () => {
+  it('con materias empezadas se ve la sección con sus links', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I', unidades: 3, temas: 11 }]} />)
+    expect(screen.getByRole('heading', { name: PORTAL.portada.seguiCon })).toBeTruthy()
+    const link = screen.getByRole('link', { name: /Álgebra I/ })
+    expect(link.getAttribute('href')).toBe('/autodidacta/12')
+    expect(link.className).toContain('min-h-11')
+    expect(link.textContent).toContain(PORTAL.portada.seguir)
+    expect(link.textContent).toContain('3 unidades · 11 temas')
+  })
+  it('sin conteo no pinta la nota', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} />)
+    expect(screen.getByRole('link', { name: /Álgebra I/ }).textContent).not.toContain('unidades')
+  })
+  it('sin materias, no se ve', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[]} />)
+    expect(screen.queryByText(PORTAL.portada.seguiCon)).toBeNull()
+    cleanup()
+    render(<Portada portal={portal()} quien={null} />)
+    expect(screen.queryByText(PORTAL.portada.seguiCon)).toBeNull()
   })
 })

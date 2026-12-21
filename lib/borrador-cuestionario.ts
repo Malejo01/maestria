@@ -18,10 +18,12 @@ export const DIAS_DE_VIGENCIA = 7
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
 const PREFIJO = 'maestria:borrador:'
+/** CL1: el id del borrador de una materia de «Me preparo solo»: `materia-<programId>`. */
+export const PREFIJO_DE_MATERIA = 'materia-'
 
 export interface Borrador {
   version: 1
-  /** `tarea-12`, `cuestionario-34` o `practica`. Ver `idDeBorrador`. */
+  /** `tarea-12`, `cuestionario-34`, `materia-7` (CL1) o `practica`. Ver `idDeBorrador`. */
   id: string
   /** El orden en que le tocaron las preguntas (los ids). */
   ordenDePreguntas: string[]
@@ -42,6 +44,13 @@ export interface Borrador {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  /**
+   * CC1: las preguntas esperadas cuando el borrador se guardó con el stream todavía vivo (hay menos guardadas que esperadas).
+   * Al retomar el stream ya no existe: se sigue con las guardadas y se avisa.
+   */
+  totalEsperado?: number
+  /** CD5: cuántas se pidieron al abrir por stream (para «Llegaron N de M» en el resultado). Borradores viejos no lo tienen. */
+  pedidas?: number
   /** Cuándo vence la tarea, si vence. Un borrador de una tarea vencida no sirve. */
   venceEl: string | null
   actualizadoEl: string
@@ -60,12 +69,17 @@ export function idDeBorrador(config: QuizConfig | null | undefined): string | nu
   if (!config || config.previewOnly) return null
   if (config.assignmentId) return `tarea-${config.assignmentId}`
   if (config.teacherQuizId) return `cuestionario-${config.teacherQuizId}`
+  // CL1: «Me preparo solo» guarda un borrador por materia. El simulacro no se guarda: tiene reloj y mide cómo venís hoy.
+  if (config.autodidacta) {
+    if (config.autodidacta.tipo === 'simulacro') return null
+    return `${PREFIJO_DE_MATERIA}${config.autodidacta.programId}`
+  }
   return 'practica'
 }
 
 /** ¿Las preguntas viven en el servidor (tarea, cuestionario) o sólo en el borrador? */
 export function esPractica(id: string): boolean {
-  return id === 'practica'
+  return id === 'practica' || id.startsWith(PREFIJO_DE_MATERIA)
 }
 
 export function claveDeBorrador(viewerId: string, id: string): string {
@@ -91,6 +105,19 @@ export interface EstadoDelCuestionario {
   answers: Answer[]
   currentIndex: number
   startedAt: string | null
+  totalEsperado?: number
+  pedidas?: number
+  /** CC1: el reloj del simulacro está pausado desde este instante (ms): esa espera no cuenta en contra. */
+  pausadoDesde?: number
+}
+
+/** CC1: el inicio con la pausa en curso ya descontada, para que al retomar esa espera no cuente en contra. */
+export function inicioSinLaPausa(startedAt: string | null, pausadoDesde: number | undefined, ahora: Date): string | null {
+  if (!startedAt || pausadoDesde === undefined) return startedAt
+  const inicio = Date.parse(startedAt)
+  const espera = ahora.getTime() - pausadoDesde
+  if (!Number.isFinite(inicio) || espera <= 0) return startedAt
+  return new Date(inicio + espera).toISOString()
 }
 
 /** Arma el borrador a partir del estado del motor. `null` si no corresponde. */
@@ -109,7 +136,9 @@ export function armarBorrador(
     config: estado.config,
     answers: estado.answers,
     currentIndex: estado.currentIndex,
-    startedAt: estado.startedAt,
+    startedAt: inicioSinLaPausa(estado.startedAt, estado.pausadoDesde, ahora),
+    ...(estado.totalEsperado && estado.totalEsperado > estado.questions.length ? { totalEsperado: estado.totalEsperado } : {}),
+    ...(estado.pedidas ? { pedidas: estado.pedidas } : {}),
     venceEl: estado.config.dueAt ?? null,
     actualizadoEl: ahora.toISOString(),
   }
@@ -136,6 +165,8 @@ export function leerBorrador(crudo: string | null | undefined): Borrador | null 
   if (typeof b.currentIndex !== 'number' || typeof b.actualizadoEl !== 'string') return null
   if (!b.config || typeof b.config !== 'object') return null
   if (b.preguntas !== undefined && !Array.isArray(b.preguntas)) return null
+  if (b.totalEsperado !== undefined && typeof b.totalEsperado !== 'number') return null
+  if (b.pedidas !== undefined && typeof b.pedidas !== 'number') return null
   return b as Borrador
 }
 
@@ -223,6 +254,20 @@ export function guardarBorrador(almacen: Almacen | null, viewerId: string, borra
   } catch {
     return false
   }
+}
+
+/**
+ * CL1 · Antes de CL1, la práctica y el diagnóstico de «Me preparo solo» se guardaban en la ranura `practica`.
+ * Al abrir su materia, ese borrador pasa a `materia-<id>` (y deja la ranura vieja libre), para que no se pierda
+ * lo respondido. Solo si la ranura nueva está vacía y el borrador viejo es de esta materia.
+ */
+export function moverBorradorViejoDeMateria(almacen: Almacen | null, viewerId: string, id: string): void {
+  if (!almacen || !id.startsWith(PREFIJO_DE_MATERIA)) return
+  if (cargarBorrador(almacen, viewerId, id)) return
+  const viejo = cargarBorrador(almacen, viewerId, 'practica')
+  const auto = viejo?.config.autodidacta
+  if (!viejo || !auto || auto.tipo === 'simulacro' || `${PREFIJO_DE_MATERIA}${auto.programId}` !== id) return
+  if (guardarBorrador(almacen, viewerId, { ...viejo, id })) descartarBorrador(almacen, viewerId, 'practica')
 }
 
 export function cargarBorrador(almacen: Almacen | null, viewerId: string, id: string): Borrador | null {

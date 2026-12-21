@@ -220,7 +220,7 @@ export function ArmarDiagnostico({
                           key={opcion}
                           className={cn(
                             'flex cursor-pointer flex-col gap-1 rounded-md border p-3',
-                            modo === opcion ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta',
+                            modo === opcion ? 'border-accion bg-accion-tenue' : 'border-borde-control bg-superficie-tarjeta',
                           )}
                         >
                           <span className="flex items-center gap-2">
@@ -258,7 +258,7 @@ export function ArmarDiagnostico({
                     onChange={(evento) => setTitulo(evento.target.value)}
                     maxLength={80}
                     placeholder={T.tituloEjemplo}
-                    className="cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto"
+                    className="cuerpo-s min-h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto"
                   />
                   <span className="nota text-texto-suave">{T.tituloAyuda[modo]}</span>
                 </label>

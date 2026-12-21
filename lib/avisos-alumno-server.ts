@@ -8,6 +8,7 @@ import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -164,6 +165,27 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   }
 }
 
+/**
+ * BY4 · Las materias personales activas (no archivadas) con fecha de examen, SOLO las de este viewer. Sin la 040
+ * (columnas `personal` y `fecha_examen`) la válvula devuelve [] y la campanita sigue sin este tipo. Se piden las que
+ * rinden entre ayer y dentro de 7 días: lo demás no tiene hito.
+ */
+export async function examenesCercanos(userId: string): Promise<FilaDeAvisoAlumno[]> {
+  const filas = (await sql`
+    SELECT id, subject_name, fecha_examen
+    FROM teacher_programs
+    WHERE user_id = ${userId}
+      AND personal = TRUE
+      AND status = 'active'
+      AND fecha_examen IS NOT NULL
+      AND fecha_examen BETWEEN (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date - 1 AND (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date + 7
+  `) as { id: number; subject_name: string; fecha_examen: string | Date | null }[]
+  return filas.flatMap((f) => {
+    const fechaExamen = fechaDeColumna(f.fecha_examen)
+    return fechaExamen ? [{ tipo: 'examenCerca' as const, materiaId: Number(f.id), materia: String(f.subject_name), fechaExamen }] : []
+  })
+}
+
 /** LS45 · Cuándo se creó la cuenta (o la sesión de invitado). Si no se puede leer, no se descuenta nada. */
 async function creacionDeLaCuenta(userId: string): Promise<string | null> {
   try {
@@ -184,6 +206,8 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     conValvula(() => temasSuperados(userId)),
     // X2: el repaso del día (el invitado no tiene).
     esInvitado ? Promise.resolve([]) : conValvula(() => repaso(userId, ahora)),
+    // BY4: la cuenta regresiva del examen (el invitado no tiene materias personales; sin la 040, ninguna).
+    esInvitado ? Promise.resolve([]) : conValvula(() => examenesCercanos(userId)),
     // Y3: las novedades de MaestrIA (de content/novedades; si no se pueden leer, ninguna).
     novedadesDelAlumno(ahora),
   ])

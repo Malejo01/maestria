@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
-import { llevaBarra } from '@/lib/notacion-matematica'
+import { llevaBarra, ofreceBotonDeSimbolos } from '@/lib/notacion-matematica'
 import { cn } from '@/lib/utils'
 import { BarraMatematica } from './barra-matematica'
 import type { ShortAnswerQuestion } from '@/lib/types'
@@ -14,6 +14,8 @@ interface ShortAnswerInputProps {
   onChange: (value: string) => void
   isCorrect?: boolean | null
   disabled?: boolean
+  /** BX4: el nombre de la materia; en una que no hace cuentas el botón de símbolos no se ofrece. */
+  materia?: string
 }
 
 /**
@@ -21,7 +23,7 @@ interface ShortAnswerInputProps {
  * LS17: si la pregunta no tiene cuentas (una de didáctica o de historia), la
  * barra queda detrás de un botón.
  */
-export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false }: ShortAnswerInputProps) {
+export function ShortAnswerInput({ question, value, submitted, onChange, isCorrect, disabled = false, materia }: ShortAnswerInputProps) {
   const campo = useRef<HTMLTextAreaElement>(null)
   const [abierta, setAbierta] = useState(false)
   const conBarra = abierta || llevaBarra(question)
@@ -39,7 +41,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
         rows={3}
         className={cn(
           'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-medium transition-all resize-none',
-          !submitted && 'border-borde focus:border-accion',
+          !submitted && 'border-borde-control focus:border-accion',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
@@ -48,7 +50,8 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
         <BarraMatematica campo={campo} valor={value} alCambiar={onChange} deshabilitada={submitted || disabled} />
       ) : (
         !submitted &&
-        !disabled && (
+        !disabled &&
+        ofreceBotonDeSimbolos(materia) && (
           <button type="button" className="min-h-11 cuerpo-s font-medium text-texto-suave underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
             {TECLADO_MATEMATICO.mostrar}
           </button>

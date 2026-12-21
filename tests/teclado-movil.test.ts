@@ -152,7 +152,7 @@ describe('teclado del celular (LS382)', () => {
 
   it('las fechas usan el selector de fecha del sistema', () => {
     for (const [archivo, ancla] of [
-      ['app/(app)/autodidacta/page.tsx', /id=\{idFecha\}/],
+      ['app/(app)/autodidacta/autodidacta-cliente.tsx', /id=\{idFecha\}/],
       ['app/(publica)/preparar/empezar-con-el-programa.tsx', /id=\{idFecha\}/],
       ['components/alumno/cambiar-fecha-del-examen.tsx', /type="date"/],
     ] as [string, RegExp][]) {

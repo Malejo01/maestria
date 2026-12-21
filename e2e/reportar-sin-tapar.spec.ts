@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
+import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -58,7 +59,7 @@ for (const ancho of [360, 390]) {
     await esperarHidratacion(page)
     await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
     const empezado = page.getByText('Tenés un cuestionario empezado')
-    if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+    if (await aparece(empezado, 3000)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
@@ -68,7 +69,7 @@ for (const ancho of [360, 390]) {
     await expect(page.getByText(/^1\/2$/)).toBeVisible()
     await expect(reportar).toBeVisible()
     await noTapa(reportar, barra, `pregunta larga sin responder (${ancho})`)
-    await page.screenshot({ path: `docs/capturas/p6-reportar/pregunta-larga-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/pregunta-larga-${ancho}.png`) })
 
     // Responder: aparece "Siguiente" (y la explicación hace crecer la barra).
     for (let i = 1; i <= 2; i++) {
@@ -80,14 +81,14 @@ for (const ancho of [360, 390]) {
       await page.getByRole('button', { name: /Verificar|Comprobar/ }).click()
       await expect(page.getByRole('button', { name: /Siguiente|Ver resultados|Terminar/ })).toBeVisible()
       await noTapa(reportar, barra, `pregunta ${i} respondida (${ancho})`)
-      if (i === 1) await page.screenshot({ path: `docs/capturas/p6-reportar/siguiente-${ancho}.png` })
+      if (i === 1) await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/siguiente-${ancho}.png`) })
       await page.getByRole('button', { name: /Siguiente|Ver resultados|Terminar/ }).click()
     }
 
     // Resultados (F2): tampoco tapa sus botones.
     await expect(page.locator('[data-quiz-action-bar]')).toBeVisible()
     await noTapa(reportar, page.locator('[data-quiz-action-bar]').getByRole('button'), `resultados (${ancho})`)
-    await page.screenshot({ path: `docs/capturas/p6-reportar/resultados-${ancho}.png` })
+    await page.screenshot({ path: carpetaDeCapturas(`p6-reportar/resultados-${ancho}.png`) })
   })
 }
 
@@ -102,5 +103,45 @@ test('a 390 px: en la ficha del alumno, "Reportar" no tapa los botones del diál
   if (await reportar.isVisible().catch(() => false)) {
     await noTapa(reportar, ficha.getByRole('button'), 'ficha del alumno')
   }
-  await page.screenshot({ path: 'docs/capturas/p6-reportar/ficha-390.png' })
+  await page.screenshot({ path: carpetaDeCapturas('p6-reportar/ficha-390.png') })
+})
+
+test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la explicación', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 })
+  await sinPrimeraVez(page.context())
+  await entrarComo(page, ALUMNA)
+  // Sin IA: la tarea llega con una explicación larga y el guardado se simula.
+  const EXPLICACION = 'Mirá cada paso con calma. '.repeat(30) + 'FIN-DE-LA-EXPLICACION'
+  await page.route(/\/api\/student\/assignments\/\d+$/, async (ruta) => {
+    const respuesta = await ruta.fetch()
+    const datos = await respuesta.json()
+    const preguntas = (datos.assignment?.questions ?? []).slice(0, 2).map((q: Record<string, unknown>) => ({ ...q, explanation: EXPLICACION }))
+    await ruta.fulfill({ response: respuesta, json: { ...datos, assignment: { ...datos.assignment, questions: preguntas } } })
+  })
+  await page.route('**/api/quiz/save-result', (ruta) =>
+    ruta.fulfill({ json: { success: true, quizAttemptId: 1, classroomId: GRUPO_LENGUA.id, assignmentId: null, attemptNumber: null } }),
+  )
+  await page.goto('/aulas')
+  await esperarHidratacion(page)
+  await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
+  const empezado = page.getByText('Tenés un cuestionario empezado')
+  if (await aparece(empezado, 3000)) {
+    await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
+    await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
+  }
+  // Hay que errar: en una opción múltiple se asume correcta la primera (como en el resto del spec) y la última erra;
+  // la primera pregunta de la tarea es numérica (la respuesta es 13,5), y ahí un 1 erra.
+  await expect(page.getByText(/^1\/2$/)).toBeVisible()
+  const opciones = page.getByRole('radio')
+  if (await opciones.first().isVisible().catch(() => false)) await opciones.last().click()
+  else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+  await page.getByRole('button', { name: /Verificar|Comprobar/ }).click()
+  const tarjeta = page.locator('[data-retroalimentacion]')
+  await expect(tarjeta).toBeVisible()
+  const final = tarjeta.getByText('FIN-DE-LA-EXPLICACION')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const reportar = page.getByRole('button', { name: 'Reportar un problema' })
+  await expect(reportar).toBeVisible()
+  await noTapa(reportar, final, 'final de la explicación del error (390)')
+  await page.screenshot({ path: carpetaDeCapturas('p6-reportar/explicacion-error-390.png') })
 })

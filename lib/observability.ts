@@ -115,7 +115,7 @@ export function captureAiSchemaFailure(
  */
 export function captureRouteFailure(
   error: unknown,
-  context: { endpoint: string; status?: number; operation?: string; /** BA4: el uso de IA, si la ruta llama a un modelo. */ uso?: string }
+  context: { endpoint: string; status?: number; operation?: string; /** BA4: el uso de IA, si la ruta llama a un modelo. */ uso?: string; /** CC2: números sueltos (conteos), sin datos de personas; van en un contexto, no en un tag. */ detalle?: Record<string, number | string> }
 ): void {
   safeCapture(error, (scope) => {
     scope.setLevel(context.status && context.status < 500 ? 'warning' : 'error')
@@ -124,6 +124,7 @@ export function captureRouteFailure(
     if (context.operation) scope.setTag('operation', context.operation)
     etiquetarErrorDeIa(scope, error, { uso: context.uso })
     if (context.status) scope.setContext('http', { status: context.status })
+    if (context.detalle) scope.setContext('detalle', context.detalle)
   })
 }
 

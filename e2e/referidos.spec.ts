@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { entrarConId } from './ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda V · V3 — El que recomendó ve su código y su link, y la campanita le
@@ -23,9 +24,9 @@ test('V3 · el docente ve su código de referido y el aviso del premio', async (
   await expect(tarjeta).toContainText(`/?ref=${datos.codigo}`)
   await expect(tarjeta.getByRole('link', { name: 'Mandarlo por WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/)
   await tarjeta.scrollIntoViewIfNeeded()
-  await tarjeta.screenshot({ path: `docs/capturas/ronda-v/v3/recomendar-${info.project.name}.png` })
+  await tarjeta.screenshot({ path: carpetaDeCapturas(`ronda-v/v3/recomendar-${info.project.name}.png`) })
 
   await page.getByRole('button', { name: /^Avisos/ }).click()
   await expect(page.locator('[data-aviso="referidoPremio"]').first()).toContainText('Te sumamos 30 días')
-  await page.screenshot({ path: `docs/capturas/ronda-v/v3/aviso-${info.project.name}.png` })
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-v/v3/aviso-${info.project.name}.png`) })
 })

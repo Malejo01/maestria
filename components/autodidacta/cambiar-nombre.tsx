@@ -7,7 +7,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+const CAMPO = 'h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
 /**
  * LS24 — Cambiar el nombre de la materia personal (PATCH { nombre }). Mismo

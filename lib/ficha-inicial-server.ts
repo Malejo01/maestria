@@ -10,6 +10,7 @@ import { leerFichaAlumno, type FichaAlumno } from '@/lib/alumnos-docente-server'
 import { leerEstadoDelDiagnostico } from '@/lib/diagnostico-estado-server'
 import { leerFicha, leerPreparacionDe, type FichaLeida } from '@/lib/fichas-server'
 import { leerGruposParaMandar, leerTareasParaMandar, type GruposParaMandar, type TareaParaMandar } from '@/lib/mandar-a-alumno-server'
+import { tieneLa075 } from '@/lib/links-personales-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export interface FichaInicial {
@@ -21,6 +22,8 @@ export interface FichaInicial {
   pedagogica?: FichaLeida
   diagnostico?: NonNullable<Awaited<ReturnType<typeof leerEstadoDelDiagnostico>>>
   mandar?: GruposParaMandar & { tareas: TareaParaMandar[] }
+  /** BS0b1 · Si se puede «Copiar link para…»: solo un alumno invitado, con un grupo propio y con la migración 075. */
+  linkPersonal?: { classroomId: number } | null
 }
 
 async function opcional<T>(operacion: string, leer: () => Promise<T>): Promise<T | undefined> {
@@ -42,7 +45,7 @@ export async function leerFichaInicial(teacher: { id: string; email: string | nu
   const ficha = await leerFichaAlumno(teacher.id, userId)
   if (!ficha) return null
 
-  const [preparacion, pedagogica, diagnostico, mandar] = await Promise.all([
+  const [preparacion, pedagogica, diagnostico, mandar, linkPersonal] = await Promise.all([
     opcional('preparacion', () => leerPreparacionDe(teacher.id, { userId })),
     opcional('pedagogica', () => leerFicha(teacher.id, { userId })),
     opcional('diagnostico', () => leerEstadoDelDiagnostico(teacher.id, { userId })),
@@ -50,6 +53,7 @@ export async function leerFichaInicial(teacher: { id: string; email: string | nu
       const [grupos, tareas] = await Promise.all([leerGruposParaMandar(teacher, { userId }), leerTareasParaMandar(teacher.id)])
       return { ...grupos, tareas }
     }),
+    opcional('link-personal', async () => (ficha.sinCuenta && ficha.grupoParaMarcar !== null && (await tieneLa075()) ? { classroomId: ficha.grupoParaMarcar } : null)),
   ])
 
   return {
@@ -60,5 +64,6 @@ export async function leerFichaInicial(teacher: { id: string; email: string | nu
     pedagogica: pedagogica ?? undefined,
     diagnostico: diagnostico ?? undefined,
     mandar,
+    linkPersonal: linkPersonal ?? null,
   }
 }

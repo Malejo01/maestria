@@ -5,6 +5,7 @@ import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, hacerLaTarea, invitadoEnElGrupo, TEMAS } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 import { MAILS_DOCENTE } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS171 · Mira en pantalla, contra :3000, lo que arregló LS171: un solo aviso en /cuenta/avisos, «Ver el tema sin datos» pegado al título
@@ -14,7 +15,7 @@ import { MAILS_DOCENTE } from '../lib/textos'
  *
  *   npx playwright test e2e/ls171-capturas.spec.ts --workers=1 --output=<carpeta>
  */
-const CARPETA = 'docs/capturas/ls171'
+const CARPETA = carpetaDeCapturas('ls171')
 const SUFIJO = Date.now().toString(36)
 const DOCENTE = `stg-ls171-curso-${SUFIJO}`
 const ANCHOS = [390, 1280] as const

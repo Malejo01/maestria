@@ -24,10 +24,14 @@ import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLE
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
+import { useQuienFaltaDelGrupo } from './use-quien-falta'
 import { RindiendoAhora } from './rindiendo-ahora'
 
 /** AO7 · Hasta cuántas tarjetas abiertas se mira «rindiendo ahora» a la vez (una lectura liviana por tarjeta). */
 const MAX_TARJETAS_EN_VIVO = 8
+
+/** CE5 · Para cuántas tarjetas (las primeras) se piden los nombres de «Quién falta»: un solo pedido por grupo, no uno por tarea. */
+const MAX_TARJETAS_CON_NOMBRES = 6
 
 /** «29/11». */
 function diaYMes(iso: string): string {
@@ -52,11 +56,14 @@ export function TareasDelGrupo({
   tareas,
   alCambiar,
   alMandarTarea,
+  materiaId,
   cerrado = false,
 }: {
   grupoId: number
   /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
   codigo?: string
+  /** CI4 · La materia del grupo, para «Armarle una tarea» del menú de cada fila. */
+  materiaId?: number
   tareas: TareaDelInforme[]
   alCambiar: () => void
   /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
@@ -129,6 +136,11 @@ export function TareasDelGrupo({
     setCopia(tareaDesdeFila(res.data.quiz))
   }
   const delGrupo = tareas.filter((t) => !t.individual)
+  const faltanPorTarea = useQuienFaltaDelGrupo(
+    grupoId,
+    delGrupo.filter((t) => t.pendingCount > 0).slice(0, MAX_TARJETAS_CON_NOMBRES).map((t) => t.id),
+    delGrupo.map((t) => `${t.id}:${t.submittedCount}`).join(','),
+  )
   const recordatorioDe = (tarea: TareaDelInforme) =>
     codigo
       ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${typeof window === 'undefined' ? '' : window.location.origin}/aula/${codigo}` }
@@ -182,6 +194,16 @@ export function TareasDelGrupo({
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      {/* CA3 · Quien rinde ahora va primero: arriba de todo, no enterrado en la tarjeta de su tarea. */}
+      {conEnVivo.size > 0 && (
+        <div data-rindiendo-arriba="" className="contents">
+          {delGrupo
+            .filter((t) => conEnVivo.has(t.id) && tareaAbierta?.id !== t.id)
+            .map((t) => (
+              <RindiendoAhora key={t.id} grupoId={grupoId} tareaId={t.id} titulo={t.title} alTocar={() => verQuienes(t.id)} />
+            ))}
+        </div>
+      )}
       <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
       {error && (
         <p className="nota text-flojo" role="alert">
@@ -196,7 +218,8 @@ export function TareasDelGrupo({
         />
       )}
 
-      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+      {/* CE7b · Todas las tarjetas del mismo ancho (la abierta no se ensancha a toda la fila): `auto-fit` reparte la fila entre las que hay. */}
+      <ul role="list" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {
           const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
           // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
@@ -207,7 +230,7 @@ export function TareasDelGrupo({
           return (
           <li
             key={tarea.id}
-            className={`flex flex-col gap-2 self-start rounded-md border border-borde p-3${tareaAbierta?.id === tarea.id ? ' [grid-column:1/-1]' : ''}`}
+            className="flex min-w-0 flex-col gap-2 self-start rounded-md border border-borde p-3"
           >
             <div>
               <p className="cuerpo-s break-words font-semibold text-texto">{tarea.title}</p>
@@ -237,9 +260,9 @@ export function TareasDelGrupo({
                 recordatorio={recordatorioDe(tarea)}
                 cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
                 abiertoDeEntrada={faltanDeEntrada === tarea.id}
+                nombresDeEntrada={faltanPorTarea.get(tarea.id)}
               />
             </div>
-            {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
             <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
@@ -311,6 +334,7 @@ export function TareasDelGrupo({
                   tareaId={tareaAbierta.id}
                   titulo={tareaAbierta.title}
                   mensaje={recordatorioDe(tareaAbierta)}
+                  materiaId={materiaId ?? null}
                   cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
                 />
               </div>

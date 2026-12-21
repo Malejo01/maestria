@@ -15,7 +15,7 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
 const E = T.editor
-const CAMPO = 'cuerpo-s min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto'
+const CAMPO = 'cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 text-texto'
 
 export interface ProgramaParaEditar {
   id: number

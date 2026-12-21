@@ -3,13 +3,24 @@
  * Ver `tests/lib/movimiento.ts` y docs/calidad/ls410-movimiento.md. `components/ui/` (vendido) queda fuera: lo cubre la red de
  * `app/globals.css` bajo `@media (prefers-reduced-motion: reduce)`.
  */
-import { readdirSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { leerFuente } from './lib/fuente'
+import { leerFuente, veredictos } from './lib/fuente'
 import { analizarCss, analizarMovimiento } from './lib/movimiento'
 
 const RAIZ = join(__dirname, '..')
+/**
+ * CK4 · Filtro previo: sin ninguna de estas pistas en el texto el analizador no puede decir nada (importar framer-motion / motion/react,
+ * `animate-*`, `fade-in`/`zoom-in`/`slide-in-from-*`, `scroll-smooth` o `behavior: 'smooth'`), así que no se arma el AST. Más abajo, un test
+ * comprueba que todo lo que el analizador encuentra tiene su pista. Los veredictos: un archivo que ya pasó (mismo tamaño y fecha, y la
+ * misma regla: este archivo y `lib/movimiento.ts` entran en el nombre del caché) no se vuelve a abrir.
+ */
+const PISTAS_TS = /motion|animate-|fade-in|zoom-in|slide-in-from|scroll-smooth|smooth/
+// El analizador vive en otro archivo: su contenido entra en el nombre del caché (el de este test lo suma `veredictos`), para que cambiarlo invalide todo.
+const reglaDelAnalizador = createHash('sha1').update(readFileSync(join(__dirname, 'lib', 'movimiento.ts'))).digest('hex').slice(0, 8)
+const yaBien = veredictos(`movimiento-${reglaDelAnalizador}`, __filename)
 
 function archivosDe(ruta: string): string[] {
   const abs = join(RAIZ, ruta)
@@ -50,6 +61,23 @@ describe('analizador de movimiento', () => {
     expect(motivos('<div className="fade-in-out-algo" />')).toEqual([])
   })
 
+  it('el filtro previo no esconde nada: todo lo que detecta el analizador tiene una pista en el texto', () => {
+    for (const malo of [
+      "import { motion } from 'framer-motion'\nexport const A = () => <motion.div />",
+      "import { motion } from 'motion/react'\nexport const A = () => <motion.div />",
+      "import { motion } from 'motion'\nexport const A = () => <motion.div />",
+      "el.scrollIntoView({ behavior: 'smooth' })",
+      '<i className="animate-spin" />',
+      '<div className="fade-in-50" />',
+      '<div className="zoom-in-95" />',
+      '<div className="slide-in-from-bottom-4" />',
+      '<html className="scroll-smooth" />',
+    ]) {
+      expect(analizarMovimiento(malo), malo).not.toEqual([])
+      expect(PISTAS_TS.test(malo), malo).toBe(true)
+    }
+  })
+
   it('un CSS con @keyframes necesita su prefers-reduced-motion', () => {
     expect(analizarCss('@keyframes a { from {} to {} }')).toHaveLength(1)
     expect(analizarCss('@keyframes a { from {} to {} }\n@media (prefers-reduced-motion: reduce) { * { animation: none } }')).toEqual([])
@@ -63,9 +91,15 @@ describe('el código de la app', () => {
     for (const archivo of [...archivosDe('app'), ...archivosDe('components'), ...archivosDe('hooks'), ...archivosDe('lib')]) {
       const ruta = archivo.replaceAll('\\', '/')
       if (ruta.includes('.test.') || ruta.startsWith('components/ui/')) continue
+      const esTs = /\.(tsx|ts)$/.test(ruta)
+      if (!esTs && !/\.css$/.test(ruta)) continue
+      const firma = yaBien.medir(ruta) // antes de leer
+      if (yaBien.pasoYa(ruta, firma)) continue
       const abs = join(RAIZ, archivo)
-      if (/\.(tsx|ts)$/.test(ruta)) for (const h of analizarMovimiento(leerFuente(abs, 'utf8'))) fuera.push(`${ruta}:${h.linea} ${h.motivo}`)
-      else if (/\.css$/.test(ruta)) for (const h of analizarCss(leerFuente(abs, 'utf8'))) fuera.push(`${ruta}:${h.linea} ${h.motivo}`)
+      const texto = leerFuente(abs, 'utf8')
+      const hallazgos = esTs ? (PISTAS_TS.test(texto) ? analizarMovimiento(texto) : []) : analizarCss(texto)
+      for (const h of hallazgos) fuera.push(`${ruta}:${h.linea} ${h.motivo}`)
+      if (hallazgos.length === 0) yaBien.anotar(ruta, firma)
     }
     expect(fuera, 'Con movimiento reducido: sin desplazamientos ni escalas. useReducedMotion() en el archivo, o motion-reduce:, o «reducido ? auto : smooth»').toEqual([])
   })

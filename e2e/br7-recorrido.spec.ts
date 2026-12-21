@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { BASE } from './base'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * BR7 · El recorrido de ux-ui de la tanda BR, SIN IA y con datos sembrados por SQL (prefijo `stg-br7-`).
@@ -25,9 +27,8 @@ import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
  */
 const SUFIJO = Date.now().toString(36)
 const PREF = `stg-br7-${SUFIJO}`
-const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
 const ADMIN_ID = process.env.BR1_ADMIN_ID ?? ''
-const DIR = 'docs/capturas/br7'
+const DIR = carpetaDeCapturas('br7')
 const MODOS = ['claro', 'oscuro'] as const
 const SLUG = { publicado: `stgbr7p${SUFIJO}`.slice(0, 15), archivado: `stgbr7a${SUFIJO}`.slice(0, 15) }
 const MATERIA = 'Didáctica General Ficticia BR7'
@@ -231,7 +232,7 @@ test('BR7 · Agus con sesión y sin materia: «¿Cuándo rendís?» y la casilla
     if (!/tu nombre/.test(descripcion)) hallazgos.push({ pantalla: 'agus-cuando-rendis', ancho: 0, modo: '-', prioridad: 'P2', tipo: 'casilla sin descripción', detalle: 'aria-describedby no trae lo que ve el profe' })
     await ver(page, 'agus-cuando-rendis', [390, 320])
     // Con fecha elegida y la casilla marcada (sin enviar: «Empezar» crearía la materia).
-    await page.getByLabel('Fecha del examen').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByLabel('Fecha del examen', { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
     await casilla.check()
     await ver(page, 'agus-cuando-rendis-con-fecha-y-casilla', [390, 320])
   } finally {
@@ -263,7 +264,7 @@ test('BR7 · Agus con su materia: «Compartir con tu profe» y la encuesta (390 
       await ver(page, 'agus-encuesta-segunda-practica', [390, 320])
       // Con las respuestas puestas, sin enviar (el POST se aborta de todas formas).
       await encuesta.getByRole('button', { name: '4 de 5' }).click()
-      await encuesta.getByLabel('¿Qué cambiarías? (opcional)').fill('Más ejemplos resueltos de rúbricas.')
+      await encuesta.getByLabel('¿Qué cambiarías? (opcional)', { exact: true }).fill('Más ejemplos resueltos de rúbricas.')
       await ver(page, 'agus-encuesta-con-respuestas', [390, 320])
     } else {
       hallazgos.push({ pantalla: 'agus-su-materia', ancho: 0, modo: '-', prioridad: 'P2', tipo: 'encuesta ausente', detalle: 'Con 2 prácticas sembradas no apareció la encuesta de la segunda práctica' })

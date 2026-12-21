@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { BASE, esperarHidratacion, invitadoEnElGrupo, saltearPrimeraVez } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * LS187 · Capturas de ANTES y DESPUÉS de la tanda de tokens (LS175, LS179, LS180, LS181, LS182, LS183, LS184 y LS186).
@@ -23,7 +24,7 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  */
 const FASE = process.env.LS187_FASE
 if (FASE !== 'antes' && FASE !== 'despues') throw new Error('LS187_FASE tiene que ser «antes» o «despues»')
-const DIR = `docs/capturas/ls187/${FASE}`
+const DIR = carpetaDeCapturas(`ls187/${FASE}`)
 const SUFIJO = Date.now().toString(36)
 const DOCENTE = `stg-ls187-docente-${SUFIJO}`
 const ALUMNA = `stg-ls187-alumna-${SUFIJO}`

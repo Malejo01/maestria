@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
 import { IMPORTAR_MOODLE } from '../lib/textos'
+import { carpetaDeCapturas } from './capturas'
 
 /**
  * Ronda W · W3 — Importar de Moodle: la muestra de U5 (33 preguntas en Moodle
@@ -23,7 +24,7 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await alCuestionario.check()
 
   // GIFT con un ensayo: se ve qué no entra y por qué.
-  await page.getByLabel('Archivo (.gift, .txt o .xml)').setInputFiles({
+  await page.getByLabel('Archivo (.gift, .txt o .xml)', { exact: true }).setInputFiles({
     name: 'banco.gift',
     mimeType: 'text/plain',
     buffer: Buffer.from('::E1:: Explicá la fotosíntesis. {}\n\n::V1:: El agua hierve a 100 °C al nivel del mar. {T}\n'),
@@ -32,7 +33,7 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await expect(page.locator('[data-importable]')).toHaveCount(1)
 
   // La muestra de U5: las 33.
-  await page.getByLabel('Archivo (.gift, .txt o .xml)').setInputFiles({
+  await page.getByLabel('Archivo (.gift, .txt o .xml)', { exact: true }).setInputFiles({
     name: 'muestra.xml',
     mimeType: 'application/xml',
     buffer: Buffer.from(readFileSync('docs/moodle/muestra-ronda-t.xml', 'utf8')),
@@ -40,8 +41,8 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await expect(page.getByText('Moodle XML: 33 preguntas se pueden importar.')).toBeVisible()
   await expect(page.locator('[data-salteada]')).toHaveCount(0)
   const titulo = `E2E · Importadas ${Date.now()}`
-  await page.getByLabel('Nombre de la tarea').fill(titulo)
-  await page.screenshot({ path: `docs/capturas/ronda-w/w3/vista-previa-${info.project.name}.png` })
+  await page.getByLabel('Nombre de la tarea', { exact: true }).fill(titulo)
+  await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w3/vista-previa-${info.project.name}.png`) })
   await page.getByRole('button', { name: 'Importar 33 preguntas' }).click()
   await expect(page.locator('[data-importado]')).toBeVisible({ timeout: 30_000 })
 

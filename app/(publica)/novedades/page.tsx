@@ -27,7 +27,7 @@ export default async function NovedadesPage() {
                 <p className="nota text-texto-suave">
                   <time dateTime={n.fecha}>{fecha(n.fecha)}</time> · {T.para[n.para]}
                 </p>
-                <h2 className="titulo-s text-texto">{n.titulo}</h2>
+                <h2 className="cuerpo-l text-texto">{n.titulo}</h2>
                 {n.resumen && <p className="cuerpo-s text-texto-suave">{n.resumen}</p>}
               </Link>
             </li>
