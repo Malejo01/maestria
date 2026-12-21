@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
 
@@ -97,7 +97,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       })
       await p.route('**/api/generate-quiz', (ruta) => ruta.abort())
       await p.goto(`/autodidacta/${materiaId}`)
-      await expect(p.locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(p).locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
 
       await armarElTP(p)
       expect(cuenta.generar).toBe(1)
@@ -138,7 +138,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       expect(cuenta.corregir).toBe(1)
       // Entregado: el borrador se borra.
       await p.goto(`/autodidacta/${materiaId}`)
-      await expect(p.locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(p).locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
       await p.waitForTimeout(1_000)
       await expect(p.getByRole('dialog', { name: T.titulo })).toHaveCount(0)
     } finally {

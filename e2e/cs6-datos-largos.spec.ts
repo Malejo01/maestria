@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { aparece, entrarConId, sqlDeStaging } from './ayudas'
+import { contenido, aparece, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CONSENTIMIENTO_CURSO_VERSION, LARGO_MAXIMO_NOMBRE_DE_CURSO } from '../lib/cursos-institucion'
 import { CURSOS_INSTITUTO as C, PAGINA_DEL_GRUPO, SEGUIMIENTO_CURSO as S, WIZARD_TEMARIO } from '../lib/textos'
@@ -253,7 +253,7 @@ test('2 · la docente crea un curso de nombre largo y una alumna de nombre largo
     await entrarConId(docente, DOCENTE_ID)
     await docente.goto('/teacher/institucion/cursos')
     await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-    await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+    await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
     await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
     await docente.getByRole('button', { name: C.docente.crear.boton }).click()
     const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -297,7 +297,7 @@ for (const ancho of [390, 1280]) {
         await page.screenshot({ path: `${DIR}/cursos-${ancho}-${modo(esquema)}.png`, fullPage: true })
 
         await page.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-        await expect(page.locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
+        await expect(contenido(page).locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
         const vista = page.locator(ancho < 768 ? '[data-vista="tarjetas"]' : '[data-vista="tabla"]')
         await datoEntero(page, 'seguimiento: alumna', vista.locator('[data-alumno]').first().getByText(NOMBRE_ALUMNA, { exact: true }).first(), NOMBRE_ALUMNA)
         await datoEntero(page, 'seguimiento: curso', page.locator('h2', { hasText: CURSO }).first(), CURSO)

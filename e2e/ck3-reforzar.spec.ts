@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
@@ -101,7 +101,7 @@ test('1 · la docente crea el curso y seis alumnas se suman, comparten y tienen 
   test.setTimeout(300_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -144,12 +144,12 @@ const quitar = async (i: number) => {
 test('2 · con 6 que comparten la sección está; al quitar a una (quedan 5) vuelve recalculada sin recargar', async () => {
   test.setTimeout(120_000)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
   await expect(reforzar().getByRole('heading', { name: S.reforzarTitulo })).toBeVisible()
   await expect(reforzar().getByText('Dominio')).toBeVisible()
   await foto(docente, '01-docente-reforzar-6-1366')
   await quitar(4)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 30_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 30_000 })
   await expect(docente.getByText(S.quitado(ALUMNAS[4].nombre))).toBeVisible()
   // `router.refresh()` la trae de nuevo, sin recargar la página (el aviso sigue ahí).
   await expect(reforzar().getByText('Dominio')).toBeVisible({ timeout: 30_000 })
@@ -160,11 +160,11 @@ test('2 · con 6 que comparten la sección está; al quitar a una (quedan 5) vue
 test('3 · al quitar a otra (quedan 4) la sección no vuelve, ni al recargar', async () => {
   test.setTimeout(120_000)
   await quitar(3)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 30_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 30_000 })
   await expect(docente.getByText(S.quitado(ALUMNAS[3].nombre))).toBeVisible()
   await expect(reforzar()).toHaveCount(0, { timeout: 30_000 })
   await foto(docente, '03-docente-reforzar-4-1366')
   await docente.reload()
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 60_000 })
   await expect(reforzar()).toHaveCount(0)
 })

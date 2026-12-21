@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
@@ -105,7 +105,7 @@ test('1 · la docente crea el curso, seis alumnas se suman y cinco comparten con
   test.setTimeout(300_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -146,7 +146,7 @@ test('1 · la docente crea el curso, seis alumnas se suman y cinco comparten con
 test('2 · la docente ve «El curso por unidad» a 1366 y a 390, sin números de menos de 5 ni de quien no comparte', async () => {
   test.setTimeout(120_000)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 60_000 })
   await expect(porUnidad().getByRole('heading', { name: P.titulo })).toBeVisible()
   await expect(porUnidad().getByText(P.linea('Unidad 1: Funciones', 5, 2), { exact: true })).toBeVisible()
   await expect(porUnidad().getByText(P.linea('Unidad 2: Ecuaciones', 5, 1), { exact: true })).toBeVisible()
@@ -172,10 +172,10 @@ test('3 · al quitar a una (de 5 a 4) la sección desaparece sin recargar, y sig
   const nombre = ALUMNAS[4].nombre
   await docente.locator(`[data-alumno="${ALUMNAS[4].materia}"]:visible`).getByRole('button', { name: `Quitar a ${nombre}` }).click()
   await docente.getByRole('button', { name: 'Solo quitar' }).click()
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 30_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 30_000 })
   await expect(porUnidad(), 'con 4 que comparten, sin sección').toHaveCount(0)
   await foto(docente, '03-docente-quito-a-una-1366')
   await docente.reload()
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(4), { timeout: 60_000 })
   await expect(porUnidad()).toHaveCount(0)
 })
