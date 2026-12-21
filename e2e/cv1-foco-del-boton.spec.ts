@@ -52,6 +52,11 @@ async function tabularHastaUnBoton(page: Page) {
 }
 
 async function afirmarContorno(page: Page) {
+  // Los botones tienen `transition-all`: el contorno se anima desde el valor por defecto (medium = 3px, sin separación)
+  // hasta el del sistema. Se mide cuando terminó la transición.
+  await expect
+    .poll(() => page.evaluate(() => { const cs = getComputedStyle(document.activeElement as HTMLElement); return `${cs.outlineWidth} ${cs.outlineOffset}` }), { timeout: 3_000 })
+    .toBe('2px 2px')
   const medida = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement
     const cs = getComputedStyle(el)
@@ -60,11 +65,13 @@ async function afirmarContorno(page: Page) {
     document.body.appendChild(sonda)
     const foco = getComputedStyle(sonda).color
     sonda.remove()
-    const conFoco = cs.boxShadow
+    // getComputedStyle es un objeto vivo: los valores con foco se leen antes del blur().
+    const conFoco = { estilo: cs.outlineStyle, ancho: cs.outlineWidth, separacion: cs.outlineOffset, color: cs.outlineColor, sombra: cs.boxShadow }
+    const id = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || el.outerHTML.slice(0, 80)
     // El mismo botón sin foco: si la sombra es otra, el foco está sumando un aro.
     el.blur()
     const sinFoco = getComputedStyle(el).boxShadow
-    return { estilo: cs.outlineStyle, ancho: cs.outlineWidth, separacion: cs.outlineOffset, color: cs.outlineColor, foco, conFoco, sinFoco, id: el.textContent?.trim().slice(0, 40) }
+    return { estilo: conFoco.estilo, ancho: conFoco.ancho, separacion: conFoco.separacion, color: conFoco.color, foco, conFoco: conFoco.sombra, sinFoco, id }
   })
   expect(medida.estilo, `outline-style de «${medida.id}»`).toBe('solid')
   expect(medida.ancho).toBe('2px')
