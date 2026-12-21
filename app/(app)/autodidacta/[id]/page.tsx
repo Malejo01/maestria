@@ -591,6 +591,8 @@ export default function MateriaAutodidactaPage() {
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
       {portal && practicar}
+      {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
+      {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {portal && materia.practicas >= 1 && <GuardarProgreso />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
