@@ -11,7 +11,7 @@ Por pantalla y por carga, con un `MutationObserver` instalado antes de que cargu
 - si alguna vez hubo dos visibles (`getClientRects().length > 0`);
 - mensajes de consola de hidratación o render del cliente (`hydrat`, `client render`, `Switched to client rendering`).
 
-Y se afirma, al final de cada carga, que dentro de `#contenido` hay exactamente un marcador visible, que no se pidió IA y que `ai_usage_log` queda igual.
+Y se afirma, al final de cada carga, que dentro de `#contenido` hay exactamente un marcador visible, que no se pidió IA y que `ai_usage_log` queda igual (filas de los usuarios sembrados por la corrida, no el total de la tabla).
 
 Pantallas: `/autodidacta/<id>`, `/teacher/institucion/cursos`, `/teacher/institucion/seguimiento?curso=<id>`, `/teacher/banco`, `/history`, `/i/instituto-demo`, `/informe/<token inexistente>`. Datos `stg-cu4-…`, borrados al terminar.
 
@@ -87,6 +87,6 @@ Conclusión: _pendiente de las tomas_.
 ## Lo que cambió en los e2e
 
 - `contenido(page)` en `e2e/ayudas.ts` (`page.locator('#contenido')`): la copia oculta queda fuera de `#contenido`.
-- 34 llamadas de 12 specs (`bz-seguimiento`, `cg5-como-te-ve`, `ci3-sugerencia`, `cj3-por-unidad`, `ck3-reforzar`, `cm1-tp-retomado`, `cm2-orden-del-curso`, `cn2-buscar-en-el-curso`, `co2-sugerencia-vencida`, `cq3-tp-siete-dias`, `cr2-sugerencia-vencida-en-hoy`, `cs6-datos-largos`) pasaron de `página.locator('[data-…]')` / `getByLabel(C.docente.crear.nombre…)` a `contenido(página)…`. Las otras 6 (`vista.locator('[data-comparten]')` en bz) ya buscan dentro del locator acotado que devuelve `seguimiento()` y quedaron como estaban. No cambia lo que afirma ningún spec.
+- 33 llamadas de 12 specs (contadas sobre `git diff loop6/pre -- e2e`, sin `ayudas.ts` ni el spec nuevo) (`bz-seguimiento`, `cg5-como-te-ve`, `ci3-sugerencia`, `cj3-por-unidad`, `ck3-reforzar`, `cm1-tp-retomado`, `cm2-orden-del-curso`, `cn2-buscar-en-el-curso`, `co2-sugerencia-vencida`, `cq3-tp-siete-dias`, `cr2-sugerencia-vencida-en-hoy`, `cs6-datos-largos`) pasaron de `página.locator('[data-…]')` / `getByLabel(C.docente.crear.nombre…)` a `contenido(página)…`. Las otras 6 (`vista.locator('[data-comparten]')` en bz) ya buscan dentro del locator acotado que devuelve `seguimiento()` y quedaron como estaban. No cambia lo que afirma ningún spec.
 - `tests/copia-oculta-en-e2e.test.ts`: guardia angosta; ningún marcador de la lista se busca a nivel de página. Si la medición encuentra otros marcadores dobles, se suman a su lista.
 - Quedan 304 localizadores a nivel de página que no se tocan (C160).
