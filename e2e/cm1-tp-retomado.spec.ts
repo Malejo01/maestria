@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
 
@@ -80,7 +80,7 @@ async function armarElTP(p: Page, portal: boolean) {
 async function recorrido(p: Page, materiaId: number, portal: boolean) {
   const cuenta = await simularTP(p)
   await p.goto(`/autodidacta/${materiaId}`)
-  await expect(p.locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(p).locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
   // Sin trabajo guardado, no hay capa.
   await expect(p.getByRole('dialog', { name: T.titulo })).toHaveCount(0)
 
@@ -119,7 +119,7 @@ async function recorrido(p: Page, materiaId: number, portal: boolean) {
 
   // Al volver a entrar, ya no hay capa (esperando algo positivo antes de mirar).
   await p.goto(`/autodidacta/${materiaId}`)
-  await expect(p.locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(p).locator(`[data-materia-autodidacta="${materiaId}"]`)).toBeVisible({ timeout: 60_000 })
   await p.waitForTimeout(1_000)
   await expect(p.getByRole('dialog', { name: T.titulo })).toHaveCount(0)
   expect(cuenta.generar).toBe(1)

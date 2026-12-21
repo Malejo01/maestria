@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import AxeBuilder from '@axe-core/playwright'
@@ -113,7 +113,7 @@ test('1 · la docente crea el curso y seis alumnas se suman, comparten y tienen 
   test.setTimeout(300_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -150,7 +150,7 @@ test('2 · a 1366 la tabla abre por nombre y «Más temas flojos primero» deja 
   test.setTimeout(120_000)
   await docente.setViewportSize(DOCENTE_VP)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
   const orden = docente.getByLabel(S.orden.etiqueta, { exact: true })
   await expect(orden).toHaveValue('nombre')
   expect(await idsEnOrden('tabla')).toEqual(materiasDe('Ana', 'Berta', 'Clara', 'Dora', 'Eva', 'Flor'))
@@ -177,7 +177,7 @@ test('3 · a 390 las tarjetas siguen el orden y quitar a una lo deja', async () 
   test.setTimeout(120_000)
   await docente.setViewportSize({ width: 390, height: 844 })
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(6), { timeout: 60_000 })
   const orden = docente.getByLabel(S.orden.etiqueta, { exact: true })
   await orden.selectOption('flojos')
   await expect.poll(() => idsEnOrden('tarjetas')).toEqual(materiasDe('Dora', 'Clara', 'Berta', 'Eva', 'Flor', 'Ana'))
@@ -187,7 +187,7 @@ test('3 · a 390 las tarjetas siguen el orden y quitar a una lo deja', async () 
   const berta = ALUMNAS.find((a) => a.nombre.startsWith('Berta'))!
   await docente.locator(`[data-vista="tarjetas"] [data-alumno="${berta.materia}"]`).getByRole('button', { name: `Quitar a ${berta.nombre}` }).click()
   await docente.getByRole('button', { name: 'Solo quitar' }).click()
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 30_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(5), { timeout: 30_000 })
   await expect(orden).toHaveValue('flojos')
   expect(await idsEnOrden('tarjetas')).toEqual(materiasDe('Dora', 'Clara', 'Eva', 'Flor', 'Ana'))
 })

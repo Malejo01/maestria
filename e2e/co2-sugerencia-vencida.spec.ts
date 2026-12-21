@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { BASE } from './base'
@@ -107,7 +107,7 @@ test('1 · la docente crea el curso y una alumna se suma', async () => {
   test.setTimeout(180_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })

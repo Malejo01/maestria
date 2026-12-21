@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import AxeBuilder from '@axe-core/playwright'
@@ -113,7 +113,7 @@ test('1 · la docente crea el curso y diez alumnas se suman, comparten y tienen 
   test.setTimeout(480_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -146,7 +146,7 @@ test('1 · la docente crea el curso y diez alumnas se suman, comparten y tienen 
 async function abrir(ancho: number) {
   await docente.setViewportSize({ width: ancho, height: ancho > 600 ? 800 : 844 })
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(10), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(10), { timeout: 60_000 })
 }
 
 test('2 · a 1366 buscar con y sin tilde, ordenar y buscar, y sin resultados', async () => {
@@ -163,7 +163,7 @@ test('2 · a 1366 buscar con y sin tilde, ordenar y buscar, y sin resultados', a
   await expect(docente.locator('[data-buscar-mostrando]')).toHaveText(S.buscar.mostrando(1, 10))
   await buscar.fill('MARÍA')
   await expect.poll(() => idsEnOrden('tabla')).toEqual(materiasDe('María José'))
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(10))
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(10))
 
   // Ordenar y buscar: las que tienen «ra» en el nombre, con más temas flojos primero (Clara 3, Bárbara 2).
   await buscar.fill('ra')
@@ -192,7 +192,7 @@ test('3 · a 390 las tarjetas filtran y quitar a una deja la búsqueda', async (
   const clara = ALUMNAS.find((a) => a.nombre.startsWith('Clara'))!
   await docente.locator(`[data-vista="tarjetas"] [data-alumno="${clara.materia}"]`).getByRole('button', { name: `Quitar a ${clara.nombre}` }).click()
   await docente.getByRole('button', { name: 'Solo quitar' }).click()
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(9), { timeout: 30_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(9), { timeout: 30_000 })
   await expect(buscar).toHaveValue('ra')
   expect(await idsEnOrden('tarjetas')).toEqual(materiasDe('Bárbara'))
 })

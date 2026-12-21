@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { BASE } from './base'
@@ -113,7 +113,7 @@ test('1 · la docente crea el curso y la alumna se suma', async () => {
   test.setTimeout(120_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -156,7 +156,7 @@ test('2 · sin compartir, la alumna ve «Ahora no ve nada» y «0 prácticas · 
 
   // La docente, mientras tanto, no la ve.
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(0), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(0), { timeout: 60_000 })
   await expect(docente.getByText(ALUMNA_NOMBRE)).toHaveCount(0)
 })
 
@@ -186,7 +186,7 @@ test('3 · con un resultado y compartiendo, su vista previa y la fila de la doce
   await foto(alumna, '02-alumna-vista-previa-compartiendo-390')
 
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
   const deLaDocente = docente.locator(`[data-alumno="${materia}"]:visible`)
   await expect(deLaDocente.getByRole('rowheader', { name: ALUMNA_NOMBRE })).toBeVisible()
   // En la tabla de 1366 las prácticas y el tramo van en celdas separadas (sin « · »): mismo dato, otra forma.

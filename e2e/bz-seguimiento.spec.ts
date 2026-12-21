@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { partirElConsentimiento } from '../lib/cursos-institucion'
@@ -81,8 +81,8 @@ async function idDeMateria(p: Page): Promise<number> {
 /** La fila del alumno en el seguimiento (la docente), o null si no aparece. */
 async function seguimiento(p: Page) {
   await p.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(p.locator('[data-seguimiento-del-curso]')).toBeVisible({ timeout: 60_000 })
-  return p.locator('[data-seguimiento-del-curso]')
+  await expect(contenido(p).locator('[data-seguimiento-del-curso]')).toBeVisible({ timeout: 60_000 })
+  return contenido(p).locator('[data-seguimiento-del-curso]')
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -157,7 +157,7 @@ test('1 · la docente crea un curso y lee el link del DOM', async () => {
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
   await foto(docente, '01-docente-cursos-vacio-1366')
 
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
 

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA, CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { PREGUNTAS_POR_DIA } from '../lib/autodidacta'
@@ -140,7 +140,7 @@ test('1 · la docente crea el curso, dos alumnas se suman y una comparte', async
   test.setTimeout(180_000)
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
+  await contenido(docente).getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
@@ -280,7 +280,7 @@ test('4 · la fila de la docente sigue mostrando solo a la que comparte', async 
   test.setTimeout(120_000)
   await docente.setViewportSize(DOCENTE_VP)
   await docente.goto(`/teacher/institucion/seguimiento?curso=${cursoId}`)
-  await expect(docente.locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
+  await expect(contenido(docente).locator('[data-comparten]')).toHaveText(S.comparten(1), { timeout: 60_000 })
   await expect(docente.locator(`[data-alumno="${materia1}"]:visible`).getByRole('rowheader', { name: ALUMNA1_NOMBRE })).toBeVisible()
   await expect(docente.getByText(ALUMNA2_NOMBRE)).toHaveCount(0)
   // La sugerencia no sumó nada: no hay quién-la-practicó ni conteos nuevos.

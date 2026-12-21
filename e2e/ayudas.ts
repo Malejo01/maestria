@@ -12,6 +12,17 @@ const IDS_DEL_SEED: Record<string, string> = { [ALUMNA]: 'stg-demo-sofia' }
 /** Grupo Lengua de Irina (id 2), con la tarea "Prueba M1 · sin conexión". */
 export const GRUPO_LENGUA = { id: 2, codigo: 'ADVU7B' }
 
+/**
+ * CU4 · El contenido de la pantalla, sin la copia oculta del streaming. React 19 manda cada límite de Suspense resuelto en un
+ * `<div hidden id="S:n">` al final del `body`, fuera de `#contenido`, y lo saca al revelarlo; mientras tanto, un marcador de
+ * pantalla buscado a nivel de página (`page.locator('[data-comparten]')`) puede contar la copia oculta y la visible, y falla
+ * con `strict mode violation`. Buscarlo dentro de `#contenido` cuenta solo la visible. Lo exige tests/copia-oculta-en-e2e.test.ts.
+ * Medición: docs/calidad/copia-oculta-cu4-2026-12-21.md.
+ */
+export function contenido(page: Page): Locator {
+  return page.locator('#contenido')
+}
+
 /** Entra por el ingreso de desarrollo como el usuario cuyo nombre contiene `nombre`. */
 export async function entrarComo(page: Page, nombre: string) {
   // /sign-in/dev lista sólo doce usuarios: los docentes sembrados por las corridas desplazan a los del seed.
