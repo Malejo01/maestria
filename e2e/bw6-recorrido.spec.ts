@@ -491,6 +491,13 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
   await rectora.reload()
   await esperarHidratacion(rectora)
   let recuperado = await aparece(rectora.getByText(T.recuperado), 8_000)
+  // Hoy la recarga ofrece retomar el TP en una capa (CL1/CV2: «Tenés un trabajo práctico empezado»): «Seguir» no llama a la IA.
+  const capaRetomar = rectora.getByTestId('retomar-trabajo-practico')
+  if (!recuperado && (await aparece(capaRetomar, 8_000))) {
+    anotar('r5: tras recargar aparece la capa «Tenés un trabajo práctico empezado»; se toca «Seguir»')
+    await capaRetomar.getByRole('button').first().click()
+    recuperado = await aparece(rectora.getByRole('textbox'), 20_000)
+  }
   anotar(`r5: tras recargar (sin tocar nada), «${T.recuperado}» visible: ${recuperado}; vuelve a la pantalla de elegir qué practicar: ${await form.isVisible().catch(() => false)}`)
   await captura(rectora, 'r5-5-tras-recargar')
   if (!recuperado) {
@@ -504,6 +511,8 @@ test('5 · Rectora: trabajo práctico por consignas (navegación, borrador, reca
     await captura(rectora, 'r5-5-recuperado')
   }
   expect(recuperado).toBe(true)
+  // Al retomar, el TP abre en la consigna donde había quedado (la que faltaba): se vuelve a la 1.ª para ver lo guardado.
+  await rectora.getByRole('navigation', { name: T.nav }).getByRole('button').nth(0).click()
   await expect(rectora.getByRole('textbox')).toHaveValue(respuesta(1))
   expect(generaciones - antes).toBe(0)
 
