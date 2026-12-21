@@ -47,12 +47,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       if (reclamado) res.cookies.delete(GUEST_COOKIE_NAME)
       return res
     }
+    // El 404 también borra la cookie si ya se reclamó: el invitado quedó reclamado y la cookie no sirve más.
+    const responderVacio = () => {
+      const res = noEncontrado()
+      if (reclamado) res.cookies.delete(GUEST_COOKIE_NAME)
+      return res
+    }
     const r = await sumarse(viewer.id, slug, leido.data.token, viewer.isGuest)
     if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso })
     if (r.motivo === 'invitado') return responder({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, 401)
     if (r.motivo === 'propio') return responder({ error: T.sumarse.esTuCurso }, 409)
     if (r.motivo === 'tope') return responder({ error: T.sumarse.lleno }, 409)
-    return noEncontrado()
+    return responderVacio()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/i/[slug]/cursos', operation: 'POST' })
     return NextResponse.json({ error: T.sumarse.error }, { status: 500 })

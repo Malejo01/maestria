@@ -123,6 +123,14 @@ describe('POST /api/i/[slug]/cursos (BZ2)', () => {
       expect((await r.json()).traspaso).toBe(false)
       expect(m.sumarse).toHaveBeenCalledTimes(2)
     })
+    it('token inválido con cookie de invitado: 404 con la cookie borrada y el reclamo hecho', async () => {
+      conInvitado()
+      m.sumarse.mockResolvedValue({ ok: false, motivo: 'invalido' })
+      const r = await post({ token: TOKEN })
+      expect(r.status).toBe(404)
+      expect(m.reclamar).toHaveBeenCalledTimes(1)
+      expect(r.headers.get('set-cookie')).toMatch(/g=;/)
+    })
     it('un invitado sigue recibiendo 401 y no reclama', async () => {
       conInvitado()
       m.viewer.actual = { id: 'guest_1', isGuest: true }
