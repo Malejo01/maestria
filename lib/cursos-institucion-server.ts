@@ -608,11 +608,13 @@ export async function sugerenciaParaLaMateria(userId: string, materiaId: number,
  * CR2 · El estado de la sugerencia de cada curso abierto de la docente (vigente o vencida), por id de curso. UNA consulta, con el mismo
  * dueño y las mismas condiciones que `cursosDeLaDocente`. No lee nada de alumnas. Sin la 077, un Map vacío.
  */
-export async function sugerenciasDeMisCursos(docenteId: string, ahora: Date = new Date()): Promise<Map<number, EstadoDeLaSugerencia>> {
-  const salida = new Map<number, EstadoDeLaSugerencia>()
+export type SugerenciaDeUnCurso = EstadoDeLaSugerencia & { curso: string }
+
+export async function sugerenciasDeMisCursos(docenteId: string, ahora: Date = new Date()): Promise<Map<number, SugerenciaDeUnCurso>> {
+  const salida = new Map<number, SugerenciaDeUnCurso>()
   if (typeof docenteId !== 'string' || !docenteId || !(await tieneLa077())) return salida
   const filas = (await sql`
-    SELECT c.id, c.sugerencia, c.sugerida_el, p.temario
+    SELECT c.id, c.nombre, c.sugerencia, c.sugerida_el, p.temario
     FROM cursos_institucion c
     JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
     JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
@@ -621,7 +623,7 @@ export async function sugerenciasDeMisCursos(docenteId: string, ahora: Date = ne
   `) as Record<string, unknown>[]
   for (const f of filas) {
     const estado = estadoDeLaSugerencia(f.sugerencia, f.sugerida_el as string | null, ahora, f.temario)
-    if (estado) salida.set(Number(f.id), estado)
+    if (estado) salida.set(Number(f.id), { ...estado, curso: String(f.nombre ?? '') })
   }
   return salida
 }

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
 
@@ -24,7 +25,10 @@ export default async function CursosDelInstitutoPage() {
   const [cursos, programas, sugerencias] = await Promise.all([
     cursosDeLaDocente(viewer.id),
     programasParaCurso(viewer.id),
-    sugerenciasDeMisCursos(viewer.id).catch(() => new Map()),
+    sugerenciasDeMisCursos(viewer.id).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/teacher/institucion/cursos', operation: 'sugerencias' })
+      return new Map()
+    }),
   ])
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6" data-cursos-del-instituto>

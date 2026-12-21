@@ -217,6 +217,18 @@ describe('marcarReportadas (CR4)', () => {
     expect(r.filter((p) => p.reportada).map((p) => p.clave)).toEqual(['1:1'])
     expect(marcarReportadas(banco(), [rep({ indice: 1, quizId: 2 })]).some((p) => p.reportada)).toBe(false)
   })
+  it('M3 · pregunta con id y reporte sin id: cruza por índice, aunque el cuestionario se haya reordenado (límite conocido)', () => {
+    // El reporte se hizo cuando «¿Segunda?» estaba en el índice 1 y la docente la movió: ahora en el 1 está «¿Tercera?».
+    const reordenado = armarBanco([fila(1, 0, conId('q1', '¿Primera?')), fila(1, 1, conId('q3', '¿Tercera?')), fila(1, 2, conId('q2', '¿Segunda?'))], unidades)
+    const r = marcarReportadas(reordenado, [rep({ indice: 1 })])
+    expect(r.filter((p) => p.reportada).map((p) => p.pregunta.id)).toEqual(['q3'])
+    // Con id del reporte, en cambio, sigue a la pregunta correcta.
+    const conIdDelReporte = marcarReportadas(reordenado, [rep({ preguntaId: 'q2', indice: 1 })])
+    expect(conIdDelReporte.filter((p) => p.reportada).map((p) => p.pregunta.id)).toEqual(['q2'])
+  })
+  it('con id en ambos lados y distintos, no se marca aunque el índice coincida', () => {
+    expect(marcarReportadas(banco(), [rep({ preguntaId: 'zz', indice: 1 })]).some((p) => p.reportada)).toBe(false)
+  })
   it('una guardada no se marca', () => {
     const b = armarBanco([fila(0, 0, conId('q1', '¿Guardada?'), { guardadaId: 5 })], unidades)
     expect(marcarReportadas(b, [rep({ preguntaId: 'q1', quizId: 0, indice: 0 })])[0].reportada).toBeUndefined()

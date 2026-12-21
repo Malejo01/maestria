@@ -145,12 +145,14 @@ describe('CR2 · sugerenciasDeMisCursos', () => {
   })
   it('una sola consulta de cursos, con el dueño y el curso abierto en el SQL, sin alumnas', async () => {
     conLa077([
-      { id: 4, sugerencia: crudo, sugerida_el: '2026-12-19T12:00:00.000Z', temario },
-      { id: 5, sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario },
-      { id: 6, sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario: [] },
+      { id: 4, nombre: 'Análisis I', sugerencia: crudo, sugerida_el: '2026-12-19T12:00:00.000Z', temario },
+      { id: 5, nombre: 'Álgebra', sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario },
+      { id: 6, nombre: 'Física', sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario: [] },
     ])
     const r = await sugerenciasDeMisCursos('doc-1', ahora)
     expect(r.get(4)?.estado).toBe('vigente')
+    expect(r.get(4)?.curso).toBe('Análisis I')
+    expect(r.get(5)?.curso).toBe('Álgebra')
     expect(r.get(5)?.estado).toBe('vencida')
     expect(r.has(6)).toBe(false)
     const consultas = sqlMock.mock.calls.map((c, i) => ({ t: texto(i), v: (c as unknown[]).slice(1) })).filter((c) => c.t.includes('FROM cursos_institucion'))

@@ -49,6 +49,12 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  */
 export function PanelDelDocente({ planInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
   const panel = usePanelDocente()
+  const detalle =
+    sugerenciasVencidas.length === 0
+      ? CURSOS_INSTITUTO.docente.enHoy.detalle
+      : sugerenciasVencidas.length === 1
+        ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
+        : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
   const {
     isSignedIn,
     router,
@@ -230,11 +236,7 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
               <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
               <span className="min-w-0 flex-1">
                 <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-                <span className="nota block text-texto-suave">{sugerenciasVencidas.length === 0
-                    ? CURSOS_INSTITUTO.docente.enHoy.detalle
-                    : sugerenciasVencidas.length === 1
-                      ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
-                      : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)}</span>
+                <span className="nota block text-texto-suave">{detalle}</span>
               </span>
               <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </Link>

@@ -66,6 +66,11 @@ export interface ReporteDeLaPregunta {
 /**
  * CR4 · Marca las preguntas que un alumno reportó. Primero cruza por id de la pregunta; si el reporte no trae id (o la
  * pregunta no lo tiene), por cuestionario e índice. Las guardadas no se marcan: son una copia. No muta la entrada.
+ *
+ * Límite conocido: el cruce por índice mira la posición ACTUAL. Si la docente editó o reordenó el cuestionario después del reporte,
+ * un reporte sin id puede quedar sobre otra pregunta. Con id no pasa. Se acepta porque las preguntas viejas no tienen id y la marca
+ * es solo una pista (no cambia notas ni borra nada). Caso fijado en test: pregunta con id y reporte sin id cruzan por índice, aunque
+ * hoy en esa posición esté otra pregunta. Si ambos traen id y no coinciden, no se marca.
  */
 export function marcarReportadas(preguntas: readonly PreguntaDelBanco[], reportes: readonly ReporteDeLaPregunta[]): PreguntaDelBanco[] {
   if (reportes.length === 0) return [...preguntas]

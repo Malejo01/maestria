@@ -608,8 +608,7 @@ export default function MateriaAutodidactaPage() {
       )}
       {!portal && !conResultados && bloqueDelPase}
 
-      {
-        <>
+      <>
         {conResultados && (
         <>
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
@@ -661,8 +660,7 @@ export default function MateriaAutodidactaPage() {
           {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
         </section>
         )}
-        </>
-      }
+      </>
 
       {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
       {!portal && !conResultados && pedidos}

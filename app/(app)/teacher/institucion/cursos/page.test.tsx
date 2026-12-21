@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   cursos: vi.fn(),
   programas: vi.fn(),
   sugerencias: vi.fn(),
+  capturar: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -14,6 +15,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/cursos-docente', () => ({ CursosDocente: () => null }))
 
@@ -67,5 +69,6 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
   it('CR2: si la lectura de sugerencias falla, la página sale igual', async () => {
     m.sugerencias.mockRejectedValue(new Error('x'))
     await expect(Pagina()).resolves.toBeTruthy()
+    expect(m.capturar).toHaveBeenCalledTimes(1)
   })
 })

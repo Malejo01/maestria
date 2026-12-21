@@ -161,6 +161,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
             const link = links[curso.id]
             const reciente = curso.id === nuevoId
             const hayLink = Boolean(link)
+            const sugerencia = sugerencias[curso.id]
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div>
@@ -180,11 +181,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                   <p className="cuerpo-s text-texto-suave">{curso.linkVigente && curso.venceEl ? T.docente.link.vigente(fechaLargaAR(curso.venceEl)) : T.docente.link.vencido}</p>
                 )}
                 <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
-                {sugerencias[curso.id] && (
-                  <p className="nota text-texto-suave" data-sugerencia-del-curso={sugerencias[curso.id].estado}>
-                    {sugerencias[curso.id].estado === 'vigente'
-                      ? T.docente.sugerencia.vigente(fechaLargaAR((sugerencias[curso.id] as { venceEl: string }).venceEl))
-                      : T.docente.sugerencia.vencida(fechaLargaAR((sugerencias[curso.id] as { vencioEl: string }).vencioEl))}
+                {sugerencia && (
+                  <p className="nota text-texto-suave" data-sugerencia-del-curso={sugerencia.estado}>
+                    {sugerencia.estado === 'vigente'
+                      ? T.docente.sugerencia.vigente(fechaLargaAR(sugerencia.venceEl))
+                      : T.docente.sugerencia.vencida(fechaLargaAR(sugerencia.vencioEl))}
                   </p>
                 )}
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
@@ -192,7 +193,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                   <Boton variante={hayLink ? 'secundario' : 'principal'} asChild>
                     <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}`} aria-label={S.verSeguimientoDe(curso.nombre)}>{S.verSeguimiento}</Link>
                   </Boton>
-                  {sugerencias[curso.id]?.estado === 'vencida' && (
+                  {sugerencia?.estado === 'vencida' && (
                     <Boton variante="secundario" asChild>
                       <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
                     </Boton>

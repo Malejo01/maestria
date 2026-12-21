@@ -40,17 +40,17 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
 describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
   const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
   it('pasa solo las vencidas en los últimos 7 días, con el nombre del curso', async () => {
-    m.cursos.mockResolvedValue([{ id: 1, nombre: 'Uno' }, { id: 2, nombre: 'Dos' }, { id: 3, nombre: 'Tres' }])
     m.estados.mockResolvedValue(new Map([
-      [1, { estado: 'vencida', vencioEl: hace(3) }],
-      [2, { estado: 'vencida', vencioEl: hace(10) }],
-      [3, { estado: 'vigente', venceEl: hace(-2) }],
+      [1, { estado: 'vencida', vencioEl: hace(3), curso: 'Uno' }],
+      [2, { estado: 'vencida', vencioEl: hace(10), curso: 'Dos' }],
+      [3, { estado: 'vigente', venceEl: hace(-2), curso: 'Tres' }],
     ]))
     expect((await Pagina()).props.sugerenciasVencidas).toEqual([{ cursoId: 1, curso: 'Uno' }])
+    // CR2 (N1): el nombre viene con la sugerencia; no hace falta leer los cursos aparte.
+    expect(m.cursos).not.toHaveBeenCalled()
   })
   it('con dos vencidas recientes pasan las dos', async () => {
-    m.cursos.mockResolvedValue([{ id: 1, nombre: 'Uno' }, { id: 2, nombre: 'Dos' }])
-    m.estados.mockResolvedValue(new Map([[1, { estado: 'vencida', vencioEl: hace(1) }], [2, { estado: 'vencida', vencioEl: hace(6) }]]))
+    m.estados.mockResolvedValue(new Map([[1, { estado: 'vencida', vencioEl: hace(1), curso: 'Uno' }], [2, { estado: 'vencida', vencioEl: hace(6), curso: 'Dos' }]]))
     expect((await Pagina()).props.sugerenciasVencidas).toHaveLength(2)
   })
   it('sin cursosDelInstituto no se lee nada', async () => {
