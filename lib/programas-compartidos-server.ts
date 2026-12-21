@@ -11,7 +11,7 @@ import {
 } from '@/lib/programas-compartidos'
 import { cerrarCursosDelPrograma } from '@/lib/cerrar-cursos-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { leerMarca, marcaAlPublicar } from '@/lib/pedido-de-materia'
+import { leerMarca } from '@/lib/pedido-de-materia'
 import type { Nivel } from '@/lib/types'
 import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
@@ -233,16 +233,21 @@ export async function cambiarEstado(
   if (esperado !== undefined && actual.version !== esperado) return 'conflicto'
   if (!puedePasarA(actual.estado, hasta)) return 'transicion'
 
-  // DA1 · al publicar, la marca del pedido pierde el email, el nombre y el id del alumno (null = no se toca el perfil).
-  const perfilReducido = hasta === 'publicado' ? marcaAlPublicar(actual.perfil) : null
-  const perfilNuevo = perfilReducido ? JSON.stringify(perfilReducido) : null
-
   for (let intento = 0; intento < 5; intento++) {
     try {
       const filas = (await sql`
         UPDATE programas_compartidos
         SET estado = ${hasta},
-            perfil = COALESCE(${perfilNuevo}::jsonb, perfil),
+            -- DA1 (C223) · al publicar, sobre el perfil vigente (no una lectura vieja): la marca del pedido pierde email, nombre e
+            -- invitadoId; queda invitadoHash = md5(invitadoId) para que el tope diario siga contando. Ya reducida o sin marca: no cambia.
+            perfil = CASE WHEN ${hasta} = 'publicado' AND jsonb_typeof(perfil -> 'pedidoDeAlumno') = 'object'
+                          AND (perfil -> 'pedidoDeAlumno' ?| array['email', 'nombre', 'invitadoId'])
+                     THEN jsonb_set(perfil, '{pedidoDeAlumno}',
+                            ((perfil -> 'pedidoDeAlumno') - 'email' - 'nombre' - 'invitadoId')
+                            || CASE WHEN perfil -> 'pedidoDeAlumno' ? 'invitadoId'
+                                    THEN jsonb_build_object('invitadoHash', md5(perfil -> 'pedidoDeAlumno' ->> 'invitadoId'))
+                                    ELSE '{}'::jsonb END)
+                     ELSE perfil END,
             slug = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(slug, ${generarSlug()}) ELSE slug END,
             publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
             actualizado_el = NOW()

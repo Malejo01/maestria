@@ -97,20 +97,18 @@ export function sinMarcaDelPedido<P extends Record<string, unknown>>(perfil: P |
 }
 
 /**
- * DA1 (C223) · Al publicar por primera vez, la marca se reduce a lo que el admin necesita para saber de dónde vino
- * (`fecha`, `anio`, `carrera`): el email, el nombre y el id del alumno se borran. Devuelve el perfil nuevo, o null si no hay
- * nada que cambiar (sin marca, o ya reducida), para que quien llama no reescriba el perfil.
+ * DA1 (C223) · La definición pura de lo que hace el UPDATE de `cambiarEstado` al publicar (el SQL es el que vale, porque corre sobre
+ * el perfil vigente y no pisa una edición concurrente): la marca pierde `email`, `nombre` e `invitadoId` y deja lo demás. Si había
+ * `invitadoId` queda `invitadoHash = md5(invitadoId)` (`hash`), que no identifica a nadie pero deja contar el tope diario.
+ * Devuelve null si no hay nada que cambiar (sin marca, o ya reducida).
  */
-export function marcaAlPublicar(perfil: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+export function marcaAlPublicar(perfil: Record<string, unknown> | null | undefined, hash: (id: string) => string = (id) => id): Record<string, unknown> | null {
   const m = perfil?.[CLAVE_DEL_PEDIDO]
   if (!perfil || !m || typeof m !== 'object' || Array.isArray(m)) return null
-  const { fecha, anio, carrera } = m as Record<string, unknown>
-  const reducida: Record<string, unknown> = {}
-  if (fecha !== undefined) reducida.fecha = fecha
-  if (anio !== undefined) reducida.anio = anio
-  if (carrera !== undefined) reducida.carrera = carrera
-  const igual = Object.keys(m).length === Object.keys(reducida).length
-  if (igual) return null
+  const { email, nombre, invitadoId, ...resto } = m as Record<string, unknown>
+  if (email === undefined && nombre === undefined && invitadoId === undefined) return null
+  const reducida: Record<string, unknown> = { ...resto }
+  if (typeof invitadoId === 'string') reducida.invitadoHash = hash(invitadoId)
   return { ...perfil, [CLAVE_DEL_PEDIDO]: reducida }
 }
 

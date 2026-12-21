@@ -31,6 +31,9 @@ describe('topes', () => {
   it('cuenta sobre los borradores guardados; sin la 071 o la 074, null', async () => {
     m.sql.mockResolvedValueOnce([{ instituto: 4, invitado: 2 }])
     expect(await contarPedidosDelDia(1, 'g')).toEqual({ delInstituto: 4, delInvitado: 2 })
+    const q = (m.sql.mock.calls[0][0] as TemplateStringsArray).join('?')
+    expect(q).toMatch(/'invitadoId' = /) // antes de publicar
+    expect(q).toMatch(/'invitadoHash' = md5\(/) // DA1 · después de publicar
     m.sql.mockRejectedValueOnce({ code: '42703' })
     expect(await contarPedidosDelDia(1, 'g')).toBeNull()
   })

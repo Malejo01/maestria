@@ -64,16 +64,21 @@ describe('la marca', () => {
     expect(m.html).not.toContain('<script>')
   })
   it('DA1 · al publicar queda fecha, año y carrera; se van email, nombre e invitadoId', () => {
-    const r = marcaAlPublicar({ area: 'lengua', pedidoDeAlumno: marca })
-    expect(r).toEqual({ area: 'lengua', pedidoDeAlumno: { fecha: marca.fecha, anio: 2, carrera: dos[0] } })
-    expect(JSON.stringify(r)).not.toMatch(/a@b\.co|guest_1|Lengua"/)
+    const r = marcaAlPublicar({ area: 'lengua', pedidoDeAlumno: marca }, (id) => `h(${id})`)
+    expect(r).toEqual({ area: 'lengua', pedidoDeAlumno: { fecha: marca.fecha, anio: 2, carrera: dos[0], invitadoHash: 'h(guest_1)' } })
+    expect(JSON.stringify(r)).not.toMatch(/a@b\.co|"guest_1"|Lengua"/)
+  })
+  it('DA1 · una marca sin invitadoId igual pierde email y nombre, y no inventa hash', () => {
+    const { invitadoId: _i, ...sinId } = marca
+    void _i
+    expect(marcaAlPublicar({ pedidoDeAlumno: sinId })).toEqual({ pedidoDeAlumno: { fecha: marca.fecha, anio: 2, carrera: dos[0] } })
   })
   it('DA1 · sin marca (o sin perfil) no cambia nada: devuelve null', () => {
     expect(marcaAlPublicar(null)).toBeNull()
     expect(marcaAlPublicar({ area: 'x' })).toBeNull()
   })
   it('DA1 · volver a publicar una marca ya reducida no cambia nada', () => {
-    const una = marcaAlPublicar({ pedidoDeAlumno: marca }) as Record<string, unknown>
+    const una = marcaAlPublicar({ pedidoDeAlumno: marca }, (id) => 'h' + id) as Record<string, unknown>
     expect(marcaAlPublicar(una)).toBeNull()
   })
 })
