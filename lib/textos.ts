@@ -2103,6 +2103,10 @@ export const PAGINA_DEL_GRUPO = {
       cargadasPocas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erró el grupo. Se pueden mandar así.`,
       cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró. Se puede mandar así.` : `Cargamos las ${n} preguntas que ${nombre} erró. Se pueden mandar así.`,
       puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
+      /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
+      dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
+      dialogoArmaMas: (mas: number, cargadas: number) => (cargadas === 1 ? `MaestrIA arma ${mas} más y se mantiene la pregunta cargada.` : `MaestrIA arma ${mas} más y se mantienen las ${cargadas} cargadas.`),
+      revisarCargadas: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',

@@ -161,7 +161,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     setQuestionCountValue(String(next))
   }
 
-  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean; enDosLineas?: boolean } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
   useEffect(() => {
@@ -193,12 +193,15 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       const masErradas = PAGINA_DEL_GRUPO.tareas.masErradas
       // CQ6 · Con 1 a 4 el repaso se manda así (y se puede sumar o subir la cantidad); con 5 o más, el aviso de siempre.
       const pocas = llegaron.length < MIN_QUESTION_COUNT
-      const partes = delRepaso ? [pocas ? (alumnoDelRepaso ? masErradas.cargadasPocasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadasPocas(llegaron.length)) : (alumnoDelRepaso ? masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadas(llegaron.length)), pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])] : [
+      const primeraLinea = pocas ? (alumnoDelRepaso ? masErradas.cargadasPocasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadasPocas(llegaron.length)) : (alumnoDelRepaso ? masErradas.cargadasDelAlumno(llegaron.length, alumnoDelRepaso) : masErradas.cargadas(llegaron.length))
+      // CQ7b · (P3-4) El aviso del repaso va en dos líneas (lo cargado / lo que se puede hacer), con `whitespace-pre-line`.
+      const segundaLinea = [pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])].join(' ')
+      const partes = delRepaso ? [`${primeraLinea}\n${segundaLinea}`] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
         ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
-      setAvisoDelBanco({ texto: partes.join(' '), falla: false })
+      setAvisoDelBanco({ texto: partes.join(' '), falla: false, enDosLineas: delRepaso })
     })
   }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, tareaParaAlumno])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
@@ -667,7 +670,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
           {avisoDelBanco && (
-            <p className={cn('cuerpo-s basis-full', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
+            <p className={cn('cuerpo-s basis-full', avisoDelBanco.enDosLineas && 'whitespace-pre-line', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
               {avisoDelBanco.texto}
             </p>
           )}
@@ -919,6 +922,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         isQuestionCountValid={isQuestionCountValid}
         minQuestionCount={minQuestionCount}
         maxQuestionCount={MAX_QUESTION_COUNT}
+        repasoLlegaron={esDocente && vieneDelRepaso && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso ? llegadasDelRepaso : undefined}
         showQuestionTypeSelector
         conMasTipos={esDocente}
         tiposTocados={tocoLosTipos}

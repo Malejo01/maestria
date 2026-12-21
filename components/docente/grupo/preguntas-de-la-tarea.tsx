@@ -153,26 +153,28 @@ function QuienesLaErraron({ grupoId, tareaId, indice }: { grupoId: number; tarea
     boton.current?.focus()
   }
 
+  // CQ7b · (P3-1) El botón pasa a «Ocultar…» recién cuando llega la lista; buscando o con error sigue diciendo «Ver…».
+  const verLista = abierto && !buscando && !error && nombres !== null && nombres.length > 0
+  const mostrando = abierto && nombres !== null && !buscando && !error
+
   return (
     <div className="mt-2 flex flex-col gap-1" data-quienes-erraron>
-      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={abierto} aria-controls={`${id}-quienes`} onClick={alternar}>
-        {abierto ? T.ocultarQuienes : T.verQuienes}
+      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={mostrando} aria-controls={`${id}-quienes`} onClick={alternar}>
+        {mostrando ? T.ocultarQuienes : T.verQuienes}
       </Boton>
-      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. */}
+      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. Lleva solo la frase; la lista queda afuera (P3-2). */}
       <div id={`${id}-quienes`} role="status" className="empty:sr-only">
         {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
         {abierto && error && <p className="nota text-texto">{T.errorQuienes}</p>}
-        {abierto && !buscando && !error && nombres && nombres.length > 0 && (
-          <div>
-            <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>
-            <ul role="list" className="cuerpo-s text-texto">
-              {nombres.map((n, i) => (
-                <li key={`${i}-${n}`}>{n}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {verLista && <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>}
       </div>
+      {verLista && (
+        <ul role="list" className="cuerpo-s gap-x-6 text-texto sm:columns-2 lg:columns-3">
+          {nombres.map((n, i) => (
+            <li key={`${i}-${n}`} className="break-inside-avoid">{n}</li>
+          ))}
+        </ul>
+      )}
       {abierto && error && (
         <Boton variante="secundario" className="min-h-11 self-start" onClick={reintentar} data-quienes-probar-de-nuevo>
           {PAGINA_DEL_GRUPO.tareas.masErradas.probarDeNuevo}
