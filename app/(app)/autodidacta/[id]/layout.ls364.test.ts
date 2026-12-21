@@ -113,11 +113,23 @@ describe('CI5 · el repaso de hoy y la encuesta de la materia se leen en el serv
     expect(paraRepasarHoy).toHaveBeenCalledWith('u1', 'Biología II')
   })
 
-  it('sin resultados o en el portal no se lee (la pantalla no dibuja la tarjeta)', async () => {
+  it('sin resultados no se lee (la pantalla no dibuja la tarjeta)', async () => {
     getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
     leerMateriaPersonal.mockResolvedValue({ ...conResultados, hizoDiagnostico: false, resultados: 0, practicas: 0 })
     expect((await props()).repaso).toBeUndefined()
-    leerMateriaPersonal.mockResolvedValue({ ...conResultados, portal: { slug: 'x', nombre: 'X' } })
+    expect(paraRepasarHoy).not.toHaveBeenCalled()
+  })
+
+  it('CW3 · una materia del portal de un invitado con resultados lleva el repaso; sin resultados, no', async () => {
+    getViewer.mockResolvedValue({ id: 'g', isGuest: true })
+    delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
+    const delInvitado = { ...conResultados, portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }
+    leerMateriaPersonal.mockResolvedValue(delInvitado)
+    paraRepasarHoy.mockResolvedValue([{ id: 'q9' }])
+    expect((await props()).repaso).toEqual([{ id: 'q9' }])
+    expect(paraRepasarHoy).toHaveBeenCalledWith('g', 'Biología II')
+    paraRepasarHoy.mockClear()
+    leerMateriaPersonal.mockResolvedValue({ ...delInvitado, hizoDiagnostico: false, resultados: 0, practicas: 0 })
     expect((await props()).repaso).toBeUndefined()
     expect(paraRepasarHoy).not.toHaveBeenCalled()
   })

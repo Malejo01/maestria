@@ -43,7 +43,7 @@ const materiaDeQuienMira = cache(async (idDeLaRuta: string): Promise<{ materia: 
 
 /**
  * CI5 · Lo que la pantalla de la materia, que es de cliente, pedía al abrir y empujaba lo de abajo al llegar: lo que toca repasar hoy
- * (solo con resultados y sin portal: es cuando la pantalla dibuja la tarjeta) y si le toca la encuesta de la 2.ª práctica. Cada lectura es
+ * (solo con resultados: es cuando la pantalla dibuja la tarjeta; CW3: también en el portal, para el invitado) y si le toca la encuesta de la 2.ª práctica. Cada lectura es
  * opcional: si no corresponde o falla, queda undefined y la tarjeta lo pide sola, como siempre.
  */
 const falla = (operation: string) => (error: unknown) => {
@@ -81,9 +81,9 @@ async function cursoDeLaMateria(idDeLaRuta: string): Promise<CursoDeLaMateria | 
 }
 
 async function repasoDeHoy(materia: Awaited<ReturnType<typeof leerMateriaPersonal>>): Promise<Question[] | undefined> {
-  if (!materia || materia.portal || !(materia.hizoDiagnostico || materia.resultados > 0)) return undefined
+  if (!materia || !(materia.hizoDiagnostico || materia.resultados > 0)) return undefined
   const viewer = await getViewer().catch(() => null)
-  if (!viewer || viewer.isGuest) return undefined
+  if (!viewer) return undefined
   try {
     return await paraRepasarHoy(viewer.id, materia.nombre)
   } catch (error) {
