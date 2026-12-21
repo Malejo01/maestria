@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const m = vi.hoisted(() => ({ pedirJson: vi.fn(), push: vi.fn(), signIn: vi.fn(), guardarRol: vi.fn() }))
-vi.mock('@/lib/rol-elegido', () => ({ guardarRolElegido: m.guardarRol }))
+const m = vi.hoisted(() => ({ pedirJson: vi.fn(), push: vi.fn(), signIn: vi.fn(), guardarRol: vi.fn(), olvidarRol: vi.fn(), sesion: { actual: null as unknown } }))
+vi.mock('@/lib/rol-elegido', () => ({ guardarRolElegido: m.guardarRol, olvidarRolElegido: m.olvidarRol }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: m.pedirJson }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: m.push }) }))
-vi.mock('next-auth/react', () => ({ signIn: m.signIn }))
+vi.mock('next-auth/react', () => ({ signIn: m.signIn, useSession: () => ({ data: m.sesion.actual }) }))
 
 import { SumarseAlCurso } from './sumarse-al-curso'
 
@@ -16,6 +16,7 @@ const montar = (estado: 'sin_cuenta' | 'con_cuenta' | 'propio' | 'ya_esta') => r
 
 beforeEach(() => {
   vi.clearAllMocks()
+  m.sesion.actual = null
   m.pedirJson.mockResolvedValue({ data: { materiaId: 70 } })
 })
 afterEach(cleanup)
@@ -87,5 +88,14 @@ describe('SumarseAlCurso (BZ2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
     await vi.waitFor(() => expect(m.push).toHaveBeenCalled())
     expect(screen.queryByText(/practicaste como invitado/)).toBeNull()
+  })
+
+  it('CX1: si la sesión ya tiene rol, no guarda «alumno» y olvida el rol guardado', async () => {
+    m.sesion.actual = { user: { role: 'DOCENTE' } }
+    montar('sin_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }))
+    expect(m.guardarRol).not.toHaveBeenCalled()
+    expect(m.olvidarRol).toHaveBeenCalledTimes(1)
+    expect(m.signIn).toHaveBeenCalled()
   })
 })

@@ -99,11 +99,16 @@ async function entrarComoInvitada(page: Page, nombre: string) {
 }
 
 /** Siembra resultados de práctica (no se genera nada). */
-async function sembrarPractica(userId: string, programa: number, cuantos: number) {
+async function sembrarPractica(userId: string, programa: number, cuantos: number, materia: string) {
   const sql = (await sqlPromesa)!
   const por = JSON.stringify([{ tema: 'Tema stg-cx1', correctas: 2, total: 3 }])
   for (let i = 0; i < cuantos; i++) {
     await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, creado_el) VALUES (${userId}, ${programa}, 'practica', ${por}::jsonb, NOW() - ${`${i + 1} hours`}::interval)`
+    // Como lo deja /api/quiz/save-result: un intento de la materia (es lo que el traspaso cuenta como «movedAttempts»).
+    await sql`
+      INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at, materia_personal_id)
+      VALUES (${userId}, ${materia}, 'mixto', ARRAY['Tema stg-cx1'], 3, 2, 1, 67, true, NOW() - ${`${i + 1} hours`}::interval, ${programa})
+    `
   }
 }
 
@@ -181,7 +186,7 @@ test('2 · A · la invitada practica, entra con su cuenta y se suma: su materia 
   materiaId = inv.id
   invitadaId = inv.userId
   nombreDeLaMateria = inv.nombre
-  await sembrarPractica(invitadaId, materiaId, 2)
+  await sembrarPractica(invitadaId, materiaId, 2, nombreDeLaMateria)
 
   // En el MISMO contexto la cookie de invitada sigue puesta: entra con la cuenta y abre el link del curso.
   await entrarConId(page, ALUMNA_ID)
@@ -240,7 +245,7 @@ test('4 · B · de Google a la portada: «Seguí con…» muestra la materia des
   const inv = await entrarComoInvitada(page, INVITADA2_NOMBRE)
   materia2Id = inv.id
   invitada2Id = inv.userId
-  await sembrarPractica(invitada2Id, materia2Id, 1)
+  await sembrarPractica(invitada2Id, materia2Id, 1, inv.nombre)
 
   await entrarConId(page, ALUMNA2_ID)
   const traspaso = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/student/guest/claim' && r.request().method() === 'POST', { timeout: 60_000 })
