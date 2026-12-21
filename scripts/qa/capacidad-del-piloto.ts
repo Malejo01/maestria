@@ -1,6 +1,6 @@
 import { resolveDbTarget } from '../lib/db-target'
 import {
-  CONSULTA_DE_COSTOS, CONSULTA_DE_CUENTA, costosDeFilas, escenariosDelPiloto, esSoloLectura, topesDelCodigo, type FilaDeCosto,
+  CONSULTA_DE_COSTOS, CONSULTA_DE_CUENTA, costosDeFilas, escenariosDeLosLinksDelPiloto, escenariosDelPiloto, esSoloLectura, topesDelCodigo, type FilaDeCosto,
 } from '../../lib/capacidad-del-piloto'
 
 /**
@@ -14,7 +14,8 @@ import {
  *
  * Garantías: dos sentencias que `esSoloLectura` acepta, en transacciones READ ONLY; solo agregados por endpoint y
  * modelo (sin ids de personas, nombres, mails ni prompts). Cuenta las filas de `ai_usage_log` antes y después
- * para mostrar que no cambió. No escribe archivos.
+ * para mostrar que no cambió. No escribe archivos. CY3 suma el bloque `linksDelPiloto` (los topes del link del curso y de las
+ * escrituras sin cuenta): salen de las reglas del código, sin leer nada nuevo.
  */
 function entero(nombre: string, porDefecto: number, min: number, max: number): number {
   const arg = process.argv.find((a) => a.startsWith(`--${nombre}=`))
@@ -51,6 +52,8 @@ async function run() {
     costos,
     topes,
     escenarios: costos ? escenariosDelPiloto(costos, topes) : null,
+    // CY3: los topes de los links. Puros: no leen nada de la base.
+    linksDelPiloto: escenariosDeLosLinksDelPiloto(),
   }
   if (soloJson) {
     console.log(JSON.stringify(salida, null, 2))

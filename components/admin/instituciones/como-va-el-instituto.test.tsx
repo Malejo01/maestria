@@ -21,6 +21,14 @@ describe('CX3 · ComoVaElInstituto', () => {
     expect(html).toContain('Cómo les va a los alumnos')
   })
   it('marca los números que cuentan solo a quienes aceptaron', () => {
-    expect(html.match(/de los que aceptaron/g)).toHaveLength(2)
+    // Tabla (2) y tarjetas (2): cada vista marca sus dos cifras.
+    expect(html.match(/de los que aceptaron/g)).toHaveLength(4)
+  })
+  it('CX6: debajo de sm, tarjetas con las tres cifras en grid de 3; desde sm, la tabla', () => {
+    expect(html).toContain('sm:hidden')
+    expect(html).toContain('grid grid-cols-3')
+    expect(html).toMatch(/hidden[^"]*sm:block/)
+    expect(html.match(/<dt/g)).toHaveLength(6)
+    expect(html.match(/href="\/admin\/programas\/4\/alumnos"/g)).toHaveLength(2)
   })
 })

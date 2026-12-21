@@ -8,6 +8,7 @@ vi.mock('@/lib/repaso-server', () => ({ cuantasParaRepasar: m.repaso }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: m.cookie }) }))
 vi.mock('@/lib/guest-session', () => ({ GUEST_COOKIE_NAME: 'g', verifyGuestToken: m.guest }))
 vi.mock('@/components/portal/traspaso-del-portal', () => ({ TraspasoDelPortal: () => null }))
+vi.mock('@/components/portal/recuperado-del-portal', () => ({ RecuperadoDelPortal: () => null }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/portal/portada', () => ({ Portada: () => null }))
 
@@ -73,6 +74,15 @@ describe('/i/[slug]', () => {
     const sin = await Pagina(props)
     expect(sin.props.repasar).toEqual({})
     expect(sin.props.empezadas).toEqual([{ id: 5, nombre: 'Álgebra' }])
+  })
+
+  it('CX6: la línea «recuperado» se monta siempre para una cuenta, y nunca para un invitado ni sin sesión', async () => {
+    expect((await Pagina(props)).props.recuperado).toBeNull()
+    m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+    expect((await Pagina(props)).props.recuperado).toBeNull()
+    m.getViewer.mockResolvedValue({ id: 'cuenta_1', isGuest: false, displayName: 'Ana' })
+    const el = await Pagina(props)
+    expect((el.props.recuperado as { type: { name?: string } }).type.name).toBe('RecuperadoDelPortal')
   })
 
   describe('CX1 · traspaso pendiente', () => {

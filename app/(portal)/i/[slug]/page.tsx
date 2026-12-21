@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
+import { RecuperadoDelPortal } from '@/components/portal/recuperado-del-portal'
 import { TraspasoDelPortal } from '@/components/portal/traspaso-del-portal'
 import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
@@ -52,11 +53,11 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
     }
   }
-  const portada = <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} />
+  const portada = <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   if (!traspasoPendiente) return portada
   return (
     <>
-      <TraspasoDelPortal />
+      <TraspasoDelPortal slug={slug} />
       {portada}
     </>
   )

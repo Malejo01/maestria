@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 
 const m = vi.hoisted(() => ({ refresh: vi.fn(), fetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh }) }))
@@ -13,6 +13,7 @@ const responde = (cuerpo: unknown, status = 200) => m.fetch.mockResolvedValue(ne
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('fetch', m.fetch)
+  window.sessionStorage.clear()
 })
 afterEach(() => {
   cleanup()
@@ -24,7 +25,7 @@ describe('TraspasoDelPortal (CX1)', () => {
     responde({ claimed: false, reason: 'sin_invitado' })
     render(
       <StrictMode>
-        <TraspasoDelPortal />
+        <TraspasoDelPortal slug="inst" />
       </StrictMode>,
     )
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
@@ -36,11 +37,12 @@ describe('TraspasoDelPortal (CX1)', () => {
     responde({ claimed: true, movedAttempts: 2, movedMemberships: 0 })
     render(
       <StrictMode>
-        <TraspasoDelPortal />
+        <TraspasoDelPortal slug="inst" />
       </StrictMode>,
     )
-    expect(await screen.findByText('Lo que practicaste como invitado quedó en tu cuenta.')).toBeTruthy()
-    expect(m.refresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
+    // CX6: la línea la muestra RecuperadoDelPortal tras el refresco; acá queda la marca, puesta antes de releer.
+    expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBe("inst")
   })
 
   it.each([
@@ -48,7 +50,7 @@ describe('TraspasoDelPortal (CX1)', () => {
     ['sin_invitado', { claimed: false, reason: 'sin_invitado' }, 200],
   ])('con %s: no muestra nada y no relee', async (_n, cuerpo, status) => {
     responde(cuerpo, status)
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
@@ -57,14 +59,16 @@ describe('TraspasoDelPortal (CX1)', () => {
 
   it('un invitado reclamado sin intentos ni grupos (solo su materia): relee la página, pero no muestra la línea', async () => {
     responde({ claimed: true, movedAttempts: 0, movedMemberships: 0 })
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
+    await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
+    expect(window.sessionStorage.getItem('maestria:traspaso-recuperado')).toBeNull()
   })
 
   it('si la red falla, no muestra nada', async () => {
     m.fetch.mockRejectedValue(new Error('red'))
-    const { container } = render(<TraspasoDelPortal />)
+    const { container } = render(<TraspasoDelPortal slug="inst" />)
     await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')

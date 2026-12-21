@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO, RecuperadoDelPortal } from './recuperado-del-portal'
+
+beforeEach(() => window.sessionStorage.clear())
+afterEach(cleanup)
+
+describe('RecuperadoDelPortal (CX6 · P1-1)', () => {
+  it('con la marca: muestra el título y el detalle dentro de role=status, y la borra', async () => {
+    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, 'inst')
+    render(
+      <StrictMode>
+        <RecuperadoDelPortal slug="inst" />
+      </StrictMode>,
+    )
+    expect(await screen.findByText('Progreso recuperado')).toBeTruthy()
+    expect(screen.getByText('Lo que practicaste como invitado quedó en tu cuenta.')).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('Progreso recuperado')
+    expect(window.sessionStorage.getItem(MARCA_DE_RECUPERADO)).toBeNull()
+  })
+
+  it('sin la marca: la región queda vacía', () => {
+    const { container } = render(<RecuperadoDelPortal slug="inst" />)
+    expect(container.textContent).toBe('')
+    expect(screen.getByRole('status')).toBeTruthy()
+  })
+
+  it('se lee una sola vez: un segundo montaje no la vuelve a mostrar', async () => {
+    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, 'inst')
+    const a = render(<RecuperadoDelPortal slug="inst" />)
+    await screen.findByText('Progreso recuperado')
+    a.unmount()
+    const b = render(<RecuperadoDelPortal slug="inst" />)
+    expect(b.container.textContent).toBe('')
+  })
+
+  it('se monta primero y la marca llega después, por el evento', async () => {
+    const { container } = render(<RecuperadoDelPortal slug="inst" />)
+    expect(container.textContent).toBe('')
+    act(() => {
+      window.sessionStorage.setItem(MARCA_DE_RECUPERADO, 'inst')
+      window.dispatchEvent(new Event(EVENTO_RECUPERADO))
+    })
+    expect(await screen.findByText('Progreso recuperado')).toBeTruthy()
+    expect(window.sessionStorage.getItem(MARCA_DE_RECUPERADO)).toBeNull()
+  })
+
+  it('la marca de otro slug no se muestra y se borra igual', () => {
+    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, 'otro')
+    const { container } = render(<RecuperadoDelPortal slug="inst" />)
+    expect(container.textContent).toBe('')
+    expect(window.sessionStorage.getItem(MARCA_DE_RECUPERADO)).toBeNull()
+  })
+})

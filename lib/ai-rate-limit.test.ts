@@ -222,6 +222,49 @@ describe('rateLimitMessage', () => {
   })
 })
 
+describe('CY1 · el aviso dice la ventana que cortó', () => {
+  const corte = (reason: 'hour_limit' | 'day_limit', limit: number, retryAfterSeconds: number) =>
+    ({ allowed: false, reason, limit, retryAfterSeconds }) as Extract<
+      ReturnType<typeof evaluate>,
+      { allowed: false }
+    >
+  const hora = corte('hour_limit', 6, 40 * 60)
+  const dia = corte('day_limit', 8, DAY_WINDOW_SECONDS)
+
+  it('invitado con el tope de la hora: «6 veces por hora», nunca «por día»', () => {
+    const m = rateLimitMessage(hora, { actor: 'guest' })
+    expect(m).toContain('6 veces por hora')
+    expect(m).not.toContain('por día')
+  })
+
+  it('invitado con el tope del día: el texto de hoy, carácter por carácter', () => {
+    expect(rateLimitMessage(dia, { actor: 'guest' })).toBe(
+      'Como invitado podés usar la IA 8 veces por día. Iniciá sesión con Google para tener mucho más margen — y además se te guarda el progreso. Si preferís seguir como invitado, probá de nuevo mañana.'
+    )
+  })
+
+  it('Primario: «Por ahora» con la hora, «Por hoy» con el día', () => {
+    const o = { actor: 'alumno' as const, nivel: 'Primario' }
+    expect(rateLimitMessage(hora, o)).toMatch(/^Uf, cuánta práctica\. Por ahora llegaste al máximo de 6\./)
+    expect(rateLimitMessage(dia, o)).toMatch(/^Uf, cuánta práctica\. Por hoy llegaste al máximo de 8\./)
+  })
+
+  it('docente y alumno, iguales a hoy en las dos ventanas', () => {
+    expect(rateLimitMessage(hora, { actor: 'docente' })).toBe(
+      'Alcanzaste el límite de 6 usos de IA en esta ventana. Podés retomar en 40 minutos.'
+    )
+    expect(rateLimitMessage(dia, { actor: 'docente' })).toBe(
+      'Alcanzaste el límite de 8 usos de IA en esta ventana. Podés retomar mañana.'
+    )
+    expect(rateLimitMessage(hora, { actor: 'alumno', nivel: 'Superior' })).toBe(
+      'Llegaste al límite de 6 usos de IA por ahora. Volvé a intentar en 40 minutos y seguimos.'
+    )
+    expect(rateLimitMessage(dia, { actor: 'alumno', nivel: 'Superior' })).toBe(
+      'Llegaste al límite de 8 usos de IA por ahora. Volvé a intentar mañana y seguimos.'
+    )
+  })
+})
+
 describe('isAdminEmail', () => {
   const original = process.env.ADMIN_EMAILS
 

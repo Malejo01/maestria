@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
-import { readAiUsageReport, type GroupedSpendRow } from '@/lib/ai-usage'
+import { guestDailyBudgetUsd, readAiUsageReport, readDailySpend, type GroupedSpendRow } from '@/lib/ai-usage'
 import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
 import { formatearUsd } from '@/lib/gasto-ia'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import { COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
+import { ADMIN_EL_PILOTO, COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
@@ -114,10 +114,19 @@ export default async function AiUsagePage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [report, valoraciones] = await Promise.all([readAiUsageReport(), resumenDeValoraciones().catch(() => null)])
+  const [report, valoraciones, gasto] = await Promise.all([
+    readAiUsageReport(),
+    resumenDeValoraciones().catch(() => null),
+    readDailySpend().catch(() => null),
+  ])
 
   const budgetPct = report.budgetUsd > 0 ? (report.spendTodayUsd / report.budgetUsd) * 100 : 0
   const budgetTone = budgetPct >= 100 ? 'danger' : budgetPct >= 70 ? 'warn' : 'normal'
+
+  // CY2 · El pozo de invitados (sin lectura, la tarjeta y el aviso no se dibujan): la misma suma de 24 h que usa el corte (`readDailySpend`) y los mismos cortes de tono que el total.
+  const guestBudgetUsd = guestDailyBudgetUsd()
+  const guestPct = gasto === null ? 0 : (gasto.guestUsd / guestBudgetUsd) * 100
+  const guestTone = guestPct >= 100 ? 'danger' : guestPct >= 70 ? 'warn' : 'normal'
 
   // Escala del gráfico: relativa al día más caro, no al presupuesto. Con gasto
   // bajo, escalar contra el presupuesto deja todas las barras invisibles.
@@ -135,13 +144,21 @@ export default async function AiUsagePage() {
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Metric
           label="Hoy (24 h)"
           value={money(report.spendTodayUsd)}
           hint={`${budgetPct.toFixed(0)} % de ${money(report.budgetUsd)}`}
           tone={budgetTone}
         />
+        {gasto !== null && (
+          <Metric
+            label={ADMIN_EL_PILOTO.invitados.etiqueta}
+            value={money(gasto.guestUsd)}
+            hint={ADMIN_EL_PILOTO.invitados.pista(Math.round(guestPct), money(guestBudgetUsd))}
+            tone={guestTone}
+          />
+        )}
         <Metric label="Últimos 7 días" value={money(report.spendWeekUsd)} />
         <Metric label="Últimos 30 días" value={money(report.spendMonthUsd)} />
         <Metric
@@ -155,6 +172,12 @@ export default async function AiUsagePage() {
         <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 cuerpo-s text-flojo">
           Se alcanzó el presupuesto diario: los endpoints de IA están respondiendo 503 hasta que la
           ventana de 24 h se libere. Para levantarlo, subí <code className="font-mono">AI_DAILY_BUDGET_USD</code>.
+        </p>
+      ) : null}
+
+      {guestPct >= 100 ? (
+        <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 cuerpo-s text-flojo" data-pozo-de-invitados-alcanzado>
+          {ADMIN_EL_PILOTO.invitados.alcanzado('AI_GUEST_DAILY_BUDGET_USD')}
         </p>
       ) : null}
 

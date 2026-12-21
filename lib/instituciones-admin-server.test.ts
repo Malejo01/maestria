@@ -5,8 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const sqlMock = vi.fn()
 vi.mock('@/lib/db', () => ({ sql: (...args: unknown[]) => sqlMock(...args) }))
 
+const cursosOk = vi.hoisted(() => ({ disponibles: vi.fn() }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: cursosOk.disponibles }))
+
 import {
   crearInvitacionDelAdmin,
+  cursosDeLasDocentes,
   docentesDelInstituto,
   invitacionesDelInstituto,
   revocarInvitacionDelInstituto,
@@ -33,6 +37,8 @@ function responder(r: { existe?: number; creada?: number; filas?: unknown[] }) {
 
 beforeEach(() => {
   sqlMock.mockReset()
+  cursosOk.disponibles.mockReset()
+  cursosOk.disponibles.mockResolvedValue(true)
   olvidarLa066()
   process.env.MAESTRIA_INSTITUCIONES = '1'
 })
@@ -135,11 +141,47 @@ describe('docentesDelInstituto', () => {
 
 describe('guardias sobre la fuente', () => {
   it('no nombra cursos, programas, resultados ni alumnos', () => {
-    expect(SIN_COMENTARIOS).not.toMatch(/cursos_institucion|teacher_programs|autodidacta_resultados|classroom_members|quiz_attempts/)
+    // CY2: cursos_institucion y teacher_programs aparecen solo dentro de `cursosDeLasDocentes`, y nunca nombres de alumnas.
+    const sinCursos = SIN_COMENTARIOS.split('export interface CursosDeUnaDocente')[0]
+    expect(sinCursos).not.toMatch(/cursos_institucion|teacher_programs|autodidacta_resultados|classroom_members|quiz_attempts/)
+    const soloCursos = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1].split('\n}\n')[0]
+    expect(soloCursos).not.toMatch(/autodidacta_resultados|classroom_members|quiz_attempts|\bunits\b|\bu\.name|\bu\.email|users\.name/)
+  })
+  it('CY2: la consulta de cursos es una sola, filtra por instituto y por cursos abiertos, y solo cuenta', () => {
+    const f = SIN_COMENTARIOS.split('export async function cursosDeLasDocentes')[1].split('\n}\n')[0]
+    expect((f.match(/await sql`/g) ?? []).length).toBe(1)
+    expect(f).toMatch(/c\.institucion_id = \$\{institucionId\} AND c\.cerrado_el IS NULL/)
+    expect(f).toMatch(/GROUP BY c\.docente_id/)
+    expect(f).toMatch(/t\.compartir_con_profe = TRUE AND \(t\.retirado_en IS NULL OR t\.compartido_en > t\.retirado_en\)/)
+    expect(f).toMatch(/t\.consentimiento_version = \$\{CONSENTIMIENTO_CURSO_VERSION\}/)
+    expect(f).not.toMatch(/SELECT[^;]*\bu\.(name|email)/)
   })
   it('el único token_hash que aparece es el del INSERT', () => {
-    const apariciones = SIN_COMENTARIOS.match(/token_hash/g) ?? []
+    // CY2: fuera de `cursosDeLasDocentes` (que solo pregunta si el link está vigente, sin leer el hash).
+    const apariciones = SIN_COMENTARIOS.split('export interface CursosDeUnaDocente')[0].match(/token_hash/g) ?? []
     expect(apariciones).toHaveLength(1)
     expect(SIN_COMENTARIOS).toMatch(/INSERT INTO invitaciones_institucion \(institucion_id, token_hash/)
+  })
+})
+
+describe('cursosDeLasDocentes (CY2)', () => {
+  it('sin las llaves o migraciones devuelve null sin consultar', async () => {
+    cursosOk.disponibles.mockResolvedValue(false)
+    expect(await cursosDeLasDocentes(5)).toBeNull()
+    expect(sqlMock).not.toHaveBeenCalled()
+  })
+  it('devuelve solo conteos por docente, con una sola consulta filtrada por instituto', async () => {
+    responder({ filas: [{ user_id: 'u1', abiertos: 2, con_link_vigente: 1, se_sumaron: '5', comparten: 3 }] })
+    expect(await cursosDeLasDocentes(5)).toEqual([{ userId: 'u1', abiertos: 2, conLinkVigente: 1, seSumaron: 5, comparten: 3 }])
+    expect(consultas()).toHaveLength(1)
+    expect(valores()[0]).toContain(5)
+  })
+  it('sin la 076 (tabla o columna que falta) devuelve sin_migracion', async () => {
+    sqlMock.mockRejectedValue(Object.assign(new Error('relation "cursos_institucion" does not exist'), { code: '42P01' }))
+    expect(await cursosDeLasDocentes(5)).toBe('sin_migracion')
+  })
+  it('cualquier otro error se propaga', async () => {
+    sqlMock.mockRejectedValue(new Error('base caída'))
+    await expect(cursosDeLasDocentes(5)).rejects.toThrow('base caída')
   })
 })

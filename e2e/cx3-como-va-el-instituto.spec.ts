@@ -180,3 +180,21 @@ test('a 390 y 1280 px no desborda y axe no marca nada grave', async () => {
 test('no se pidió ninguna ruta de IA', () => {
   expect(aIA).toEqual([])
 })
+
+test('CX6 · a 390 px las tres cifras de cada programa se ven sin scroll horizontal', async () => {
+  await admin.setViewportSize({ width: 390, height: 900 })
+  await abrirFicha()
+  const tarjetas = seccion().locator('[data-como-va-tarjetas] > li')
+  await expect(tarjetas).toHaveCount(2)
+  for (const [i, nombre] of NOMBRES.entries()) {
+    const tarjeta = tarjetas.nth(i)
+    await expect(tarjeta.getByRole('link', { name: nombre, exact: true })).toBeVisible()
+    for (const etiqueta of [T.entraron, T.diagnostico, T.practicaron]) {
+      const dt = tarjeta.locator('dt', { hasText: new RegExp(`^${etiqueta}$`) })
+      await expect(dt).toBeVisible()
+      const caja = await dt.boundingBox()
+      expect(caja && caja.x >= 0 && caja.x + caja.width <= 390, `${nombre} · ${etiqueta} dentro de los 390 px`).toBe(true)
+    }
+  }
+  await sinDesborde(admin, 'ficha 390 con tarjetas')
+})
