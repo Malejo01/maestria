@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
-import { INSTITUCION as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
 
 /** BC2 · El botón «Sumarme» de la invitación. */
 export function AceptarInvitacion({ token }: { token: string }) {
   const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida'>('quieto')
   const [institucion, setInstitucion] = useState<string | null>(null)
+  const [conCursos, setConCursos] = useState(false)
+  const { update } = useSession()
 
   async function sumarme() {
     setEstado('sumando')
@@ -19,7 +22,14 @@ export function AceptarInvitacion({ token }: { token: string }) {
         body: JSON.stringify({ token }),
       })
       if (res.ok) {
-        const datos = (await res.json()) as { institucion: string }
+        const datos = (await res.json()) as { institucion: string; cursos?: boolean }
+        // CW2 · Que el JWT relea el rol (una docente nueva lo tenía en NULL) antes de navegar: si no, el proxy la ve sin rol.
+        try {
+          await update()
+        } catch {
+          // Si no se pudo releer, la docente igual quedó sumada: el próximo ingreso toma el rol.
+        }
+        setConCursos(datos.cursos === true)
         setInstitucion(datos.institucion)
         setEstado('quieto')
         return
@@ -39,9 +49,20 @@ export function AceptarInvitacion({ token }: { token: string }) {
         {institucion && (
           <div className="space-y-3">
             <p className="cuerpo-s text-texto">{T.unirse.listo(institucion)}</p>
-            <Boton variante="principal" asChild>
-              <Link href="/teacher">{T.unirse.irAlPanel}</Link>
-            </Boton>
+            {conCursos ? (
+              <div className="flex flex-wrap gap-3">
+                <Boton variante="principal" asChild>
+                  <Link href="/teacher/institucion/cursos">{CURSOS_INSTITUTO.docente.enCuenta.titulo}</Link>
+                </Boton>
+                <Boton variante="secundario" asChild>
+                  <Link href="/teacher">{T.unirse.irAlPanel}</Link>
+                </Boton>
+              </div>
+            ) : (
+              <Boton variante="principal" asChild>
+                <Link href="/teacher">{T.unirse.irAlPanel}</Link>
+              </Boton>
+            )}
           </div>
         )}
       </div>
