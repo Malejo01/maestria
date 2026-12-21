@@ -26,6 +26,14 @@ const MAPAS_DE_NIVELES: readonly string[] = [
   'RESULTADO_DEL_DIAGNOSTICO',
 ]
 
+/**
+ * Excepciones: rutas de `lib/textos.ts` con 2 o más etiquetas de la lista que NO son un mapa de niveles
+ * (por ejemplo, un texto legítimo que menciona «Bien» y «Regular» en otro sentido). Está vacía a propósito.
+ * Cada ruta que se sume lleva un comentario que diga por qué no es un mapa de niveles. No cuenta como mapa
+ * congelado: no entra en la guardia de «solo puede achicarse».
+ */
+const EXCEPCIONES: readonly string[] = []
+
 /** Rutas cuyo valor es exactamente «Mis cursos». */
 const MIS_CURSOS: readonly string[] = [
   'MIS_GRUPOS.titulo',
@@ -62,10 +70,10 @@ describe('vocabulario de niveles (CU3, C150)', () => {
   const t = textos as unknown as Record<string, unknown>
 
   it('no hay mapas de niveles fuera de la lista congelada', () => {
-    const nuevos = mapasConNiveles(t).filter((r) => !MAPAS_DE_NIVELES.includes(r))
+    const nuevos = mapasConNiveles(t).filter((r) => !MAPAS_DE_NIVELES.includes(r) && !EXCEPCIONES.includes(r))
     expect(
       nuevos,
-      `vocabulario de niveles pendiente de Mauro (C150): usá uno de los mapas existentes (${MAPAS_DE_NIVELES.join(', ')}). Mapas nuevos: ${nuevos.join(', ')}`,
+      `vocabulario de niveles pendiente de Mauro (C150): usá uno de los mapas existentes (${MAPAS_DE_NIVELES.join(', ')}). Mapas nuevos: ${nuevos.join(', ')}. Si es un texto legítimo que no es un mapa de niveles, sumalo a la lista de excepciones (EXCEPCIONES) con un comentario.`,
     ).toEqual([])
   })
 
