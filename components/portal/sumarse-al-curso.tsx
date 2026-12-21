@@ -2,11 +2,11 @@
 
 import { useId, useState } from 'react'
 import Link from 'next/link'
-import { signIn } from 'next-auth/react'
+import { signIn, useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { guardarRolElegido } from '@/lib/rol-elegido'
+import { guardarRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { CURSOS_INSTITUTO as T, TRASPASO_DE_INVITADO } from '@/lib/textos'
 
 /**
@@ -35,6 +35,7 @@ export function SumarseAlCurso({
   cursoAnterior?: string | null
 }) {
   const router = useRouter()
+  const { data: sesion } = useSession()
   const idTitulo = useId()
   const [sumando, setSumando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +66,10 @@ export function SumarseAlCurso({
           <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.invitado}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
           <Boton variante="principal" onClick={() => {
-              guardarRolElegido('alumno') // C185: quien se suma a un curso es alumna; la bienvenida no se lo vuelve a preguntar
+              // C185: quien se suma a un curso es alumna; la bienvenida no se lo vuelve a preguntar. Si la sesión ya tiene rol, no se
+              // guarda nada (y se olvida lo que hubiera): una compu compartida no arrastra el rol a la próxima persona.
+              if (sesion?.user?.role) olvidarRolElegido()
+              else guardarRolElegido('alumno')
               void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })
             }}>
             {T.sumarse.entrar}
