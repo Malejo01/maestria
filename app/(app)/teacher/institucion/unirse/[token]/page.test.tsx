@@ -15,7 +15,9 @@ vi.mock('@/lib/instituciones', () => ({ institucionesActivas: m.activas }))
 vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
-vi.mock('@/components/institucion/aceptar-invitacion', () => ({ AceptarInvitacion: () => null }))
+vi.mock('@/components/institucion/aceptar-invitacion', () => ({
+  AceptarInvitacion: ({ nombre }: { nombre?: string }) => `nombre=${nombre}`,
+}))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import Pagina from './page'
@@ -34,7 +36,8 @@ beforeEach(() => {
 describe('/teacher/institucion/unirse/[token] (CW2)', () => {
   it('con rol NULL (o DOCENTE): muestra el título de la invitación', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
-    expect(html).toContain(T.unirse.titulo('Instituto Ejemplo').replace("'", '&#x27;'))
+    // CW7 · El encabezado lo dibuja AceptarInvitacion (que lo reemplaza al sumarse): la página le pasa el nombre.
+    expect(html).toContain('nombre=Instituto Ejemplo')
   })
 
   it('con ALUMNO: 404', async () => {

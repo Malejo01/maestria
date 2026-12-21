@@ -46,3 +46,21 @@ describe('InvitarDocente · CW1 · el endpoint y el id del título', () => {
     expect(f).toHaveBeenCalledWith('/api/x', { method: 'POST' })
   })
 })
+
+describe('InvitarDocente · CW7 · alGenerar', () => {
+  it('se llama una vez después de un POST que salió bien, y no si falla o llega al tope', async () => {
+    const alGenerar = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 })))
+    const { unmount } = render(<InvitarDocente alGenerar={alGenerar} />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.listo)
+    expect(alGenerar).toHaveBeenCalledTimes(1)
+    unmount()
+    alGenerar.mockClear()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 409 })))
+    render(<InvitarDocente alGenerar={alGenerar} />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    await screen.findByText(T.tope)
+    expect(alGenerar).not.toHaveBeenCalled()
+  })
+})

@@ -5,6 +5,7 @@ import { AceptarInvitacion } from './aceptar-invitacion'
 import { CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
 
 const m = vi.hoisted(() => ({ update: vi.fn() }))
+vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} data-next-link="">{children}</a> }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ update: m.update }) }))
 
 afterEach(() => {
@@ -77,5 +78,43 @@ describe('LS118c · AceptarInvitacion', () => {
     fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
     await screen.findByRole('alert')
     expect(m.update).not.toHaveBeenCalled()
+  })
+
+  it('CW7 · con nombre dibuja el h1 y la privacidad; al sumarse quedan solo el aviso (h1) y los enlaces', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo', cursos: true })))
+    const { container } = render(<AceptarInvitacion token="t" nombre="Instituto Ejemplo" />)
+    expect(container.querySelector('h1')?.textContent).toBe(T.unirse.titulo('Instituto Ejemplo'))
+    expect(screen.getByText(T.unirse.detalle)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2))
+    const titulos = container.querySelectorAll('h1')
+    expect(titulos).toHaveLength(1)
+    expect(titulos[0].textContent).toBe(T.unirse.listo('Instituto Ejemplo'))
+    expect(titulos[0].closest('[data-aviso-union]')).not.toBeNull()
+    expect(screen.queryByText(T.unirse.detalle)).toBeNull()
+  })
+
+  it('CW7 · los enlaces son comunes (navegación completa): el caparazón se vuelve a leer con el rol nuevo', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo', cursos: true })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelectorAll('a')).toHaveLength(2))
+    // Sin nombre no hay encabezado previo, pero al sumarse el h1 existe igual.
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    // Ninguno es un `Link` de next/link (mockeado arriba con una marca): son <a href> comunes.
+    expect(container.querySelectorAll('a[data-next-link]')).toHaveLength(0)
+  })
+
+  it('CW7 · al sumarse el foco pasa al h1 del aviso (tabIndex -1)', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo' })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelector('h1')).not.toBeNull())
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1.getAttribute('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(h1)
   })
 })

@@ -38,13 +38,8 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
       {invitacion ? (
-        <>
-          <header className="space-y-2">
-            <h1 className="titulo-l text-texto">{T.unirse.titulo(invitacion.nombre)}</h1>
-            <p className="cuerpo-s text-texto-suave">{T.unirse.detalle}</p>
-          </header>
-          <AceptarInvitacion token={token} />
-        </>
+        // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
+        <AceptarInvitacion token={token} nombre={invitacion.nombre} />
       ) : (
         <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle}
           // Una cuenta sin rol no ve la Bienvenida en esta URL (el gate la deja pasar): el link malo no puede ser un callejón sin salida.

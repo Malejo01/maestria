@@ -196,6 +196,8 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
+          {cursosDelInstituto && accesoACursos}
           {/* AN3 · «Tus primeros pasos», plegada. */}
           {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
           {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
@@ -250,11 +252,8 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false, suger
           {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
           <EntroDeNuevo />
-          {/* CR6b · Con una sugerencia vencida el acceso sube sobre «Esta semana»; sin ella queda donde estaba, al final. */}
-          {cursosDelInstituto && hayVencida && accesoACursos}
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
-          {cursosDelInstituto && !hayVencida && accesoACursos}
         </div>
       )}
 

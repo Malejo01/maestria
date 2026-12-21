@@ -42,6 +42,8 @@ export function DocentesDelInstituto({
   const [fallo, setFallo] = useState(false)
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  // CW7 · Con un link nuevo a la vista no se dice «No hay invitaciones sin usar», aunque la lista tarde en recargar.
+  const [hayLinkNuevo, setHayLinkNuevo] = useState(false)
 
   async function revocar(id: number) {
     setOcupado(id)
@@ -55,6 +57,7 @@ export function DocentesDelInstituto({
       }
       if (!res.ok) throw new Error(String(res.status))
       setAviso(g.pendientes.revocarDialogo.listo)
+      setHayLinkNuevo(false)
       router.refresh()
     } catch {
       setFallo(true)
@@ -82,13 +85,20 @@ export function DocentesDelInstituto({
         )}
       </div>
 
-      <InvitarDocente endpoint={base} idDelTitulo={`${idDelTitulo}-invitar`} />
+      <InvitarDocente
+        endpoint={base}
+        idDelTitulo={`${idDelTitulo}-invitar`}
+        alGenerar={() => {
+          setHayLinkNuevo(true)
+          router.refresh()
+        }}
+      />
 
       <div className="space-y-3" data-invitaciones-pendientes>
         <h3 className="cuerpo-l text-texto">{g.pendientes.titulo}</h3>
         <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
         {invitaciones.length === 0 ? (
-          <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
+          hayLinkNuevo ? null : <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
           <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {invitaciones.map((inv) => (
