@@ -43,13 +43,29 @@ export const IA_REAL = process.env.BP_IA_REAL === '1'
  * La IA simulada: `/api/generate-quiz` devuelve preguntas fijas, tantas como
  * se pidieron (el cliente descarta una tanda incompleta). Correr las pruebas no gasta.
  */
-export async function simularGeneracion(page: Page) {
+export async function simularGeneracion(page: Page, opciones: { diagnostico?: { userId: string; programId?: number } } = {}) {
   // BP1: con BP_IA_REAL=1 la generación va a la IA de verdad (cuesta: ver docs/tandas/tanda-bp-2026-12-10.md).
   if (IA_REAL) return
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { questionCount?: number } | null
-    await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3) } })
+    const pedido = ruta.request().postDataJSON() as { questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number } | null
+    // CS2: el diagnóstico de «Me preparo solo» trae el cobro firmado, como la generación real (CQ1).
+    const cobro = await cobroDelPedido(pedido, opciones.diagnostico)
+    await ruta.fulfill({ json: { questions: preguntasSimuladas(Number(pedido?.questionCount) || 3), ...(cobro ? { cobro } : {}) } })
   })
+}
+
+/**
+ * CS2 (C146): el `cobro` que la generación real le pone a un diagnóstico, para el cuerpo simulado. Solo si el pedido es un
+ * diagnóstico de la alumna indicada; la materia sale del pedido (`teacherProgramId`) salvo que se la dé. Devuelve solo el cobro.
+ */
+export async function cobroDelPedido(
+  pedido: { autodidactaTipo?: string; teacherProgramId?: number } | null,
+  diagnostico?: { userId: string; programId?: number },
+) {
+  if (!diagnostico || pedido?.autodidactaTipo !== 'diagnostico') return null
+  const programId = diagnostico.programId ?? Number(pedido.teacherProgramId)
+  if (!Number.isInteger(programId) || programId <= 0) throw new Error('El pedido del diagnóstico no trae la materia (teacherProgramId)')
+  return cobroFirmado(diagnostico.userId, programId)
 }
 
 /** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
@@ -273,16 +289,16 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
 }
 
 /**
- * CP5 · CQ1 (D2): el diagnóstico de «Me preparo solo» solo se guarda con el `cobro` firmado que trae la generación REAL. Con la
- * generación simulada en el navegador no hay cobro, y el servidor lo acepta únicamente por el camino de compatibilidad
- * (`aceptaDiagnosticoSinCobro`, hasta el 1/1/2027): si hay un cobro viejo sin consumir (más filas `diagnostico` en
- * `autodidacta_usos` que resultados). Esto anota ese cobro, como lo habría anotado el servidor antes de CQ1.
- * Llamarla DESPUÉS de empezar el diagnóstico (antes, el botón «Hacer el diagnóstico» ya no se ofrece sin pase) y antes de la última respuesta.
- * Pasado el 1/1/2027 el servidor lo rechaza de todos modos: habrá que generar con IA real o sembrar el resultado por SQL.
+ * CS2 (C146) · El cobro firmado del diagnóstico, igual que lo firma el servidor (CQ1), para ponerlo en la respuesta simulada de
+ * la generación. Lee AUTH_SECRET de `.env.staging.local` (el de :3100, ver scripts/dev-staging.mjs) y, como `sqlDeStaging`, se
+ * niega si la base no está marcada staging. El secreto no se imprime ni se guarda: sale solo `{ emitidoEn, firma }`.
  */
-export async function cobrarDiagnosticoComoAntes(userId: string, materiaId: number) {
-  const sql = await sqlDeStaging()
-  await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${userId}, ${materiaId}, 'diagnostico')`
+export async function cobroFirmado(userId: string, programId: number) {
+  await sqlDeStaging() // se niega si la base no es staging
+  const { readFileSync, existsSync } = await import('node:fs')
+  const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a)) ?? '.env.staging.local'
+  const { firmarCobroConSecreto, secretoDeStaging } = await import('./cobro-firmado')
+  return firmarCobroConSecreto(secretoDeStaging(readFileSync(archivo, 'utf8')), userId, programId)
 }
 
 /**

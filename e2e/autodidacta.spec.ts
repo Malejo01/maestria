@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { alumnaNueva, borrarAlumnaNueva, cobrarDiagnosticoComoAntes, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
@@ -26,7 +26,7 @@ test.afterAll(async () => borrarAlumnaNueva(alumna))
 test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async ({ page }) => {
   test.setTimeout(180_000)
   alumna = await alumnaNueva(page, 'auto')
-  await simularGeneracion(page)
+  await simularGeneracion(page, { diagnostico: { userId: alumna } }) // CS2: el diagnóstico trae el cobro firmado, como la generación real
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'sociales', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/practicar')
@@ -53,7 +53,6 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
-  await cobrarDiagnosticoComoAntes(alumna, Number(page.url().match(/autodidacta\/(\d+)/)?.[1])) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
   for (let i = 0; i < 5; i++) await responderAlFinal(page, i === 4)
   // LS18: el diagnóstico termina en un solo botón, «Ver mi plan».
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
