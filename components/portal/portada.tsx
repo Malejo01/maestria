@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
-import { PORTAL } from '@/lib/textos'
+import { PORTAL, REPASO } from '@/lib/textos'
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
@@ -19,11 +19,14 @@ export function Portada({
   portal,
   quien: quienInicial,
   empezadas = [],
+  repasar = {},
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean } | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
+  /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
+  repasar?: Record<string, number>
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
@@ -119,11 +122,12 @@ export function Portada({
               <li key={m.id}>
                 <Link
                   href={`/autodidacta/${m.id}`}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto"
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
                     {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                    {(repasar[m.nombre] ?? 0) > 0 && <span className="nota text-texto">{REPASO.aviso(repasar[m.nombre])}</span>}
                   </span>
                   <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
                 </Link>
