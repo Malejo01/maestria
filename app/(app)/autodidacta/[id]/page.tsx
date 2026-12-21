@@ -614,10 +614,26 @@ export default function MateriaAutodidactaPage() {
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
           {(sinEvaluar > 0 || pocasRespuestas > 0) && (
             <p className="cuerpo-s text-texto" data-sin-evaluar="">
-              {materia.hizoDiagnostico ? T.sinDatosAviso(sinEvaluar, pocasRespuestas) : [sinEvaluar > 0 ? T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length) : '', pocasRespuestas > 0 ? T.sinDatosAviso(0, pocasRespuestas) : ''].filter(Boolean).join(' ')}
+              {materia.hizoDiagnostico ? (
+                T.sinDatosAviso(sinEvaluar, pocasRespuestas)
+              ) : (
+                <>
+                  {sinEvaluar > 0 && !portal && T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length)}
+                  {sinEvaluar > 0 && portal && (
+                    <>
+                      {T.sinDatosSinDiagnosticoPartes(todos.length - sinEvaluar, todos.length).antes}
+                      <a href="#diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{T.sinDatosSinDiagnosticoPartes(0, 0).enlace}</a>
+                      {T.sinDatosSinDiagnosticoPartes(0, 0).despues}
+                    </>
+                  )}
+                  {sinEvaluar > 0 && pocasRespuestas > 0 ? ' ' : ''}
+                  {pocasRespuestas > 0 ? T.sinDatosAviso(0, pocasRespuestas) : ''}
+                </>
+              )}
             </p>
           )}
-          <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-2">
+          {portal && !materia.hizoDiagnostico && <p className="nota text-texto-suave" data-segun-lo-practicado="">{T.segunLoPracticado}</p>}
+          <section className="grid items-start gap-3 sm:grid-cols-2 md:items-start lg:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
               <ul role="list" className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>

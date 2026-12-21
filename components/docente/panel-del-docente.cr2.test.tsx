@@ -7,7 +7,10 @@ vi.mock('next/dynamic', () => ({ default: () => nulo }))
 vi.mock('@/components/docente/materia-de-ejemplo', () => ({ AvisoDeEjemplo: nulo }))
 vi.mock('@/components/docente/primeros-pasos', () => ({ PrimerosPasos: nulo }))
 vi.mock('@/components/docente/demo-guiada', () => ({ AccionesDeLaDemo: nulo, DemoGuiada: nulo }))
-vi.mock('@/components/docente/esta-semana', () => ({ EstaSemana: nulo }))
+vi.mock('@/components/docente/esta-semana', async () => {
+  const { createElement } = await import('react')
+  return { EstaSemana: () => createElement('div', { 'data-esta-semana': '' }) }
+})
 vi.mock('@/components/docente/entro-de-nuevo', () => ({ EntroDeNuevo: nulo }))
 vi.mock('@/components/docente/inicio-del-docente', () => ({ InicioDelDocente: nulo }))
 vi.mock('@/components/docente/use-esta-semana', () => ({ useEstaSemana: () => ({ datos: null, fallo: false }) }))
@@ -60,5 +63,24 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
   it('sin cursosDelInstituto no hay acceso, aunque lleguen vencidas', () => {
     render(<PanelDelDocente sugerenciasVencidas={[{ cursoId: 4, curso: 'A' }]} />)
     expect(acceso()).toBeNull()
+  })
+  it('CR6b · con vencida: ícono, fondo de «flojo», texto fuerte y va antes de «Esta semana»', () => {
+    render(<PanelDelDocente cursosDelInstituto sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
+    const a = acceso()!
+    expect(a.querySelector('[data-icono-vencida]')).toBeTruthy()
+    expect(a.className).toContain('bg-flojo-fondo')
+    expect(a.className).toContain('border-flojo/40')
+    expect(screen.getByText('La sugerencia de temas a Análisis I venció.').className).toContain('text-texto')
+    expect(screen.getByText('La sugerencia de temas a Análisis I venció.').className).not.toContain('text-texto-suave')
+    const semana = document.querySelector('[data-esta-semana]')!
+    expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('CR6b · sin vencida: discreto, sin ícono de vencida y después de «Esta semana»', () => {
+    render(<PanelDelDocente cursosDelInstituto />)
+    const a = acceso()!
+    expect(a.querySelector('[data-icono-vencida]')).toBeNull()
+    expect(a.className).not.toContain('bg-flojo-fondo')
+    const semana = document.querySelector('[data-esta-semana]')!
+    expect(a.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 })
