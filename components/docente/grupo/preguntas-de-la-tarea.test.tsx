@@ -181,9 +181,12 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     expect(boton.className).toContain('min-h-11')
     expect(boton.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(boton)
-    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    // CQ7b · (P3-1) Mientras busca sigue diciendo «Ver…» y cerrado; pasa a «Ocultar…» recién con la lista.
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(boton.textContent).toBe(T.verQuienes)
     expect(document.getElementById(boton.getAttribute('aria-controls') as string)).not.toBeNull()
     expect(await screen.findByText('Bruno')).toBeTruthy()
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Ana')).toBeTruthy()
     expect(screen.getByText(T.quienesEtiqueta(2))).toBeTruthy()
     expect(pedidosDeNombres(f)).toEqual([rutaDe(1)])
@@ -235,6 +238,9 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     expect(region.getAttribute('role')).toBe('status')
     fireEvent.click(boton)
     expect(await screen.findByText(T.errorQuienes)).toBeTruthy()
+    // CQ7b · (P3-1) Con el error el botón sigue en «Ver…» y cerrado.
+    expect(boton.textContent).toBe(T.verQuienes)
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
     expect(region.contains(screen.getByText(T.errorQuienes))).toBe(true)
     expect(container.querySelector('[data-quienes-probar-de-nuevo]')).not.toBeNull()
     falla = false
@@ -245,5 +251,23 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     expect(container.querySelector('[data-quienes-probar-de-nuevo]')).toBeNull()
     await vaciarPromesas()
     expect(document.activeElement).toBe(boton)
+  })
+
+  it('CQ7b · (P2-4, P3-2) la región viva lleva solo la frase; la lista va afuera, en columnas, sin scroll', async () => {
+    simular()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    fireEvent.click(boton)
+    await screen.findByText('Bruno')
+    const region = document.getElementById(boton.getAttribute('aria-controls') as string)!
+    expect(region.textContent).toBe(T.quienesEtiqueta(2))
+    expect(region.querySelector('li')).toBeNull()
+    const lista = screen.getByText('Bruno').closest('ul')!
+    expect(region.contains(lista)).toBe(false)
+    expect(lista.className).toContain('sm:columns-2')
+    expect(lista.className).toContain('lg:columns-3')
+    expect(lista.className).toContain('gap-x-6')
+    expect(lista.className).not.toMatch(/max-h|overflow/)
+    for (const li of lista.querySelectorAll('li')) expect(li.className).toContain('break-inside-avoid')
   })
 })

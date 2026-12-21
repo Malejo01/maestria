@@ -808,7 +808,7 @@ describe('/autodidacta/[id] · BX3: motivo visible cuando el diagnóstico ya no 
     const boton = (await screen.findByRole('button', { name: 'Hacer el diagnóstico' })) as HTMLButtonElement
     expect(boton.disabled).toBe(false)
     expect(boton.getAttribute('aria-describedby')).toBeNull()
-    expect(screen.getByText('Gratis: el diagnóstico y 2 prácticas.')).toBeTruthy()
+    expect(screen.getByText(T.gratis(2))).toBeTruthy()
     expect(screen.queryByText('Ya usaste el diagnóstico gratis de esta materia.')).toBeNull()
   })
 })

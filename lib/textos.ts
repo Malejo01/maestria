@@ -2103,6 +2103,10 @@ export const PAGINA_DEL_GRUPO = {
       cargadasPocas: (n: number) => n === 1 ? 'Cargamos la pregunta que más erró el grupo. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erró el grupo. Se pueden mandar así.`,
       cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que ${nombre} erró. Se puede mandar así.` : `Cargamos las ${n} preguntas que ${nombre} erró. Se pueden mandar así.`,
       puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
+      /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
+      dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
+      dialogoArmaMas: (mas: number, cargadas: number) => (cargadas === 1 ? `MaestrIA arma ${mas} más y se mantiene la pregunta cargada.` : `MaestrIA arma ${mas} más y se mantienen las ${cargadas} cargadas.`),
+      revisarCargadas: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
@@ -3052,7 +3056,9 @@ export const SEPARAR_EN_TEMAS = {
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
-  topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta (cuentan también las archivadas). Seguí con las que tenés.`,
+  topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
+  /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. */
+  contadorDeMaterias: (n: number) => `${n} de ${TOPE_DE_MATERIAS} materias`,
   /** LS458 · «No pudimos cargar la materia.» (`CargaFallida`). */
   queCargamos: 'la materia',
   entrada: 'Me preparo solo para un examen',
@@ -3252,7 +3258,7 @@ export const AUTODIDACTA = {
     practicas === 0
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
       : conDiagnostico
-        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`
+        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
   practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
@@ -3498,7 +3504,7 @@ export const PREPARAR = {
     /** Programa archivado, borrador, slug que no existe o sin la migración 071. */
     linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a quien te lo pasó.',
     /** CQ2 · Ya tiene 5 materias en «Me preparo solo». */
-    topeDeMaterias: `Ya tenés ${TOPE_DE_MATERIAS} materias en «Me preparo solo», el máximo por cuenta. Podés seguir con las que tenés.`,
+    topeDeMaterias: `Ya tenés ${TOPE_DE_MATERIAS} materias en «Me preparo solo», el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
     /** BR12 · La salida de un link inactivo: la página de siempre, sin programa. */
     prepararPorMiCuenta: 'Preparar mi materia por mi cuenta',
     carreraDe: (carrera: string, anio: number | null) => (anio ? `${carrera} · ${anio}.º año` : carrera),
@@ -3549,6 +3555,12 @@ export const TRABAJO_PRACTICO = {
     titulo: 'Tenés un trabajo práctico empezado',
     progreso: (conRespuesta: number, total: number) => `${conRespuesta} de ${total} ${total === 1 ? 'consigna' : 'consignas'} con respuesta`,
     detalle: 'Quedó guardado en este dispositivo. Seguís con las mismas consignas y lo que escribiste: no se arma otro ni se cuenta otra práctica.',
+    /** CQ7a (P1-3): hasta cuándo se guarda (emitido + 7 días), en la capa y en la tarjeta. */
+    guardadoHasta: (fecha: string) => `Se guarda en este dispositivo hasta el ${fecha}.`,
+    /** CQ7a (P1-3): la tarjeta de la materia después de «Volver a la materia» (en lugar de la capa a pantalla completa). */
+    tarjetaTitulo: 'Tu trabajo práctico quedó guardado',
+    /** CQ7a (P2-1): el borrador de más de 7 días se borró; se dice una vez. */
+    vencido: 'Pasaron 7 días y el trabajo práctico que tenías empezado se borró. Podés armar uno nuevo.',
     seguir: 'Seguir donde estaba',
     empezarDeNuevo: 'Empezar de nuevo',
     confirmar: {
@@ -3584,6 +3596,8 @@ export const TRABAJO_PRACTICO = {
   consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
+  /** CQ7a (P1-1): el título de la etapa de error (con el aviso debajo). */
+  errorTitulo: 'No pudimos seguir con el trabajo práctico',
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
   devolucionTitulo: 'La devolución de tu trabajo',
   devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',

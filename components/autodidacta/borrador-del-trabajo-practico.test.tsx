@@ -117,3 +117,69 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Materia' })))
   })
 })
+
+describe('CQ7a · después de «Volver a la materia»: tarjeta en lugar de capa', () => {
+  const marca = () => window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', '1')
+  beforeEach(() => window.sessionStorage.clear())
+
+  it('con la marca de salida no hay capa: hay una tarjeta region con los dos botones y la fecha hasta la que se guarda', async () => {
+    guardarTP(12, { c1: largo }, Date.UTC(2026, 11, 20, 15, 0, 0))
+    marca()
+    pagina(12)
+    const tarjeta = await screen.findByRole('region', { name: T.tarjetaTitulo })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(tarjeta.textContent).toContain(T.guardadoHasta('27 de diciembre'))
+    expect(tarjeta.textContent).toContain(T.progreso(1, 3))
+    expect(screen.getByRole('button', { name: T.seguir })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.empezarDeNuevo })).toBeTruthy()
+  })
+
+  it('la marca se consume: al entrar desde cero (otra visita) aparece la capa, con la fecha', async () => {
+    guardarTP(12, { c1: largo }, Date.UTC(2026, 11, 20, 15, 0, 0))
+    marca()
+    const primera = pagina(12)
+    await screen.findByRole('region', { name: T.tarjetaTitulo })
+    expect(window.sessionStorage.getItem('maestria:trabajo-practico:salio:alumna-1:12')).toBeNull()
+    primera.unmount()
+    pagina(12)
+    const capa = await screen.findByRole('dialog', { name: T.titulo })
+    expect(capa.textContent).toContain(T.guardadoHasta('27 de diciembre'))
+    expect(screen.queryByRole('region', { name: T.tarjetaTitulo })).toBeNull()
+  })
+
+  it('«Seguir donde estaba» de la tarjeta entrega el borrador; «Empezar de nuevo» pide confirmación y borra', async () => {
+    guardarTP(12, { c1: largo })
+    marca()
+    const { alSeguir } = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.seguir }))
+    expect(alSeguir).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    window.sessionStorage.clear()
+    marca()
+    const otra = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.empezarDeNuevo }))
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: T.confirmar.si }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: T.tarjetaTitulo })).toBeNull())
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+    expect(otra.alSeguir).not.toHaveBeenCalled()
+  })
+
+  it('P2-1 · un borrador vencido se avisa una vez, en una región viva (siempre montada)', async () => {
+    guardarTP(12, { c1: largo }, Date.now() - 8 * 24 * 60 * 60 * 1000)
+    const primera = pagina(12)
+    const aviso = await screen.findByText(T.vencido)
+    expect(aviso.closest('[role="status"]')).not.toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+    primera.unmount()
+    pagina(12)
+    await waitFor(() => expect(screen.queryByText(T.vencido)).toBeNull())
+  })
+
+  it('sin borrador ni vencido, la región viva está vacía', () => {
+    pagina(12)
+    expect(document.querySelector('[data-aviso-tp-vencido]')?.textContent).toBe('')
+  })
+})

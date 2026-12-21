@@ -635,6 +635,20 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
     expect(await screen.findByRole('button', { name: 'Agregar otra materia' })).toBeTruthy()
     expect(screen.queryByText(AUTODIDACTA.topeDeMaterias)).toBeNull()
   })
+  it('CQ7c: el texto del tope dice que no se pueden borrar y que las archivadas cuentan', () => {
+    expect(AUTODIDACTA.topeDeMaterias).toBe('Llegaste a 5 materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.')
+  })
+  it('CQ7c: «N de 5 materias» aparece desde la 4.ª y cuenta las archivadas; con 3 no aparece', async () => {
+    const m = (id: number) => ({ id, nombre: `M${id}`, fechaExamen: null, temas: 3 })
+    estadoDeLaLista = { disponible: true, materias: [m(1), m(2), m(3)], archivadas: [m(4)] }
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never }} />)
+    expect((await screen.findByText(AUTODIDACTA.contadorDeMaterias(4))).textContent).toBe('4 de 5 materias')
+    cleanup()
+    estadoDeLaLista = { disponible: true, materias: [m(1), m(2), m(3)], archivadas: [] }
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never }} />)
+    await screen.findByText('M1')
+    expect(screen.queryByText(/ de 5 materias/)).toBeNull()
+  })
   it('el 409 del servidor se lee en el anuncio de errores del formulario', async () => {
     render(<Pagina inicial={{ estado: estadoDeLaLista as never }} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar otra materia' }))

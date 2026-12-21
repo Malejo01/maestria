@@ -1,4 +1,5 @@
-import { esTipoDeTrabajo, MINIMO_RESPUESTA, TIPO_DE_TRABAJO_POR_DEFECTO, vigente, type Consigna, type TipoDeTrabajo } from './trabajo-practico'
+import { esTipoDeTrabajo, MINIMO_RESPUESTA, TIPO_DE_TRABAJO_POR_DEFECTO, VIGENCIA_DE_LA_FIRMA_MS, vigente, type Consigna, type TipoDeTrabajo } from './trabajo-practico'
+import { fechaLargaAR } from './fecha-ar'
 import type { Almacen } from './borrador-cuestionario'
 
 /**
@@ -135,4 +136,61 @@ export function cargarBorradorDelTP(almacen: Almacen | null, viewerId: string, p
     return null
   }
   return borrador
+}
+
+/**
+ * CQ7a (P1-3) · «Volver a la materia» deja una marca en la sesión de la pestaña (`sessionStorage`): la materia, al abrirse justo
+ * después, no tapa la pantalla con la capa de «Tenés un trabajo práctico empezado» sino que muestra una tarjeta. Se consume al leerla:
+ * entrar a la materia desde cero (otra visita) vuelve a mostrar la capa.
+ */
+const PREFIJO_SALIDA = 'maestria:trabajo-practico:salio:'
+const claveDeSalida = (viewerId: string, programId: number) => `${PREFIJO_SALIDA}${viewerId}:${programId}`
+
+export function marcarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number): void {
+  if (!almacen) return
+  try {
+    almacen.setItem(claveDeSalida(viewerId, programId), '1')
+  } catch {
+    // Sin marca, la materia muestra la capa de siempre.
+  }
+}
+
+export function salioDelTP(almacen: Almacen | null, viewerId: string, programId: number): boolean {
+  if (!almacen) return false
+  try {
+    return almacen.getItem(claveDeSalida(viewerId, programId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function limpiarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number): void {
+  if (!almacen) return
+  try {
+    almacen.removeItem(claveDeSalida(viewerId, programId))
+  } catch {
+    // Nada que hacer.
+  }
+}
+
+/** CQ7a · «27 de diciembre»: hasta cuándo se guarda un trabajo armado en `emitidoEn` (emitido + 7 días), en hora de Argentina. */
+export function fechaHastaLaQueSeGuardaElTP(emitidoEn: number): string {
+  return fechaLargaAR(new Date(emitidoEn + VIGENCIA_DE_LA_FIRMA_MS))
+}
+
+/**
+ * CQ7a (P2-1) · Lo que hay guardado, sin borrar nada: el borrador vigente, o `vencido` si lo había y ya pasaron los 7 días (para avisarlo
+ * una vez; quien lo muestra después lo descarta). Lo mal formado no cuenta como vencido.
+ */
+export function estadoDelBorradorDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): { borrador: BorradorDelTP | null; vencido: boolean } {
+  if (!almacen) return { borrador: null, vencido: false }
+  let crudo: string | null
+  try {
+    crudo = almacen.getItem(claveDelTP(viewerId, programId))
+  } catch {
+    return { borrador: null, vencido: false }
+  }
+  const borrador = leerBorradorDelTP(crudo, programId)
+  if (!borrador) return { borrador: null, vencido: false }
+  return borradorDelTPVigente(borrador, ahora) ? { borrador, vencido: false } : { borrador: null, vencido: true }
 }

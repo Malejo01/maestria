@@ -105,11 +105,20 @@ async function abrirElRepaso(page: import('@playwright/test').Page) {
 
 async function armarYGenerar(page: import('@playwright/test').Page, cantidad: number | null) {
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:|Teórico|Examen teórico)/ }).first().click()
   const campo = page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })
   // La cantidad arranca en lo que llegó (2), no en 5.
   await expect(campo).toHaveValue('2')
-  if (cantidad !== null) await campo.fill(String(cantidad))
+  if (cantidad === null) {
+    // CQ7b · Con lo que llegó no se usa IA: sin enfoque, y el botón dice que se revisan.
+    const dialogo = page.getByRole('dialog')
+    await expect(dialogo).toContainText(T.dialogoSoloCargadas)
+    await expect(dialogo.getByRole('radio')).toHaveCount(0)
+    await dialogo.getByRole('button', { name: T.revisarCargadas(2) }).click()
+    return
+  }
+  await campo.fill(String(cantidad))
+  await expect(page.getByRole('dialog')).toContainText(T.dialogoArmaMas(cantidad - 2, 2))
+  await page.getByRole('radio', { name: /^(Ejercicios|Examen práctico|Práctico:|Teórico|Examen teórico)/ }).first().click()
   await page.getByRole('button', { name: /^Generar \d+ preguntas?/ }).click()
 }
 
