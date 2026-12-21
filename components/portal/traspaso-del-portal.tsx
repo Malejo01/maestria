@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
-import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO } from '@/components/portal/recuperado-del-portal'
+import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO, valorDeLaMarca } from '@/components/portal/recuperado-del-portal'
 
 /** Un traspaso colgado no puede quedar para siempre: a los 20 s se corta (como en «Mis aulas»). */
 const TOPE_DEL_TRASPASO_MS = 20_000
@@ -47,7 +47,7 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
 /** Antes del `refresh`: sin esto la línea se perdería con el desmontaje. */
 function marcarRecuperado(slug: string) {
   try {
-    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, slug)
+    window.sessionStorage.setItem(MARCA_DE_RECUPERADO, valorDeLaMarca(slug))
     window.dispatchEvent(new Event(EVENTO_RECUPERADO))
   } catch {
     // sin sessionStorage: el traspaso igual se hizo, solo falta la línea
