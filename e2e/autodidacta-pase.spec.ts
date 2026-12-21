@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { ALUMNA, entrarComo, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
@@ -22,10 +22,6 @@ const SOFIA_ID = 'stg-demo-sofia'
 /** El texto tal como lo ve la persona: sin la copia `sr-only` que repite el aviso para el lector de pantalla (Playwright la da por visible con 1 px). */
 function visible(page: Page, texto: string) {
   return page.getByText(texto).and(page.locator(':not(.sr-only):not(.sr-only *)')).first()
-}
-
-async function responderAlFinal(page: Page, cuantas: number) {
-  for (let i = 0; i < cuantas; i++) await responderAlFinalUna(page, i === cuantas - 1)
 }
 
 /** LS18: al terminar el diagnóstico el único botón es «Ver mi plan»; en la práctica y el simulacro sigue «Volver a mi plan». */
@@ -62,8 +58,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // LS219b: página recién abierta (viene de crear la materia): un click antes de hidratar se pierde y el cuestionario nunca arranca.
   await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
-  await page.getByRole('button', { name: 'Empezar' }).click()
-  await responderAlFinal(page, 5)
+  // BW4: el diagnóstico corrige y explica en cada pregunta (sin «Empezar»): verificar y seguir.
+  for (let i = 0; i < 5; i++) await responderUna(page)
   await volverAlPlan(page)
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeEnabled()
 

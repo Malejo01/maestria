@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { entrarConId, IA_REAL, marca, sqlDeStaging } from './ayudas'
-import { guardarMedidas, hastaLaPrimeraPregunta, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
+import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 
 /**
@@ -71,9 +71,9 @@ test('BP · Agus (20): del link con código a «¿Cómo te fue?», con la IA rea
     // 4 · Diagnóstico.
     t = Date.now()
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click({ timeout: 90_000 }) // la app avisa «puede tardar hasta medio minuto»: el plazo por defecto (20 s) es menor
     medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
-    medidas.preguntasDelDiagnostico = await responderSinDevolucion(page, 30)
+    // BW4: el diagnóstico corrige pregunta por pregunta (sin «Empezar»): termina en «Ver resultados».
+    medidas.preguntasDelDiagnostico = await responderConDevolucion(page, 30)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
     await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
     await foto('03-plan')

@@ -45,8 +45,8 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible({ timeout: 30_000 })
   await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
-  await page.getByRole('button', { name: 'Empezar' }).click()
-  for (let i = 0; i < 5; i++) await responderAlFinal(page, i === 4)
+  // BW4: el diagnóstico corrige y explica en cada pregunta (sin «Empezar»): verificar y seguir.
+  for (let i = 0; i < 5; i++) await responderUna(page)
   // LS18: el diagnóstico termina en un solo botón, «Ver mi plan».
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
 
