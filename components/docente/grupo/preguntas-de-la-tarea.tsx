@@ -81,14 +81,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
                   <span>{T.correcta(p.correcta)}</span>
                 </p>
               )}
-              {p.masElegida && (
-                <p className="nota flex items-start gap-1.5 text-texto" data-mas-elegida>
-                  <X className="size-4 shrink-0 text-flojo" aria-hidden />
-                  <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
-                </p>
-              )}
-              {p.porOpcion && p.porOpcion.length > 0 && <ComoRespondieron numero={p.indice + 1} de={p.de} porOpcion={p.porOpcion} sinLeer={p.sinLeer ?? 0} />}
-              <QuienesLaErraron grupoId={grupoId} tareaId={tareaId} indice={p.indice} />
+              <LineaYAcciones grupoId={grupoId} tareaId={tareaId} p={p} />
             </li>
           ))}
         </ol>
@@ -110,10 +103,37 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
 }
 
 /**
+ * La línea «Eligieron…» (CN3), los dos botones en una misma fila y, debajo de los dos, lo que abre cada uno.
+ * Con la lista de barras abierta se oculta «Eligieron…»: repite el dato con otro denominador.
+ */
+function LineaYAcciones({ grupoId, tareaId, p }: { grupoId: number; tareaId: number; p: PreguntaMasErrada }) {
+  const como = useComoRespondieron(p.indice + 1, p.de, p.porOpcion ?? [], p.sinLeer ?? 0)
+  const quienes = useQuienesLaErraron(grupoId, tareaId, p.indice)
+  return (
+    <>
+      {p.masElegida && !como.abierto && (
+        <p className="nota flex items-start gap-1.5 text-texto" data-mas-elegida>
+          <X className="size-4 shrink-0 text-flojo" aria-hidden />
+          <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
+        </p>
+      )}
+      <div className="mt-2 flex flex-col gap-2" data-quienes-erraron data-como-respondieron>
+        <div className="flex flex-wrap gap-2" data-acciones>
+          {como.boton}
+          {quienes.boton}
+        </div>
+        {como.panel}
+        {quienes.panel}
+      </div>
+    </>
+  )
+}
+
+/**
  * CQ5 · (D7) «Ver quiénes la erraron»: los nombres se piden de a una pregunta, al tocar, a una ruta aparte (la lista general no
  * los lleva). Lo pedido se guarda: cerrar y volver a abrir no pide de nuevo. Si falla, «Probar de nuevo» y el foco queda en el botón.
  */
-function QuienesLaErraron({ grupoId, tareaId, indice }: { grupoId: number; tareaId: number; indice: number }) {
+function useQuienesLaErraron(grupoId: number, tareaId: number, indice: number) {
   const id = useId()
   const [abierto, setAbierto] = useState(false)
   const [nombres, setNombres] = useState<string[] | null>(null)
@@ -158,45 +178,52 @@ function QuienesLaErraron({ grupoId, tareaId, indice }: { grupoId: number; tarea
   const verLista = abierto && !buscando && !error && nombres !== null && nombres.length > 0
   const mostrando = abierto && nombres !== null && !buscando && !error
 
-  return (
-    <div className="mt-2 flex flex-col gap-1" data-quienes-erraron>
-      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={mostrando} aria-controls={verLista ? `${id}-quienes ${id}-lista` : `${id}-quienes`} onClick={alternar}>
+  return {
+    boton: (
+      <Boton ref={boton} variante="secundario" className="min-h-11" data-boton-quienes aria-expanded={mostrando} aria-controls={verLista ? `${id}-quienes ${id}-lista` : `${id}-quienes`} onClick={alternar}>
         {mostrando ? T.ocultarQuienes : T.verQuienes}
       </Boton>
-      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. Lleva solo la frase; la lista queda afuera (P3-2). */}
-      <div id={`${id}-quienes`} role="status" aria-busy={buscando} className="empty:sr-only">
-        {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
-        {abierto && error && <p className="nota text-texto">{T.errorQuienes}</p>}
-        {verLista && <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>}
+    ),
+    panel: (
+      <div className="flex flex-col gap-1">
+        {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. Lleva solo la frase; la lista queda afuera (P3-2). */}
+        <div id={`${id}-quienes`} role="status" aria-busy={buscando} className="empty:sr-only">
+          {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
+          {abierto && error && <p className="nota text-texto">{T.errorQuienes}</p>}
+          {verLista && <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>}
+        </div>
+        {verLista && (
+          <ul id={`${id}-lista`} role="list" className="cuerpo-s gap-x-6 text-texto sm:columns-2 lg:columns-3">
+            {nombres.map((n, i) => (
+              <li key={`${i}-${n}`} className="break-inside-avoid">{n}</li>
+            ))}
+          </ul>
+        )}
+        {abierto && error && (
+          <Boton variante="secundario" className="min-h-11 self-start" onClick={reintentar} data-quienes-probar-de-nuevo>
+            {PAGINA_DEL_GRUPO.tareas.masErradas.probarDeNuevo}
+          </Boton>
+        )}
       </div>
-      {verLista && (
-        <ul id={`${id}-lista`} role="list" className="cuerpo-s gap-x-6 text-texto sm:columns-2 lg:columns-3">
-          {nombres.map((n, i) => (
-            <li key={`${i}-${n}`} className="break-inside-avoid">{n}</li>
-          ))}
-        </ul>
-      )}
-      {abierto && error && (
-        <Boton variante="secundario" className="min-h-11 self-start" onClick={reintentar} data-quienes-probar-de-nuevo>
-          {PAGINA_DEL_GRUPO.tareas.masErradas.probarDeNuevo}
-        </Boton>
-      )}
-    </div>
-  )
+    ),
+  }
 }
 
 /**
- * CR3 · «Ver cómo respondieron»: una fila por opción con «N de M» en texto y una barra solo visual. Son conteos del grupo, sin nombres;
+ * CR3 · «Ver cómo respondieron»: una fila por opción con «N de M alumnos» en texto y una barra solo visual. Son conteos del grupo, sin nombres;
  * el dato ya llegó con la lista, así que abrir y cerrar no pide nada. La correcta se marca con ícono y palabra, no solo con color.
+ * Sin opciones no hay botón ni lista.
  */
-function ComoRespondieron({ numero, de, porOpcion, sinLeer }: { numero: number; de: number; porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>; sinLeer: number }) {
+function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>, sinLeer: number) {
   const id = useId()
   const [abierto, setAbierto] = useState(false)
-  return (
-    <div className="mt-2 flex flex-col gap-2" data-como-respondieron>
+  if (porOpcion.length === 0) return { abierto: false, boton: null, panel: null }
+  return {
+    abierto,
+    boton: (
       <Boton
         variante="secundario"
-        className="min-h-11 self-start"
+        className="min-h-11"
         aria-expanded={abierto}
         aria-controls={`${id}-opciones`}
         aria-label={abierto ? T.ocultarComoRespondieronDe(numero) : T.comoRespondieronDe(numero)}
@@ -204,28 +231,35 @@ function ComoRespondieron({ numero, de, porOpcion, sinLeer }: { numero: number; 
       >
         {abierto ? T.ocultarComoRespondieron : T.verComoRespondieron}
       </Boton>
-      <div id={`${id}-opciones`}>
+    ),
+    panel: (
+      <div id={`${id}-opciones`} className="empty:hidden">
         {abierto && (
-          <ul role="list" aria-label={T.comoRespondieronTitulo} className="flex flex-col gap-2">
-            {porOpcion.map((o, i) => (
-              <li key={`${i}-${o.texto}`} className="flex flex-col gap-1" data-opcion {...(o.correcta ? { 'data-opcion-correcta': '' } : {})}>
-                <p className="cuerpo-s flex items-start gap-1.5 text-texto">
-                  {o.correcta && <Check className="size-4 shrink-0 text-logrado" aria-hidden />}
-                  <span title={o.texto}>{recortarConsigna(o.texto, LARGO_DE_ELEGIDA)}</span>
-                </p>
-                <p className="nota text-texto-suave">
-                  {T.deCuantos(o.veces, de)}
-                  {o.correcta && <span className="font-semibold text-texto"> · {T.correctaOpcion}</span>}
-                </p>
-                <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave">
-                  <div className={`h-full rounded-full ${o.correcta ? 'bg-logrado' : 'bg-borde-control'}`} style={{ width: `${de > 0 ? Math.min(100, Math.round((o.veces / de) * 100)) : 0}%` }} />
-                </div>
-              </li>
-            ))}
-            {sinLeer > 0 && <li className="nota text-texto-suave" data-sin-leer>{T.sinLeer(sinLeer)}</li>}
-          </ul>
+          <div className="flex flex-col gap-2">
+            <p className="nota text-texto-suave">{T.comoRespondieronNota(de)}</p>
+            <ul role="list" aria-label={T.comoRespondieronTitulo} className="flex flex-col gap-2">
+              {porOpcion.map((o, i) => (
+                <li key={`${i}-${o.texto}`} className="flex flex-col gap-1" data-opcion {...(o.correcta ? { 'data-opcion-correcta': '' } : {})}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="cuerpo-s flex items-start gap-1.5 text-texto">
+                      {o.correcta && <Check className="size-4 shrink-0 text-logrado" aria-hidden />}
+                      <span title={o.texto}>{recortarConsigna(o.texto, LARGO_DE_ELEGIDA)}</span>
+                    </p>
+                    <p className="nota shrink-0 text-texto-suave">
+                      {T.deCuantos(o.veces, de)}
+                      {o.correcta && <span className="font-semibold text-texto"> · {T.correctaOpcion}</span>}
+                    </p>
+                  </div>
+                  <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave ring-1 ring-borde">
+                    <div className={`h-full rounded-full ${o.correcta ? 'bg-logrado' : 'bg-borde-control'}`} style={{ width: `${de > 0 ? Math.min(100, Math.round((o.veces / de) * 100)) : 0}%` }} />
+                  </div>
+                </li>
+              ))}
+              {sinLeer > 0 && <li className="nota text-texto-suave" data-sin-leer>{T.sinLeer(sinLeer)}</li>}
+            </ul>
+          </div>
         )}
       </div>
-    </div>
-  )
+    ),
+  }
 }

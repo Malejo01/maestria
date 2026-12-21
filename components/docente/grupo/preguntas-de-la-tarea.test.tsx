@@ -336,4 +336,44 @@ describe('CR3 · cómo respondieron', () => {
     const quienes = screen.getByRole('button', { name: T.verQuienes })
     expect(como.compareDocumentPosition(quienes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+
+  it('CR6a · los dos botones son hermanos en una misma fila y las listas quedan debajo', async () => {
+    responder({ preguntas: [pregunta] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={81} />)
+    const como = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
+    const quienes = screen.getByRole('button', { name: T.verQuienes })
+    expect(como.parentElement).toBe(quienes.parentElement)
+    expect(como.parentElement!.className).toContain('flex-wrap')
+    fireEvent.click(como)
+    const fila = como.parentElement!
+    const lista = container.querySelector('[data-opcion]')!.closest('ul')!
+    expect(fila.contains(lista)).toBe(false)
+    expect(como.getAttribute('aria-controls')).toBeTruthy()
+    expect(document.getElementById(como.getAttribute('aria-controls')!)!.contains(lista)).toBe(true)
+  })
+
+  it('CR6a · con la lista abierta no está la línea «Eligieron» y al cerrar vuelve; un solo denominador y la nota que lo explica', async () => {
+    responder({ preguntas: [{ ...pregunta, masElegida: { texto: 'tres', veces: 2 } }] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={82} />)
+    const boton = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
+    expect(container.querySelector('[data-mas-elegida]')).toBeTruthy()
+    fireEvent.click(boton)
+    expect(container.querySelector('[data-mas-elegida]')).toBeNull()
+    expect(screen.getByText(T.comoRespondieronNota(5))).toBeTruthy()
+    expect(screen.getAllByText('2 de 5 alumnos').length).toBe(2)
+    expect(screen.getByText('1 de 5 alumnos')).toBeTruthy()
+    fireEvent.click(boton)
+    expect(container.querySelector('[data-mas-elegida]')).toBeTruthy()
+  })
+
+  it('CR6a · la pista de la barra lleva borde y el conteo va a la derecha del texto de la opción', async () => {
+    responder({ preguntas: [pregunta] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={83} />)
+    fireEvent.click(await screen.findByRole('button', { name: T.comoRespondieronDe(1) }))
+    const fila = container.querySelector('[data-opcion]')!
+    expect(fila.querySelector('[aria-hidden="true"].ring-1.ring-borde')).toBeTruthy()
+    const encabezado = fila.firstElementChild as HTMLElement
+    expect(encabezado.className).toContain('justify-between')
+    expect(encabezado.lastElementChild!.className).toContain('shrink-0')
+  })
 })

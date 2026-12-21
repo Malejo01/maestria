@@ -344,7 +344,7 @@ export function ListaDelBanco({
               </div>
               {/* CR4 · Un alumno la reportó (sin quién ni qué dijo: eso está en el grupo). Avisa, no bloquea. */}
               {p.reportada && (
-                <p role="note" data-reportada className="flex items-center gap-1.5 rounded-md border border-flojo/40 bg-flojo-fondo p-3 cuerpo-s text-texto">
+                <p role="note" data-reportada className="flex items-center gap-1.5 rounded-md border border-borde bg-superficie-suave p-2 cuerpo-s text-texto">
                   <Flag className="size-4 shrink-0 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   {p.reportada.veces > 1 ? T.reportadas(p.reportada.veces, fechaLargaAR(p.reportada.ultimoEl)) : T.reportada(fechaLargaAR(p.reportada.ultimoEl))}
                 </p>
