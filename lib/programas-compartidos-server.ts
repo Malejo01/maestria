@@ -11,7 +11,7 @@ import {
 } from '@/lib/programas-compartidos'
 import { cerrarCursosDelPrograma } from '@/lib/cerrar-cursos-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { leerMarca } from '@/lib/pedido-de-materia'
+import { leerMarca, marcaAlPublicar } from '@/lib/pedido-de-materia'
 import type { Nivel } from '@/lib/types'
 import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
@@ -233,11 +233,16 @@ export async function cambiarEstado(
   if (esperado !== undefined && actual.version !== esperado) return 'conflicto'
   if (!puedePasarA(actual.estado, hasta)) return 'transicion'
 
+  // DA1 · al publicar, la marca del pedido pierde el email, el nombre y el id del alumno (null = no se toca el perfil).
+  const perfilReducido = hasta === 'publicado' ? marcaAlPublicar(actual.perfil) : null
+  const perfilNuevo = perfilReducido ? JSON.stringify(perfilReducido) : null
+
   for (let intento = 0; intento < 5; intento++) {
     try {
       const filas = (await sql`
         UPDATE programas_compartidos
         SET estado = ${hasta},
+            perfil = COALESCE(${perfilNuevo}::jsonb, perfil),
             slug = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(slug, ${generarSlug()}) ELSE slug END,
             publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
             actualizado_el = NOW()

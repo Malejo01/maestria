@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
+import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 import { descartarPendientesDe } from '@/lib/guardado-pendiente'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
@@ -24,6 +25,7 @@ async function cerrarSesion() {
   } catch {
     // Sin almacén no hay nada que descartar.
   }
+  borrarBorradoresDelNavegador() // DA2: el borrador del TP no lleva id de persona
   await signOut({ callbackUrl: '/' })
 }
 import { ArrowLeftRight, ChevronRight, CircleHelp, ExternalLink, ListChecks, LogOut, Undo2, Wallet } from 'lucide-react'

@@ -62,3 +62,22 @@ export function leerBorrador(almacen: Pick<Storage, 'getItem'> | null, clave: st
     return null
   }
 }
+
+/**
+ * DA2 · Borra todos los borradores del TP de este navegador (y solo ellos). El borrador no lleva id de persona: en una compu
+ * compartida, «No soy…» y cerrar sesión no pueden dejar lo que escribió la persona anterior.
+ */
+export function borrarBorradoresDelNavegador(almacen?: Pick<Storage, 'length' | 'key' | 'removeItem'> | null): void {
+  try {
+    const a = almacen === undefined ? (typeof window === 'undefined' ? null : window.localStorage) : almacen
+    if (!a) return
+    const claves: string[] = []
+    for (let i = 0; i < a.length; i++) {
+      const k = a.key(i)
+      if (k && k.startsWith(PREFIJO)) claves.push(k)
+    }
+    for (const k of claves) a.removeItem(k)
+  } catch {
+    // Sin almacén no hay nada que borrar.
+  }
+}

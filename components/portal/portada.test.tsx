@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
 import { PORTAL, REPASO } from '@/lib/textos'
+import { claveDelBorrador } from '@/lib/borrador-tp'
 
 const push = vi.fn()
 const refresh = vi.fn()
@@ -252,6 +253,18 @@ describe('Portada · quien ya entró', () => {
     await alAnio('1.er año')
     await userEvent.click(screen.getByRole('button', { name: /Materia 1/ }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('DA2 · «No soy…» borra los borradores del TP de este navegador y no otras claves', async () => {
+    const clave = claveDelBorrador(1, 'caso', ['a'])
+    window.localStorage.setItem(clave, '{}')
+    window.localStorage.setItem('maestria:otra', 'queda')
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana Pérez', esInvitado: true }} />)
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(window.localStorage.getItem(clave)).toBeNull()
+    expect(window.localStorage.getItem('maestria:otra')).toBe('queda')
+    window.localStorage.clear()
   })
 
   it('una cuenta ve «Hola» pero no «Empezar de nuevo»', () => {
