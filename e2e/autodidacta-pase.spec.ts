@@ -58,8 +58,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await abrirNuevaMateria(page)
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
-  await page.getByLabel('Nombre de la materia').fill(nombre)
-  await page.getByLabel('Fecha del examen').fill(new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10))
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill(nombre)
+  await page.getByLabel('Fecha del examen', { exact: true }).fill(new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10))
   await page.getByRole('button', { name: 'Crear mi materia' }).click()
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible({ timeout: 30_000 })
   const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
@@ -83,7 +83,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // las cuenta, así que se anotan en staging como las anotaría él.
   const sql = await sqlDeStaging()
   await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${SOFIA_ID}, ${materia}, 'practica'), (${SOFIA_ID}, ${materia}, 'practica')`
-  await page.reload()
+  // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: el plan a veces navega desde el cliente después de `load` y el reload sale ERR_ABORTED.
+  await page.goto(`/autodidacta/${materia}`)
 
   // La tercera práctica pide el pase.
   // La tarjeta del pase (`[data-pase]`) lo dice a la vista; el aviso de abajo y la copia para el lector de pantalla no cuentan.
@@ -138,7 +139,7 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
 
   const cambiar = async (fecha: string) => {
     await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
-    await page.getByLabel('Fecha nueva del examen').fill(fecha)
+    await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(fecha)
     await page.getByRole('button', { name: 'Guardar' }).click()
   }
 

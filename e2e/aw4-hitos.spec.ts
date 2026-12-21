@@ -200,10 +200,10 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
 
   // Cargar un gasto ficticio de la semana, en la campaña.
   const monto = 12345
-  await page.getByLabel('Un día de la semana').fill(semana)
+  await page.getByLabel('Un día de la semana', { exact: true }).fill(semana)
   await page.getByLabel('Canal', { exact: true }).selectOption({ label: 'Anuncio de Meta' })
-  await page.getByLabel('Campaña (opcional)').fill(CAMPANA)
-  await page.getByLabel('Monto en pesos').fill(String(monto))
+  await page.getByLabel('Campaña (opcional)', { exact: true }).fill(CAMPANA)
+  await page.getByLabel('Monto en pesos', { exact: true }).fill(String(monto))
   await page.getByRole('button', { name: 'Guardar el gasto' }).click()
   await expect(page.getByText(EMBUDO_HITOS.gasto.guardado(formatearPesosConCentavos(monto), 'Anuncio de Meta', semanaCorta(semana), CAMPANA))).toBeVisible({ timeout: 30_000 })
 

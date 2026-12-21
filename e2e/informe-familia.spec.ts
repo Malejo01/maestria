@@ -13,7 +13,7 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   await page.goto('/teacher/alumnos/stg-demo-sofia')
   await page.getByRole('button', { name: 'Compartir informe' }).click()
   const dialogo = page.getByRole('dialog')
-  await dialogo.getByLabel('Próximos pasos (los lee la familia)').fill('Repasar los textos argumentativos.\nLeer 15 minutos por día.')
+  await dialogo.getByLabel(/^Próximos pasos \(los lee la familia\)/).fill('Repasar los textos argumentativos.\nLeer 15 minutos por día.')
   await dialogo.getByRole('button', { name: 'Armar el link' }).click()
   const link = (await dialogo.locator('[data-link-del-informe] p.break-all').textContent())?.trim() ?? ''
   expect(link).toMatch(/\/informe\/[A-Za-z0-9_-]{43}$/)

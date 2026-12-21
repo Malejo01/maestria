@@ -185,14 +185,14 @@ test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan
 
   const dialogo = page.getByRole('dialog')
   await expect(dialogo.getByText(T.dialogo)).toBeVisible()
-  await expect(dialogo.getByLabel(T.campo)).toBeFocused()
+  await expect(dialogo.getByLabel(T.campo, { exact: true })).toBeFocused()
   await captura(page, '04-nombre-390')
 
   // Vacío: avisa y no entra.
   await dialogo.getByRole('button', { name: /^Entrar a / }).click()
   await expect(dialogo.getByText('Escribí tu nombre para seguir.')).toBeVisible()
 
-  await dialogo.getByLabel(T.campo).fill(NOMBRE)
+  await dialogo.getByLabel(T.campo, { exact: true }).fill(NOMBRE)
   await dialogo.getByRole('button', { name: 'Entrar a Didáctica de la Matemática' }).click()
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])

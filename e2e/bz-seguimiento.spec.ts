@@ -158,7 +158,7 @@ test('1 · la docente crea un curso y lee el link del DOM', async () => {
   await foto(docente, '01-docente-cursos-vacio-1366')
 
   await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
-  await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
+  await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
 
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })

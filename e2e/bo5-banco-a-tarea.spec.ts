@@ -81,7 +81,7 @@ for (const persona of PERSONAS) {
       await armar.click()
       const dialogo = page.getByRole('dialog')
       await expect(dialogo.getByText('¿Para qué materia es la tarea?')).toBeVisible()
-      await expect(dialogo.getByLabel('Materia de la tarea')).toHaveValue(String(programaId))
+      await expect(dialogo.getByLabel(/^Materia de la tarea/)).toHaveValue(String(programaId))
       await captura('2-pregunta-la-materia')
       await dialogo.getByRole('button', { name: 'Armar la tarea' }).click()
 

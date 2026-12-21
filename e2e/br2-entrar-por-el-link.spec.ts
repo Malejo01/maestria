@@ -111,7 +111,7 @@ test('BR2 · con sesión (390): «¿Cuándo rendís?», casilla sin marcar, crea
     await expect(page.locator('[data-empezar-con-el-programa] [role="alert"]')).toContainText('Elegí la fecha de tu examen')
     expect(await materiasDe(ALUMNAS.ana)).toHaveLength(0)
 
-    await page.getByLabel('Fecha del examen').fill(EN_30_DIAS)
+    await page.getByLabel('Fecha del examen', { exact: true }).fill(EN_30_DIAS)
     await foto(page, '03-con-fecha', 390)
     await page.getByRole('button', { name: 'Empezar con el diagnóstico' }).click()
     await page.waitForURL(/\/autodidacta\/\d+/, { timeout: 150_000 })

@@ -136,7 +136,7 @@ test('un invitado del portal del Instituto Demo: lo mismo', async ({ browser }) 
     }
     await p.getByRole('button', { name: /^Didáctica de la Matemática/ }).click()
     const dialogo = p.getByRole('dialog')
-    await dialogo.getByLabel('Tu nombre').fill(NOMBRE_INVITADO)
+    await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE_INVITADO)
     await dialogo.getByRole('button', { name: /^Entrar a / }).click()
     await p.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
     const materiaId = Number(p.url().match(/autodidacta\/(\d+)/)?.[1])

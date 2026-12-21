@@ -125,7 +125,7 @@ for (const [ancho, alto] of [[1366, 800], [390, 844]] as const) {
       await expect(pagina.getByRole('heading', { name: INSTITUCION.coordinacion.cursosTitulo, level: 2 })).toBeVisible({ timeout: 60_000 })
       await modo(pagina, m)
 
-      const buscar = pagina.getByLabel(T.buscar.etiqueta)
+      const buscar = pagina.getByLabel(T.buscar.etiqueta, { exact: true })
       await expect(buscar).toBeVisible()
       await expect(buscar).toHaveAttribute('type', 'search')
       expect((await buscar.boundingBox())!.height).toBeGreaterThanOrEqual(44)
