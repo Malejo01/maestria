@@ -335,14 +335,13 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const preguntasDelDiagnostico = Math.min(20, Math.max(5, todosLosTemas.length))
     const tDiag = Date.now()
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     medidas.segundosHastaLaPrimeraPregunta = Math.round((Date.now() - tDiag) / 100) / 10
     expect(sim.generaciones[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: preguntasDelDiagnostico })
     // Agus falla el primer tema de la Unidad 1 y el primero de la Unidad 2: ésos quedan flojos, el resto «sin datos».
     const flojoU1 = unidades[0].topics[0].name
     const flojoU2 = unidades[1].topics[0].name
-    await responderAlFinal(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
+    await responderConDevolucion(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
 
     await expect(page.getByRole('heading', { name: AUTODIDACTA_PROGRESO.titulo })).toBeVisible({ timeout: 30_000 })
@@ -393,12 +392,15 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const consigna1 = page.getByText(/^Consigna 1 de 3 · /)
     await expect(consigna1).toContainText(flojoU1)
     const entregar = page.getByRole('button', { name: TRABAJO_PRACTICO.entregar })
-    await expect(entregar, 'sin escribir no se puede entregar').toBeDisabled()
-    await expect(page.getByText(TRABAJO_PRACTICO.faltaEscribir(3))).toBeVisible()
+    // BW5: sin escribir no se entrega: el botón avisa qué consignas faltan y el servidor no se llama.
+    await entregar.click()
+    await expect(page.getByText(TRABAJO_PRACTICO.faltanConsignas([1, 2, 3])), 'sin escribir no se puede entregar').toBeVisible()
+    expect(sim.tp.corregir, 'entregar incompleto no llama al servidor').toBe(0)
+    // Se llena una consigna por vez (solo se ve una).
     for (let i = 1; i <= 3; i++) {
+      await page.getByRole('button', { name: TRABAJO_PRACTICO.pestanaConEstado(i, i === 1 ? TRABAJO_PRACTICO.faltaEnPestana : TRABAJO_PRACTICO.estado.sinEmpezar) }).click()
       await page.getByRole('textbox', { name: new RegExp(`^Consigna ${i} de 3`) }).fill(`Respuesta ficticia ${i}: el número se usa para contar, ordenar y medir en situaciones de aula.`)
     }
-    await expect(entregar).toBeEnabled()
     await entregar.click()
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.devolucionTitulo })).toBeVisible({ timeout: 30_000 })
     expect(sim.tp.corregir).toBe(1)
