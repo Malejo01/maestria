@@ -32,10 +32,12 @@ test('el diagnóstico dice si acertaste y explica, sin Revancha', async ({ page 
 
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   // Sin el aviso de «sin devolución»: la primera pregunta ya está.
-  await page.getByRole('radio').first().click()
+  // La IA simulada marca la primera opción como correcta: se elige la segunda para errar («Explicar con IA» solo aparece al errar).
+  await page.getByRole('radio').nth(1).click()
   await page.getByRole('button', { name: 'Verificar' }).click()
   // Se ve si está bien o mal, la explicación y «Explicar con IA»; nunca la Revancha.
-  await expect(page.getByText(/^(Correcto|Incorrecto)/).first()).toBeVisible()
+  await expect(page.getByText('Respuesta incorrecta').first()).toBeVisible()
+  await expect(page.getByText(/^2 \+ 2 = 4\./)).toBeVisible()
   await expect(page.getByRole('button', { name: /Explicar con IA/ }).first()).toBeVisible()
   await expect(page.getByText(/revancha/i)).toHaveCount(0)
 })
