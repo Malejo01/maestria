@@ -11,7 +11,7 @@ const TOPE_DEL_TRASPASO_MS = 20_000
 /**
  * CX1 · La portada de un instituto, vista por una cuenta que todavía trae la cookie de un invitado: lo que practicó como invitada
  * pasa a su cuenta al montar (un solo `POST /api/student/guest/claim`, que es quien escribe: la portada, en el servidor, solo lee).
- * Con un traspaso real se vuelve a leer la página (para que «Seguí con…» y «Tenés N para repasar» salgan) y una línea lo cuenta.
+ * Con un reclamo hecho se vuelve a leer la página (para que «Seguí con…» y «Tenés N para repasar» salgan) y una línea lo cuenta.
  * Si falla o no había nada, no muestra nada: lo practicado queda en el invitado y la próxima visita lo vuelve a intentar.
  */
 export function TraspasoDelPortal() {
@@ -30,8 +30,10 @@ export function TraspasoDelPortal() {
         return res.json()
       })
       .then((data) => {
-        if (!huboTraspasoReal(data)) return
-        setRecuperado(true)
+        // CX (integración): un invitado con materia pero sin intentos (solo el diagnóstico, por ejemplo) igual se reclamó: su materia ya
+        // es de la cuenta, así que la portada se vuelve a leer para que «Seguí con…» salga. La línea solo cuenta un traspaso con intentos o grupos.
+        if ((data as { claimed?: unknown } | null)?.claimed !== true) return
+        if (huboTraspasoReal(data)) setRecuperado(true)
         router.refresh()
       })
       .catch(() => setRecuperado(false)) // nada que recuperar es lo normal; nunca se molesta a la alumna

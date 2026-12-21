@@ -46,7 +46,6 @@ describe('TraspasoDelPortal (CX1)', () => {
   it.each([
     ['un 500', { error: 'x' }, 500],
     ['sin_invitado', { claimed: false, reason: 'sin_invitado' }, 200],
-    ['un invitado vacío', { claimed: true, movedAttempts: 0, movedMemberships: 0 }, 200],
   ])('con %s: no muestra nada y no relee', async (_n, cuerpo, status) => {
     responde(cuerpo, status)
     const { container } = render(<TraspasoDelPortal />)
@@ -54,6 +53,13 @@ describe('TraspasoDelPortal (CX1)', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
     expect(m.refresh).not.toHaveBeenCalled()
+  })
+
+  it('un invitado reclamado sin intentos ni grupos (solo su materia): relee la página, pero no muestra la línea', async () => {
+    responde({ claimed: true, movedAttempts: 0, movedMemberships: 0 })
+    const { container } = render(<TraspasoDelPortal />)
+    await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
+    expect(container.textContent).toBe('')
   })
 
   it('si la red falla, no muestra nada', async () => {
