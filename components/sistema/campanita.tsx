@@ -12,6 +12,8 @@ import { agruparPorDia, contarNoLeidos } from '@/lib/avisos/armar'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { publicarSinLeer, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { pedirJson } from '@/lib/pedir-json'
+import { cn } from '@/lib/utils'
+import { RESERVA_DE_LA_BARRA } from '@/components/caparazon/reservas-de-la-barra'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { AVISOS } from '@/lib/textos'
 
@@ -96,7 +98,7 @@ export function Campanita({
           <button
             type="button"
             aria-label={AVISOS.boton(sinLeer)}
-            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte"
+            className={cn(RESERVA_DE_LA_BARRA.campanita, 'relative inline-flex items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte')}
           >
             <Bell aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
             {sinLeer > 0 && (
