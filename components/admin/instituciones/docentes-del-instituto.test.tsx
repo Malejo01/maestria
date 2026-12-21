@@ -6,7 +6,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
 
 import { DocentesDelInstituto } from './docentes-del-instituto'
-import { INSTITUCION as T } from '@/lib/textos'
+import { ADMIN_EL_PILOTO as P, INSTITUCION as T } from '@/lib/textos'
 
 const DOCENTES = [
   { nombre: 'Docente Uno', esCoordinacion: false },
@@ -103,3 +103,31 @@ describe('DocentesDelInstituto', () => {
     expect(screen.getByText(T.gestion.pendientes.vacio)).toBeTruthy()
   })
 })
+
+describe('DocentesDelInstituto · cursos (CY2)', () => {
+  const con = (cursos: { abiertos: number; conLinkVigente: number; seSumaron: number; comparten: number } | undefined, esCoordinacion = false) =>
+    render(<DocentesDelInstituto institucionId={4} invitaciones={[]} docentes={[{ nombre: 'Docente Uno', esCoordinacion, cursos }]} />)
+
+  it('con cursos: cuántos abiertos, cuántas se sumaron y cuántas comparten', () => {
+    con({ abiertos: 2, conLinkVigente: 1, seSumaron: 5, comparten: 3 })
+    expect(screen.getByText(P.cursos.resumen(2, 5, 3))).toBeTruthy()
+    expect(screen.queryByText(P.cursos.sinLinkVigente)).toBeNull()
+  })
+  it('con cursos pero ninguno con link vigente: lo dice', () => {
+    con({ abiertos: 1, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
+    expect(screen.getByText(P.cursos.resumen(1, 0, 0))).toBeTruthy()
+    expect(screen.getByText(P.cursos.sinLinkVigente)).toBeTruthy()
+  })
+  it('sin cursos: que todavía no armó ninguno', () => {
+    con({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
+    expect(screen.getByText(P.cursos.sinCursos)).toBeTruthy()
+  })
+  it('la coordinación no lleva la línea; sin la prop, tampoco', () => {
+    const { unmount } = con({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 }, true)
+    expect(screen.queryByText(P.cursos.sinCursos)).toBeNull()
+    unmount()
+    con(undefined)
+    expect(screen.queryByText(P.cursos.sinCursos)).toBeNull()
+  })
+})
+
