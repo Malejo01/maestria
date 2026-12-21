@@ -163,7 +163,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
     <div className="space-y-4" data-seguimiento-del-curso={vista.cursoId}>
       <header className="space-y-1">
         <h2 className="titulo-m break-words text-texto">{vista.curso}</h2>
-        <p className="cuerpo-s text-texto-suave">{vista.programa}</p>
+        <p className="cuerpo-s break-words text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
         <p className="nota text-texto-suave">{T.noEsAnonimo}</p>
       </header>

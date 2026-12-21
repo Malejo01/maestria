@@ -260,7 +260,8 @@ for (const ancho of [390, 1280]) {
         await sinDesborde(page, 'seguimiento')
         // El tema largo, con los temas de la alumna abiertos.
         await vista.locator('[data-alumno]').first().getByRole('button', { name: /temas/i }).first().click()
-        await datoEntero(page, 'seguimiento: tema largo', page.getByText(TEMARIO[0].topics[0].name, { exact: true }).first(), TEMARIO[0].topics[0].name)
+        // El de la alumna, a la vista (el mismo tema también está, cerrado, en «Sugerir temas para practicar»).
+        await datoEntero(page, 'seguimiento: tema largo', vista.locator('[data-alumno]').first().getByText(TEMARIO[0].topics[0].name, { exact: true }).filter({ visible: true }).first(), TEMARIO[0].topics[0].name)
         await sinDesborde(page, 'seguimiento con temas')
         await page.screenshot({ path: `${DIR}/seguimiento-${ancho}-${modo(esquema)}.png`, fullPage: true })
       } finally {
