@@ -32,8 +32,9 @@ export function NavegacionDeConsignas({ estados, actual, marcadas, alIr }: { est
                   esActual ? 'border-accion bg-accion-tenue text-texto' : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
                 )}
               >
-                <span className="cuerpo-s font-semibold" aria-hidden="true">{i + 1}</span>
-                <span className="nota text-texto-suave" aria-hidden="true">{etiqueta}</span>
+                {/* axe label-content-name-mismatch: el texto visible («2 sin empezar») tiene que estar, con su espacio, dentro del nombre. */}
+                <span className="cuerpo-s font-semibold">{i + 1}</span>{' '}
+                <span className="nota text-texto-suave">{etiqueta}</span>
               </button>
             </li>
           )
