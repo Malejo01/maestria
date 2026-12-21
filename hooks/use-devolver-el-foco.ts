@@ -3,6 +3,26 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 /**
+ * CP6 · El último control que tuvo el foco (con teclado o mouse) mientras no había una capa abierta. Un botón que se
+ * deshabilita al apretarlo («Empezar tarea» mientras abre el cuestionario) deja el foco en `<body>` ANTES de que la
+ * capa se abra, y sin esto no habría a quién devolverlo.
+ */
+let ultimoConFoco: HTMLElement | null = null
+let escuchando = false
+function escucharElFoco() {
+  if (escuchando || typeof document === 'undefined') return
+  escuchando = true
+  document.addEventListener('focusin', (e) => {
+    if (e.target instanceof HTMLElement && e.target !== document.body) ultimoConFoco = e.target
+  })
+}
+
+/** El identificador estable (`data-foco-id`) de un control, para reencontrarlo si la pantalla lo dibuja de nuevo. */
+function idDeFoco(el: HTMLElement | null): string | null {
+  return el?.dataset.focoId ?? null
+}
+
+/**
  * LS400 · Una capa propia (no Radix, que ya lo hace) tiene que devolver el foco al control que la abrió cuando se
  * cierra: si no, el foco cae en `<body>` y quien navega con teclado o lector de pantalla empieza otra vez de arriba.
  *
@@ -10,23 +30,35 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
  * desmontarse, se lo devuelve, pero SÓLO si el foco quedó perdido (en `<body>`): si la capa o la pantalla ya lo
  * mandaron a un control concreto (el botón señalado de un recorrido, por ejemplo), no se lo pisa. Si el control ya
  * no existe, no hace nada.
+ *
+ * CP6: (a) si el foco ya estaba en `<body>` al abrirse la capa, se usa el último control enfocado; (b) si el control
+ * fue reemplazado por otro nodo (la pantalla se volvió a dibujar), se busca el que lleva el mismo `data-foco-id`.
  */
 export function useDevolverElFoco(activa: boolean) {
   const previo = useRef<HTMLElement | null>(null)
+  const idPrevio = useRef<string | null>(null)
+
+  useEffect(escucharElFoco, [])
 
   // Layout: corre antes que los efectos que llevan el foco adentro de la capa.
   useLayoutEffect(() => {
     if (!activa) return
+    escucharElFoco()
     const actual = document.activeElement
-    previo.current = actual instanceof HTMLElement && actual !== document.body ? actual : null
+    const conFoco = actual instanceof HTMLElement && actual !== document.body ? actual : null
+    previo.current = conFoco ?? (ultimoConFoco?.isConnected ? ultimoConFoco : null)
+    idPrevio.current = idDeFoco(previo.current)
   }, [activa])
 
   // Pasivo: la capa ya salió del DOM cuando esto corre, así que «el foco perdido» ya es `<body>`.
   useEffect(() => {
     if (!activa) return
     return () => {
-      const destino = previo.current
+      let destino = previo.current
+      const id = idPrevio.current
       previo.current = null
+      idPrevio.current = null
+      if ((!destino || !destino.isConnected) && id) destino = Array.from(document.querySelectorAll<HTMLElement>('[data-foco-id]')).find((el) => el.dataset.focoId === id) ?? null
       if (!destino || !destino.isConnected) return
       const ahora = document.activeElement
       if (!ahora || ahora === document.body) destino.focus({ preventScroll: true })
