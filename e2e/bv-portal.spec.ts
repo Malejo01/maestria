@@ -330,7 +330,7 @@ test('7 · escritorio 1280 × 800: la portada sin desborde horizontal', async ({
     await p.goto(`/i/${SLUG}`)
     await esperarHidratacion(p)
     await expect(p.getByRole('heading', { level: 1, name: T.instituto })).toBeVisible()
-    await expect(p.getByRole('searchbox', { name: T.buscador })).toBeVisible()
+    await expect(p.getByRole('searchbox', { name: T.buscador })).toHaveCount(0)
     await captura(p, '12-portada-1280')
     const vistas = await recorrerPasos(p)
     for (const m of PUBLICADAS) expect(vistas, m).toContain(m)
