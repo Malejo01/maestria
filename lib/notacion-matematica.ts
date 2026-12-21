@@ -45,11 +45,14 @@ const TEMA_CON_NOTACION = /potenci|exponen|ra[ií]z|ra[ií]ces|radic|factoriz|pr
  * barra sobra: queda detrás de un botón.
  */
 const SIGNOS_DE_CUENTA = /[\d$=+^√π·×÷≤≥≠²³]|\b(?:x|y)\s*[=<>]/u
+const SIGNOS_EN_EL_ENUNCIADO = /[$=+^√π·×÷≤≥≠²³]|\d\s*[-*/:]\s*\d|\b(?:x|y)\s*[=<>]/u
 const MATERIA_CON_CUENTAS = /matem|[aá]lgebra|aritm|geometr|ecuaci|fracci|f[ií]sica|qu[ií]mica|estad[ií]stic|c[aá]lculo|trigonom|funci[oó]n|potenci|ra[ií]z|radic|factoriz|primos/i
 
 export function respuestaCortaConCuentas(pregunta: { question?: string; topicName?: string; acceptedAnswers?: string[] }): boolean {
   if (MATERIA_CON_CUENTAS.test(pregunta.topicName ?? '')) return true
-  if (SIGNOS_DE_CUENTA.test(pregunta.question ?? '')) return true
+  // BW6: en el enunciado, un número suelto («Sala de 5 años», «2.º grado») no es una cuenta; hace falta un signo. En las respuestas
+  // aceptadas sí alcanza un número (LS17: un año activa la barra, de más y no de menos).
+  if (SIGNOS_EN_EL_ENUNCIADO.test(pregunta.question ?? '')) return true
   return (pregunta.acceptedAnswers ?? []).some((r) => SIGNOS_DE_CUENTA.test(r))
 }
 

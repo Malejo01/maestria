@@ -54,6 +54,9 @@ const REAL: DependenciasDeLectura = {
   leerArchivo: leerProgramaDeArchivoConModelo,
 }
 
+/** BW1b · Las mismas dependencias reales, para quien lee un programa con otro guard (el pedido de una materia desde el portal). */
+export const DEPENDENCIAS_REALES_DE_LECTURA = REAL
+
 export type LecturaDeArchivo =
   | { ok: true; respuesta: RespuestaDelPrograma; metodo: 'ai' | 'heuristic' }
   | { ok: false; status: number; error: string }

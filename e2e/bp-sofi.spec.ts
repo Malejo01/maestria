@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, entrarComo, IA_REAL, marca, sqlDeStaging } from './ayudas'
-import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
+import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
 
 /**
@@ -58,9 +58,8 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   // 3a · Diagnóstico: sin nota.
   let t = Date.now()
   await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click({ timeout: 90_000 }) // la app avisa «puede tardar hasta medio minuto»: el plazo por defecto (20 s) es menor
   medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
-  medidas.preguntasDelDiagnostico = await responderSinDevolucion(page)
+  medidas.preguntasDelDiagnostico = await responderConDevolucion(page) // BW4: corrige y explica en cada pregunta
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
   await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
   expect(await page.locator('main').innerText(), 'el diagnóstico no lleva nota').not.toMatch(/\bnota\s*:?\s*\d|\b\d+\s*\/\s*10\b|\bAprobado\b/i)

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TrabajoPractico } from './trabajo-practico'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { MINIMO_PALABRAS } from '@/lib/borrador-tp'
 
 const consigna = (id: string, tema: string) => ({ id, tema, tipo: 'explicar', enunciado: `Explicá ${tema} con tus palabras.`, guia: 'g', criterios: ['Define el concepto', 'Da un ejemplo'] })
 const consignas = [consigna('c1', 'Fracciones'), consigna('c2', 'Proporcionalidad')]
@@ -19,6 +20,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -36,30 +38,37 @@ describe('BI3 · TrabajoPractico', () => {
     const f = simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones', 'Proporcionalidad']} alTerminar={alTerminar} />)
     expect(document.querySelector('[data-aviso-armando]')?.textContent).toContain(T.armando)
-    await screen.findAllByRole('textbox')
-    expect(screen.getAllByRole('textbox')).toHaveLength(2)
-    expect(new Set(screen.getAllByRole('textbox').map((t) => t.getAttribute('aria-label'))).size).toBe(2)
+    await screen.findAllByRole('textbox', { hidden: true })
+    expect(screen.getAllByRole('textbox', { hidden: true })).toHaveLength(2)
+    expect(new Set(screen.getAllByRole('textbox', { hidden: true }).map((t) => t.getAttribute('aria-label'))).size).toBe(2)
     expect(f).toHaveBeenCalledTimes(1)
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ accion: 'generar', temas: ['Fracciones', 'Proporcionalidad'] })
   })
 
-  it('«Entregar» espera a que haya una respuesta por consigna', async () => {
-    simular()
+  it('«Entregar» no entrega hasta que haya una respuesta por consigna: marca las que faltan y mueve el foco a la primera', async () => {
+    const f = simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
     const entregar = screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement
-    expect(entregar.disabled).toBe(true)
-    fireEvent.change(campos[0], { target: { value: largo } })
-    expect(entregar.disabled).toBe(true)
-    fireEvent.change(campos[1], { target: { value: largo } })
     expect(entregar.disabled).toBe(false)
+    fireEvent.change(campos[0], { target: { value: largo } })
+    fireEvent.click(entregar)
+    // Falta la 2: se muestra esa consigna, con el foco en su campo, y no se pidió corregir.
+    await waitFor(() => expect(document.activeElement).toBe(campos[1]))
+    expect(document.querySelector('[data-faltan]')?.textContent).toBe(T.faltanConsignas([2]))
+    expect(screen.getByRole('button', { name: T.pestanaConEstado(2, T.faltaEnPestana) }).getAttribute('aria-current')).toBe('step')
+    expect(f).toHaveBeenCalledTimes(1)
+    fireEvent.change(campos[1], { target: { value: largo } })
+    fireEvent.click(entregar)
+    await screen.findByText(T.devolucionTitulo)
+    expect(f.mock.calls.filter((c) => String((c[1] as RequestInit | undefined)?.body).includes('"corregir"'))).toHaveLength(1)
   })
 
   it('mientras corrige avisa con role=status y después muestra la devolución sin nota', async () => {
     let soltar!: () => void
     simular(() => new Promise((ok) => (soltar = () => ok(Response.json({ correcciones, porTema: [] })))))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     await waitFor(() => expect(document.querySelector('[data-aviso-corrigiendo]')?.textContent).toContain(T.corrigiendo))
@@ -79,13 +88,13 @@ describe('BI3 · TrabajoPractico', () => {
   it('si la corrección falla, avisa y conserva lo escrito', async () => {
     simular(() => Response.json({ error: T.noSePudoCorregir }, { status: 502 }))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     const alerta = await screen.findByRole('alert')
     // El foco se mueve en un efecto posterior al render: con la máquina cargada no es instantáneo.
     await waitFor(() => expect(document.activeElement).toBe(alerta))
-    expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
+    expect((screen.getAllByRole('textbox', { hidden: true })[0] as HTMLTextAreaElement).value).toBe(largo)
     expect((screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -111,7 +120,7 @@ describe('BK5d · la devolución, resumida y plegada', () => {
   async function conDevolucion() {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones', 'Proporcionalidad']} alTerminar={alTerminar} />)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     await screen.findByText(T.devolucionTitulo)
@@ -149,7 +158,7 @@ describe('BK5d · la devolución, resumida y plegada', () => {
   it('si ninguna corrección coincide con una consigna, no se dibuja el resumen vacío', async () => {
     simular(() => Response.json({ correcciones: [{ consignaId: 'otra', tema: 'X', nivel: 'logrado', bien: '', falto: '', sugerencia: '' }], porTema: [] }))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     await screen.findByText(T.devolucionTitulo)
@@ -171,7 +180,7 @@ describe('BK5d · la devolución, resumida y plegada', () => {
     simular(() => new Promise((ok) => (soltar = () => ok(Response.json({ correcciones, porTema: [] })))))
     const { container } = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     expect(container.querySelector('[data-aviso-armando]')?.textContent).toContain(T.armando)
-    const campos = await screen.findAllByRole('textbox')
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
 
     const region = container.querySelector('[data-aviso-corrigiendo]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
@@ -198,14 +207,14 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     expect(contenedor?.className).toContain('max-w-xl')
     expect(contenedor?.contains(volver())).toBe(true)
     expect(volver().disabled).toBe(true)
-    await screen.findAllByRole('textbox')
+    await screen.findAllByRole('textbox', { hidden: true })
     await waitFor(() => expect(volver().disabled).toBe(false))
   })
 
   it('sin nada escrito, sale directo', async () => {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    await screen.findAllByRole('textbox')
+    await screen.findAllByRole('textbox', { hidden: true })
     // El botón se habilita cuando el contenido avisa que terminó de cargar (en un efecto): esperarlo, si no el clic cae deshabilitado.
     await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
@@ -216,7 +225,7 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
   it('con texto escrito pide confirmación; cancelar no pierde nada y confirmar sale', async () => {
     simular()
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
-    const campo = (await screen.findAllByRole('textbox'))[0] as HTMLTextAreaElement
+    const campo = (await screen.findAllByRole('textbox', { hidden: true }))[0] as HTMLTextAreaElement
     fireEvent.change(campo, { target: { value: largo } })
     await waitFor(() => expect(volver().disabled).toBe(false))
     fireEvent.click(volver())
@@ -225,9 +234,74 @@ describe('BV10 · «Volver a la materia» y contenedor angosto', () => {
     fireEvent.click(screen.getByRole('button', { name: T.salirCancelar }))
     await waitFor(() => expect(screen.queryByText(T.salirTitulo())).toBeNull())
     expect(alTerminar).not.toHaveBeenCalled()
-    expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
+    expect((screen.getAllByRole('textbox', { hidden: true })[0] as HTMLTextAreaElement).value).toBe(largo)
     fireEvent.click(volver())
     fireEvent.click(await screen.findByRole('button', { name: T.salirConfirmar }))
     expect(alTerminar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('BW5 · el trabajo por consignas', () => {
+  const botonDe = (n: number, estado: string) => screen.getByRole('button', { name: T.pestanaConEstado(n, estado) })
+
+  it('navega entre consignas con estado por consigna, aria-current y Anterior/Siguiente', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
+    expect(botonDe(1, T.estado.sinEmpezar).getAttribute('aria-current')).toBe('step')
+    expect(botonDe(2, T.estado.sinEmpezar).getAttribute('aria-current')).toBeNull()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    fireEvent.change(campos[0], { target: { value: 'corta' } })
+    expect(botonDe(1, T.estado.empezada)).toBeTruthy()
+    fireEvent.change(campos[0], { target: { value: largo } })
+    expect(botonDe(1, T.estado.lista)).toBeTruthy()
+    expect((screen.getByRole('button', { name: T.anterior }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(botonDe(2, T.estado.sinEmpezar).getAttribute('aria-current')).toBe('step')
+    expect(screen.getAllByRole('textbox')[0]).toBe(campos[1])
+    expect((screen.getByRole('button', { name: T.siguiente }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(botonDe(1, T.estado.lista))
+    expect(screen.getAllByRole('textbox')[0]).toBe(campos[0])
+  })
+
+  it('muestra el mínimo y cuánto lleva en cada consigna', async () => {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
+    const minimos = () => Array.from(document.querySelectorAll('[data-minimo]')).map((e) => e.textContent)
+    expect(minimos()).toEqual([T.minimo(MINIMO_PALABRAS, 0), T.minimo(MINIMO_PALABRAS, 0)])
+    fireEvent.change(campos[0], { target: { value: 'solo tres palabras' } })
+    expect(minimos()[0]).toBe(T.minimo(MINIMO_PALABRAS, 3))
+  })
+
+  it('«Guardar borrador» guarda en el navegador y lo dice; al volver a abrir se sigue donde estaba, sin armar otra vez', async () => {
+    const f = simular()
+    const { unmount } = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
+    expect(document.querySelector('[data-guardado]')?.textContent).toBe('')
+    fireEvent.change(campos[0], { target: { value: largo } })
+    fireEvent.click(screen.getByRole('button', { name: T.guardarBorrador }))
+    expect(document.querySelector('[data-guardado]')?.textContent).toBe(T.guardadoRecien)
+    unmount()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    await screen.findByText(T.borradorRecuperado)
+    expect((screen.getAllByRole('textbox', { hidden: true })[0] as HTMLTextAreaElement).value).toBe(largo)
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('otra materia no usa ese borrador, y entregar bien lo borra', async () => {
+    simular()
+    const { unmount } = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox', { hidden: true })
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.guardarBorrador }))
+    expect(window.localStorage.length).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByText(T.devolucionTitulo)
+    expect(window.localStorage.length).toBe(0)
+    unmount()
+    render(<TrabajoPractico materia={{ id: 8 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    await screen.findAllByRole('textbox', { hidden: true })
+    expect(screen.queryByText(T.borradorRecuperado)).toBeNull()
   })
 })

@@ -14,7 +14,7 @@ import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABA
  *   2. entrada: con cuenta, /preparar la manda a /autodidacta con el código; declara que es mayor de 18
  *   3. sube el programa (qa-fixtures/programas-terciario/didactica-de-la-matematica.pdf; la lectura, simulada)
  *   4. la materia con su pase: «Tu instituto te regala el pase de esta materia» y «Activar mi pase»
- *   5. diagnóstico y «Practicá lo que quieras»: la Unidad 2, 5 preguntas, cuestionario
+ *   5. diagnóstico y «Elegí qué practicar»: la Unidad 2, 5 preguntas, cuestionario
  *   6. trabajo práctico de la Unidad 1: armar, responder, entregar, devolución por niveles y sin nota
  *   7. «Practicar este tema» en un tema flojo: 5 preguntas de ese tema y «Flojo» → «Regular»
  *   8. BK3 · la semana del final (examen a pocos días): «Te faltan N días: hoy, simulacro de 20 minutos» y el simulacro corto
@@ -330,19 +330,18 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 30_000 })
 
-    // ── 5 · Diagnóstico (para tener qué practicar) y «Practicá lo que quieras» ─
+    // ── 5 · Diagnóstico (para tener qué practicar) y «Elegí qué practicar» ─
     // El diagnóstico es de una pregunta por tema, entre 5 y 20 (y sólo de los 20 primeros temas).
     const preguntasDelDiagnostico = Math.min(20, Math.max(5, todosLosTemas.length))
     const tDiag = Date.now()
     await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     medidas.segundosHastaLaPrimeraPregunta = Math.round((Date.now() - tDiag) / 100) / 10
     expect(sim.generaciones[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: preguntasDelDiagnostico })
     // Agus falla el primer tema de la Unidad 1 y el primero de la Unidad 2: ésos quedan flojos, el resto «sin datos».
     const flojoU1 = unidades[0].topics[0].name
     const flojoU2 = unidades[1].topics[0].name
-    await responderAlFinal(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
+    await responderConDevolucion(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
     await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
 
     await expect(page.getByRole('heading', { name: AUTODIDACTA_PROGRESO.titulo })).toBeVisible({ timeout: 30_000 })
@@ -352,14 +351,14 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'flojo')
     await sinViolacionesGraves(page, 'la materia con el progreso por unidad')
 
-    // «Practicá lo que quieras»: la Unidad 2, 5 preguntas, cuestionario.
+    // «Elegí qué practicar»: la Unidad 2, 5 preguntas, cuestionario.
     const practicar = page.locator('[data-practicar-a-medida]')
     await practicar.scrollIntoViewIfNeeded()
     await expect(practicar.getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
     await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
+    await practicar.getByRole('button', { name: /^Generar/ }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deLaUnidad2 = new Set(unidades[1].topics.map((t) => t.name))
     const practica = sim.generaciones.at(-1)!
@@ -393,12 +392,15 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const consigna1 = page.getByText(/^Consigna 1 de 3 · /)
     await expect(consigna1).toContainText(flojoU1)
     const entregar = page.getByRole('button', { name: TRABAJO_PRACTICO.entregar })
-    await expect(entregar, 'sin escribir no se puede entregar').toBeDisabled()
-    await expect(page.getByText(TRABAJO_PRACTICO.faltaEscribir(3))).toBeVisible()
+    // BW5: sin escribir no se entrega: el botón avisa qué consignas faltan y el servidor no se llama.
+    await entregar.click()
+    await expect(page.getByText(TRABAJO_PRACTICO.faltanConsignas([1, 2, 3])), 'sin escribir no se puede entregar').toBeVisible()
+    expect(sim.tp.corregir, 'entregar incompleto no llama al servidor').toBe(0)
+    // Se llena una consigna por vez (solo se ve una).
     for (let i = 1; i <= 3; i++) {
+      await page.getByRole('button', { name: new RegExp(`^Consigna ${i}:`) }).click() // BW5: tras avisar, las que faltan quedan marcadas «Falta»
       await page.getByRole('textbox', { name: new RegExp(`^Consigna ${i} de 3`) }).fill(`Respuesta ficticia ${i}: el número se usa para contar, ordenar y medir en situaciones de aula.`)
     }
-    await expect(entregar).toBeEnabled()
     await entregar.click()
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.devolucionTitulo })).toBeVisible({ timeout: 30_000 })
     expect(sim.tp.corregir).toBe(1)
@@ -460,7 +462,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await sinViolacionesGraves(page, 'la semana del final')
     const antesDelSimulacro = sim.generaciones.length
     await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()
-    // La pantalla del simulacro (cronometrado) pide «Empezar»; el «Empezar» de «Practicá lo que quieras» queda atrás, deshabilitado.
+    // La pantalla del simulacro (cronometrado) pide «Empezar»; «Elegí qué practicar» ya no tiene «Empezar» (BW2: «Generar N preguntas»).
     await page.locator('button:not([disabled])').filter({ hasText: /^Empezar$/ }).click({ timeout: 30_000 })
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     expect(sim.generaciones.length, 'un solo pedido de preguntas para el simulacro').toBe(antesDelSimulacro + 1)

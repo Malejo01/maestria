@@ -9,7 +9,7 @@ vi.mock('@/components/portal/portada', () => ({ Portada: () => null }))
 import Pagina from './page'
 
 const portal = { id: 1, slug: 'instituto-demo', nombre: 'Instituto Demo', descripcion: '', carreras: [], materias: 0 }
-const props = { params: Promise.resolve({ slug: 'instituto-demo' }) }
+const props = { params: Promise.resolve({ slug: 'instituto-demo' }), searchParams: Promise.resolve({}) }
 
 beforeEach(() => {
   Object.values(m).forEach((f) => f.mockClear())
@@ -27,6 +27,11 @@ describe('/i/[slug]', () => {
   it('sin nadie: la portada sin «Hola»', async () => {
     const el = await Pagina(props)
     expect(el.props).toMatchObject({ portal, quien: null })
+  })
+
+  it('BW1: el año y la carrera de la URL bajan a la portada; lo que no es texto, no', async () => {
+    const el = await Pagina({ ...props, searchParams: Promise.resolve({ anio: '2', carrera: ['x', 'y'] }) })
+    expect(el.props.paso).toEqual({ carrera: null, anio: '2' })
   })
 
   it('con un invitado: pasa su nombre y que es invitado', async () => {

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
-import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
+import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
 
 const PREPARAR_PROGRAMA = PREPARAR.programa
@@ -83,10 +83,8 @@ const clicsDe = (page: Page) => page.evaluate(() => Number(sessionStorage.getIte
 async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>, conFecha = true) {
   const t = Date.now()
   await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
-  // Con IA real el diagnóstico se arma en hasta medio minuto: el botón «Empezar» aparece recién entonces.
-  await page.getByRole('button', { name: 'Empezar', exact: true }).click({ timeout: IA_REAL ? 120_000 : 20_000 })
   medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
-  medidas.preguntasDelDiagnostico = await responderSinDevolucion(page, 30)
+  medidas.preguntasDelDiagnostico = await responderConDevolucion(page, 30) // BW4: el diagnóstico corrige y explica en cada pregunta
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
   // El plan día por día necesita fecha de examen: quien eligió «No sé todavía» vuelve a la materia, sin ese bloque.
   if (conFecha) await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })

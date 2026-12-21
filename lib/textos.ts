@@ -2911,7 +2911,7 @@ export const AUTODIDACTA = {
   abrir: 'Abrir',
   volver: 'Mis materias',
   diagnostico: 'Diagnóstico inicial',
-  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertás hasta el final. Con esto armamos tu plan.',
+  diagnosticoDetalle: 'Una pregunta por tema. Después de cada una ves si acertaste y la explicación. Con esto armamos tu plan.',
   hacerDiagnostico: 'Hacer el diagnóstico',
   loQueSabes: 'Lo que ya sabés',
   loQueReforzar: 'Lo que tenés que reforzar',
@@ -3029,8 +3029,8 @@ export const AUTODIDACTA = {
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
   /** BI1: practicar a medida, eligiendo unidades, cantidad y tipo. */
   practicar: {
-    titulo: 'Practicá lo que quieras',
-    detalle: 'Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan.',
+    titulo: 'Elegí qué practicar',
+    detalle: 'Tildá las unidades o los temas, cuántas preguntas y de qué tipo. Empezamos por los temas que más te cuestan.',
     queLegend: 'Qué querés practicar',
     todoElPrograma: 'Todo el programa',
     unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
@@ -3040,18 +3040,25 @@ export const AUTODIDACTA = {
     tipoLegend: 'De qué tipo',
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
-    elegiAlgo: 'Marcá una o más unidades para empezar.',
-    /** BV5b: el alcance a la vista en el portal (todo, una unidad o un tema). */
-    unaUnidad: 'Una unidad',
-    unTema: 'Un tema',
-    temaLabel: 'Elegí el tema',
-    temaSinElegir: 'Elegí un tema',
-    elegiUnTema: 'Elegí un tema para empezar.',
-    empezar: 'Empezar',
+    elegiAlgo: 'Tildá al menos un tema para generar.',
+    generar: 'Generar',
+    generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
     empezarTP: 'Empezar el trabajo práctico',
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',
+    // Borrador (BW2 y BW3): el consejo revisa el texto
+    temasElegidos: (n: number) => (n === 1 ? '1 tema elegido' : `${n} temas elegidos`),
+    cantidadCampo: 'Otra cantidad',
+    cantidadAyuda: 'De 1 a 30.',
+    cantidadFuera: 'Elegí entre 1 y 30 preguntas.',
+    tiposLegend: 'Tipos de pregunta',
+    tiposAyuda: 'Vienen marcados los que más sirven para esta materia. Podés cambiarlos.',
+    sinTipos: 'Tildá al menos un tipo de pregunta para generar.',
+    verLosTemas: (n: number) => (n === 1 ? 'Ver el tema' : `Ver los ${n} temas`),
+    ocultarLosTemas: 'Ocultar los temas',
+    cuestionarioDetalle: 'Preguntas para responder rápido (opción múltiple, verdadero o falso, respuesta corta…). Después de cada una te dice si acertaste y te explica por qué.',
+    trabajoPracticoDetalle: 'De 2 a 4 consignas para desarrollar con tus palabras. Al entregar, la IA corrige cada una con criterios y te dice qué estuvo bien, qué faltó y cómo mejorarla. No lleva nota.',
   },
 } as const
 
@@ -3062,19 +3069,32 @@ export const PORTAL = {
     vacio: 'Todavía no hay materias cargadas. Volvé en un rato.',
     otrasMaterias: 'Otras materias',
     materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
-    sinAnio: 'Sin año',
-    anio: (n: number) => `${n}.º año`,
+    anio: (n: number) => (n === 1 || n === 3 ? `${n}.er año` : `${n}.º año`),
     nota: (unidades: number, temas: number) =>
       `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
     hola: (nombre: string) => `Hola, ${nombre}`,
     noSoy: (nombre: string) => `No soy ${nombre}`,
     yaTengoCuenta: 'Ya tengo cuenta',
   },
+  // Borrador (BW1): el consejo revisa el texto
+  pasos: {
+    carrera: '¿Qué carrera estudiás?',
+    anio: '¿De qué año querés practicar?',
+    /** El encabezado del paso de las materias. */
+    dondeEstas: (carrera: string | null, anio: string) => (carrera ? `${carrera} · ${anio}` : anio),
+    volver: 'Volver',
+    /** El lector de pantalla oye adónde vuelve. */
+    volverA: (destino: 'carrera' | 'anio') => (destino === 'carrera' ? 'Volver a elegir la carrera' : 'Volver a elegir el año'),
+    anioVacio: (anio: string) => `Todavía no hay materias de ${anio}. Pedila y la subimos.`,
+    pedirAnioVacio: 'Pedí tu materia',
+  },
+  /** Siempre visible abajo, en los tres pasos. */
+  pedirMateria: '¿Tu materia no está? Avisanos y la subimos',
   buscador: {
     etiqueta: 'Buscá tu materia',
     /** BV10 · El ejemplo dentro del campo, para que se entienda qué se escribe. */
     placeholder: 'Ej.: álgebra',
-    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra.`,
+    sinResultado: (q: string) => `No encontramos «${q}». Probá con otra palabra, o pedila con el botón de abajo.`,
   },
   entrar: {
     titulo: '¿Cómo te llamás?',
@@ -3091,6 +3111,56 @@ export const PORTAL = {
     noEncontrado: 'No encontramos esa materia.',
     necesitaEntrar: 'Primero escribí tu nombre para entrar.',
     noSePudo: 'No pudimos armar tu materia. Probá de nuevo en un rato.',
+  },
+} as const
+
+// BW1b: texto decidido por el consejo
+/** BW1b · «Pedir una materia»: el formulario del portal de un instituto (`/i/<slug>/pedir`) y el aviso a los admins. */
+export const PEDIR_MATERIA = {
+  titulo: 'Pedí tu materia',
+  detalle: 'Mandanos el programa y lo cargamos para que puedas practicar.',
+  nombre: 'Nombre de la materia',
+  anio: 'Año',
+  anioSinElegir: 'Elegí el año',
+  anioDe: (n: number) => `${n}.º año`,
+  carrera: 'Carrera',
+  carreraSinElegir: 'Elegí la carrera',
+  programa: 'Programa de la materia',
+  programaAyuda: 'PDF o Word, hasta 4 MB.',
+  email: 'Tu email (opcional)',
+  emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
+  /** Solo si todavía no entró nadie: el pedido se hace como invitado. */
+  tuNombre: 'Tu nombre',
+  tuNombreAyuda: 'Solo para identificar tu pedido. No hace falta cuenta.',
+  enviar: 'Enviar el pedido',
+  enviando: 'Leyendo el programa…',
+  gracias: '¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.',
+  otroPedido: 'Pedir otra materia',
+  volverAlPortal: (instituto: string) => `Volver a ${instituto}`,
+  errores: {
+    faltaNombre: 'Escribí el nombre de la materia.',
+    faltaAnio: 'Elegí el año.',
+    faltaCarrera: 'Elegí la carrera.',
+    faltaArchivo: 'Elegí el programa en PDF o Word.',
+    muyGrande: 'El archivo pesa más de 4 MB. Probá con uno más liviano o con otra versión del programa.',
+    tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
+    emailInvalido: 'Revisá el email, o dejalo vacío.',
+    noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
+    topeInvitado: 'Ya pediste 3 materias hoy. Mañana podés pedir más.',
+    topeInstituto: 'Hoy ya llegaron muchos pedidos de este instituto. Probá de nuevo mañana.',
+    topeLectura: 'Ahora no podemos leer programas. Probá de nuevo en un rato.',
+    red: 'No pudimos enviar el pedido. Probá de nuevo.',
+    faltaTuNombre: 'Escribí tu nombre para seguir.',
+    noEncontrado: 'No encontramos ese instituto.',
+    necesitaEntrar: 'Primero escribí tu nombre para seguir.',
+  },
+  /** El mail a ADMIN_EMAILS (nunca al alumno). */
+  mail: {
+    asunto: (materia: string, anio: string, carrera?: string) => `Pedido de materia: ${materia} · ${anio}${carrera ? ` · ${carrera}` : ''}`,
+    cuerpo: (instituto: string, fecha: string, conEmail: boolean) =>
+      `Un alumno de ${instituto} pidió esta materia el ${fecha}. El programa ya está leído y quedó como borrador.${conEmail ? ' Dejó su email para que le avisen.' : ''}`,
+    boton: 'Revisar el borrador',
+    sinAnio: 'sin año',
   },
 } as const
 
@@ -3170,7 +3240,7 @@ export const TRABAJO_PRACTICO = {
   /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
   volverALaMateria: 'Volver a la materia',
   salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),
-  salirDetalle: 'Lo que escribiste se pierde.',
+  salirDetalle: 'Tu borrador queda guardado en este dispositivo.',
   salirConfirmar: 'Sí, salir',
   salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
@@ -3179,7 +3249,6 @@ export const TRABAJO_PRACTICO = {
   tema: (tema: string) => `Tema: ${tema}`,
   entregar: 'Entregar para corregir',
   corrigiendo: 'Corrigiendo tu trabajo… puede tardar un momento.',
-  faltaEscribir: (n: number) => (n === 1 ? 'Te falta 1 respuesta por escribir' : `Te faltan ${n} respuestas por escribir`),
   respuestaCorta: 'Una de tus respuestas es muy corta: desarrollala un poco más.',
   respuestaLarga: 'Una de tus respuestas es demasiado larga: acortala.',
   tuRespuesta: 'tu respuesta',
@@ -3207,6 +3276,26 @@ export const TRABAJO_PRACTICO = {
   sugerencia: 'Para mejorar',
   volver: 'Volver a mi materia',
   guardado: 'Tu progreso en estos temas se actualizó.',
+  // Borrador (BW5): el consejo revisa el texto
+  /** BW5 · El trabajo por consignas, como en Moodle: navegación, borrador y entrega con aviso de lo que falta. */
+  navegacion: 'Consignas',
+  pestana: (n: number) => `Consigna ${n}`,
+  estado: { sinEmpezar: 'Sin empezar', empezada: 'Empezada', lista: 'Lista' },
+  /** Para el lector de pantalla, en cada botón numerado. */
+  pestanaConEstado: (n: number, estado: string) => `Consigna ${n}: ${estado.toLowerCase()}`,
+  /** En el botón, lo que falta al intentar entregar. */
+  faltaEnPestana: 'Falta',
+  anterior: 'Anterior',
+  siguiente: 'Siguiente',
+  guardarBorrador: 'Guardar borrador',
+  guardadoRecien: 'Guardado en este dispositivo hace un momento',
+  guardadoHace: (min: number) => (min === 1 ? 'Guardado en este dispositivo hace 1 minuto' : `Guardado en este dispositivo hace ${min} minutos`),
+  borradorRecuperado: 'Recuperamos tu borrador: seguís donde lo dejaste.',
+  minimo: (minimo: number, llevas: number) => `Mínimo ${contar(minimo, 'palabra', 'palabras')} · llevás ${llevas}`,
+  faltanConsignas: (numeros: number[]) =>
+    numeros.length === 1
+      ? `Te falta la consigna ${numeros[0]}: completala para entregar.`
+      : `Te faltan las consignas ${numeros.slice(0, -1).join(', ')} y ${numeros[numeros.length - 1]}: completalas para entregar.`,
 } as const
 
 /** Ronda T · E1: el simulacro cronometrado. */
@@ -3511,6 +3600,8 @@ export const PROGRAMAS_ADMIN = {
     unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
     sinCarrera: 'Sin carrera',
     anio: (n: number) => `${n}.º año`,
+    /** BW1b · La marca de un borrador que pidió un alumno desde el portal. */
+    pedido: (fecha: string, anio: number | null) => ['Pedido por un alumno', fecha, anio ? `${anio}.º año` : null].filter(Boolean).join(' · '),
   },
   editor: {
     volver: 'Volver a Programas',
@@ -5046,7 +5137,7 @@ export const PORTAL_MATERIA = {
   resultadoBajoDetalle: 'Mirá las que no salieron y probá de nuevo.',
   /** El diagnóstico, como tarjeta opcional al final. */
   diagnosticoTitulo: '¿Querés saber por dónde empezar?',
-  diagnosticoDetalle: 'Una pregunta por tema, sin ver si acertaste hasta el final. Con esto te mostramos qué te conviene reforzar.',
+  diagnosticoDetalle: 'Una pregunta por tema. Después de cada una ves si acertaste y la explicación. Con esto te mostramos qué te conviene reforzar.',
   hacerDiagnostico: 'Hacer el diagnóstico (5 min)',
   /** Mientras el invitado va de «Mis materias» a la portada de su instituto. */
   llevando: 'Te llevamos a tu instituto…',
@@ -6523,6 +6614,8 @@ export const SEGUIMIENTO_EJEMPLO = {
 export const TITULOS = {
   /** BV3 · La portada de un instituto (`/i/<slug>`). */
   portal: 'Practicá con tu instituto',
+  /** BW1b · Pedir una materia que el portal no tiene. */
+  portalPedir: 'Pedí tu materia',
   hoy: 'Hoy',
   alumnos: 'Mis alumnos',
   cursos: 'Mis cursos',
@@ -6608,7 +6701,7 @@ export const MENSAJE_DE_PROGRESO = {
   simulacro: 'Hacer el simulacro',
   plan: 'Volver a mi plan',
   /** Si el botón «Practicar <tema>» llega a la materia y no se puede armar la práctica. */
-  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Practicá lo que quieras».',
+  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Elegí qué practicar».',
   sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
 } as const
 

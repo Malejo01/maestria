@@ -1,3 +1,4 @@
+import { sinMarcaDelPedido } from '@/lib/pedido-de-materia'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { nombreDeLaMateriaDelPrograma } from '@/lib/preparar-programa'
@@ -63,7 +64,8 @@ export async function crearMateriaDelPrograma(
       complexity: 'intermedia',
       assessmentStyle: 'mixto',
       methodology: 'Me preparo solo para un examen.',
-      ...(programa.perfil ?? {}),
+      // BW1b: la marca de «pedido por un alumno» lleva el email y el id de quien lo pidió: no pasa a la materia de otro alumno.
+      ...sinMarcaDelPedido(programa.perfil),
     },
     unidades,
   })

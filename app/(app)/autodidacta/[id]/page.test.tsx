@@ -123,7 +123,7 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
   })
 })
 
-describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá lo que quieras»', () => {
+describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Elegí qué practicar»', () => {
   const conDiagnostico = () => ({
     ...materia('Superior'),
     hizoDiagnostico: true,
@@ -507,10 +507,10 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
     ...extra,
   })
 
-  it('sin diagnóstico arranca con «Practicá lo que quieras» y el diagnóstico es una tarjeta opcional al final', async () => {
+  it('sin diagnóstico arranca con «Elegí qué practicar» y el diagnóstico es una tarjeta opcional al final', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal() })
     const { container } = render(<MateriaAutodidactaPage />)
-    const practicar = await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    const practicar = await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     const diagnostico = screen.getByRole('heading', { name: '¿Querés saber por dónde empezar?' })
     expect(practicar.compareDocumentPosition(diagnostico) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Hacer el diagnóstico (5 min)' })).toBeTruthy()
@@ -529,7 +529,7 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
   it('no muestra pase, compartir, encuesta, fecha, simulacros ni cambiar nombre', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal({ hizoDiagnostico: true, practicas: 3, estados: [{ tema: 'Fracciones', estado: 'reforzar' }] }) })
     const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.queryByTestId('pase')).toBeNull()
     expect(screen.queryByTestId('compartir')).toBeNull()
     expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
@@ -541,7 +541,7 @@ describe('/autodidacta/[id] · BV5: la materia del invitado del portal', () => {
   it('el banner «Guardá tu progreso con Google» sale después de la primera práctica, no antes', async () => {
     pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 0 }) })
     render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Practicá lo que quieras' })
+    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.queryByRole('heading', { name: 'Guardá tu progreso con Google' })).toBeNull()
     cleanup()
     pedirJson.mockResolvedValueOnce({ data: delPortal({ practicas: 1 }) })

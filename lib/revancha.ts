@@ -18,6 +18,8 @@ export interface ContextoDeRevancha {
   previewOnly?: boolean
   /** Autodidacta (bloque E): un simulacro que cuenta. */
   simulacroQueCuenta?: boolean
+  /** BW4: el diagnóstico del autodidacta (y del portal) corrige pregunta por pregunta, pero mide la primera respuesta: sin Revancha. */
+  autodidacta?: { tipo: 'diagnostico' | 'practica' | 'simulacro' } | null
 }
 
 export function revanchaPermitida(contexto: ContextoDeRevancha | null | undefined): boolean {
@@ -25,5 +27,6 @@ export function revanchaPermitida(contexto: ContextoDeRevancha | null | undefine
   if (contexto.previewOnly) return false
   if (contexto.assignmentId || contexto.practicaExtraId || contexto.practicaDeTarea) return false
   if (contexto.simulacroQueCuenta) return false
+  if (contexto.autodidacta?.tipo === 'diagnostico') return false
   return true
 }

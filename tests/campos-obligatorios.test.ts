@@ -122,6 +122,7 @@ const VALIDADO_PERO_OPCIONAL: Record<string, { campos: number; motivo: string }>
   'components/docente/ficha-alumno.tsx': { campos: 1, motivo: 'El contexto del alumno es opcional: vacío lo borra.' },
   'components/entrada/bienvenida.tsx': { campos: 1, motivo: 'El código del grupo es opcional en la bienvenida.' },
   'components/pagos/resumen-de-pago.tsx': { campos: 1, motivo: '«Código de descuento (opcional)».' },
+  'components/portal/pedir-materia.tsx': { campos: 1, motivo: 'BW1b · «Tu email (opcional)»: solo se valida que parezca una dirección si lo escribió.' },
   'components/share-quiz-dialog.tsx': { campos: 1, motivo: 'El límite de intentos: vacío es sin tope; solo se valida que sea un entero positivo.' },
   'components/teacher-quiz-review.tsx': { campos: 1, motivo: 'La respuesta numérica de la edición: `aria-invalid` solo si hay texto que no es un número; el vacío lo resuelve el editor al guardar la pregunta.' },
 }

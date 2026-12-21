@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, limitesDeLaFechaDeExamen, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema, cantidadEscrita, MAXIMO_A_MEDIDA, tiposPorDefectoDeLaMateria, numericaDisponible } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -330,5 +330,42 @@ describe('BI7e · nombrePropuestoDeMateria', () => {
     expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
     expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
     expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
+  })
+})
+
+describe('BW2 · cantidad escrita y tipos por defecto', () => {
+  it('acepta de 1 a 30 y nada más', () => {
+    expect(MAXIMO_A_MEDIDA).toBe(30)
+    expect(cantidadEscrita('1')).toBe(1)
+    expect(cantidadEscrita(' 7 ')).toBe(7)
+    expect(cantidadEscrita('30')).toBe(30)
+    for (const malo of ['', '0', '31', '100', '-3', '2,5', '1.5', 'abc']) expect(cantidadEscrita(malo)).toBeNull()
+  })
+
+  it('una materia conceptual (psicología) trae opción múltiple, verdadero o falso y respuesta corta, sin numérica', () => {
+    const tipos = tiposPorDefectoDeLaMateria('psicologia')
+    expect([...tipos].sort()).toEqual(['multiple_choice', 'short_answer', 'true_false'])
+  })
+
+  it('una cuantitativa (matemática) suma la numérica', () => {
+    expect(tiposPorDefectoDeLaMateria('matematica')).toContain('numeric')
+  })
+
+  it('sin área o con un área rara hay al menos un tipo y nunca la numérica sola por azar', () => {
+    for (const a of [null, undefined, 'inventada']) expect(tiposPorDefectoDeLaMateria(a).length).toBeGreaterThan(0)
+  })
+})
+
+describe('BW2 · la numérica solo con unidades cuantitativas', () => {
+  const u = (name: string, extra: object = {}) => ({ name, topics: [{ name: 'x' }], ...extra })
+  it('una unidad marcada cuantitativa la habilita; una conceptual no', () => {
+    expect(numericaDisponible('lengua', [u('Polisemia', { caracter: 'conceptual' })])).toBe(false)
+    expect(numericaDisponible('lengua', [u('Polisemia', { caracter: 'conceptual' }), u('Cálculo', { caracter: 'cuantitativo' })])).toBe(true)
+  })
+  it('lo manual manda sobre lo detectado', () => {
+    expect(numericaDisponible('matematica', [u('Álgebra', { caracter: 'cuantitativo', caracterManual: 'conceptual' })])).toBe(false)
+  })
+  it('sin unidades elegidas no se ofrece', () => {
+    expect(numericaDisponible('matematica', [])).toBe(false)
   })
 })

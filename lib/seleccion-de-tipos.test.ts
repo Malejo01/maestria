@@ -19,3 +19,13 @@ describe('BO4 · alternarTipo', () => {
     expect(esSoloLaDeDefecto(['essay'], ['multiple_choice'])).toBe(false)
   })
 })
+
+describe('BW2 · alternarTipo con permiteVacio', () => {
+  it('por defecto el último tipo no se puede sacar', () => {
+    expect(alternarTipo(['true_false'], 'true_false', false).siguiente).toEqual(['true_false'])
+  })
+  it('con permiteVacio se puede destildar todo', () => {
+    expect(alternarTipo(['true_false'], 'true_false', false, true).siguiente).toEqual([])
+    expect(alternarTipo([], 'numeric', false, true).siguiente).toEqual(['numeric'])
+  })
+})

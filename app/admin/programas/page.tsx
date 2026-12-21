@@ -5,6 +5,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { SubirProgramas } from '@/components/admin/subir-programas'
+import { fechaCorta } from '@/lib/pedido-de-materia'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
@@ -77,6 +78,11 @@ export default async function ProgramasAdminPage() {
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {p.pedido && (
+                          <span className="nota block font-semibold text-texto" data-pedido-de-alumno>
+                            {T.lista.pedido(fechaCorta(p.pedido.fecha), p.pedido.anio)}
+                          </span>
+                        )}
                         {p.estado === 'publicado' && (
                           <span className="nota block font-semibold text-texto" data-alumnos-que-entraron>
                             {(p.alumnos ?? 0) > 0 ? T.lista.alumnos(p.alumnos) : T.lista.sinAlumnos}
