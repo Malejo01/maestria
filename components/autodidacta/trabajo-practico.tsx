@@ -226,7 +226,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
       return
     }
     try {
-      almacenDelNavegador()?.removeItem?.(clave)
+      window.localStorage.removeItem(clave)
     } catch {
       /* nada que borrar */
     }

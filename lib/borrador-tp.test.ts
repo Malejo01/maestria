@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { claveDelBorrador, estadoDeConsigna, leerBorrador, armarBorrador, VIGENCIA_MS } from './borrador-tp'
 
-const consignas = [{ id: 'c1', tema: 'A', tipo: 'explicar', enunciado: 'e', guia: 'g', criterios: ['x'] }]
+const consignas = [{ id: 'c1', tema: 'A', tipo: 'explicar' as const, enunciado: 'e', guia: 'g', criterios: ['x'] }]
 const guardado = (valor: string | null) => ({ getItem: () => valor })
 
 describe('BW5 · borrador del trabajo práctico', () => {

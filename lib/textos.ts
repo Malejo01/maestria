@@ -3179,7 +3179,6 @@ export const TRABAJO_PRACTICO = {
   tema: (tema: string) => `Tema: ${tema}`,
   entregar: 'Entregar para corregir',
   corrigiendo: 'Corrigiendo tu trabajo… puede tardar un momento.',
-  faltaEscribir: (n: number) => (n === 1 ? 'Te falta 1 respuesta por escribir' : `Te faltan ${n} respuestas por escribir`),
   respuestaCorta: 'Una de tus respuestas es muy corta: desarrollala un poco más.',
   respuestaLarga: 'Una de tus respuestas es demasiado larga: acortala.',
   tuRespuesta: 'tu respuesta',
