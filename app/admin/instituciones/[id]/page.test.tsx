@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   cursos: vi.fn(),
   captura: vi.fn(),
   docentesProps: vi.fn(),
+  editorProps: vi.fn(),
   comoVa: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
@@ -25,7 +26,10 @@ vi.mock('@/lib/portal-institucion-server', () => ({ obtenerInstitucion: m.obtene
 vi.mock('@/lib/programas-compartidos-server', () => ({ listarProgramas: m.programas }))
 vi.mock('@/lib/como-va-el-instituto-server', () => ({ comoVaElInstituto: m.comoVa }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
-vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ EditorDeInstitucion: (p: { antesDeProgramas?: React.ReactNode }) => <div data-editor>{p.antesDeProgramas}</div> }))
+vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ EditorDeInstitucion: (p: { antesDeProgramas?: React.ReactNode }) => {
+    m.editorProps(p)
+    return <div data-editor>{p.antesDeProgramas}</div>
+  } }))
 vi.mock('@/components/admin/instituciones/como-va-el-instituto', () => ({ ComoVaElInstituto: () => <div data-como-va /> }))
 vi.mock('@/components/admin/instituciones/docentes-del-instituto', () => ({
   DocentesDelInstituto: (p: unknown) => {
@@ -52,6 +56,16 @@ beforeEach(() => {
 })
 
 describe('/admin/instituciones/[id] (CW1)', () => {
+  it('CZ3b · el editor recibe el nivel de cada programa, sin otra consulta', async () => {
+    m.programas.mockResolvedValue([
+      { id: 1, nombre: 'P1', carrera: 'C', nivel: 'Superior', estado: 'publicado' },
+      { id: 2, nombre: 'P2', carrera: 'C', nivel: 'Secundario', estado: 'archivado' },
+    ])
+    renderToStaticMarkup(await Pagina({ params }))
+    const { programas } = m.editorProps.mock.calls[0][0] as { programas: { id: number; nivel: string }[] }
+    expect(programas.map((p) => [p.id, p.nivel])).toEqual([[1, 'Superior'], [2, 'Secundario']])
+  })
+
   it('dibuja la sección de docentes y NO le pasa el userId de nadie al cliente', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain('data-docentes')

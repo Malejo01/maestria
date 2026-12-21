@@ -16,11 +16,19 @@
  *   npx tsx scripts/qa/medir-devoluciones-por-nivel.ts --simulado --ciego=<dir>
  *   npx tsx scripts/qa/medir-devoluciones-por-nivel.ts --env=staging --ciego=<dir> [--salida=<archivo.md>]
  *
+ * CZ4 · opciones para medir un modelo con presupuesto: `--por-nivel=N` (los primeros N casos de cada nivel; 10 son los
+ * 30 de CF5), `--max-usd=N` (techo de la GENERACIÓN, con el Budget de lib/budget: corta después de la llamada que lo pasa),
+ * `--stream` (streamText: mide hasta la primera palabra, como la ruta), `--solo-claude` (sin clave de Gemini; exige que
+ * `explicar_error` resuelva a Anthropic) y `--json=<archivo>` (por id: tokens, latencia, corte y chequeos; nunca el
+ * enunciado). El modelo y el esfuerzo se fijan por variable SOLO en el proceso:
+ *   MAESTRIA_MODELO_EXPLICAR_ERROR=... MAESTRIA_ESFUERZO_EXPLICAR_ERROR=... npx tsx scripts/qa/medir-devoluciones-por-nivel.ts --env=staging --solo-claude ...
+ *
  * No escribe en ninguna base ni llama a guardAiCall (no hay sesión).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Budget, BudgetExceededError } from './lib/budget'
 
 type Nivel = 'primario' | 'secundario' | 'superior'
 type Tipo = 'multiple_choice' | 'true_false' | 'numeric'
@@ -146,6 +154,44 @@ export function idsDeCasos(casos: readonly { nivel: string }[]): string[] {
   })
 }
 
+
+// ---------- CZ4: selección, opciones y estadísticas (puras) ----------
+/** Los primeros `n` casos de cada nivel (todos si `n` es null), con el id estable de siempre (el del banco entero). */
+export function seleccionarPorNivel(casos: readonly Caso[], n: number | null): { caso: Caso; id: string }[] {
+  const ids = idsDeCasos(casos)
+  const vistos = new Map<string, number>()
+  const out: { caso: Caso; id: string }[] = []
+  casos.forEach((caso, i) => {
+    const k = (vistos.get(caso.nivel) ?? 0) + 1
+    vistos.set(caso.nivel, k)
+    if (n === null || k <= n) out.push({ caso, id: ids[i] })
+  })
+  return out
+}
+
+export interface OpcionesDeCorrida { porNivel: number | null; maxUsd: number | null; stream: boolean; soloClaude: boolean; json: string | null }
+
+export function leerOpciones(argv: readonly string[]): OpcionesDeCorrida {
+  const val = (n: string) => argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
+  const porNivelCrudo = val('por-nivel')
+  const porNivel = porNivelCrudo === undefined ? null : Number(porNivelCrudo)
+  if (porNivel !== null && (!Number.isInteger(porNivel) || porNivel < 1)) throw new Error('--por-nivel tiene que ser un entero mayor que cero.')
+  const maxCrudo = val('max-usd')
+  const maxUsd = maxCrudo === undefined ? null : Number(maxCrudo)
+  if (maxUsd !== null && (!Number.isFinite(maxUsd) || maxUsd <= 0)) throw new Error('--max-usd tiene que ser un número mayor que cero.')
+  return { porNivel, maxUsd, stream: argv.includes('--stream'), soloClaude: argv.includes('--solo-claude'), json: val('json') ?? null }
+}
+
+/** Percentil por rango más cercano (p entre 0 y 100). Vacío da null. */
+export function percentil(valores: readonly number[], p: number): number | null {
+  if (valores.length === 0) return null
+  const o = [...valores].sort((a, b) => a - b)
+  return o[Math.min(o.length - 1, Math.max(0, Math.ceil((p / 100) * o.length) - 1))]
+}
+
+/** El modelo se quedó sin tokens (pensando o escribiendo): no hay devolución completa. */
+export const esCortePorLargo = (finishReason: string | undefined | null): boolean => finishReason === 'length'
+
 // ---------- Chequeos deterministas ----------
 const TITULOS = [/^##\s*1\./m, /^##\s*2\./m, /^##\s*3\./m, /^##\s*4\./m]
 const sinTildes = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -203,6 +249,7 @@ function instalarFetch() {
 }
 
 async function main() {
+  const opts = leerOpciones(process.argv)
   if (simulado) {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'simulado-no-es-una-clave'
   } else {
@@ -210,50 +257,103 @@ async function main() {
       console.error('Sólo corre con --env=staging (no toca ninguna base) o con --simulado.')
       process.exit(1)
     }
-    const claveStaging = leerEnv('.env.staging.local').GOOGLE_GENERATIVE_AI_API_KEY
-    const claveLocal = leerEnv('.env.local').GOOGLE_GENERATIVE_AI_API_KEY
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !claveStaging && claveLocal) {
-      console.warn('[AVISO] La clave de Gemini sale de .env.local (la de producción), no de .env.staging.local. Se usa sólo para llamar al modelo; no se imprime.')
-    }
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||= claveStaging || claveLocal || ''
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-      console.error('[BLOQUEADO] No hay clave de Gemini.')
-      process.exit(1)
+    if (opts.soloClaude) {
+      // CZ4: Gemini en 0. Ni se lee su clave ni se deja la que hubiera en el proceso; solo claves de Claude.
+      const { cargarClavesDeIA } = await import('./lib/entorno')
+      cargarClavesDeIA()
+      delete process.env.GOOGLE_GENERATIVE_AI_API_KEY
+    } else {
+      const claveStaging = leerEnv('.env.staging.local').GOOGLE_GENERATIVE_AI_API_KEY
+      const claveLocal = leerEnv('.env.local').GOOGLE_GENERATIVE_AI_API_KEY
+      if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !claveStaging && claveLocal) {
+        console.warn('[AVISO] La clave de Gemini sale de .env.local (la de producción), no de .env.staging.local. Se usa sólo para llamar al modelo; no se imprime.')
+      }
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY ||= claveStaging || claveLocal || ''
+      if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+        console.error('[BLOQUEADO] No hay clave de Gemini.')
+        process.exit(1)
+      }
     }
   }
   const ciego = arg('ciego') ?? join(tmpdir(), 'devoluciones-ciego')
   mkdirSync(ciego, { recursive: true })
   instalarFetch()
 
-  const { generateText } = await import('ai')
+  const { generateText, streamText } = await import('ai')
   const { buildExplainErrorPrompt, getEducationContext, quitarEmojis } = await import('../../lib/education-context')
   const { modeloPara } = await import('../../lib/modelos-ia')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
-  const { AI_MODEL } = await import('../../lib/ai-model')
 
   const tieneEmojis = (t: string) => quitarEmojis(t) !== t
-  interface Res { caso: Caso; texto: string | null; error?: string; chequeo: Chequeo | null; permiteEmojis: boolean }
+  interface Res { caso: Caso; id: string; texto: string | null; error?: string; chequeo: Chequeo | null; permiteEmojis: boolean; finishReason?: string; entrada: number; salida: number; ms: number | null; primeraPalabraMs: number | null }
   const res: Res[] = []
+  const sel = seleccionarPorNivel(CASOS, opts.porNivel)
+  const m = modeloPara('explicar_error')
+  if (opts.soloClaude && (m.proveedor === 'google' || !/claude/.test(String(m.id)))) {
+    console.error(`[BLOQUEADO] --solo-claude: explicar_error resuelve a ${m.id} (${m.proveedor}). Fijá MAESTRIA_MODELO_EXPLICAR_ERROR a un modelo de Anthropic.`)
+    process.exit(1)
+  }
+  const presupuesto = new Budget(opts.maxUsd ?? 1_000_000)
   let entrada = 0
   let salida = 0
-  for (const caso of CASOS) {
+  let corte: string | null = null
+  for (const { caso, id } of sel) {
     const ctx = getEducationContext(caso.nivel, caso.grado, caso.materia)
+    const pedido = {
+      model: m.modelo,
+      messages: [{ role: 'user' as const, content: buildExplainErrorPrompt({ ctx, question: caso.pregunta, selectedText: caso.alumno, correctText: caso.correcta, subject: caso.materia }) }],
+      maxOutputTokens: 4000,
+      temperature: 0.5,
+    }
+    const t0 = Date.now()
+    let costo = 0
     try {
-      const g = await generateText({
-        model: modeloPara('explicar_error').modelo,
-        messages: [{ role: 'user', content: buildExplainErrorPrompt({ ctx, question: caso.pregunta, selectedText: caso.alumno, correctText: caso.correcta, subject: caso.materia }) }],
-        maxOutputTokens: 4000,
-        temperature: 0.5,
-      })
-      entrada += g.usage?.inputTokens ?? 0
-      salida += g.usage?.outputTokens ?? 0
-      res.push({ caso, texto: g.text, chequeo: chequear(g.text, caso, tieneEmojis), permiteEmojis: ctx.permiteEmojis })
+      let texto: string
+      let uso: { inputTokens?: number; outputTokens?: number } | undefined
+      let finishReason: string | undefined
+      let primera: number | null = null
+      if (opts.stream) {
+        const r = streamText({ ...pedido, onError: () => {} })
+        let acum = ''
+        let falla: unknown = null
+        for await (const parte of r.fullStream) {
+          if (parte.type === 'text-delta' && primera === null && parte.text.length > 0) primera = Date.now() - t0
+          if (parte.type === 'text-delta') acum += parte.text
+          if (parte.type === 'error') falla = parte.error
+        }
+        if (falla) throw falla instanceof Error ? falla : new Error(String(falla))
+        texto = acum
+        uso = await r.usage
+        finishReason = await r.finishReason
+      } else {
+        const g = await generateText(pedido)
+        texto = g.text
+        uso = g.usage
+        finishReason = g.finishReason
+      }
+      const ms = Date.now() - t0
+      entrada += uso?.inputTokens ?? 0
+      salida += uso?.outputTokens ?? 0
+      costo = estimateCostUsd(String(m.id), uso?.inputTokens ?? 0, uso?.outputTokens ?? 0)
+      // Sin tokens para escribir (el modelo los gastó pensando): no es una devolución. Cuenta como falla, aparte.
+      if (esCortePorLargo(finishReason) || texto.trim() === '') {
+        res.push({ caso, id, texto: null, error: `corte: finishReason=${finishReason}`, chequeo: null, permiteEmojis: ctx.permiteEmojis, finishReason, entrada: uso?.inputTokens ?? 0, salida: uso?.outputTokens ?? 0, ms, primeraPalabraMs: primera })
+      } else {
+        res.push({ caso, id, texto, chequeo: chequear(texto, caso, tieneEmojis), permiteEmojis: ctx.permiteEmojis, finishReason, entrada: uso?.inputTokens ?? 0, salida: uso?.outputTokens ?? 0, ms, primeraPalabraMs: primera })
+      }
     } catch (e) {
-      res.push({ caso, texto: null, error: (e as Error).message.slice(0, 160), chequeo: null, permiteEmojis: ctx.permiteEmojis })
+      res.push({ caso, id, texto: null, error: (e as Error).message.slice(0, 160), chequeo: null, permiteEmojis: ctx.permiteEmojis, entrada: 0, salida: 0, ms: Date.now() - t0, primeraPalabraMs: null })
+    }
+    try {
+      presupuesto.add(costo, id)
+    } catch (e) {
+      if (!(e instanceof BudgetExceededError)) throw e
+      corte = `${e.message.split('\n')[0]} Se cortó en ${id}; no se sube el tope.`
+      break
     }
   }
 
-  const costo = estimateCostUsd(AI_MODEL, entrada, salida)
+  const costo = estimateCostUsd(String(m.id), entrada, salida)
   const niveles: Nivel[] = ['primario', 'secundario', 'superior']
   const filas = niveles.map((nv) => {
     const r = res.filter((x) => x.caso.nivel === nv)
@@ -276,10 +376,9 @@ async function main() {
   ].join('\n')
 
   // JSON a ciegas, por nivel.
-  const ids = idsDeCasos(CASOS)
   for (const nv of niveles) {
     const items = res.filter((x) => x.caso.nivel === nv).map((x) => ({
-      id: ids[CASOS.indexOf(x.caso)],
+      id: x.id,
       nivel: nv,
       grado: x.caso.grado,
       materia: x.caso.materia,
@@ -308,7 +407,7 @@ async function main() {
     : '_Ninguno._'
   const md = `# Devoluciones del error por nivel (${simulado ? 'SIMULADO, sin red: no vale como medición' : 'corrida real'})
 
-Modelo: ${AI_MODEL}. Llamadas al modelo: ${llamadas}. Gasto estimado: US$${costo.toFixed(4)}.
+Modelo: ${m.id}. Llamadas al modelo: ${res.length}${simulado ? ` (${llamadas} a la red simulada)` : ''}. Gasto estimado: US$${costo.toFixed(4)}.${corte ? `\n\n**CORTE POR TOPE:** ${corte} Casos medidos: ${res.length} de ${sel.length}.` : ''}
 
 ${tabla}
 
@@ -319,6 +418,22 @@ ${lista}
 Calidad pedagógica (explica la confusión, es correcta, es adecuada al nivel): ver los JSON a ciegas en ${ciego}.
 `
   console.log(md)
+  if (opts.json) {
+    const ms = res.map((x) => x.ms).filter((v): v is number => v !== null && v !== undefined)
+    const primeras = res.map((x) => x.primeraPalabraMs).filter((v): v is number => v !== null)
+    writeFileSync(opts.json, `${JSON.stringify({
+      modelo: String(m.id), esfuerzo: process.env.MAESTRIA_ESFUERZO_EXPLICAR_ERROR ?? null, stream: opts.stream, porNivel: opts.porNivel,
+      maxUsd: opts.maxUsd, casosPedidos: sel.length, casosMedidos: res.length, corte,
+      generacionUsd: Number(costo.toFixed(6)), tokensEntrada: entrada, tokensSalida: salida,
+      latenciaMs: { p50: percentil(ms, 50), p90: percentil(ms, 90) },
+      primeraPalabraMs: { p50: percentil(primeras, 50), p90: percentil(primeras, 90) },
+      casos: res.map((x) => ({
+        id: x.id, entrada: x.entrada, salida: x.salida, ms: x.ms, primeraPalabraMs: x.primeraPalabraMs, finishReason: x.finishReason ?? null,
+        fallo: x.texto === null, motivo: x.error ?? null,
+        seccionesOk: x.chequeo?.seccionesOk ?? null, felicita: x.chequeo?.felicita ?? null, emojisDeMas: x.chequeo ? x.chequeo.conEmojis && !x.permiteEmojis : null,
+      })),
+    }, null, 2)}\n`, 'utf8')
+  }
   const sal = arg('salida')
   if (sal) writeFileSync(sal, md)
 }

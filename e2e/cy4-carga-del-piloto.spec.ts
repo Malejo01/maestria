@@ -28,7 +28,8 @@ const MEDIR = process.env.CY4_MEDIR === '1'
 test.skip(!MEDIR, 'Medición del piloto: se corre solo con CY4_MEDIR=1 contra un build (:3200), ver el encabezado')
 test.describe.configure({ mode: 'serial' })
 
-const SESION_BASE = (process.env.E2E_SESION_BASE ?? 'http://localhost:3100').replace(/\/+$/, '')
+const SESION_BASE = (process.env.E2E_SESION_BASE ?? '').replace(/\/+$/, '')
+test.skip(MEDIR && !SESION_BASE, 'Falta E2E_SESION_BASE (el servidor de desarrollo de donde salen las sesiones, nunca :3000)')
 const SALIDA = process.env.CY4_SALIDA ?? 'test-results/cy4-medidas.json'
 const ADMIN_ID = process.env.CY4_ADMIN_ID ?? 'stg-admin-qa'
 const SLUG = 'instituto-demo'

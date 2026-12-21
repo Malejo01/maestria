@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   disponibles: vi.fn(),
   sumarse: vi.fn(),
   reclamar: vi.fn(),
+  nombres: vi.fn(),
   cookie: { valor: undefined as string | undefined },
   invitado: { id: null as string | null },
   orden: [] as string[],
@@ -12,7 +13,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (m.cookie.valor ? { value: m.cookie.valor } : undefined) }) }))
 vi.mock('@/lib/guest-session', () => ({ GUEST_COOKIE_NAME: 'g', verifyGuestToken: async () => m.invitado.id }))
-vi.mock('@/lib/reclamar-invitado-server', () => ({ reclamarInvitado: m.reclamar }))
+vi.mock('@/lib/reclamar-invitado-server', () => ({ reclamarInvitado: m.reclamar, nombresParaElTraspaso: m.nombres }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sumarse: m.sumarse }))
 
@@ -28,6 +29,7 @@ beforeEach(() => {
   m.cookie.valor = undefined
   m.invitado.id = null
   m.orden.length = 0
+  m.nombres.mockResolvedValue({ invitada: 'Ana', vigente: null, cuenta: 'Ana Pérez' }) // por defecto, el mismo nombre: como en CX1
   m.reclamar.mockImplementation(async () => {
     m.orden.push('reclamar')
     return { claimed: true, movedAttempts: 2, movedMemberships: 0 }
@@ -137,5 +139,66 @@ describe('POST /api/i/[slug]/cursos (BZ2)', () => {
       expect((await post({ token: TOKEN })).status).toBe(401)
       expect(m.reclamar).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('POST /api/i/[slug]/cursos · compu compartida (CZ1, C203)', () => {
+  const conInvitada = () => {
+    m.cookie.valor = 'token'
+    m.invitado.id = 'guest_1'
+  }
+  const otraPersona = { invitada: 'Ana Cz', vigente: null, cuenta: 'Bea Cz' }
+
+  it('nombres distintos y sin respuesta: 409 preguntar_traspaso con el nombre, ANTES de reclamar y de sumarse; la cookie queda', async () => {
+    conInvitada()
+    m.nombres.mockResolvedValue(otraPersona)
+    const r = await post({ token: TOKEN })
+    expect(r.status).toBe(409)
+    expect(await r.json()).toEqual({ codigo: expect.stringMatching(/^preguntar_traspaso\.[0-9a-f]{16}$/), nombre: 'Ana Cz', error: 'Ana Cz' })
+    expect(m.nombres).toHaveBeenCalledWith('guest_1', 'alu-1')
+    expect(m.reclamar).not.toHaveBeenCalled()
+    expect(m.sumarse).not.toHaveBeenCalled()
+    expect(r.headers.get('set-cookie')).toBeNull()
+  })
+  it("con 'no': se suma SIN reclamar y la cookie no se borra", async () => {
+    conInvitada()
+    m.nombres.mockResolvedValue(otraPersona)
+    const r = await post({ token: TOKEN, traspaso: 'no' })
+    expect(r.status).toBe(200)
+    expect(m.reclamar).not.toHaveBeenCalled()
+    expect(m.sumarse).toHaveBeenCalledTimes(1)
+    expect((await r.json()).traspaso).toBe(false)
+    expect(r.headers.get('set-cookie')).toBeNull()
+  })
+  it("con 'si': lo de CX1 (reclama antes de sumar, avisa y borra la cookie), sin leer nombres", async () => {
+    conInvitada()
+    m.nombres.mockResolvedValue(otraPersona)
+    const r = await post({ token: TOKEN, traspaso: 'si' })
+    expect(m.orden).toEqual(['reclamar', 'sumarse'])
+    expect((await r.json()).traspaso).toBe(true)
+    expect(r.headers.get('set-cookie')).toMatch(/g=;/)
+  })
+  it("con 'si' y el traspaso falla: 500 y NO se suma (C184)", async () => {
+    conInvitada()
+    m.reclamar.mockRejectedValue(new Error('la base se cayó'))
+    const r = await post({ token: TOKEN, traspaso: 'si' })
+    expect(r.status).toBe(500)
+    expect(m.sumarse).not.toHaveBeenCalled()
+  })
+  it('con nombres que coinciden: todo como en CX1, sin pregunta', async () => {
+    conInvitada()
+    const r = await post({ token: TOKEN })
+    expect(m.orden).toEqual(['reclamar', 'sumarse'])
+    expect((await r.json()).traspaso).toBe(true)
+  })
+  it("un 'traspaso' que no es si ni no: 404 sin consultar", async () => {
+    conInvitada()
+    expect((await post({ token: TOKEN, traspaso: 'tal vez' })).status).toBe(404)
+    expect(m.nombres).not.toHaveBeenCalled()
+    expect(m.sumarse).not.toHaveBeenCalled()
+  })
+  it('sin cookie de invitada no se lee ningún nombre', async () => {
+    await post({ token: TOKEN })
+    expect(m.nombres).not.toHaveBeenCalled()
   })
 })
