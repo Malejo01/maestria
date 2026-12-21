@@ -91,6 +91,18 @@ export function marcarReportadas(preguntas: readonly PreguntaDelBanco[], reporte
 /** CU2 · La huella con la que el Banco decide que dos preguntas son la misma. */
 export const huellaDelBanco = (p: Record<string, unknown>): string => normalizeQuestionText(contenidoParaComparar(p as never))
 
+/**
+ * CU2 · La clave de las marcas de reportada: la huella más fina. Suma tipo, opciones normalizadas y respuesta correcta,
+ * así una copia a la que la docente le corrigió la clave u las opciones (mismo enunciado) no hereda la marca.
+ * La deduplicación sigue por `huellaDelBanco`.
+ */
+export const claveDeMarca = (p: Record<string, unknown>): string => {
+  const huella = huellaDelBanco(p)
+  if (!huella) return ''
+  const opciones = Array.isArray(p.options) ? p.options.map((o) => normalizeQuestionText(String(o))) : []
+  return JSON.stringify([huella, String(p.type ?? ''), opciones, p.correctAnswer ?? null, p.correctAnswers ?? null, p.pairs ?? null])
+}
+
 export type MarcasPorHuella = ReadonlyMap<string, { veces: number; ultimoEl: string }>
 
 /**
@@ -105,7 +117,7 @@ export function marcasPorHuella(filasDeTareas: readonly FilaDelBanco[], reportes
   const usados = new Set<ReporteDeLaPregunta>()
   for (const f of filasDeTareas) {
     if (f.guardadaId !== undefined || typeof f.pregunta?.question !== 'string') continue
-    const huella = huellaDelBanco(f.pregunta)
+    const huella = claveDeMarca(f.pregunta)
     if (!huella) continue
     const id = typeof f.pregunta.id === 'string' ? f.pregunta.id : null
     for (const r of reportes) {
@@ -215,7 +227,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       pregunta: p,
       conAviso: avisosDeClave(p).length > 0,
       ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
-      ...(marcas?.get(huella) ? { reportada: marcas.get(huella) } : {}),
+      ...(marcas?.get(claveDeMarca(p)) ? { reportada: marcas.get(claveDeMarca(p)) } : {}),
     }
     if (filtros.claves && !filtros.claves.includes(item.clave)) continue
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
