@@ -7,7 +7,7 @@ import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { leerPortal, materiasDelViewerEnElPortal, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
+import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.portal }
@@ -45,6 +45,16 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-empezadas' })
     }
   }
+  // DB1 (C227) · «Ya está la materia que pediste»: los slugs de lo que ESTE viewer pidió y ya se publicó en este instituto. Solo con viewer;
+  // si falla, la portada queda como siempre.
+  let pedidas: string[] = []
+  if (viewer) {
+    try {
+      pedidas = await pedidasYaPublicadas(viewer.id, portal.id)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'pedidas-ya-publicadas' })
+    }
+  }
   // CW4 · Cuántas hay para repasar hoy en cada materia empezada. Solo con viewer y materias; si falla, la portada queda como siempre.
   let repasar: Record<string, number> = {}
   if (viewer && empezadas.length > 0) {
@@ -54,7 +64,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
     }
   }
-  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   if (!traspasoPendiente) return portada
   return (
     <>
