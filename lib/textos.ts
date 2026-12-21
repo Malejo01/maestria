@@ -4552,6 +4552,9 @@ export const BANCO = {
     armar: 'Armar una tarea',
   },
   deCuestionario: (titulo: string) => `De «${titulo}»`,
+  /** CR4 · Un alumno reportó la pregunta y el reporte sigue abierto. No dice quién ni qué escribió. */
+  reportada: (fecha: string) => `Un alumno la reportó el ${fecha}. Revisala antes de volver a usarla.`,
+  reportadas: (n: number, fecha: string) => `${contar(n, 'alumno', 'alumnos')} la reportaron; el último, el ${fecha}. Revisala antes de volver a usarla.`,
   cargando: 'Cargando el banco…',
   sumarCon: (n: number) => (n === 0 ? 'Sumar del banco' : n === 1 ? 'Del banco: 1 pregunta' : `Del banco: ${n} preguntas`),
   elegirTitulo: 'Elegí preguntas del banco',
