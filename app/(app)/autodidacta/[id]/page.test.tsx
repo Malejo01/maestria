@@ -850,15 +850,40 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(screen.queryByRole('button', { name: 'Hacer el diagnóstico' })).toBeNull()
   })
 
-  it('portal: con prácticas y sin diagnóstico no cambia (sin grilla ni plan; diagnóstico opcional al final)', async () => {
+  it('CR1 · portal: con prácticas y sin diagnóstico se ve lo practicado, sin plan, pase ni «Para hoy»; un solo diagnóstico, al final', async () => {
     pedirJson.mockResolvedValueOnce({
       data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
     })
     const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: '¿Querés saber por dónde empezar?' })
+    const sabes = await screen.findByRole('heading', { name: T.loQueSabes })
+    const refuerzo = screen.getByRole('heading', { name: T.loQueReforzar })
+    expect(refuerzo).toBeTruthy()
+    expect(screen.getAllByText('Fracciones').length).toBeGreaterThan(0)
+    const progreso = container.querySelector('[data-progreso-unidades]')
+    expect(progreso).toBeTruthy()
     expect(container.querySelector('[data-para-hoy]')).toBeNull()
-    expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
     expect(container.querySelector('#plan')).toBeNull()
+    expect(container.querySelector('[data-pase]')).toBeNull()
+    expect(container.querySelector('#simulacro')).toBeNull()
+    expect(container.querySelector('[data-post-examen]')).toBeNull()
+    // Un solo botón de diagnóstico: el opcional, después de la grilla.
+    const opcional = screen.getByRole('heading', { name: '¿Querés saber por dónde empezar?' })
+    expect(screen.getAllByRole('button', { name: /diagn/i }).length).toBe(1)
+    expect(sabes.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(progreso!.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // «Practicá lo que quieras» sigue antes de la grilla.
+    const practica = screen.getByRole('heading', { name: 'Practicá lo que quieras' })
+    expect(practica.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('CR1 · portal: sin resultados ni diagnóstico sigue sin grilla', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: { ...materia('Superior'), portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: '¿Querés saber por dónde empezar?' })
+    expect(screen.queryByRole('heading', { name: T.loQueReforzar })).toBeNull()
+    expect(container.querySelector('[data-progreso-unidades]')).toBeNull()
   })
 })
 
