@@ -137,9 +137,9 @@ for (const { ancho, alto, tema } of COMBINACIONES) {
       const p = await ctx.newPage()
       await atajarIA(p)
       try {
-        // El borrador se (re)siembra en cada vuelta, sobre el origen de la app.
-        await p.goto('/aulas')
-        await p.evaluate(([k, v]) => window.localStorage.setItem(k, v), [clave, JSON.stringify(borrador)])
+        // El borrador se (re)siembra en cada vuelta antes de que cargue la app. Con addInitScript y un solo goto:
+        // pasar antes por /aulas dejaba una navegación propia en curso y el goto siguiente daba ERR_ABORTED.
+        await p.addInitScript(([k, v]) => window.localStorage.setItem(k, v), [clave, JSON.stringify(borrador)])
         await p.goto(`/autodidacta/${materiaId}`)
         if (tema === 'oscuro') await expect(p.locator('html')).toHaveAttribute('data-theme', 'oscuro')
         else await expect(p.locator('html')).not.toHaveAttribute('data-theme', 'oscuro')
