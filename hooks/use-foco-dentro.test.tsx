@@ -83,6 +83,18 @@ describe('useFocoDentro · CS3', () => {
     radix.remove()
   })
 
+  it('CU5 · tampoco actúa con un AlertDialog de Radix (role alertdialog) abierto encima', () => {
+    render(<Capa />)
+    const radix = document.createElement('div')
+    radix.setAttribute('role', 'alertdialog')
+    radix.setAttribute('data-state', 'open')
+    document.body.appendChild(radix)
+    screen.getByText('Ultimo').focus()
+    tab()
+    expect(document.activeElement).toBe(screen.getByText('Ultimo'))
+    radix.remove()
+  })
+
   it('un solo keydown: se saca al desactivarse', () => {
     const agregar = vi.spyOn(document, 'addEventListener')
     const quitar = vi.spyOn(document, 'removeEventListener')

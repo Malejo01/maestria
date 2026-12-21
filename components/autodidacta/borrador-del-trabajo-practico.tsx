@@ -96,6 +96,7 @@ export function BorradorDelTrabajoPractico({
     setCerrado(true)
     alSeguir(b)
   }
+  const botonEmpezarDeNuevo = useRef<HTMLButtonElement>(null)
   const dialogoDeConfirmacion = mostrar && viewerId && (
     <ConfirmarAccion
       abierto={confirmando}
@@ -109,6 +110,11 @@ export function BorradorDelTrabajoPractico({
         setCerrado(true)
       }}
       alCancelar={() => setConfirmando(false)}
+      alCerrarFoco={(e) => {
+        // CU5 (P1-2): sin esto, al cerrar el foco caía en <body>; vuelve al botón que abrió la confirmación.
+        e.preventDefault()
+        botonEmpezarDeNuevo.current?.focus()
+      }}
     />
   )
 
@@ -127,7 +133,7 @@ export function BorradorDelTrabajoPractico({
             <Boton onClick={() => seguir(mostrar)} className="min-h-12 h-auto whitespace-normal">
               {T.seguir}
             </Boton>
-            <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
+            <Boton ref={botonEmpezarDeNuevo} variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
               {T.empezarDeNuevo}
             </Boton>
           </div>
@@ -149,7 +155,7 @@ export function BorradorDelTrabajoPractico({
                 <Boton onClick={() => seguir(mostrar)} className="min-h-14 h-auto whitespace-normal text-base">
                   {T.seguir}
                 </Boton>
-                <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
+                <Boton ref={botonEmpezarDeNuevo} variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
                   {T.empezarDeNuevo}
                 </Boton>
               </div>

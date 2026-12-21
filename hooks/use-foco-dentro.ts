@@ -29,8 +29,8 @@ export function useFocoDentro(capa: RefObject<HTMLElement | null>, activa: boole
     const alApretar = (e: KeyboardEvent) => {
       const elemento = capa.current
       if (e.key !== 'Tab' || !elemento || e.defaultPrevented) return
-      // Un diálogo de Radix abierto encima de la capa maneja su propio foco.
-      const encima = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"]')).some((d) => !elemento.contains(d))
+      // Un diálogo de Radix (Dialog, o AlertDialog que es `alertdialog`) abierto encima de la capa maneja su propio foco.
+      const encima = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')).some((d) => !elemento.contains(d))
       if (encima) return
       const tocables = controlesDe(elemento)
       if (tocables.length === 0) {

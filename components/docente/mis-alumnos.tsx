@@ -417,6 +417,9 @@ export function MisAlumnos({
 
 const CLASE_FILA = 'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4'
 
+/** CU5 (P2-2): en celular «Quitar» baja a su renglón y el nombre ocupa todo el ancho; desde sm, todo en una fila. */
+const CLASE_FILA_ALUMNO = 'flex flex-col items-start gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2'
+
 function Inicial({ nombre }: { nombre: string }) {
   return (
     <span
@@ -502,7 +505,8 @@ function Fila({
   // `after:`), y el botón de quitar queda encima: un botón no puede ir dentro
   // de un enlace.
   return (
-    <div className={cn(CLASE_FILA, 'relative transition-colors hover:border-borde-fuerte')}>
+    <div className={cn(CLASE_FILA_ALUMNO, 'relative transition-colors hover:border-borde-fuerte')}>
+      <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1 sm:basis-0">
       <Inicial nombre={alumno.nombre} />
       <Link
         href={`/teacher/alumnos/${encodeURIComponent(userId)}`}
@@ -518,6 +522,7 @@ function Fila({
             baja a un renglón propio, debajo de qué prepara. */}
         <span className="nota block text-texto-suave sm:hidden">{cuando}</span>
       </Link>
+      </div>
       {/* K5: con dos temas de nombre largo, sin `flex-wrap` la fila se pasaba de 390 px. */}
       {alumno.chips.length > 0 && (
         <span className="order-3 flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:order-none sm:w-auto sm:pl-0">
