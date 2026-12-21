@@ -118,6 +118,18 @@ describe('DocentesDelInstituto · cursos (CY2)', () => {
     expect(screen.getByText(P.cursos.resumen(1, 0, 0))).toBeTruthy()
     expect(screen.getByText(P.cursos.sinLinkVigente)).toBeTruthy()
   })
+  it('CY6 · sin cursos y sin link van en el recuadro «flojo», con el mismo texto', () => {
+    const { container } = con({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
+    const sinCursos = container.querySelector('[data-docente-cursos="sin-cursos"]')!
+    for (const clase of ['border-flojo', 'bg-flojo-fondo', 'text-flojo']) expect(sinCursos.className).toContain(clase)
+    expect(sinCursos.textContent).toBe(P.cursos.sinCursos)
+    cleanup()
+    const r2 = con({ abiertos: 1, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
+    const sinLink = r2.container.querySelector('[data-docente-cursos="sin-link"]')!
+    for (const clase of ['border-flojo', 'bg-flojo-fondo', 'text-flojo']) expect(sinLink.className).toContain(clase)
+    expect(sinLink.textContent).toBe(P.cursos.sinLinkVigente)
+    expect(r2.container.querySelector('[data-docente-cursos="resumen"]')!.className).not.toContain('flojo')
+  })
   it('sin cursos: que todavía no armó ninguno', () => {
     con({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
     expect(screen.getByText(P.cursos.sinCursos)).toBeTruthy()

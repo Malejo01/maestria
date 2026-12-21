@@ -118,11 +118,11 @@ test('2 · con 6 usos en la hora, el corte dice «6 veces por hora» y no llega 
   expect(cuerpo429).toContain('6 veces por hora')
   expect(cuerpo429).not.toContain('por día')
 
-  // ¿La pantalla muestra el `error` del 429? Si no, se anota para el Cierre: CY1 no cambia la pantalla.
-  const visible = await aparece(contenido(page).getByText(/6 veces por hora/), 8_000)
-  test.info().annotations.push({ type: 'pantalla', description: visible ? 'la pantalla muestra «6 veces por hora»' : 'la pantalla NO muestra el error del 429 (queda para el Cierre)' })
-  console.log(`[cy1] la pantalla muestra el texto del 429: ${visible}`)
-  if (visible) await expect(contenido(page).getByText(/por día/)).toHaveCount(0)
+  // CY6: una invitada nueva no tiene nada abajo: la pantalla dice cuándo probar de nuevo, sin mandarla a «repasar», y «Empezar» queda deshabilitado.
+  expect(await aparece(contenido(page).getByText(/Probá de nuevo en/), 8_000), 'la pantalla tendría que decir «Probá de nuevo en»').toBe(true)
+  await expect(contenido(page).getByText(/repasá lo que ya tenés abajo/)).toHaveCount(0)
+  await expect(contenido(page).getByText(/por día/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeDisabled()
 
   // El corte llegó antes de la IA: la invitada sigue con 6 filas.
   expect(await filasDeUso(), 'el corte tendría que llegar antes de la IA: sin filas nuevas').toBe(6)
