@@ -5,8 +5,10 @@ import { notFound } from 'next/navigation'
 import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-institucion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
+import { ComoVaElInstituto } from '@/components/admin/instituciones/como-va-el-instituto'
 import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
+import { comoVaElInstituto, type FilaDelInstituto } from '@/lib/como-va-el-instituto-server'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { institucionesActivas } from '@/lib/instituciones'
 import { docentesDelInstituto, invitacionesDelInstituto } from '@/lib/instituciones-admin-server'
@@ -40,6 +42,17 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
   if (inst !== 'sin_migracion' && inst.slug && institucionesActivas()) {
     try {
       docentesDelInst = { invitaciones: await invitacionesDelInstituto(inst.id), docentes: await docentesDelInstituto(inst.id) }
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+    }
+  }
+
+  // CX3 · Cómo les va a los alumnos: los conteos sin nombre de BR3, juntos. Mismo criterio: si falla, la sección no se dibuja.
+  let comoVa: FilaDelInstituto[] | null = null
+  if (inst !== 'sin_migracion' && inst.slug) {
+    try {
+      const filas = await comoVaElInstituto(inst.id)
+      if (filas !== 'sin_migracion' && filas.length > 0) comoVa = filas
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
     }
@@ -82,6 +95,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
               docentes={docentesDelInst.docentes.map((d) => ({ nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
             />
           )}
+          {comoVa && <ComoVaElInstituto filas={comoVa} />}
         </>
       )}
     </div>
