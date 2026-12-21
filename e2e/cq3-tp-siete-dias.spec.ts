@@ -167,7 +167,7 @@ test('B · un segundo envío con la misma firma da 409 antes de la IA (sin inter
     expect(primera.status(), await primera.text()).toBe(200)
     const filas = async () => ((await sql`SELECT COUNT(*)::int AS n, COALESCE(SUM(estimated_cost_usd), 0)::float AS usd FROM ai_usage_log WHERE user_id = ${ALUMNO_ID}`) as { n: number; usd: number }[])[0]
     const antes = await filas()
-    expect(antes.usd).toBe(0)
+    expect(antes.usd).toBeLessThanOrEqual(0.05) // con IA real la generación y la corrección cuestan; lo que se prueba es que la 2.ª no suma
     expect((await sql`SELECT 1 FROM trabajos_entregados WHERE user_id = ${ALUMNO_ID} AND program_id = ${materiaId} AND emitido_en = ${emitidoEn}`).length).toBe(1)
 
     const segunda = await p.request.post(url, { data: cuerpo })
