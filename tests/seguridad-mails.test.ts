@@ -18,7 +18,7 @@ function archivos(dir: string): string[] {
 }
 
 /** Los únicos que le hablan a Resend desde la app, y cómo se aseguran de que el mail sólo salga a quien corresponde. */
-const REMITENTES = ['lib/email/enviar-server.ts', 'lib/gasto-ia-alerta-server.ts', 'lib/ingreso-email-server.ts']
+const REMITENTES = ['lib/email/enviar-server.ts', 'lib/gasto-ia-alerta-server.ts', 'lib/ingreso-email-server.ts', 'lib/pedido-de-materia-server.ts']
 
 describe('LS287 · quién le habla a Resend', () => {
   it('sólo los tres remitentes conocidos (más el script de vista previa de QA)', () => {

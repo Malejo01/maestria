@@ -9,6 +9,7 @@ import {
   type EstadoDePrograma,
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
+import { leerMarca } from '@/lib/pedido-de-materia'
 import type { Nivel } from '@/lib/types'
 import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
@@ -35,6 +36,8 @@ export interface ProgramaEnLista {
   publicadoEl: string | null
   /** BR11 · Alumnos distintos que entraron por el link (tienen una materia que salió de este programa). */
   alumnos: number
+  /** BW1b · Si el borrador lo pidió un alumno desde el portal: cuándo (ISO) y de qué año. */
+  pedido?: { fecha: string; anio: number | null } | null
 }
 
 export interface ProgramaCompartido extends DatosDelPrograma {
@@ -83,7 +86,8 @@ export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migrac
       SELECT id, slug, nombre, carrera, anio, nivel, estado, creado_el, actualizado_el, publicado_el,
              jsonb_array_length(temario) AS unidades,
              COALESCE((SELECT SUM(jsonb_array_length(u -> 'topics')) FROM jsonb_array_elements(temario) u), 0)::int AS temas,
-             (SELECT COUNT(DISTINCT t.user_id)::int FROM teacher_programs t WHERE t.programa_compartido_id = programas_compartidos.id AND t.personal = TRUE) AS alumnos
+             (SELECT COUNT(DISTINCT t.user_id)::int FROM teacher_programs t WHERE t.programa_compartido_id = programas_compartidos.id AND t.personal = TRUE) AS alumnos,
+             perfil -> 'pedidoDeAlumno' AS pedido
       FROM programas_compartidos
       ORDER BY CASE estado WHEN 'borrador' THEN 0 WHEN 'publicado' THEN 1 ELSE 2 END, creado_el DESC
     `) as Record<string, unknown>[]
@@ -101,6 +105,7 @@ export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migrac
       actualizadoEl: iso(f.actualizado_el) as string,
       publicadoEl: iso(f.publicado_el),
       alumnos: Number(f.alumnos ?? 0),
+      pedido: leerMarca({ pedidoDeAlumno: f.pedido }),
     }))
   } catch (error) {
     if (faltaLaTabla(error)) return 'sin_migracion'

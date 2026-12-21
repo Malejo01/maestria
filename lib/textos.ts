@@ -3094,6 +3094,56 @@ export const PORTAL = {
   },
 } as const
 
+// BW1b: texto decidido por el consejo
+/** BW1b · «Pedir una materia»: el formulario del portal de un instituto (`/i/<slug>/pedir`) y el aviso a los admins. */
+export const PEDIR_MATERIA = {
+  titulo: 'Pedí tu materia',
+  detalle: 'Mandanos el programa y lo cargamos para que puedas practicar.',
+  nombre: 'Nombre de la materia',
+  anio: 'Año',
+  anioSinElegir: 'Elegí el año',
+  anioDe: (n: number) => `${n}.º año`,
+  carrera: 'Carrera',
+  carreraSinElegir: 'Elegí la carrera',
+  programa: 'Programa de la materia',
+  programaAyuda: 'PDF o Word, hasta 5 MB.',
+  email: 'Tu email (opcional)',
+  emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
+  /** Solo si todavía no entró nadie: el pedido se hace como invitado. */
+  tuNombre: 'Tu nombre',
+  tuNombreAyuda: 'Solo para identificar tu pedido. No hace falta cuenta.',
+  enviar: 'Enviar el pedido',
+  enviando: 'Leyendo el programa…',
+  gracias: '¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.',
+  otroPedido: 'Pedir otra materia',
+  volverAlPortal: (instituto: string) => `Volver a ${instituto}`,
+  errores: {
+    faltaNombre: 'Escribí el nombre de la materia.',
+    faltaAnio: 'Elegí el año.',
+    faltaCarrera: 'Elegí la carrera.',
+    faltaArchivo: 'Elegí el programa en PDF o Word.',
+    muyGrande: 'El archivo pesa más de 5 MB. Probá con uno más liviano o con otra versión del programa.',
+    tipoInvalido: 'Tiene que ser un PDF o un Word (.doc o .docx).',
+    emailInvalido: 'Revisá el email, o dejalo vacío.',
+    noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
+    topeInvitado: 'Ya pediste 3 materias hoy. Mañana podés pedir más.',
+    topeInstituto: 'Hoy ya llegaron muchos pedidos de este instituto. Probá de nuevo mañana.',
+    topeLectura: 'Ahora no podemos leer programas. Probá de nuevo en un rato.',
+    red: 'No pudimos enviar el pedido. Probá de nuevo.',
+    faltaTuNombre: 'Escribí tu nombre para seguir.',
+    noEncontrado: 'No encontramos ese instituto.',
+    necesitaEntrar: 'Primero escribí tu nombre para seguir.',
+  },
+  /** El mail a ADMIN_EMAILS (nunca al alumno). */
+  mail: {
+    asunto: (materia: string, anio: string, carrera?: string) => `Pedido de materia: ${materia} · ${anio}${carrera ? ` · ${carrera}` : ''}`,
+    cuerpo: (instituto: string, fecha: string, conEmail: boolean) =>
+      `Un alumno de ${instituto} pidió esta materia el ${fecha}. El programa ya está leído y quedó como borrador.${conEmail ? ' Dejó su email para que le avisen.' : ''}`,
+    boton: 'Revisar el borrador',
+    sinAnio: 'sin año',
+  },
+} as const
+
 /** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
 export const PREPARAR = {
   titulo: 'Preparate para tu examen',
@@ -3511,6 +3561,8 @@ export const PROGRAMAS_ADMIN = {
     unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
     sinCarrera: 'Sin carrera',
     anio: (n: number) => `${n}.º año`,
+    /** BW1b · La marca de un borrador que pidió un alumno desde el portal. */
+    pedido: (fecha: string, anio: number | null) => ['Pedido por un alumno', fecha, anio ? `${anio}.º año` : null].filter(Boolean).join(' · '),
   },
   editor: {
     volver: 'Volver a Programas',
@@ -6523,6 +6575,8 @@ export const SEGUIMIENTO_EJEMPLO = {
 export const TITULOS = {
   /** BV3 · La portada de un instituto (`/i/<slug>`). */
   portal: 'Practicá con tu instituto',
+  /** BW1b · Pedir una materia que el portal no tiene. */
+  portalPedir: 'Pedí tu materia',
   hoy: 'Hoy',
   alumnos: 'Mis alumnos',
   cursos: 'Mis cursos',
