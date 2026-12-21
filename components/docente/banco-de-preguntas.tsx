@@ -294,15 +294,15 @@ export function ListaDelBanco({
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
             <>
-              <p className="cuerpo-s text-texto">
+              <p className="cuerpo-s break-words wrap-anywhere text-texto">
                 <LaTeXRenderer content={String(p.pregunta.question)} />
               </p>
-              <p className="nota mt-1 text-texto-suave">
+              <p className="nota mt-1 break-words wrap-anywhere text-texto-suave">
                 {ETIQUETA_DE_TIPO[p.tipo] ?? p.tipo} · {p.materia}
                 {p.unidad ? ` · ${p.unidad}` : ''}
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
-              <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
+              <p className="nota break-words wrap-anywhere text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
               {marcaDeRevision(p.pregunta) && (
                 <p className="nota mt-1 inline-block rounded-sm border border-borde-fuerte px-1.5 py-0.5 font-semibold text-texto" data-para-revisar>
                   {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
