@@ -47,8 +47,14 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, cursosDelInstituto = false }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean }) {
+export function PanelDelDocente({ planInicial, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
   const panel = usePanelDocente()
+  const detalle =
+    sugerenciasVencidas.length === 0
+      ? CURSOS_INSTITUTO.docente.enHoy.detalle
+      : sugerenciasVencidas.length === 1
+        ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
+        : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
   const {
     isSignedIn,
     router,
@@ -223,14 +229,14 @@ export function PanelDelDocente({ planInicial, cursosDelInstituto = false }: { p
           <Recomendar />
           {cursosDelInstituto && (
             <Link
-              href="/teacher/institucion/cursos"
+              href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
               data-acceso-cursos-del-instituto
               className="flex min-h-11 items-center gap-3 rounded-lg border border-borde bg-superficie-tarjeta px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
             >
               <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
               <span className="min-w-0 flex-1">
                 <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-                <span className="nota block text-texto-suave">{CURSOS_INSTITUTO.docente.enHoy.detalle}</span>
+                <span className="nota block text-texto-suave">{detalle}</span>
               </span>
               <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </Link>

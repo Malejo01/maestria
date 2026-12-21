@@ -17,6 +17,23 @@ describe('encabezados de seguridad (BL6)', () => {
     expect(claves).not.toContain('Content-Security-Policy')
   })
 
+  it('CR5: con MAESTRIA_CSP_BLOQUEO exactamente "1" la clave es Content-Security-Policy, con el mismo valor y el report-uri, y sin Report-Only', () => {
+    const base = { NODE_ENV: 'production', NEXT_PUBLIC_SENTRY_DSN: DSN }
+    const claves = encabezadosDeSeguridad({ ...base, MAESTRIA_CSP_BLOQUEO: '1' }).map((h: { key: string }) => h.key)
+    expect(claves).toContain('Content-Security-Policy')
+    expect(claves).not.toContain('Content-Security-Policy-Report-Only')
+    const bloqueo = valor({ ...base, MAESTRIA_CSP_BLOQUEO: '1' }, 'Content-Security-Policy')
+    expect(bloqueo).toBe(valor(base, 'Content-Security-Policy-Report-Only'))
+    expect(bloqueo).toContain('report-uri https://o42.ingest.us.sentry.io/api/777/security/?sentry_key=abc123')
+  })
+
+  // Mutación anotada: con Boolean(env.MAESTRIA_CSP_BLOQUEO) el caso '0' (cadena no vacía) quedaría en bloqueo y este test se pone en rojo.
+  it.each([undefined, '0', 'true', ' 1 ', '', '2'])('CR5: con MAESTRIA_CSP_BLOQUEO=%j sigue solo reporte, nunca los dos encabezados', (v) => {
+    const claves = encabezadosDeSeguridad({ MAESTRIA_CSP_BLOQUEO: v }).map((h: { key: string }) => h.key)
+    expect(claves).toContain('Content-Security-Policy-Report-Only')
+    expect(claves).not.toContain('Content-Security-Policy')
+  })
+
   it('los otros cuatro encabezados', () => {
     expect(valor({}, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin')
     expect(valor({}, 'X-Frame-Options')).toBe('DENY')

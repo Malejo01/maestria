@@ -1,4 +1,5 @@
-import { esTipoDeTrabajo, MINIMO_RESPUESTA, TIPO_DE_TRABAJO_POR_DEFECTO, vigente, type Consigna, type TipoDeTrabajo } from './trabajo-practico'
+import { esTipoDeTrabajo, MINIMO_RESPUESTA, TIPO_DE_TRABAJO_POR_DEFECTO, VIGENCIA_DE_LA_FIRMA_MS, vigente, type Consigna, type TipoDeTrabajo } from './trabajo-practico'
+import { fechaLargaAR } from './fecha-ar'
 import type { Almacen } from './borrador-cuestionario'
 
 /**
@@ -135,4 +136,78 @@ export function cargarBorradorDelTP(almacen: Almacen | null, viewerId: string, p
     return null
   }
   return borrador
+}
+
+/**
+ * CQ7a (P1-3) · «Volver a la materia» deja una marca en la sesión de la pestaña (`sessionStorage`): la materia, al abrirse justo
+ * después, no tapa la pantalla con la capa de «Tenés un trabajo práctico empezado» sino que muestra una tarjeta. Se consume al leerla:
+ * entrar a la materia desde cero (otra visita) vuelve a mostrar la capa.
+ */
+/** CQ7a · Diferencia de reloj tolerada entre el servidor que firmó y este dispositivo. */
+export const TOLERANCIA_DE_RELOJ_MS = 5 * 60_000
+
+const PREFIJO_SALIDA = 'maestria:trabajo-practico:salio:'
+const claveDeSalida = (viewerId: string, programId: number) => `${PREFIJO_SALIDA}${viewerId}:${programId}`
+
+/** La marca vale lo que tarda en abrirse la materia: una que quedó colgada (pestaña cerrada antes de abrirla) no cambia la próxima entrada. */
+export const VIGENCIA_DE_LA_SALIDA_MS = 30_000
+
+export function marcarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): void {
+  if (!almacen) return
+  try {
+    almacen.setItem(claveDeSalida(viewerId, programId), String(ahora))
+  } catch {
+    // Sin marca, la materia muestra la capa de siempre.
+  }
+}
+
+export function salioDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): boolean {
+  if (!almacen) return false
+  try {
+    const clave = claveDeSalida(viewerId, programId)
+    const crudo = almacen.getItem(clave)
+    if (crudo === null) return false
+    const marcada = Number(crudo)
+    // Más de 30 s (o una marca ilegible): quedó colgada, se ignora y se limpia.
+    if (!Number.isFinite(marcada) || ahora - marcada > VIGENCIA_DE_LA_SALIDA_MS) {
+      almacen.removeItem(clave)
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function limpiarSalidaDelTP(almacen: Almacen | null, viewerId: string, programId: number): void {
+  if (!almacen) return
+  try {
+    almacen.removeItem(claveDeSalida(viewerId, programId))
+  } catch {
+    // Nada que hacer.
+  }
+}
+
+/** CQ7a · «27 de diciembre»: hasta cuándo se guarda un trabajo armado en `emitidoEn` (emitido + 7 días), en hora de Argentina. */
+export function fechaHastaLaQueSeGuardaElTP(emitidoEn: number): string {
+  return fechaLargaAR(new Date(emitidoEn + VIGENCIA_DE_LA_FIRMA_MS))
+}
+
+/**
+ * CQ7a (P2-1) · Lo que hay guardado, sin borrar nada: el borrador vigente, o `vencido` si lo había y ya pasaron los 7 días (para avisarlo
+ * una vez; quien lo muestra después lo descarta). Lo mal formado no cuenta como vencido.
+ */
+export function estadoDelBorradorDelTP(almacen: Almacen | null, viewerId: string, programId: number, ahora: number = Date.now()): { borrador: BorradorDelTP | null; vencido: boolean } {
+  if (!almacen) return { borrador: null, vencido: false }
+  let crudo: string | null
+  try {
+    crudo = almacen.getItem(claveDelTP(viewerId, programId))
+  } catch {
+    return { borrador: null, vencido: false }
+  }
+  const borrador = leerBorradorDelTP(crudo, programId)
+  if (!borrador) return { borrador: null, vencido: false }
+  // Un `emitidoEn` adelantado respecto del reloj local (hasta 5 min de diferencia o más) no es un trabajo roto ni vencido: se trata como vigente.
+  if (borrador.emitidoEn > ahora + TOLERANCIA_DE_RELOJ_MS || borradorDelTPVigente(borrador, ahora)) return { borrador, vencido: false }
+  return { borrador: null, vencido: true }
 }

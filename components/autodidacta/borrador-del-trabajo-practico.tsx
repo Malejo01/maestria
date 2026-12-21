@@ -1,20 +1,34 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
 import { almacenDelNavegador, cargarBorrador, evaluarBorrador, moverBorradorViejoDeMateria } from '@/lib/borrador-cuestionario'
-import { cargarBorradorDelTP, descartarBorradorDelTP, resumenDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
+import {
+  descartarBorradorDelTP,
+  estadoDelBorradorDelTP,
+  fechaHastaLaQueSeGuardaElTP,
+  limpiarSalidaDelTP,
+  resumenDelTP,
+  salioDelTP,
+  type BorradorDelTP,
+} from '@/lib/borrador-del-trabajo-practico'
 import { TRABAJO_PRACTICO } from '@/lib/textos'
 
 /**
  * CM1 · Al entrar a la materia de «Me preparo solo», si quedó un trabajo práctico empezado en este dispositivo (y su firma sigue
  * vigente), se ofrece seguirlo. Seguir no llama a la IA ni cuenta otra práctica. Es la misma capa que la de CL1 y no empuja nada:
  * es fija. Si también hay un cuestionario empezado de la materia, se ofrece primero ese; el trabajo queda guardado para la próxima.
+ *
+ * CQ7a · Si la alumna acaba de volver con «Volver a la materia» (marca en `sessionStorage`), no se le tapa la pantalla: se muestra una
+ * tarjeta en la materia. La capa queda para cuando entra desde cero. Capa y tarjeta dicen hasta qué fecha se guarda. Si el borrador
+ * venció (más de 7 días), se avisa una vez, en una región viva que ya existía.
  */
+const sinSuscripcion = () => () => {}
+
 export function BorradorDelTrabajoPractico({
   materiaId,
   materiaNombre,
@@ -24,28 +38,42 @@ export function BorradorDelTrabajoPractico({
   materiaNombre?: string
   alSeguir: (borrador: BorradorDelTP) => void
 }) {
-  const viewerId = useViewerId()
+  // Nada del navegador (almacenamiento, quién mira) se lee hasta estar montado: el primer render del cliente es el del servidor (sin tarjeta, sin capa, sin aviso).
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false)
+  const viewerIdCrudo = useViewerId()
+  const viewerId = montado ? viewerIdCrudo : null
   const [cerrado, setCerrado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const T = TRABAJO_PRACTICO.empezado
 
   // Se decide una vez, al saber quién mira: lo que pase después en la página no la abre ni la cierra sola.
-  const borrador = useMemo(() => {
-    if (!viewerId) return null
+  const { borrador, vencido, salio } = useMemo(() => {
+    if (!viewerId) return { borrador: null, vencido: false, salio: false }
     const almacen = almacenDelNavegador()
     // Un cuestionario empezado de esta materia va primero (CL1): el trabajo espera a la próxima vez. Misma lectura que `BorradorDePractica`.
     moverBorradorViejoDeMateria(almacen, viewerId, `materia-${materiaId}`)
     const cuestionario = cargarBorrador(almacen, viewerId, `materia-${materiaId}`)
-    if (cuestionario && evaluarBorrador(cuestionario, { ahora: new Date() }).valido) return null
-    return cargarBorradorDelTP(almacen, viewerId, materiaId)
+    const salio = salioDelTP(window.sessionStorage, viewerId, materiaId)
+    const { borrador, vencido } = estadoDelBorradorDelTP(almacen, viewerId, materiaId)
+    if (cuestionario && evaluarBorrador(cuestionario, { ahora: new Date() }).valido) return { borrador: null, vencido, salio }
+    return { borrador, vencido, salio }
   }, [viewerId, materiaId])
 
-  const visible = Boolean(borrador && viewerId && !cerrado)
+  // La marca vale para esta entrada a la materia y se consume; el borrador vencido se borra recién ahora (la lectura de arriba no escribe).
+  useEffect(() => {
+    if (!viewerId) return
+    limpiarSalidaDelTP(window.sessionStorage, viewerId, materiaId)
+    if (vencido) descartarBorradorDelTP(almacenDelNavegador(), viewerId, materiaId)
+  }, [viewerId, materiaId, vencido])
+
+  const conTarjeta = salio
+  const visible = Boolean(borrador && viewerId && !cerrado && !conTarjeta)
 
   // Modal de verdad: el foco entra, el fondo queda inerte y, al cerrarse, el foco vuelve a la página.
   const capa = useRef<HTMLDivElement>(null)
   const previo = useRef<HTMLElement | null>(null)
   const idDelDetalle = useId()
+  const idDeLaTarjeta = useId()
   useFondoInerte(capa, visible)
   useEffect(() => {
     if (!visible) return
@@ -59,46 +87,75 @@ export function BorradorDelTrabajoPractico({
     }
   }, [visible])
 
-  if (!borrador || !viewerId || cerrado) return null
-  const { conRespuesta, total } = resumenDelTP(borrador)
+  const mostrar = borrador && viewerId && !cerrado ? borrador : null
+  const { conRespuesta, total } = mostrar ? resumenDelTP(mostrar) : { conRespuesta: 0, total: 0 }
 
-  // CM6b · En `document.body` para tapar toda la pantalla (sólo se dibuja con `viewerId`, o sea, en el cliente).
-  return createPortal(
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={T.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none" data-testid="retomar-trabajo-practico">
-      <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
-        {materiaNombre && <p className="cuerpo font-semibold text-texto">{materiaNombre}</p>}
-        <p className="titulo-m text-texto">{T.progreso(conRespuesta, total)}</p>
-        <p id={idDelDetalle} className="cuerpo text-texto-suave">{T.detalle}</p>
-        <div className="flex flex-col gap-2">
-          <Boton
-            onClick={() => {
-              setCerrado(true)
-              alSeguir(borrador)
-            }}
-            className="min-h-14 h-auto whitespace-normal text-base"
-          >
-            {T.seguir}
-          </Boton>
-          <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
-            {T.empezarDeNuevo}
-          </Boton>
-        </div>
+  const seguir = (b: BorradorDelTP) => {
+    setCerrado(true)
+    alSeguir(b)
+  }
+  const dialogoDeConfirmacion = mostrar && viewerId && (
+    <ConfirmarAccion
+      abierto={confirmando}
+      titulo={T.confirmar.titulo(materiaNombre)}
+      detalle={T.confirmar.detalle}
+      textoConfirmar={T.confirmar.si}
+      textoCancelar={T.confirmar.no}
+      alConfirmar={() => {
+        setConfirmando(false)
+        descartarBorradorDelTP(almacenDelNavegador(), viewerId, materiaId)
+        setCerrado(true)
+      }}
+      alCancelar={() => setConfirmando(false)}
+    />
+  )
+
+  return (
+    <>
+      {/* CQ7a (P2-1): siempre montada y vacía hasta que se sabe quién mira: el aviso entra a una región que ya existía. `empty:sr-only` no ocupa lugar. */}
+      <div role="status" className="empty:sr-only" data-aviso-tp-vencido>
+        {vencido && <p className="cuerpo-s text-texto">{T.vencido}</p>}
       </div>
-      <ConfirmarAccion
-        abierto={confirmando}
-        titulo={T.confirmar.titulo(materiaNombre)}
-        detalle={T.confirmar.detalle}
-        textoConfirmar={T.confirmar.si}
-        textoCancelar={T.confirmar.no}
-        alConfirmar={() => {
-          setConfirmando(false)
-          descartarBorradorDelTP(almacenDelNavegador(), viewerId, materiaId)
-          setCerrado(true)
-        }}
-        alCancelar={() => setConfirmando(false)}
-      />
-    </div>,
-    document.body,
+      {mostrar && conTarjeta && (
+        <section aria-labelledby={idDeLaTarjeta} className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-testid="tarjeta-trabajo-practico">
+          <h2 id={idDeLaTarjeta} className="titulo-m text-texto">{T.tarjetaTitulo}</h2>
+          <p className="cuerpo font-semibold text-texto">{T.progreso(conRespuesta, total)}</p>
+          <p className="cuerpo-s text-texto">{T.guardadoHasta(fechaHastaLaQueSeGuardaElTP(mostrar.emitidoEn))}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Boton onClick={() => seguir(mostrar)} className="min-h-12 h-auto whitespace-normal">
+              {T.seguir}
+            </Boton>
+            <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
+              {T.empezarDeNuevo}
+            </Boton>
+          </div>
+          {dialogoDeConfirmacion}
+        </section>
+      )}
+      {/* CM6b · En `document.body` para tapar toda la pantalla (sólo se dibuja con `viewerId`, o sea, en el cliente). */}
+      {mostrar && !conTarjeta &&
+        createPortal(
+          <div ref={capa} role="dialog" aria-modal="true" aria-label={T.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none" data-testid="retomar-trabajo-practico">
+            <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
+              <h1 className="titulo-l text-texto">{T.titulo}</h1>
+              {materiaNombre && <p className="cuerpo font-semibold text-texto">{materiaNombre}</p>}
+              <p className="titulo-m text-texto">{T.progreso(conRespuesta, total)}</p>
+              <p id={idDelDetalle} className="cuerpo text-texto-suave">
+                {T.detalle} {T.guardadoHasta(fechaHastaLaQueSeGuardaElTP(mostrar.emitidoEn))}
+              </p>
+              <div className="flex flex-col gap-2">
+                <Boton onClick={() => seguir(mostrar)} className="min-h-14 h-auto whitespace-normal text-base">
+                  {T.seguir}
+                </Boton>
+                <Boton variante="secundario" onClick={() => setConfirmando(true)} className="min-h-12 h-auto whitespace-normal">
+                  {T.empezarDeNuevo}
+                </Boton>
+              </div>
+            </div>
+            {dialogoDeConfirmacion}
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
-import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Flag, ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -20,6 +20,7 @@ import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fechaLargaAR } from '@/lib/fecha-ar'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Facetas {
@@ -341,6 +342,13 @@ export function ListaDelBanco({
               <div className="empty:hidden" data-aviso-ancho>
                 <AvisoDeClave pregunta={p.pregunta} numero={1} />
               </div>
+              {/* CR4 · Un alumno la reportó (sin quién ni qué dijo: eso está en el grupo). Avisa, no bloquea. */}
+              {p.reportada && (
+                <p role="note" data-reportada className="flex items-center gap-1.5 rounded-md border border-flojo/40 bg-flojo-fondo p-3 cuerpo-s text-texto">
+                  <Flag className="size-4 shrink-0 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {p.reportada.veces > 1 ? T.reportadas(p.reportada.veces, fechaLargaAR(p.reportada.ultimoEl)) : T.reportada(fechaLargaAR(p.reportada.ultimoEl))}
+                </p>
+              )}
             </li>
           )
         })}

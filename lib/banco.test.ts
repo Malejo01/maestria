@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { avisosDeClave } from './avisos-de-clave'
-import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
+import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, marcarReportadas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
 
 vi.mock('./avisos-de-clave', async (importOriginal) => {
   const orig = await importOriginal<typeof import('./avisos-de-clave')>()
@@ -200,5 +200,47 @@ describe('filtro «con aviso de clave» (CO4)', () => {
     const con = armarBanco(muchas, unidades, { conAviso: true })
     expect(con).toHaveLength(f.conAviso)
     expect(espia).toHaveBeenCalledTimes(3000)
+  })
+})
+
+describe('marcarReportadas (CR4)', () => {
+  const conId = (id: string, texto: string) => ({ ...mc(texto), id })
+  const banco = () => armarBanco([fila(1, 0, conId('q1', '¿Primera?')), fila(1, 1, conId('q2', '¿Segunda?')), fila(1, 2, conId('q3', '¿Tercera?'))], unidades)
+  const rep = (extra: object) => ({ quizId: 1, indice: null, preguntaId: null, veces: 1, ultimoEl: '2026-12-05T10:00:00.000Z', ...extra })
+
+  it('cruza por id de la pregunta aunque el índice no coincida', () => {
+    const r = marcarReportadas(banco(), [rep({ preguntaId: 'q2', indice: 7 })])
+    expect(r.filter((p) => p.reportada).map((p) => p.pregunta.id)).toEqual(['q2'])
+  })
+  it('sin id, cruza por cuestionario e índice', () => {
+    const r = marcarReportadas(banco(), [rep({ indice: 1 })])
+    expect(r.filter((p) => p.reportada).map((p) => p.clave)).toEqual(['1:1'])
+    expect(marcarReportadas(banco(), [rep({ indice: 1, quizId: 2 })]).some((p) => p.reportada)).toBe(false)
+  })
+  it('M3 · pregunta con id y reporte sin id: cruza por índice, aunque el cuestionario se haya reordenado (límite conocido)', () => {
+    // El reporte se hizo cuando «¿Segunda?» estaba en el índice 1 y la docente la movió: ahora en el 1 está «¿Tercera?».
+    const reordenado = armarBanco([fila(1, 0, conId('q1', '¿Primera?')), fila(1, 1, conId('q3', '¿Tercera?')), fila(1, 2, conId('q2', '¿Segunda?'))], unidades)
+    const r = marcarReportadas(reordenado, [rep({ indice: 1 })])
+    expect(r.filter((p) => p.reportada).map((p) => p.pregunta.id)).toEqual(['q3'])
+    // Con id del reporte, en cambio, sigue a la pregunta correcta.
+    const conIdDelReporte = marcarReportadas(reordenado, [rep({ preguntaId: 'q2', indice: 1 })])
+    expect(conIdDelReporte.filter((p) => p.reportada).map((p) => p.pregunta.id)).toEqual(['q2'])
+  })
+  it('con id en ambos lados y distintos, no se marca aunque el índice coincida', () => {
+    expect(marcarReportadas(banco(), [rep({ preguntaId: 'zz', indice: 1 })]).some((p) => p.reportada)).toBe(false)
+  })
+  it('una guardada no se marca', () => {
+    const b = armarBanco([fila(0, 0, conId('q1', '¿Guardada?'), { guardadaId: 5 })], unidades)
+    expect(marcarReportadas(b, [rep({ preguntaId: 'q1', quizId: 0, indice: 0 })])[0].reportada).toBeUndefined()
+  })
+  it('dos reportes de la misma pregunta dan veces 2 y la fecha más nueva', () => {
+    const r = marcarReportadas(banco(), [rep({ indice: 0, ultimoEl: '2026-12-05T10:00:00.000Z' }), rep({ preguntaId: 'q1', indice: 0, ultimoEl: '2026-12-09T10:00:00.000Z' })])
+    expect(r.find((p) => p.clave === '1:0')?.reportada).toEqual({ veces: 2, ultimoEl: '2026-12-09T10:00:00.000Z' })
+  })
+  it('no muta la entrada', () => {
+    const b = banco()
+    const copia = JSON.stringify(b)
+    marcarReportadas(b, [rep({ indice: 0 })])
+    expect(JSON.stringify(b)).toBe(copia)
   })
 })

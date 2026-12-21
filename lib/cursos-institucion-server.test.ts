@@ -4,9 +4,10 @@ const { sqlMock, capturar } = vi.hoisted(() => ({ sqlMock: vi.fn(), capturar: vi
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
 
-import { cursosDisponibles, estadoDeLa076, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from './cursos-institucion-server'
+import { cursosDisponibles, estadoDeLa076, sugerenciasDeMisCursos, NoSePudoComprobarLa076, olvidarLa076, tieneLa076, tieneLa076ParaLeer } from './cursos-institucion-server'
 import { olvidarLa066 } from './instituciones-server'
 import { olvidarLa074 } from './portal-institucion-server'
+import { olvidarLa077 } from './valvulas-institucion'
 import { olvidarAvisosDeValvulas } from './valvula-de-migracion'
 
 const LLAVES = { MAESTRIA_INSTITUCIONES_CURSOS: '1', MAESTRIA_INSTITUCIONES: '1' }
@@ -121,5 +122,49 @@ describe('BZ1 · A1 · tres resultados: sí, no comprobado y error', () => {
       throw Object.assign(new Error('red'), { code: '08006' })
     })
     expect(await cursosDisponibles(LLAVES)).toBe(false)
+  })
+})
+
+describe('CR2 · sugerenciasDeMisCursos', () => {
+  const ahora = new Date('2026-12-21T12:00:00.000Z')
+  const temario = [{ name: 'U1', topics: [{ id: 't1', name: 'Límites' }] }]
+  const crudo = { temas: [{ id: 't1', nombre: 'Límites' }] }
+  const conLa077 = (filas: Record<string, unknown>[]) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const t = partes.join('?')
+      if (t.includes("column_name = 'sugerencia'")) return [{ hay: 1 }]
+      return filas
+    })
+  beforeEach(() => olvidarLa077())
+
+  it('sin la 077: Map vacío, sin errores y sin leer cursos', async () => {
+    sqlMock.mockResolvedValue([])
+    expect((await sugerenciasDeMisCursos('doc-1', ahora)).size).toBe(0)
+    expect(capturar).not.toHaveBeenCalled()
+    expect(sqlMock.mock.calls.map((_, i) => texto(i)).some((t) => t.includes('FROM cursos_institucion'))).toBe(false)
+  })
+  it('una sola consulta de cursos, con el dueño y el curso abierto en el SQL, sin alumnas', async () => {
+    conLa077([
+      { id: 4, nombre: 'Análisis I', sugerencia: crudo, sugerida_el: '2026-12-19T12:00:00.000Z', temario },
+      { id: 5, nombre: 'Álgebra', sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario },
+      { id: 6, nombre: 'Física', sugerencia: crudo, sugerida_el: '2026-12-10T12:00:00.000Z', temario: [] },
+    ])
+    const r = await sugerenciasDeMisCursos('doc-1', ahora)
+    expect(r.get(4)?.estado).toBe('vigente')
+    expect(r.get(4)?.curso).toBe('Análisis I')
+    expect(r.get(5)?.curso).toBe('Álgebra')
+    expect(r.get(5)?.estado).toBe('vencida')
+    expect(r.has(6)).toBe(false)
+    const consultas = sqlMock.mock.calls.map((c, i) => ({ t: texto(i), v: (c as unknown[]).slice(1) })).filter((c) => c.t.includes('FROM cursos_institucion'))
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0].t).toContain('c.docente_id = ?')
+    expect(consultas[0].t).toContain('c.cerrado_el IS NULL')
+    expect(consultas[0].t).toContain("m.rol = 'docente'")
+    expect(consultas[0].v).toContain('doc-1')
+    for (const prohibida of ['teacher_programs', 'autodidacta_', 'consentimiento', 'resultados']) expect(consultas[0].t).not.toContain(prohibida)
+  })
+  it('el curso de otra docente no vuelve: la base no lo da y el id va en el WHERE', async () => {
+    conLa077([])
+    expect((await sugerenciasDeMisCursos('doc-2', ahora)).size).toBe(0)
   })
 })

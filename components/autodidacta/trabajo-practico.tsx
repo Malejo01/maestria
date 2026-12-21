@@ -13,7 +13,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useEsperaLarga } from '@/hooks/use-espera-larga'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
-import { armarBorradorDelTP, descartarBorradorDelTP, guardarBorradorDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
+import { armarBorradorDelTP, descartarBorradorDelTP, guardarBorradorDelTP, marcarSalidaDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CARGANDO, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
@@ -146,7 +146,10 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   // CQ3: «Volver a la materia» guarda lo que haya (también un trabajo recién armado y sin escribir: ya se contó la práctica). Solo mientras se responde.
   useEffect(() => {
     guardarAhoraRef.current = () => {
-      if (etapa === 'respondiendo') guardar(textos)
+      if (etapa !== 'respondiendo') return
+      guardar(textos)
+      // CQ7a (P1-3): la materia, al abrirse enseguida, muestra una tarjeta en lugar de la capa a pantalla completa.
+      if (viewerId && firmadas) marcarSalidaDelTP(window.sessionStorage, viewerId, materia.id)
     }
     return () => {
       guardarAhoraRef.current = null
@@ -193,9 +196,11 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
-        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
-        <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
+        <h2 className="titulo-m text-texto">{T.errorTitulo}</h2>
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error).
+            CQ7a (P1-1): `scroll-mt-24` para que la cabecera fija no tape el aviso cuando recibe el foco. */}
+        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo scroll-mt-24 text-texto">{error ?? T.noSePudoArmar}</p>}
+        <Boton variante="secundario" onClick={alTerminar}>{T.volverALaMateria}</Boton>
       </div>
     )
   }
@@ -251,21 +256,14 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
 
   const corrigiendo = etapa === 'corrigiendo'
   return (
-    <section className="space-y-4" aria-labelledby="tp-titulo">
+    <section className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
         <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
-        {!corrigiendo && <p className="nota text-texto-suave" data-testid="tp-autoguardado">{T.autoguardado}</p>}
+        {!corrigiendo && <p className="nota mt-2 text-texto" data-testid="tp-autoguardado">{T.autoguardado}</p>}
       </div>
-      {consignas.map((c, i) => (
-        <div key={c.id} className="space-y-2">
-          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
-          <p className="cuerpo text-texto">{c.enunciado}</p>
-          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => escribir(c.id, v)} />
-        </div>
-      ))}
-      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s text-texto">{error}</p>}
       {/* LS118c · La región viva está siempre montada y «Corrigiendo…» entra adentro: una región que nace con su texto no se anuncia.
+          CQ7a (P1-2): va arriba, debajo del aviso de autoguardado: abajo quedaba 900 px fuera de la vista durante una espera de hasta 20 s.
           `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo. */}
       <div role="status" className="empty:sr-only" data-aviso-corrigiendo>
         {corrigiendo && (
@@ -274,6 +272,14 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
           </p>
         )}
       </div>
+      {consignas.map((c, i) => (
+        <div key={c.id} className="space-y-2">
+          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+          <p className="cuerpo text-texto">{c.enunciado}</p>
+          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => escribir(c.id, v)} />
+        </div>
+      ))}
+      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s scroll-mt-24 text-texto">{error}</p>}
       {!corrigiendo && (
         <div className="space-y-2">
           <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>

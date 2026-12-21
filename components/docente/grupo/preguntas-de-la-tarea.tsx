@@ -7,7 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
+import { LARGO_DE_ELEGIDA, recortarConsigna, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
@@ -87,6 +87,7 @@ export function PreguntasDeLaTarea({ grupoId, tareaId }: { grupoId: number; tare
                   <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
                 </p>
               )}
+              {p.porOpcion && p.porOpcion.length > 0 && <ComoRespondieron numero={p.indice + 1} de={p.de} porOpcion={p.porOpcion} sinLeer={p.sinLeer ?? 0} />}
               <QuienesLaErraron grupoId={grupoId} tareaId={tareaId} indice={p.indice} />
             </li>
           ))}
@@ -153,31 +154,78 @@ function QuienesLaErraron({ grupoId, tareaId, indice }: { grupoId: number; tarea
     boton.current?.focus()
   }
 
+  // CQ7b · (P3-1) El botón pasa a «Ocultar…» recién cuando llega la lista; buscando o con error sigue diciendo «Ver…».
+  const verLista = abierto && !buscando && !error && nombres !== null && nombres.length > 0
+  const mostrando = abierto && nombres !== null && !buscando && !error
+
   return (
     <div className="mt-2 flex flex-col gap-1" data-quienes-erraron>
-      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={abierto} aria-controls={`${id}-quienes`} onClick={alternar}>
-        {abierto ? T.ocultarQuienes : T.verQuienes}
+      <Boton ref={boton} variante="secundario" className="min-h-11 self-start" aria-expanded={mostrando} aria-controls={verLista ? `${id}-quienes ${id}-lista` : `${id}-quienes`} onClick={alternar}>
+        {mostrando ? T.ocultarQuienes : T.verQuienes}
       </Boton>
-      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. */}
-      <div id={`${id}-quienes`} role="status" className="empty:sr-only">
+      {/* Región siempre montada: el texto entra con ella ya existente y se anuncia. Lleva solo la frase; la lista queda afuera (P3-2). */}
+      <div id={`${id}-quienes`} role="status" aria-busy={buscando} className="empty:sr-only">
         {abierto && buscando && <p className="nota text-texto-suave">{T.buscandoQuienes}</p>}
         {abierto && error && <p className="nota text-texto">{T.errorQuienes}</p>}
-        {abierto && !buscando && !error && nombres && nombres.length > 0 && (
-          <div>
-            <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>
-            <ul role="list" className="cuerpo-s text-texto">
-              {nombres.map((n, i) => (
-                <li key={`${i}-${n}`}>{n}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {verLista && <p className="nota text-texto-suave">{T.quienesEtiqueta(nombres.length)}</p>}
       </div>
+      {verLista && (
+        <ul id={`${id}-lista`} role="list" className="cuerpo-s gap-x-6 text-texto sm:columns-2 lg:columns-3">
+          {nombres.map((n, i) => (
+            <li key={`${i}-${n}`} className="break-inside-avoid">{n}</li>
+          ))}
+        </ul>
+      )}
       {abierto && error && (
         <Boton variante="secundario" className="min-h-11 self-start" onClick={reintentar} data-quienes-probar-de-nuevo>
           {PAGINA_DEL_GRUPO.tareas.masErradas.probarDeNuevo}
         </Boton>
       )}
+    </div>
+  )
+}
+
+/**
+ * CR3 · «Ver cómo respondieron»: una fila por opción con «N de M» en texto y una barra solo visual. Son conteos del grupo, sin nombres;
+ * el dato ya llegó con la lista, así que abrir y cerrar no pide nada. La correcta se marca con ícono y palabra, no solo con color.
+ */
+function ComoRespondieron({ numero, de, porOpcion, sinLeer }: { numero: number; de: number; porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>; sinLeer: number }) {
+  const id = useId()
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <div className="mt-2 flex flex-col gap-2" data-como-respondieron>
+      <Boton
+        variante="secundario"
+        className="min-h-11 self-start"
+        aria-expanded={abierto}
+        aria-controls={`${id}-opciones`}
+        aria-label={abierto ? T.ocultarComoRespondieronDe(numero) : T.comoRespondieronDe(numero)}
+        onClick={() => setAbierto((v) => !v)}
+      >
+        {abierto ? T.ocultarComoRespondieron : T.verComoRespondieron}
+      </Boton>
+      <div id={`${id}-opciones`}>
+        {abierto && (
+          <ul role="list" aria-label={T.comoRespondieronTitulo} className="flex flex-col gap-2">
+            {porOpcion.map((o, i) => (
+              <li key={`${i}-${o.texto}`} className="flex flex-col gap-1" data-opcion {...(o.correcta ? { 'data-opcion-correcta': '' } : {})}>
+                <p className="cuerpo-s flex items-start gap-1.5 text-texto">
+                  {o.correcta && <Check className="size-4 shrink-0 text-logrado" aria-hidden />}
+                  <span title={o.texto}>{recortarConsigna(o.texto, LARGO_DE_ELEGIDA)}</span>
+                </p>
+                <p className="nota text-texto-suave">
+                  {T.deCuantos(o.veces, de)}
+                  {o.correcta && <span className="font-semibold text-texto"> · {T.correctaOpcion}</span>}
+                </p>
+                <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave">
+                  <div className={`h-full rounded-full ${o.correcta ? 'bg-logrado' : 'bg-borde-control'}`} style={{ width: `${de > 0 ? Math.min(100, Math.round((o.veces / de) * 100)) : 0}%` }} />
+                </div>
+              </li>
+            ))}
+            {sinLeer > 0 && <li className="nota text-texto-suave" data-sin-leer>{T.sinLeer(sinLeer)}</li>}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

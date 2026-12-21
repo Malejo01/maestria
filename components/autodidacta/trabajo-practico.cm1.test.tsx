@@ -102,7 +102,7 @@ describe('CM1 · TrabajoPractico retomado', () => {
     expect(guardado()?.textos.c1).toBe(`${largo} más`)
   })
 
-  it('CQ3: «Volver a la materia» sale sin diálogo y guarda el borrador (1 setItem, 0 removeItem)', async () => {
+  it('CQ3: «Volver a la materia» sale sin diálogo y guarda el borrador (0 removeItem; CQ7a: más la marca de salida)', async () => {
     simular()
     conBorrador(borradorGuardado({ c1: largo }))
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: `${largo} más` } })
@@ -115,7 +115,8 @@ describe('CM1 · TrabajoPractico retomado', () => {
     expect(alTerminar).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    expect(poner).toHaveBeenCalledTimes(1)
+    expect(poner).toHaveBeenCalledTimes(2)
+    expect(poner.mock.calls.map((c) => String(c[0])).some((k) => k.startsWith('maestria:trabajo-practico:salio:'))).toBe(true)
     expect(sacar).not.toHaveBeenCalled()
     expect(guardado()?.textos.c1).toBe(`${largo} más`)
     poner.mockRestore()

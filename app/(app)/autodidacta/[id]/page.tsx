@@ -182,8 +182,8 @@ export default function MateriaAutodidactaPage() {
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
     temaPedido.current = null
-    // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico, o prácticas fuera del portal).
-    if (!tema || !(materia.hizoDiagnostico || (!materia.portal && materia.resultados > 0))) return
+    // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico o prácticas, también en el portal).
+    if (!tema || !(materia.hizoDiagnostico || materia.resultados > 0)) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
     if (temas.length === 0) {
       setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
@@ -322,8 +322,8 @@ export default function MateriaAutodidactaPage() {
   const diagnosticoUsado = !acceso.pase && acceso.quedan.diagnostico === 0
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
-  // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. El portal queda como estaba (C21).
-  const conResultados = materia.hizoDiagnostico || (!portal && materia.resultados > 0)
+  // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
+  const conResultados = materia.hizoDiagnostico || materia.resultados > 0
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
@@ -608,8 +608,7 @@ export default function MateriaAutodidactaPage() {
       )}
       {!portal && !conResultados && bloqueDelPase}
 
-      {portal && !materia.hizoDiagnostico ? null : (
-        <>
+      <>
         {conResultados && (
         <>
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
@@ -640,7 +639,7 @@ export default function MateriaAutodidactaPage() {
           {!portal && practicar}
         </>
         )}
-        {!materia.hizoDiagnostico && conResultados && (
+        {!portal && !materia.hizoDiagnostico && conResultados && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
@@ -661,8 +660,7 @@ export default function MateriaAutodidactaPage() {
           {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion id={topeDe('diagnostico') ? 'autodidacta-tope' : undefined} texto={errorDeGen.texto} />}
         </section>
         )}
-        </>
-      )}
+      </>
 
       {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
       {!portal && !conResultados && pedidos}

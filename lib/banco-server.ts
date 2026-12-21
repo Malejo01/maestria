@@ -1,7 +1,9 @@
 import { sql } from '@/lib/db'
 import { leerGuardadas } from '@/lib/banco-guardadas-server'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
-import { armarBanco, facetasDelBanco, unidadesDelPrograma, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
+import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { armarBanco, facetasDelBanco, marcarReportadas, unidadesDelPrograma, type ReporteDeLaPregunta,type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
 
 /**
  * Ronda W · W1 — El banco de preguntas del docente, leído de sus cuestionarios
@@ -10,7 +12,7 @@ import { armarBanco, facetasDelBanco, unidadesDelPrograma, type FilaDelBanco, ty
  * materias de ejemplo (V2) no entran.
  */
 export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}, limite = 300) {
-  const [filas, programas, guardadas] = await Promise.all([
+  const [filas, programas, guardadas, reportes] = await Promise.all([
     sql`
       SELECT q.id AS quiz_id, (e.indice - 1)::int AS indice, q.title, q.teacher_program_id, q.subject_name, q.created_at, e.pregunta,
              (SELECT v.valor FROM pregunta_valoraciones v
@@ -31,6 +33,11 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
     ` as unknown as Promise<{ id: number; subject_name: string; nivel?: string | null; grado?: string | null; units: unknown }[]>,
     // AP3: las guardadas se suman; sin la 061 es [] y el banco queda como antes.
     leerGuardadas(docenteId).catch(() => []),
+    // CR4: las marcas son accesorias; si esta lectura falla, el Banco sale igual y sin marcas (y el error queda registrado).
+    leerReportadas(docenteId).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerReportadas' })
+      return [] as ReporteDeLaPregunta[]
+    }),
   ])
   const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   // BD7: con la etiqueta que distingue dos materias del mismo nombre.
@@ -48,5 +55,34 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros)
-  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
+  return { preguntas: marcarReportadas(filtrado.slice(0, limite), reportes) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
+}
+
+/**
+ * CR4 · Los reportes abiertos de los alumnos sobre preguntas de los cuestionarios de la docente, contados por pregunta.
+ * «Abierto» es una lista explícita de estados, no un NOT IN: un estado nuevo que alguien agregue no cuenta como abierto sin decidirlo.
+ * 'revisado' es el nombre que la 019 le dio a lo que hoy es 'visto' (lib/reportes.ts, estadoDeReporte y valoresDeEstado): sin la 029
+ * ese reporte sigue guardado como 'revisado' y sigue abierto, así que va en la lista. Abiertos: nuevo, visto (y su legado revisado).
+ * El dueño va en el JOIN. No lee quién reportó ni el texto. Sin la migración 029 (o la 019): [] y el Banco como antes.
+ */
+async function leerReportadas(docenteId: string): Promise<ReporteDeLaPregunta[]> {
+  try {
+    const filas = (await sql`
+      SELECT f.teacher_quiz_id, f.question_index, f.question_id, COUNT(*)::int AS veces, MAX(f.created_at) AS ultimo
+      FROM feedback_reports f
+      JOIN teacher_quizzes q ON q.id = f.teacher_quiz_id AND q.user_id = ${docenteId}
+      WHERE f.status IN ('nuevo', 'visto', 'revisado') AND f.question_index IS NOT NULL
+      GROUP BY 1, 2, 3
+    `) as unknown as Record<string, unknown>[]
+    return filas.map((f) => ({
+      quizId: Number(f.teacher_quiz_id),
+      indice: f.question_index === null || f.question_index === undefined ? null : Number(f.question_index),
+      preguntaId: typeof f.question_id === 'string' && f.question_id ? f.question_id : null,
+      veces: Number(f.veces),
+      ultimoEl: new Date(f.ultimo as string).toISOString(),
+    }))
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
 }

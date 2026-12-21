@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
+import { act } from 'react'
 import { BorradorDelTrabajoPractico } from './borrador-del-trabajo-practico'
 import { TRABAJO_PRACTICO } from '@/lib/textos'
 import { armarBorradorDelTP, claveDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -115,5 +118,111 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: T.titulo })).toBeNull())
     expect(screen.getByText('Antes').closest('[inert]')).toBeNull()
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Materia' })))
+  })
+})
+
+describe('CQ7a · después de «Volver a la materia»: tarjeta en lugar de capa', () => {
+  const marca = () => window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', String(Date.now()))
+  beforeEach(() => window.sessionStorage.clear())
+
+  it('con la marca de salida no hay capa: hay una tarjeta region con los dos botones y la fecha hasta la que se guarda', async () => {
+    guardarTP(12, { c1: largo }, Date.UTC(2026, 11, 20, 15, 0, 0))
+    marca()
+    pagina(12)
+    const tarjeta = await screen.findByRole('region', { name: T.tarjetaTitulo })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(tarjeta.textContent).toContain(T.guardadoHasta('27 de diciembre'))
+    expect(tarjeta.textContent).toContain(T.progreso(1, 3))
+    expect(screen.getByRole('button', { name: T.seguir })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.empezarDeNuevo })).toBeTruthy()
+  })
+
+  it('la marca se consume: al entrar desde cero (otra visita) aparece la capa, con la fecha', async () => {
+    guardarTP(12, { c1: largo }, Date.UTC(2026, 11, 20, 15, 0, 0))
+    marca()
+    const primera = pagina(12)
+    await screen.findByRole('region', { name: T.tarjetaTitulo })
+    expect(window.sessionStorage.getItem('maestria:trabajo-practico:salio:alumna-1:12')).toBeNull()
+    primera.unmount()
+    pagina(12)
+    const capa = await screen.findByRole('dialog', { name: T.titulo })
+    expect(capa.textContent).toContain(T.guardadoHasta('27 de diciembre'))
+    expect(screen.queryByRole('region', { name: T.tarjetaTitulo })).toBeNull()
+  })
+
+  it('«Seguir donde estaba» de la tarjeta entrega el borrador; «Empezar de nuevo» pide confirmación y borra', async () => {
+    guardarTP(12, { c1: largo })
+    marca()
+    const { alSeguir } = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.seguir }))
+    expect(alSeguir).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    window.sessionStorage.clear()
+    marca()
+    const otra = pagina(12)
+    fireEvent.click(await screen.findByRole('button', { name: T.empezarDeNuevo }))
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).not.toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: T.confirmar.si }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: T.tarjetaTitulo })).toBeNull())
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+    expect(otra.alSeguir).not.toHaveBeenCalled()
+  })
+
+  it('P2-1 · un borrador vencido se avisa una vez, en una región viva (siempre montada)', async () => {
+    guardarTP(12, { c1: largo }, Date.now() - 8 * 24 * 60 * 60 * 1000)
+    const primera = pagina(12)
+    const aviso = await screen.findByText(T.vencido)
+    expect(aviso.closest('[role="status"]')).not.toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
+    primera.unmount()
+    pagina(12)
+    await waitFor(() => expect(screen.queryByText(T.vencido)).toBeNull())
+  })
+
+  it('sin borrador ni vencido, la región viva está vacía', () => {
+    pagina(12)
+    expect(document.querySelector('[data-aviso-tp-vencido]')?.textContent).toBe('')
+  })
+})
+
+describe('CQ7a · hidratación: el primer render es el del servidor', () => {
+  async function hidratar(arbol: React.ReactElement) {
+    const html = renderToString(arbol)
+    const contenedor = document.createElement('div')
+    contenedor.innerHTML = html
+    document.body.appendChild(contenedor)
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await act(async () => {
+      hydrateRoot(contenedor, arbol)
+    })
+    const deHidratacion = errores.mock.calls.filter((c) => /hydrat|did not match|no coincide/i.test(String(c[0])))
+    errores.mockRestore()
+    return { html, contenedor, deHidratacion }
+  }
+  const arbol = <BorradorDelTrabajoPractico materiaId={12} materiaNombre="Didáctica" alSeguir={() => {}} />
+
+  it('con borrador y marca, el servidor no dibuja tarjeta ni aviso; hidrata sin error y después de montar aparece la tarjeta', async () => {
+    window.sessionStorage.clear()
+    window.sessionStorage.setItem('maestria:trabajo-practico:salio:alumna-1:12', String(Date.now()))
+    guardarTP(12, { c1: largo })
+    const { html, contenedor, deHidratacion } = await hidratar(arbol)
+    expect(html).not.toContain('tarjeta-trabajo-practico')
+    expect(html).not.toContain(T.vencido)
+    expect(deHidratacion).toEqual([])
+    expect(contenedor.querySelector('[data-testid="tarjeta-trabajo-practico"]')).not.toBeNull()
+    contenedor.remove()
+  })
+
+  it('con un borrador vencido, el servidor deja la región viva vacía y el aviso llega después de montar', async () => {
+    window.sessionStorage.clear()
+    guardarTP(12, { c1: largo }, Date.now() - 8 * 24 * 60 * 60 * 1000)
+    const { html, contenedor, deHidratacion } = await hidratar(arbol)
+    expect(html).toContain('data-aviso-tp-vencido')
+    expect(html).not.toContain(T.vencido)
+    expect(deHidratacion).toEqual([])
+    expect(contenedor.querySelector('[data-aviso-tp-vencido]')?.textContent).toContain(T.vencido)
+    contenedor.remove()
   })
 })

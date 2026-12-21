@@ -110,8 +110,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await p.getByRole('button', { name: TRABAJO_PRACTICO.volverALaMateria }).click()
       await expect(p.locator('[data-trabajo-practico]')).toHaveCount(0)
       await expect(p.getByRole('alertdialog')).toHaveCount(0)
-      const capa = p.getByRole('dialog', { name: T.titulo })
+      // CQ7a (P1-3): recién vuelta, la materia no tapa la pantalla con la capa: muestra una tarjeta con la fecha hasta la que se guarda.
+      const tarjeta = p.getByRole('region', { name: T.tarjetaTitulo })
+      await expect(tarjeta).toBeVisible({ timeout: 60_000 })
+      await expect(p.getByRole('dialog', { name: T.titulo })).toHaveCount(0)
+      await expect(tarjeta).toContainText('Se guarda en este dispositivo hasta el')
+      await sinGravesNiCriticos(p, 'la tarjeta «seguir donde estaba»')
+      await tarjeta.getByRole('button', { name: T.seguir }).click()
+      await expect(campos.nth(0)).toHaveValue(TEXTO)
+      expect(cuenta.generar).toBe(1)
+
+      // Entrando desde cero (otra visita) sí aparece la capa a pantalla completa.
+      await p.getByRole('button', { name: TRABAJO_PRACTICO.volverALaMateria }).click()
       await p.reload()
+      const capa = p.getByRole('dialog', { name: T.titulo })
       await expect(capa).toBeVisible({ timeout: 60_000 })
       await sinGravesNiCriticos(p, 'la capa «seguir donde estaba»')
       await capa.getByRole('button', { name: T.seguir }).click()

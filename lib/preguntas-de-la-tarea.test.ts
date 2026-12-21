@@ -184,3 +184,57 @@ describe('CN3 · la incorrecta más elegida', () => {
     expect(JSON.stringify(r)).not.toMatch(/user_id|"a"|"b"/)
   })
 })
+
+describe('CR3 · porOpcion', () => {
+  const opc = (u: string, ok: boolean, elegida: number | undefined, opciones = ['A1', 'B2', 'C3', 'D4'], extra: Record<string, unknown> = {}) =>
+    fila(u, 1, ok, { options: opciones, correct_answer: opciones.indexOf('A1'), selected_answer: elegida, ...extra })
+
+  it('5 alumnos, 3 erraron (2 en B y 1 en C): A 2 correcta, B 2, C 1, D 0, en orden', () => {
+    const r = armarMasErradas([opc('a', true, 0), opc('b', true, 0), opc('c', false, 1), opc('d', false, 1), opc('e', false, 2)])
+    expect(r[0].porOpcion).toEqual([
+      { texto: 'A1', veces: 2, correcta: true },
+      { texto: 'B2', veces: 2, correcta: false },
+      { texto: 'C3', veces: 1, correcta: false },
+      { texto: 'D4', veces: 0, correcta: false },
+    ])
+    expect(r[0].sinLeer).toBeUndefined()
+  })
+
+  it('con las opciones mezcladas por alumno da lo mismo', () => {
+    const mez = ['C3', 'A1', 'D4', 'B2']
+    const r = armarMasErradas([
+      opc('a', true, 0),
+      opc('b', true, 0),
+      opc('c', false, 1),
+      opc('d', false, 3, mez, { correct_answer: 1 }), // B2
+      opc('e', false, 0, mez, { correct_answer: 1 }), // C3
+    ])
+    expect(r[0].porOpcion!.map((o) => [o.texto, o.veces])).toEqual([['A1', 2], ['B2', 2], ['C3', 1], ['D4', 0]])
+  })
+
+  it('una fila vieja sin marca: sinLeer 1 y la suma cierra', () => {
+    const r = armarMasErradas([opc('a', true, 0), opc('b', false, 1), opc('c', false, undefined, undefined, { selected_answer: null })])
+    const p = r[0]
+    expect(p.sinLeer).toBe(1)
+    expect(p.porOpcion!.reduce((t, o) => t + o.veces, 0) + p.sinLeer!).toBe(p.de)
+  })
+
+  it('numérica y corta: sin porOpcion', () => {
+    const num = (u: string, ok: boolean) => fila(u, 1, ok, { question_type: 'numeric', options: [], correct_answer: null, selected_answer: null, answer_payload: { selectedValue: 3 } })
+    const corta = (u: string, ok: boolean) => fila(u, 2, ok, { question_type: 'short_answer', options: [], correct_answer: null, selected_answer: null })
+    const r = armarMasErradas([num('a', false), num('b', true), corta('a', false), corta('b', true)])
+    expect(r).toHaveLength(2)
+    for (const p of r) {
+      expect(p.porOpcion).toBeUndefined()
+      expect(p.sinLeer).toBeUndefined()
+    }
+  })
+
+  it('masElegida sigue igual y no sale ningún id ni nombre', () => {
+    const r = armarMasErradas([opc('alumno-secreto-1', true, 0), opc('alumno-secreto-2', false, 1), opc('alumno-secreto-3', false, 1)])
+    expect(r[0].masElegida).toEqual({ texto: 'B2', veces: 2 })
+    const json = JSON.stringify(r)
+    expect(json).not.toContain('alumno-secreto')
+    expect(json).not.toContain('user_id')
+  })
+})

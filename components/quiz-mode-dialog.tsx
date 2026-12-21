@@ -20,7 +20,7 @@ import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { QUESTION_TYPE_OPTIONS } from '@/lib/question-types'
-import { MODO_Y_CANTIDAD } from '@/lib/textos'
+import { MODO_Y_CANTIDAD, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import {
   atajosEnRango,
   cantidadValida,
@@ -73,6 +73,8 @@ interface QuizModeDialogProps {
   tiposTocados?: boolean
   /** Ronda T · A4: con el área, los modos dicen lo que significan en ella. */
   area?: AreaId
+  /** CQ7b · Repaso de las erradas que llegó entero: con esa cantidad exacta no se usa IA, no hace falta elegir enfoque. */
+  repasoLlegaron?: number
 }
 
 const modeCards = [
@@ -119,6 +121,7 @@ function QuizModeDialogConEstado({
   conMasTipos = false,
   tiposTocados,
   area,
+  repasoLlegaron,
 }: QuizModeDialogProps) {
   // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
   const [modo, setModo] = useState<ModoDeCuestionario | null>(() => (rol === 'alumno' ? leerUltimoModo() : null))
@@ -158,7 +161,17 @@ function QuizModeDialogConEstado({
     ? cantidadValida(questionCountValue, minQuestionCount, maxQuestionCount)
     : null
   const cantidadOk = !showQuestionCountSelector || (isQuestionCountValid && cantidad !== null)
-  const motivo = motivoDeshabilitado(modo, cantidadOk, minQuestionCount, maxQuestionCount)
+  // CQ7b · (P2-3) Con la cantidad igual a lo cargado no se genera nada: sin enfoque, y el botón dice que se revisa.
+  const soloLoCargado = Boolean(repasoLlegaron) && showQuestionCountSelector && cantidadOk && cantidad === repasoLlegaron
+  const textosDelRepaso = PAGINA_DEL_GRUPO.tareas.masErradas
+  const descripcionDelRepaso = repasoLlegaron && showQuestionCountSelector && cantidadOk && cantidad !== null
+    ? soloLoCargado
+      ? textosDelRepaso.dialogoSoloCargadas
+      : cantidad > repasoLlegaron
+        ? textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
+        : null
+    : null
+  const motivo = motivoDeshabilitado(soloLoCargado ? 'mixto' : modo, cantidadOk, minQuestionCount, maxQuestionCount)
   const puedeGenerar = !isLoading && motivo === null
   const mostrarError = cantidadTocada && !isQuestionCountValid && questionCountValue.trim() !== ''
   const esDocente = rol === 'docente'
@@ -196,7 +209,7 @@ function QuizModeDialogConEstado({
   const generar = () => {
     // Deshabilitado solo en apariencia (aria-disabled): el toque responde y lleva a lo que falta.
     if (isLoading) return
-    if (!modo) {
+    if (!modo && !soloLoCargado) {
       const primero = opcionesRef.current[tarjetas[0].mode]
       primero?.scrollIntoView?.({ block: 'center', behavior: sinMovimiento ? 'auto' : 'smooth' })
       primero?.focus()
@@ -209,9 +222,12 @@ function QuizModeDialogConEstado({
       resaltar()
       return
     }
-    if (rol === 'alumno') guardarUltimoModo(modo)
-    if (showQuestionCountSelector && cantidad !== null) onSelectMode(modo, cantidad)
-    else onSelectMode(modo)
+    // Sin IA el enfoque no cuenta: se pasa uno cualquiera y no se guarda como el último que eligió.
+    const elegido = soloLoCargado ? 'mixto' : modo
+    if (!elegido) return
+    if (rol === 'alumno' && !soloLoCargado) guardarUltimoModo(elegido)
+    if (showQuestionCountSelector && cantidad !== null) onSelectMode(elegido, cantidad)
+    else onSelectMode(elegido)
   }
 
   // Con ninguno marcado, el foco entra por la primera opción.
@@ -229,7 +245,16 @@ function QuizModeDialogConEstado({
         El header queda fijo (`shrink-0`) y scrollea sólo el cuerpo: el título y
         el botón de volver tienen que seguir a la vista mientras se elige.
       */}
-      <DialogContent className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0">
+      <DialogContent
+        className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0"
+        onOpenAutoFocus={(event) => {
+          // CQ7b: con cantidad, el foco entra por ella (con «solo lo cargado» es el único control con sentido).
+          if (showQuestionCountSelector && inputRef.current) {
+            event.preventDefault()
+            inputRef.current.focus()
+          }
+        }}
+      >
         <DialogHeader className="shrink-0 px-6 pt-6 pb-2 text-left space-y-2">
           {onBack && (
             <Button
@@ -245,7 +270,7 @@ function QuizModeDialogConEstado({
           )}
           <DialogTitle className="text-xl font-black text-texto">{title}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
-            {description}
+            {descripcionDelRepaso ?? description}
           </DialogDescription>
         </DialogHeader>
 
@@ -326,6 +351,8 @@ function QuizModeDialogConEstado({
             </div>
           )}
 
+          {!soloLoCargado && (
+          <>
           <p id={idDelTitulo} className="pt-1 cuerpo-s font-semibold text-texto">
             {MODO_Y_CANTIDAD.grupoDeModos}
           </p>
@@ -379,8 +406,10 @@ function QuizModeDialogConEstado({
               )
             })}
           </div>
+          </>
+          )}
 
-          {showQuestionTypeSelector && (
+          {showQuestionTypeSelector && !soloLoCargado && (
             <div className="rounded-lg border-2 border-borde bg-superficie-base p-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 cuerpo-s text-texto">
@@ -433,7 +462,7 @@ function QuizModeDialogConEstado({
             )}
           >
             {isLoading ? <Cargando className="h-5 w-5" /> : null}
-            {modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
+            {soloLoCargado && repasoLlegaron ? textosDelRepaso.revisarCargadas(repasoLlegaron) : modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
           </Button>
           {motivo && (
             <p

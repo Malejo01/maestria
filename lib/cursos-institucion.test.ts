@@ -6,6 +6,8 @@ import {
   cursosActivos,
   DIAS_DEL_LINK_DE_CURSO,
   entraEnElTema,
+  estadoDeLaSugerencia,
+  unidadesParaSugerir,
   MAX_CURSOS_ABIERTOS,
   partirElConsentimiento,
   MAX_MATERIAS_POR_CURSO,
@@ -99,5 +101,31 @@ describe('partirElConsentimiento (BZ5 · P2-8)', () => {
   })
   it('sin esa frase, todo queda en el primer párrafo', () => {
     expect(partirElConsentimiento('Otro texto.')).toEqual(['Otro texto.', ''])
+  })
+})
+
+describe('CR2 · estadoDeLaSugerencia', () => {
+  const temario = [{ name: 'U1', topics: [{ id: 't1', name: 'Límites' }] }]
+  const ahora = new Date('2026-12-21T12:00:00.000Z')
+  const hace = (ms: number) => new Date(ahora.getTime() - ms).toISOString()
+  const DIA = 86_400_000
+  const crudo = { temas: [{ id: unidadesParaSugerir(temario)[0].temas[0].id, nombre: 'Límites' }] }
+  it('vigente', () => {
+    expect(estadoDeLaSugerencia(crudo, hace(2 * DIA), ahora, temario)).toEqual({ estado: 'vigente', venceEl: new Date(ahora.getTime() + 5 * DIA).toISOString() })
+  })
+  it('vencida con temas en el programa', () => {
+    const r = estadoDeLaSugerencia(crudo, hace(9 * DIA), ahora, temario)
+    expect(r).toEqual({ estado: 'vencida', vencioEl: new Date(ahora.getTime() - 2 * DIA).toISOString() })
+  })
+  it('a los 7 días justos ya es vencida', () => {
+    expect(estadoDeLaSugerencia(crudo, hace(7 * DIA), ahora, temario)).toMatchObject({ estado: 'vencida' })
+  })
+  it('vencida sin temas que sigan en el programa: null', () => {
+    expect(estadoDeLaSugerencia(crudo, hace(9 * DIA), ahora, [{ name: 'U1', topics: [{ id: 'otro', name: 'Otro' }] }])).toBeNull()
+  })
+  it('sin sugerencia o mal formada: null', () => {
+    expect(estadoDeLaSugerencia(null, null, ahora, temario)).toBeNull()
+    expect(estadoDeLaSugerencia({ temas: 'x' }, hace(DIA), ahora, temario)).toBeNull()
+    expect(estadoDeLaSugerencia(crudo, 'no es fecha', ahora, temario)).toBeNull()
   })
 })
