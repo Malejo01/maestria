@@ -28,7 +28,7 @@ import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
 import { portalDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
-import { tieneLa074 } from '@/lib/valvulas-institucion'
+import { tieneLa074, tieneLa079 } from '@/lib/valvulas-institucion'
 import { CLAVE_DEL_CANDADO } from '@/lib/tope-de-materias-server'
 
 /**
@@ -61,10 +61,11 @@ export interface EstadoAutodidacta {
 
 /**
  * CZ2 · «Archivadas», sin las que quedaron vacías porque sus resultados se juntaron en otra materia (079, `movido_de`): sin
- * resultados propios y con al menos una fila que viene de ellas. La fila no se borra. Sin la 079 (42703) es la consulta de siempre.
+ * resultados propios y con al menos una fila que viene de ellas. La fila no se borra. Sin la 079 (`tieneLa079`, cacheada) es la
+ * consulta de siempre: no se prueba una columna que no está.
  */
 async function leerArchivadas(userId: string): Promise<Record<string, unknown>[]> {
-  try {
+  if (await tieneLa079()) {
     return (await sql`
       SELECT t.id, t.subject_name FROM teacher_programs t
       WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'archived'
@@ -74,8 +75,6 @@ async function leerArchivadas(userId: string): Promise<Record<string, unknown>[]
         )
       ORDER BY t.updated_at DESC, t.id DESC LIMIT 50
     `) as Record<string, unknown>[]
-  } catch (error) {
-    if (!faltaLaMigracion(error)) throw error
   }
   return (await sql`
     SELECT id, subject_name FROM teacher_programs

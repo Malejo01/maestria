@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /** CZ2 · «Archivadas» no lista la materia que quedó vacía porque sus resultados se juntaron (079). Base simulada. */
 const m = vi.hoisted(() => ({ sql: vi.fn(), consultas: [] as string[], sin079: false }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
+vi.mock('@/lib/valvulas-institucion', async (original) => ({ ...(await original<typeof import('@/lib/valvulas-institucion')>()), tieneLa079: vi.fn(async () => !m.sin079) }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: vi.fn() }))
 
 import { leerAutodidacta } from './autodidacta-server'
@@ -38,11 +39,12 @@ describe('CZ2 · leerAutodidacta, «Archivadas»', () => {
     expect(q.match(/NOT EXISTS/g)).toHaveLength(1)
     expect(q.match(/EXISTS \(SELECT 1 FROM autodidacta_resultados/g)).toHaveLength(2)
   })
-  it('sin la 079 (42703), la consulta de hoy', async () => {
+  it('sin la 079 (la válvula en no), la consulta de hoy, exacta, y nunca nombra movido_de', async () => {
     m.sin079 = true
     const estado = await leerAutodidacta('u')
     expect(estado.archivadas).toEqual([{ id: 8, nombre: 'Álgebra' }, { id: 9, nombre: 'Física' }])
-    const ultima = m.consultas[m.consultas.length - 1]
-    expect(ultima).toBe("SELECT id, subject_name FROM teacher_programs WHERE user_id = ? AND personal = TRUE AND status = 'archived' ORDER BY updated_at DESC, id DESC LIMIT 50")
+    expect(m.consultas.some((t) => t.includes('movido_de'))).toBe(false)
+    expect(m.consultas[m.consultas.length - 1]).toBe("SELECT id, subject_name FROM teacher_programs WHERE user_id = ? AND personal = TRUE AND status = 'archived' ORDER BY updated_at DESC, id DESC LIMIT 50")
+    expect(m.consultas).toHaveLength(2)
   })
 })
