@@ -117,8 +117,9 @@ for (const ancho of [1280, 390]) {
         for (const a of ALUMNOS) await expect(seccion).not.toContainText(a.nombre)
         expect(pedidosDeNombres).toEqual([])
 
-        // El nombre cambia al abrir («Ocultar quiénes la erraron»): se lo sigue por `aria-controls`, que no cambia.
-        const boton = item.locator('button[aria-controls]')
+        // El nombre cambia al abrir («Ocultar quiénes la erraron») y, desde CQ7b, recién cuando llega la lista: se lo sigue por el contenedor
+        // `data-quienes-erraron` (la fila también tiene «Ver cómo respondieron», otro botón con `aria-controls`).
+        const boton = item.locator('[data-quienes-erraron] > button')
         await expect(boton).toHaveText(T.verQuienes)
         await expect(boton).toHaveAttribute('aria-expanded', 'false')
         await boton.click()

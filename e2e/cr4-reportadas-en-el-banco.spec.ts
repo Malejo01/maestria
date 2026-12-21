@@ -59,7 +59,7 @@ test.beforeAll(async () => {
   const preguntas = [1, 2, 3].map(pregunta)
   const [q] = (await sql`
     INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at)
-    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Tarea CR4 ${SUFIJO}`}, ${MATERIA}, 'practico', 'shared', ${JSON.stringify([{ id: 't', name: 'Sumas' }])}, 3, ${JSON.stringify(preguntas)}, NULL, NOW(), NOW())
+    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Tarea CR4 ${SUFIJO}`}, ${MATERIA}, 'practico', 'saved', ${JSON.stringify([{ id: 't', name: 'Sumas' }])}, 3, ${JSON.stringify(preguntas)}, NULL, NOW(), NOW())
     RETURNING id
   `) as { id: number }[]
   quizId = Number(q.id)

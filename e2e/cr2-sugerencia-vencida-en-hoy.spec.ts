@@ -149,10 +149,12 @@ for (const [nombre, vp] of [['1280', ESCRITORIO], ['390', MOVIL]] as const) {
 for (const esquema of ['light', 'dark'] as const) {
   test(`4 · axe sin serious ni critical en «Hoy» y en la lista (${esquema})`, async () => {
     test.setTimeout(180_000)
-    await docente.emulateMedia({ colorScheme: esquema })
+    // Sin movimiento: la guía «primeros pasos» de «Hoy» entra con un fundido (Framer Motion) y axe, a mitad del fundido, mide contrastes mezclados con el fondo (falso rojo que cambia entre corridas).
+    await docente.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' })
     for (const ruta of ['/teacher', '/teacher/institucion/cursos']) {
       await docente.goto(ruta)
       await expect(docente.locator('[data-acceso-cursos-del-instituto], [data-cursos-del-instituto]').first()).toBeVisible({ timeout: 60_000 })
+      await docente.waitForTimeout(500)
       await sinGraves()
     }
   })
