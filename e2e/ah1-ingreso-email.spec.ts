@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { hashDelCodigo, identificador } from '../lib/ingreso-email'
 import { INGRESO } from '../lib/textos'
 import { sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * AH1 · Ingreso con email y código de 6 dígitos, contra STAGING.
@@ -44,13 +45,15 @@ async function fijarCodigo(codigo: string) {
 
 async function abrirEmail(page: Page) {
   await page.goto('/sign-in?rol=docente')
+  await esperarHidratacion(page)
+  await expect(page.getByRole('button', { name: INGRESO.conGoogle })).toBeVisible()
   const abrir = page.getByRole('button', { name: T.abrir })
-  test.skip(!(await abrir.isVisible({ timeout: 15_000 }).catch(() => false)), 'Sin AUTH_RESEND_KEY / AUTH_EMAIL_FROM la opción de email no aparece (la válvula)')
+  test.skip(!(await abrir.isVisible()), 'Sin AUTH_RESEND_KEY / AUTH_EMAIL_FROM la opción de email no aparece (la válvula)')
   await abrir.click()
 }
 
 async function pedirCodigo(page: Page, email = EMAIL) {
-  await page.getByLabel(T.etiquetaEmail).fill(email)
+  await page.getByLabel(T.etiquetaEmail, { exact: true }).fill(email)
   const [res] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/ingreso/codigo') && r.request().method() === 'POST'),
     page.getByRole('button', { name: T.pedirCodigo }).click(),
@@ -85,8 +88,9 @@ test('la opción de email está debajo de «Seguir con Google» y Google sigue p
   await page.goto('/sign-in?rol=docente')
   const google = page.getByRole('button', { name: INGRESO.conGoogle })
   const email = page.getByRole('button', { name: T.abrir })
+  await esperarHidratacion(page)
   await expect(google).toBeVisible()
-  test.skip(!(await email.isVisible({ timeout: 15_000 }).catch(() => false)), 'Sin clave de Resend la opción de email no aparece (la válvula)')
+  test.skip(!(await email.isVisible()), 'Sin clave de Resend la opción de email no aparece (la válvula)')
   const [a, b] = [await google.boundingBox(), await email.boundingBox()]
   expect(a!.y).toBeLessThan(b!.y)
 })
@@ -96,7 +100,7 @@ test('código equivocado → dice qué hacer, y no entra', async ({ page }) => {
   const res = await pedirCodigo(page)
   expect(res.status()).toBe(200)
   await fijarCodigo(CODIGO)
-  await page.getByLabel(T.etiquetaCodigo).fill('999999')
+  await page.getByLabel(T.etiquetaCodigo, { exact: true }).fill('999999')
   await page.getByRole('button', { name: T.entrar, exact: true }).click()
   await expect(page.getByText(T.incorrecto)).toBeVisible()
   await expect(page).toHaveURL(/\/sign-in/)
@@ -105,14 +109,14 @@ test('código equivocado → dice qué hacer, y no entra', async ({ page }) => {
 test('código con menos de 6 números → lo avisa sin llamar al servidor', async ({ page }) => {
   await abrirEmail(page)
   await pedirCodigo(page)
-  await page.getByLabel(T.etiquetaCodigo).fill('12345')
+  await page.getByLabel(T.etiquetaCodigo, { exact: true }).fill('12345')
   await page.getByRole('button', { name: T.entrar, exact: true }).click()
   await expect(page.getByText(T.codigoInvalido)).toBeVisible()
 })
 
 test('email mal escrito → error antes de pedir nada', async ({ page }) => {
   await abrirEmail(page)
-  await page.getByLabel(T.etiquetaEmail).fill('esto-no-es-un-email')
+  await page.getByLabel(T.etiquetaEmail, { exact: true }).fill('esto-no-es-un-email')
   await page.getByRole('button', { name: T.pedirCodigo }).click()
   await expect(page.getByText(T.emailInvalido)).toBeVisible()
 })
@@ -124,7 +128,7 @@ test('docente nuevo: pide el código, lo escribe y entra', async ({ page }) => {
   expect(res.status()).toBe(200)
   await expect(page.getByText(T.enviadoA(EMAIL))).toBeVisible()
   await fijarCodigo(CODIGO)
-  await page.getByLabel(T.etiquetaCodigo).fill(CODIGO)
+  await page.getByLabel(T.etiquetaCodigo, { exact: true }).fill(CODIGO)
   await page.getByRole('button', { name: T.entrar, exact: true }).click()
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 60_000 })
 
@@ -144,7 +148,7 @@ test('entrar de nuevo con el mismo email es la misma cuenta, no una nueva', asyn
   await abrirEmail(page)
   await pedirCodigo(page)
   await fijarCodigo(CODIGO)
-  await page.getByLabel(T.etiquetaCodigo).fill(CODIGO)
+  await page.getByLabel(T.etiquetaCodigo, { exact: true }).fill(CODIGO)
   await page.getByRole('button', { name: T.entrar, exact: true }).click()
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 60_000 })
   const sql = await sqlDeStaging()

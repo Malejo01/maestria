@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { BASE } from './base'
 
 /**
@@ -191,7 +191,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     await enAmbosAnchos(page, '/teacher', 'Hoy')
     await enAmbosAnchos(page, '/teacher', 'Hoy con «Tus primeros pasos» abierto', async (p) => {
       const boton = p.getByRole('button', { name: /Tus primeros pasos/ })
-      if (await boton.isVisible({ timeout: 10_000 }).catch(() => false)) {
+      if (await aparece(boton, 10_000)) {
         if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
       }
     })
