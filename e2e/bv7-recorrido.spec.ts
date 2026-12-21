@@ -156,7 +156,9 @@ async function responderPregunta(p: Page): Promise<string> {
     await siguiente.click()
     return 'ya-verificada'
   }
-  const main = p.locator('main')
+  // La práctica es una capa a pantalla completa sobre la pantalla anterior (que sigue montada, con sus casillas): se busca dentro de la capa.
+  const capa = p.locator('div.fixed.inset-0.z-40')
+  const main = (await capa.count()) > 0 ? capa.last() : p.locator('main')
   let tipo = 'ordenar-o-desconocido'
   if (await main.getByRole('radio').first().isVisible().catch(() => false)) {
     tipo = 'radio'
