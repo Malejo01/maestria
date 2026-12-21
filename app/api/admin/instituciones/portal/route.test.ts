@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { admin, listarInstituciones, crearInstitucionDelPortal } = vi.hoisted(() => ({
-  admin: { actual: { email: 'admin@ejemplo.test', displayName: 'Admin' } as { email: string; displayName: string } | null },
+  admin: { actual: { id: 'u-admin', email: 'admin@ejemplo.test', displayName: 'Admin' } as { id: string; email: string; displayName: string } | null },
   listarInstituciones: vi.fn(),
   crearInstitucionDelPortal: vi.fn(),
 }))
@@ -20,7 +20,7 @@ const VALIDO = { nombre: 'Instituto Demo', slug: 'instituto-demo', descripcion: 
 
 beforeEach(() => {
   vi.clearAllMocks()
-  admin.actual = { email: 'admin@ejemplo.test', displayName: 'Admin' }
+  admin.actual = { id: 'u-admin', email: 'admin@ejemplo.test', displayName: 'Admin' }
 })
 
 describe('/api/admin/instituciones/portal', () => {
@@ -43,7 +43,7 @@ describe('/api/admin/instituciones/portal', () => {
     crearInstitucionDelPortal.mockResolvedValue({ ok: true, id: 7 })
     const r = await pedir({ ...VALIDO, nombre: '  Instituto   Demo ' })
     expect(await r.json()).toEqual({ id: 7 })
-    expect(crearInstitucionDelPortal).toHaveBeenCalledWith(VALIDO, 'admin@ejemplo.test')
+    expect(crearInstitucionDelPortal).toHaveBeenCalledWith(VALIDO, 'u-admin') // el id: creada_por es FK a users(id)
   })
 
   it.each([
