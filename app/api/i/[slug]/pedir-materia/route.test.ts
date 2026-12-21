@@ -87,10 +87,21 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     expect(r.status).toBe(400)
     expect(m.leer).not.toHaveBeenCalled()
   })
-  it('más de 5 MB: 413 sin leer', async () => {
-    const grande = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'programa.pdf', { type: 'application/pdf' })
+  it('más de 4 MB (Vercel corta en 4,5): 413 sin leer', async () => {
+    const grande = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'programa.pdf', { type: 'application/pdf' })
     expect((await llamar({ file: grande })).status).toBe(413)
     expect(m.leer).not.toHaveBeenCalled()
+  })
+  it('pedidos en paralelo: los que se están leyendo cuentan para el tope', async () => {
+    let soltar: () => void = () => {}
+    m.leer.mockImplementation(() => new Promise((r) => { soltar = () => r({ ok: false, status: 422 }) }))
+    m.contar.mockResolvedValue({ delInstituto: 0, delInvitado: 2 })
+    const primero = llamar()
+    await vi.waitFor(() => expect(m.leer).toHaveBeenCalledTimes(1))
+    expect((await llamar()).status).toBe(429)
+    soltar()
+    await primero
+    expect(m.leer).toHaveBeenCalledTimes(1)
   })
   it('tope por invitado (3) y por instituto (10): 429 antes de leer', async () => {
     m.contar.mockResolvedValue({ delInstituto: 3, delInvitado: 3 })
