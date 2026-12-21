@@ -1,49 +1,104 @@
+/**
+ * LS266 · BO5 · El banco se lee siempre de la docente que pide: sus cuestionarios, sus materias y sus guardadas. Una clave
+ * de otra docente (de la URL de Armar) no existe en su banco y no vuelve.
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-/** CR4 · leerBanco: las marcas de «reportada» son accesorias y los reportes abiertos son una lista explícita de estados. */
-const m = vi.hoisted(() => ({ consultas: [] as string[], fallaReportes: false, capturar: vi.fn() }))
-
-vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
-vi.mock('@/lib/banco-guardadas-server', () => ({ leerGuardadas: async () => [] }))
-vi.mock('@/lib/db', () => ({
-  sql: (strings: TemplateStringsArray) => {
-    const texto = strings.join('?').replace(/\s+/g, ' ')
-    m.consultas.push(texto)
-    if (texto.includes('FROM feedback_reports')) {
-      return m.fallaReportes ? Promise.reject(new Error('conexión caída')) : Promise.resolve([{ teacher_quiz_id: 1, question_index: 0, question_id: null, veces: 2, ultimo: '2026-12-05T10:00:00.000Z' }])
-    }
-    if (texto.includes('FROM teacher_programs')) return Promise.resolve([])
-    return Promise.resolve([
-      { quiz_id: 1, indice: 0, title: 'Q', teacher_program_id: null, subject_name: 'Mate', created_at: '2026-12-01T10:00:00.000Z', pregunta: { question: '¿Cuánto es 2+2?', options: ['3', '4', '5', '6'], correct_answer: '4', type: 'multiple_choice' }, valor: null },
-    ])
-  },
-}))
+const { sqlMock, leerGuardadas, capturar } = vi.hoisted(() => ({ sqlMock: vi.fn(), leerGuardadas: vi.fn(), capturar: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
+vi.mock('@/lib/banco-guardadas-server', () => ({ leerGuardadas }))
 
 import { leerBanco } from './banco-server'
 
+const PREGUNTA = { id: 'q1', type: 'true_false', question: '¿La suma es conmutativa?', correctAnswer: true }
+const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
+
 beforeEach(() => {
-  m.consultas.length = 0
-  m.fallaReportes = false
-  m.capturar.mockClear()
+  sqlMock.mockReset()
+  capturar.mockReset()
+  // 3.ª lectura (CR4): sin reportes, salvo que el test diga otra cosa.
+  sqlMock.mockResolvedValue([])
+  leerGuardadas.mockReset()
+  leerGuardadas.mockResolvedValue([])
+  // 1.ª lectura: preguntas de los cuestionarios; 2.ª: materias.
+  sqlMock.mockResolvedValueOnce([{ quiz_id: 12, indice: 3, title: 'Tarea', teacher_program_id: 4, subject_name: 'Matemática', created_at: '2026-12-01T10:00:00Z', pregunta: PREGUNTA, valor: null }])
+  sqlMock.mockResolvedValueOnce([{ id: 4, subject_name: 'Matemática', nivel: 'Secundario', grado: '1', units: [] }])
 })
 
-describe('leerBanco · reportadas (CR4)', () => {
-  it('marca la pregunta con el reporte abierto', async () => {
-    const r = await leerBanco('doc-1')
-    expect(r.preguntas).toHaveLength(1)
-    expect(r.preguntas[0].reportada?.veces).toBe(2)
+describe('leerBanco · de quién es lo que lee (LS266)', () => {
+  it('las tres lecturas van con el id de la docente que pide', async () => {
+    await leerBanco('docente-1')
+    expect(consulta(0)).toContain('q.user_id =')
+    expect(sqlMock.mock.calls[0].slice(1)).toContain('docente-1')
+    expect(consulta(1)).toContain('user_id =')
+    expect(sqlMock.mock.calls[1].slice(1)).toEqual(['docente-1'])
+    expect(leerGuardadas).toHaveBeenCalledWith('docente-1')
   })
-  it('M1 · si la lectura de reportes tira, el Banco sale igual, sin marcas, y el error se registra', async () => {
-    m.fallaReportes = true
-    const r = await leerBanco('doc-1')
-    expect(r.preguntas).toHaveLength(1)
-    expect(r.preguntas.some((p) => p.reportada)).toBe(false)
-    expect(m.capturar).toHaveBeenCalledTimes(1)
+
+  it('las preguntas de borradores y de materias de ejemplo no entran', async () => {
+    await leerBanco('docente-1')
+    expect(consulta(0)).toContain("'borrador'")
+    expect(consulta(0)).toContain("'ejemplo'")
   })
-  it('M2 · «abierto» es nuevo, visto y su legado revisado, escrito en positivo (sin NOT IN)', async () => {
-    await leerBanco('doc-1')
-    const t = m.consultas.find((c) => c.includes('FROM feedback_reports')) ?? ''
-    expect(t).toContain("f.status IN ('nuevo', 'visto', 'revisado')")
-    expect(t).not.toContain('NOT IN')
+
+  it('una clave que no es de su banco (de otra docente o inventada) no devuelve nada; la suya sí', async () => {
+    const ajena = await leerBanco('docente-1', { claves: ['99:0', 'g:77'] })
+    expect(ajena.preguntas).toEqual([])
+    expect(ajena.total).toBe(0)
+    sqlMock.mockResolvedValueOnce([{ quiz_id: 12, indice: 3, title: 'Tarea', teacher_program_id: 4, subject_name: 'Matemática', created_at: '2026-12-01T10:00:00Z', pregunta: PREGUNTA, valor: null }])
+    sqlMock.mockResolvedValueOnce([{ id: 4, subject_name: 'Matemática', nivel: 'Secundario', grado: '1', units: [] }])
+    const propia = await leerBanco('docente-1', { claves: ['12:3'] })
+    expect(propia.preguntas.map((p) => p.clave)).toEqual(['12:3'])
+  })
+})
+
+describe('leerBanco · reportes de los alumnos (CR4)', () => {
+  const REPORTE = { teacher_quiz_id: 12, question_index: 3, question_id: 'q1', veces: 2, ultimo: '2026-12-09T10:00:00Z' }
+
+  it('la lectura va con el dueño en el JOIN, cuenta solo los abiertos (C139) y no nombra quién reportó ni el texto', async () => {
+    sqlMock.mockResolvedValueOnce([REPORTE])
+    await leerBanco('docente-1')
+    const texto = consulta(2)
+    expect(texto).toContain('feedback_reports')
+    expect(texto).toMatch(/JOIN teacher_quizzes q ON q\.id = f\.teacher_quiz_id AND q\.user_id = \?/)
+    // C139: los abiertos, en positivo; `revisado` es el legado de `visto` (lib/reportes.ts).
+    expect(texto.replace(/\s+/g, ' ')).toContain("f.status IN ('nuevo', 'visto', 'revisado')")
+    expect(texto).not.toContain('NOT IN')
+    expect(texto).not.toMatch(/user_id\s*,|f\.user_id|description|is_guest/)
+    expect(sqlMock.mock.calls[2].slice(1)).toEqual(['docente-1'])
+  })
+
+  it('marca la pregunta reportada y trae solo cuántas veces y cuándo', async () => {
+    sqlMock.mockResolvedValueOnce([REPORTE])
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas[0].reportada).toEqual({ veces: 2, ultimoEl: '2026-12-09T10:00:00.000Z' })
+  })
+
+  it('sin reportes (de otra docente el JOIN no los trae), no marca nada', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas[0].reportada).toBeUndefined()
+  })
+
+  it('sin la tabla, el Banco sale como antes', async () => {
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas).toHaveLength(1)
+    expect(r.preguntas[0].reportada).toBeUndefined()
+  })
+
+  it('M1 · si la lectura de reportes falla por otra cosa, el Banco sale igual, sin marcas, y el error se registra', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('conexión caída'))
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas).toHaveLength(1)
+    expect(r.preguntas[0].reportada).toBeUndefined()
+    expect(capturar).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin la tabla no se registra nada: es la válvula de siempre', async () => {
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+    await leerBanco('docente-1')
+    expect(capturar).not.toHaveBeenCalled()
   })
 })
