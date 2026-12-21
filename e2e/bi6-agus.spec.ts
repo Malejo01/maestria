@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { cobrarDiagnosticoComoAntes, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
@@ -339,6 +339,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
     await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    await cobrarDiagnosticoComoAntes(AGUS_ID, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
     medidas.segundosHastaLaPrimeraPregunta = Math.round((Date.now() - tDiag) / 100) / 10
     expect(sim.generaciones[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: preguntasDelDiagnostico })
     // Agus falla el primer tema de la Unidad 1 y el primero de la Unidad 2: ésos quedan flojos, el resto «sin datos».
@@ -448,6 +449,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'regular')
 
     // ── 8 · BK3: la semana del final ───────────────────────────────────────
+    // CP5 · CJ2: con una práctica hecha hoy el aviso dice «listo por hoy» y ofrece «otro simulacro»; este paso prueba el día en que todavía no practicó, así que se reabre la práctica de hoy.
+    await reabrirLaPracticaDeHoy(materiaId)
     // El examen pasa a estar a 4 días (la fecha se mueve en la base; el cálculo de días es del servidor, así que se tolera ±1 por huso).
     await sql`UPDATE teacher_programs SET fecha_examen = ${HOY_AR}::date + 4 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.goto(`/autodidacta/${materiaId}`)

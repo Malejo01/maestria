@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { cobrarDiagnosticoComoAntes, entrarConId, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -78,6 +78,7 @@ async function hacerElDiagnostico(page: Page) {
   }).toPass({ timeout: 45_000 })
   await page.getByRole('button', { name: 'Empezar', exact: true }).click()
   await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+  await cobrarDiagnosticoComoAntes(agusId, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
   const cuantas = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
   for (let i = 0; i < cuantas; i++) {
     await expect(page.getByText(new RegExp(`Pregunta ${i + 1}: sobre`))).toBeVisible({ timeout: 20_000 })

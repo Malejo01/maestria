@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, capturarSinRecargar, entrarComo, sqlDeStaging } from './ayudas'
+import { ALUMNA, capturarSinRecargar, entrarComo, sqlDeStaging, reabrirLaPracticaDeHoy } from './ayudas'
 import { carpetaDeCapturas } from './capturas'
 
 /**
@@ -17,6 +17,7 @@ test('X3 · la pregunta con gráfico se dibuja y se lee', async ({ page }) => {
     ORDER BY id DESC LIMIT 1
   `) as { id: number }[]
   expect(materia).toBeTruthy()
+  await reabrirLaPracticaDeHoy(materia.id) // CP5: otra corrida del mismo día pudo dejarla en «Listo por hoy»
   const base = { topic: 't1', topicName: 'Función cuadrática', explanation: 'Corta al eje x en -2 y en 2.' }
   const preguntas = [
     {

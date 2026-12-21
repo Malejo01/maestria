@@ -271,3 +271,58 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
     .poll(alta, { timeout: 30_000, message: 'la sesión no quedó «dado de alta» (isOnboarded) después de elegir el rol' })
     .toBe(true)
 }
+
+/**
+ * CP5 · CQ1 (D2): el diagnóstico de «Me preparo solo» solo se guarda con el `cobro` firmado que trae la generación REAL. Con la
+ * generación simulada en el navegador no hay cobro, y el servidor lo acepta únicamente por el camino de compatibilidad
+ * (`aceptaDiagnosticoSinCobro`, hasta el 1/1/2027): si hay un cobro viejo sin consumir (más filas `diagnostico` en
+ * `autodidacta_usos` que resultados). Esto anota ese cobro, como lo habría anotado el servidor antes de CQ1.
+ * Llamarla DESPUÉS de empezar el diagnóstico (antes, el botón «Hacer el diagnóstico» ya no se ofrece sin pase) y antes de la última respuesta.
+ * Pasado el 1/1/2027 el servidor lo rechaza de todos modos: habrá que generar con IA real o sembrar el resultado por SQL.
+ */
+export async function cobrarDiagnosticoComoAntes(userId: string, materiaId: number) {
+  const sql = await sqlDeStaging()
+  await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${userId}, ${materiaId}, 'diagnostico')`
+}
+
+/**
+ * CP5 · CQ2 (D4): la cuenta `stg-demo-sofia` ya tiene más de 5 materias (las corridas viejas las fueron dejando) y el servidor no la deja
+ * crear otra ni dibuja el formulario de materia nueva. Los specs que CREAN una materia entran con una alumna nueva por corrida
+ * (como cq1/cq2) y la borran al final con `borrarAlumnaNueva`. Datos «@staging.invalid».
+ */
+export async function alumnaNueva(page: Page, etiqueta: string): Promise<string> {
+  const sql = await sqlDeStaging()
+  const { sinPrimeraVez } = await import('./ar1-ayudas')
+  await sinPrimeraVez(page.context())
+  const id = `stg-cp5-${etiqueta}-${Date.now().toString(36)}`
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
+    VALUES (${id}, ${`${id}@staging.invalid`}, 'Alumna Prueba CP5', 'ALUMNO', true, NOW(), NOW())
+  `
+  await entrarConId(page, id)
+  await page.goto('/')
+  return id
+}
+
+export async function borrarAlumnaNueva(id: string | null) {
+  if (!id) return
+  const sql = await sqlDeStaging()
+  await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM autodidacta_usos WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${id}`.catch(() => {})
+  await sql`DELETE FROM users WHERE id = ${id}`.catch(() => {})
+}
+
+/**
+ * CP5 · «Práctica de hoy»: con una práctica o un simulacro ya hecho hoy, el plan dice «Listo por hoy» y no ofrece el botón
+ * (`practicoHoy`, lib/autodidacta.ts). Los specs que eligen «la última materia de Sofía» heredan lo que hizo otra corrida el mismo día:
+ * se borran de esa materia los resultados de práctica y simulacro de hoy (día argentino) para que el botón vuelva.
+ */
+export async function reabrirLaPracticaDeHoy(materiaId: number) {
+  const sql = await sqlDeStaging()
+  await sql`
+    DELETE FROM autodidacta_resultados
+    WHERE program_id = ${materiaId} AND tipo IN ('practica', 'simulacro')
+      AND (creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+  `
+}

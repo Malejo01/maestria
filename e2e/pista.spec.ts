@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging, reabrirLaPracticaDeHoy } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
@@ -20,6 +20,7 @@ async function practicaDelDia(page: Page) {
     ORDER BY id DESC LIMIT 1
   `) as { id: number }[]
   expect(materia, 'Hace falta una materia personal de Sofía con el pase y el diagnóstico').toBeTruthy()
+  await reabrirLaPracticaDeHoy(materia.id) // CP5: otra corrida del mismo día pudo dejarla en «Listo por hoy»
   await page.route('**/api/generate-quiz', (ruta) => ruta.fulfill({ json: { questions: preguntasSimuladas(10) } }))
   await page.goto(`/autodidacta/${materia.id}`)
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()

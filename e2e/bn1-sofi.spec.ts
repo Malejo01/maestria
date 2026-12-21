@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { cobrarDiagnosticoComoAntes, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
 import { BASE } from './base'
@@ -152,6 +152,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
     await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    await cobrarDiagnosticoComoAntes(SOFI_ID, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
     const deDiagnostico = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
     expect(sim.pedidos[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: deDiagnostico })
     await responderAlFinal(page, deDiagnostico, (i) => i % 2 === 0)

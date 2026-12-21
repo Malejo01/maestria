@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, marca, sqlDeStaging } from './ayudas'
 
 /**
  * BO2 · Sofi (17) se prepara sola, sin declarar que es mayor de 18: ni con el
@@ -7,7 +7,12 @@ import { ALUMNA, entrarComo, marca, sqlDeStaging } from './ayudas'
  * adulto responsable paga» aparece recién en el pago del pase. Datos ficticios;
  * el resumen y el checkout van simulados para no depender de Mercado Pago.
  */
-const SOFIA_ID = 'stg-demo-sofia'
+// CP5 · CQ2: una alumna nueva por test (Sofía ya está en el tope de materias); se borra al final.
+let SOFIA_ID = ''
+const creadas: string[] = []
+test.afterAll(async () => {
+  for (const id of creadas) await borrarAlumnaNueva(id)
+})
 const UNIDADES = [{ name: 'Unidad 1: Mercados', topics: [{ name: 'Oferta y demanda' }, { name: 'Elasticidad' }] }]
 
 const PEDIDO = { plan: 'pase_alumno', forma: 'pase', cantidad: 1 }
@@ -32,7 +37,8 @@ for (const caso of [
 ]) {
   test(`BO2 · Sofi (17) entra sola ${caso.nombre}: no declara nada, y al pagar el pase le aparece la declaración`, async ({ page }) => {
     test.setTimeout(120_000)
-    await entrarComo(page, ALUMNA)
+    SOFIA_ID = await alumnaNueva(page, 'bo2')
+    creadas.push(SOFIA_ID)
     // Como una alumna que nunca declaró nada.
     const sql = await sqlDeStaging()
     await sql`UPDATE users SET mayor_de_18_el = NULL WHERE id = ${SOFIA_ID}`

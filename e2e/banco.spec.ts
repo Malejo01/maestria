@@ -57,7 +57,7 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
   await page.locator('[data-sumar-del-banco]').click()
   const dialogo = page.getByRole('dialog')
-  await dialogo.getByRole('checkbox', { name: 'Sólo de los temas elegidos' }).uncheck()
+  await dialogo.getByRole('checkbox', { name: 'Solo de los temas elegidos' }).uncheck()
   const casillas = dialogo.getByRole('checkbox', { name: /^Elegir:/ })
   await expect(casillas.first()).toBeVisible({ timeout: 30_000 })
   const primera = (await casillas.nth(0).getAttribute('aria-label'))!.replace(/^Elegir: /, '')

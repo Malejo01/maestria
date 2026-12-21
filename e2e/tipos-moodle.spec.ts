@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios } from './ayudas'
+import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios, reabrirLaPracticaDeHoy } from './ayudas'
 import { RESULTADOS } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
 
@@ -20,6 +20,7 @@ async function practicarCon(page: Page, preguntas: Record<string, unknown>[]) {
     ORDER BY id DESC LIMIT 1
   `) as { id: number }[]
   expect(materia, 'Hace falta una materia personal de Sofía con el pase (la deja e2e/autodidacta-pase.spec.ts)').toBeTruthy()
+  await reabrirLaPracticaDeHoy(materia.id) // CP5: otra corrida del mismo día pudo dejarla en «Listo por hoy»
   // Los datos de staging envejecen: con el examen ya pasado no hay plan ni «Práctica de hoy».
   await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE + 20 WHERE id = ${materia.id} AND (fecha_examen IS NULL OR fecha_examen < CURRENT_DATE + 7)`
   await page.route('**/api/generate-quiz', (ruta) => ruta.fulfill({ json: { questions: preguntas } }))

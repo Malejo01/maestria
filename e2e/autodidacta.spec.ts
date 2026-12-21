@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, cobrarDiagnosticoComoAntes, marca, responderAlFinalUna, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 
@@ -9,7 +9,7 @@ import { AUTODIDACTA } from '../lib/textos'
  * la fecha del examen, hace el diagnóstico, ve el plan, hace la práctica de
  * hoy y un simulacro cronometrado, y vuelve a ver su plan. IA simulada.
  *
- * Deja en staging una materia personal "E2E · Antropología …" de Sofía.
+ * Usa una alumna nueva por corrida (CP5): ya no deja materia en staging.
  */
 const UNIDADES = [
   { name: 'Unidad 1: La perspectiva antropológica', topics: [{ name: 'El concepto de cultura' }, { name: 'Etnocentrismo y relativismo' }] },
@@ -19,9 +19,13 @@ const UNIDADES = [
 /** Sin devolución hasta el final (diagnóstico y simulacro): elegir y pasar. */
 const responderAlFinal = responderAlFinalUna
 
+// CP5 · CQ2: una alumna nueva por corrida (Sofía ya está en el tope de materias); se borra al final.
+let alumna = ''
+test.afterAll(async () => borrarAlumnaNueva(alumna))
+
 test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async ({ page }) => {
   test.setTimeout(180_000)
-  await entrarComo(page, ALUMNA)
+  alumna = await alumnaNueva(page, 'auto')
   await simularGeneracion(page)
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'sociales', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
@@ -49,6 +53,7 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
+  await cobrarDiagnosticoComoAntes(alumna, Number(page.url().match(/autodidacta\/(\d+)/)?.[1])) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
   for (let i = 0; i < 5; i++) await responderAlFinal(page, i === 4)
   // LS18: el diagnóstico termina en un solo botón, «Ver mi plan».
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
@@ -65,7 +70,7 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   // acá la materia de prueba recibe el pase directo en staging.
   const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   const sql = await sqlDeStaging()
-  await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 30 WHERE id = ${materia} AND user_id = 'stg-demo-sofia' AND personal = TRUE`
+  await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 30 WHERE id = ${materia} AND user_id = ${alumna} AND personal = TRUE`
   await page.reload()
 
   // El simulacro: cronometrado y con el aviso de que nunca usa exámenes reales.
