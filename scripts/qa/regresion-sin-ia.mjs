@@ -253,7 +253,7 @@ export async function contarIaDeStaging() {
   const carpeta = carpetaConEnvDeStaging()
   if (!carpeta) throw new Error('Falta .env.staging.local para contar ai_usage_log.')
   const archivo = join(carpeta, '.env.staging.local')
-  const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
+  const url = readFileSync(archivo, 'utf8').match(/^\s*(?:export\s+)?DATABASE_URL\s*=\s*(.*?)\r?$/m)?.[1]?.trim().replace(/^["']|["']$/g, '')
   if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
   const sql = neon(url)
   const [env] = await sql`SELECT environment FROM deployment_env LIMIT 1`
@@ -263,8 +263,18 @@ export async function contarIaDeStaging() {
 }
 
 /** La carpeta que tiene `.env.staging.local`: la del repo o, en un worktree (.claude/worktrees/<n>), la principal. */
-function carpetaConEnvDeStaging() {
-  return [RAIZ, join(RAIZ, '..', '..', '..')].find((c) => existsSync(join(c, '.env.staging.local')))
+export function carpetaConEnvDeStaging(raiz = RAIZ) {
+  // La carpeta principal solo se busca desde un worktree (`.claude/worktrees/<n>`): desde la principal, tres niveles más
+  // arriba ya está fuera del repo y podría haber un .env.staging.local ajeno.
+  const enWorktree = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(raiz)
+  return [raiz, ...(enWorktree ? [join(raiz, '..', '..', '..')] : [])].find((c) => existsSync(join(c, '.env.staging.local')))
+}
+
+/** El entorno del proceso hijo sin lo que le ganaría al archivo de staging (dotenv no pisa variables ya definidas). */
+export function entornoSinDestinoHeredado(env = process.env) {
+  const limpio = { ...env }
+  for (const clave of ['DATABASE_URL', 'CONFIRM_PRODUCTION', 'DB_TARGET']) delete limpio[clave]
+  return limpio
 }
 
 /**
@@ -281,6 +291,7 @@ function prepararStaging() {
   const script = join(RAIZ, 'scripts', 'qa', 'preparar-staging-e2e.ts')
   const r = spawnSync('npx', ['tsx', process.platform === 'win32' ? `"${script}"` : script, '--env=staging', '--aplicar'], {
     cwd: carpeta,
+    env: entornoSinDestinoHeredado(),
     shell: process.platform === 'win32',
     stdio: 'inherit',
   })
@@ -430,7 +441,7 @@ export async function main(argv = process.argv.slice(2), entorno = process.env) 
     console.log(`  siguen en rojo (${c.siguenRojos.length}): ${c.siguenRojos.join(', ') || '-'}`)
   }
   if (iaCambio(antes, despues)) {
-    console.error(`ai_usage_log CAMBIÓ: antes ${JSON.stringify(antes)}, después ${JSON.stringify(despues)}. Hubo gasto de IA: la corrida falla.`)
+    console.error(`ai_usage_log CAMBIÓ: antes ${JSON.stringify(antes)}, después ${JSON.stringify(despues)}. Hubo gasto de IA (puede ser de otra sesión que usó staging mientras tanto; el conteo es de la tabla entera): la corrida falla.`)
   } else console.log(`ai_usage_log sin cambios (${antes.filas} filas, USD ${antes.costo}).`)
   return codigoDeSalida(archivos, ia)
 }
