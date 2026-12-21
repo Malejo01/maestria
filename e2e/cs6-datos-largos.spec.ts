@@ -1,9 +1,10 @@
 import { mkdirSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { CONSENTIMIENTO_CURSO_VERSION, LARGO_MAXIMO_NOMBRE_DE_CURSO } from '../lib/cursos-institucion'
-import { CURSOS_INSTITUTO as C, PAGINA_DEL_GRUPO, SEGUIMIENTO_CURSO as S } from '../lib/textos'
+import { CURSOS_INSTITUTO as C, PAGINA_DEL_GRUPO, SEGUIMIENTO_CURSO as S, WIZARD_TEMARIO } from '../lib/textos'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
 
@@ -51,6 +52,17 @@ const MARCADAS = [0, 1, 1]
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
 const aIA: string[] = []
 
+// CT2 · «Mis alumnos», el paso de la materia y el Banco con la pregunta reportada. Todo ficticio, con prefijo `stg-ct2-`.
+const ALUMNO_CT2_ID = `stg-ct2-g3-${SUFIJO}`
+const NOMBRE_ALUMNO_CT2 = `Alumno-${PALABRA(60, 'Ficticio')} Apellido-${PALABRA(50, 'Inventado')}`
+const CONTEXTO_CT2 = `Prepara-${PALABRA(70, 'Interdisciplinariedad')} para el final de ${PALABRA(40, 'Epistemologia')}`
+const MATERIA_CT2 = `Seminario-${PALABRA(60)} Ficticio CT2 ${SUFIJO}`
+const UNIDAD_CT2 = `Unidad-${PALABRA(50, 'Fundamentacion')} CT2`
+const TEMA_CT2 = `Tema-${PALABRA(60, 'Epistemologico')} CT2`
+const CONSIGNA_CT2 = `¿Cual es la palabra ct2 ${SUFIJO}? ${PALABRA(60, 'Sinespacios')} y ${PALABRA(110, 'Enunciado')}`
+const MATERIA_PLAN_CT2 = `${PALABRA(40, 'Interdisciplinariedad')} ${PALABRA(49, 'Epistemologica')}`
+const GRAVES = new Set(['critical', 'serious'])
+
 test.describe.configure({ mode: 'serial' })
 
 const sqlPromesa = sqlDeStaging()
@@ -63,6 +75,8 @@ let grupoId = 0
 let asignacionId = 0
 let programaGrupoId = 0
 let slugPrograma = ''
+let grupoCt2Id = 0
+let quizCt2Id = 0
 
 const log = (que: string) => (e: unknown) => console.log(`[cs6] limpieza de ${que}:`, String(e).slice(0, 160))
 
@@ -124,11 +138,41 @@ test.beforeAll(async () => {
       VALUES (${fila.id}, 0, ${PREGUNTA.id}, ${PREGUNTA.texto}, 'multiple_choice', ${JSON.stringify(PREGUNTA.opciones)}::jsonb, ${MARCADAS[i]}, ${PREGUNTA.correcta}, NULL, ${acierta}, 'Explicación', 'Historia')
     `
   }
+
+  // CT2 · Un cuarto alumno (nombre y contexto largos, sin intentos) en un grupo propio, para no mover lo que miden los casos 3 y 4.
+  // Ese grupo tiene una materia de nombre largo con un cuestionario de una pregunta de consigna larga, reportada por ese alumno.
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, is_guest, created_at, updated_at) VALUES (${ALUMNO_CT2_ID}, ${`${ALUMNO_CT2_ID}@staging.invalid`}, ${NOMBRE_ALUMNO_CT2}, 'ALUMNO', true, false, NOW(), NOW())`
+  const unidadesCt2 = [{ name: UNIDAD_CT2, topics: [{ id: 'ct2t', name: TEMA_CT2 }] }]
+  const [tp2] = (await sql`
+    INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units) VALUES (${DOCENTE_ID}, ${MATERIA_CT2}, '{}'::jsonb, ${JSON.stringify(unidadesCt2)}::jsonb) RETURNING id
+  `) as { id: number }[]
+  const [grupo2] = (await sql`
+    INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
+    VALUES (${DOCENTE_ID}, ${tp2.id}, ${`E2E CT2 ${SUFIJO}`}, ${`CT${Math.random().toString(36).slice(2, 6).toUpperCase()}`}, 'open') RETURNING id
+  `) as { id: number }[]
+  grupoCt2Id = Number(grupo2.id)
+  await sql`INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, contexto) VALUES (${grupoCt2Id}, ${ALUMNO_CT2_ID}, ${NOMBRE_ALUMNO_CT2}, true, 'active', ${CONTEXTO_CT2})`
+  const preguntaCt2 = [{ id: 'ct2-q1', type: 'multiple_choice', topic: 'ct2t', topicName: TEMA_CT2, question: CONSIGNA_CT2, options: ['Una', 'Dos', 'Tres', 'Cuatro'], correctAnswer: 1, explanation: 'Explicación' }]
+  const [quiz2] = (await sql`
+    INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at)
+    VALUES (${DOCENTE_ID}, ${tp2.id}, ${`Tarea CT2 ${SUFIJO}`}, ${MATERIA_CT2}, 'practico', 'saved', ${JSON.stringify([{ id: 'ct2t', name: TEMA_CT2 }])}, 1, ${JSON.stringify(preguntaCt2)}, NULL, NOW(), NOW())
+    RETURNING id
+  `) as { id: number }[]
+  quizCt2Id = Number(quiz2.id)
+  await sql`
+    INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
+    VALUES (${ALUMNO_CT2_ID}, false, 'ALUMNO', ${`Reporte ficticio stg-ct2 ${SUFIJO}`}, '/quiz', 'ct2-q1', 'multiple_choice', 'nuevo', ${quizCt2Id}, ${grupoCt2Id}, 0)
+  `
 })
 
 test.afterAll(async () => {
   const sql = await sqlPromesa
-  const ids = [ALUMNA_ID, ...ALUMNOS_GRUPO]
+  // CT2: primero lo que cuelga de la materia y del grupo propios (reporte, miembro, grupo, cuestionario).
+  await sql`DELETE FROM feedback_reports WHERE user_id = ${ALUMNO_CT2_ID}`.catch(log('reportes'))
+  await sql`DELETE FROM classroom_members WHERE user_id = ${ALUMNO_CT2_ID}`.catch(log('miembro de CT2'))
+  if (grupoCt2Id) await sql`DELETE FROM classrooms WHERE id = ${grupoCt2Id}`.catch(log('grupo de CT2'))
+  if (quizCt2Id) await sql`DELETE FROM teacher_quizzes WHERE id = ${quizCt2Id}`.catch(log('cuestionario de CT2'))
+  const ids = [ALUMNA_ID, ...ALUMNOS_GRUPO, ALUMNO_CT2_ID]
   await sql`UPDATE teacher_programs SET curso_id = NULL WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${DOCENTE_ID})`.catch(log('materias del curso'))
   await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${ALUMNA_ID}`.catch(log('resultados'))
   await sql`DELETE FROM quiz_attempts WHERE user_id = ANY(${ALUMNOS_GRUPO})`.catch(log('intentos'))
@@ -210,7 +254,7 @@ test('2 · la docente crea un curso de nombre largo y una alumna de nombre largo
     await docente.goto('/teacher/institucion/cursos')
     await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
     await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
-    await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
+    await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
     await docente.getByRole('button', { name: C.docente.crear.boton }).click()
     const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
     await expect(campo).toBeVisible({ timeout: 60_000 })
@@ -328,6 +372,108 @@ for (const ancho of [390, 1280]) {
   }
 }
 
-test('6 · ninguna ruta de IA recibió pedidos', () => {
+/** axe, sin serious ni critical (en el esquema de color del contexto). */
+async function sinGravesDeAxe(page: Page, pantalla: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
+  expect(violations.filter((v) => GRAVES.has(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), `${pantalla}: axe`).toEqual([])
+}
+
+for (const ancho of [390, 1280]) {
+  for (const esquema of ['light', 'dark'] as const) {
+    test(`6 · «Mis alumnos» con un alumno de nombre y contexto largos (${ancho} px, ${modo(esquema)})`, async ({ browser }) => {
+      test.setTimeout(120_000)
+      const ctx = await contexto(browser, ancho, esquema)
+      try {
+        const page = await ctx.newPage()
+        vigilarIA(page)
+        await entrarConId(page, DOCENTE_ID)
+        await page.goto('/teacher?seccion=alumnos&vista=alumnos')
+        const nombre = page.getByText(NOMBRE_ALUMNO_CT2, { exact: true }).first()
+        await expect(nombre).toBeVisible({ timeout: 60_000 })
+        await datoEntero(page, 'mis alumnos: nombre', nombre, NOMBRE_ALUMNO_CT2)
+        await datoEntero(page, 'mis alumnos: contexto', page.getByText(CONTEXTO_CT2, { exact: true }).first(), CONTEXTO_CT2)
+        await sinDesborde(page, 'mis alumnos')
+        await sinGravesDeAxe(page, 'mis alumnos')
+        await page.screenshot({ path: `${DIR}/ct2-mis-alumnos-${ancho}-${modo(esquema)}.png`, fullPage: true })
+      } finally {
+        await ctx.close().catch(() => {})
+      }
+    })
+  }
+}
+
+for (const ancho of [390, 1280]) {
+  for (const esquema of ['light', 'dark'] as const) {
+    test(`7 · paso de la materia con una materia del plan de 90 caracteres (${ancho} px, ${modo(esquema)})`, async ({ browser }) => {
+      test.setTimeout(120_000)
+      expect(MATERIA_PLAN_CT2.length).toBe(90)
+      const ctx = await contexto(browser, ancho, esquema)
+      try {
+        const page = await ctx.newPage()
+        vigilarIA(page)
+        // Las materias del plan oficial se simulan: no se toca la base ni hay IA.
+        await page.route('**/api/curriculum/grades**', (ruta) => ruta.fulfill({ json: { grades: ['1er Año'] } }))
+        await page.route('**/api/curriculum/subjects**', (ruta) => ruta.fulfill({ json: { subjects: [MATERIA_PLAN_CT2, 'Matemática'] } }))
+        await entrarConId(page, DOCENTE_ID)
+        await page.goto('/teacher?seccion=materias&crear=materia')
+        const wizard = page.getByRole('dialog', { name: WIZARD_TEMARIO.tituloCrear })
+        const botonCrear = page.getByRole('button', { name: /Crear materia/ }).first()
+        // Si `crear=materia` ya abrió el armado, se sigue; si no, se abre con el botón.
+        await wizard.or(botonCrear).first().waitFor({ state: 'visible', timeout: 60_000 })
+        if ((await wizard.count()) === 0) await botonCrear.click()
+        await expect(wizard).toBeVisible({ timeout: 30_000 })
+        await wizard.getByRole('button', { name: /Nivel Secundario/ }).click()
+        await wizard.getByRole('button', { name: /^(1er|2do|3er|4to) Año$/ }).first().click({ timeout: 15_000 }).catch(() => undefined)
+        await wizard.getByRole('button', { name: WIZARD_TEMARIO.continuar }).click()
+        const nombre = wizard.locator('span[title]', { hasText: MATERIA_PLAN_CT2 }).first()
+        await expect(nombre).toBeVisible({ timeout: 30_000 })
+        // El nombre entero está en el DOM y no sale de la pantalla; el `line-clamp-2` queda como está (C154).
+        await datoEntero(page, 'paso de la materia: nombre del plan', nombre, MATERIA_PLAN_CT2, 2)
+        const cortado = await nombre.evaluate((el) => el.scrollHeight > el.clientHeight + 1)
+        test.info().annotations.push({ type: 'paso-materia', description: `${ancho} px, ${modo(esquema)}: el nombre ${cortado ? 'queda CORTADO por line-clamp-2 (P2 para ux-ui, C154)' : 'se lee entero'}` })
+        await sinDesborde(page, 'paso de la materia')
+        await sinGravesDeAxe(page, 'paso de la materia')
+        await page.screenshot({ path: `${DIR}/ct2-paso-materia-${ancho}-${modo(esquema)}.png` })
+        // Se cierra SIN crear la materia.
+        await page.keyboard.press('Escape')
+        await expect(wizard).toBeHidden()
+      } finally {
+        await ctx.close().catch(() => {})
+      }
+    })
+  }
+}
+
+for (const ancho of [390, 1280]) {
+  for (const esquema of ['light', 'dark'] as const) {
+    test(`8 · Banco con una pregunta reportada de consigna, materia, unidad y tema largos (${ancho} px, ${modo(esquema)})`, async ({ browser }) => {
+      test.setTimeout(120_000)
+      const ctx = await contexto(browser, ancho, esquema)
+      try {
+        const page = await ctx.newPage()
+        vigilarIA(page)
+        await entrarConId(page, DOCENTE_ID)
+        await page.goto('/teacher/banco')
+        const tarjeta = page.locator('li[data-pregunta-del-banco]', { hasText: `ct2 ${SUFIJO}` })
+        await expect(tarjeta).toBeVisible({ timeout: 60_000 })
+        await datoEntero(page, 'banco: consigna', tarjeta.locator('p').first(), CONSIGNA_CT2)
+        const linea = tarjeta.locator('p', { hasText: MATERIA_CT2 }).first()
+        await datoEntero(page, 'banco: materia, unidad y tema', linea, MATERIA_CT2)
+        await expect(linea).toContainText(UNIDAD_CT2)
+        await expect(linea).toContainText(TEMA_CT2)
+        const reportada = tarjeta.locator('[data-reportada]')
+        await expect(reportada).toHaveCount(1)
+        await datoEntero(page, 'banco: aviso de reportada', reportada, 'Un alumno la reportó el')
+        await sinDesborde(page, 'banco')
+        await sinGravesDeAxe(page, 'banco')
+        await page.screenshot({ path: `${DIR}/ct2-banco-${ancho}-${modo(esquema)}.png`, fullPage: true })
+      } finally {
+        await ctx.close().catch(() => {})
+      }
+    })
+  }
+}
+
+test('9 · ninguna ruta de IA recibió pedidos', () => {
   expect(aIA).toEqual([])
 })

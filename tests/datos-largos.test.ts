@@ -65,6 +65,19 @@ describe('LS398 · datos largos que se leen completos en el celular', () => {
     }
   }
 
+  it('CT2 · Banco: el <p> de la consigna (LaTeXRenderer) y el de la línea de materia parten renglón, sin truncate', () => {
+    const lineas = fuente('components/docente/banco-de-preguntas.tsx').split('\n')
+    const alLaTeX = lineas.findIndex((l) => l.includes('<LaTeXRenderer content={String(p.pregunta.question)}'))
+    expect(alLaTeX, 'no se encontró la consigna').toBeGreaterThan(0)
+    const alMateria = lineas.findIndex((l) => l.includes('{ETIQUETA_DE_TIPO[p.tipo] ?? p.tipo} · {p.materia}'))
+    expect(alMateria, 'no se encontró la línea de materia').toBeGreaterThan(0)
+    for (const abre of [lineas[alLaTeX - 1], lineas[alMateria - 1]]) {
+      expect(abre, abre.trim()).toMatch(/^\s*<p /)
+      expect(abre, abre.trim()).not.toMatch(/\btruncate\b/)
+      expect(abre, abre.trim()).toMatch(/break-words|wrap-anywhere/)
+    }
+  })
+
   it('CS6 · «Ver cómo respondieron» ya no recorta la opción en el JSX', () => {
     expect(fuente('components/docente/grupo/preguntas-de-la-tarea.tsx')).not.toMatch(/recortarConsigna/)
   })
