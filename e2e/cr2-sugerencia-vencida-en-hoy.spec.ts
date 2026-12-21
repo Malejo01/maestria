@@ -54,7 +54,7 @@ async function sinGraves() {
 async function crear(nombre: string): Promise<number> {
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await docente.getByLabel(C.docente.crear.nombre).fill(nombre)
+  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(nombre)
   await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   await expect(docente.getByRole('textbox', { name: C.docente.link.etiqueta })).toBeVisible({ timeout: 60_000 })

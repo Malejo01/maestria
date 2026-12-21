@@ -250,8 +250,9 @@ export function codigoDeSalida(archivos, ia) {
 export async function contarIaDeStaging() {
   const { neon } = await import('@neondatabase/serverless')
   // En un worktree (.claude/worktrees/<n>) no hay .env*: se lee el de la carpeta principal, sin copiarlo.
-  const archivo = [join(RAIZ, '.env.staging.local'), join(RAIZ, '..', '..', '..', '.env.staging.local')].find((a) => existsSync(a))
-  if (!archivo) throw new Error('Falta .env.staging.local para contar ai_usage_log.')
+  const carpeta = carpetaConEnvDeStaging()
+  if (!carpeta) throw new Error('Falta .env.staging.local para contar ai_usage_log.')
+  const archivo = join(carpeta, '.env.staging.local')
   const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
   if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
   const sql = neon(url)
@@ -261,10 +262,25 @@ export async function contarIaDeStaging() {
   return { filas: fila.filas, costo: fila.costo }
 }
 
-/** La preparación de CS1, solo contra staging. Devuelve el estado de salida. */
+/** La carpeta que tiene `.env.staging.local`: la del repo o, en un worktree (.claude/worktrees/<n>), la principal. */
+function carpetaConEnvDeStaging() {
+  return [RAIZ, join(RAIZ, '..', '..', '..')].find((c) => existsSync(join(c, '.env.staging.local')))
+}
+
+/**
+ * La preparación de CS1, solo contra staging. Devuelve el estado de salida. Corre el script de este árbol, pero desde la
+ * carpeta que tiene `.env.staging.local` (db-target lo busca en el directorio actual): en un worktree no hay `.env*`.
+ */
 function prepararStaging() {
-  const r = spawnSync('npx', ['tsx', 'scripts/qa/preparar-staging-e2e.ts', '--env=staging', '--aplicar'], {
-    cwd: RAIZ,
+  const carpeta = carpetaConEnvDeStaging()
+  if (!carpeta) {
+    console.error('Falta .env.staging.local (ni en este árbol ni en la carpeta principal).')
+    return 1
+  }
+  // Con `shell` (Windows) la ruta va entre comillas: «Math Malejo» tiene un espacio.
+  const script = join(RAIZ, 'scripts', 'qa', 'preparar-staging-e2e.ts')
+  const r = spawnSync('npx', ['tsx', process.platform === 'win32' ? `"${script}"` : script, '--env=staging', '--aplicar'], {
+    cwd: carpeta,
     shell: process.platform === 'win32',
     stdio: 'inherit',
   })

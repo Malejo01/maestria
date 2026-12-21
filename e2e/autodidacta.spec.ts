@@ -73,7 +73,8 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
   const sql = await sqlDeStaging()
   await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 30 WHERE id = ${materia} AND user_id = ${alumna} AND personal = TRUE`
-  await page.reload()
+  // Una navegación nueva y no `reload()`: el plan a veces hace una navegación del cliente después de `load` y el reload sale ERR_ABORTED.
+  await page.goto(`/autodidacta/${materia}`)
 
   // El simulacro: cronometrado y con el aviso de que nunca usa exámenes reales.
   await expect(page.getByText('Nunca usamos preguntas de exámenes reales.')).toBeVisible({ timeout: 30_000 })

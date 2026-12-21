@@ -209,7 +209,7 @@ test('2 · la docente crea un curso de nombre largo y una alumna de nombre largo
     await entrarConId(docente, DOCENTE_ID)
     await docente.goto('/teacher/institucion/cursos')
     await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-    await docente.getByLabel(C.docente.crear.nombre).fill(CURSO)
+    await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
     await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
     await docente.getByRole('button', { name: C.docente.crear.boton }).click()
     const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })

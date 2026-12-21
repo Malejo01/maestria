@@ -157,7 +157,7 @@ test('1 · la docente crea un curso y lee el link del DOM', async () => {
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
   await foto(docente, '01-docente-cursos-vacio-1366')
 
-  await docente.getByLabel(C.docente.crear.nombre).fill(CURSO)
+  await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
   await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
 
