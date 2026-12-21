@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { cobrarDiagnosticoComoAntes, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
+import { cobroDelPedido, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
@@ -146,11 +146,12 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
   )
 
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string }
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
     const topics = pedido.topics ?? []
     const cantidad = Number(pedido.questionCount) || 5
     sim.generaciones.push({ topics, questionCount: cantidad, autodidactaTipo: pedido.autodidactaTipo })
-    await ruta.fulfill({ json: { questions: preguntasDeLosTemas(topics.length ? topics : [{ id: 'x', name: 'Tema' }], cantidad) } })
+    const cobro = await cobroDelPedido(pedido, { userId: AGUS_ID }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntasDeLosTemas(topics.length ? topics : [{ id: 'x', name: 'Tema' }], cantidad), ...(cobro ? { cobro } : {}) } })
   })
 
   await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
@@ -339,7 +340,6 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
     await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
-    await cobrarDiagnosticoComoAntes(AGUS_ID, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
     medidas.segundosHastaLaPrimeraPregunta = Math.round((Date.now() - tDiag) / 100) / 10
     expect(sim.generaciones[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: preguntasDelDiagnostico })
     // Agus falla el primer tema de la Unidad 1 y el primero de la Unidad 2: ésos quedan flojos, el resto «sin datos».

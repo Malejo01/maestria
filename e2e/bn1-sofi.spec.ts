@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { cobrarDiagnosticoComoAntes, entrarConId, marca, sqlDeStaging } from './ayudas'
+import { cobroDelPedido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
 import { BASE } from './base'
@@ -71,10 +71,11 @@ async function simular(page: Page) {
   }
   const pedidos: { questionCount: number; autodidactaTipo?: string }[] = []
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string }
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
     const cantidad = Number(pedido.questionCount) || 5
     pedidos.push({ questionCount: cantidad, autodidactaTipo: pedido.autodidactaTipo })
-    await ruta.fulfill({ json: { questions: preguntas(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], cantidad) } })
+    const cobro = await cobroDelPedido(pedido, { userId: SOFI_ID }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntas(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], cantidad), ...(cobro ? { cobro } : {}) } })
   })
   return { sinSimular, pedidos }
 }
@@ -152,7 +153,6 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     // BX2: con cuenta y sin diagnóstico, «Practicá lo que quieras» va primero y su «Empezar» está deshabilitado hasta elegir: el del diagnóstico es el habilitado.
     await page.getByRole('button', { name: 'Empezar', exact: true }).and(page.locator(':enabled')).first().click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
-    await cobrarDiagnosticoComoAntes(SOFI_ID, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
     const deDiagnostico = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
     expect(sim.pedidos[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: deDiagnostico })
     await responderAlFinal(page, deDiagnostico, (i) => i % 2 === 0)

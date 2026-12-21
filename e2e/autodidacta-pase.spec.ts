@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { alumnaNueva, borrarAlumnaNueva, cobrarDiagnosticoComoAntes, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, marca, responderAlFinalUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -47,7 +47,7 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   test.setTimeout(240_000)
   SOFIA_ID = await alumnaNueva(page, 'pase')
   creadas.push(SOFIA_ID)
-  await simularGeneracion(page)
+  await simularGeneracion(page, { diagnostico: { userId: SOFIA_ID } }) // CS2: el diagnóstico trae el cobro firmado, como la generación real
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'economia', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/autodidacta')
@@ -75,7 +75,6 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await esperarHidratacion(page)
   await page.getByRole('button', { name: 'Hacer el diagnóstico' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
-  await cobrarDiagnosticoComoAntes(SOFIA_ID, materia) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
   await responderAlFinal(page, 5)
   await volverAlPlan(page)
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeEnabled()

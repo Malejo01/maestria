@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { cobrarDiagnosticoComoAntes, entrarConId, sqlDeStaging } from './ayudas'
+import { cobroDelPedido, entrarConId, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -67,8 +67,9 @@ function preguntasDelDiagnostico(temas: { id: string; name: string }[], cantidad
 /** Hace el diagnóstico de la materia por la pantalla (la generación va simulada): sin él, «Practicá lo que quieras» no aparece. */
 async function hacerElDiagnostico(page: Page) {
   await page.route('**/api/generate-quiz', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number }
-    await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6) } })
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string; teacherProgramId?: number }
+    const cobro = await cobroDelPedido(pedido, { userId: agusId }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6), ...(cobro ? { cobro } : {}) } })
   })
   await page.goto(`/autodidacta/${materiaId}`)
   // Si el clic llega antes de hidratar no abre el diálogo: se repite hasta que aparece «Empezar».
@@ -78,7 +79,6 @@ async function hacerElDiagnostico(page: Page) {
   }).toPass({ timeout: 45_000 })
   await page.getByRole('button', { name: 'Empezar', exact: true }).click()
   await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
-  await cobrarDiagnosticoComoAntes(agusId, materiaId) // CP5: sin el cobro firmado de CQ1 el diagnóstico simulado no se guarda
   const cuantas = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
   for (let i = 0; i < cuantas; i++) {
     await expect(page.getByText(new RegExp(`Pregunta ${i + 1}: sobre`))).toBeVisible({ timeout: 20_000 })
