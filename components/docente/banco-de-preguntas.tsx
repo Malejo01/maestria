@@ -241,12 +241,6 @@ export function ListaDelBanco({
             {G.soloConAviso(datos?.facetas.conAviso ?? 0)}
           </label>
         )}
-        {/* CO6b · Con guardadas pero ninguna con aviso, la casilla no desaparece en silencio. */}
-        {(datos?.facetas.conAviso ?? 0) === 0 && f.aviso !== '1' && (datos?.facetas.guardadas ?? 0) > 0 && (
-          <p className="nota basis-full text-texto-suave" data-sin-avisos-de-clave>
-            {G.sinAvisos}
-          </p>
-        )}
       </div>
       {ancho ? (
         filtros
@@ -312,7 +306,7 @@ export function ListaDelBanco({
           )
           return (
             <li key={p.clave} className={cn('flex flex-col gap-2 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
-              <div className="flex gap-3" data-fila-de-la-tarjeta>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start" data-fila-de-la-tarjeta>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
                   <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
@@ -322,7 +316,7 @@ export function ListaDelBanco({
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
               {conAcciones && p.guardadaId !== undefined && (
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-end">
                     <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
                       {G.editar}
                     </Boton>

@@ -4621,8 +4621,6 @@ export const BANCO_GUARDADAS = {
   etiqueta: 'Guardada',
   soloGuardadas: 'Solo las que guardé',
   soloConAviso: (n: number) => `Solo con aviso de clave (${n})`,
-  /** CO6b · Hay guardadas pero ninguna tiene aviso de clave. */
-  sinAvisos: 'Ninguna de tus guardadas tiene aviso de clave.',
   editar: 'Editar',
   editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
   borrar: 'Sacar del banco',
