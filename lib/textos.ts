@@ -3170,7 +3170,7 @@ export const TRABAJO_PRACTICO = {
   /** BV10: el vínculo de arriba, para salir del trabajo sin entregarlo. */
   volverALaMateria: 'Volver a la materia',
   salirTitulo: (materia?: string) => (materia ? `¿Salir del trabajo práctico de «${materia}»?` : '¿Salir del trabajo práctico?'),
-  salirDetalle: 'Lo que escribiste se pierde.',
+  salirDetalle: 'Tu borrador queda guardado en este dispositivo.',
   salirConfirmar: 'Sí, salir',
   salirCancelar: 'Seguir con el trabajo',
   titulo: 'Trabajo práctico',
@@ -3207,6 +3207,26 @@ export const TRABAJO_PRACTICO = {
   sugerencia: 'Para mejorar',
   volver: 'Volver a mi materia',
   guardado: 'Tu progreso en estos temas se actualizó.',
+  // Borrador (BW5): el consejo revisa el texto
+  /** BW5 · El trabajo por consignas, como en Moodle: navegación, borrador y entrega con aviso de lo que falta. */
+  navegacion: 'Consignas',
+  pestana: (n: number) => `Consigna ${n}`,
+  estado: { sinEmpezar: 'Sin empezar', empezada: 'Empezada', lista: 'Lista' },
+  /** Para el lector de pantalla, en cada botón numerado. */
+  pestanaConEstado: (n: number, estado: string) => `Consigna ${n}: ${estado.toLowerCase()}`,
+  /** En el botón, lo que falta al intentar entregar. */
+  faltaEnPestana: 'Falta',
+  anterior: 'Anterior',
+  siguiente: 'Siguiente',
+  guardarBorrador: 'Guardar borrador',
+  guardadoRecien: 'Guardado en este dispositivo hace un momento',
+  guardadoHace: (min: number) => (min === 1 ? 'Guardado en este dispositivo hace 1 minuto' : `Guardado en este dispositivo hace ${min} minutos`),
+  borradorRecuperado: 'Recuperamos tu borrador: seguís donde lo dejaste.',
+  minimo: (minimo: number, llevas: number) => `Mínimo ${contar(minimo, 'palabra', 'palabras')} · llevás ${llevas}`,
+  faltanConsignas: (numeros: number[]) =>
+    numeros.length === 1
+      ? `Te falta la consigna ${numeros[0]}: completala para entregar.`
+      : `Te faltan las consignas ${numeros.slice(0, -1).join(', ')} y ${numeros[numeros.length - 1]}: completalas para entregar.`,
 } as const
 
 /** Ronda T · E1: el simulacro cronometrado. */
