@@ -212,7 +212,7 @@ test.beforeAll(async ({ browser }) => {
   cursoId = await crearCurso(docente)
   await docente.close()
   const alumno = await ctxAlumno.newPage()
-  const creada = await alumno.request.post('/api/autodidacta/materias', { data: { nombre: MATERIA, fechaExamen: '2099-01-15', unidades: UNIDADES, area: 'ciencias_naturales' } })
+  const creada = await alumno.request.post('/api/autodidacta/materias', { data: { nombre: MATERIA, fechaExamen: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10), unidades: UNIDADES, area: 'ciencias_naturales' } })
   expect(creada.ok(), await creada.text()).toBe(true)
   materiaId = ((await creada.json()) as { id: number }).id
   await alumno.close()

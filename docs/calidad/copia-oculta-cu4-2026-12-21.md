@@ -45,35 +45,35 @@ Salida: `test-results/cu4-copia-oculta-<puerto>.json` (una entrada por pantalla,
 
 ## Resultados
 
-Pendiente de las dos tomas (las corre el lead).
+Tomas del 21/12, ~7:20 h, sobre `tanda-cu/integracion` (`87746aa1` + el arreglo de la fecha de la siembra). Las corrió el lead: dev en :3100 recién reiniciado y build de producción en :3200, sola en la máquina.
 
 ### Dev, :3100, 10 vueltas
 
 | Pantalla | Cargas | Con `S:n` | Vida mediana (ms) | Vida máxima (ms) | Con dos copias | Con dos copias en `#contenido` | Con dos visibles | Con mensajes de hidratación |
 |---|---|---|---|---|---|---|---|---|
-| autodidacta | | | | | | | | |
-| cursos | | | | | | | | |
-| seguimiento | | | | | | | | |
-| banco | | | | | | | | |
-| history | | | | | | | | |
-| instituto | | | | | | | | |
-| informe-inexistente | | | | | | | | |
+| autodidacta | 10 | 10 | 9 | 268 | 10 | 0 | 0 | 0 |
+| cursos | 10 | 10 | 17 | 542 | 10 | 0 | 0 | 0 |
+| seguimiento | 10 | 10 | 10 | 1078 | 3 | 0 | 0 | 0 |
+| banco | 10 | 10 | 80 | 130 | 10 | 0 | 0 | 0 |
+| history | 10 | 10 | 11 | 817 | 10 | 0 | 0 | 0 |
+| instituto | 10 | 0 | — | — | 0 | 0 | 0 | 0 |
+| informe-inexistente | 10 | 0 | — | — | 0 | 0 | 0 | 0 |
 
-IA atajada: _ llamadas. `ai_usage_log`: antes _, después _.
+IA atajada: 0 llamadas. `ai_usage_log` de los usuarios sembrados: antes 0, después 0.
 
 ### Build, :3200, 10 vueltas
 
 | Pantalla | Cargas | Con `S:n` | Vida mediana (ms) | Vida máxima (ms) | Con dos copias | Con dos copias en `#contenido` | Con dos visibles | Con mensajes de hidratación |
 |---|---|---|---|---|---|---|---|---|
-| autodidacta | | | | | | | | |
-| cursos | | | | | | | | |
-| seguimiento | | | | | | | | |
-| banco | | | | | | | | |
-| history | | | | | | | | |
-| instituto | | | | | | | | |
-| informe-inexistente | | | | | | | | |
+| autodidacta | 10 | 10 | 1 | 119 | 10 | 0 | 0 | 0 |
+| cursos | 10 | 10 | 50 | 375 | 10 | 0 | 0 | 0 |
+| seguimiento | 10 | 10 | 41 | 1143 | 10 | 0 | 0 | 0 |
+| banco | 10 | 10 | 87 | 116 | 10 | 0 | 0 | 0 |
+| history | 10 | 10 | 56 | 585 | 10 | 0 | 0 | 0 |
+| instituto | 10 | 0 | — | — | 0 | 0 | 0 | 0 |
+| informe-inexistente | 10 | 0 | — | — | 0 | 0 | 0 | 0 |
 
-IA atajada: _ llamadas. `ai_usage_log`: antes _, después _. Sesión: de :3100 / solo públicas.
+IA atajada: 0 llamadas. `ai_usage_log` de los usuarios sembrados: antes 0, después 0. Sesión: de :3100 (la cookie sirvió en los dos puertos; no hizo falta `CU4_SOLO_PUBLICAS`).
 
 ## Conclusión
 
@@ -82,7 +82,7 @@ Regla (tanda CU, CU4):
 - **Solo oculta + visible, sin mensajes de hidratación, o solo en dev:** es la revelación agrupada de React. Los e2e se ajustan (`contenido(page)`); la app no cambia.
 - **Dos visibles, o un mensaje de render del cliente en el build:** doble render real. Se anota la pantalla y el componente que se actualizó antes de revelarse, y va a **CU5**, en su propia rama, con su test. CU4 no toca la app.
 
-Conclusión: _pendiente de las tomas_.
+Conclusión: **es la revelación agrupada de React y no un doble render.** En dev y en el build, cada pantalla con streaming (las 5 con sesión) tiene la copia `div[hidden][id^="S:"]` durante la carga. Vive entre 1 y 87 ms en la mediana y hasta ~1,1 s en el seguimiento. En las 140 cargas no hubo nunca dos copias dentro de `#contenido`, ni dos visibles, ni un mensaje de render del cliente. Las dos pantallas públicas no hacen streaming. **No va CU5 de la app.** El arreglo correcto es el de los e2e (`contenido(page)`), con la guardia `copia-oculta-en-e2e` para que no vuelva. La copia también está en producción, así que todo spec que busque un marcador fuera de `#contenido` puede tropezar con ella, en dev o en el build.
 
 ## Lo que cambió en los e2e
 
