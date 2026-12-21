@@ -111,6 +111,19 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
   }
 }
 
+/**
+ * CW4 · Cuántas preguntas toca repasar hoy en cada una de estas materias (por nombre), leyendo las filas del alumno UNA vez.
+ * Sin fecha de examen (el portal no la tiene). Sin materias no consulta.
+ */
+export async function cuantasParaRepasar(userId: string, materias: string[], ahora = new Date()): Promise<Map<string, number>> {
+  const cuantas = new Map<string, number>()
+  const nombres = [...new Set(materias)]
+  if (nombres.length === 0) return cuantas
+  const filas = await filasDelAlumno(userId, ahora)
+  for (const materia of nombres) cuantas.set(materia, elegirParaRepasar(filas, ahora, { materia }).length)
+  return cuantas
+}
+
 /** Para la campanita: cuántas tocan hoy, y si practicó en la última semana. */
 export async function repasoParaAvisar(userId: string, ahora = new Date()): Promise<{ cuantas: number; practicoEnLaSemana: boolean }> {
   const filas = await filasLivianasDelAlumno(userId, ahora)

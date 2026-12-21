@@ -5,7 +5,7 @@ import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
-import { PORTAL } from '@/lib/textos'
+import { PORTAL, REPASO } from '@/lib/textos'
 
 const push = vi.fn()
 const refresh = vi.fn()
@@ -275,5 +275,19 @@ describe('BY5 · «Seguí con…»', () => {
     cleanup()
     render(<Portada portal={portal()} quien={null} />)
     expect(screen.queryByText(PORTAL.portada.seguiCon)).toBeNull()
+  })
+  it('CW4: con n = 1 y n = 3 dice cuántas hay para repasar, con el texto de REPASO.aviso', () => {
+    const ana = { nombre: 'Ana', esInvitado: true }
+    const { rerender } = render(<Portada portal={portal()} quien={ana} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} repasar={{ 'Álgebra I': 1 }} />)
+    expect(screen.getByRole('link', { name: /Álgebra I/ }).textContent).toContain(REPASO.aviso(1))
+    rerender(<Portada portal={portal()} quien={ana} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} repasar={{ 'Álgebra I': 3 }} />)
+    expect(screen.getByRole('link', { name: /Álgebra I/ }).textContent).toContain(REPASO.aviso(3))
+  })
+  it('CW4: con 0 o sin dato no dice nada, y el enlace no lleva clases ring-', () => {
+    render(<Portada portal={portal()} quien={{ nombre: 'Ana', esInvitado: true }} empezadas={[{ id: 12, nombre: 'Álgebra I' }]} repasar={{ 'Álgebra I': 0 }} />)
+    const link = screen.getByRole('link', { name: /Álgebra I/ })
+    expect(link.textContent).not.toContain('para repasar')
+    expect(link.className).not.toMatch(/ring-/)
+    expect(link.getAttribute('href')).toBe('/autodidacta/12')
   })
 })

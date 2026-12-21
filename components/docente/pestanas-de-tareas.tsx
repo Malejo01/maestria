@@ -66,9 +66,10 @@ export function PestanasDeTareas({
   const paraCorregir = useParaCorregir()
   const T = PANEL_DOCENTE.tareas
   const etiqueta = (p: PestanaDeTareas) => (p === 'corregir' ? T.pestanas.corregir(paraCorregir ?? 0) : T.pestanas[p])
+  // CW5: el contorno de foco va hacia adentro (el `overflow-x-auto` de `Desplazable` recorta el eje vertical); excepción a los +2 px de accesibilidad.md:30.
   const clases = (p: PestanaDeTareas) =>
     cn(
-      'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',
+      'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold focus-visible:outline-offset-[-2px]',
       activa === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
     )
 

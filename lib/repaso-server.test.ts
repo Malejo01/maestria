@@ -21,7 +21,7 @@ vi.mock('@/lib/db', () => ({
 }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown[]) => f }))
 
-import { paraRepasarHoy } from './repaso-server'
+import { cuantasParaRepasar, paraRepasarHoy } from './repaso-server'
 
 const AHORA = new Date('2026-12-10T12:00:00Z')
 const dia = (n: number) => new Date(AHORA.getTime() + n * 86_400_000).toISOString()
@@ -109,5 +109,26 @@ describe('repaso-server', () => {
     m.respuestas = [respuesta(7, 'Pregunta del cuestionario 7'), respuesta(null, 'Práctica libre')]
     m.falla = true
     expect((await paraRepasarHoy('alumno-1', undefined, AHORA)).map((p) => p.question)).toEqual(['Práctica libre'])
+  })
+
+  it('CW4: para tres materias lee las filas una sola vez y cada número es el de paraRepasarHoy sin fecha', async () => {
+    m.respuestas = [
+      { ...respuesta(null, 'Uno'), materia: 'Álgebra' },
+      { ...respuesta(null, 'Dos'), materia: 'Álgebra' },
+      { ...respuesta(null, 'Tres'), materia: 'Geometría' },
+    ]
+    m.textos.length = 0
+    const cuantas = await cuantasParaRepasar('alumno-1', ['Álgebra', 'Geometría', 'Física'], AHORA)
+    expect(m.textos.filter((t) => t.includes('FROM quiz_answers')).length).toBe(1)
+    for (const materia of ['Álgebra', 'Geometría', 'Física']) {
+      expect(cuantas.get(materia), materia).toBe((await paraRepasarHoy('alumno-1', materia, AHORA)).length)
+    }
+    expect([...cuantas.values()]).toEqual([2, 1, 0])
+  })
+
+  it('CW4: sin materias no consulta', async () => {
+    m.textos.length = 0
+    expect((await cuantasParaRepasar('alumno-1', [], AHORA)).size).toBe(0)
+    expect(m.textos).toEqual([])
   })
 })

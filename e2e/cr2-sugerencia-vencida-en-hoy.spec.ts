@@ -45,10 +45,20 @@ const foto = (nombre: string) => docente.screenshot({ path: test.info().outputPa
 async function sinGraves() {
   // `Aparecer` hace un fundido también con movimiento reducido (saca solo el desplazamiento): «Para hoy» llega después
   // de su lectura y axe no puede medir el contraste a mitad de la opacidad. Se espera a que no quede nada a medio aparecer.
-  await docente.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('[style*="opacity"]')].every((e) => Number(getComputedStyle(e).opacity) === 1), undefined, { timeout: 10_000 })
+  // «Para hoy» (la fila de avisos) se monta después de que «Cursos del instituto» ya se ve: se espera a que no quede el hueco reservado y
+  // a que nada esté a medio fundido, ni por estilo en línea ni por una animación o transición de CSS (`getAnimations()`).
+  await docente.waitForFunction(
+    () =>
+      !document.querySelector('[data-reserva="para-hoy"]') &&
+      [...document.querySelectorAll<HTMLElement>('[style*="opacity"]')].every((e) => Number(getComputedStyle(e).opacity) === 1) &&
+      document.getAnimations().every((a) => a.playState === 'finished' || a.playState === 'idle'),
+    undefined,
+    { timeout: 10_000 },
+  )
+  await docente.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
   const { violations } = await new AxeBuilder({ page: docente }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
   const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-  expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+  expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')} :: ${v.nodes.map((n) => `${n.html.slice(0, 200)} ${[...n.any, ...n.all].map((c) => c.message).join(' / ')}`).join(' | ')}`)).toEqual([])
 }
 
 async function crear(nombre: string): Promise<number> {

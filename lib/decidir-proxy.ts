@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { reescrituraDeProfes } from '@/lib/profes'
+import { rutaNormalizada } from '@/lib/ruta-normalizada'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
 import { ERRORES_API } from '@/lib/textos'
 import { esInformeDeFamilia, esLinkDeCurso, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
@@ -18,30 +19,7 @@ export interface PedidoDelProxy {
   headers?: { get(nombre: string): string | null }
 }
 
-/**
- * LS285: la ruta como la ve el router, para los chequeos que BLOQUEAN (rol y admin): sin `//`, `.`, `..`, `%xx` ni
- * mayúsculas. Un chequeo que sólo mira el texto crudo se salta con `//api/teacher`; bloquear de más es el lado seguro
- * (la decisión de «pública» sigue usando la ruta cruda: ahí ser estricto es lo seguro).
- */
-export function rutaNormalizada(pathname: string): string {
-  let ruta = pathname
-  for (let i = 0; i < 3; i++) {
-    try {
-      const decodificada = decodeURIComponent(ruta)
-      if (decodificada === ruta) break
-      ruta = decodificada
-    } catch {
-      break
-    }
-  }
-  const partes: string[] = []
-  for (const parte of ruta.toLowerCase().split('/')) {
-    if (parte === '' || parte === '.') continue
-    if (parte === '..') partes.pop()
-    else partes.push(parte)
-  }
-  return `/${partes.join('/')}`
-}
+export { rutaNormalizada }
 
 export function decidirProxy(req: PedidoDelProxy): NextResponse {
   const { nextUrl, auth: session } = req

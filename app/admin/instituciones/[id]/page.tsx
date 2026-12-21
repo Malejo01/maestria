@@ -4,7 +4,12 @@ import { ArrowLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { EditorDeInstitucion } from '@/components/admin/instituciones/editor-de-institucion'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
 import { getAdminViewer } from '@/lib/auth-session'
+import { captureRouteFailure } from '@/lib/observability'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { institucionesActivas } from '@/lib/instituciones'
+import { docentesDelInstituto, invitacionesDelInstituto } from '@/lib/instituciones-admin-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
@@ -28,6 +33,17 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
   const base = urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
   const programas = inst === 'sin_migracion' ? 'sin_migracion' : await listarProgramas()
   const duenos = inst === 'sin_migracion' || programas === 'sin_migracion' ? {} : await institutoDeLosProgramas()
+
+  // CW1 · Las docentes del instituto: solo con la variable de instituciones y un instituto del portal (con slug). Se lee acá, sin fetch al montar.
+  // Si la lectura falla, la sección no se dibuja (null) y el resto de la página sigue andando.
+  let docentesDelInst: { invitaciones: Awaited<ReturnType<typeof invitacionesDelInstituto>>; docentes: Awaited<ReturnType<typeof docentesDelInstituto>> } | null = null
+  if (inst !== 'sin_migracion' && inst.slug && institucionesActivas()) {
+    try {
+      docentesDelInst = { invitaciones: await invitacionesDelInstituto(inst.id), docentes: await docentesDelInstituto(inst.id) }
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/admin/instituciones/[id]', operation: 'GET' })
+    }
+  }
 
   const faltaLa074 = inst === 'sin_migracion' || programas === 'sin_migracion'
 
@@ -59,6 +75,13 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             base={base}
             programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
+          {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
+            <DocentesDelInstituto
+              institucionId={inst.id}
+              invitaciones={docentesDelInst.invitaciones.map((i) => ({ id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
+              docentes={docentesDelInst.docentes.map((d) => ({ nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
+            />
+          )}
         </>
       )}
     </div>
