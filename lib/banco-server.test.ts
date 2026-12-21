@@ -15,6 +15,8 @@ const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArra
 
 beforeEach(() => {
   sqlMock.mockReset()
+  // 3.ª lectura (CR4): sin reportes, salvo que el test diga otra cosa.
+  sqlMock.mockResolvedValue([])
   leerGuardadas.mockReset()
   leerGuardadas.mockResolvedValue([])
   // 1.ª lectura: preguntas de los cuestionarios; 2.ª: materias.
@@ -46,5 +48,39 @@ describe('leerBanco · de quién es lo que lee (LS266)', () => {
     sqlMock.mockResolvedValueOnce([{ id: 4, subject_name: 'Matemática', nivel: 'Secundario', grado: '1', units: [] }])
     const propia = await leerBanco('docente-1', { claves: ['12:3'] })
     expect(propia.preguntas.map((p) => p.clave)).toEqual(['12:3'])
+  })
+})
+
+describe('leerBanco · reportes de los alumnos (CR4)', () => {
+  const REPORTE = { teacher_quiz_id: 12, question_index: 3, question_id: 'q1', veces: 2, ultimo: '2026-12-09T10:00:00Z' }
+
+  it('la lectura va con el dueño en el JOIN, descarta resueltos y descartados y no nombra quién reportó ni el texto', async () => {
+    sqlMock.mockResolvedValueOnce([REPORTE])
+    await leerBanco('docente-1')
+    const texto = consulta(2)
+    expect(texto).toContain('feedback_reports')
+    expect(texto).toMatch(/JOIN teacher_quizzes q ON q\.id = f\.teacher_quiz_id AND q\.user_id = \?/)
+    expect(texto).toContain("NOT IN ('resuelto', 'descartado')")
+    expect(texto).not.toMatch(/user_id\s*,|f\.user_id|description|is_guest/)
+    expect(sqlMock.mock.calls[2].slice(1)).toEqual(['docente-1'])
+  })
+
+  it('marca la pregunta reportada y trae solo cuántas veces y cuándo', async () => {
+    sqlMock.mockResolvedValueOnce([REPORTE])
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas[0].reportada).toEqual({ veces: 2, ultimoEl: '2026-12-09T10:00:00.000Z' })
+  })
+
+  it('sin reportes (de otra docente el JOIN no los trae), no marca nada', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas[0].reportada).toBeUndefined()
+  })
+
+  it('sin la tabla, el Banco sale como antes', async () => {
+    sqlMock.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code: '42P01' }))
+    const r = await leerBanco('docente-1')
+    expect(r.preguntas).toHaveLength(1)
+    expect(r.preguntas[0].reportada).toBeUndefined()
   })
 })

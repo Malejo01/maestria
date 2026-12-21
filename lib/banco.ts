@@ -48,6 +48,39 @@ export interface PreguntaDelBanco {
   guardadaId?: number
   /** CO4: si tiene aviso de clave; se calcula una sola vez, al armar el banco. */
   conAviso?: boolean
+  /** CR4 · Si un alumno la reportó y el reporte sigue abierto: cuántos y cuándo fue el último. Sin quién ni el texto. */
+  reportada?: { veces: number; ultimoEl: string }
+}
+
+/** CR4 · Reportes abiertos agrupados por pregunta de un cuestionario (lo único que sale de `feedback_reports`). */
+export interface ReporteDeLaPregunta {
+  quizId: number
+  /** Base 0, como `indice` del Banco. */
+  indice: number | null
+  /** `question_id` del reporte, si lo trae. */
+  preguntaId: string | null
+  veces: number
+  ultimoEl: string
+}
+
+/**
+ * CR4 · Marca las preguntas que un alumno reportó. Primero cruza por id de la pregunta; si el reporte no trae id (o la
+ * pregunta no lo tiene), por cuestionario e índice. Las guardadas no se marcan: son una copia. No muta la entrada.
+ */
+export function marcarReportadas(preguntas: readonly PreguntaDelBanco[], reportes: readonly ReporteDeLaPregunta[]): PreguntaDelBanco[] {
+  if (reportes.length === 0) return [...preguntas]
+  return preguntas.map((p) => {
+    if (p.guardadaId !== undefined) return p
+    const id = typeof p.pregunta?.id === 'string' ? p.pregunta.id : null
+    const propios = reportes.filter((r) =>
+      r.quizId === p.quizId && (r.preguntaId && id ? r.preguntaId === id : r.indice === p.indice),
+    )
+    // Por id: el id solo es único dentro de su cuestionario, así que se pide también el mismo cuestionario.
+    if (propios.length === 0) return p
+    const veces = propios.reduce((n, r) => n + r.veces, 0)
+    const ultimoEl = propios.reduce((m, r) => (r.ultimoEl > m ? r.ultimoEl : m), propios[0].ultimoEl)
+    return { ...p, reportada: { veces, ultimoEl } }
+  })
 }
 
 export interface FiltrosDelBanco {

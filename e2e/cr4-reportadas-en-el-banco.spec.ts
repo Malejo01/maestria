@@ -1,0 +1,130 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import { entrarConId, sqlDeStaging } from './ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
+import { BASE } from './base'
+
+/**
+ * CR4 · El Banco avisa las preguntas que reportó un alumno (docs/tandas/tanda-cr-2026-12-21.md). Sin IA.
+ *
+ * Una docente (`stg-cr4-docente-<sufijo>`, @staging.invalid) con un cuestionario de 3 preguntas mandado a un grupo, un reporte
+ * abierto sobre la 2.ª y uno resuelto sobre la 3.ª (por SQL, con `question_id` y `question_index`). En `/teacher/banco` solo la
+ * 2.ª tiene la línea; el JSON del Banco no trae el texto del reporte ni quién lo hizo. axe sin serious ni critical, en claro y
+ * en oscuro, a 1280 y a 390 px.
+ *
+ *   E2E_BASE=http://localhost:3100 npx playwright test e2e/cr4-reportadas-en-el-banco.spec.ts --workers=1
+ */
+const SUFIJO = Date.now().toString(36)
+const DOCENTE_ID = `stg-cr4-docente-${SUFIJO}`
+const ALUMNO_ID = `stg-cr4-alumno-${SUFIJO}`
+const MATERIA = `E2E CR4 Matemática ${SUFIJO}`
+const TEXTO_DEL_REPORTE = `La clave está mal cr4-${SUFIJO}`
+const GRAVES = new Set(['critical', 'serious'])
+
+const sqlPromesa = sqlDeStaging()
+let quizId = 0
+
+const pregunta = (n: number) => ({
+  id: `cr4-q${n}`,
+  type: 'multiple_choice',
+  topic: 't',
+  topicName: 'Sumas',
+  question: `¿Cuánto es la suma número ${n} del grupo ${SUFIJO}?`,
+  options: ['4'.repeat(12), '5'.repeat(12), '6'.repeat(12), '7'.repeat(12)],
+  correctAnswer: 1,
+  explanation: 'Porque sí.',
+})
+
+test.describe.configure({ mode: 'serial' })
+
+test.beforeAll(async () => {
+  const sql = await sqlPromesa
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+    VALUES (${DOCENTE_ID}, ${`${DOCENTE_ID}@staging.invalid`}, 'Docente Prueba CR4', 'DOCENTE', true, 'particular', NOW(), NOW())
+  `
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, is_guest, created_at, updated_at)
+    VALUES (${ALUMNO_ID}, ${`${ALUMNO_ID}@staging.invalid`}, 'Alumna Prueba CR4', 'ALUMNO', true, false, NOW(), NOW())
+  `
+  const [programa] = (await sql`
+    INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units)
+    VALUES (${DOCENTE_ID}, ${MATERIA}, '{}'::jsonb, ${JSON.stringify([{ name: 'Unidad 1', topics: [{ id: 't', name: 'Sumas' }] }])}::jsonb)
+    RETURNING id
+  `) as { id: number }[]
+  const [grupo] = (await sql`
+    INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
+    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Grupo CR4 ${SUFIJO}`}, ${'CR4' + Math.random().toString(36).slice(2, 5).toUpperCase()}, 'open') RETURNING id
+  `) as { id: number }[]
+  const preguntas = [1, 2, 3].map(pregunta)
+  const [q] = (await sql`
+    INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at)
+    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Tarea CR4 ${SUFIJO}`}, ${MATERIA}, 'practico', 'shared', ${JSON.stringify([{ id: 't', name: 'Sumas' }])}, 3, ${JSON.stringify(preguntas)}, NULL, NOW(), NOW())
+    RETURNING id
+  `) as { id: number }[]
+  quizId = Number(q.id)
+  // 1 abierto sobre la 2.ª (índice 1) y 1 resuelto sobre la 3.ª (índice 2).
+  await sql`
+    INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
+    VALUES (${ALUMNO_ID}, false, 'ALUMNO', ${TEXTO_DEL_REPORTE}, '/quiz', 'cr4-q2', 'multiple_choice', 'nuevo', ${quizId}, ${grupo.id}, 1)
+  `
+  await sql`
+    INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
+    VALUES (${ALUMNO_ID}, false, 'ALUMNO', ${`${TEXTO_DEL_REPORTE} resuelto`}, '/quiz', 'cr4-q3', 'multiple_choice', 'resuelto', ${quizId}, ${grupo.id}, 2)
+  `
+})
+
+test.afterAll(async () => {
+  const sql = await sqlPromesa
+  await sql`DELETE FROM feedback_reports WHERE user_id = ${ALUMNO_ID}`.catch(() => {})
+  await sql`DELETE FROM teacher_quizzes WHERE user_id = ${DOCENTE_ID}`.catch(() => {})
+  await sql`DELETE FROM classrooms WHERE teacher_id = ${DOCENTE_ID}`.catch(() => {})
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${DOCENTE_ID}`.catch(() => {})
+  await sql`DELETE FROM users WHERE id IN (${DOCENTE_ID}, ${ALUMNO_ID})`.catch(() => {})
+})
+
+for (const ancho of [1280, 390]) {
+  test(`solo la 2.ª pregunta lleva la línea de «la reportó un alumno» a ${ancho} px`, async ({ browser }) => {
+    test.setTimeout(180_000)
+    const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: 900 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+    try {
+      await sinPrimeraVez(ctx)
+      const page = await ctx.newPage()
+      let llamadasDeIA = 0
+      page.on('request', (r) => {
+        if (/\/api\/(generate-quiz|autodidacta\/[^/]+\/trabajo-practico|curriculum\/parse-program|quiz\/grade-short-answer)/.test(r.url())) llamadasDeIA++
+      })
+      await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), (boton) => boton.click())
+      await page.goto('/')
+      await entrarConId(page, DOCENTE_ID)
+      await page.goto('/teacher/banco')
+
+      const tarjeta = (n: number) => page.locator('li[data-pregunta-del-banco]', { hasText: `suma número ${n} del grupo ${SUFIJO}` })
+      await expect(tarjeta(2)).toBeVisible({ timeout: 60_000 })
+      await expect(tarjeta(2).locator('[data-reportada]')).toHaveCount(1)
+      await expect(tarjeta(2).locator('[data-reportada]')).toContainText('Un alumno la reportó el')
+      await expect(tarjeta(1).locator('[data-reportada]')).toHaveCount(0)
+      // El reporte resuelto no cuenta.
+      await expect(tarjeta(3).locator('[data-reportada]')).toHaveCount(0)
+
+      // El JSON del Banco no trae el texto del reporte ni quién lo hizo.
+      const res = await page.request.get('/api/teacher/banco')
+      expect(res.ok()).toBe(true)
+      const crudo = await res.text()
+      expect(crudo).not.toContain(TEXTO_DEL_REPORTE)
+      expect(crudo).not.toContain(ALUMNO_ID)
+      expect(crudo).not.toContain('Alumna Prueba CR4')
+      expect(crudo).toContain('"reportada"')
+
+      for (const tema of ['claro', 'oscuro']) {
+        await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), tema)
+        await page.waitForTimeout(300)
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
+        expect.soft(violations.filter((v) => GRAVES.has(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), `axe en ${tema}`).toEqual([])
+      }
+      expect(llamadasDeIA).toBe(0)
+    } finally {
+      await ctx.close()
+    }
+  })
+}
