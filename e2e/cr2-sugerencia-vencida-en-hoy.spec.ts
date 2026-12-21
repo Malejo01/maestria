@@ -43,6 +43,9 @@ let llamadasDeIA = 0
 const foto = (nombre: string) => docente.screenshot({ path: test.info().outputPath(`${nombre}.png`), fullPage: true })
 
 async function sinGraves() {
+  // `Aparecer` hace un fundido también con movimiento reducido (saca solo el desplazamiento): «Para hoy» llega después
+  // de su lectura y axe no puede medir el contraste a mitad de la opacidad. Se espera a que no quede nada a medio aparecer.
+  await docente.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('[style*="opacity"]')].every((e) => Number(getComputedStyle(e).opacity) === 1), undefined, { timeout: 10_000 })
   const { violations } = await new AxeBuilder({ page: docente }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('nextjs-portal').analyze()
   const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
   expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
