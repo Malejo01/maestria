@@ -122,6 +122,50 @@ describe('/admin/instituciones/[id] (CX3)', () => {
   })
 })
 
+describe('/admin/instituciones/[id] (DB5 · lecturas en paralelo)', () => {
+  const manual = <T,>() => {
+    let resolver!: (v: T) => void
+    const promesa = new Promise<T>((r) => (resolver = r))
+    return { promesa, resolver }
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0))
+
+  it('las seis lecturas se piden antes de que se resuelva la primera', async () => {
+    const p = manual<never[]>()
+    const d = manual<Record<number, never>>()
+    const inv = manual<never[]>()
+    const doc = manual<never[]>()
+    const cur = manual<null>()
+    const cv = manual<never[]>()
+    m.programas.mockReturnValue(p.promesa)
+    m.duenos.mockReturnValue(d.promesa)
+    m.invitaciones.mockReturnValue(inv.promesa)
+    m.docentes.mockReturnValue(doc.promesa)
+    m.cursos.mockReturnValue(cur.promesa)
+    m.comoVa.mockReturnValue(cv.promesa)
+    const render = Pagina({ params })
+    await tick()
+    for (const fn of [m.programas, m.duenos, m.invitaciones, m.docentes, m.cursos, m.comoVa]) expect(fn).toHaveBeenCalledTimes(1)
+    p.resolver([]); d.resolver({}); inv.resolver([]); doc.resolver([]); cur.resolver(null); cv.resolver([])
+    expect(renderToStaticMarkup(await render)).toContain('data-editor')
+  })
+
+  it('si una lectura falla, las otras secciones se dibujan', async () => {
+    m.comoVa.mockRejectedValue(new Error('base caída'))
+    m.cursos.mockRejectedValue(new Error('base caída'))
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain('data-editor')
+    expect(html).toContain('data-docentes')
+    expect(html).not.toContain('data-como-va')
+  })
+
+  it('sin admin no se pide nada', async () => {
+    m.admin.mockResolvedValue(null)
+    await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    for (const fn of [m.obtener, m.programas, m.duenos, m.invitaciones, m.docentes, m.cursos, m.comoVa]) expect(fn).not.toHaveBeenCalled()
+  })
+})
+
 describe('/admin/instituciones/[id] (CY2)', () => {
   const props = () => m.docentesProps.mock.calls[0][0] as { docentes: Record<string, unknown>[] }
   it('le pasa a la docente solo los conteos de sus cursos, sin userId', async () => {
