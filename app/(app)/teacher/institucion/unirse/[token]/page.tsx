@@ -5,7 +5,8 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
-import { institucionDeLaInvitacion, puedeSumarseComoDocente } from '@/lib/instituciones-server'
+import { InvitacionConCuentaDeAlumno } from '@/components/institucion/invitacion-con-cuenta-de-alumno'
+import { institucionDeLaInvitacion, puedeSumarseComoDocente, rolDeLaCuenta } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { INSTITUCION as T, NO_ENCONTRADA, TITULOS as TIT } from '@/lib/textos'
 
@@ -25,19 +26,24 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) notFound()
   let puede = false
+  let esAlumno = false
   try {
     puede = await puedeSumarseComoDocente(viewer.id)
+    // CX2 · Una cuenta de alumno ve qué pasa y cómo seguir (el proxy la deja pasar solo con GET a esta ruta).
+    if (!puede) esAlumno = (await rolDeLaCuenta(viewer.id)) === 'ALUMNO'
   } catch (error) {
     // Si la base falla, 404 (no un 500 que dé pistas), pero queda registrado.
     captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'GET' })
   }
-  if (!puede) notFound()
+  if (!puede && !esAlumno) notFound()
   const { token } = await params
   const invitacion = await institucionDeLaInvitacion(token)
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
-      {invitacion ? (
+      {invitacion && esAlumno ? (
+        <InvitacionConCuentaDeAlumno nombre={invitacion.nombre} />
+      ) : invitacion ? (
         // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
         <AceptarInvitacion token={token} nombre={invitacion.nombre} />
       ) : (

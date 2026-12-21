@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { reescrituraDeProfes } from '@/lib/profes'
 import { rutaNormalizada } from '@/lib/ruta-normalizada'
+import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
 import { ERRORES_API } from '@/lib/textos'
 import { esInformeDeFamilia, esLinkDeCurso, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
@@ -69,6 +70,9 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
       )
     }
     if (pathname === '/teacher' || pathname.startsWith('/teacher/')) {
+      // CX2 · Única excepción: el GET de la página de una invitación de instituto. No muestra nada de docente ni gasta el token
+      // (aceptar es POST a /api/teacher/*, que sigue en 403): sirve para decirle a la alumna por qué no puede sumarse y cómo seguir.
+      if (req.method === 'GET' && esLinkDeInvitacionDeInstituto(pathname)) return NextResponse.next()
       return NextResponse.redirect(new URL('/', nextUrl.origin))
     }
   }

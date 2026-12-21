@@ -1,6 +1,9 @@
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
+import { TraspasoDelPortal } from '@/components/portal/traspaso-del-portal'
 import { getViewer } from '@/lib/auth-session'
+import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerPortal, materiasDelViewerEnElPortal, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
@@ -20,6 +23,17 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
   if (!portal) notFound()
   const viewer = await getViewer()
   const quien = viewer ? { nombre: viewer.displayName, esInvitado: viewer.isGuest } : null
+  // CX1 · Una cuenta con la cookie de OTRO invitado vigente tiene un traspaso pendiente (como en `/aulas`): solo se LEE la cookie, lo escribe
+  // el POST del navegador. Sin cuenta o sin cookie no se lee nada más: la portada anónima no cambia.
+  let traspasoPendiente = false
+  if (viewer && !viewer.isGuest) {
+    try {
+      const invitadoId = await verifyGuestToken((await cookies()).get(GUEST_COOKIE_NAME)?.value)
+      traspasoPendiente = Boolean(invitadoId && invitadoId !== viewer.id)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'traspaso-pendiente' }) // sin saberlo, la portada sale como siempre
+    }
+  }
   // BY5 · «Seguí con…»: solo las materias de este viewer en este instituto. Si falla, la portada queda como siempre.
   let empezadas: MateriaEmpezadaEnElPortal[] = []
   if (viewer) {
@@ -38,5 +52,12 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
     }
   }
-  return <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} />
+  const portada = <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} />
+  if (!traspasoPendiente) return portada
+  return (
+    <>
+      <TraspasoDelPortal />
+      {portada}
+    </>
+  )
 }

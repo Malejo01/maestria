@@ -6775,6 +6775,8 @@ export const INSTITUCION = {
     sumando: 'Sumándote…',
     listo: (nombre: string) => `Ya integrás ${nombre}.`,
     irAlPanel: 'Ir a mi panel',
+    // Borrador (CX2): para que Mauro lo apruebe. Para revisar con Mauro.
+    comoAlumno: (accion: string) => `Tu cuenta está como alumno. Para sumarte, cambiala a docente desde el menú de tu cuenta («${accion}») y volvé a abrir este link.`,
     invalida: { titulo: 'Este link ya no sirve', detalle: 'Pudo haberse usado o vencido. Pedile a la coordinación que te genere otro.' },
     yaIntegra: 'Ya integrás una institución. Para sumarte a otra, primero hablá con quien administra la tuya.',
     error: 'No pudimos sumarte. Probá de nuevo en un rato.',
