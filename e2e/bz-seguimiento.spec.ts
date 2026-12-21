@@ -244,7 +244,7 @@ test('4 · el alumno 1 marca la casilla: la docente lo ve con nombre y tramo, si
   const sinDesborde = () => docente.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   expect(await sinDesborde(), 'sin scroll horizontal a 1366').toBe(true)
   await docente.setViewportSize(ALUMNO_VP)
-  const fila390 = docente.locator(`[data-alumno="${materia1}"]:visible`)
+  const fila390 = contenido(docente).locator(`[data-alumno="${materia1}"]:visible`)
   await expect(fila390).toBeVisible()
   // CG7a: lo abierto en la tabla sigue abierto en la tarjeta (el estado es de la pantalla): no hay que volver a abrirlo.
   await expect(fila390.getByRole('button', { name: S.ocultarTemas })).toHaveAttribute('aria-expanded', 'true')

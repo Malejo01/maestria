@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING, saltearPrimeraVez } from './az-ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 import { armarBorrador, claveDeBorrador, serializarBorrador } from '../lib/borrador-cuestionario'
@@ -401,10 +401,10 @@ test.describe('LS435 · teclado en marcos y capas', () => {
     ]
     await page.evaluate((p) => window.sessionStorage.setItem('maestria-recorrido', JSON.stringify({ pasos: p, indice: 0 })), pasos)
     await page.goto('/teacher?vista=grupos')
-    const globo = page.locator('[data-recorrido-globo]')
+    const globo = page.locator('[data-recorrido-globo]') // fuera de #contenido: el globo del recorrido, en un portal al body
     await expect(globo).toBeVisible({ timeout: 30_000 })
 
-    const crear = page.locator('[data-recorrido="crear-grupo"]').first()
+    const crear = contenido(page).locator('[data-recorrido="crear-grupo"]').first()
     await crear.focus()
     await page.keyboard.press('Enter')
     const dialogo = page.getByRole('dialog', { name: 'Crear un grupo' })

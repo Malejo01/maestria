@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA, AVISOS_ALUMNO, REPASO } from '../lib/textos'
 import { BASE } from './base'
@@ -106,14 +106,14 @@ test('BY2 · prácticas sin diagnóstico: se ve «Para hoy», la grilla, el plan
   await page.goto(`/autodidacta/${materiaId}`)
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
 
-  await expect(page.locator('[data-para-hoy]'), '«Para hoy»').toBeVisible()
+  await expect(contenido(page).locator('[data-para-hoy]'), '«Para hoy»').toBeVisible()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.loQueSabes }), 'la grilla: lo que ya sabés').toBeVisible()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.loQueReforzar }), 'la grilla: lo que hay que reforzar').toBeVisible()
   await expect(page.getByText('Organelas').first(), 'un tema flojo aparece en la grilla').toBeVisible()
   await expect(page.getByRole('heading', { name: AUTODIDACTA.plan }), 'el plan hasta el examen').toBeVisible()
-  await expect(page.locator('[data-progreso-unidades]'), 'el progreso por unidad').toBeVisible()
+  await expect(contenido(page).locator('[data-progreso-unidades]'), 'el progreso por unidad').toBeVisible()
   await expect(page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }), 'el diagnóstico, como tarjeta opcional').toBeVisible()
-  await expect(page.locator('[data-practicar-a-medida]'), 'un solo «Practicá lo que quieras»').toHaveCount(1)
+  await expect(contenido(page).locator('[data-practicar-a-medida]'), 'un solo «Practicá lo que quieras»').toHaveCount(1)
 
   await page.screenshot({ path: `${DIR}/01-by2-materia-sin-diagnostico-390.png`, fullPage: true })
 })
@@ -126,7 +126,7 @@ test('BY3 · «Repasar hoy» arriba de «Mis materias» en /autodidacta', async 
   expect(preguntas.map((p) => p.question), 'la API del repaso trae la pregunta sembrada').toContain(PREGUNTA)
 
   await page.goto('/autodidacta')
-  const repaso = page.locator('[data-repasar-hoy]')
+  const repaso = contenido(page).locator('[data-repasar-hoy]')
   await expect(repaso, '«Repasar hoy» se ve').toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('heading', { name: REPASO.titulo })).toBeVisible()
   const misMaterias = page.locator('#mis-materias')

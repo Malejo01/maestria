@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { saltearPrimeraVez } from './az-ayudas'
-import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { contenido, DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { WIZARD_TEMARIO } from '../lib/textos'
 
 /**
@@ -104,11 +104,11 @@ test('2 · un invitado entra por código y hace la tarea', async ({ browser }) =
   // P3: la campanita del invitado avisa la tarea que le mandó el docente, y
   // el aviso lleva a esa tarea.
   await page.getByRole('button', { name: /^Avisos/ }).click()
-  const aviso = page.locator('[data-aviso="tareaNueva"]').filter({ hasText: GRUPO })
+  const aviso = page.locator('[data-aviso="tareaNueva"]').filter({ hasText: GRUPO }) // fuera de #contenido: la campanita del encabezado (popover de avisos)
   await expect(aviso).toContainText('Tarea nueva')
   await aviso.getByRole('link').click()
   await expect(page).toHaveURL(/\/aulas\?tarea=\d+$/)
-  await expect(page.locator('[data-destacada]')).toContainText(MATERIA)
+  await expect(contenido(page).locator('[data-destacada]')).toContainText(MATERIA)
 
   const tarjeta = page.getByRole('listitem').filter({ hasText: MATERIA }).first()
   await tarjeta.getByRole('button', { name: 'Empezar tarea' }).click()

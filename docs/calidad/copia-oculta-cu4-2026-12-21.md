@@ -90,3 +90,27 @@ Conclusión: **es la revelación agrupada de React y no un doble render.** En de
 - 33 llamadas de 12 specs (contadas sobre `git diff loop6/pre -- e2e`, sin `ayudas.ts` ni el spec nuevo) (`bz-seguimiento`, `cg5-como-te-ve`, `ci3-sugerencia`, `cj3-por-unidad`, `ck3-reforzar`, `cm1-tp-retomado`, `cm2-orden-del-curso`, `cn2-buscar-en-el-curso`, `co2-sugerencia-vencida`, `cq3-tp-siete-dias`, `cr2-sugerencia-vencida-en-hoy`, `cs6-datos-largos`) pasaron de `página.locator('[data-…]')` / `getByLabel(C.docente.crear.nombre…)` a `contenido(página)…`. Las otras 6 (`vista.locator('[data-comparten]')` en bz) ya buscan dentro del locator acotado que devuelve `seguimiento()` y quedaron como estaban. No cambia lo que afirma ningún spec.
 - `tests/copia-oculta-en-e2e.test.ts`: guardia angosta; ningún marcador de la lista se busca a nivel de página. Si la medición encuentra otros marcadores dobles, se suman a su lista.
 - Quedan 304 localizadores a nivel de página que no se tocan (C160).
+
+## CV4 · Los 27 marcadores del humo y el trinquete del resto
+
+Cada marcador se verificó leyendo el componente que lo dibuja (no contra :3100, que CV4 no corre): ¿vive dentro de `<main id="contenido">` (`components/caparazon/caparazon.tsx`) o en un portal / el encabezado?
+
+**Dentro de `#contenido`: 25, pasados a `contenido(página).locator(…)`.**
+
+| Spec | Marcadores (líneas) |
+|---|---|
+| `by-volver` | `data-para-hoy` :109, `data-progreso-unidades` :114, `data-practicar-a-medida` :116, `data-repasar-hoy` :129 |
+| `cr1-portal-lo-practicado` | `data-progreso-unidades` :142, `data-para-hoy` :146, `data-pase` :148, `data-post-examen` :150 |
+| `banco` | `data-pregunta-del-banco` :21 y :25, `data-sumar-del-banco` :58 y :68 |
+| `bo5-banco-a-tarea` | `data-pregunta-del-banco` :69 y :146, `data-armar-con-banco` :91 y :152, `data-aviso-del-banco` :92 |
+| `cr2-sugerencia-vencida-en-hoy` | `data-acceso-cursos-del-instituto` :122, `data-curso` :141 y :142, `data-acceso…/data-cursos-del-instituto` :159 |
+| `docente-e-invitado` | `data-destacada` :111 |
+| `teclado-capas` | `data-recorrido="crear-grupo"` :407 |
+| `bz-seguimiento` | `data-alumno` :247 |
+| `co2-sugerencia-vencida` | `data-sugerencia-del-docente` :155 |
+
+**Fuera de `#contenido`: 2, sin cambio y con `// fuera de #contenido: …`.**
+- `docente-e-invitado` :107, `data-aviso="tareaNueva"`: la campanita del encabezado (popover de avisos).
+- `teclado-capas` :404, `data-recorrido-globo`: el globo del recorrido, `createPortal` al body (`components/sistema/recorrido.tsx`).
+
+**Trinquete** (`TRINQUETE` en `tests/copia-oculta-en-e2e.test.ts`): 63 archivos del resto de `e2e/`, 237 localizadores `<página>.locator('[data-…')` congelados. Un archivo nuevo parte de 0; ninguno puede subir; si baja, se baja su número.

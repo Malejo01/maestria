@@ -152,7 +152,7 @@ test('2 · una sugerencia de hace 8 días: la docente ve «venció el…» y la 
   expect(api.sugerencia).toBeUndefined()
   await alumna.goto(`/autodidacta/${materia}`)
   await expect(alumna.getByRole('heading', { name: C.consentimiento.titulo(CURSO) })).toBeVisible({ timeout: 60_000 })
-  await expect(alumna.locator('[data-sugerencia-del-docente]')).toHaveCount(0)
+  await expect(contenido(alumna).locator('[data-sugerencia-del-docente]')).toHaveCount(0)
 })
 
 test('3 · «Sugerir de nuevo» la deja vigente y la alumna la ve después', async () => {
