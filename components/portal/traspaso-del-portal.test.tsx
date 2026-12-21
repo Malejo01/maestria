@@ -78,7 +78,7 @@ describe('TraspasoDelPortal (CX1)', () => {
 })
 
 describe('TraspasoDelPortal · compu compartida (CZ1)', () => {
-  const preguntar = () => m.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ claimed: false, reason: 'preguntar', nombre: 'Ana Cz' }), { status: 409 }))
+  const preguntar = () => m.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ claimed: false, reason: 'preguntar', nombre: 'Ana Cz', par: 'par-1' }), { status: 409 }))
 
   it('con el 409 dibuja la pregunta con el nombre, no relee la página y no deja marca de recuperado', async () => {
     preguntar()
@@ -106,16 +106,25 @@ describe('TraspasoDelPortal · compu compartida (CZ1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
     expect(m.fetch).toHaveBeenCalledTimes(1)
     expect(m.refresh).not.toHaveBeenCalled()
-    expect(window.sessionStorage.getItem('maestria:traspaso-no-es-mia')).toBe('1')
+    expect(JSON.parse(window.sessionStorage.getItem('maestria:traspaso-no-es-mia') ?? 'null')).toEqual({ par: 'par-1' })
     expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
   })
 
   it('con la marca de la sesión no se reclama ni se pregunta', async () => {
-    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', '1')
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-1' }))
+    preguntar()
     const { container } = render(<TraspasoDelPortal slug="inst" />)
+    await waitFor(() => expect(m.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
-    expect(m.fetch).not.toHaveBeenCalled()
     expect(container.textContent).toBe('')
+    expect(m.refresh).not.toHaveBeenCalled()
+  })
+
+  it('con otra cuenta (otro par) la marca no vale: sale la pregunta', async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-de-otra-cuenta' }))
+    preguntar()
+    render(<TraspasoDelPortal slug="inst" />)
+    expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
   })
 
   it('un 409 que no es la pregunta cae en el camino de siempre: nada a la vista', async () => {

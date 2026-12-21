@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 /**
  * CZ1 · ¿El nombre de la invitada es el de la cuenta con la que se entró? Es la regla que frena el traspaso automático en una compu
  * compartida (C203): sin tildes, sin mayúsculas, sin signos y con los espacios juntados. Coincide si la primera palabra de la invitada
@@ -37,4 +39,12 @@ export interface NombresDelTraspaso {
 /** Con el salto de BS0b2 alcanza con que coincida uno de los dos nombres de la invitada. */
 export function algunNombreCoincide(n: NombresDelTraspaso): boolean {
   return mismoNombre(n.invitada, n.cuenta) || mismoNombre(n.vigente, n.cuenta)
+}
+
+/**
+ * CZ1 · Un identificador opaco del par (invitada de la cookie, cuenta): 16 hex de un hash. El 409 lo devuelve para que el navegador
+ * recuerde «No soy …» solo para ESTE par; no expone ids y no se puede deshacer. Solo del servidor.
+ */
+export function parDelTraspaso(guestId: string, userId: string): string {
+  return createHash('sha256').update(`cz1:${guestId}:${userId}`).digest('hex').slice(0, 16)
 }

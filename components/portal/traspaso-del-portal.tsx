@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
-import { PreguntaDelTraspaso, yaDijoQueNoEsSuya } from '@/components/alumno/pregunta-del-traspaso'
+import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO, valorDeLaMarca } from '@/components/portal/recuperado-del-portal'
 
 /** Un traspaso colgado no puede quedar para siempre: a los 20 s se corta (como en «Mis aulas»). */
@@ -20,7 +20,7 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
   const router = useRouter()
   const yaIntento = useRef(false)
   // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
-  const [pregunta, setPregunta] = useState<{ nombre: string | null } | null>(null)
+  const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
   const [ocupado, setOcupado] = useState(false)
 
   const reclamar = useCallback(
@@ -33,9 +33,11 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
       return fetch('/api/student/guest/claim', init)
         .then(async (res) => {
           if (res.status === 409) {
-            const cuerpo = (await res.json().catch(() => null)) as { reason?: unknown; nombre?: unknown } | null
+            const cuerpo = (await res.json().catch(() => null)) as { reason?: unknown; nombre?: unknown; par?: unknown } | null
             if (cuerpo?.reason === 'preguntar') {
-              setPregunta({ nombre: typeof cuerpo.nombre === 'string' ? cuerpo.nombre : null })
+              const par = typeof cuerpo.par === 'string' ? cuerpo.par : null
+              // «No soy …» ya dicho en esta sesión PARA ESTE PAR (la misma invitada y la misma cuenta): no se vuelve a preguntar. Otra cuenta, sí.
+              if (!marcaVale(par)) setPregunta({ nombre: typeof cuerpo.nombre === 'string' ? cuerpo.nombre : null, par })
               return
             }
           }
@@ -60,8 +62,6 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
   useEffect(() => {
     if (yaIntento.current) return
     yaIntento.current = true
-    // «No soy …» en esta sesión: no se reclama ni se vuelve a preguntar (la cookie sigue puesta).
-    if (yaDijoQueNoEsSuya()) return
     void reclamar(false)
     // Sin limpieza: en StrictMode el efecto corre dos veces y el ref evita el segundo POST; cancelar el primero lo dejaría sin respuesta.
   }, [reclamar])
@@ -70,6 +70,7 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
   return (
     <PreguntaDelTraspaso
       nombre={pregunta.nombre}
+      par={pregunta.par}
       ocupado={ocupado}
       alConfirmar={() => {
         setOcupado(true)

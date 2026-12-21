@@ -207,7 +207,7 @@ describe('LS69 · el redirect a «Mis materias» (BK7) que el servidor no pudo h
 })
 
 describe('CZ1 · «mis aulas» en una compu compartida', () => {
-  const preguntar = () => ({ ok: false, status: 409, json: async () => ({ claimed: false, reason: 'preguntar', nombre: 'Ana Cz' }) })
+  const preguntar = () => ({ ok: false, status: 409, json: async () => ({ claimed: false, reason: 'preguntar', nombre: 'Ana Cz', par: 'par-1' }) })
   const llamadasAlClaimConInit = () => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).includes('/guest/claim')) as [string, RequestInit][]
   beforeEach(() => window.sessionStorage.clear())
 
@@ -235,14 +235,22 @@ describe('CZ1 · «mis aulas» en una compu compartida', () => {
     await act(async () => responderElClaim(preguntar()))
     await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
     expect(llamadasAlClaim).toBe(1)
-    expect(window.sessionStorage.getItem('maestria:traspaso-no-es-mia')).toBe('1')
+    expect(JSON.parse(window.sessionStorage.getItem('maestria:traspaso-no-es-mia') ?? 'null')).toEqual({ par: 'par-1' })
     expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
   })
 
-  it('con la marca de la sesión no sale ningún claim y se muestra lo que haya', async () => {
-    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', '1')
+  it('con la marca del mismo par, el 409 no pregunta y se muestra lo que haya', async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-1' }))
     const { findByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
     expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
-    expect(llamadasAlClaim).toBe(0)
+    expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+  })
+
+  it('con otra cuenta (otro par) la marca no vale: sale la pregunta', async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-de-otra-cuenta' }))
+    render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
+    expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
   })
 })

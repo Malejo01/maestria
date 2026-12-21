@@ -101,7 +101,7 @@ describe('SumarseAlCurso (BZ2)', () => {
 })
 
 describe('SumarseAlCurso · compu compartida (CZ1)', () => {
-  const alPreguntar = () => m.pedirJson.mockResolvedValueOnce({ error: 'Ana Cz', codigo: 'preguntar_traspaso' })
+  const alPreguntar = () => m.pedirJson.mockResolvedValueOnce({ error: 'Ana Cz', codigo: 'preguntar_traspaso.par-1' })
   const cuerpos = () => m.pedirJson.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string))
   beforeEach(() => window.sessionStorage.clear())
 
@@ -132,17 +132,29 @@ describe('SumarseAlCurso · compu compartida (CZ1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
     expect(m.pedirJson).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
-    expect(window.sessionStorage.getItem('maestria:traspaso-no-es-mia')).toBe('1')
+    expect(JSON.parse(window.sessionStorage.getItem('maestria:traspaso-no-es-mia') ?? 'null')).toEqual({ par: 'par-1' })
     await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
     await vi.waitFor(() => expect(m.push).toHaveBeenCalled())
     expect(cuerpos()[1]).toEqual({ token: TOKEN, traspaso: 'no' })
   })
 
   it("con la marca de la sesión de otra pantalla, «Sumarme» ya va con traspaso 'no'", async () => {
-    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', '1')
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-1' }))
+    alPreguntar()
     montar('con_cuenta')
     await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
     await vi.waitFor(() => expect(m.push).toHaveBeenCalled())
-    expect(cuerpos()[0]).toEqual({ token: TOKEN, traspaso: 'no' })
+    expect(cuerpos()).toEqual([{ token: TOKEN }, { token: TOKEN, traspaso: 'no' }])
+    expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+  })
+
+  it('con otra cuenta (otro par) la marca no vale: sale la pregunta y no se suma', async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', JSON.stringify({ par: 'par-de-otra-cuenta' }))
+    alPreguntar()
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
+    expect(m.pedirJson).toHaveBeenCalledTimes(1)
+    expect(m.push).not.toHaveBeenCalled()
   })
 })

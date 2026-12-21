@@ -154,7 +154,7 @@ describe('POST /api/i/[slug]/cursos · compu compartida (CZ1, C203)', () => {
     m.nombres.mockResolvedValue(otraPersona)
     const r = await post({ token: TOKEN })
     expect(r.status).toBe(409)
-    expect(await r.json()).toEqual({ codigo: 'preguntar_traspaso', nombre: 'Ana Cz', error: 'Ana Cz' })
+    expect(await r.json()).toEqual({ codigo: expect.stringMatching(/^preguntar_traspaso\.[0-9a-f]{16}$/), nombre: 'Ana Cz', error: 'Ana Cz' })
     expect(m.nombres).toHaveBeenCalledWith('guest_1', 'alu-1')
     expect(m.reclamar).not.toHaveBeenCalled()
     expect(m.sumarse).not.toHaveBeenCalled()

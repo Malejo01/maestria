@@ -4,20 +4,28 @@ import { useEffect, useId, useRef } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { TRASPASO_COMPARTIDO as T } from '@/lib/textos'
 
-/** CZ1 · Con esta marca en `sessionStorage`, en esta sesión del navegador no se vuelve a preguntar (ni se reclama). */
+/**
+ * CZ1 · La marca de «No soy …» en `sessionStorage`: `{ par }`, el identificador opaco del par (invitada de la cookie, cuenta) que
+ * devolvió el 409. Vale SOLO para ese par: si entra otra cuenta con la misma cookie, o la misma cuenta con otra invitada, el par cambia
+ * y se vuelve a preguntar. Quien lee la marca no sabe el par hasta que el servidor lo dice (el 409 no mueve nada), así que siempre se
+ * pide primero y se compara después con `marcaVale`.
+ */
 export const MARCA_NO_ES_MIA = 'maestria:traspaso-no-es-mia'
 
-export function yaDijoQueNoEsSuya(): boolean {
+export function marcaVale(par: string | null | undefined): boolean {
+  if (!par) return false
   try {
-    return window.sessionStorage.getItem(MARCA_NO_ES_MIA) === '1'
+    const marca = JSON.parse(window.sessionStorage.getItem(MARCA_NO_ES_MIA) ?? 'null') as { par?: unknown } | null
+    return marca?.par === par
   } catch {
     return false
   }
 }
 
-export function recordarQueNoEsSuya(): void {
+export function recordarQueNoEsSuya(par: string | null | undefined): void {
+  if (!par) return
   try {
-    window.sessionStorage.setItem(MARCA_NO_ES_MIA, '1')
+    window.sessionStorage.setItem(MARCA_NO_ES_MIA, JSON.stringify({ par }))
   } catch {
     // sin sessionStorage: la pregunta puede volver a salir en la próxima pantalla, y no pasa nada más
   }
@@ -31,11 +39,14 @@ export function recordarQueNoEsSuya(): void {
  */
 export function PreguntaDelTraspaso({
   nombre,
+  par,
   alConfirmar,
   alNegar,
   ocupado = false,
 }: {
   nombre: string | null
+  /** El par opaco que devolvió el 409: la marca de «No soy …» queda atada a él. */
+  par: string | null
   alConfirmar: () => void
   /** Quien llama no manda nada al servidor: acá se deja la marca de la sesión y se avisa. */
   alNegar: () => void
@@ -62,7 +73,7 @@ export function PreguntaDelTraspaso({
           variante="secundario"
           disabled={ocupado}
           onClick={() => {
-            recordarQueNoEsSuya()
+            recordarQueNoEsSuya(par)
             alNegar()
           }}
         >

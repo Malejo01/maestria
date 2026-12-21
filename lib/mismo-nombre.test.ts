@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { algunNombreCoincide, mismoNombre } from './mismo-nombre'
+import { algunNombreCoincide, mismoNombre, parDelTraspaso } from './mismo-nombre'
 
 describe('mismoNombre (CZ1)', () => {
   it.each([
@@ -32,5 +32,16 @@ describe('algunNombreCoincide (salto de BS0b2)', () => {
     expect(algunNombreCoincide({ invitada: 'Ana', vigente: 'Bea', cuenta: 'Ana Pérez' })).toBe(true)
     expect(algunNombreCoincide({ invitada: 'Bea', vigente: 'Carla', cuenta: 'Ana Pérez' })).toBe(false)
     expect(algunNombreCoincide({ invitada: 'Bea', vigente: null, cuenta: 'Ana Pérez' })).toBe(false)
+  })
+})
+
+describe('parDelTraspaso (CZ1)', () => {
+  it('es opaco (16 hex), estable, y cambia con la cuenta o con la invitada', () => {
+    const par = parDelTraspaso('guest_a', 'cuenta_1')
+    expect(par).toMatch(/^[0-9a-f]{16}$/)
+    expect(par).not.toContain('guest_a')
+    expect(parDelTraspaso('guest_a', 'cuenta_1')).toBe(par)
+    expect(parDelTraspaso('guest_a', 'cuenta_2')).not.toBe(par)
+    expect(parDelTraspaso('guest_b', 'cuenta_1')).not.toBe(par)
   })
 })

@@ -23,7 +23,7 @@ import { useToast } from '@/hooks/use-toast'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { propsDeError, idDelError } from '@/lib/campo-con-error'
 import { CargaFallida } from '@/components/carga-fallida'
-import { PreguntaDelTraspaso, yaDijoQueNoEsSuya } from '@/components/alumno/pregunta-del-traspaso'
+import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
@@ -96,7 +96,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
   // CZ1 (C203): la cookie es de otra persona (el nombre no coincide con el de la cuenta): se pregunta antes de mover nada.
-  const [pregunta, setPregunta] = useState<{ nombre: string | null } | null>(null)
+  const [pregunta, setPregunta] = useState<{ nombre: string | null; par: string | null } | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   // LS110 · El traspaso salió y todavía no volvió: el tope de la espera no lo corta (con el servidor lento se pintaba un cartel de «sin grupo» que dejaba de ser verdad segundos después).
   const claimEnCurso = useRef(false)
@@ -234,8 +234,10 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         .then((data) => {
           if (!montado.current) return
           if ((data as { reason?: unknown } | null)?.reason === 'preguntar') {
-            // No se movió nada: se muestra lo que haya y la pregunta arriba.
-            setPregunta({ nombre: typeof (data as { nombre?: unknown }).nombre === 'string' ? (data as { nombre: string }).nombre : null })
+            // No se movió nada: se muestra lo que haya y, salvo que ya haya dicho «No soy …» PARA ESTE PAR en la sesión, la pregunta arriba.
+            const { nombre, par } = data as { nombre?: unknown; par?: unknown }
+            const parLeido = typeof par === 'string' ? par : null
+            if (!marcaVale(parLeido)) setPregunta({ nombre: typeof nombre === 'string' ? nombre : null, par: parLeido })
             return terminarLaEsperaSinTraspaso()
           }
           setPregunta(null)
@@ -263,8 +265,6 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   useEffect(() => {
     if (status !== 'authenticated' || hasClaimedRef.current) return
     hasClaimedRef.current = true
-    // «No soy …» dicho en esta sesión (acá o en la portada): no se reclama ni se vuelve a preguntar; la cookie sigue puesta.
-    if (yaDijoQueNoEsSuya()) return terminarLaEsperaSinTraspaso()
     reclamar(false)
   }, [status, reclamar, terminarLaEsperaSinTraspaso])
 
@@ -455,6 +455,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {pregunta && (
         <PreguntaDelTraspaso
           nombre={pregunta.nombre}
+          par={pregunta.par}
           ocupado={confirmando}
           alConfirmar={() => {
             setConfirmando(true)

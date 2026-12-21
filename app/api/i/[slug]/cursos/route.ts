@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { nombresParaElTraspaso, reclamarInvitado } from '@/lib/reclamar-invitado-server'
-import { algunNombreCoincide } from '@/lib/mismo-nombre'
+import { algunNombreCoincide, parDelTraspaso } from '@/lib/mismo-nombre'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { cursosDisponibles, sumarse } from '@/lib/cursos-institucion-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
@@ -46,9 +46,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       if (leido.data.traspaso !== 'si') {
         const nombres = await nombresParaElTraspaso(invitadoId, viewer.id)
         if (nombres && !algunNombreCoincide(nombres)) {
-          // `error` repite el nombre porque `pedirJson` solo deja pasar `error` y `codigo` al navegador.
+          // `error` repite el nombre y el `codigo` lleva el par opaco (`preguntar_traspaso.<par>`) porque `pedirJson` solo deja pasar esos dos al navegador.
           const nombre = nombres.invitada?.trim() || TRASPASO_COMPARTIDO.sinNombre
-          return NextResponse.json({ codigo: 'preguntar_traspaso', nombre, error: nombre }, { status: 409 })
+          return NextResponse.json({ codigo: `preguntar_traspaso.${parDelTraspaso(invitadoId, viewer.id)}`, nombre, error: nombre }, { status: 409 })
         }
       }
       const hecho = await reclamarInvitado(viewer.id, invitadoId, viewer.displayName || null)

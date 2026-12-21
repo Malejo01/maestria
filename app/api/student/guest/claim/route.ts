@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth-session'
 import { cookies } from 'next/headers'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { nombresParaElTraspaso, reclamarInvitado } from '@/lib/reclamar-invitado-server'
-import { algunNombreCoincide } from '@/lib/mismo-nombre'
+import { algunNombreCoincide, parDelTraspaso } from '@/lib/mismo-nombre'
 import { leerCuerpoJson } from '@/lib/cuerpo-json'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API, TRASPASO_COMPARTIDO } from '@/lib/textos'
@@ -55,7 +55,7 @@ export async function POST(req?: Request) {
     if (!confirmado) {
       const nombres = await nombresParaElTraspaso(guestId, userId)
       if (nombres && !algunNombreCoincide(nombres)) {
-        return NextResponse.json({ claimed: false, reason: 'preguntar', nombre: nombres.invitada?.trim() || TRASPASO_COMPARTIDO.sinNombre }, { status: 409 })
+        return NextResponse.json({ claimed: false, reason: 'preguntar', nombre: nombres.invitada?.trim() || TRASPASO_COMPARTIDO.sinNombre, par: parDelTraspaso(guestId, userId) }, { status: 409 })
       }
     }
     const r = await reclamarInvitado(userId, guestId, session?.user?.name ?? null)
