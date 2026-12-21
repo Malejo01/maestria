@@ -70,13 +70,13 @@ test.afterAll(async () => {
 
 async function escribirYCrear(p: Page, texto: string, nombre: string) {
   await p.getByRole('button', { name: E.boton }).click()
-  const campo = p.getByLabel(E.etiqueta)
+  const campo = p.getByLabel(E.etiqueta, { exact: true })
   await expect(campo).toBeFocused()
   await campo.fill(texto)
   await p.getByRole('button', { name: E.usar }).click()
   await expect(p.getByText(E.anotamos(2, 7))).toBeVisible()
-  await p.getByLabel(AUTODIDACTA.nombre).fill(nombre)
-  await p.getByLabel(AUTODIDACTA.fechaExamen).fill(enDias(30))
+  await p.getByLabel(AUTODIDACTA.nombre, { exact: true }).fill(nombre)
+  await p.getByLabel(AUTODIDACTA.fechaExamen, { exact: true }).fill(enDias(30))
 }
 
 test('CN1 · escribir 2 unidades y 7 temas, revisar, desmarcar uno y crear: la materia abre con «Para empezar» y 6 temas', async () => {
@@ -90,7 +90,7 @@ test('CN1 · escribir 2 unidades y 7 temas, revisar, desmarcar uno y crear: la m
 
   // Sin temas: el error junto al campo, con el foco.
   await page.getByRole('button', { name: E.boton }).click()
-  const campo = page.getByLabel(E.etiqueta)
+  const campo = page.getByLabel(E.etiqueta, { exact: true })
   await page.getByRole('button', { name: E.usar }).click()
   await expect(page.getByText(E.sinTemas)).toBeVisible()
   await expect(campo).toBeFocused()
@@ -105,8 +105,8 @@ test('CN1 · escribir 2 unidades y 7 temas, revisar, desmarcar uno y crear: la m
   await page.getByRole('checkbox', { name: 'Optimización' }).uncheck()
   await expect(page.getByText(AUTODIDACTA.loLeido.vasACrear(2, 6))).toBeVisible()
 
-  await page.getByLabel(AUTODIDACTA.nombre).fill('Análisis Matemático CN1')
-  await page.getByLabel(AUTODIDACTA.fechaExamen).fill(enDias(30))
+  await page.getByLabel(AUTODIDACTA.nombre, { exact: true }).fill('Análisis Matemático CN1')
+  await page.getByLabel(AUTODIDACTA.fechaExamen, { exact: true }).fill(enDias(30))
   await sinGravesNiCriticos(page, 'la revisión, en claro')
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.evaluate(() => localStorage.setItem('maestria-tema', 'oscuro'))

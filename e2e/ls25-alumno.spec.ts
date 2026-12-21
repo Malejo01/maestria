@@ -253,7 +253,7 @@ test('LS35 · un código que no existe dice qué revisar y deja escribir otro', 
   await page.goto('/aula/ZZZ999')
   await expect(page.getByText('No encontramos ningún grupo con ese código.')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Fijate que el código esté bien escrito o pedile el link de nuevo a tu profe.')).toBeVisible()
-  const campo = page.getByLabel('Tu profe te pasó un código')
+  const campo = page.getByLabel('Tu profe te pasó un código', { exact: true })
   await expect(campo).toBeVisible()
   await captura(page, 'ls35-grupo-no-encontrado')
   await sinViolacionesGraves(page, '/aula/ZZZ999')

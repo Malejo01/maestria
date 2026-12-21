@@ -103,7 +103,7 @@ test('1 · la invitada entra y se siembran 2 prácticas sin diagnóstico', async
   }
   await page.getByRole('button', { name: new RegExp(`^${MATERIA}`) }).click()
   const dialogo = page.getByRole('dialog')
-  await dialogo.getByLabel('Tu nombre').fill(NOMBRE)
+  await dialogo.getByLabel('Tu nombre', { exact: true }).fill(NOMBRE)
   await dialogo.getByRole('button', { name: `Entrar a ${MATERIA}` }).click()
   await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 60_000 })
   materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])

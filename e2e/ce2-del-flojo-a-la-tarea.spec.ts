@@ -216,9 +216,9 @@ test('CE4 · a 390 × 844: atajos de fecha, «Hasta» a la vista y el pie fijo n
     await expect(dialogo.getByRole('checkbox', { name: `Mandarle la tarea a ${NOMBRES.ana}` })).not.toBeChecked()
 
     await dialogo.getByRole('button', { name: 'Poner fechas o límite de intentos' }).click()
-    const hasta = dialogo.getByLabel('Hasta')
-    const desde = dialogo.getByLabel('Desde')
-    const intentos = dialogo.getByLabel('Cuántas veces la pueden hacer')
+    const hasta = dialogo.getByLabel('Hasta', { exact: true })
+    const desde = dialogo.getByLabel('Desde', { exact: true })
+    const intentos = dialogo.getByLabel('Cuántas veces la pueden hacer', { exact: true })
     const pie = dialogo.locator('[data-pie-de-mandar]')
     await expect(hasta).toBeVisible()
 

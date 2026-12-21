@@ -75,8 +75,8 @@ test('CG2 · lectura simple: aviso, lista abierta, se desmarca un renglón y la 
   await expect(casilla).not.toBeChecked()
   await expect(page.getByText(AUTODIDACTA.loLeido.vasACrear(2, 2))).toBeVisible()
 
-  await page.getByLabel(AUTODIDACTA.nombre).fill(NOMBRE)
-  await page.getByLabel(AUTODIDACTA.fechaExamen).fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10))
+  await page.getByLabel(AUTODIDACTA.nombre, { exact: true }).fill(NOMBRE)
+  await page.getByLabel(AUTODIDACTA.fechaExamen, { exact: true }).fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10))
   await page.getByRole('button', { name: AUTODIDACTA.crear }).click()
   await expect(page).toHaveURL(/\/autodidacta\/\d+/, { timeout: 30_000 })
 

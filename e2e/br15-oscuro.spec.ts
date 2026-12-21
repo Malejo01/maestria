@@ -237,7 +237,7 @@ test('BR15 · el link con sesión y sin materia: «¿Cuándo rendís?», con la 
     await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=NOVALE-27`)
     await expect(page.getByText('¿Cuándo rendís?')).toBeVisible({ timeout: 60_000 })
     await ver(page, 'preparar-con-sesion')
-    await page.getByLabel('Fecha del examen').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByLabel('Fecha del examen', { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10))
     await page.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ }).check()
     await ver(page, 'preparar-con-sesion-fecha-y-casilla')
   } finally {

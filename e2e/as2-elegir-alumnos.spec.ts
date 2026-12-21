@@ -73,7 +73,7 @@ test('AS2 · una tarea para un solo alumno: la ve ese alumno y no los otros del 
     await fila.getByRole('button', { name: /^Mandar a mi/ }).click({ timeout: 60_000 })
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
-    await mandar.getByLabel('Elegir alumnos').check()
+    await mandar.getByLabel('Elegir alumnos', { exact: true }).check()
     await mandar.getByRole('searchbox', { name: 'Buscar por nombre' }).fill('ana')
     await mandar.getByRole('checkbox', { name: `Mandarle la tarea a ${ELEGIDA}` }).check()
     await expect(mandar.getByText('1 elegido')).toBeVisible()

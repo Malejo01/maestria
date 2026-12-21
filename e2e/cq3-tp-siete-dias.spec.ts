@@ -122,6 +122,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
 
       // Entrando desde cero (otra visita) sí aparece la capa a pantalla completa.
       await p.getByRole('button', { name: TRABAJO_PRACTICO.volverALaMateria }).click()
+      // La señal de que la vuelta terminó: la tarjeta de CQ7a. Sin ella, el reload choca con la navegación de la app.
+      await expect(tarjeta).toBeVisible({ timeout: 60_000 })
       await p.reload()
       const capa = p.getByRole('dialog', { name: T.titulo })
       await expect(capa).toBeVisible({ timeout: 60_000 })

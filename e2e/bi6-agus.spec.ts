@@ -303,8 +303,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.getByText(AUTODIDACTA.programa)).toBeVisible({ timeout: 30_000 })
     await page.locator('input[type="file"]').setInputFiles(PDF)
     await expect(page.getByText(AUTODIDACTA.temasLeidos(unidades.length, todosLosTemas.length))).toBeVisible({ timeout: 30_000 })
-    await page.getByLabel(AUTODIDACTA.nombre).fill(MATERIA)
-    await page.getByLabel(AUTODIDACTA.fechaExamen).fill(new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByLabel(AUTODIDACTA.nombre, { exact: true }).fill(MATERIA)
+    await page.getByLabel(AUTODIDACTA.fechaExamen, { exact: true }).fill(new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10))
     await page.getByRole('button', { name: AUTODIDACTA.crear }).click()
 
     // ── 4 · La materia, con su pase ─────────────────────────────────────────
@@ -323,7 +323,9 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     expect(sim.checkout[0]).toMatchObject({ plan: 'pase_alumno', materia: materiaId, codigo: CODIGO })
     // El webhook / el canje real dejarían el pase vigente; el spec lo anota como lo haría el servidor.
     await sql`UPDATE teacher_programs SET pase_hasta = ${HOY_AR}::date + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
-    await page.reload()
+    // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: la app todavía navega después de `pase=bi6` y el reload sale ERR_ABORTED.
+    // Lo que se afirma sale del servidor (`acceso.pase`), no del `?pase=` de la URL.
+    await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
 
     // BK7: sin grupo y con una materia, «Mis tareas» (/aulas) la lleva a «Mis materias».

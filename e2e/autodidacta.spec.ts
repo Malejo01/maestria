@@ -43,9 +43,9 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   if (await agregarOtra.isVisible()) await agregarOtra.click()
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()
-  await page.getByLabel('Nombre de la materia').fill(nombre)
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill(nombre)
   const examen = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)
-  await page.getByLabel('Fecha del examen').fill(examen)
+  await page.getByLabel('Fecha del examen', { exact: true }).fill(examen)
   await page.getByRole('button', { name: 'Crear mi materia' }).click()
 
   // La materia: primero el diagnóstico.

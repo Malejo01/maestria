@@ -114,7 +114,7 @@ test('1 · la docente crea el curso y diez alumnas se suman, comparten y tienen 
   await docente.goto('/teacher/institucion/cursos')
   await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
   await docente.getByLabel(C.docente.crear.nombre, { exact: true }).fill(CURSO)
-  await docente.getByLabel(C.docente.crear.programa).selectOption(String(programaId))
+  await docente.getByLabel(C.docente.crear.programa, { exact: true }).selectOption(String(programaId))
   await docente.getByRole('button', { name: C.docente.crear.boton }).click()
   const campo = docente.getByRole('textbox', { name: C.docente.link.etiqueta })
   await expect(campo).toBeVisible({ timeout: 60_000 })
@@ -152,7 +152,7 @@ async function abrir(ancho: number) {
 test('2 · a 1366 buscar con y sin tilde, ordenar y buscar, y sin resultados', async () => {
   test.setTimeout(120_000)
   await abrir(DOCENTE_VP.width)
-  const buscar = docente.getByLabel(S.buscar.etiqueta)
+  const buscar = docente.getByLabel(S.buscar.etiqueta, { exact: true })
   await expect(buscar).toBeVisible()
   await expect(buscar).toHaveAttribute('type', 'search')
   expect((await buscar.boundingBox())!.height).toBeGreaterThanOrEqual(44)
@@ -167,7 +167,7 @@ test('2 · a 1366 buscar con y sin tilde, ordenar y buscar, y sin resultados', a
 
   // Ordenar y buscar: las que tienen «ra» en el nombre, con más temas flojos primero (Clara 3, Bárbara 2).
   await buscar.fill('ra')
-  await docente.getByLabel(S.orden.etiqueta).selectOption('flojos')
+  await docente.getByLabel(S.orden.etiqueta, { exact: true }).selectOption('flojos')
   await expect.poll(() => idsEnOrden('tabla')).toEqual(materiasDe('Clara', 'Bárbara'))
   await foto(docente, '01-docente-buscar-1366')
   await auditar(docente, 'seguimiento con búsqueda (claro)')
@@ -183,7 +183,7 @@ test('2 · a 1366 buscar con y sin tilde, ordenar y buscar, y sin resultados', a
 test('3 · a 390 las tarjetas filtran y quitar a una deja la búsqueda', async () => {
   test.setTimeout(120_000)
   await abrir(390)
-  const buscar = docente.getByLabel(S.buscar.etiqueta)
+  const buscar = docente.getByLabel(S.buscar.etiqueta, { exact: true })
   await buscar.fill('ra')
   await expect.poll(() => idsEnOrden('tarjetas')).toEqual(materiasDe('Bárbara', 'Clara'))
   await foto(docente, '02-docente-buscar-390')

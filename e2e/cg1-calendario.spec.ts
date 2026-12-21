@@ -124,7 +124,7 @@ test('CK2 · cambiar la fecha pide agendar de nuevo, y el archivo nuevo trae SEQ
   expect(secAntes).toHaveLength(2)
 
   await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
-  await page.getByLabel('Fecha nueva del examen').fill(argentina(10))
+  await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(argentina(10))
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `${DIR}/ck2-01-agendar-de-nuevo-390.png`, fullPage: true })
@@ -155,7 +155,7 @@ test('CK2 · por «¿Cómo te fue?» → «Todavía no rendí» → fecha nueva 
   await expect(bloque).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('link', { name: AUTODIDACTA.calendario.boton })).toHaveCount(0)
   await bloque.getByRole('button', { name: AUTODIDACTA.comoTeFue.todaviaNoRendi }).click()
-  await page.getByLabel('Fecha nueva del examen').fill(argentina(10))
+  await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(argentina(10))
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText(AUTODIDACTA.calendario.agendarNueva)).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `${DIR}/ck2-02-como-te-fue-390.png`, fullPage: true })
