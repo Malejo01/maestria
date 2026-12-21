@@ -150,15 +150,17 @@ test('1 · la cuenta sin rol abre el link, se suma y llega a «Cursos del instit
   await sinGraves(nueva, 'cursos del instituto a 390')
 })
 
-test('2 · la cuenta de alumno no entra: el proxy la manda a «/» y la invitación sigue sin usar', async () => {
+test('2 · la cuenta de alumno ve qué pasa en la invitación (CX2), sin sumarse, y la invitación sigue sin usar', async () => {
   test.setTimeout(120_000)
   const sql = await sqlPromesa
   await entrarConId(alumno, ALUMNO_ID)
-  await alumno.goto(`/teacher/institucion/unirse/${TOKEN_ALUMNO}`)
-  // El proxy la manda a «/» y «/» lleva a la alumna a su inicio (/aulas): lo que importa es que no se queda en /teacher.
-  await alumno.waitForURL((u) => u.pathname === '/' || u.pathname === '/aulas', { timeout: 60_000 })
-  expect(['/', '/aulas'], `la alumna queda en su pantalla, no en ${new URL(alumno.url()).pathname}`).toContain(new URL(alumno.url()).pathname)
+  const link = `/teacher/institucion/unirse/${TOKEN_ALUMNO}`
+  await alumno.goto(link)
+  // CX2: el proxy deja pasar el GET de esta ruta; la alumna lee el título y cómo seguir, sin botón de sumarse y sin redirección.
+  await expect(contenido(alumno).getByRole('heading', { name: INSTITUCION.unirse.titulo(NOMBRE_INSTITUTO), level: 1, exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(alumno).getByText(INSTITUCION.unirse.comoAlumno('Cambiar mi cuenta a docente'), { exact: true })).toBeVisible()
   await expect(contenido(alumno).getByRole('button', { name: INSTITUCION.unirse.boton, exact: true })).toHaveCount(0)
+  expect(new URL(alumno.url()).pathname, 'no hay redirección').toBe(link)
 
   // La API tampoco: 403 (el proxy la corta antes del handler), sin gastar el token ni cambiar el rol.
   const res = await alumno.request.post('/api/teacher/institucion/unirse', { data: { token: TOKEN_ALUMNO } })

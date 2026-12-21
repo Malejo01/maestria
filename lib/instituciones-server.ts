@@ -148,6 +148,12 @@ export async function puedeSumarseComoDocente(userId: string): Promise<boolean> 
   return !!f && f.is_guest === false && (f.role === 'DOCENTE' || f.role === null)
 }
 
+/** CX2 · El rol de una cuenta (no invitado), leído de la base. `null` si no tiene rol o si no existe. Solo para decidir qué mostrar. */
+export async function rolDeLaCuenta(userId: string): Promise<string | null> {
+  const filas = (await sql`SELECT role FROM users WHERE id = ${userId} AND is_guest = false LIMIT 1`) as { role: string | null }[]
+  return filas[0]?.role ?? null
+}
+
 /**
  * Aceptar una invitación: en una sola sentencia se gasta el token (si sigue vigente y sin
  * usar) y se suma al docente. Si ya integra una institución, el token no se gasta. CW2: una cuenta
