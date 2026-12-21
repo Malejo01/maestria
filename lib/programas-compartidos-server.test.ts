@@ -84,6 +84,18 @@ describe('programas compartidos (BR1)', () => {
     expect(sqlMock.mock.calls[1].slice(1)).toContain('publicado')
   })
 
+  it('DA1 · el perfil solo se reduce al publicar: la condición del UPDATE depende de hasta, y un borrador sin marca no cambia', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ perfil: { area: 'lengua' } })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    await cambiarEstado(3, 'publicado')
+    expect(consulta(1)).toMatch(/WHEN \? = 'publicado' AND jsonb_typeof\(perfil -> 'pedidoDeAlumno'\) = 'object'/)
+    expect(consulta(1)).toMatch(/\?\| array\['email', 'nombre', 'invitadoId'\]/) // sin esas claves: ELSE perfil
+    expect(consulta(1)).toMatch(/ELSE perfil END/)
+    sqlMock.mockReset()
+    sqlMock.mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })]).mockResolvedValueOnce([fila({ estado: 'archivado' })])
+    await cambiarEstado(3, 'archivado')
+    expect(sqlMock.mock.calls[1].slice(1)).toContain('archivado') // hasta = archivado: el CASE cae en ELSE perfil
+  })
+
   it('DA1 · archivar y volver a publicar no rompe', async () => {
     sqlMock.mockResolvedValueOnce([fila({ estado: 'archivado', slug: 'abcdefg' })]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
     expect(await cambiarEstado(3, 'publicado')).toMatchObject({ estado: 'publicado', slug: 'abcdefg' })

@@ -22,7 +22,9 @@ const { fila, sqlMock } = vi.hoisted(() => {
     }
     if (t.includes('SELECT 1 FROM programas_compartidos')) return f ? [{ '?column?': 1 }] : []
     if (t.includes('SET estado =')) {
-      const [hasta, , slugNuevo, , id, desde] = v as [string, string, string, string, number, string]
+      // hasta, hasta, slug, hasta, ...(el perfil de DA1, con más parámetros), id, desde: id y estado de origen son los dos últimos.
+      const [hasta, , slugNuevo] = v as [string, string, string]
+      const [id, desde] = v.slice(-2) as [number, string]
       if (!f || f.id !== id || f.estado !== desde) return []
       f.estado = hasta
       if (hasta === 'publicado') f.slug = f.slug ?? slugNuevo
