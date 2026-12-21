@@ -44,7 +44,7 @@ for (const ancho of ANCHOS) {
       await page.getByRole('button', { name: 'Lengua', exact: true }).click()
       // El filtro se aplica al llegar las tareas: sin esperar, el primer «Mandar» podía ser el de una tarea de Geografía (sin alumnos, sin radios).
       await expect(page.getByText('Naturaleza y ambientes en Argentina')).toHaveCount(0, { timeout: 30_000 })
-      const mandar = () => page.getByRole('button', { name: 'Mandar a mi curso', exact: true }).first()
+      const mandar = () => page.getByRole('button', { name: /^Mandar a mi curso(:| ·|$)/ }).first()
       await expect(mandar()).toBeVisible({ timeout: 30_000 })
       await probar(page, 'mandar', ancho, mandar, 'Mandar la tarea', async () => {
         const radio = page.getByRole('radio', { checked: true }).first()
@@ -59,7 +59,7 @@ for (const ancho of ANCHOS) {
       await page.goto('/teacher?seccion=tareas')
       // Geografía (las tareas E2E) no tiene alumnos: no se dibuja «A quién» y no hay radios.
       // Hay una por cada corrida de docente-e-invitado y la más nueva puede ser de una corrida que falló antes de armar la tarea: se prueba con cada una hasta dar con una que tenga tareas.
-      const mandar = () => page.getByRole('button', { name: 'Mandar a mi curso', exact: true }).first()
+      const mandar = () => page.getByRole('button', { name: /^Mandar a mi curso(:| ·|$)/ }).first()
       const geografias = page.getByRole('button', { name: /^E2E · Geografía/ })
       await expect(geografias.first()).toBeVisible({ timeout: 30_000 })
       const cuantas = await geografias.count()
@@ -72,7 +72,8 @@ for (const ancho of ANCHOS) {
       await probar(page, 'mandar-sin-alumnos', ancho, mandar, 'Mandar la tarea', async () => {
         await expect(page.getByText(/Todavía no tenés alumnos en esta materia/)).toBeVisible({ timeout: 30_000 })
         await expect(page.getByRole('radio')).toHaveCount(0)
-        await enfocadoEs(page, page.getByRole('button', { name: 'Mandar la tarea', exact: true }))
+        // Si la tarea ya se mandó en otra corrida, la acción principal se llama «Volver a mandar la tarea».
+        await enfocadoEs(page, page.getByRole('button', { name: /^(Volver a m|M)andar la tarea$/ }))
       })
     })
 
