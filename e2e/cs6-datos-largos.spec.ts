@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
-import { CONSENTIMIENTO_CURSO_VERSION } from '../lib/cursos-institucion'
+import { CONSENTIMIENTO_CURSO_VERSION, LARGO_MAXIMO_NOMBRE_DE_CURSO } from '../lib/cursos-institucion'
 import { CURSOS_INSTITUTO as C, PAGINA_DEL_GRUPO, SEGUIMIENTO_CURSO as S } from '../lib/textos'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
@@ -33,7 +33,8 @@ const CARRERA = `Tecnicatura-${PALABRA(70)} en Gestion Ficticia`
 const MATERIA = `Seminario-${PALABRA(70)} de Practica Profesionalizante Ficticia`
 const NOMBRE_DOCENTE = `Docente-${PALABRA(60, 'Prueba')} Apellido-${PALABRA(40, 'Ficticio')}`
 const NOMBRE_ALUMNA = `Alumna-${PALABRA(60, 'Ficticia')} Apellido-${PALABRA(50, 'Inventado')}`
-const CURSO = `Curso CS6 ${PALABRA(80)} ${SUFIJO}`
+// El campo admite 80 (LARGO_MAXIMO_NOMBRE_DE_CURSO): el más largo que puede escribir una docente, con el sufijo adelante para ubicarlo.
+const CURSO = `Curso CS6 ${SUFIJO} ${PALABRA(80)}`.slice(0, LARGO_MAXIMO_NOMBRE_DE_CURSO)
 const TEMARIO = [
   { name: `Unidad 1 ${PALABRA(70, 'Fundamentacion')}`, topics: [{ name: `Tema-${PALABRA(80, 'Epistemologico')}` }, { name: 'Tema corto' }] },
   { name: 'Unidad 2', topics: [{ name: 'Otro tema' }] },

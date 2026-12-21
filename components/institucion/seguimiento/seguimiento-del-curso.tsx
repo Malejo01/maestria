@@ -301,7 +301,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
                       const idPanel = `${base}-tabla-${a.materiaId}`
                       return (
                         <tr key={a.materiaId} className="border-b border-borde align-top last:border-b-0" data-alumno={a.materiaId}>
-                          <th scope="row" className="cuerpo break-words px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
+                          <th scope="row" className="cuerpo break-words wrap-anywhere px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
                           <td className="space-y-1 px-3 py-2">

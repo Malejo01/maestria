@@ -42,7 +42,7 @@ export interface ConteoInformativo {
 /** Mismo criterio que `lib/planes-server.ts` para «prueba»: plan_nivel 0 con vencimiento. Un NULL no se renueva. */
 export function pasosDePreparacion(): PasoDePreparacion[] {
   const renovar = `id = ANY($1) AND plan_nivel = 0 AND plan_vence_el < NOW() + make_interval(days => ${DIAS_DE_MARGEN})`
-  const repaso = `user_id = $1 AND id IN (SELECT quiz_attempt_id FROM quiz_answers WHERE question_id = $2 OR question_text LIKE $3)`
+  const repaso = `user_id = $1 AND completed_at < now() - interval '1 hour' AND id IN (SELECT quiz_attempt_id FROM quiz_answers WHERE question_id = $2 OR question_text LIKE $3)`
   return [
     {
       clave: 'renovar_prueba',

@@ -16,11 +16,18 @@ export function firmarCobroConSecreto(secreto: string, userId: string, programId
 
 /**
  * El secreto que usa :3100, a partir del texto de `.env.staging.local` (el mismo orden que el servidor: AUTH_SECRET, si no
- * NEXTAUTH_SECRET, si no el de respaldo de desarrollo). El mensaje de error no incluye el contenido del archivo.
+ * NEXTAUTH_SECRET); sin ninguno de los dos falla en vez de caer al de respaldo. El mensaje de error no incluye el contenido del archivo.
  */
 export function secretoDeStaging(textoDelEnv: string): string {
-  const leer = (nombre: string) => textoDelEnv.match(new RegExp(`^${nombre}=(.*)$`, 'm'))?.[1]?.trim().replace(/^["']|["']$/g, '')
-  const secreto = secretoBase({ AUTH_SECRET: leer('AUTH_SECRET'), NEXTAUTH_SECRET: leer('NEXTAUTH_SECRET'), NODE_ENV: 'development' })
-  if (!secreto) throw new Error('Falta AUTH_SECRET en .env.staging.local')
-  return secreto
+  // Acepta `export NOMBRE=…`, comillas y un comentario al final (` # …`) fuera de las comillas.
+  const leer = (nombre: string) => {
+    const valor = textoDelEnv.match(new RegExp(`^\\s*(?:export\\s+)?${nombre}\\s*=\\s*(.*)$`, 'm'))?.[1]?.trim()
+    if (!valor) return undefined
+    const entreComillas = valor.match(/^(["'])(.*)\1(?:\s+#.*)?$/)
+    return (entreComillas ? entreComillas[2] : valor.replace(/\s+#.*$/, '')).trim() || undefined
+  }
+  const AUTH_SECRET = leer('AUTH_SECRET'), NEXTAUTH_SECRET = leer('NEXTAUTH_SECRET')
+  // Sin ninguno de los dos no se cae al de respaldo: :3100 podría estar usando otro y el cobro fallaría con un 400 mudo.
+  if (!AUTH_SECRET && !NEXTAUTH_SECRET) throw new Error('Falta AUTH_SECRET (o NEXTAUTH_SECRET) en .env.staging.local')
+  return secretoBase({ AUTH_SECRET, NEXTAUTH_SECRET, NODE_ENV: 'development' }) as string // con uno de los dos, nunca undefined
 }

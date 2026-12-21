@@ -38,7 +38,19 @@ describe('el cobro firmado del e2e', () => {
     expect(secretoDeStaging(`DATABASE_URL=postgres://x\nAUTH_SECRET="${SECRETO}"\n`)).toBe(SECRETO)
     expect(secretoDeStaging(`NEXTAUTH_SECRET=${SECRETO}`)).toBe(SECRETO)
     vi.stubEnv('NODE_ENV', 'production') // no cambia nada: la lectura fija NODE_ENV del servidor de desarrollo de staging
-    expect(secretoDeStaging('DATABASE_URL=postgres://x')).toBeTruthy()
+    expect(secretoDeStaging(`export AUTH_SECRET=${SECRETO} # nota`)).toBe(SECRETO)
+    expect(secretoDeStaging(`AUTH_SECRET="${SECRETO}" # nota`)).toBe(SECRETO)
+    expect(secretoDeStaging(`AUTH_SECRET=${SECRETO}\r\nOTRA=1`)).toBe(SECRETO)
+    // Sin ninguno de los dos falla (no cae al de respaldo), y el mensaje no copia el archivo.
+    expect(() => secretoDeStaging('DATABASE_URL=postgres://muy-secreta')).toThrow(/Falta AUTH_SECRET/)
+    try { secretoDeStaging('DATABASE_URL=postgres://muy-secreta') } catch (e) { expect(String(e)).not.toContain('muy-secreta') }
+  })
+
+  it('cobro-firmado.ts no tiene por dónde sacar nada, y el secreto solo se lee desde ayudas.ts', () => {
+    const fuente = readFileSync('e2e/cobro-firmado.ts', 'utf8')
+    for (const prohibido of [/console\./, /process\.std(out|err)/, /\battach\(/, /writeFile/, /JSON\.stringify/, /throw new Error\(`/]) expect(fuente).not.toMatch(prohibido)
+    const importadores = readdirSync('e2e').filter((f) => /\.ts$/.test(f) && f !== 'cobro-firmado.ts' && /secretoDeStaging[\s\S]*from '\.\/cobro-firmado'|from '\.\/cobro-firmado'[\s\S]*secretoDeStaging|import\('\.\/cobro-firmado'\)/.test(readFileSync(join('e2e', f), 'utf8')))
+    expect(importadores).toEqual(['ayudas.ts'])
   })
 })
 

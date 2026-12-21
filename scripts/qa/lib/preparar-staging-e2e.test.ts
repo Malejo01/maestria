@@ -35,7 +35,10 @@ describe('preparar-staging-e2e · renovar la prueba', () => {
 describe('preparar-staging-e2e · podar el repaso', () => {
   it('solo la alumna de prueba y los dos marcadores «E2E»', () => {
     expect(podar.parametros).toEqual([ALUMNA_DE_PRUEBA, 'e2e-repaso', 'E2E · %'])
-    expect(podar.aplicar).toMatch(/^DELETE FROM quiz_attempts WHERE user_id = \$1 AND id IN \(SELECT quiz_attempt_id FROM quiz_answers WHERE question_id = \$2 OR question_text LIKE \$3\)$/)
+    expect(podar.aplicar).toMatch(/^DELETE FROM quiz_attempts WHERE user_id = \$1 AND completed_at < now\(\) - interval '1 hour' AND id IN \(SELECT quiz_attempt_id FROM quiz_answers WHERE question_id = \$2 OR question_text LIKE \$3\)$/)
+  })
+  it('no toca un repaso de menos de 1 h (un e2e en curso)', () => {
+    expect(podar.aplicar).toContain("completed_at < now() - interval '1 hour'")
   })
   it('el conteo usa la misma condición que el cambio', () => {
     for (const p of pasos) expect(p.contar.split(' WHERE ')[1]).toBe(p.aplicar.split(' WHERE ')[1])

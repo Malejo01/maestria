@@ -2,14 +2,15 @@
 
 import { useEffect, type RefObject } from 'react'
 
-const CONTROLES = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+const CONTROLES = 'button, [href], input, select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 
-/** Los controles que se pueden tocar: habilitados, no inertes y dibujados (con caja). */
+/** Los controles que se pueden tocar: habilitados (también por un `fieldset` deshabilitado), no inertes, visibles y dibujados. */
 function controlesDe(capa: HTMLElement): HTMLElement[] {
   return Array.from(capa.querySelectorAll<HTMLElement>(CONTROLES)).filter(
     (el) =>
-      !el.hasAttribute('disabled') &&
+      !el.matches(':disabled') &&
       !el.closest('[inert]') &&
+      getComputedStyle(el).visibility !== 'hidden' &&
       (el.offsetParent !== null || el.getClientRects().length > 0),
   )
 }
