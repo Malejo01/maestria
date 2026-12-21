@@ -6,7 +6,8 @@ import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+import { guardarRolElegido } from '@/lib/rol-elegido'
+import { CURSOS_INSTITUTO as T, TRASPASO_DE_INVITADO } from '@/lib/textos'
 
 /**
  * BZ2 · La pantalla del link de un curso. Sin cuenta: entrar con Google (vuelve a este mismo link). Con cuenta: «Sumarte» → POST con el
@@ -37,11 +38,12 @@ export function SumarseAlCurso({
   const idTitulo = useId()
   const [sumando, setSumando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [traspaso, setTraspaso] = useState(false)
 
   async function sumarse() {
     setSumando(true)
     setError(null)
-    const res = await pedirJson<{ materiaId: number }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
+    const res = await pedirJson<{ materiaId: number; traspaso?: boolean }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
@@ -50,6 +52,8 @@ export function SumarseAlCurso({
       setSumando(false)
       return setError(res.noEncontrado ? T.sumarse.error : res.error)
     }
+    // CX1: si lo que practicó como invitada pasó a su cuenta, se lo dice (la ruta lo hizo antes de sumarla).
+    if (res.data.traspaso === true) setTraspaso(true)
     router.push(`/autodidacta/${res.data.materiaId}`)
   }
 
@@ -60,7 +64,10 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.invitado}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
-          <Boton variante="principal" onClick={() => void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })}>
+          <Boton variante="principal" onClick={() => {
+              guardarRolElegido('alumno') // C185: quien se suma a un curso es alumna; la bienvenida no se lo vuelve a preguntar
+              void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })
+            }}>
             {T.sumarse.entrar}
           </Boton>
         </>
@@ -86,6 +93,9 @@ export function SumarseAlCurso({
           <Boton variante="principal" disabled={sumando} onClick={() => void sumarse()}>
             {sumando ? T.sumarse.sumando : T.sumarse.boton}
           </Boton>
+          <div role="status" className="empty:sr-only">
+            {traspaso && <p className="cuerpo-s text-texto">{TRASPASO_DE_INVITADO.detalle}</p>}
+          </div>
         </>
       )}
     </section>

@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ leerPortal: vi.fn(), getViewer: vi.fn(), materias: vi.fn(), repaso: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
+const m = vi.hoisted(() => ({ cookie: vi.fn(), guest: vi.fn(), leerPortal: vi.fn(), getViewer: vi.fn(), materias: vi.fn(), repaso: vi.fn(), notFound: vi.fn(() => { throw new Error('NEXT_NOT_FOUND') }) }))
 vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: m.materias }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/repaso-server', () => ({ cuantasParaRepasar: m.repaso }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: m.cookie }) }))
+vi.mock('@/lib/guest-session', () => ({ GUEST_COOKIE_NAME: 'g', verifyGuestToken: m.guest }))
+vi.mock('@/components/portal/traspaso-del-portal', () => ({ TraspasoDelPortal: () => null }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/portal/portada', () => ({ Portada: () => null }))
 
@@ -18,6 +21,8 @@ beforeEach(() => {
   m.leerPortal.mockResolvedValue(portal)
   m.getViewer.mockResolvedValue(null)
   m.materias.mockResolvedValue([])
+  m.cookie.mockReturnValue(undefined)
+  m.guest.mockResolvedValue(null)
 })
 
 describe('/i/[slug]', () => {
@@ -68,5 +73,35 @@ describe('/i/[slug]', () => {
     const sin = await Pagina(props)
     expect(sin.props.repasar).toEqual({})
     expect(sin.props.empezadas).toEqual([{ id: 5, nombre: 'Álgebra' }])
+  })
+
+  describe('CX1 · traspaso pendiente', () => {
+    const cuenta = { id: 'cuenta_1', isGuest: false, displayName: 'Ana' }
+    it('sin viewer o con un invitado: no lee la cookie ni monta el traspaso', async () => {
+      const sin = await Pagina(props)
+      m.getViewer.mockResolvedValue({ id: 'guest_1', isGuest: true, displayName: 'Ana' })
+      const inv = await Pagina(props)
+      expect(m.cookie).not.toHaveBeenCalled()
+      expect(m.guest).not.toHaveBeenCalled()
+      expect(sin.type).not.toBe(Symbol.for('react.fragment'))
+      expect(inv.props.portal).toEqual(portal)
+    })
+    it('una cuenta con la cookie de otro invitado monta el traspaso, junto a la portada', async () => {
+      m.getViewer.mockResolvedValue(cuenta)
+      m.cookie.mockReturnValue({ value: 'token' })
+      m.guest.mockResolvedValue('guest_1')
+      const el = await Pagina(props)
+      const hijos = el.props.children as { type: unknown; props: unknown }[]
+      expect(hijos.map((h) => (h.type as { name?: string }).name)).toEqual(['TraspasoDelPortal', 'Portada'])
+      expect(hijos[1].props).toMatchObject({ portal })
+    })
+    it('una cuenta sin cookie, o con la cookie de su misma cuenta, no lo monta', async () => {
+      m.getViewer.mockResolvedValue(cuenta)
+      const sinCookie = await Pagina(props)
+      expect(sinCookie.props.portal).toEqual(portal)
+      m.guest.mockResolvedValue('cuenta_1')
+      const misma = await Pagina(props)
+      expect(misma.props.portal).toEqual(portal)
+    })
   })
 })

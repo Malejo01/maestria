@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { cookies } from 'next/headers'
 import { getViewer } from '@/lib/auth-session'
+import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
+import { reclamarInvitado } from '@/lib/reclamar-invitado-server'
+import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { cursosDisponibles, sumarse } from '@/lib/cursos-institucion-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { captureRouteFailure } from '@/lib/observability'
@@ -28,11 +32,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!leido.success) return noEncontrado()
   const { slug } = await params
   try {
+    // CX1 · Una alumna que practicó como invitada y entró con Google trae la cookie del invitado: lo practicado pasa a la cuenta ANTES
+    // de sumarse, así «Sumarme» encuentra su materia (y no crea una vacía que después archivaría la del invitado). Si falla, no se suma.
+    let traspaso = false
+    let reclamado = false
+    const invitadoId = await verifyGuestToken((await cookies()).get(GUEST_COOKIE_NAME)?.value)
+    if (invitadoId && invitadoId !== viewer.id) {
+      const hecho = await reclamarInvitado(viewer.id, invitadoId, viewer.displayName || null)
+      traspaso = huboTraspasoReal(hecho)
+      reclamado = true
+    }
+    const responder = (cuerpo: unknown, status = 200) => {
+      const res = NextResponse.json(cuerpo, { status })
+      if (reclamado) res.cookies.delete(GUEST_COOKIE_NAME)
+      return res
+    }
     const r = await sumarse(viewer.id, slug, leido.data.token, viewer.isGuest)
-    if (r.ok) return NextResponse.json({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba })
-    if (r.motivo === 'invitado') return NextResponse.json({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, { status: 401 })
-    if (r.motivo === 'propio') return NextResponse.json({ error: T.sumarse.esTuCurso }, { status: 409 })
-    if (r.motivo === 'tope') return NextResponse.json({ error: T.sumarse.lleno }, { status: 409 })
+    if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso })
+    if (r.motivo === 'invitado') return responder({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, 401)
+    if (r.motivo === 'propio') return responder({ error: T.sumarse.esTuCurso }, 409)
+    if (r.motivo === 'tope') return responder({ error: T.sumarse.lleno }, 409)
     return noEncontrado()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/i/[slug]/cursos', operation: 'POST' })

@@ -83,6 +83,7 @@ describe('LS290 · cada tabla de una persona está clasificada frente al claim d
 
   it('las tablas que el claim mueve las mueve de verdad', () => {
     const claim = readFileSync(path.join(RAIZ, 'app/api/student/guest/claim/route.ts'), 'utf8') +
+      readFileSync(path.join(RAIZ, 'lib/reclamar-invitado-server.ts'), 'utf8') +
       readFileSync(path.join(RAIZ, 'lib/destinatario-server.ts'), 'utf8')
     for (const t of MUEVE_EL_CLAIM.filter((x) => x !== 'quiz_attempts' && x !== 'rachas_alumno')) expect(claim, t).toContain(t)
     expect(claim).toMatch(/UPDATE quiz_attempts SET user_id/)
