@@ -45,9 +45,11 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   await dialogo.getByRole('button', { name: 'Sí, dejar de compartir' }).click()
   await expect(activos).toHaveCount(cuantos - 1)
   await otra.reload()
-  await expect(otra.getByText('Este link no existe, venció o el docente lo revocó.')).toBeVisible()
+  // CS4: el h1 visible. Con streaming, React deja por un rato una copia oculta (`<div hidden>`) que getByText también cuenta
+  // (5 de 10 corridas daban «strict mode violation» con dos h1); el usuario y el lector de pantalla ven uno solo.
+  await expect(otra.getByRole('heading', { level: 1, name: 'Este link no existe, venció o el docente lo revocó.' })).toBeVisible()
   // Un token inventado tampoco.
   await otra.goto('/informe/no-es-un-token')
-  await expect(otra.getByText('Este link no existe, venció o el docente lo revocó.')).toBeVisible()
+  await expect(otra.getByRole('heading', { level: 1, name: 'Este link no existe, venció o el docente lo revocó.' })).toBeVisible()
   await familia.close()
 })
