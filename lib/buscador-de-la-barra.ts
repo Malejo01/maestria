@@ -322,3 +322,13 @@ export function elegidoConEnter(lista: Lista, activo: number): Resultado | null 
 export function esAtajoDeBusqueda(evento: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }, escribiendoEnUnCampo: boolean): boolean {
   return evento.key === '/' && !evento.ctrlKey && !evento.altKey && !evento.metaKey && !escribiendoEnUnCampo
 }
+
+/** El evento con el que el atajo «/» abre el buscador a pantalla completa (menos de 1024 px). */
+export const EVENTO_ABRIR_BUSCADOR = 'maestria:abrir-buscador'
+
+/** ¿El foco está en algo donde se escribe? Ahí «/» es una barra, no el atajo. */
+export function escribiendoEnUnCampo(destino: EventTarget | null): boolean {
+  const el = destino as HTMLElement | null
+  if (!el || !el.tagName) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+}
