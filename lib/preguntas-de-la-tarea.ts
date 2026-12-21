@@ -30,6 +30,13 @@ export interface PreguntaMasErrada {
   clave?: string
   /** CN3 · La incorrecta que más eligieron entre quienes la erraron (por texto), si hay al menos 2 iguales y sin empate. */
   masElegida?: { texto: string; veces: number }
+  /**
+   * CR3 · Cómo respondió el grupo cada opción (solo opción múltiple y palabra faltante), en el orden de las opciones de la primera fila.
+   * Es un conteo por texto, sin nombres: las opciones se mezclan por alumno. La correcta lleva `de - erraron`.
+   */
+  porOpcion?: { texto: string; veces: number; correcta: boolean }[]
+  /** CR3 · Cuántos no tienen marca legible (fila vieja): lo que falta para que `porOpcion` sume `de`. Solo si es mayor que 0. */
+  sinLeer?: number
 }
 
 /** CM3 · El cuestionario de la tarea, solo si es de la docente y tiene materia (lo comprueba el SQL). */
@@ -120,6 +127,33 @@ function masElegidaDe(conteo: Map<string, { texto: string; veces: number }>): { 
   return { texto: recortarConsigna(orden[0].texto, LARGO_DE_ELEGIDA), veces: orden[0].veces }
 }
 
+/**
+ * CR3 · El conteo por opción de una pregunta. `null` si no tiene opciones fijas (numérica, corta, V/F) o la fila no las trae.
+ * Nunca inventa una opción: lo que no se puede ubicar en una opción queda como `sinLeer`.
+ */
+function porOpcionDe(f: Fila, erraron: number, de: number, elegidas: Map<string, { texto: string; veces: number }>): { porOpcion: NonNullable<PreguntaMasErrada['porOpcion']>; sinLeer: number } | null {
+  const tipo = typeof f.question_type === 'string' && f.question_type ? f.question_type : 'multiple_choice'
+  if (tipo !== 'multiple_choice' && tipo !== 'missing_word') return null
+  const payload = f.answer_payload && typeof f.answer_payload === 'object' ? (f.answer_payload as Record<string, unknown>) : null
+  const crudas = Array.isArray(f.options) && f.options.length > 0 ? f.options : Array.isArray(payload?.options) ? (payload.options as unknown[]) : []
+  const opciones = crudas.map((o) => (o === undefined || o === null ? '' : String(o).replace(/\s+/g, ' ').trim()))
+  const indiceCorrecta = numero(f.correct_answer) ?? numero(payload?.correctAnswer)
+  if (opciones.length < 2 || indiceCorrecta === undefined || !Number.isInteger(indiceCorrecta) || !opciones[indiceCorrecta]) return null
+  const claveCorrecta = opciones[indiceCorrecta].toLowerCase()
+  const vistas = new Set<string>()
+  const porOpcion: NonNullable<PreguntaMasErrada['porOpcion']> = []
+  for (const texto of opciones) {
+    if (!texto) continue
+    const clave = texto.toLowerCase()
+    if (vistas.has(clave)) continue
+    vistas.add(clave)
+    const correcta = clave === claveCorrecta
+    porOpcion.push({ texto, veces: correcta ? Math.max(0, de - erraron) : (elegidas.get(clave)?.veces ?? 0), correcta })
+  }
+  const suma = porOpcion.reduce((total, o) => total + o.veces, 0)
+  return { porOpcion, sinLeer: Math.max(0, de - suma) }
+}
+
 /** La clave de una pregunta: su `question_id`; las filas viejas sin él, su `question_index`. */
 function claveDe(f: Fila): string {
   const id = typeof f.question_id === 'string' ? f.question_id.trim() : ''
@@ -164,6 +198,7 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
       let masElegida = masElegidaDe(p.elegidas)
       // Guarda: nunca mostrar la correcta como «lo que más eligieron» (datos viejos o raros).
       if (masElegida && masElegida.texto.replace(/\s+/g, ' ').trim() === correcta.replace(/\s+/g, ' ').trim()) masElegida = undefined
+      const conteo = porOpcionDe(p.fila, p.erraron, p.de, p.elegidas)
       return {
         indice: p.indice,
         consigna: recortarConsigna(completa),
@@ -173,6 +208,7 @@ export function armarMasErradas(filas: readonly Fila[], cuestionario?: Cuestiona
         correcta,
         ...(clave ? { clave } : {}),
         ...(masElegida ? { masElegida } : {}),
+        ...(conteo ? { porOpcion: conteo.porOpcion, ...(conteo.sinLeer > 0 ? { sinLeer: conteo.sinLeer } : {}) } : {}),
       }
     })
 }

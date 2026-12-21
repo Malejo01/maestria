@@ -2107,6 +2107,15 @@ export const PAGINA_DEL_GRUPO = {
       dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
       dialogoArmaMas: (mas: number, cargadas: number) => (cargadas === 1 ? `MaestrIA arma ${mas} más y se mantiene la pregunta cargada.` : `MaestrIA arma ${mas} más y se mantienen las ${cargadas} cargadas.`),
       revisarCargadas: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
+      /** CR3 · Cómo respondió el grupo cada opción: conteos, sin nombres. */
+      verComoRespondieron: 'Ver cómo respondieron',
+      ocultarComoRespondieron: 'Ocultar cómo respondieron',
+      comoRespondieronDe: (n: number) => `Ver cómo respondieron la pregunta ${n}`,
+      ocultarComoRespondieronDe: (n: number) => `Ocultar cómo respondieron la pregunta ${n}`,
+      comoRespondieronTitulo: 'Cómo respondió el grupo',
+      deCuantos: (veces: number, de: number) => `${veces} de ${de}`,
+      correctaOpcion: 'Correcta',
+      sinLeer: (n: number) => `Sin dato de lo que marcó: ${n}`,
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
