@@ -220,8 +220,8 @@ describe('CS4 · la regla del conteo de IA', () => {
 describe('CS4 · revisión: el hijo no hereda un destino y el .env de la principal solo desde un worktree', async () => {
   const { entornoSinDestinoHeredado, carpetaConEnvDeStaging } = await import('../scripts/qa/regresion-sin-ia.mjs')
   it('saca DATABASE_URL, CONFIRM_PRODUCTION y DB_TARGET del entorno del hijo y deja lo demás', () => {
-    const env = entornoSinDestinoHeredado({ DATABASE_URL: 'x', CONFIRM_PRODUCTION: 'y', DB_TARGET: 'z', PATH: '/bin', E2E_BASE: 'http://localhost:3100' })
-    expect(env).toEqual({ PATH: '/bin', E2E_BASE: 'http://localhost:3100' })
+    const env = entornoSinDestinoHeredado({ NODE_ENV: 'test', DATABASE_URL: 'x', CONFIRM_PRODUCTION: 'y', DB_TARGET: 'z', PATH: '/bin', E2E_BASE: 'http://localhost:3100' })
+    expect(env).toEqual({ NODE_ENV: 'test', PATH: '/bin', E2E_BASE: 'http://localhost:3100' })
   })
   it('desde una carpeta que no es un worktree no sube tres niveles', () => {
     expect(carpetaConEnvDeStaging('/no/existe/en/ningun/lado')).toBeUndefined()
