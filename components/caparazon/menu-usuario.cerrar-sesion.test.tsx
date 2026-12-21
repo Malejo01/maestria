@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { signOut } from 'next-auth/react'
 import { MenuUsuario } from './menu-usuario'
 import { claveDePendiente } from '@/lib/guardado-pendiente'
+import { claveDelBorrador } from '@/lib/borrador-tp'
 
 /**
  * LS479c · Cerrar sesión a propósito descarta los pendientes de ESA persona del dispositivo y no los de otra. Si el id no se
@@ -61,6 +62,15 @@ describe('MenuUsuario · LS479c · cerrar sesión y los pendientes', () => {
     viewer.obtener = vi.fn(() => new Promise<string | null>(() => {})) // nunca llega: gana el tope de 1 s
     await cerrarSesion()
     expect(window.localStorage.getItem(claveDePendiente('ana', 'a1'))).not.toBeNull()
+    expect(window.localStorage.getItem(claveDePendiente('bruno', 'b1'))).not.toBeNull()
+  })
+
+  it('DA2 · cierra la sesión borrando los borradores del TP, aun sin id, y no otras claves', async () => {
+    const clave = claveDelBorrador(1, 'caso', ['a'])
+    window.localStorage.setItem(clave, '{}')
+    viewer.obtener = vi.fn(() => new Promise<string | null>(() => {}))
+    await cerrarSesion()
+    expect(window.localStorage.getItem(clave)).toBeNull()
     expect(window.localStorage.getItem(claveDePendiente('bruno', 'b1'))).not.toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { claveDelBorrador, estadoDeConsigna, leerBorrador, armarBorrador, VIGENCIA_MS } from './borrador-tp'
+import { borrarBorradoresDelNavegador, claveDelBorrador, estadoDeConsigna, leerBorrador, armarBorrador, VIGENCIA_MS } from './borrador-tp'
 
 const consignas = [{ id: 'c1', tema: 'A', tipo: 'explicar' as const, enunciado: 'e', guia: 'g', criterios: ['x'] }]
 const guardado = (valor: string | null) => ({ getItem: () => valor })
@@ -35,5 +35,30 @@ describe('BW5 · borrador del trabajo práctico', () => {
     expect(leerBorrador(guardado('{no es json'), 'k', 0)).toBeNull()
     expect(leerBorrador(guardado(JSON.stringify({ version: 1 })), 'k', 0)).toBeNull()
     expect(leerBorrador(guardado(null), 'k', 0)).toBeNull()
+  })
+})
+
+describe('DA2 · borrarBorradoresDelNavegador', () => {
+  it('borra solo las claves de borradores y no toca otras', () => {
+    const datos: Record<string, string> = {
+      [claveDelBorrador(1, 'caso', ['a'])]: 'x',
+      [claveDelBorrador(2, undefined, [])]: 'y',
+      'maestria:otra-cosa': 'z',
+      'maestria:tp-borrador': 'sin dos puntos',
+      tema: 'oscuro',
+    }
+    const almacen = {
+      get length() { return Object.keys(datos).length },
+      key: (i: number) => Object.keys(datos)[i] ?? null,
+      removeItem: (k: string) => { delete datos[k] },
+    }
+    borrarBorradoresDelNavegador(almacen)
+    expect(Object.keys(datos).sort()).toEqual(['maestria:otra-cosa', 'maestria:tp-borrador', 'tema'])
+  })
+
+  it('sin almacén o con uno que falla no rompe', () => {
+    expect(() => borrarBorradoresDelNavegador(null)).not.toThrow()
+    const roto = { get length(): number { throw new Error('x') }, key: () => null, removeItem: () => {} }
+    expect(() => borrarBorradoresDelNavegador(roto)).not.toThrow()
   })
 })
