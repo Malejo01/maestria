@@ -88,8 +88,8 @@ export function Portada({
   return (
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
-        <h1 className="titulo-l text-texto">{portal.nombre}</h1>
-        {portal.descripcion && <p className="cuerpo-s line-clamp-3 text-texto-suave">{portal.descripcion}</p>}
+        <h1 className="titulo-l break-words text-texto">{portal.nombre}</h1>
+        {portal.descripcion && <p className="cuerpo-s break-words text-texto-suave">{portal.descripcion}</p>}
         <p className="cuerpo-s text-texto">{PORTAL.portada.sinCuenta}</p>
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
@@ -121,8 +121,8 @@ export function Portada({
                   href={`/autodidacta/${m.id}`}
                   className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3 hover:border-texto focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <span className="flex flex-col">
-                    <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
                     {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
                   </span>
                   <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>

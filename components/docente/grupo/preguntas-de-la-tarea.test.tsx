@@ -390,3 +390,37 @@ describe('CR3 · cómo respondieron', () => {
     expect(encabezado.lastElementChild!.className).toContain('shrink-0')
   })
 })
+
+describe('CS6 · datos largos en «Ver cómo respondieron»', () => {
+  const larga = `Opcion larga ${'Revolucion'.repeat(10)} y mas texto hasta pasar los 120 caracteres de una opcion`
+  const pregunta = {
+    indice: 0, consigna: 'Consigna ' + 'larga'.repeat(40), tema: null, erraron: 1, de: 2, correcta: null,
+    porOpcion: [
+      { texto: larga, veces: 1, correcta: true },
+      { texto: 'corta', veces: 1, correcta: false },
+    ],
+  }
+
+  it('la opción se dibuja entera, sin recorte ni «…», a dos renglones como máximo y partiendo palabras', async () => {
+    expect(larga.length).toBeGreaterThan(80)
+    responder({ preguntas: [pregunta] })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={91} />)
+    fireEvent.click(await screen.findByRole('button', { name: T.comoRespondieronDe(1) }))
+    const texto = container.querySelector('[data-opcion] span[title]') as HTMLElement
+    expect(texto.textContent).toBe(larga)
+    expect(texto.textContent).not.toContain('…')
+    expect(texto.className).toContain('line-clamp-2')
+    expect(texto.className).toContain('break-words')
+    expect(texto.className).not.toContain('truncate')
+    // El renglón deja achicar al texto en lugar de ensanchar la pantalla.
+    expect((texto.parentElement as HTMLElement).className).toContain('min-w-0')
+  })
+
+  it('la consigna larga está entera en el DOM, a dos renglones y con palabras partidas', async () => {
+    responder({ preguntas: [pregunta] })
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={92} />)
+    const consigna = await screen.findByText(pregunta.consigna)
+    expect(consigna.className).toContain('line-clamp-2')
+    expect(consigna.className).toContain('break-words')
+  })
+})

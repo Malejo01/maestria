@@ -45,13 +45,13 @@ export function ListaDeTemas({ a }: { a: AlumnoDelCurso }) {
         return (
           <details key={g.unidadOrden} open={abiertas.has(g.unidadOrden)} data-unidad={g.unidadOrden} className="rounded-md border border-borde px-3">
             <summary className="cuerpo-s flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
-              <span className="min-w-0 font-semibold text-texto">{g.unidad}</span>
+              <span className="min-w-0 break-words font-semibold text-texto">{g.unidad}</span>
               <span className="nota text-texto-suave">{T.resumenDeUnidad(cuenta('flojo'), cuenta('regular'), cuenta('bien'))}</span>
             </summary>
             <ul role="list" className="divide-y divide-borde pb-1">
               {g.temas.map((t) => (
                 <li key={`${t.unidadOrden}-${t.tema}`} className="flex items-center justify-between gap-3 py-1">
-                  <span className="cuerpo-s min-w-0 text-texto">{t.tema}</span>
+                  <span className="cuerpo-s min-w-0 break-words text-texto">{t.tema}</span>
                   <span className={cn(CHIP, CLASE_DE_NIVEL[t.nivel])}>{T.nivel[t.nivel]}</span>
                 </li>
               ))}

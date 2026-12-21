@@ -76,7 +76,7 @@ export function ListaDeCarreras({
                   }
                   className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left"
                 >
-                  <span className="titulo-m text-texto">{nombre}</span>
+                  <span className="titulo-m min-w-0 break-words text-texto">{nombre}</span>
                   <span className="flex shrink-0 items-center gap-2 nota text-texto-suave">
                     {PORTAL.portada.materias(contarMaterias(carrera))}
                     <ChevronDown className={cn('size-[18px]', abierta && 'rotate-180')} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -95,7 +95,7 @@ export function ListaDeCarreras({
                             onClick={() => alElegir(m)}
                             className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde-control bg-superficie-base px-3 py-2 text-left hover:border-texto"
                           >
-                            <span className="cuerpo-s font-semibold text-texto">{m.nombre}</span>
+                            <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
                             <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
                           </button>
                         </li>

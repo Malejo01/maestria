@@ -45,6 +45,11 @@ Sacadas desde la carpeta principal contra :3000 con el código de `loop4/integra
 
 No se capturó la lista de «Quitar alumnos» (`ListaQuitados`): solo aparece con alumnos que ya entraron y fueron quitados, y no se sembró uno. Lo mismo vale para el historial del alumno y los avisos.
 
+## Hecho en CS6
+
+- Las capturas de «después» las saca `e2e/cs6-datos-largos.spec.ts` (a `test-results/`, a 390 y 1280, claro y oscuro) para lo nuevo de `loop6`: portada del portal, cursos del instituto, seguimiento del curso, «Ver cómo respondieron» y el menú de usuario. Los datos largos de cada una están en `tests/datos-largos.test.ts`.
+- «Ver cómo respondieron» ya no recorta la opción: se lee entera en dos renglones (`line-clamp-2 break-words`).
+
 ## No se hizo
 
-- Mirar el después: hay que repetir las capturas con LS398 cargado.
+- Las capturas de «después» de «Mis alumnos», el paso de la materia y el Banco con la pregunta reportada (CR4) siguen sin spec: el de CS6 no los recorre.

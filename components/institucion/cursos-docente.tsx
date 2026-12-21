@@ -166,14 +166,14 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
             const sugerencia = sugerencias[curso.id]
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
-                <div>
-                  <h2 className="cuerpo-l text-texto">{curso.nombre}</h2>
-                  <p className="nota text-texto-suave">{curso.programa}</p>
+                <div className="min-w-0">
+                  <h2 className="cuerpo-l break-words text-texto">{curso.nombre}</h2>
+                  <p className="nota break-words text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (
                   <div className="space-y-2">
                     <p className="cuerpo-s text-texto">{T.docente.link.listo}</p>
-                    <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
+                    <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
                     <p className="nota text-texto-suave">{T.docente.link.vigente(link.vence)}</p>
                     <Boton variante="principal" onClick={() => void copiar(curso.id, link.url)}>
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
