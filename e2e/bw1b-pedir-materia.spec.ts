@@ -15,6 +15,14 @@ test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 const RUTA = '/i/instituto-demo/pedir?anio=2'
 const PROGRAMA = { name: 'programa-ficticio.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ficticio') }
 
+/** El Instituto Demo tiene más de una carrera: el formulario la pide. */
+async function elegirCarreraSiLaPide(page: import('@playwright/test').Page) {
+  const carrera = page.getByLabel('Carrera')
+  if ((await carrera.count()) === 0) return
+  const opciones = await carrera.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
+  await carrera.selectOption(opciones[0])
+}
+
 test('el año viene precargado, valida y muestra el agradecimiento (IA interceptada)', async ({ page }) => {
   let pedidos = 0
   await page.route('**/api/i/instituto-demo/pedir-materia', async (route) => {
@@ -42,6 +50,7 @@ test('el año viene precargado, valida y muestra el agradecimiento (IA intercept
   await page.getByLabel('Tu nombre').fill('Ana Prueba BW1b')
   await page.getByLabel('Nombre de la materia').fill('Lengua y Literatura (ficticia)')
   await page.getByLabel('Programa de la materia').setInputFiles(PROGRAMA)
+  await elegirCarreraSiLaPide(page)
   await page.getByRole('button', { name: 'Enviar el pedido' }).click()
   await expect(page.getByText('¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.')).toBeVisible()
   expect(pedidos).toBe(1)
@@ -57,6 +66,7 @@ test('un tope del servidor se muestra como mensaje, sin romper el formulario', a
   await page.getByLabel('Tu nombre').fill('Ana Prueba BW1b')
   await page.getByLabel('Nombre de la materia').fill('Historia (ficticia)')
   await page.getByLabel('Programa de la materia').setInputFiles(PROGRAMA)
+  await elegirCarreraSiLaPide(page)
   await page.getByRole('button', { name: 'Enviar el pedido' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Ya pediste 3 materias hoy' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Enviar el pedido' })).toBeEnabled()
