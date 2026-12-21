@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { TrabajoPractico } from './trabajo-practico'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { armarBorradorDelTP, claveDelTP, leerBorradorDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -155,6 +157,44 @@ describe('CM1 · TrabajoPractico retomado', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(T.entregaEnCurso)
     expect(guardado()).not.toBeNull()
     expect(screen.getByRole('button', { name: T.entregar })).toBeTruthy()
+  })
+
+  describe('CV2 · el foco al seguir un trabajo empezado', () => {
+    it('con la consigna 1 completa y la 2 vacía, el foco termina en el segundo campo', () => {
+      simular()
+      conBorrador(borradorGuardado({ c1: largo }))
+      expect(document.activeElement).toBe(screen.getAllByRole('textbox')[1])
+    })
+
+    it('con todas completas, el foco va al primero', () => {
+      simular()
+      conBorrador(borradorGuardado({ c1: largo, c2: largo }))
+      expect(document.activeElement).toBe(screen.getAllByRole('textbox')[0])
+    })
+
+    it('sin borrador (recién pedido), ningún campo tiene el foco', async () => {
+      simular()
+      render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+      const campos = await screen.findAllByRole('textbox')
+      await vaciarPromesas()
+      expect(campos.includes(document.activeElement as HTMLElement)).toBe(false)
+    })
+
+    it('montado dos veces (StrictMode) enfoca una sola vez', () => {
+      simular()
+      const enfocar = vi.spyOn(HTMLTextAreaElement.prototype, 'focus')
+      try {
+        const b = borradorGuardado({ c1: largo })
+        render(
+          <StrictMode>
+            <TrabajoPractico materia={{ id: 7, nombre: 'Didáctica' }} temas={b.temas} tipoDeTrabajo={b.tipoDeTrabajo} borrador={b} alTerminar={alTerminar} />
+          </StrictMode>,
+        )
+        expect(enfocar).toHaveBeenCalledTimes(1)
+      } finally {
+        enfocar.mockRestore()
+      }
+    })
   })
 
   it('un localStorage lleno no rompe lo que se escribe', async () => {

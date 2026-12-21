@@ -118,6 +118,21 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `post`, `temas` y `tipoDeTrabajo` son los de ese primer dibujo
   }, [])
 
+  // CV2 · Seguir un trabajo empezado (Enter en «Seguir» de la capa): el foco va al campo de la primera consigna sin terminar (si todas
+  // están terminadas, al primero), no a <main>. Una sola vez (el `ref` sobrevive al doble montaje de StrictMode); sin borrador no hace nada.
+  const seccion = useRef<HTMLElement>(null)
+  const focoDelBorrador = useRef(false)
+  const borradorInicial = useRef(borrador)
+  useEffect(() => {
+    const borrador = borradorInicial.current
+    if (!borrador || focoDelBorrador.current) return
+    focoDelBorrador.current = true
+    const campos = seccion.current?.querySelectorAll('textarea')
+    if (!campos || campos.length === 0) return
+    const primera = borrador.consignas.findIndex((c) => (borrador.textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA)
+    campos[primera === -1 ? 0 : Math.min(primera, campos.length - 1)].focus()
+  }, [])
+
   // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
   useEffect(() => {
     if (etapa === 'devolucion') encabezado.current?.focus()
@@ -256,7 +271,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
 
   const corrigiendo = etapa === 'corrigiendo'
   return (
-    <section className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
+    <section ref={seccion} className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
         <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { renderToString } from 'react-dom/server'
 import { hydrateRoot } from 'react-dom/client'
 import { act } from 'react'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { BorradorDelTrabajoPractico } from './borrador-del-trabajo-practico'
 import { TRABAJO_PRACTICO } from '@/lib/textos'
 import { armarBorradorDelTP, claveDelTP, guardarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
@@ -103,6 +104,25 @@ describe('CM1 · la capa del trabajo práctico empezado', () => {
     expect(window.localStorage.getItem(claveDelTP('alumna-1', 12))).toBeNull()
     expect(window.localStorage.getItem(claveDelTP('alumna-1', 13))).not.toBeNull()
     expect(alSeguir).not.toHaveBeenCalled()
+  })
+
+  it('CV2: después de «Seguir», la limpieza no lleva el foco a un h1 ni a #contenido si alSeguir enfocó un campo', async () => {
+    guardarTP(12, { c1: largo })
+    const alSeguir = vi.fn(() => document.getElementById('campo-del-tp')?.focus())
+    render(
+      <div>
+        <main id="contenido" tabIndex={-1}>
+          <h1>Materia</h1>
+          <textarea id="campo-del-tp" aria-label="Campo" />
+          <BorradorDelTrabajoPractico materiaId={12} materiaNombre="Didáctica" alSeguir={alSeguir} />
+        </main>
+      </div>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: T.seguir }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: T.titulo })).toBeNull())
+    expect(alSeguir).toHaveBeenCalledTimes(1)
+    await vaciarPromesas()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Campo')))
   })
 
   it('el foco entra en la capa, el fondo queda inerte y al cerrarla vuelve a la página', async () => {
