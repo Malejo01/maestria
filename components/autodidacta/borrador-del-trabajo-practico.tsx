@@ -73,6 +73,7 @@ export function BorradorDelTrabajoPractico({
   // Modal de verdad: el foco entra, el fondo queda inerte y, al cerrarse, el foco vuelve a la página.
   const capa = useRef<HTMLDivElement>(null)
   const previo = useRef<HTMLElement | null>(null)
+  const seguido = useRef(false)
   const idDelDetalle = useId()
   const idDeLaTarjeta = useId()
   useFondoInerte(capa, visible)
@@ -82,6 +83,8 @@ export function BorradorDelTrabajoPractico({
     previo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     capa.current?.focus({ preventScroll: true })
     return () => {
+      // CV2: al seguir, el trabajo práctico lleva el foco a su campo; acá no se lo mueve a la página.
+      if (seguido.current) return
       const destino = previo.current?.isConnected ? previo.current : document.querySelector<HTMLElement>('h1')
       if (!destino) return
       if (!destino.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(destino.tagName)) destino.setAttribute('tabindex', '-1')
@@ -93,6 +96,7 @@ export function BorradorDelTrabajoPractico({
   const { conRespuesta, total } = mostrar ? resumenDelTP(mostrar) : { conRespuesta: 0, total: 0 }
 
   const seguir = (b: BorradorDelTP) => {
+    seguido.current = true
     setCerrado(true)
     alSeguir(b)
   }
