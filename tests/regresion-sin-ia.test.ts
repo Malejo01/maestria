@@ -5,6 +5,14 @@ import { MENSAJE_FALTA_BASE as MENSAJE_DE_LA_REGLA } from '../e2e/base-regla'
 import {
   DIR_E2E,
   EXCLUIDOS,
+  HUMO,
+  archivosDelHumo,
+  armarPlan,
+  codigoDeSalida,
+  compararResumenes,
+  iaCambio,
+  leerOpciones,
+  nombreDeResumen,
   MENSAJE_FALTA_BASE,
   TAMANO_DE_TRAMO,
   leerDesde,
@@ -128,5 +136,83 @@ describe('CP5 · el resumen del reporte de Playwright', () => {
     expect(r.find((f) => f.archivo === 'b.spec.ts')).toMatchObject({ paso: 0, fallo: 0, salteado: 1, error: null })
     // Un archivo del tramo sin resultados sigue figurando (no se pierde en silencio).
     expect(r.find((f) => f.archivo === 'c.spec.ts')).toMatchObject({ paso: 0, fallo: 0, salteado: 0 })
+  })
+})
+
+describe('CS4 · el humo', () => {
+  it('son 20, existen en e2e/ y ninguno está excluido', () => {
+    const archivos = archivosDelHumo()
+    expect(archivos).toHaveLength(20)
+    expect(new Set(archivos).size).toBe(20)
+    expect(archivos.filter((n) => !EN_DISCO.includes(n))).toEqual([])
+    expect(archivos.filter((n) => n in EXCLUIDOS)).toEqual([])
+    for (const motivo of Object.values(HUMO)) expect(motivo.trim().length).toBeGreaterThan(10)
+  })
+
+  it('--humo arma un solo tramo con los 20', () => {
+    const plan = armarPlan(leerOpciones(['--humo']), EN_DISCO)
+    expect(plan.modo).toBe('humo')
+    expect(plan.tramos).toEqual([archivosDelHumo()])
+  })
+})
+
+describe('CS4 · las banderas', () => {
+  it('sin banderas: la completa, desde 1, sin comparar', () => {
+    expect(leerOpciones([])).toEqual({ desde: 1, humo: false, solo: null, comparar: null, sinPreparar: false })
+    expect(armarPlan(leerOpciones([]), EN_DISCO).modo).toBe('completa')
+  })
+
+  it('--solo acepta nombres con y sin .spec.ts', () => {
+    const o = leerOpciones(['--solo=banco,permisos.spec.ts'])
+    expect(o.solo).toEqual(['banco.spec.ts', 'permisos.spec.ts'])
+    expect(armarPlan(o, EN_DISCO)).toEqual({ modo: 'solo', tramos: [['banco.spec.ts', 'permisos.spec.ts']] })
+  })
+
+  it('--solo con un nombre inventado corta y dice cuál', () => {
+    expect(() => armarPlan(leerOpciones(['--solo=banco,no-existe-este']), EN_DISCO)).toThrow(/no-existe-este\.spec\.ts/)
+  })
+
+  it('--solo vacío, --solo con --desde, --humo con --solo y --humo con --desde cortan', () => {
+    expect(() => leerOpciones(['--solo='])).toThrow(/--solo/)
+    expect(() => leerOpciones(['--solo=banco', '--desde=2'])).toThrow(/--desde/)
+    expect(() => leerOpciones(['--humo', '--desde=2'])).toThrow(/--desde/)
+    expect(() => leerOpciones(['--humo', '--solo=banco'])).toThrow(/no se combinan/)
+  })
+
+  it('--comparar y --sin-preparar', () => {
+    expect(leerOpciones(['--comparar=a/resumen.json', '--sin-preparar'])).toMatchObject({ comparar: 'a/resumen.json', sinPreparar: true })
+    expect(() => leerOpciones(['--comparar='])).toThrow(/--comparar/)
+  })
+
+  it('el humo y --solo no pisan el resumen de la completa', () => {
+    expect(nombreDeResumen('completa')).toBe('resumen.json')
+    expect(nombreDeResumen('humo')).toBe('resumen-humo.json')
+    expect(nombreDeResumen('solo')).toBe('resumen-solo.json')
+  })
+})
+
+describe('CS4 · comparar resúmenes', () => {
+  const fila = (archivo: string, fallo: number) => ({ archivo, paso: 1, fallo, salteado: 0, error: fallo ? 'x' : null })
+  it('separa nuevos rojos, arreglados y los que siguen; ignora lo que no está en los dos', () => {
+    const anterior = { archivos: [fila('a', 0), fila('b', 1), fila('c', 1), fila('d', 0)] }
+    const actual = { archivos: [fila('a', 2), fila('b', 0), fila('c', 3), fila('d', 0), fila('nuevo', 1)] }
+    expect(compararResumenes(anterior, actual)).toEqual({ nuevosRojos: ['a'], arreglados: ['b'], siguenRojos: ['c'] })
+  })
+})
+
+describe('CS4 · la regla del conteo de IA', () => {
+  it('iguales no es cambio; distinto en filas o en costo, sí; una foto que falta, también', () => {
+    expect(iaCambio({ filas: 10, costo: 0.5 }, { filas: 10, costo: 0.5 })).toBe(false)
+    expect(iaCambio({ filas: 10, costo: 0.5 }, { filas: 11, costo: 0.5 })).toBe(true)
+    expect(iaCambio({ filas: 10, costo: 0.5 }, { filas: 10, costo: 0.6 })).toBe(true)
+    expect(iaCambio({ filas: 10, costo: 0.5 }, null)).toBe(true)
+    expect(iaCambio(undefined, { filas: 1, costo: 0 })).toBe(true)
+  })
+
+  it('con todo en verde pero la IA cambiada, el código no es 0', () => {
+    const verde = [{ archivo: 'a', paso: 1, fallo: 0, salteado: 0, error: null }]
+    expect(codigoDeSalida(verde, { antes: { filas: 1, costo: 0 }, despues: { filas: 1, costo: 0 } })).toBe(0)
+    expect(codigoDeSalida(verde, { antes: { filas: 1, costo: 0 }, despues: { filas: 2, costo: 0.01 } })).not.toBe(0)
+    expect(codigoDeSalida([{ ...verde[0], fallo: 1 }], { antes: { filas: 1, costo: 0 }, despues: { filas: 1, costo: 0 } })).not.toBe(0)
   })
 })

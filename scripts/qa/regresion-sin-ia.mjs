@@ -3,7 +3,16 @@
 // Corre todos los `e2e/*.spec.ts` menos los que usan IA real (la constante EXCLUIDOS, cada uno con su motivo),
 // en tramos de 15 archivos, de a un worker, contra un servidor SIN claves de IA (el de :3100 de `loop6`).
 //
-//   E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs [--desde=<n>]
+//   E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs [--desde=<n> | --humo | --solo=a,b,c] [--comparar=<resumen.json>] [--sin-preparar]
+//
+// CS4 · La regresión como rutina (C148):
+// - `--humo` corre solo HUMO (20 specs, en un tramo); `--solo=a,b` corre esos (con o sin `.spec.ts`); no se combinan entre sí ni con `--desde`.
+// - Antes de correr llama a la preparación de CS1 (`preparar-staging-e2e.ts --env=staging --aplicar`); si falla, corta.
+//   `--sin-preparar` la saltea y queda escrito en el resumen.
+// - Cuenta `ai_usage_log` de staging (solo lectura) antes y después; si cambió, sale con error aunque todo pase (`ia` en el resumen).
+// - `--comparar=<resumen anterior>` imprime los archivos que pasaron a rojo y los que se arreglaron.
+// - Humo y `--solo` escriben `resumen-humo.json` / `resumen-solo.json`: `resumen.json` es el de la completa y no se pisa.
+// - Siempre un solo worker (los specs comparten la base de staging y el dev server).
 //
 // - Sin E2E_BASE se niega. Con el puerto de desarrollo por defecto (el que puede tener claves) también.
 // - `--desde=<n>` (n desde 1) retoma en el tramo n: los anteriores no se corren.
@@ -119,6 +128,149 @@ export function leerDesde(argv) {
   return Number(texto)
 }
 
+/**
+ * El humo (CS4 · C148): 20 specs que cubren las cuatro entradas y lo nuevo de `loop6`. Nombre sin `.spec.ts` -> motivo.
+ * Ninguno puede estar en EXCLUIDOS (lo exige el test).
+ */
+export const HUMO = {
+  'bv-portal': 'Portal: entrada del alumno sin cuenta.',
+  'by-volver': 'Portal: volver a lo que venía haciendo.',
+  'cr1-portal-lo-practicado': 'Portal: lo practicado, lo nuevo de CR.',
+  autodidacta: '«Me preparo solo»: el recorrido base.',
+  'cq1-cobro-del-diagnostico': '«Me preparo solo»: el cobro del diagnóstico.',
+  'ls53-accesibilidad-alumno': '«Me preparo solo»: accesibilidad de la pantalla del alumno.',
+  'bs0b-invitado': '/aula: entrada de invitados.',
+  'docente-e-invitado': '/aula: el docente y el invitado en la misma aula.',
+  banco: 'Docente: el banco de preguntas.',
+  'bo5-banco-a-tarea': 'Docente: del banco a una tarea.',
+  'cl3-mas-erradas': 'Docente: las más erradas.',
+  'cq5-quienes-erraron': 'Docente: quiénes erraron.',
+  'cr3-como-respondieron': 'Docente: «Ver cómo respondieron».',
+  'cr4-reportadas-en-el-banco': 'Docente: preguntas reportadas en el banco.',
+  'bz-seguimiento': 'Instituto: seguimiento.',
+  'co2-sugerencia-vencida': 'Instituto: sugerencia vencida.',
+  'cr2-sugerencia-vencida-en-hoy': 'Instituto: sugerencia vencida en «Hoy».',
+  'teclado-capas': 'Transversal: teclado en las capas propias.',
+  permisos: 'Transversal: quién entra a qué.',
+  accesibilidad: 'Transversal: accesibilidad general.',
+}
+
+const conExtension = (n) => (n.endsWith('.spec.ts') ? n : `${n}.spec.ts`)
+
+/** Los archivos del humo, con extensión. */
+export function archivosDelHumo(humo = HUMO) {
+  return Object.keys(humo).map(conExtension)
+}
+
+/**
+ * Lee las banderas de la corrida. `--humo`, `--solo` y `--desde` son excluyentes entre sí.
+ * @returns {{ desde: number, humo: boolean, solo: string[] | null, comparar: string | null, sinPreparar: boolean }}
+ */
+export function leerOpciones(argv) {
+  const humo = argv.includes('--humo')
+  const sinPreparar = argv.includes('--sin-preparar')
+  const argSolo = argv.find((a) => a === '--solo' || a.startsWith('--solo='))
+  let solo = null
+  if (argSolo !== undefined) {
+    solo = argSolo.startsWith('--solo=')
+      ? argSolo.slice('--solo='.length).split(',').map((n) => n.trim()).filter(Boolean).map(conExtension)
+      : []
+    if (!solo.length) throw new Error('--solo pide al menos un nombre: --solo=a,b,c')
+  }
+  const hayDesde = argv.some((a) => a.startsWith('--desde'))
+  if (hayDesde && (humo || solo)) throw new Error('--desde no se combina con --humo ni con --solo.')
+  if (humo && solo) throw new Error('--humo y --solo no se combinan.')
+  const desde = leerDesde(argv)
+  const argComparar = argv.find((a) => a === '--comparar' || a.startsWith('--comparar='))
+  let comparar = null
+  if (argComparar !== undefined) {
+    comparar = argComparar.startsWith('--comparar=') ? argComparar.slice('--comparar='.length).trim() : ''
+    if (!comparar) throw new Error('--comparar pide la ruta de un resumen anterior: --comparar=<resumen.json>')
+  }
+  return { desde, humo, solo, comparar, sinPreparar }
+}
+
+/**
+ * Qué se corre: la completa (tramos de 15), el humo (un tramo) o `--solo` (un tramo). Corta si un nombre de `--solo` no existe.
+ * @param {{ humo: boolean, solo: string[] | null }} opciones
+ * @param {string[]} existentes los `*.spec.ts` de e2e/
+ * @returns {{ modo: 'completa' | 'humo' | 'solo', tramos: string[][] }}
+ */
+export function armarPlan(opciones, existentes, excluidos = EXCLUIDOS, humo = HUMO) {
+  if (opciones.humo) return { modo: 'humo', tramos: [archivosDelHumo(humo)] }
+  if (opciones.solo) {
+    const faltan = opciones.solo.filter((n) => !existentes.includes(n))
+    if (faltan.length) throw new Error(`--solo: no existe en e2e/: ${faltan.join(', ')}. No se corrió nada.`)
+    return { modo: 'solo', tramos: [opciones.solo] }
+  }
+  return { modo: 'completa', tramos: partirEnTramos(existentes.filter((n) => !(n in excluidos))) }
+}
+
+/** Nombre del resumen: la completa tiene el suyo y no se pisa con el humo ni con `--solo`. */
+export function nombreDeResumen(modo) {
+  return modo === 'completa' ? 'resumen.json' : `resumen-${modo}.json`
+}
+
+/**
+ * Compara dos resúmenes por archivo (solo los que están en los dos): quiénes pasaron a rojo, quiénes se arreglaron
+ * y cuáles siguen en rojo. Un archivo está en rojo si falló algún test.
+ */
+export function compararResumenes(anterior, actual) {
+  const rojo = (f) => (f.fallo ?? 0) > 0
+  const previo = new Map((anterior.archivos ?? []).map((f) => [f.archivo, f]))
+  const nuevosRojos = []
+  const arreglados = []
+  const siguenRojos = []
+  for (const f of actual.archivos ?? []) {
+    const p = previo.get(f.archivo)
+    if (!p) continue
+    if (rojo(f) && !rojo(p)) nuevosRojos.push(f.archivo)
+    else if (!rojo(f) && rojo(p)) arreglados.push(f.archivo)
+    else if (rojo(f) && rojo(p)) siguenRojos.push(f.archivo)
+  }
+  return { nuevosRojos, arreglados, siguenRojos }
+}
+
+/**
+ * La regla del gasto en IA: las dos fotos del conteo tienen que ser iguales. Una foto que falta cuenta como cambio.
+ * @param {{ filas: number, costo: number } | null | undefined} antes
+ * @param {{ filas: number, costo: number } | null | undefined} despues
+ */
+export function iaCambio(antes, despues) {
+  if (!antes || !despues) return true
+  return Number(antes.filas) !== Number(despues.filas) || Number(antes.costo) !== Number(despues.costo)
+}
+
+/** Código de salida: distinto de 0 con algún rojo o si el conteo de IA cambió, aunque todos los tests pasen. */
+export function codigoDeSalida(archivos, ia) {
+  return archivos.some((f) => f.fallo > 0) || iaCambio(ia?.antes, ia?.despues) ? 1 : 0
+}
+
+/** SELECT de solo lectura del conteo y del costo (`estimated_cost_usd`, como lib/ai-usage.ts). Exige `deployment_env = staging`. */
+export async function contarIaDeStaging() {
+  const { neon } = await import('@neondatabase/serverless')
+  // En un worktree (.claude/worktrees/<n>) no hay .env*: se lee el de la carpeta principal, sin copiarlo.
+  const archivo = [join(RAIZ, '.env.staging.local'), join(RAIZ, '..', '..', '..', '.env.staging.local')].find((a) => existsSync(a))
+  if (!archivo) throw new Error('Falta .env.staging.local para contar ai_usage_log.')
+  const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
+  if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
+  const sql = neon(url)
+  const [env] = await sql`SELECT environment FROM deployment_env LIMIT 1`
+  if (env?.environment !== 'staging') throw new Error('El conteo de IA solo corre contra una base marcada staging.')
+  const [fila] = await sql`SELECT COUNT(*)::int AS filas, COALESCE(SUM(estimated_cost_usd), 0)::float8 AS costo FROM ai_usage_log`
+  return { filas: fila.filas, costo: fila.costo }
+}
+
+/** La preparación de CS1, solo contra staging. Devuelve el estado de salida. */
+function prepararStaging() {
+  const r = spawnSync('npx', ['tsx', 'scripts/qa/preparar-staging-e2e.ts', '--env=staging', '--aplicar'], {
+    cwd: RAIZ,
+    shell: process.platform === 'win32',
+    stdio: 'inherit',
+  })
+  return r.status
+}
+
 const sinColores = (t) => String(t).replace(/\u001b\[[0-9;]*m/g, '')
 
 /** Resume el JSON de Playwright de un tramo: por archivo, cuántos pasaron, fallaron y se saltearon, y la primera línea del primer error. */
@@ -173,29 +325,65 @@ function correrTramo(tramo, base) {
   return { json: JSON.parse(readFileSync(json, 'utf8')), estado: r.status }
 }
 
-export function main(argv = process.argv.slice(2), entorno = process.env) {
-  let base, desde
+export async function main(argv = process.argv.slice(2), entorno = process.env) {
+  let base, opciones, plan
   try {
     base = validarBase(entorno)
-    desde = leerDesde(argv)
+    opciones = leerOpciones(argv)
+    plan = armarPlan(opciones, listarSpecs())
   } catch (e) {
     console.error(e.message)
     return 1
   }
-  const tramos = partirEnTramos(specsQueEntran())
+  const { desde } = opciones
+  const tramos = plan.tramos
   if (desde > tramos.length) {
     console.error(`--desde=${desde} pasa del último tramo (hay ${tramos.length}).`)
     return 1
   }
+  let anterior = null
+  if (opciones.comparar) {
+    try {
+      anterior = JSON.parse(readFileSync(resolve(opciones.comparar), 'utf8'))
+    } catch (e) {
+      console.error(`--comparar: no se pudo leer ${opciones.comparar} (${e.message}). No se corrió nada.`)
+      return 1
+    }
+  }
+  if (opciones.sinPreparar) console.log('Preparación de staging salteada (--sin-preparar).')
+  else {
+    console.log('Preparando staging (CS1)...')
+    const estado = prepararStaging()
+    if (estado !== 0) {
+      console.error(`La preparación de staging falló (salió con ${estado}): sin datos al día los rojos no dicen nada. No se corrió nada.`)
+      return 1
+    }
+  }
+  let antes
+  try {
+    antes = await contarIaDeStaging()
+  } catch (e) {
+    console.error(`No se pudo contar ai_usage_log antes de correr: ${e.message}. No se corrió nada.`)
+    return 1
+  }
   mkdirSync(DIR_SALIDA, { recursive: true })
-  const rutaResumen = join(DIR_SALIDA, 'resumen.json')
+  const rutaResumen = join(DIR_SALIDA, nombreDeResumen(plan.modo))
   let archivos = []
   if (desde > 1 && existsSync(rutaResumen)) {
     const previo = JSON.parse(readFileSync(rutaResumen, 'utf8'))
     const anteriores = new Set(tramos.slice(0, desde - 1).flat())
     archivos = (previo.archivos ?? []).filter((f) => anteriores.has(f.archivo))
   }
-  console.log(`Regresión sin IA contra ${base}: ${tramos.flat().length} specs en ${tramos.length} tramos, desde el ${desde}.`)
+  const cuerpo = (ia) => ({
+    base,
+    modo: plan.modo,
+    preparado: !opciones.sinPreparar,
+    tramos: tramos.length,
+    excluidos: Object.keys(EXCLUIDOS),
+    ia,
+    archivos,
+  })
+  console.log(`Regresión sin IA (${plan.modo}) contra ${base}: ${tramos.flat().length} specs en ${tramos.length} tramos, desde el ${desde}.`)
   for (const tramo of tramosNumerados(tramos, desde)) {
     console.log(`Tramo ${tramo.n}/${tramos.length}: ${tramo.archivos.length} archivos`)
     const { json, estado } = correrTramo(tramo, base)
@@ -206,11 +394,29 @@ export function main(argv = process.argv.slice(2), entorno = process.env) {
     const total = (k) => filas.reduce((s, f) => s + f[k], 0)
     console.log(`  pasaron ${total('paso')}, fallaron ${total('fallo')}, salteadas ${total('salteado')}`)
     // Se guarda después de cada tramo: si la corrida se corta, `--desde` retoma.
-    writeFileSync(rutaResumen, JSON.stringify({ base, tramos: tramos.length, excluidos: Object.keys(EXCLUIDOS), archivos }, null, 2))
+    writeFileSync(rutaResumen, JSON.stringify(cuerpo({ antes, despues: null }), null, 2))
   }
+  let despues = null
+  try {
+    despues = await contarIaDeStaging()
+  } catch (e) {
+    console.error(`No se pudo contar ai_usage_log después de correr: ${e.message}. Se toma como cambio.`)
+  }
+  const ia = { antes, despues }
+  writeFileSync(rutaResumen, JSON.stringify(cuerpo(ia), null, 2))
   const rojos = archivos.filter((f) => f.fallo > 0)
   console.log(`Resumen en ${rutaResumen}: ${archivos.length} archivos, ${rojos.length} con fallas.`)
-  return rojos.length ? 1 : 0
+  if (anterior) {
+    const c = compararResumenes(anterior, { archivos })
+    console.log(`Contra ${opciones.comparar}:`)
+    console.log(`  pasaron a rojo (${c.nuevosRojos.length}): ${c.nuevosRojos.join(', ') || '-'}`)
+    console.log(`  arreglados (${c.arreglados.length}): ${c.arreglados.join(', ') || '-'}`)
+    console.log(`  siguen en rojo (${c.siguenRojos.length}): ${c.siguenRojos.join(', ') || '-'}`)
+  }
+  if (iaCambio(antes, despues)) {
+    console.error(`ai_usage_log CAMBIÓ: antes ${JSON.stringify(antes)}, después ${JSON.stringify(despues)}. Hubo gasto de IA: la corrida falla.`)
+  } else console.log(`ai_usage_log sin cambios (${antes.filas} filas, USD ${antes.costo}).`)
+  return codigoDeSalida(archivos, ia)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) process.exit(main())
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) process.exit(await main())

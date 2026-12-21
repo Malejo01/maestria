@@ -53,11 +53,22 @@ Los 25 archivos con rojos se volvieron a correr uno por uno y quedaron clasifica
 1. **El borrador de un cuestionario terminado sin sesión ni aula no se descartaba** (`components/results-screen.tsx`). El invitado del portal terminaba «Todo el programa» y, al volver a la materia, la capa de retomar («5 de 5 respondidas»), que desde CM6b ocupa toda la pantalla, tapaba la página entera. Viene de CL1 y CM6b, así que **está solo en `loop6`, no en `loop5`**. Arreglo: un efecto que descarta el borrador cuando el resultado no se encola. Tiene test.
 2. **El foco no volvía a «Empezar tarea» al salir del cuestionario** (`e2e/teclado-capas.spec.ts`, LS400). La causa probable es que el botón se deshabilita al abrir y el foco cae al `<body>` antes de que la capa lo guarde. Arreglo en `hooks/use-devolver-el-foco.ts`: recuerda el último control enfocado y busca el reemplazo por `data-foco-id`. Tiene test.
 
-## Cómo repetirla
+## Cómo repetirla (la rutina, CS4)
+
+Desde el worktree con la rama, con el servidor de `loop6` en :3100 (sin claves de IA). Un solo worker siempre (C148): los specs comparten la base de staging y el dev server.
 
 ```
-cd <worktree con la rama>
-E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs
+E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs --humo
+E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs --solo=banco,permisos
+E2E_BASE=http://localhost:3100 node scripts/qa/regresion-sin-ia.mjs --comparar=<resumen.json anterior>
 ```
 
-Antes y después, contar `ai_usage_log` de staging (solo lectura) y comprobar que no cambió. Al terminar, `git checkout -- docs/capturas`.
+- **Cuándo:**
+  - `--humo` antes de cada merge a `loop6/pre` que toque código de la app (20 specs, unos 20-25 min);
+  - la completa (sin banderas) antes de abrir la PR de integración contra `main`, con `--comparar` contra la última (`test-results/regresion/resumen.json`; para la primera, el de CP5).
+- **Qué hace solo:**
+  - corre `preparar-staging-e2e.ts --env=staging --aplicar` (CS1) y corta si falla (`--sin-preparar` lo saltea y queda en el resumen);
+  - cuenta `ai_usage_log` de staging (solo lectura) antes y después, lo guarda en `ia` del resumen y **sale con error si cambió**, aunque todo pase;
+  - con `--comparar` imprime los archivos que pasaron a rojo, los arreglados y los que siguen.
+- **Resúmenes:** la completa escribe `resumen.json`; el humo, `resumen-humo.json`; `--solo`, `resumen-solo.json`. `--desde=<n>` retoma la completa y no se combina con `--humo` ni `--solo`.
+- Al terminar, `git checkout -- docs/capturas`.
