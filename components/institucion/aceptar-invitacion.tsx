@@ -23,11 +23,12 @@ export function AceptarInvitacion({ token }: { token: string }) {
       })
       if (res.ok) {
         const datos = (await res.json()) as { institucion: string; cursos?: boolean }
-        // CW2 · Que el JWT relea el rol (con el hook: `update()` pelado no dispara el POST, ver hooks/use-refrescar-sesion.ts) (una docente nueva lo tenía en NULL) antes de navegar: si no, el proxy la ve sin rol.
+        // CW2 · La docente nueva tenía el rol en NULL: se refresca la sesión antes de navegar para que el JWT lo relea.
+        // Se usa el hook y no `update()` pelado, que no dispara el POST (ver hooks/use-refrescar-sesion.ts).
         try {
           await refrescarSesion()
         } catch {
-          // Si no se pudo releer, la docente igual quedó sumada: el próximo ingreso toma el rol.
+          // Si el refresco falla, la docente igual quedó sumada, pero el JWT queda viejo (sin rol) hasta su próxima sesión.
         }
         setConCursos(datos.cursos === true)
         setInstitucion(datos.institucion)

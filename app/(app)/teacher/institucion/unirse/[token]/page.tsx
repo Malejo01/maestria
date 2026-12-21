@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation'
 import { AceptarInvitacion } from '@/components/institucion/aceptar-invitacion'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { institucionDeLaInvitacion, puedeSumarseComoDocente } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { INSTITUCION as T, TITULOS as TIT } from '@/lib/textos'
+import { INSTITUCION as T, NO_ENCONTRADA, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +46,9 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
           <AceptarInvitacion token={token} />
         </>
       ) : (
-        <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
+        <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle}
+          // Una cuenta sin rol no ve la Bienvenida en esta URL (el gate la deja pasar): el link malo no puede ser un callejón sin salida.
+          accion={<Boton variante="secundario" asChild><Link href="/">{NO_ENCONTRADA.irAlInicio}</Link></Boton>} />
       )}
     </div>
   )

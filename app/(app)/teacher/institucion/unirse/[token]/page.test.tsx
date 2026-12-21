@@ -64,5 +64,7 @@ describe('/teacher/institucion/unirse/[token] (CW2)', () => {
     m.invitacion.mockResolvedValue(null)
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain(T.unirse.invalida.titulo)
+    // Sin callejón: una cuenta sin rol tiene un camino a «/».
+    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>Ir al inicio<\/a>/)
   })
 })

@@ -156,7 +156,8 @@ test('2 · la cuenta de alumno no entra: el proxy la manda a «/» y la invitaci
   await entrarConId(alumno, ALUMNO_ID)
   await alumno.goto(`/teacher/institucion/unirse/${TOKEN_ALUMNO}`)
   // El proxy la manda a «/» y «/» lleva a la alumna a su inicio (/aulas): lo que importa es que no se queda en /teacher.
-  await alumno.waitForURL((u) => !u.pathname.startsWith('/teacher'), { timeout: 60_000 })
+  await alumno.waitForURL((u) => u.pathname === '/' || u.pathname === '/aulas', { timeout: 60_000 })
+  expect(['/', '/aulas'], `la alumna queda en su pantalla, no en ${new URL(alumno.url()).pathname}`).toContain(new URL(alumno.url()).pathname)
   await expect(contenido(alumno).getByRole('button', { name: INSTITUCION.unirse.boton, exact: true })).toHaveCount(0)
 
   // La API tampoco: 403 (el proxy la corta antes del handler), sin gastar el token ni cambiar el rol.

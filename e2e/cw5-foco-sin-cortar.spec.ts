@@ -46,7 +46,7 @@ async function tabularHasta(page: Page, cuando: string, max = 120) {
   throw new Error(`Con Tab no se llegó en ${max} pasos a: ${cuando}`)
 }
 
-type Medida = { texto: string; salePor: { arriba: number; abajo: number; izquierda: number; derecha: number }; contenedor: string }
+type Medida = { texto: string; salePor: { arriba: number; abajo: number; izquierda: number; derecha: number }; pestanaFuera: number; contenedor: string }
 
 /**
  * La caja del contorno del elemento enfocado (su rectángulo agrandado por `outline-offset` + `outline-width`, leídos con
@@ -84,13 +84,13 @@ async function medir(page: Page, limite: 'desplazable' | 'ventana'): Promise<Med
     return {
       texto: (el.textContent ?? '').trim().slice(0, 40),
       contenedor: cont ? 'desplazable' : 'ventana',
+      // La pestaña enfocada tiene que verse entera en su tira (la app la desplaza al enfocar: Desplazable).
+      pestanaFuera: cont ? Math.max(0, c.left - r.left) + Math.max(0, r.right - c.right) : 0,
       salePor: {
         arriba: Math.max(0, c.top - caja.top),
         abajo: Math.max(0, caja.bottom - c.bottom),
-        // Una pestaña que el propio elemento (sin contorno) ya cruza por el borde de la tira está desplazada fuera de la vista: lo que se
-        // corta ahí es la tira, no el contorno, y Chromium no la desplaza al enfocar si se ve en parte. Solo se miden arriba y abajo.
-        izquierda: r.left < c.left || r.right > c.right ? 0 : Math.max(0, c.left - caja.left),
-        derecha: r.left < c.left || r.right > c.right ? 0 : Math.max(0, caja.right - c.right),
+        izquierda: Math.max(0, c.left - caja.left),
+        derecha: Math.max(0, caja.right - c.right),
       },
     }
   }, limite)
@@ -99,6 +99,7 @@ async function medir(page: Page, limite: 'desplazable' | 'ventana'): Promise<Med
 function afirmarDentro(m: Medida, donde: string) {
   test.info().annotations.push({ type: 'cw5-medida', description: `${donde} · «${m.texto}» · sale por ${JSON.stringify(m.salePor)}` })
   const { arriba, abajo, izquierda, derecha } = m.salePor
+  expect(m.pestanaFuera, `${donde} · «${m.texto}»: la pestaña enfocada queda ${m.pestanaFuera.toFixed(1)} px fuera de su tira`).toBeLessThanOrEqual(0.5)
   // 0,5 px de tolerancia por el redondeo de las cajas fraccionarias.
   for (const [lado, px] of Object.entries({ arriba, abajo, izquierda, derecha })) {
     expect(px, `${donde} · «${m.texto}»: el contorno sale ${px.toFixed(1)} px por ${lado} de su ${m.contenedor}`).toBeLessThanOrEqual(0.5)
@@ -134,6 +135,8 @@ async function pestanas(page: Page, ruta: string, donde: string) {
   const visibles = page.locator('[data-desplazable] nav a, [data-desplazable] nav button').filter({ visible: true }) // fuera de #contenido: las pestañas del admin viven en el layout
   await page.locator('[data-desplazable] nav a, [data-desplazable] nav button').first().waitFor({ state: 'attached', timeout: 60_000 }) // fuera de #contenido: ídem
   if (!(await aparece(visibles.first(), 10_000))) {
+    // Solo a 768 o más (barra lateral en el admin) puede faltar la tira; con menos ancho tiene que estar.
+    expect(page.viewportSize()?.width ?? 0, `${donde}: la tira de pestañas no se ve en un celular`).toBeGreaterThanOrEqual(768)
     test.info().annotations.push({ type: 'cw5-medida', description: `${donde} · sin tira visible a ${page.viewportSize()?.width} px: nada que medir` })
     return
   }
@@ -221,7 +224,7 @@ test('«Mis alumnos»: la primera fila del esqueleto y la de verdad quedan a men
         { timeout: 10_000, intervals: [150], message: 'la caja de la primera fila del esqueleto' },
       )
       .toBe(true)
-    const buscadorEsqueleto = await contenido(page).locator('[data-esqueleto-buscador]').boundingBox()
+    const buscadorEsqueleto = await contenido(page).locator('[data-esqueleto-buscador] > *').first().boundingBox()
     expect(buscadorEsqueleto, 'la caja del buscador del esqueleto').toBeTruthy()
     soltar()
     const real = contenido(page).locator('li:has([data-recorrido="ficha"])').first().locator('> div').first()
@@ -238,6 +241,8 @@ test('«Mis alumnos»: la primera fila del esqueleto y la de verdad quedan a men
     // Entre el buscador y la primera fila, la pantalla real suma lo que depende de los datos: con grupos, el filtro «Mostrar» y el
     // título de cada grupo (~100 px con el seed de la docente, que tiene 3 grupos). El esqueleto no puede saber cuántos grupos hay.
     const salto = Math.abs(delReal!.y - delEsqueleto!.y)
+    // Cota alta y explicada: medido 101 px con el seed (3 grupos); con 150 se detecta que vuelva a faltar la barra o el buscador (~100 px más).
+    expect(salto, `la primera fila salta ${salto.toFixed(1)} px al llegar los datos`).toBeLessThan(150)
     test.info().annotations.push({ type: 'cw5-medida', description: `buscador: esqueleto y=${buscadorEsqueleto!.y.toFixed(1)} · real y=${delCampo!.y.toFixed(1)} · salto ${saltoDelBuscador.toFixed(1)} px; primera fila: esqueleto y=${delEsqueleto!.y.toFixed(1)} · real y=${delReal!.y.toFixed(1)} · salto ${salto.toFixed(1)} px (incluye el «Mostrar» y el título del grupo, que dependen de los datos)` })
     expect(saltoDelBuscador, `el buscador salta ${saltoDelBuscador.toFixed(1)} px al llegar los datos`).toBeLessThan(16)
   } finally {
