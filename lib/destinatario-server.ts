@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
+import { tieneLa079 } from '@/lib/valvulas-institucion'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -87,6 +88,10 @@ async function sinFaltarLaMigracion(paso: () => Promise<unknown>): Promise<void>
  * 2. Se mueven las `teacher_programs` personales, y con ellas `autodidacta_resultados`, `autodidacta_usos` y `opiniones_materia`.
  *    Los `quiz_attempts.materia_personal_id` ya viajan con los intentos (se mueven por `user_id` en el claim).
  *
+ * CZ2 (079) · Antes de archivar, los RESULTADOS de cada materia duplicada pasan a la materia activa de la cuenta (mismo programa) y la
+ * fila anota `movido_de` para poder deshacerlo. La duplicada se archiva ya vacía. No se mueven usos, TP, opiniones ni intentos. Sin la
+ * 079, el traspaso es el de siempre: la duplicada se archiva con lo que tenía.
+ *
  * Ya en la cuenta, las materias siguen las reglas de siempre: lo gratis y el pase.
  *
  * BZ1 (076) · Un invitado no debería tener curso (solo las cuentas se suman), pero si lo tuviera: antes de mover, sus materias con
@@ -101,6 +106,17 @@ async function traspasarMateriasPersonales(guestId: string, userId: string): Pro
       () => sql`
         UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
         WHERE user_id = ${guestId} AND personal = TRUE AND curso_id IS NOT NULL
+      `,
+    )
+  }
+  if (await tieneLa079()) {
+    await sinFaltarLaMigracion(
+      () => sql`
+        UPDATE autodidacta_resultados r SET program_id = e.id, movido_de = g.id
+        FROM teacher_programs g, teacher_programs e
+        WHERE r.user_id = ${guestId} AND r.program_id = g.id
+          AND g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+          AND e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
       `,
     )
   }

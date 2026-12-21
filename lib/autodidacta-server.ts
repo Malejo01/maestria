@@ -59,6 +59,31 @@ export interface EstadoAutodidacta {
   archivadas: { id: number; nombre: string }[]
 }
 
+/**
+ * CZ2 · «Archivadas», sin las que quedaron vacías porque sus resultados se juntaron en otra materia (079, `movido_de`): sin
+ * resultados propios y con al menos una fila que viene de ellas. La fila no se borra. Sin la 079 (42703) es la consulta de siempre.
+ */
+async function leerArchivadas(userId: string): Promise<Record<string, unknown>[]> {
+  try {
+    return (await sql`
+      SELECT t.id, t.subject_name FROM teacher_programs t
+      WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'archived'
+        AND NOT (
+          NOT EXISTS (SELECT 1 FROM autodidacta_resultados p WHERE p.program_id = t.id)
+          AND EXISTS (SELECT 1 FROM autodidacta_resultados j WHERE j.movido_de = t.id)
+        )
+      ORDER BY t.updated_at DESC, t.id DESC LIMIT 50
+    `) as Record<string, unknown>[]
+  } catch (error) {
+    if (!faltaLaMigracion(error)) throw error
+  }
+  return (await sql`
+    SELECT id, subject_name FROM teacher_programs
+    WHERE user_id = ${userId} AND personal = TRUE AND status = 'archived'
+    ORDER BY updated_at DESC, id DESC LIMIT 50
+  `) as Record<string, unknown>[]
+}
+
 export async function leerAutodidacta(userId: string, ahora: Date = new Date()): Promise<EstadoAutodidacta> {
   try {
     const filas = (await sql`
@@ -68,11 +93,7 @@ export async function leerAutodidacta(userId: string, ahora: Date = new Date()):
       ORDER BY fecha_examen ASC NULLS LAST, id DESC
     `) as Record<string, unknown>[]
     // BK3: archivar es `status = 'archived'` (el mismo valor que ya usa el resto del producto): sin columna nueva.
-    const archivadas = (await sql`
-      SELECT id, subject_name FROM teacher_programs
-      WHERE user_id = ${userId} AND personal = TRUE AND status = 'archived'
-      ORDER BY updated_at DESC, id DESC LIMIT 50
-    `) as Record<string, unknown>[]
+    const archivadas = await leerArchivadas(userId)
     return {
       disponible: true,
       archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
