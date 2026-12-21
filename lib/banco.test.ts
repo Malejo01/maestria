@@ -270,6 +270,21 @@ describe('CU2 · la marca de reportada sobrevive a la deduplicación', () => {
     expect(r.find((p) => p.clave === 'g:5')?.reportada).toBeUndefined()
     expect(r.find((p) => p.clave === '1:1')?.reportada).toBeDefined()
   })
+  it('una guardada con el mismo enunciado y otras opciones no hereda la marca', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, { ...mc('¿Segunda?'), options: ['a', 'z'] }, { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ indice: 1 })])
+    expect(r.find((p) => p.clave === 'g:5')?.reportada).toBeUndefined()
+  })
+  it('una guardada con el mismo enunciado y otra respuesta correcta (clave corregida) no hereda la marca', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, { ...mc('¿Segunda?'), correctAnswer: 1 }, { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ indice: 1 })])
+    expect(r.find((p) => p.clave === 'g:5')?.reportada).toBeUndefined()
+  })
+  it('una guardada con las mismas opciones y clave hereda la marca aunque cambie el tema', () => {
+    const filas = [fila(1, 1, conId('q2', '¿Segunda?')), fila(0, 0, mc('¿Segunda?', 'otro', 'Otro'), { guardadaId: 5 })]
+    const r = marcado(filas, [rep({ indice: 1 })])
+    expect(r.find((p) => p.clave === 'g:5')?.reportada?.veces).toBe(1)
+  })
   it('dos tareas con la misma pregunta y reportes en la vieja: la que queda lleva la marca con las veces sumadas', () => {
     const filas = [fila(1, 0, conId('q1', '¿Repetida?')), fila(2, 0, conId('q1', '¿Repetida?'))]
     const r = marcado(filas, [

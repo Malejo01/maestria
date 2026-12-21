@@ -57,10 +57,10 @@ test.beforeAll(async () => {
     INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
     VALUES (${DOCENTE_ID}, ${programa.id}, ${`Grupo CR4 ${SUFIJO}`}, ${'CR4' + Math.random().toString(36).slice(2, 5).toUpperCase()}, 'open') RETURNING id
   `) as { id: number }[]
-  const preguntas = [1, 2, 3].map(pregunta)
+  const preguntas = [1, 2, 3, 4].map(pregunta)
   const [q] = (await sql`
     INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at)
-    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Tarea CR4 ${SUFIJO}`}, ${MATERIA}, 'practico', 'saved', ${JSON.stringify([{ id: 't', name: 'Sumas' }])}, 3, ${JSON.stringify(preguntas)}, NULL, NOW(), NOW())
+    VALUES (${DOCENTE_ID}, ${programa.id}, ${`Tarea CR4 ${SUFIJO}`}, ${MATERIA}, 'practico', 'saved', ${JSON.stringify([{ id: 't', name: 'Sumas' }])}, 4, ${JSON.stringify(preguntas)}, NULL, NOW(), NOW())
     RETURNING id
   `) as { id: number }[]
   quizId = Number(q.id)
@@ -73,6 +73,11 @@ test.beforeAll(async () => {
     INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
     VALUES (${ALUMNO_ID}, false, 'ALUMNO', ${`${TEXTO_DEL_REPORTE} resuelto`}, '/quiz', 'cr4-q3', 'multiple_choice', 'resuelto', ${quizId}, ${grupo.id}, 2)
   `
+  // CU2 · Un abierto sobre la 4.ª (índice 3): su copia guardada tiene la clave corregida, así que no hereda la marca.
+  await sql`
+    INSERT INTO feedback_reports (user_id, is_guest, role, description, pathname, question_id, question_type, status, teacher_quiz_id, classroom_id, question_index)
+    VALUES (${ALUMNO_ID}, false, 'ALUMNO', ${`${TEXTO_DEL_REPORTE} cuarta`}, '/quiz', 'cr4-q4', 'multiple_choice', 'nuevo', ${quizId}, ${grupo.id}, 3)
+  `
   // CU2 · Dos guardadas de la misma docente, con la huella que escribe la app: una copia sin editar de la 2.ª (la reportada)
   // y una copia editada de la 3.ª (otra consigna, otra huella).
   const guardada = async (p: Record<string, unknown>) => {
@@ -82,6 +87,7 @@ test.beforeAll(async () => {
     `
   }
   await guardada(pregunta(2))
+  await guardada({ ...pregunta(4), correctAnswer: 2 })
   await guardada({ ...pregunta(3), question: `¿Cuánto es la suma editada número 3 del grupo ${SUFIJO}?` })
 })
 
@@ -126,6 +132,11 @@ for (const ancho of [1280, 390]) {
       await expect(editada).toHaveCount(1)
       await expect(editada.locator('[data-reportada]')).toHaveCount(0)
 
+      // CU2 · La 4.ª tiene una guardada con otra clave y el mismo enunciado: una sola tarjeta (la guardada) y sin aviso.
+      await expect(tarjeta(4)).toHaveCount(1)
+      await expect(tarjeta(4)).toHaveAttribute('data-pregunta-del-banco', /^g:\d+$/)
+      await expect(tarjeta(4).locator('[data-reportada]')).toHaveCount(0)
+
       // El JSON del Banco no trae el texto del reporte ni quién lo hizo.
       const res = await page.request.get('/api/teacher/banco')
       expect(res.ok()).toBe(true)
@@ -142,7 +153,7 @@ for (const ancho of [1280, 390]) {
         expect.soft(violations.filter((v) => GRAVES.has(String(v.impact))).map((v) => `${v.impact} · ${v.id}`), `axe en ${tema}`).toEqual([])
       }
       // CU2 · Con «Solo las que guardé» el aviso sigue en la guardada de la 2.ª.
-      await page.getByLabel('Solo las que guardé').check()
+      await page.getByLabel(/^Solo las que guardé/).check()
       await expect(tarjeta(2).locator('[data-reportada]')).toHaveCount(1)
       await expect(tarjeta(1)).toHaveCount(0)
       expect(llamadasDeIA).toBe(0)
