@@ -3,7 +3,6 @@
 import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { FocoAlNavegar } from './foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
@@ -14,6 +13,9 @@ import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
 import { AvisoDeReporte } from '@/components/caparazon/aviso-de-reporte'
 import { BotonAdmin } from '@/components/caparazon/boton-admin'
+import { BuscadorEnLaBarra, LupaDelBuscador } from '@/components/caparazon/buscador-de-la-barra'
+import { CampanitaAlumno } from '@/components/caparazon/campanita-alumno'
+import { CampanitaDocente } from '@/components/caparazon/campanita-docente'
 import { MenuUsuario } from '@/components/caparazon/menu-usuario'
 import { SesionAlDia } from '@/components/caparazon/sesion-al-dia'
 import { Boton } from '@/components/sistema/boton'
@@ -30,65 +32,6 @@ import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { useAppStore } from '@/lib/store'
 import { pedirJson } from '@/lib/pedir-json'
 import { accionDeLaBarraDocente } from '@/lib/primer-uso-docente'
-import { esAtajoDeBusqueda, escribiendoEnUnCampo, EVENTO_ABRIR_BUSCADOR } from '@/lib/buscador-de-la-barra'
-import { RESERVA_DE_LA_BARRA } from '@/components/caparazon/reservas-de-la-barra'
-
-// CS5 · Cada pieza la usa un solo contexto: el buscador y su lupa, el docente con cuenta; cada campanita, el suyo.
-// Se bajan a pedido y, mientras llegan, reservan el mismo lugar (reservas-de-la-barra.ts) para que nada se mueva.
-// Buscador y lupa viven en el mismo módulo: la primera carga sirve a los dos.
-const cargarElBuscador = () => import('@/components/caparazon/buscador-de-la-barra')
-const BuscadorEnLaBarra = dynamic(() => cargarElBuscador().then((m) => m.BuscadorEnLaBarra), {
-  loading: () => (
-    <div className={RESERVA_DE_LA_BARRA.buscador} data-buscador-reserva="">
-      <div className={RESERVA_DE_LA_BARRA.altoDelCampo} />
-    </div>
-  ),
-})
-const LupaDelBuscador = dynamic(() => cargarElBuscador().then((m) => m.LupaDelBuscador), {
-  loading: () => <span aria-hidden="true" className={cn('inline-block', RESERVA_DE_LA_BARRA.lupa)} data-lupa-reserva="" />,
-})
-const CampanitaDocente = dynamic(() => import('@/components/caparazon/campanita-docente').then((m) => m.CampanitaDocente), {
-  loading: () => <span aria-hidden="true" className={cn('inline-block', RESERVA_DE_LA_BARRA.campanita)} data-campanita-reserva="" />,
-})
-const CampanitaAlumno = dynamic(() => import('@/components/caparazon/campanita-alumno').then((m) => m.CampanitaAlumno), {
-  loading: () => <span aria-hidden="true" className={cn('inline-block', RESERVA_DE_LA_BARRA.campanita)} data-campanita-reserva="" />,
-})
-
-/**
- * El atajo «/» del docente, siempre vivo: el buscador se baja a pedido y su propio oyente recién existe cuando llega.
- * Este oyente (en la barra, estático) atiende el atajo desde el primer momento: pide el módulo, espera a que el campo
- * (o la lupa) esté dibujado y recién ahí enfoca el campo o abre la pantalla completa, igual que hace el buscador.
- */
-function useAtajoDelBuscador(activo: boolean, barra: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    if (!activo) return
-    let vigente = true
-    function alTeclear(evento: globalThis.KeyboardEvent) {
-      if (evento.defaultPrevented || !esAtajoDeBusqueda(evento, escribiendoEnUnCampo(evento.target))) return
-      if (barra.current?.closest('[inert]') || document.querySelector('[role="dialog"][data-state="open"]')) return
-      evento.preventDefault()
-      void cargarElBuscador().then(() => {
-        let intentos = 0
-        const probar = () => {
-          if (!vigente) return
-          const campo = document.querySelector<HTMLInputElement>('[data-buscador-barra] input')
-          if (campo && campo.offsetParent !== null) return void campo.focus()
-          if (document.querySelector('[data-lupa-del-buscador]')) {
-            // Un cuadro más: el efecto de la lupa (su oyente) corre después de dibujarla.
-            return void requestAnimationFrame(() => window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCADOR)))
-          }
-          if (++intentos < 60) requestAnimationFrame(probar)
-        }
-        probar()
-      })
-    }
-    document.addEventListener('keydown', alTeclear)
-    return () => {
-      vigente = false
-      document.removeEventListener('keydown', alTeclear)
-    }
-  }, [activo, barra])
-}
 
 export type { QuienEntro }
 
@@ -174,7 +117,6 @@ function Marco({
   // `{children}` al abrir o cerrar un cuestionario y se perdía el estado de la pantalla de atrás.
   const barra = useRef<HTMLElement>(null)
   usePublicarAltoDeLaBarra(barra)
-  useAtajoDelBuscador(conBuscador, barra)
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base" inert={cuestionarioAbierto}>

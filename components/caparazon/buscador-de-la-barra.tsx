@@ -18,8 +18,6 @@ import {
   cuantosResultados,
   elegidoConEnter,
   esAtajoDeBusqueda,
-  escribiendoEnUnCampo,
-  EVENTO_ABRIR_BUSCADOR,
   hayQueBuscar,
   moverActivo,
   type DatosDelBuscador,
@@ -30,7 +28,6 @@ import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
-import { RESERVA_DE_LA_BARRA } from '@/components/caparazon/reservas-de-la-barra'
 import { fetchCompartido } from '@/lib/pedir-json'
 
 /**
@@ -48,6 +45,7 @@ import { fetchCompartido } from '@/lib/pedir-json'
  * más de un minuto: sirve en cualquier ruta del docente, sin depender de lo que cargó el panel.
  */
 
+const EVENTO_ABRIR_BUSCADOR = 'maestria:abrir-buscador'
 const FRESCO_MS = 60_000
 const MAX_PREGUNTA = 300
 
@@ -136,6 +134,12 @@ function useDatosDelBuscador() {
   }, [])
 
   return { datos, cargando, falla, cargar }
+}
+
+function escribiendoEnUnCampo(destino: EventTarget | null): boolean {
+  const el = destino as HTMLElement | null
+  if (!el || !el.tagName) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
 /**
@@ -521,7 +525,7 @@ export function BuscadorEnLaBarra() {
   }, [])
 
   return (
-    <div className={RESERVA_DE_LA_BARRA.buscador} data-buscador-barra="">
+    <div className="hidden min-w-0 flex-1 lg:block lg:max-w-xs xl:max-w-sm" data-buscador-barra="">
       <CajaDeBusqueda modo="barra" inputRef={inputRef} />
     </div>
   )

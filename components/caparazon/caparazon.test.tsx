@@ -84,18 +84,17 @@ describe('Caparazon — «¿Qué querés hacer?» en la barra del docente (AT1)'
   const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
   const alumno = { nombre: 'Ana', email: null, rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
 
-  it('el docente lo tiene en la barra, con la lupa para el celular', async () => {
+  it('el docente lo tiene en la barra, con la lupa para el celular', () => {
     ruta.pathname = '/teacher'
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
-    // CS5: el buscador se baja a pedido; llega un instante después.
-    await vi.waitFor(() => expect(document.querySelector('header [data-buscador-barra] input[role="combobox"]')).toBeTruthy())
-    await vi.waitFor(() => expect(document.querySelector('header [data-lupa-del-buscador]')).toBeTruthy())
+    expect(document.querySelector('header [data-buscador-barra] input[role="combobox"]')).toBeTruthy()
+    expect(document.querySelector('header [data-lupa-del-buscador]')).toBeTruthy()
   })
 
-  it('también en «Mi cuenta», que es una pantalla del docente', async () => {
+  it('también en «Mi cuenta», que es una pantalla del docente', () => {
     ruta.pathname = '/cuenta'
     render(<Caparazon quien={docente}><p>x</p></Caparazon>)
-    await vi.waitFor(() => expect(document.querySelector('header [data-buscador-barra]')).toBeTruthy())
+    expect(document.querySelector('header [data-buscador-barra]')).toBeTruthy()
   })
 
   it('el alumno, el invitado, el visitante y el docente mirando como alumno no lo tienen', () => {
