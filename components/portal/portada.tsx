@@ -7,6 +7,7 @@ import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
 import { PORTAL, REPASO } from '@/lib/textos'
+import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
@@ -102,6 +103,7 @@ export function Portada({
         setErrorDirecto(PORTAL.errores.noPudimosSalir)
         return
       }
+      borrarBorradoresDelNavegador() // DA2: lo que escribió esta persona no queda para la siguiente
       setErrorDirecto(null)
       setQuien(null)
       router.refresh()

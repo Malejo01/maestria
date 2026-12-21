@@ -240,7 +240,17 @@ export async function cambiarEstado(
         SET estado = ${hasta},
             slug = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(slug, ${generarSlug()}) ELSE slug END,
             publicado_el = CASE WHEN ${hasta} = 'publicado' THEN COALESCE(publicado_el, NOW()) ELSE publicado_el END,
-            actualizado_el = NOW()
+            actualizado_el = NOW(),
+            -- DA1 (C223) · al publicar, sobre el perfil vigente (no una lectura vieja): la marca del pedido pierde email, nombre e
+            -- invitadoId; queda invitadoHash = md5(invitadoId) para que el tope diario siga contando. Ya reducida o sin marca: no cambia.
+            perfil = CASE WHEN ${hasta} = 'publicado' AND jsonb_typeof(perfil -> 'pedidoDeAlumno') = 'object'
+                          AND (perfil -> 'pedidoDeAlumno' ?| array['email', 'nombre', 'invitadoId'])
+                     THEN jsonb_set(perfil, '{pedidoDeAlumno}',
+                            ((perfil -> 'pedidoDeAlumno') - 'email' - 'nombre' - 'invitadoId')
+                            || CASE WHEN perfil -> 'pedidoDeAlumno' ? 'invitadoId'
+                                    THEN jsonb_build_object('invitadoHash', md5(perfil -> 'pedidoDeAlumno' ->> 'invitadoId'))
+                                    ELSE '{}'::jsonb END)
+                     ELSE perfil END
         WHERE id = ${id} AND estado = ${actual.estado}
         RETURNING id, slug, nombre, carrera, anio, nivel, temario, perfil, archivo_nombre, estado, creado_por, creado_el, actualizado_el, publicado_el, actualizado_el::text AS version
       `) as Record<string, unknown>[]
