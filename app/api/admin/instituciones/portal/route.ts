@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const datos = datosDeInstitucionValidos(cuerpo)
   if (!datos) return NextResponse.json({ error: T.errores.datos, campo: 'datos' }, { status: 400 })
   try {
-    const r = await crearInstitucionDelPortal(datos, admin.email ?? admin.displayName)
+    const r = await crearInstitucionDelPortal(datos, admin.id)
     if (r.ok) return NextResponse.json({ id: r.id })
     if (r.motivo === 'sin_migracion') return sinMigracion()
     if (r.motivo === 'slug_repetido') return NextResponse.json({ error: T.errores.slugRepetido, campo: 'slug' }, { status: 409 })
