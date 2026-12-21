@@ -40,7 +40,8 @@ export async function contarPedidosDelDia(institucionId: number, invitadoId: str
   try {
     const [f] = (await sql`
       SELECT COUNT(*)::int AS instituto,
-             COUNT(*) FILTER (WHERE perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoId' = ${invitadoId})::int AS invitado
+             COUNT(*) FILTER (WHERE perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoId' = ${invitadoId}
+                                OR perfil -> ${CLAVE_DEL_PEDIDO} ->> 'invitadoHash' = md5(${invitadoId}))::int AS invitado
       FROM programas_compartidos
       WHERE institucion_id = ${institucionId}
         AND perfil -> ${CLAVE_DEL_PEDIDO} ->> 'fecha' IS NOT NULL
