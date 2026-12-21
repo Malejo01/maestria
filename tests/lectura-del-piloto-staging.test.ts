@@ -87,7 +87,9 @@ describe.skipIf(!PEDIDO)('CU1 · lectura del piloto (staging)', () => {
     const informe = informeDelPiloto(filas, { dias: 30 })
     const p = informe.programas.find((x) => x.programaId === programa)!
     expect(p.pasos[1].cantidad).toBe(6)
-    expect(p.pasos[2].cantidad).toBe(5)
+    // 6 entraron y 5 hicieron dos: la diferencia (1) deduciría un conteo chico, así que sale suprimido.
+    expect(p.pasos[2].cantidad).toBe('<5')
+    expect(p.pasos[2].porcentajeDelAnterior).toBeNull()
     expect(p.conDiagnostico).toBe('<5')
     expect(p.pasos[3].cantidad).toBe(0)
 

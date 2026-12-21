@@ -5,8 +5,10 @@
  * `informeDelPiloto`. Garantías:
  *  - la consulta no lee nombres, mails, ids de personas ni el texto libre de la encuesta: solo cuenta;
  *  - todo conteo de 1 a 4 sale como "<5"; un porcentaje solo se calcula con base de 5 o más;
- *  - el promedio de la encuesta sale solo con 3 o más respuestas;
- *  - sin la migración 078 el TP sale "sin dato", nunca 0.
+ *  - supresión complementaria: si invitados o cuentas queda entre 1 y 4, las dos salen "<5"; un paso cuya diferencia
+ *    con `entraron` queda entre 1 y 4 sale "<5" y sin porcentaje (no se deduce un conteo chico restando columnas);
+ *  - el promedio de la encuesta sale solo con 3 o más respuestas (decisión del encargo, distinta de la supresión <5);
+ *  - sin la migración 078 el TP sale "sin dato", nunca 0; sin la tabla de la encuesta (072) la encuesta sale "sin dato".
  * Los programas se identifican solo por id.
  */
 import { esSoloLectura } from '@/lib/topes-por-plan'
@@ -47,16 +49,7 @@ por_materia AS (
   FROM materias m
   JOIN hechos h ON h.materia = m.materia
 ),
-encuesta AS (
-  SELECT m.programa,
-         COUNT(o.puntaje) FILTER (WHERE o.momento = 'segunda_practica')::int AS seg_n,
-         COALESCE(SUM(o.puntaje) FILTER (WHERE o.momento = 'segunda_practica'), 0)::int AS seg_suma,
-         COUNT(o.puntaje) FILTER (WHERE o.momento = 'post_examen')::int AS post_n,
-         COALESCE(SUM(o.puntaje) FILTER (WHERE o.momento = 'post_examen'), 0)::int AS post_suma
-  FROM materias m
-  JOIN opiniones_materia o ON o.materia_id = m.materia
-  GROUP BY m.programa
-)
+__ENCUESTA__
 SELECT p.programa AS programa_id,
        COUNT(*)::int AS materias,
        COUNT(*) FILTER (WHERE p.invitado)::int AS invitados,
@@ -77,18 +70,49 @@ GROUP BY p.programa
 ORDER BY p.programa
 `
 
-/** Con la migración 078 (trabajos_entregados): suma «con TP entregado». */
-export const CONSULTA_DEL_PILOTO = PARTE_COMUN
-  .replace('__COLUMNA_TP__', ', (SELECT COUNT(*) FROM trabajos_entregados te WHERE te.program_id = m.materia) > 0 AS con_tp')
-  .replace('__SELECT_TP__', 'COUNT(*) FILTER (WHERE p.con_tp)::int AS con_tp,')
+const ENCUESTA_CON_TABLA = `encuesta AS (
+  SELECT m.programa,
+         COUNT(o.puntaje) FILTER (WHERE o.momento = 'segunda_practica')::int AS seg_n,
+         COALESCE(SUM(o.puntaje) FILTER (WHERE o.momento = 'segunda_practica'), 0)::int AS seg_suma,
+         COUNT(o.puntaje) FILTER (WHERE o.momento = 'post_examen')::int AS post_n,
+         COALESCE(SUM(o.puntaje) FILTER (WHERE o.momento = 'post_examen'), 0)::int AS post_suma
+  FROM materias m
+  JOIN opiniones_materia o ON o.materia_id = m.materia
+  GROUP BY m.programa
+)`
+
+/** Sin la tabla de la encuesta: la misma forma, sin filas. */
+const ENCUESTA_SIN_TABLA = `encuesta AS (
+  SELECT NULL::int AS programa, 0 AS seg_n, 0 AS seg_suma, 0 AS post_n, 0 AS post_suma WHERE FALSE
+)`
+
+/** Arma la consulta según qué tablas opcionales existen. `programas_compartidos` (071) es obligatoria. */
+export function consultaDelPiloto(opciones: { tp: boolean; encuesta: boolean }): string {
+  const base = PARTE_COMUN.replace('__ENCUESTA__', opciones.encuesta ? ENCUESTA_CON_TABLA : ENCUESTA_SIN_TABLA)
+  return opciones.tp
+    ? base
+      .replace('__COLUMNA_TP__', ', (SELECT COUNT(*) FROM trabajos_entregados te WHERE te.program_id = m.materia) > 0 AS con_tp')
+      .replace('__SELECT_TP__', 'COUNT(*) FILTER (WHERE p.con_tp)::int AS con_tp,')
+    : base.replace('__COLUMNA_TP__', '').replace('__SELECT_TP__', '')
+}
+
+/** Con la migración 078 (trabajos_entregados) y la encuesta: suma «con TP entregado». */
+export const CONSULTA_DEL_PILOTO = consultaDelPiloto({ tp: true, encuesta: true })
 
 /** Sin la 078: la misma consulta sin la columna del TP. */
-export const CONSULTA_DEL_PILOTO_SIN_078 = PARTE_COMUN
-  .replace('__COLUMNA_TP__', '')
-  .replace('__SELECT_TP__', '')
+export const CONSULTA_DEL_PILOTO_SIN_078 = consultaDelPiloto({ tp: false, encuesta: true })
+
+/** Sin la tabla de la encuesta (072), con la 078. */
+export const CONSULTA_DEL_PILOTO_SIN_ENCUESTA = consultaDelPiloto({ tp: true, encuesta: false })
+
+/** Sin la encuesta y sin la 078. */
+export const CONSULTA_DEL_PILOTO_SIN_078_NI_ENCUESTA = consultaDelPiloto({ tp: false, encuesta: false })
 
 /** La tabla del TP existe. Se corre en la misma transacción de solo lectura, antes de elegir la consulta. */
 export const CONSULTA_HAY_078 = `SELECT to_regclass('public.trabajos_entregados') IS NOT NULL AS hay`
+
+/** La tabla de la encuesta existe (opiniones_materia, migración 072). */
+export const CONSULTA_HAY_OPINIONES = `SELECT to_regclass('public.opiniones_materia') IS NOT NULL AS hay`
 
 export interface FilaDelPiloto {
   programa_id: number | string
@@ -111,6 +135,7 @@ export const MINIMO_PARA_MOSTRAR = 5
 export const MINIMO_PARA_PROMEDIAR = 3
 export const SUPRIMIDO = '<5'
 export const SIN_DATO_TP = 'sin dato (falta la 078)'
+export const SIN_DATO_ENCUESTA = 'sin dato (falta la 072)'
 
 export type Conteo = number | typeof SUPRIMIDO
 
@@ -132,6 +157,16 @@ export function promedio(suma: number, respuestas: number): number | null {
   return Math.round((suma / respuestas) * 100) / 100
 }
 
+/**
+ * Un conteo que es parte de `entraron`: sale "<5" también cuando `entraron - parte` queda entre 1 y 4, porque restando
+ * se deduciría ese conteo chico.
+ */
+export function suprimirParte(parte: number, entraron: number): Conteo {
+  const resto = entraron - parte
+  if (resto > 0 && resto < MINIMO_PARA_MOSTRAR) return SUPRIMIDO
+  return suprimir(parte)
+}
+
 export interface PasoDelPiloto {
   paso: 'entraron' | 'practicaron' | 'dos_o_mas_practicas' | 'tp'
   cantidad: Conteo | typeof SIN_DATO_TP
@@ -140,7 +175,7 @@ export interface PasoDelPiloto {
 }
 
 export interface EncuestaDelPiloto {
-  respuestas: Conteo
+  respuestas: Conteo | typeof SIN_DATO_ENCUESTA
   promedio: number | null
 }
 
@@ -159,6 +194,7 @@ export interface ProgramaDelPiloto {
 export interface InformeDelPiloto {
   dias: number
   tpDisponible: boolean
+  encuestaDisponible: boolean
   programas: ProgramaDelPiloto[]
 }
 
@@ -169,38 +205,50 @@ const n = (v: unknown): number => {
 
 export function informeDelPiloto(
   filas: FilaDelPiloto[],
-  opciones: { dias: number; tpDisponible?: boolean },
+  opciones: { dias: number; tpDisponible?: boolean; encuestaDisponible?: boolean },
 ): InformeDelPiloto {
   const tpDisponible = opciones.tpDisponible ?? true
+  const encuestaDisponible = opciones.encuestaDisponible ?? true
   const programas: ProgramaDelPiloto[] = []
+  const encuesta = (cuantas: number, suma: number): EncuestaDelPiloto =>
+    encuestaDisponible
+      ? { respuestas: suprimir(cuantas), promedio: promedio(suma, cuantas) }
+      : { respuestas: SIN_DATO_ENCUESTA, promedio: null }
   for (const f of filas) {
     const entraron = n(f.materias)
     if (entraron <= 0) continue // un programa sin materias en la ventana no aparece
-    const practicaron = n(f.con_practica)
-    const dos = n(f.con_dos_practicas)
-    const tp = n(f.con_tp)
+    const practicaron = suprimirParte(n(f.con_practica), entraron)
+    const dos = suprimirParte(n(f.con_dos_practicas), entraron)
+    const tp = suprimirParte(n(f.con_tp), entraron)
+    // Un porcentaje solo si el paso y su base se muestran con su valor real.
+    const pct = (real: number, base: number, cantidad: Conteo, cantidadBase: Conteo) =>
+      cantidad === SUPRIMIDO || cantidadBase === SUPRIMIDO ? null : porcentaje(real, base)
+    const entraronMostrado = suprimir(entraron)
     const pasos: PasoDelPiloto[] = [
-      { paso: 'entraron', cantidad: suprimir(entraron), porcentajeDelAnterior: null },
-      { paso: 'practicaron', cantidad: suprimir(practicaron), porcentajeDelAnterior: porcentaje(practicaron, entraron) },
-      { paso: 'dos_o_mas_practicas', cantidad: suprimir(dos), porcentajeDelAnterior: porcentaje(dos, practicaron) },
+      { paso: 'entraron', cantidad: entraronMostrado, porcentajeDelAnterior: null },
+      { paso: 'practicaron', cantidad: practicaron, porcentajeDelAnterior: pct(n(f.con_practica), entraron, practicaron, entraronMostrado) },
+      { paso: 'dos_o_mas_practicas', cantidad: dos, porcentajeDelAnterior: pct(n(f.con_dos_practicas), n(f.con_practica), dos, practicaron) },
       tpDisponible
-        ? { paso: 'tp', cantidad: suprimir(tp), porcentajeDelAnterior: porcentaje(tp, dos) }
+        ? { paso: 'tp', cantidad: tp, porcentajeDelAnterior: pct(n(f.con_tp), n(f.con_dos_practicas), tp, dos) }
         : { paso: 'tp', cantidad: SIN_DATO_TP, porcentajeDelAnterior: null },
     ]
+    // Si una de las dos columnas queda entre 1 y 4, las dos salen "<5": si no, restando de `entraron` se deduciría.
+    const chica = (v: number) => v > 0 && v < MINIMO_PARA_MOSTRAR
+    const partes = chica(n(f.invitados)) || chica(n(f.cuentas))
     programas.push({
       programaId: n(f.programa_id),
-      entraron: suprimir(entraron),
-      invitados: suprimir(n(f.invitados)),
-      cuentas: suprimir(n(f.cuentas)),
-      conResultado: suprimir(n(f.con_resultado)),
-      conDiagnostico: suprimir(n(f.con_diagnostico)),
+      entraron: entraronMostrado,
+      invitados: partes ? SUPRIMIDO : suprimir(n(f.invitados)),
+      cuentas: partes ? SUPRIMIDO : suprimir(n(f.cuentas)),
+      conResultado: suprimirParte(n(f.con_resultado), entraron),
+      conDiagnostico: suprimirParte(n(f.con_diagnostico), entraron),
       examenPasado: suprimir(n(f.examen_pasado)),
       pasos,
       encuesta: {
-        segundaPractica: { respuestas: suprimir(n(f.seg_n)), promedio: promedio(n(f.seg_suma), n(f.seg_n)) },
-        postExamen: { respuestas: suprimir(n(f.post_n)), promedio: promedio(n(f.post_suma), n(f.post_n)) },
+        segundaPractica: encuesta(n(f.seg_n), n(f.seg_suma)),
+        postExamen: encuesta(n(f.post_n), n(f.post_suma)),
       },
     })
   }
-  return { dias: opciones.dias, tpDisponible, programas }
+  return { dias: opciones.dias, tpDisponible, encuestaDisponible, programas }
 }

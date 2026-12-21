@@ -1,6 +1,6 @@
 import { resolveDbTarget } from '../lib/db-target'
 import {
-  CONSULTA_DEL_PILOTO, CONSULTA_DEL_PILOTO_SIN_078, CONSULTA_HAY_078, esSoloLectura, informeDelPiloto, type FilaDelPiloto,
+  CONSULTA_HAY_078, CONSULTA_HAY_OPINIONES, consultaDelPiloto, esSoloLectura, informeDelPiloto, type FilaDelPiloto,
 } from '../../lib/lectura-del-piloto'
 
 /**
@@ -27,25 +27,37 @@ async function run() {
   const institucion = entero('institucion', null, 1, 2_147_483_647)
   const soloJson = process.argv.includes('--json')
 
-  for (const consulta of [CONSULTA_DEL_PILOTO, CONSULTA_DEL_PILOTO_SIN_078, CONSULTA_HAY_078]) {
+  const todas = [CONSULTA_HAY_078, CONSULTA_HAY_OPINIONES]
+  for (const tp of [true, false]) for (const encuesta of [true, false]) todas.push(consultaDelPiloto({ tp, encuesta }))
+  for (const consulta of todas) {
     if (!esSoloLectura(consulta)) throw new Error('Una consulta no es de solo lectura. Me niego a ejecutarla.')
   }
 
   const target = await resolveDbTarget({ action: 'lectura agregada del piloto (solo lectura)', destructive: true })
 
-  // Ambas lecturas son transacciones READ ONLY: primero si existe la tabla del TP (078), después la consulta que corresponde.
-  const [hay] = (await target.sql.transaction((txn) => [txn.query(CONSULTA_HAY_078)], { readOnly: true })) as unknown as [{ hay: boolean }[]]
-  const tpDisponible = Boolean(hay[0]?.hay)
-  const consulta = tpDisponible ? CONSULTA_DEL_PILOTO : CONSULTA_DEL_PILOTO_SIN_078
+  if (target.environment !== 'staging') {
+    // Con --json va por stderr para no ensuciar el JSON.
+    ;(soloJson ? console.error : console.log)('AVISO: son datos agregados de alumnos reales; no los pegues en lugares públicos.')
+  }
+
+  // Ambas lecturas son transacciones READ ONLY: primero qué tablas opcionales existen (TP 078, encuesta 072), después la consulta.
+  // `programas_compartidos` (071) es obligatoria: sin ella la consulta falla.
+  const [hayTp, hayEncuesta] = (await target.sql.transaction(
+    (txn) => [txn.query(CONSULTA_HAY_078), txn.query(CONSULTA_HAY_OPINIONES)],
+    { readOnly: true },
+  )) as unknown as [{ hay: boolean }[], { hay: boolean }[]]
+  const tpDisponible = Boolean(hayTp[0]?.hay)
+  const encuestaDisponible = Boolean(hayEncuesta[0]?.hay)
+  const consulta = consultaDelPiloto({ tp: tpDisponible, encuesta: encuestaDisponible })
   const [filas] = (await target.sql.transaction((txn) => [txn.query(consulta, [dias, institucion])], { readOnly: true })) as unknown as [FilaDelPiloto[]]
 
-  const informe = informeDelPiloto(filas, { dias, tpDisponible })
+  const informe = informeDelPiloto(filas, { dias, tpDisponible, encuestaDisponible })
   const salida = { entorno: target.environment, generadoEl: new Date().toISOString(), institucion, ...informe }
   if (soloJson) {
     console.log(JSON.stringify(salida, null, 2))
     return
   }
-  console.log(`entorno: ${target.environment} · ventana: ${dias} días · instituto: ${institucion ?? 'todos'} · TP (078): ${tpDisponible ? 'sí' : 'falta la 078'}`)
+  console.log(`entorno: ${target.environment} · ventana: ${dias} días · instituto: ${institucion ?? 'todos'} · TP (078): ${tpDisponible ? 'sí' : 'falta la 078'} · encuesta (072): ${encuestaDisponible ? 'sí' : 'falta la 072'}`)
   if (informe.programas.length === 0) console.log('Ningún programa tuvo materias nuevas en la ventana.')
   else {
     console.table(informe.programas.map((p) => ({

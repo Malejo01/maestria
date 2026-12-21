@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CONSULTA_DEL_PILOTO, CONSULTA_DEL_PILOTO_SIN_078, SIN_DATO_TP, SUPRIMIDO, esSoloLectura, informeDelPiloto, porcentaje, promedio, suprimir,
+  CONSULTA_DEL_PILOTO, CONSULTA_DEL_PILOTO_SIN_078, CONSULTA_DEL_PILOTO_SIN_ENCUESTA, CONSULTA_HAY_OPINIONES, SIN_DATO_ENCUESTA, SIN_DATO_TP, SUPRIMIDO, esSoloLectura, informeDelPiloto, porcentaje, promedio, suprimir,
   type FilaDelPiloto,
 } from './lectura-del-piloto'
 
@@ -34,6 +34,15 @@ describe('CU1 · las consultas', () => {
       for (const prohibido of ['comentario', 'email', 'pc.nombre', 'carrera', 'subject_name']) expect(todo).not.toContain(prohibido)
     })
   }
+
+  it('sin la encuesta, la consulta no toca opiniones_materia y la válvula la busca con to_regclass', () => {
+    expect(CONSULTA_DEL_PILOTO).toContain('opiniones_materia')
+    expect(CONSULTA_DEL_PILOTO_SIN_ENCUESTA).not.toContain('opiniones_materia')
+    expect(CONSULTA_DEL_PILOTO_SIN_ENCUESTA).toContain('trabajos_entregados')
+    expect(CONSULTA_HAY_OPINIONES).toContain("to_regclass('public.opiniones_materia')")
+    expect(esSoloLectura(CONSULTA_DEL_PILOTO_SIN_ENCUESTA)).toBe(true)
+    expect(esSoloLectura(CONSULTA_HAY_OPINIONES)).toBe(true)
+  })
 
   it('solo la consulta con 078 toca trabajos_entregados', () => {
     expect(CONSULTA_DEL_PILOTO).toContain('trabajos_entregados')
@@ -99,12 +108,78 @@ describe('CU1 · el informe', () => {
   })
 
   it('acepta números que llegan como texto', () => {
-    const { programas } = informeDelPiloto([fila({ materias: '9', con_practica: '6' })], { dias: 1 })
+    const { programas } = informeDelPiloto([fila({ materias: '12', con_practica: '6' })], { dias: 1 })
     expect(programas[0].pasos[1].cantidad).toBe(6)
   })
 
   it('el informe no trae ninguna clave de nombres ni de personas', () => {
     const texto = JSON.stringify(informeDelPiloto([fila()], { dias: 14 })).toLowerCase()
     for (const prohibido of ['nombre', 'email', 'comentario', 'user']) expect(texto).not.toContain(prohibido)
+  })
+})
+
+describe('CU1 · supresión complementaria', () => {
+  it('si invitados o cuentas queda entre 1 y 4, las dos salen "<5"', () => {
+    const [a] = informeDelPiloto([fila({ materias: 20, invitados: 17, cuentas: 3 })], { dias: 14 }).programas
+    expect([a.invitados, a.cuentas]).toEqual([SUPRIMIDO, SUPRIMIDO])
+    const [b] = informeDelPiloto([fila({ materias: 20, invitados: 2, cuentas: 18 })], { dias: 14 }).programas
+    expect([b.invitados, b.cuentas]).toEqual([SUPRIMIDO, SUPRIMIDO])
+    const [c] = informeDelPiloto([fila({ materias: 20, invitados: 12, cuentas: 8 })], { dias: 14 }).programas
+    expect([c.invitados, c.cuentas]).toEqual([12, 8])
+  })
+
+  it('un paso a 1 a 4 de entraron sale "<5" y sin porcentaje; no se deduce restando', () => {
+    const [p] = informeDelPiloto(
+      [fila({ materias: 20, con_resultado: 18, con_diagnostico: 17, con_practica: 16, con_dos_practicas: 4, con_tp: 19 })],
+      { dias: 14 },
+    ).programas
+    expect(p.conResultado).toBe(SUPRIMIDO)
+    expect(p.conDiagnostico).toBe(SUPRIMIDO)
+    expect(p.pasos[1]).toEqual({ paso: 'practicaron', cantidad: SUPRIMIDO, porcentajeDelAnterior: null })
+    expect(p.pasos[2]).toEqual({ paso: 'dos_o_mas_practicas', cantidad: SUPRIMIDO, porcentajeDelAnterior: null })
+    expect(p.pasos[3]).toEqual({ paso: 'tp', cantidad: SUPRIMIDO, porcentajeDelAnterior: null })
+  })
+
+  it('un paso igual a entraron o 5 o más por debajo se muestra con su porcentaje', () => {
+    const [p] = informeDelPiloto([fila({ materias: 20, con_practica: 20, con_dos_practicas: 15, con_tp: 0 })], { dias: 14 }).programas
+    expect(p.pasos[1]).toEqual({ paso: 'practicaron', cantidad: 20, porcentajeDelAnterior: 100 })
+    expect(p.pasos[2]).toEqual({ paso: 'dos_o_mas_practicas', cantidad: 15, porcentajeDelAnterior: 75 })
+    expect(p.pasos[3].cantidad).toBe(0)
+  })
+
+  it('un paso real cuyo anterior quedó suprimido no da porcentaje (no se deduce el anterior)', () => {
+    const [p] = informeDelPiloto([fila({ materias: 20, con_practica: 18, con_dos_practicas: 9 })], { dias: 14 }).programas
+    expect(p.pasos[1].cantidad).toBe(SUPRIMIDO)
+    expect(p.pasos[2]).toEqual({ paso: 'dos_o_mas_practicas', cantidad: 9, porcentajeDelAnterior: null })
+  })
+
+  it('ninguna combinación de columnas mostradas deja deducir un conteo de 1 a 4', () => {
+    for (let entraron = 1; entraron <= 12; entraron++) {
+      for (let inv = 0; inv <= entraron; inv++) {
+        for (let paso = 0; paso <= entraron; paso++) {
+          const [p] = informeDelPiloto(
+            [fila({ materias: entraron, invitados: inv, cuentas: entraron - inv, con_resultado: paso })],
+            { dias: 14 },
+          ).programas
+          const mostrados = (v: unknown) => (typeof v === 'number' ? v : null)
+          const sumaPartes = [mostrados(p.invitados), mostrados(p.cuentas)]
+          const total = mostrados(p.entraron)
+          // Total y una parte mostrados con el valor real: la otra no puede quedar entre 1 y 4.
+          if (total !== null && sumaPartes[0] !== null && sumaPartes[1] === null) expect(total - sumaPartes[0]).not.toSatisfy((r: number) => r > 0 && r < 5)
+          if (total !== null && sumaPartes[1] !== null && sumaPartes[0] === null) expect(total - sumaPartes[1]).not.toSatisfy((r: number) => r > 0 && r < 5)
+          const cr = mostrados(p.conResultado)
+          if (total !== null && cr !== null) expect(total - cr).not.toSatisfy((r: number) => r > 0 && r < 5)
+        }
+      }
+    }
+  })
+})
+
+describe('CU1 · válvula de la encuesta', () => {
+  it('sin la tabla de la encuesta, sale "sin dato (falta la 072)" y no 0', () => {
+    const { programas, encuestaDisponible } = informeDelPiloto([fila()], { dias: 14, encuestaDisponible: false })
+    expect(encuestaDisponible).toBe(false)
+    expect(programas[0].encuesta.segundaPractica).toEqual({ respuestas: SIN_DATO_ENCUESTA, promedio: null })
+    expect(programas[0].encuesta.postExamen).toEqual({ respuestas: SIN_DATO_ENCUESTA, promedio: null })
   })
 })

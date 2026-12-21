@@ -24,10 +24,14 @@ Cada paso trae también el porcentaje sobre el anterior.
 
 - **Solo lectura:** las tres consultas pasan `esSoloLectura` (se verifica antes de correr) y van en una transacción `READ ONLY`: la base rechazaría una escritura. El test de staging lo prueba.
 - **Sin personas:** la consulta no lee nombres, mails, ids de usuario, el texto de la encuesta, ni el nombre del programa o de la carrera. Los tests de `lib/lectura-del-piloto.test.ts` lo exigen sobre el texto de la consulta.
-- **Supresión:** todo conteo de 1 a 4 sale `"<5"`. Un porcentaje se calcula solo con base de 5 o más y con una parte que se pueda mostrar. El promedio de la encuesta sale solo con 3 o más respuestas.
+- **Supresión:** todo conteo de 1 a 4 sale `"<5"`. Un porcentaje se calcula solo con base de 5 o más y con una parte que se pueda mostrar.
+- **Supresión complementaria:** si `invitados` o `cuentas` queda entre 1 y 4, las dos salen `"<5"`. En `con_resultado`, `diagnostico`, `practicaron`, `dos_o_mas` y `tp`, si la diferencia con `entraron` queda entre 1 y 4, el paso sale `"<5"` y sin porcentaje; el porcentaje de un paso tampoco se calcula si su paso anterior salió suprimido. Así no se deduce un conteo de 1 a 4 restando columnas (tests en `lib/lectura-del-piloto.test.ts`). Efecto: con 6 entraron y 5 con dos prácticas, ese paso sale `"<5"`.
+- **Promedio de la encuesta (para revisar con Mauro):** sale con 3 o más respuestas, no con 5. Es una decisión del encargo (`docs/tandas/loop-2026-12-12.md`, promedios «con 3 o más respuestas»), distinta de la supresión de conteos <5. Se dejó en 3; el conteo de respuestas, si es de 1 a 4, igual sale `"<5"`, pero el promedio de 3 o 4 respuestas sí se ve.
 - **Sin la 078:** el TP sale `sin dato (falta la 078)`, nunca 0. El script decide con `to_regclass('public.trabajos_entregados')`, en una lectura `READ ONLY` previa.
+- **Sin la encuesta (072):** el script decide con `to_regclass('public.opiniones_materia')` en la misma lectura previa; si falta, usa una consulta sin la encuesta y las columnas `enc_*` salen `sin dato (falta la 072)`. `programas_compartidos` (071) es obligatoria: sin ella la consulta falla.
+- **Aviso de producción:** si el destino no es staging, antes de imprimir el script muestra una línea: son datos agregados de alumnos reales, no pegarlos en lugares públicos (con `--json` va por stderr).
 - **Producción:** el script usa `resolveDbTarget` con `destructive: true`: sin `--env=staging` pide el id del proyecto o `CONFIRM_PRODUCTION=<id>` antes de leer. No escribe archivos.
-- Límite conocido: con `invitados` y `cuentas` por separado, un programa con total de 5 o más y una de las dos partes en `"<5"` deja acotada esa parte. Es lo que pide el encargo (conteos exactos desde 5) y no se agrega supresión complementaria.
+- Límite conocido: `examen_pasado` y los conteos de la encuesta se suprimen solos (1 a 4), sin complementaria; no se pueden deducir de otra columna.
 
 ## Cómo correrlo el día de BT1
 
@@ -45,15 +49,16 @@ LECTURA_PILOTO_STAGING=1 npx vitest run tests/lectura-del-piloto-staging.test.ts
 
 ## Corrida real en staging (`--dias=90`, 21/12/2026)
 
-Entorno staging, con la 078 presente. Programas con materias en la ventana (solo ids y conteos):
+Entorno staging, con la 078 y la 072 presentes. Programas con materias en la ventana (solo ids y conteos):
 
 | programa | entraron | invitados | cuentas | con_resultado | practicaron | dos_o_mas | tp |
 |---|---|---|---|---|---|---|---|
-| 134 | <5 | <5 | 0 | 0 | 0 | 0 | 0 |
-| 135 | <5 | 0 | <5 | 0 | 0 | 0 | 0 |
-| 136 | <5 | <5 | <5 | 0 | 0 | 0 | 0 |
-| 138 | 6 | 5 | <5 | <5 | <5 | 0 | 0 |
-| 139 | <5 | <5 | 0 | 0 | 0 | 0 | 0 |
-| 141 | <5 | 0 | <5 | 0 | 0 | 0 | 0 |
+| 134 | <5 | <5 | <5 | <5 | <5 | <5 | <5 |
+| 135 | <5 | <5 | <5 | <5 | <5 | <5 | <5 |
+| 136 | <5 | <5 | <5 | <5 | <5 | <5 | <5 |
+| 138 | 6 | <5 | <5 | <5 | <5 | 0 | 0 |
+| 139 | <5 | <5 | <5 | <5 | <5 | <5 | <5 |
+| 141 | <5 | <5 | <5 | <5 | <5 | <5 | <5 |
 
-Sin diagnóstico, examen pasado ni respuestas de encuesta en ningún programa. Tiempo: unos 12 s en total desde el comando (arranque de `tsx` y conexión incluidos).
+Con la supresión complementaria los ceros de los programas de menos de 5 también salen `"<5"` (con 3 entraron, un 0 deja deducir cuántos faltan).
+Sin examen pasado ni respuestas de encuesta en ningún programa. Tiempo: unos 12 s en total desde el comando (arranque de `tsx` y conexión incluidos).
