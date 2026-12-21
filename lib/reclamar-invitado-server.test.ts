@@ -7,7 +7,7 @@ vi.mock('@/lib/destinatario-server', () => ({ traspasarDeInvitadoACuenta: m.tras
 vi.mock('@/lib/racha-server', () => ({ pasarRachaDeInvitado: m.racha }))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: m.contexto }))
 
-import { reclamarInvitado } from './reclamar-invitado-server'
+import { nombresParaElTraspaso, reclamarInvitado } from './reclamar-invitado-server'
 
 let lectura: unknown[] = []
 beforeEach(() => {
@@ -71,5 +71,28 @@ describe('reclamarInvitado (CX1)', () => {
     m.traspasar.mockRejectedValueOnce(new Error('caída'))
     await expect(reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)).rejects.toThrow('caída')
     expect(m.orden).not.toContain('UPDATE users SET claimed_by_user_id')
+  })
+})
+
+describe('nombresParaElTraspaso (CZ1)', () => {
+  it('lee los tres nombres de la base en una sola consulta que no escribe', async () => {
+    m.sql.mockResolvedValueOnce([{ invitada: 'Ana Cz', claimed_by_user_id: null, vigente_id: null, vigente: null, cuenta: 'Bea Cz' }])
+    expect(await nombresParaElTraspaso('stg-cz1-inv', 'stg-cz1-cta')).toEqual({ invitada: 'Ana Cz', vigente: null, cuenta: 'Bea Cz' })
+    expect(m.sql).toHaveBeenCalledTimes(1)
+    const texto = (m.sql.mock.calls[0][0] as string[]).join('?')
+    expect(texto).toMatch(/^\s*SELECT/)
+    expect(texto).not.toMatch(/UPDATE|INSERT|DELETE/)
+  })
+
+  it('con el salto de BS0b2 trae también el nombre de la invitada vigente', async () => {
+    m.sql.mockResolvedValueOnce([{ invitada: 'Bea Cz', claimed_by_user_id: 'stg-cz1-vig', vigente_id: 'stg-cz1-vig', vigente: 'Ana Cz', cuenta: 'Ana Cz Ficticia' }])
+    expect(await nombresParaElTraspaso('stg-cz1-inv', 'stg-cz1-cta')).toEqual({ invitada: 'Bea Cz', vigente: 'Ana Cz', cuenta: 'Ana Cz Ficticia' })
+  })
+
+  it('una invitada que no existe, o ya reclamada sin vigente: null (no hay nada que preguntar)', async () => {
+    m.sql.mockResolvedValueOnce([])
+    expect(await nombresParaElTraspaso('stg-cz1-inv', 'stg-cz1-cta')).toBeNull()
+    m.sql.mockResolvedValueOnce([{ invitada: 'Ana Cz', claimed_by_user_id: 'otra', vigente_id: null, vigente: null, cuenta: 'Bea Cz' }])
+    expect(await nombresParaElTraspaso('stg-cz1-inv', 'stg-cz1-cta')).toBeNull()
   })
 })

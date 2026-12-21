@@ -175,6 +175,18 @@ export const TRASPASO_DE_INVITADO = {
   detalle: 'Lo que practicaste como invitado quedó en tu cuenta.',
 } as const
 
+/**
+ * Borrador (CZ1): para que Mauro lo apruebe.
+ * La pregunta que ve quien entra con Google en una compu donde practicó otra persona como invitada, cuando el nombre no coincide con
+ * el de la cuenta (C203). Solo dice el nombre que ya ve quien está en ese navegador.
+ */
+export const TRASPASO_COMPARTIDO = {
+  sinNombre: 'otra persona',
+  pregunta: (nombre: string) => `En este navegador hay práctica de ${nombre}. ¿Es tuya?`,
+  si: 'Sí, es mía',
+  no: (nombre: string) => `No soy ${nombre}`,
+} as const
+
 export const INVITADO = {
   aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MisAulas } from './mis-aulas'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
@@ -202,5 +203,46 @@ describe('LS69 · el redirect a «Mis materias» (BK7) que el servidor no pudo h
     unmount()
     await act(async () => responderElClaim(respuesta({ claimed: false })))
     expect(h.replace).not.toHaveBeenCalled()
+  })
+})
+
+describe('CZ1 · «mis aulas» en una compu compartida', () => {
+  const preguntar = () => ({ ok: false, status: 409, json: async () => ({ claimed: false, reason: 'preguntar', nombre: 'Ana Cz' }) })
+  const llamadasAlClaimConInit = () => (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).includes('/guest/claim')) as [string, RequestInit][]
+  beforeEach(() => window.sessionStorage.clear())
+
+  it('con el 409 la pregunta aparece arriba, se deja de esperar y no se pasa nada', async () => {
+    const { findByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
+    expect(await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })).toBeTruthy()
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+    expect(h.toast).not.toHaveBeenCalled()
+  })
+
+  it("«Sí, es mía» vuelve a pedir el traspaso con confirmado y, si pasó, muestra el grupo", async () => {
+    render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, es mía' }))
+    expect(llamadasAlClaim).toBe(2)
+    expect(JSON.parse(String(llamadasAlClaimConInit()[1][1].body))).toEqual({ confirmado: true })
+    await act(async () => responderElClaim(respuesta({ claimed: true, movedAttempts: 1, movedMemberships: 1 })))
+    expect(await screen.findByText('Matemática de Prueba')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+  })
+
+  it('«No soy Ana Cz» no manda otro pedido, deja la marca y la pregunta se va', async () => {
+    render(<MisAulas inicial={pendiente} />)
+    await act(async () => responderElClaim(preguntar()))
+    await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
+    expect(llamadasAlClaim).toBe(1)
+    expect(window.sessionStorage.getItem('maestria:traspaso-no-es-mia')).toBe('1')
+    expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+  })
+
+  it('con la marca de la sesión no sale ningún claim y se muestra lo que haya', async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', '1')
+    const { findByText } = render(<MisAulas inicial={pendiente} />)
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+    expect(llamadasAlClaim).toBe(0)
   })
 })

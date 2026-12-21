@@ -99,3 +99,50 @@ describe('SumarseAlCurso (BZ2)', () => {
     expect(m.signIn).toHaveBeenCalled()
   })
 })
+
+describe('SumarseAlCurso · compu compartida (CZ1)', () => {
+  const alPreguntar = () => m.pedirJson.mockResolvedValueOnce({ error: 'Ana Cz', codigo: 'preguntar_traspaso' })
+  const cuerpos = () => m.pedirJson.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string))
+  beforeEach(() => window.sessionStorage.clear())
+
+  it('con el 409 aparece la pregunta con el nombre, antes de «Sumarme», y no navega ni muestra un error', async () => {
+    alPreguntar()
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    const region = await screen.findByRole('region', { name: 'En este navegador hay práctica de Ana Cz. ¿Es tuya?' })
+    const sumarme = screen.getByRole('button', { name: 'Sumarme' })
+    expect(region.compareDocumentPosition(sumarme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(m.push).not.toHaveBeenCalled()
+  })
+
+  it("«Sí, es mía» reintenta con traspaso 'si' y va a la materia", async () => {
+    alPreguntar()
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, es mía' }))
+    await vi.waitFor(() => expect(m.push).toHaveBeenCalledWith('/autodidacta/70'))
+    expect(cuerpos()[1]).toEqual({ token: TOKEN, traspaso: 'si' })
+  })
+
+  it("«No soy Ana Cz» no manda nada; el siguiente «Sumarme» va con traspaso 'no'", async () => {
+    alPreguntar()
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'No soy Ana Cz' }))
+    expect(m.pedirJson).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('region', { name: /hay práctica de/ })).toBeNull()
+    expect(window.sessionStorage.getItem('maestria:traspaso-no-es-mia')).toBe('1')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    await vi.waitFor(() => expect(m.push).toHaveBeenCalled())
+    expect(cuerpos()[1]).toEqual({ token: TOKEN, traspaso: 'no' })
+  })
+
+  it("con la marca de la sesión de otra pantalla, «Sumarme» ya va con traspaso 'no'", async () => {
+    window.sessionStorage.setItem('maestria:traspaso-no-es-mia', '1')
+    montar('con_cuenta')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
+    await vi.waitFor(() => expect(m.push).toHaveBeenCalled())
+    expect(cuerpos()[0]).toEqual({ token: TOKEN, traspaso: 'no' })
+  })
+})
