@@ -35,6 +35,7 @@ import { TOPE_POR_LLAMADA, repartirEnLlamadas } from '@/lib/reparto-en-llamadas'
 import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
+import { problemaDeFormato, MOTIVO_DE_FORMATO } from '@/lib/consigna-sin-formato'
 import { corregirTipoDePregunta, MOTIVO_DE_PROBLEMA } from '@/lib/validar-tipo-de-pregunta'
 import {
   buildQuestionMixInstruction,
@@ -1419,6 +1420,8 @@ export type MotivoDeDescarte =
   | 'plantilla_repetida'
   /** AS0: la clave no pasó el verificador, ni la pregunta rehecha. */
   | 'clave_dudosa'
+  /** BW0: la consigna pide mirar algo subrayado, en negrita, una imagen o un texto que no está escrito. */
+  | 'consigna-sin-formato'
 
 export type GenerateQuizResult =
   /**
@@ -1730,6 +1733,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (isConceptualNumericQuestion(question)) {
       console.log('[generate-quiz] Dropped a numeric question that asks for words:', largoParaLog(question.question))
       return descartar('numerica-conceptual')
+    }
+    // BW0: la consigna no puede depender de algo que la pantalla no muestra (subrayado, imagen, texto ausente).
+    const deFormato = problemaDeFormato(question.question)
+    if (deFormato) {
+      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_FORMATO[deFormato]}):`, largoParaLog(question.question))
+      return descartar('consigna-sin-formato')
     }
     // K3: un solo casillero y una consigna que pide dos resultados. Se descarta
     // y el bucle pide otra, igual que la de arriba.

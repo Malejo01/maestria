@@ -1,4 +1,5 @@
 import { seccionPerfilAlumnos, type PerfilAlumnos } from '@/lib/perfil-alumnos'
+import { REGLA_SIN_FORMATO } from '@/lib/consigna-sin-formato'
 import { ESTRATEGIA_GENERAL, ESTRATEGIA_LENGUA, ESTRATEGIA_MATEMATICA, ESTRATEGIA_NATURALES, ESTRATEGIA_SOCIALES, esAreaId, perfilDeArea, type AreaId } from '@/lib/areas'
 
 export interface EducationContext {
@@ -72,7 +73,8 @@ function getSubjectStrategy(materia: string, area?: AreaId): string {
   const reglas = reglasDeLaMateria(materia)
   return `${estrategia}
 ${reglas ? `${reglas}
-` : ''}${COHERENCIA_DE_TIPOS}`
+` : ''}${COHERENCIA_DE_TIPOS}
+${REGLA_SIN_FORMATO}`
 }
 
 // ── Tanda AX · AX3: reglas por materia, sólo donde la medición falló ─────────
