@@ -46,6 +46,10 @@ describe('debeOfrecerInstalar', () => {
   it('nunca en la compu', () => {
     expect(debeOfrecerInstalar({ ...base, celular: false })).toBe(false)
   })
+  it('DB3 · si instalar le haría perder la sesión (invitada del portal en el iPhone), nunca', () => {
+    expect(debeOfrecerInstalar({ ...base, perderiaLaSesion: true })).toBe(false)
+    expect(debeOfrecerInstalar({ ...base, perderiaLaSesion: false })).toBe(true)
+  })
 })
 
 describe('esCelular', () => {
