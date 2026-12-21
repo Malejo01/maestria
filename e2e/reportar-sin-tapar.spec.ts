@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
+import { ALUMNA, DOCENTE, GRUPO_LENGUA, aparece, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
@@ -59,7 +59,7 @@ for (const ancho of [360, 390]) {
     await esperarHidratacion(page)
     await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
     const empezado = page.getByText('Tenés un cuestionario empezado')
-    if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+    if (await aparece(empezado, 3000)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
@@ -125,7 +125,7 @@ test('a 390 px: en la tarjeta del error, "Reportar" no tapa el final de la expli
   await esperarHidratacion(page)
   await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
   const empezado = page.getByText('Tenés un cuestionario empezado')
-  if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+  if (await aparece(empezado, 3000)) {
     await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
     await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
   }

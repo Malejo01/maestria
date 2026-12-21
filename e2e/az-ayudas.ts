@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { existsSync } from 'node:fs'
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { aparece, entrarConId, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente } from './ar1-ayudas'
 import { BASE } from './base'
 
@@ -139,7 +139,7 @@ export async function hacerLaTarea(pagina: Page, materia: string) {
     await pagina.getByRole('radio').filter({ hasText: delFlojo ? /errada uno/ : /acertada/ }).first().click()
     // LS117: se espera la respuesta del servidor, no un plazo. Con el dev server ocupado el pedido tarda lo que tarde y el texto aparece recién después.
     const verificar = pagina.getByRole('button', { name: /^Verificar/ })
-    if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) {
+    if (await aparece(verificar, 1_500)) {
       // «Verificar» corrige en el servidor (POST …/corregir); con la respuesta, «Siguiente» ya se pinta enseguida.
       const corregida = pagina.waitForResponse((r) => r.request().method() === 'POST' && /\/api\/student\/assignments\/[^/]+\/corregir/.test(r.url()), { timeout: 90_000 })
       await verificar.click()
@@ -164,7 +164,7 @@ export async function saltearPrimeraVez(pagina: Page) {
   await pagina.waitForLoadState('networkidle').catch(() => {})
   const dialogo = pagina.getByRole('dialog')
   const saltear = dialogo.getByRole('button', { name: 'Saltear' })
-  if (await saltear.isVisible({ timeout: 8_000 }).catch(() => false)) {
+  if (await aparece(saltear, 8_000)) {
     await saltear.click()
     await expect(dialogo).toHaveCount(0)
   }

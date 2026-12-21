@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { sqlDeStaging } from './ayudas'
+import { aparece, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, type Grupo } from './az-ayudas'
 
 /**
@@ -185,7 +185,7 @@ for (const ancho of ANCHOS) {
       if (id.id) ids.push(id.id)
       // La primera tarea se alcanza con Tab.
       const dialogo = page.getByRole('dialog')
-      if (await dialogo.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      if (await aparece(dialogo, 5_000)) {
         await page.keyboard.press('Escape')
         await expect(dialogo).toBeHidden()
       }

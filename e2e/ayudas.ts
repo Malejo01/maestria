@@ -254,13 +254,24 @@ export async function desplegarPrimerosPasos(page: Page) {
 }
 
 /**
+ * CT4 · Espera a que `locator` se vea, hasta `ms`, y dice si apareció. Para las ramas opcionales: `isVisible` con la opción `timeout`
+ * ignora el `timeout` (Playwright 1.63) y contesta ya, sin esperar; `waitFor` sí espera. Nunca falla.
+ */
+export async function aparece(locator: Locator, ms: number): Promise<boolean> {
+  return locator.waitFor({ state: 'visible', timeout: ms }).then(
+    () => true,
+    () => false,
+  )
+}
+
+/**
  * AS4 · En el paso del temario de «Crear materia», contesta «¿Tenés tu programa en un archivo?».
  * Si el asistente ya se abrió con un camino elegido (subir el programa, plan oficial), la pregunta no
  * aparece y no se hace nada: sirve para los dos modos de abrirlo.
  */
 export async function contestarPreguntaDelArchivo(dialogo: Locator, respuesta: 'archivo' | 'plan') {
   const boton = dialogo.getByRole('button', { name: respuesta === 'archivo' ? /^Sí, subirlo/ : 'No, elegir del plan oficial' })
-  if (await boton.isVisible({ timeout: 3_000 }).catch(() => false)) await boton.click()
+  if (await aparece(boton, 3_000)) await boton.click()
 }
 
 /**
@@ -280,9 +291,9 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
   }
   await page.goto('/')
   const soyDocente = page.getByRole('button', { name: /Soy docente/ })
-  if (await soyDocente.isVisible({ timeout: 15_000 }).catch(() => false)) await soyDocente.click()
+  if (await aparece(soyDocente, 15_000)) await soyDocente.click()
   const como = page.getByText(modalidad === 'curso' ? 'Doy clases en un curso' : 'Doy clases particulares', { exact: true })
-  if (await como.isVisible({ timeout: 8_000 }).catch(() => false)) await como.click()
+  if (await aparece(como, 8_000)) await como.click()
   await expect
     .poll(alta, { timeout: 30_000, message: 'la sesión no quedó «dado de alta» (isOnboarded) después de elegir el rol' })
     .toBe(true)

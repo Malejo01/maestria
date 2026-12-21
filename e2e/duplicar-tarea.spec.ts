@@ -27,7 +27,8 @@ test('W2 · duplicar una tarea y mandarla con fechas nuevas', async ({ page }, i
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })
   const elegirGrupo = mandar.getByRole('button', { name: /Lengua/ }).first()
-  if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
+  await expect(elegirGrupo.or(mandar.getByRole('button', { name: 'Mandar la tarea' }))).toBeVisible({ timeout: 15_000 })
+  if (await elegirGrupo.isVisible()) await elegirGrupo.click()
   await expect(mandar.getByText(/Preparando el (grupo|curso)/)).toHaveCount(0, { timeout: 30_000 })
   await page.waitForTimeout(400) // pausa de captura: la entrada del diálogo
   await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w2/mandar-copia-${info.project.name}.png`) })

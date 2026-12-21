@@ -85,7 +85,8 @@ for (const modo of MODOS) {
     await page.goto('/aulas')
     await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
-    if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await expect(empezado.or(page.getByText(/^1\/\d+$/))).toBeVisible({ timeout: 15_000 })
+    if (await empezado.isVisible()) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
@@ -199,7 +200,8 @@ for (const ancho of ANCHOS) {
     await page.goto('/aulas')
     await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
-    if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await expect(empezado.or(page.getByText(/^1\/\d+$/))).toBeVisible({ timeout: 15_000 })
+    if (await empezado.isVisible()) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
       await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
     }
