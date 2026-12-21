@@ -70,7 +70,7 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await esperarHidratacion(page)
   await page.getByRole('button', { name: '10 preguntas en 15 minutos' }).click()
   await expect(page.getByRole('heading', { name: 'Simulacro de examen', level: 1 })).toBeVisible()
-  // «Practicá lo que quieras» del plan tiene su propio «Empezar» (deshabilitado) hasta que sale de pantalla: se toma el habilitado.
+  // BW2: «Elegí qué practicar» ya no tiene «Empezar» (es «Generar N preguntas»); se sigue tomando el habilitado por si vuelve a haber dos.
   await page.getByRole('button', { name: 'Empezar' }).and(page.locator(':enabled')).click()
   await expect(page.getByRole('timer')).toHaveAccessibleName(/Tiempo restante: 1[45]:/)
   for (let i = 0; i < 10; i++) await responderAlFinal(page, i === 9)
