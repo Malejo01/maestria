@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ getViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn() }))
+const m = vi.hoisted(() => ({ getViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/components/docente/panel-del-docente', () => ({ PanelDelDocente: () => null }))
@@ -16,6 +16,8 @@ beforeEach(() => {
   m.plan.mockResolvedValue({})
   m.disponibles.mockResolvedValue(true)
   m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
+  m.estados.mockResolvedValue(new Map())
+  m.cursos.mockResolvedValue([])
 })
 
 describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
@@ -32,5 +34,35 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
     expect((await Pagina()).props.cursosDelInstituto).toBe(false)
     m.mia.mockRejectedValue(new Error('x'))
     expect((await Pagina()).props.cursosDelInstituto).toBe(false)
+  })
+})
+
+describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
+  it('pasa solo las vencidas en los últimos 7 días, con el nombre del curso', async () => {
+    m.cursos.mockResolvedValue([{ id: 1, nombre: 'Uno' }, { id: 2, nombre: 'Dos' }, { id: 3, nombre: 'Tres' }])
+    m.estados.mockResolvedValue(new Map([
+      [1, { estado: 'vencida', vencioEl: hace(3) }],
+      [2, { estado: 'vencida', vencioEl: hace(10) }],
+      [3, { estado: 'vigente', venceEl: hace(-2) }],
+    ]))
+    expect((await Pagina()).props.sugerenciasVencidas).toEqual([{ cursoId: 1, curso: 'Uno' }])
+  })
+  it('con dos vencidas recientes pasan las dos', async () => {
+    m.cursos.mockResolvedValue([{ id: 1, nombre: 'Uno' }, { id: 2, nombre: 'Dos' }])
+    m.estados.mockResolvedValue(new Map([[1, { estado: 'vencida', vencioEl: hace(1) }], [2, { estado: 'vencida', vencioEl: hace(6) }]]))
+    expect((await Pagina()).props.sugerenciasVencidas).toHaveLength(2)
+  })
+  it('sin cursosDelInstituto no se lee nada', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    const el = await Pagina()
+    expect(el.props.sugerenciasVencidas).toEqual([])
+    expect(m.estados).not.toHaveBeenCalled()
+  })
+  it('si la lectura falla, queda el acceso sin el dato', async () => {
+    m.estados.mockRejectedValue(new Error('x'))
+    const el = await Pagina()
+    expect(el.props.cursosDelInstituto).toBe(true)
+    expect(el.props.sugerenciasVencidas).toEqual([])
   })
 })

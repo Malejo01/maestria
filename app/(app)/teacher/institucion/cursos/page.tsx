@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { cursosDeLaDocente, cursosDisponibles, programasParaCurso } from '@/lib/cursos-institucion-server'
+import { cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
 
@@ -20,7 +20,12 @@ export default async function CursosDelInstitutoPage() {
   if (!viewer) notFound()
   const mia = await miInstitucion(viewer.id)
   if (!mia || mia.rol !== 'docente') notFound()
-  const [cursos, programas] = await Promise.all([cursosDeLaDocente(viewer.id), programasParaCurso(viewer.id)])
+  // CR2: la sugerencia de temas de cada curso; si la lectura falla, la lista sale sin esa línea.
+  const [cursos, programas, sugerencias] = await Promise.all([
+    cursosDeLaDocente(viewer.id),
+    programasParaCurso(viewer.id),
+    sugerenciasDeMisCursos(viewer.id).catch(() => new Map()),
+  ])
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6" data-cursos-del-instituto>
       <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
@@ -32,7 +37,7 @@ export default async function CursosDelInstitutoPage() {
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>
-      <CursosDocente cursosIniciales={cursos} programas={programas} />
+      <CursosDocente cursosIniciales={cursos} programas={programas} sugerencias={Object.fromEntries(sugerencias)} />
     </div>
   )
 }

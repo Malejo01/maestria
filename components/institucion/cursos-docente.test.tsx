@@ -130,3 +130,22 @@ describe('CursosDocente (BZ2)', () => {
     expect(document.querySelector('[data-curso="4"]')).toBeTruthy()
   })
 })
+
+describe('CursosDocente · la sugerencia de temas (CR2)', () => {
+  it('vigente: la línea con la fecha y sin «Sugerir de nuevo»', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} sugerencias={{ 4: { estado: 'vigente', venceEl: '2026-12-25T15:00:00.000Z' } }} />)
+    expect(screen.getByText('Sugeriste temas hasta el 25 de diciembre.')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Sugerir de nuevo/ })).toBeNull()
+  })
+  it('vencida: la línea y el enlace al seguimiento con #sugerir', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} sugerencias={{ 4: { estado: 'vencida', vencioEl: '2026-12-18T15:00:00.000Z' } }} />)
+    expect(screen.getByText('Tu sugerencia de temas venció el 18 de diciembre.')).toBeTruthy()
+    const enlace = screen.getByRole('link', { name: 'Sugerir de nuevo temas a Análisis I, comisión B' })
+    expect(enlace.getAttribute('href')).toBe('/teacher/institucion/seguimiento?curso=4#sugerir')
+  })
+  it('sin sugerencia: nada nuevo', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(screen.queryByText(/sugerencia de temas|Sugeriste/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Sugerir de nuevo/ })).toBeNull()
+  })
+})
