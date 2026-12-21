@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { SeguimientoEjemplo } from './seguimiento-ejemplo'
 import { generarSeguimiento, MATERIAS_FICTICIAS, ordenarAlumnos } from '@/lib/seguimiento-ejemplo'
@@ -58,6 +58,12 @@ describe('BV6 · SeguimientoEjemplo', () => {
 })
 
 describe('BV6b · la ficha como diálogo modal', () => {
+  // jsdom no calcula cajas: se simula que lo conectado se dibuja (useFocoDentro mira getClientRects).
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   const abrirFicha = () => {
     render(<SeguimientoEjemplo materias={materias} />)
     fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent?.startsWith(materias[0].nombre))!)

@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { useFondoInerte } from '@/hooks/use-fondo-inerte'
+import { useFocoDentro } from '@/hooks/use-foco-dentro'
 import { almacenDelNavegador, cargarBorrador, evaluarBorrador, moverBorradorViejoDeMateria } from '@/lib/borrador-cuestionario'
 import {
   descartarBorradorDelTP,
@@ -75,6 +76,7 @@ export function BorradorDelTrabajoPractico({
   const idDelDetalle = useId()
   const idDeLaTarjeta = useId()
   useFondoInerte(capa, visible)
+  useFocoDentro(capa, visible)
   useEffect(() => {
     if (!visible) return
     previo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null

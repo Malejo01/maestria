@@ -219,23 +219,19 @@ test.describe('LS435 · teclado en marcos y capas', () => {
     await page.goto('/practicar')
     const capa = page.getByRole('dialog', { name: 'Tenés un cuestionario empezado' })
     await expect(capa).toBeVisible({ timeout: 30_000 })
-    // El foco entra a la capa y Tab / Shift+Tab no llegan a lo que quedó tapado. Al pasar el último (o el primer) control, el
-    // navegador puede sacar el foco del documento (a su barra; en Playwright, `<body>`): es lo mismo que hace un `<dialog>` nativo y
-    // no es una fuga. Lo que no puede pasar es que caiga en algo del fondo, ni que el siguiente Tab no vuelva a entrar a la capa.
+    // El foco entra a la capa y Tab / Shift+Tab no llegan a lo que quedó tapado. CS3: al pasar el último (o el primer) control el foco
+    // da la vuelta dentro de la capa (useFocoDentro); ya no sale del documento ni un paso.
     const fondoActivo = () => page.evaluate(() => Array.from(document.body.children).filter((e) => !e.matches('script, style, link, template, nextjs-portal, [role="dialog"][aria-modal="true"]') && !e.hasAttribute('inert')).map((e) => e.tagName))
     expect(await fondoActivo(), 'el fondo de la capa del borrador no quedó inerte').toEqual([])
     // `<nextjs-portal>` es el indicador de las herramientas de desarrollo de Next (solo en `next dev`) y tiene varios controles propios: se lo
     // deja inerte para que no ensucie el recorrido (no es parte de la página).
     await page.evaluate(() => document.querySelectorAll('nextjs-portal').forEach((e) => e.setAttribute('inert', '')))
-    // Fuera del documento (la barra del navegador; en Playwright, `<body>`) puede haber 1 paso; el siguiente tiene que volver a la capa.
-    let pasosAfuera = 0
-    for (const tecla of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+    // CS3: 0 pasos fuera del documento, en las dos direcciones, en más de una vuelta completa de la capa.
+    for (const tecla of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
       await page.keyboard.press(tecla)
       const f = await page.evaluate(ENFOCADO)
-      const fueraDelDocumento = f.tag === 'BODY'
-      expect(f.enCapa || fueraDelDocumento, `${tecla} sacó el foco de la capa del borrador hacia el fondo (quedó en «${f.texto}», <${f.tag.toLowerCase()}>)`).toBe(true)
-      pasosAfuera = fueraDelDocumento ? pasosAfuera + 1 : 0
-      expect(pasosAfuera, `el foco no volvió a la capa del borrador después de salir del documento (${tecla}, <${f.tag.toLowerCase()}>)`).toBeLessThanOrEqual(1)
+      expect(f.tag, `${tecla} sacó el foco del documento (BODY)`).not.toBe('BODY')
+      expect(f.enCapa, `${tecla} sacó el foco de la capa del borrador hacia el fondo (quedó en «${f.texto}», <${f.tag.toLowerCase()}>)`).toBe(true)
     }
     expect(await fondoActivo(), 'el fondo de la capa del borrador dejó de ser inerte').toEqual([])
     await page.keyboard.press('Escape')
