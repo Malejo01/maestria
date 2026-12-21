@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { borrarCuestionarios, DOCENTE, entrarComo, elegirYGenerar, guardarYSeguir, vigilarCuestionarios } from './ayudas'
+import { borrarCuestionarios, contenido, DOCENTE, entrarComo, elegirYGenerar, guardarYSeguir, vigilarCuestionarios } from './ayudas'
 import { carpetaDeCapturas } from './capturas'
 
 /**
@@ -18,11 +18,11 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
 
   await page.goto('/teacher/banco')
   await expect(page.getByRole('heading', { level: 1, name: 'Banco de preguntas' })).toBeVisible()
-  await expect(page.locator('[data-pregunta-del-banco]').first()).toBeVisible({ timeout: 30_000 })
+  await expect(contenido(page).locator('[data-pregunta-del-banco]').first()).toBeVisible({ timeout: 30_000 })
   await page.getByRole('searchbox', { name: 'Buscar en el texto' }).fill('zzz-no-existe-zzz')
   await expect(page.getByText('No hay preguntas con esos filtros')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('searchbox', { name: 'Buscar en el texto' }).fill('')
-  await expect(page.locator('[data-pregunta-del-banco]').first()).toBeVisible({ timeout: 15_000 })
+  await expect(contenido(page).locator('[data-pregunta-del-banco]').first()).toBeVisible({ timeout: 15_000 })
   await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w1/banco-${info.project.name}.png`) })
 
   let pedido: { questionCount?: number; previousQuestions?: { question: string }[] } | null = null
@@ -55,7 +55,7 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
     .last()
   await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
-  await page.locator('[data-sumar-del-banco]').click()
+  await contenido(page).locator('[data-sumar-del-banco]').click()
   const dialogo = page.getByRole('dialog')
   await dialogo.getByRole('checkbox', { name: 'Solo de los temas elegidos' }).uncheck()
   const casillas = dialogo.getByRole('checkbox', { name: /^Elegir:/ })
@@ -65,7 +65,7 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
   await casillas.nth(1).check()
   await page.screenshot({ path: carpetaDeCapturas(`ronda-w/w1/elegir-${info.project.name}.png`) })
   await dialogo.getByRole('button', { name: 'Listo' }).click()
-  await expect(page.locator('[data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas')
+  await expect(contenido(page).locator('[data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas')
 
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 10)

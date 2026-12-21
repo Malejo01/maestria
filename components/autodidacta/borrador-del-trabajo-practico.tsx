@@ -80,6 +80,7 @@ export function BorradorDelTrabajoPractico({
   useFocoDentro(capa, visible)
   useEffect(() => {
     if (!visible) return
+    seguido.current = false
     previo.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     capa.current?.focus({ preventScroll: true })
     return () => {

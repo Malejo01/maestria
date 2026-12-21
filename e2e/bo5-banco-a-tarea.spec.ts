@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { sqlDeStaging } from './ayudas'
+import { contenido, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, PREFIJO } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
 
@@ -66,7 +66,7 @@ for (const persona of PERSONAS) {
 
       // El Banco: casillas, contador y botón.
       await page.goto('/teacher/banco')
-      await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(6, { timeout: 60_000 })
+      await expect(contenido(page).locator('[data-pregunta-del-banco]')).toHaveCount(6, { timeout: 60_000 })
       await expect(page.getByRole('button', { name: /^Armar tarea con estas/ })).toHaveCount(0)
       await page.getByRole('checkbox', { name: /^Elegir: Pregunta 1 del banco/ }).check()
       await page.getByRole('checkbox', { name: /^Elegir: Pregunta 2 del banco/ }).check()
@@ -88,8 +88,8 @@ for (const persona of PERSONAS) {
       // Armar: las preguntas ya están cargadas y los temas tildados.
       await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
       expect(new URL(page.url()).searchParams.getAll('preguntas')).toHaveLength(2)
-      await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
-      await expect(page.locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
+      await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas', { timeout: 60_000 })
+      await expect(contenido(page).locator('[data-aviso-del-banco]')).toHaveText(/Cargamos 2 preguntas de tu banco/)
       await captura('3-armar-con-las-preguntas')
 
       // Generar más: la IA (simulada) sólo completa las que faltan y no repite las del banco.
@@ -143,13 +143,13 @@ test('BO5 · con la materia filtrada en el Banco, va directo a Armar', async ({ 
       data: { teacherProgramId: programaId, title: `${PREFIJO} BO5 Tarea ${SUFIJO}`, subjectName: materia, mode: 'practico', status: 'saved', selectedTopics: TEMAS, questionCount: 3, questions: preguntas },
     })
     await page.goto('/teacher/banco')
-    await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })
+    await expect(contenido(page).locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })
     await page.getByRole('combobox', { name: /^Materia/ }).selectOption(String(programaId))
     await page.getByRole('checkbox', { name: /^Elegir: Pregunta 3 del banco/ }).check()
     await page.getByRole('button', { name: 'Armar tarea con estas (1)' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.waitForURL(/\/teacher\?.*materia=\d+.*armar=1|\/teacher\?.*armar=1.*materia=\d+/, { timeout: 60_000 })
-    await expect(page.locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 1 pregunta', { timeout: 60_000 })
+    await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 1 pregunta', { timeout: 60_000 })
   } finally {
     await borrarTodo(sql, docenteId)
   }

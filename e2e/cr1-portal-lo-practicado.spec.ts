@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { contenido, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING, sinViolacionesGraves } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
 
@@ -139,15 +139,15 @@ for (const ancho of [390, 1280] as const) {
       await expect(sabes).toBeVisible({ timeout: 60_000 })
       await expect(page.getByRole('heading', { name: T.reforzar })).toBeVisible()
       await expect(page.getByText(temaFlojo).first()).toBeVisible()
-      const progreso = page.locator('[data-progreso-unidades]')
+      const progreso = contenido(page).locator('[data-progreso-unidades]')
       await expect(progreso).toBeVisible()
 
       // Lo que sigue apagado en el portal.
-      await expect(page.locator('[data-para-hoy]')).toHaveCount(0)
+      await expect(contenido(page).locator('[data-para-hoy]')).toHaveCount(0)
       await expect(page.locator('#plan')).toHaveCount(0)
-      await expect(page.locator('[data-pase]')).toHaveCount(0)
+      await expect(contenido(page).locator('[data-pase]')).toHaveCount(0)
       await expect(page.locator('#simulacro')).toHaveCount(0)
-      await expect(page.locator('[data-post-examen]')).toHaveCount(0)
+      await expect(contenido(page).locator('[data-post-examen]')).toHaveCount(0)
 
       // «Practicá lo que quieras» antes de la grilla; un solo diagnóstico, después.
       const yPracticar = (await page.getByRole('heading', { name: T.practicar }).boundingBox())!.y

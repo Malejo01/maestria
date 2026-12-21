@@ -119,7 +119,7 @@ for (const [nombre, vp] of [['1280', ESCRITORIO], ['390', MOVIL]] as const) {
     test.setTimeout(180_000)
     await docente.setViewportSize(vp)
     await docente.goto('/teacher')
-    const acceso = docente.locator('[data-acceso-cursos-del-instituto]')
+    const acceso = contenido(docente).locator('[data-acceso-cursos-del-instituto]')
     await expect(acceso).toBeVisible({ timeout: 60_000 })
     // Solo la del primero venció: la del segundo sigue vigente.
     await expect(acceso).toContainText(C.docente.enHoy.vencida(CURSO_VENCIDO))
@@ -138,8 +138,8 @@ for (const [nombre, vp] of [['1280', ESCRITORIO], ['390', MOVIL]] as const) {
     test.setTimeout(180_000)
     await docente.setViewportSize(vp)
     await docente.goto('/teacher/institucion/cursos')
-    const vencido = docente.locator(`[data-curso="${ids.vencido}"]`)
-    const vigente = docente.locator(`[data-curso="${ids.vigente}"]`)
+    const vencido = contenido(docente).locator(`[data-curso="${ids.vencido}"]`)
+    const vigente = contenido(docente).locator(`[data-curso="${ids.vigente}"]`)
     await expect(vencido).toBeVisible({ timeout: 60_000 })
     await expect(vencido.locator('[data-sugerencia-del-curso="vencida"]')).toContainText('Tu sugerencia de temas venció el')
     await expect(vigente.locator('[data-sugerencia-del-curso="vigente"]')).toContainText('Sugeriste temas hasta el')
@@ -156,7 +156,7 @@ for (const esquema of ['light', 'dark'] as const) {
     await docente.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' })
     for (const ruta of ['/teacher', '/teacher/institucion/cursos']) {
       await docente.goto(ruta)
-      await expect(docente.locator('[data-acceso-cursos-del-instituto], [data-cursos-del-instituto]').first()).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(docente).locator('[data-acceso-cursos-del-instituto], [data-cursos-del-instituto]').first()).toBeVisible({ timeout: 60_000 })
       await docente.waitForTimeout(500)
       await sinGraves()
     }

@@ -12,9 +12,9 @@ const RAIZ = join(__dirname, '..')
 
 /** Lo que le saca el contorno al foco: outline-none/hidden/0/transparent o cualquier aro con opacidad en focus-visible. */
 const MALAS = [
-  /(?:^|\s)(?:focus(?:-visible)?:)?outline-(?:none|hidden|0|transparent)(?=\s|$)/,
-  /(?:^|\s)focus(?:-visible)?:ring-[\w[\]-]+\/\d+(?=\s|$)/,
-  /(?:^|\s)focus(?:-visible)?:ring-\[\d+px\](?=\s|$)/,
+  /(?:^|\s)(?:dark:)?(?:focus(?:-visible)?:)?outline-(?:none|hidden|0|transparent)(?=\s|$)/,
+  /(?:^|\s)(?:dark:)?focus(?:-visible)?:ring-[\w[\]-]+\/\d+(?=\s|$)/,
+  /(?:^|\s)(?:dark:)?focus(?:-visible)?:ring-\[\d+px\](?=\s|$)/,
 ]
 
 function clasesMalas(clases: string): string[] {
@@ -28,7 +28,22 @@ function baseDeButtonVariants(fuente: string): string {
   return m[2]
 }
 
+/** Todas las cadenas entre comillas del bloque `variants` (variant y size) de `buttonVariants`. */
+function variantesDeButtonVariants(fuente: string): string {
+  const i = fuente.indexOf('variants: {')
+  if (i < 0) throw new Error('No se encontró el bloque variants de buttonVariants')
+  const resto = fuente.slice(i)
+  const fin = resto.indexOf('defaultVariants')
+  const bloque = fin > 0 ? resto.slice(0, fin) : resto
+  return [...bloque.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2]).join(' ')
+}
+
 describe('el analizador de la guardia (autotest)', () => {
+  it('las variantes: lee sus cadenas y la vieja destructive da rojo', () => {
+    const f = `cva("a", { variants: { variant: { destructive: 'x focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40' } }, defaultVariants: {} })`
+    expect(clasesMalas(variantesDeButtonVariants(f))).toEqual(['focus-visible:ring-destructive/20', 'dark:focus-visible:ring-destructive/40'])
+  })
+
   it('la línea vieja da rojo y la nueva verde', () => {
     expect(clasesMalas('inline-flex outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]')).toEqual([
       'outline-none',
@@ -49,6 +64,12 @@ describe('el foco de los botones', () => {
   it('la base de buttonVariants no quita el contorno ni lo reemplaza por un aro con opacidad', () => {
     const base = baseDeButtonVariants(leerFuente(join(RAIZ, 'components', 'ui', 'button.tsx')))
     expect(clasesMalas(base)).toEqual([])
+  })
+
+  it('las variantes (variant y size) de buttonVariants tampoco', () => {
+    const variantes = variantesDeButtonVariants(leerFuente(join(RAIZ, 'components', 'ui', 'button.tsx')))
+    expect(variantes.length).toBeGreaterThan(50)
+    expect(clasesMalas(variantes)).toEqual([])
   })
 
   it('CLASES y COMO_HABILITADO de Boton tampoco lo vuelven a poner', () => {
