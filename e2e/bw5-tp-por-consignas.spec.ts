@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, marca, sqlDeStaging } from './ayudas'
+import { ALUMNA, entrarComo, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '../lib/textos'
 
@@ -28,6 +28,7 @@ for (const ancho of [390, 1280]) {
     const corregir: number[] = []
     let generar = 0
     await entrarComo(page, ALUMNA)
+    await simularGeneracion(page)
     await page.route('**/api/curriculum/parse-program', (r) => r.fulfill({ json: { units: UNIDADES, area: 'matematica', areaConfianza: 0.9, extractionMethod: 'ai' } }))
     await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
       const pedido = ruta.request().postDataJSON() as { accion?: string }
@@ -57,11 +58,21 @@ for (const ancho of [390, 1280]) {
     await page.reload()
     await esperarHidratacion(page)
 
-    const bloque = page.locator('[data-practicar-a-medida]')
-    await bloque.scrollIntoViewIfNeeded()
-    await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
-    await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
-    await expect(page.getByRole('heading', { name: T.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+    // La práctica a medida aparece después del diagnóstico (BW4: se corrige y explica en cada pregunta).
+    await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+    for (let i = 0; i < 5; i++) await responderUna(page)
+    await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
+    await esperarHidratacion(page)
+    const abrirElTrabajo = async () => {
+      const bloque = page.locator('[data-practicar-a-medida]')
+      await bloque.scrollIntoViewIfNeeded()
+      await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
+      // BW2: hay que tildar al menos un tema antes de empezar.
+      await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
+      await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
+      await expect(page.getByRole('heading', { name: T.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+    }
+    await abrirElTrabajo()
 
     const nav = page.getByRole('navigation', { name: T.navegacion })
     const boton = (n: number, estado: string) => nav.getByRole('button', { name: T.pestanaConEstado(n, estado) })
@@ -92,7 +103,10 @@ for (const ancho of [390, 1280]) {
     await page.getByRole('textbox').fill(RESPUESTA)
     await page.getByRole('button', { name: T.guardarBorrador }).click()
     await expect(page.getByText(T.guardadoRecien)).toBeVisible()
+    // Recargar vuelve a la materia: se reabre el mismo trabajo (mismos temas) y sigue donde estaba.
     await page.reload()
+    await esperarHidratacion(page)
+    await abrirElTrabajo()
     await expect(page.getByText(T.borradorRecuperado)).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('textbox')).toHaveValue(RESPUESTA)
     expect(generar, 'recuperar el borrador no arma consignas nuevas').toBe(1)
