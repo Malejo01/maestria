@@ -8,7 +8,7 @@ import { BASE, esperarHidratacion, HAY_STAGING, MOTIVO_SIN_STAGING } from './az-
  *
  *   1. Portada a 390 × 844: h1, carreras, buscador (9 > 8), el borrador no se ve, «álgebra» filtra.
  *   2. Entrar sin cuenta: tocar una materia -> «¿Cómo te llamás?» con el foco en el campo -> nombre -> `/autodidacta/<id>`
- *      con «Volver a Instituto Demo» y «Practicá lo que quieras» antes del diagnóstico; sin pase, plan, compartir,
+ *      con «Volver a Instituto Demo» y «Elegí qué practicar» antes del diagnóstico; sin pase, plan, compartir,
  *      simulacro ni pedido de pago o de cuenta.
  *   3. Practicar (IA interceptada): todo el programa y una unidad, cuestionarios de 5 preguntas, hasta el resultado.
  *      Mide (y logea) el tiempo desde tocar la materia hasta la primera pregunta.
@@ -46,14 +46,14 @@ const T = {
   dialogo: '¿Cómo te llamás?',
   campo: 'Tu nombre',
   volver: 'Volver a Instituto Demo',
-  practicar: 'Practicá lo que quieras',
+  practicar: 'Elegí qué practicar',
   diagnostico: '¿Querés saber por dónde empezar?',
   hola: `Hola, ${PRIMER_NOMBRE}`,
   noSoy: `No soy ${PRIMER_NOMBRE}`,
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
-  empezar: 'Empezar',
+  generar5: 'Generar 5 preguntas',
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 }
 const PUBLICADAS = [
@@ -200,11 +200,11 @@ test('2 · entrar sin cuenta: nombre -> materia en modo portal, sin pase ni plan
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Didáctica de la Matemática')
   const practicar = page.getByRole('heading', { name: T.practicar })
   await expect(practicar).toBeVisible()
-  // «Practicá lo que quieras» va ANTES que la tarjeta opcional del diagnóstico.
+  // «Elegí qué practicar» va ANTES que la tarjeta opcional del diagnóstico.
   const diag = page.getByRole('heading', { name: T.diagnostico })
   await expect(diag).toBeVisible()
   const [yPracticar, yDiag] = [(await practicar.boundingBox())!.y, (await diag.boundingBox())!.y]
-  expect(yPracticar, 'Practicá lo que quieras tiene que estar arriba del diagnóstico').toBeLessThan(yDiag)
+  expect(yPracticar, 'Elegí qué practicar tiene que estar arriba del diagnóstico').toBeLessThan(yDiag)
   await captura(page, '05-materia-390')
 
   // Nada de pase, plan, compartir, simulacro, cobro ni pedido de cuenta (el banner de Google recién aparece tras la primera práctica).
@@ -222,12 +222,12 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await esperarHidratacion(page)
   await expect(page.getByRole('heading', { name: T.practicar })).toBeVisible()
 
-  // 1) Todo el programa, cuestionario, 5 preguntas.
-  await page.getByRole('button', { name: T.todo, exact: true }).click()
+  // 1) Todo el programa (BW2: la casilla viene tildada en el portal), cuestionario, 5 preguntas.
+  await expect(page.getByRole('checkbox', { name: T.todo })).toBeChecked()
   await page.getByRole('button', { name: 'Cuestionario', exact: true }).click()
   await page.getByRole('button', { name: T.cinco, exact: true }).click()
   const t0 = Date.now()
-  await page.getByRole('button', { name: T.empezar, exact: true }).click()
+  await page.getByRole('button', { name: T.generar5, exact: true }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   const hastaLaPregunta = Date.now() - t0
   await captura(page, '06-pregunta-390')
@@ -236,16 +236,16 @@ test('3 · practicar con IA interceptada: todo el programa y una unidad, 5 pregu
   await expect(page.getByRole('radio')).toHaveCount(0, { timeout: 20_000 })
   await expect(page.getByRole('link', { name: /^Volver a / }).first()).toBeVisible()
   await captura(page, '07-resultado-todo-390', true)
-  test.info().annotations.push({ type: 'tiempo', description: `Empezar -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms` })
-  console.log(`[bv-portal] tocar «Empezar» -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms`)
+  test.info().annotations.push({ type: 'tiempo', description: `Generar -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms` })
+  console.log(`[bv-portal] tocar «Generar» -> primera pregunta (IA interceptada): ${hastaLaPregunta} ms`)
 
   // 2) Una unidad.
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
-  await page.getByRole('button', { name: T.unidad, exact: true }).click()
-  await page.getByRole('checkbox').first().check()
+  await page.getByRole('checkbox', { name: T.todo }).uncheck()
+  await page.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   await page.getByRole('button', { name: T.cinco, exact: true }).click()
-  await page.getByRole('button', { name: T.empezar, exact: true }).and(page.locator(':enabled')).click()
+  await page.getByRole('button', { name: T.generar5, exact: true }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   for (let i = 0; i < 5; i++) await responderUna(page)
   await expect(page.getByRole('radio')).toHaveCount(0, { timeout: 20_000 })

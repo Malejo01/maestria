@@ -9,7 +9,7 @@ import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
  * nada de lo que se mira genera preguntas.
  *
  *   LS31  «Ver cómo me fue» (de una tarea) abre el intento: `aria-expanded=true` y a la vista.
- *   LS33  Áreas táctiles de al menos 44 px: pestañas de «Mi progreso», casillas de «Practicá lo que quieras», links legales de `/sign-in`.
+ *   LS33  Áreas táctiles de al menos 44 px: pestañas de «Mi progreso», casillas de «Elegí qué practicar», links legales de `/sign-in`.
  *   LS34  «Nueva materia» de `/autodidacta`: sin el «Choose File» nativo, con «Elegir el programa».
  *   LS35  `/aula/ZZZ999`: dice qué revisar y deja escribir otro código, que lleva a `/aula/<código>`.
  *   LS36  Una alumna y después otra en la MISMA pestaña: la barra de la segunda dice «Mis materias», activa.
@@ -63,7 +63,7 @@ function preguntasDelDiagnostico(temas: { id: string; name: string }[], cantidad
   })
 }
 
-/** Hace el diagnóstico de la materia por la pantalla (la generación va simulada): sin él, «Practicá lo que quieras» no aparece. */
+/** Hace el diagnóstico de la materia por la pantalla (la generación va simulada): sin él, «Elegí qué practicar» no aparece. */
 async function hacerElDiagnostico(page: Page) {
   await page.route('**/api/generate-quiz', async (ruta) => {
     const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number }
@@ -188,12 +188,12 @@ test('LS33 · las pestañas de «Mi progreso» miden al menos 44 px', async () =
   await page.close()
 })
 
-test('LS33 · las casillas de «Practicá lo que quieras» miden al menos 44 px', async () => {
+test('LS33 · las casillas de «Elegí qué practicar» miden al menos 44 px', async () => {
   const page = await agus.newPage()
   await page.goto(`/autodidacta/${materiaId}`)
   const bloque = page.locator('[data-practicar-a-medida]')
   await bloque.scrollIntoViewIfNeeded()
-  await expect(bloque.getByRole('heading', { name: 'Practicá lo que quieras' })).toBeVisible({ timeout: 60_000 })
+  await expect(bloque.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible({ timeout: 60_000 })
   const casillas = bloque.getByRole('checkbox')
   const cuantas = await casillas.count()
   expect(cuantas).toBeGreaterThan(0)
