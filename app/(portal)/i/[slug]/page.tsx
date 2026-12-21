@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
 import { getViewer } from '@/lib/auth-session'
+import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerPortal, materiasDelViewerEnElPortal, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { TITULOS as TIT } from '@/lib/textos'
@@ -28,5 +29,14 @@ export default async function PortalDelInstitutoPage({ params }: { params: Promi
       captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-empezadas' })
     }
   }
-  return <Portada portal={portal} quien={quien} empezadas={empezadas} />
+  // CW4 · Cuántas hay para repasar hoy en cada materia empezada. Solo con viewer y materias; si falla, la portada queda como siempre.
+  let repasar: Record<string, number> = {}
+  if (viewer && empezadas.length > 0) {
+    try {
+      repasar = Object.fromEntries(await cuantasParaRepasar(viewer.id, empezadas.map((m) => m.nombre)))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
+    }
+  }
+  return <Portada portal={portal} quien={quien} empezadas={empezadas} repasar={repasar} />
 }
