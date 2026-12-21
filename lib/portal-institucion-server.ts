@@ -259,6 +259,7 @@ export function datosDeInstitucionValidos(entrada: unknown): DatosDeInstitucion 
 const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
 
 /** Alta de un instituto para el portal (sin coordinación: eso es BC2). El portal arranca apagado. */
+/** `creadaPor` es el id del usuario: `instituciones.creada_por` es una FK a `users(id)` (migración 066). */
 export async function crearInstitucionDelPortal(datos: DatosDeInstitucion, creadaPor: string): Promise<ResultadoDeGuardarInstitucion> {
   try {
     const [f] = (await sql`
