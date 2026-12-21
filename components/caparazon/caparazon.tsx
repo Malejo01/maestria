@@ -250,8 +250,9 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
             key={entrada.id}
             href={entrada.href}
             aria-current={esActiva ? 'page' : undefined}
+            // CW5: contorno hacia adentro (-4px): contra el borde de la pantalla el de afuera se perdía; excepción a los +2 px de accesibilidad.md:30.
             className={cn(
-              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727]',
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold leading-[1.2727] focus-visible:outline-offset-[-4px]',
               esActiva ? 'text-texto' : 'text-texto-suave',
             )}
           >

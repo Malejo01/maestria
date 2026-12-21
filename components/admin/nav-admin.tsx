@@ -59,8 +59,9 @@ export function NavAdmin() {
                 key={s.id}
                 href={s.href}
                 aria-current={s.id === activa ? 'page' : undefined}
+                // CW5: contorno hacia adentro (el `overflow-x-auto` de `Desplazable` recorta el eje vertical); excepción a los +2 px de accesibilidad.md:30.
                 className={cn(
-                  'cuerpo-s inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-semibold',
+                  'cuerpo-s inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-semibold focus-visible:outline-offset-[-2px]',
                   s.id === activa ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
                 )}
               >
